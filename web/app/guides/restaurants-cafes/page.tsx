@@ -32,7 +32,7 @@ function fragebogenDaten(orte: DddOrt[]): FragebogenDaten {
   const stadtteile = zaehlen(orte, (o) => o.stadtteil).map(({ slug, name }) => ({ slug, name }));
   const kuechen = zaehlen(orte, (o) => kueche(o)?.name).map(({ slug, name }) => ({ slug, name }));
   // Für Cafés sinnvolle Wünsche (Cocktails/Reservierbar gehören eher zu Restaurants und Bars)
-  const tags = ["Frühstück", "Brunch", "Terrasse", "Vegetarisch", "Hunde willkommen", "Kinderfreundlich"].map((t) => ({ slug: slugify(t), name: t }));
+  const tags = ["Frühstück", "Brunch", "Terrasse", "Vegetarische Optionen", "Hunde willkommen", "Kinderfreundlich"].map((t) => ({ slug: slugify(t), name: t }));
   const stIndex = new Map(stadtteile.map((s, i) => [s.name, i]));
   const kIndex = new Map(kuechen.map((k, i) => [k.slug, i]));
   return {

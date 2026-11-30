@@ -26,6 +26,8 @@ const EXTRAS_FELDER = [
   "unterart", "spezialitaeten", "vibes", "happy_hour", "raucher", "auch_restaurant", "auch_kneipe",
   // Redaktionelles Merkmal Biergarten (30.11.2026, Bild-Auswahlseite) – als Tag „Biergarten“ bzw. Atmosphäre im Kneipen-Hub
   "biergarten",
+  // Rein vegan / rein vegetarisch (30.11.2026, nur von Hand auf der Auswahlseite): Tag, Küche „Vegan & Vegetarisch“
+  "fleischlos",
   // strukturierte Öffnungszeiten für schema.org (JSON-LD)
   "oeffnungszeiten_perioden",
   // Preis pro Person (scraper/orte/preisspanne.py)
@@ -72,6 +74,17 @@ function text(wert: unknown): string | null {
   return t.length ? t : null;
 }
 
+/** Redaktionelle Merkmale als Tags vorn (stehen so auf den Karten unter den ersten drei), Google-Tag „Vegetarisch“
+ *  heißt „Vegetarische Optionen“ – es bedeutet nur „hat vegetarische Gerichte“, nicht „rein vegetarisch“ (30.11.2026). */
+export function tagsAufbereiten(tags: string[], extras: Record<string, unknown>): string[] {
+  const eigene = [
+    ...(extras.fleischlos === "vegan" ? ["Rein vegan"] : extras.fleischlos === "vegetarisch" ? ["Rein vegetarisch"] : []),
+    ...(extras.biergarten === true ? ["Biergarten"] : []),
+  ];
+  const google = tags.map((t) => (t === "Vegetarisch" ? "Vegetarische Optionen" : t)).filter((t) => !eigene.includes(t));
+  return [...eigene, ...google];
+}
+
 export function normalisieren(z: Zeile): DddOrt {
   const extras: Record<string, unknown> = Object.fromEntries(
     EXTRAS_FELDER.map((k) => [k, z[`x_${k}`]]).filter(([, v]) => v !== null && v !== undefined),
@@ -91,8 +104,7 @@ export function normalisieren(z: Zeile): DddOrt {
     longitude: typeof z.longitude === "number" ? z.longitude : null,
     bild_url: text(z.bild_url),
     bild_attribution: text(z.bild_attribution),
-    // Biergarten (redaktionell) vorn, damit er auf den Karten unter den ersten drei Tags steht
-    tags: extras.biergarten === true ? ["Biergarten", ...tags.filter((t) => t !== "Biergarten")] : tags,
+    tags: tagsAufbereiten(tags, extras),
     preis_niveau: text(z.preis_niveau) as DddOrt["preis_niveau"],
     oeffnungszeiten: text(z.oeffnungszeiten),
     webseite: text(z.webseite),

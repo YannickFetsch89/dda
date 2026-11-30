@@ -28,7 +28,7 @@ const PREISE: PreisNiveau[] = ["€", "€€", "€€€"];
 
 /** Tag-Filter in fester Reihenfolge (nur Tags, die die Daten tatsächlich liefern). */
 export const FILTER_TAGS = [
-  "Terrasse", "Biergarten", "Brunch", "Frühstück", "Vegetarisch", "Hunde willkommen", "Kinderfreundlich", "Cocktails", "Reservierbar",
+  "Terrasse", "Biergarten", "Rein vegan/vegetarisch", "Brunch", "Frühstück", "Vegetarische Optionen", "Hunde willkommen", "Kinderfreundlich", "Cocktails", "Reservierbar",
 ];
 
 /**
@@ -191,14 +191,25 @@ export function preisDetail(o: DddOrt): { zeile: string; herkunft: string } | nu
   return { zeile: `ca. ${betrag} pro Person`, herkunft };
 }
 
+/** Küche „Vegan & Vegetarisch“ nur für Orte, die die Redaktion als rein vegan/vegetarisch markiert hat (extras.fleischlos,
+ *  30.11.2026) – Googles vegan_restaurant/vegetarian_restaurant ist oft falsch (Pizzeria La Ruota) und zählt nicht. */
+const FLEISCHLOS_KUECHE = { slug: "vegan-vegetarisch", name: "Vegan & Vegetarisch" };
 export function kueche(o: DddOrt) {
-  return kuecheVonTyp(o.extras?.google_primaertyp);
+  const fl = o.extras?.fleischlos;
+  if (fl === "vegan" || fl === "vegetarisch") return FLEISCHLOS_KUECHE;
+  const typ = o.extras?.google_primaertyp;
+  if (typ === "vegan_restaurant" || typ === "vegetarian_restaurant") return null;
+  return kuecheVonTyp(typ);
 }
 
 function vorabScore(o: DddOrt): number {
   const v = o.extras?.vorab_score;
   return typeof v === "number" ? v : 0;
 }
+
+/** Ein Filter-Chip kann mehrere Tags abdecken: „Rein vegan/vegetarisch“ findet beide redaktionellen Merkmale. */
+const TAG_GRUPPEN: Record<string, string[]> = { "Rein vegan/vegetarisch": ["Rein vegan", "Rein vegetarisch"] };
+export const hatTag = (o: DddOrt, name: string) => (TAG_GRUPPEN[name] ?? [name]).some((t) => o.tags.includes(t));
 
 /** Wendet die Filter an. `ohne` lässt einzelne Filter weg (für die Zählwerte an den Chips). */
 export function filtern(orte: DddOrt[], f: GuideFilter, ohne: (keyof GuideFilter)[] = []): DddOrt[] {
@@ -210,7 +221,7 @@ export function filtern(orte: DddOrt[], f: GuideFilter, ohne: (keyof GuideFilter
     if (!ohne.includes("kuechen") && f.kuechen.length && !f.kuechen.includes(kueche(o)?.slug ?? "")) return false;
     if (!ohne.includes("preise") && f.preise.length && !f.preise.includes(preisStufeOrt(o))) return false;
     if (!ohne.includes("tags") && f.tags.length) {
-      for (const t of f.tags) if (!o.tags.includes(tagNamen.get(t) ?? "")) return false;
+      for (const t of f.tags) if (!hatTag(o, tagNamen.get(t) ?? "")) return false;
     }
     // „Nur Empfehlungen anzeigen“: nur Orte mit Label (ab 8,5, nur wo die Wertung gezeigt wird)
     if (!ohne.includes("sort") && f.sort === "empfehlungen" && !istEmpfehlung(o)) return false;
