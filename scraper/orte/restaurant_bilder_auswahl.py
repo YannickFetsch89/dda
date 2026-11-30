@@ -672,8 +672,8 @@ def abschnitt(e: dict, gespeichert: dict | None, ort_db: dict | None) -> str:
         status += f' <span class="rot aus">nicht im Guide: {html.escape(grund)}</span>'
     google = ""
     if ort_db and ort_db.get("g_rating") is not None:
-        google = (f' · <span class="google-zahl">Google {komma(float(ort_db["g_rating"]))}★ '
-                  f'({int(ort_db.get("g_anzahl") or 0):,} Bewertungen)</span>'.replace(",", "."))
+        anzahl = f'{int(ort_db.get("g_anzahl") or 0):,}'.replace(",", ".")   # Tausenderpunkt
+        google = f' · <span class="google-zahl">Google {komma(float(ort_db["g_rating"]))}★ ({anzahl} Bewertungen)</span>'
     web = f'<a href="{html.escape(e["webseite"])}" target="_blank" rel="noopener">Website</a>' if e.get("webseite") else "keine Website"
     return f"""<section data-id="{e['id']}"><h2>{html.escape(e['name'])} <small>{html.escape(e.get('stadtteil') or '')} · {web}{google}</small> {status}
 <button type="button" class="passt">Auswahl passt</button> {art_feld}</h2>
