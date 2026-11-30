@@ -428,6 +428,14 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
   - Python-Suite 929/929 grün (lokale Testumgebung im Scratchpad).
   - Nicht geändert: `web/app/datenschutz/page.tsx:287` nennt noch „OpenAI DALL-E“ bei der KI-Nutzung. Das ist ein Rechtstext, die Korrektur geht mit A1 an den Anwalt.
 - 26.11.2026: **Schritt 0 vorbereitet:** `tools/meta_pruefen.py` (Grundprüfung ohne Veröffentlichen, Test-Container Bild/Reel ohne Veröffentlichen, Test-Story nur mit `--wirklich-veroeffentlichen`, Testvideo mit den Parametern aus E11 samt Atom-Prüfung; Token nur im `Authorization`-Kopf), Tests `tests/test_meta_pruefen.py` (4), Vorlage `secrets/meta.env.example`, Klickanleitung `docs/meta-einrichtung-anleitung.md`. **Abweichung von Abschnitt 9 Punkt 6:** Der Reel-Test-Container kommt erst mit dem Social-Job (Schritt 8). Lokal ist kein ffmpeg installiert, und den Bucket `social` legt erst Schritt 3 an.
+- 26.11.2026: Schritt 1 und das Werkzeug für Schritt 0 **LIVE** (29e25d2, Deploy grün).
+- 30.11.2026: **Schritt 0, Meta-Einrichtung durch den Auftraggeber:**
+  - App `diesdas-social`, Systembenutzer `diesdas-social` (Mitarbeiter) mit Token ohne Ablauf; der Token liegt in `secrets/meta.env` des Hauptordners.
+  - **Grundprüfung bestanden:** Token gültig (SYSTEM_USER), läuft nie ab, alle Rechte außer `ads_read`, Seiten-Token abrufbar, Instagram @dies.das.duesseldorf verknüpft, Limit 0 von 100 in 24 h.
+  - **IDs:** `META_PAGE_ID=1046044835253638`, `META_IG_ID=17841446417599531`.
+  - **Bild-Container** (ohne Veröffentlichen, eigenes JPEG von diesdas.events): angelegt und `FINISHED`. Meta holt Bilder von unserer Domain ab, und das Anlegen klappt **ohne `ads_read`**. Ob das Veröffentlichen `ads_read` braucht, zeigt die erste Veröffentlichung (Test-Story oder Schritt 9). Wenn nötig, wird `ads_read` beim Token ergänzt.
+  - Das Instagram-Konto ließ sich dem Systembenutzer wegen einer Instagram-Anmeldesperre (HTTP 429) noch nicht direkt zuweisen. Die Prüfung läuft trotzdem über die verknüpfte Seite.
+  - Offen aus Schritt 0: Supabase-Erweiterungen (Anleitung Teil 8), GitHub-Secret und -Variablen (Teil 9), Impressum-Feld der Facebook-Seite (Teil 10), optional die Test-Story.
 
 ---
 
