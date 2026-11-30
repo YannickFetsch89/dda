@@ -43,10 +43,10 @@ jobs:
           TIQETS_PARTNER_ID: ${{ vars.TIQETS_PARTNER_ID }}
           GYG_PARTNER_ID: ${{ vars.GYG_PARTNER_ID }}
           # Social (Plan docs/plan-social-2026-11-25.md, E9, E13): Meta-Token NUR hier (nie im GitHub-Job social.yml),
-          # IDs als Variables, Schlüssel der internen Routen social-auswahl (Job) und social-takt (pg_cron/crontab)
+          # IDs als Variables oder Secrets, Schlüssel der internen Routen social-auswahl (Job) und social-takt (pg_cron/crontab)
           META_TOKEN: ${{ secrets.META_TOKEN }}
-          META_PAGE_ID: ${{ vars.META_PAGE_ID }}
-          META_IG_ID: ${{ vars.META_IG_ID }}
+          META_PAGE_ID: ${{ vars.META_PAGE_ID || secrets.META_PAGE_ID }}
+          META_IG_ID: ${{ vars.META_IG_ID || secrets.META_IG_ID }}
           SOCIAL_JOB_SCHLUESSEL: ${{ secrets.SOCIAL_JOB_SCHLUESSEL }}
           SOCIAL_TAKT_SCHLUESSEL: ${{ secrets.SOCIAL_TAKT_SCHLUESSEL }}
         with:

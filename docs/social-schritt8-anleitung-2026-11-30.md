@@ -45,7 +45,7 @@ er erscheint nirgends auf dem Bildschirm:
 Öffne die Datei selbst, kopiere nur den Wert hinter `META_TOKEN=`.
 
 **3. Variables** (Reiter „Variables“):
-- `META_PAGE_ID` = `1046044835253638`
+- `META_PAGE_ID` = `1046044835253638` (als Variable oder Secret, der Deploy nimmt beides)
 - `META_IG_ID` = `17841446417599531`
 - `SOCIAL_AKTIV` **noch nicht** anlegen (kommt in Teil D).
 
