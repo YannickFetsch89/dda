@@ -9,7 +9,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { istSichtbarerClub } from "@/lib/clubs";
 import { Suspense } from "react";
-import { BildImg, GoogleKarte, Reihe } from "@/components/client";
+import { GoogleKarte, Reihe } from "@/components/client";
 import { ClubProfilLink } from "@/components/club-karte";
 import { EventKarte, Icon } from "@/components/karten";
 import { KneipenKarte } from "@/components/kneipen-karte";
@@ -21,7 +21,10 @@ import { RAUCHER_TEXT, artInfo, happyHour, preisStufeKneipe, raucher, spezialita
 import { kneipenLaden } from "@/lib/kneipen-daten";
 import { barOrPubJsonLd, brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
 import { jsonLdText } from "@/lib/json-ld";
-import { ortBildAutorUrl, ortBildUrl, ortLaden, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { ortBildUrl, ortLaden, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { OrtHero } from "@/components/ort-hero";
+import { BeschreibungText } from "@/components/beschreibung-text";
+import { kurzBeschreibung } from "@/lib/beschreibung";
 import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/kneipen-bars";
@@ -37,7 +40,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const bild = ortBildUrl(ort);
   const titel = `${ort.name} – ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}`;
   const beschreibung =
-    ort.beschreibung ??
+    kurzBeschreibung(ort.beschreibung, 160) ??
     `${ort.name}: ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}. Empfohlen von dies.das.düsseldorf.`;
   const pfad = `${BASIS}/${encodeURIComponent(ort.slug)}`;
   return {
@@ -111,8 +114,6 @@ export default async function KneipeDetail(props: Props) {
   if (ort?.typ === "club" && istSichtbarerClub(ort)) permanentRedirect(`/guides/clubs/${encodeURIComponent(ort.slug)}`);
   if (!ort || ort.typ !== "kneipe") notFound();
 
-  const bild = ortBildUrl(ort);
-  const autorUrl = ortBildAutorUrl(ort);
   const webseite = sichereUrl(ort.webseite);
   // Karte auf der Seite (Google erst nach Zustimmung, Zwei-Klick-Lösung wie bei den Events); „Route“ öffnet Google Maps
   const kartenAdresse = [ort.name, ort.adresse ?? `${ort.stadtteil ?? ""} Düsseldorf`.trim()].join(", ");
@@ -149,24 +150,16 @@ export default async function KneipeDetail(props: Props) {
         <span aria-current="page">{ort.name}</span>
       </nav>
 
-      {bild && (
-        <div className="gd-detail__hero">
-          <BildImg src={bild} alt={`${ort.name}, ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}`} icon={artInfo(ort).icon} eager />
-          {ort.bild_attribution && (
-            <span className="gd-detail__credit">
-              Foto:{" "}
-              {autorUrl ? <a href={autorUrl} target="_blank" rel="noopener noreferrer">{ort.bild_attribution}</a> : ort.bild_attribution}
-            </span>
-          )}
-        </div>
-      )}
+      <OrtHero ort={ort} alt={`${ort.name}, ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}`} icon={artInfo(ort).icon}
+        kreisAlt={`${ort.name}: Getränke und Essen`} />
 
       <div className="gd-detail__spalten">
         <div className="gd-detail__haupt">
           <span className="gd-typ gd-typ--gross gd-typ--abend"><Icon name={artInfo(ort).icon} />{typZeile}</span>
           <h1 className="d">{ort.name}</h1>
           {ort.highlight && <blockquote className="gd-zitat">{ort.highlight}</blockquote>}
-          {ort.beschreibung && <p className="gd-detail__text">{ort.beschreibung}</p>}
+          {/* Eigene redaktionelle Texte: Absätze und „**fett**“ wie bei Restaurants (30.11.2026) */}
+          {ort.beschreibung && <div className="gd-detail__text"><BeschreibungText text={ort.beschreibung} fett /></div>}
           {vibe.length > 0 && (
             <div className="gd-detail__tags">{vibe.map((t) => <span key={t} className="gd-tag gd-tag--gross">{t}</span>)}</div>
           )}
