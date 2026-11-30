@@ -472,6 +472,7 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
   - Am Ende stehen ein Selbsttest (12 Prüfungen, hinterlässt keine Daten) und eine Kontrollabfrage.
   - **Geprüft mit PGlite** (Postgres im Speicher, nur im Scratchpad, keine Projekt-Abhängigkeit), mit Platzhaltern für `auth`, `storage`, `profiles` und `admin_protokoll`: Das Skript läuft zweimal hintereinander ohne Fehler, die Kontrolle zeigt 26 × ok. 14 Abläufe bestanden, darunter Reel vor dem Karussell abgelehnt, unvollständiger Schnappschuss abgelehnt, zweiter Tab abgelehnt, Kopplung Karussell → Reel, Protokoll mit `admin_id`, Nicht-Admin abgewiesen und automatische Story.
   - **Abweichungen vom Plantext:** `admin_social_ist_online` und `admin_social_erneut` sind in `admin_social_unklar_klaeren(id, ist_online)` zusammengefasst; `social_status_setzen` hat zusätzlich `p_grund` für den Verlauf.
+- 30.11.2026: **SQL ausgeführt** (Auftraggeber, Supabase-SQL-Editor). Die Kontrolle zeigt 26 × ok: Selbsttest, RLS und anon-Sperre für alle 4 Tabellen, Rechte aller 14 Funktionen, Bucket `social`, `modus = aus`.
 
 ---
 
