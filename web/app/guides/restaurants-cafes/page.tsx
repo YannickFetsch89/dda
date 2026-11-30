@@ -279,7 +279,6 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
               <li><span className="gd-punkt gd-punkt--restaurant" aria-hidden />Restaurant &amp; Imbiss</li>
               <li><span className="gd-punkt gd-punkt--cafe" aria-hidden />Café</li>
               {f.typen.includes("kindercafe") && <li><span className="gd-punkt gd-punkt--kindercafe" aria-hidden />Kindercafé</li>}
-              <li><span className="gd-punkt gd-punkt--brauhaus" aria-hidden />Brauhaus</li>
             </ul>
             {/* Kartenpunkte lädt die Karte selbst nach (/api/guide-karte) – hält die erste Antwort klein */}
             <GuideKarteLazy quelle={`/api/guide-karte?hub=restaurants${abfrage ? `&${abfrage}` : ""}`} />

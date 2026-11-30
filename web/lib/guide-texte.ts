@@ -111,7 +111,7 @@ export const GUIDE_TEXTE: Record<GuideSeite, GuideText> = {
 
   "restaurants-cafes": {
     einleitung:
-      "Von Ramen in Little Tokyo bis zum Sauerbraten im Brauhaus: Hier stehen {anzahl} Restaurants, Cafés und Imbisse " +
+      "Von Ramen in Little Tokyo bis zur rheinischen Küche: Hier stehen {anzahl} Restaurants, Cafés und Imbisse " +
       "in Düsseldorf, Neuss und Ratingen, die uns überzeugt haben. Filtert nach Küche, Stadtteil und Preis – oder lasst " +
       "euch über „dies.das empfiehlt dir was“ einen Tipp geben.",
     titel: "Essen gehen in Düsseldorf",
@@ -134,9 +134,9 @@ export const GUIDE_TEXTE: Record<GuideSeite, GuideText> = {
           "Wer Düsseldorf schmecken will, geht ins Brauhaus. Dort gibt es zum Alt die Klassiker der rheinischen Küche: " +
             "den Halve Hahn – ein Roggenbrötchen mit mittelaltem Gouda, Zwiebeln und Senf –, Rheinischen Sauerbraten, " +
             "Himmel un Ääd mit Blutwurst und im Winter Reibekuchen. Der scharfe Düsseldorfer Senf gehört fast immer dazu.",
-          "Die Brauhäuser aus unserem [Kneipen-Guide](/guides/kneipen-bars) stehen deshalb auch hier – etwa die " +
+          "Die Brauhäuser findet ihr in unserem [Kneipen-Guide](/guides/kneipen-bars) – etwa die " +
             "[Brauerei Schumacher](/guides/kneipen-bars/brauerei-schumacher-stadtmitte) an der Oststraße oder das " +
-            "[Füchschen](/guides/kneipen-bars/brauerei-im-fuechschen-altstadt) in der Altstadt.",
+            "[Uerige](/guides/kneipen-bars/uerige-obergaerige-hausbrauerei-altstadt) in der Altstadt.",
         ],
       },
       {
@@ -209,9 +209,10 @@ export const GUIDE_TEXTE: Record<GuideSeite, GuideText> = {
           "Alt ist ein dunkles, obergäriges Bier und Düsseldorfs Stolz. In den Hausbrauereien wird es noch vor Ort gebraut " +
             "und frisch gezapft: im [Uerige](/guides/kneipen-bars/uerige-obergaerige-hausbrauerei-altstadt) " +
             "an der Berger Straße, im [Füchschen](/guides/kneipen-bars/brauerei-im-fuechschen-altstadt) an der Ratinger " +
-            "Straße, im [Schlüssel](/guides/kneipen-bars/hausbrauerei-zum-schluessel-altstadt) an der Bolkerstraße und bei " +
-            "[Kürzer](/guides/kneipen-bars/brauerei-kuerzer-altstadt) in der Kurzen Straße. Außerhalb der Altstadt zapft die " +
-            "[Brauerei Schumacher](/guides/kneipen-bars/brauerei-schumacher-stadtmitte) an der Oststraße.",
+            "Straße und im [Schlüssel](/guides/kneipen-bars/hausbrauerei-zum-schluessel-altstadt) an der Bolkerstraße. " +
+            "Außerhalb der Altstadt zapft die [Brauerei Schumacher](/guides/kneipen-bars/brauerei-schumacher-stadtmitte) " +
+            "an der Oststraße, und die [Brauerei Kürzer](/guides/kneipen-bars/brauerei-kuerzer-flingern-altstadt) braut in " +
+            "Flingern.",
           "Serviert wird vom Köbes, dem Brauhaus-Kellner. Er bringt ungefragt ein neues Glas, sobald das alte leer " +
             "ist, und macht einen Strich auf den Bierdeckel. Wer genug hat, legt den Deckel aufs Glas.",
         ],
@@ -235,8 +236,8 @@ export const GUIDE_TEXTE: Record<GuideSeite, GuideText> = {
             "[Petit Punch](/guides/kneipen-bars/petit-punch-pempelfort) in Pempelfort oder " +
             "[Boothby's Bar](/guides/kneipen-bars/boothby-s-bar-friedrichstadt) und die " +
             "[Hideaway Bar](/guides/kneipen-bars/cocktail-bar-hideaway-friedrichstadt) in Friedrichstadt. In " +
-            "[Flingern](/guides/kneipen-bars/stadtteil/flingern) mischen sich kleine Bars mit Kneipen – und die Brauerei " +
-            "Kürzer hat dort einen zweiten Ausschank.",
+            "[Flingern](/guides/kneipen-bars/stadtteil/flingern) mischen sich kleine Bars mit Kneipen, und in der " +
+            "Brauerei Kürzer wird dort auch das eigene Alt gebraut und frisch gezapft.",
         ],
       },
     ],
