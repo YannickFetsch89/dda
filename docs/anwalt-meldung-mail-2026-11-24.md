@@ -43,3 +43,23 @@ Rechtsgrundlage in Abschnitt 12 unverändert: Art. 6 Abs. 1 lit. a bzw. lit. f D
 2. **Hinweis aufs nächste Melden** („Du kannst es jederzeit hier melden“) – ebenfalls Werbung oder als Teil der Dankesmail unbedenklich?
 3. **Rechtsgrundlage der Mail selbst:** Genügt Art. 6 Abs. 1 lit. f DSGVO (Information über das Ergebnis der eigenen Meldung), und reicht die geänderte Formulierung in Abschnitt 12 samt Hinweis im Formular?
 4. **Ältere Meldungen:** Melder, deren Event vor dem 24.11.2026 freigegeben wurde, bekommen keine Mail. Einverstanden?
+
+## Nachtrag 30.11.2026: Mail „Dein Event ist schon bei uns“
+
+Melder schicken gelegentlich Events, die schon im Kalender stehen (z. B. aus einer Ticket-Quelle). Das Dashboard verknüpft die Meldung dann mit dem bestehenden Event und schickt **einmalig** eine Danke-Mail mit dessen Link – statt die Meldung kommentarlos abzulehnen. Aufbau wie die Veröffentlichungsmail (gleicher Konto-Absatz, gleiche Fußzeile), andere Einleitung:
+
+> **Betreff:** Dein Event ist schon bei uns: ‹Titel›
+>
+> danke, dass du uns dein Event geschickt hast! Es stand schon in unserem Kalender – hier findest du es: ‹Titel, Termin, Ort, [Zum Event]›
+>
+> Fällt dir an den Angaben etwas auf, das nicht stimmt oder fehlt? Antworte einfach auf diese Mail, dann korrigieren wir es. Teil den Link gern mit allen, die vorbeikommen sollen. ‹weiter wie bisher: nächstes Event melden, Konto-Hinweis, Dank›
+
+Hat der Melder ein Bild mit bestätigten Rechten geschickt und das bestehende Event noch keins, übernehmen wir das Bild ins Event.
+
+**Geänderte Texte:**
+- Datenschutz Abschnitt 12: „… für eine einmalige E-Mail, sobald das Event veröffentlicht ist oder wir es bereits im Kalender hatten, sofern es noch bevorsteht (mit dem Link zum Event und einem Hinweis auf unser kostenloses Nutzerkonto) …“
+- Datenschutz Abschnitt 3: „… sowie die Mitteilung, dass ein von Ihnen gemeldetes Event veröffentlicht ist oder bereits bei uns steht (Abschnitt 12).“
+- Formular (Danke-Meldung): „Sobald dein Event online ist – oder falls es schon in unserem Kalender steht –, schicken wir dir den Link per E-Mail (sofern es dann noch bevorsteht) …“; Kontaktfeld: „… sobald dein Event online ist oder falls es schon bei uns steht (sofern es dann noch bevorsteht).“
+
+**Frage 5:** Gelten für diese Mail dieselben Antworten wie zu den Fragen 1–3 (insbesondere zum Konto-Absatz)?
+

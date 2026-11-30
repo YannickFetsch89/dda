@@ -13,7 +13,7 @@ Ablauf: Die Freigabe im Dashboard setzt event_meldungen.mail_status = 'offen' un
 Aufrufe:
     python -m pipeline.meldung_mail senden            # echter Versand, nur mit MELDUNG_MAIL_AKTIV=1
     python -m pipeline.meldung_mail probe             # zählt nur, schreibt nichts
-    python -m pipeline.meldung_mail test --an ADRESSE # Beispielmail, schreibt nichts
+    python -m pipeline.meldung_mail test --an ADRESSE [--art vorhanden]  # Beispielmail, schreibt nichts
 
 Umgebung: SUPABASE_URL, SUPABASE_SERVICE_KEY, SMTP_HOST, SMTP_PORT, SMTP_BENUTZER, SMTP_PASSWORT, optional SITE_URL,
 MELDUNG_MAIL_AKTIV. Ins Log kommen nur Anzahlen – nie Mailadressen oder Namen.
@@ -108,13 +108,21 @@ def mail_bauen(an: str, z: dict[str, Any], url: Optional[str] = None) -> EmailMe
     zeile_termin = " · ".join(t for t in (termin, ort) if t)
     melden_url, konto_url = SITE_URL + MELDEN_PFAD, SITE_URL + KONTO_PFAD
 
-    betreff = f"{'Dein Event' if veranstalter else 'Das von dir gemeldete Event'} ist online: {titel}"
+    # Art 'vorhanden' (database/meldung_vorhanden_2026-11-30.sql): Das Event stand schon im Kalender, die Meldung wurde
+    # im Dashboard mit ihm verknüpft – Dank und Link zum bestehenden Event statt „jetzt veröffentlicht“.
+    vorhanden = z.get("art") == "vorhanden"
+    wer = "Dein Event" if veranstalter else "Das von dir gemeldete Event"
+    betreff = f"{wer} ist schon bei uns: {titel}" if vorhanden else f"{wer} ist online: {titel}"
     if len(betreff) > 140:
         betreff = betreff[:139].rstrip() + "…"
-    einleitung = ("danke, dass du uns dein Event geschickt hast! Wir haben es angeschaut und jetzt veröffentlicht:"
-                  if veranstalter else
-                  "danke, dass du uns dieses Event geschickt hast! Wir haben es angeschaut und jetzt veröffentlicht:")
-    teilen = "Teil den Link gern mit allen, die vorbeikommen sollen."
+    dieses = "dein Event" if veranstalter else "dieses Event"
+    if vorhanden:
+        einleitung = f"danke, dass du uns {dieses} geschickt hast! Es stand schon in unserem Kalender – hier findest du es:"
+        teilen = ("Fällt dir an den Angaben etwas auf, das nicht stimmt oder fehlt? Antworte einfach auf diese Mail, dann "
+                  "korrigieren wir es. Teil den Link gern mit allen, die vorbeikommen sollen.")
+    else:
+        einleitung = f"danke, dass du uns {dieses} geschickt hast! Wir haben es angeschaut und jetzt veröffentlicht:"
+        teilen = "Teil den Link gern mit allen, die vorbeikommen sollen."
     naechstes = ("Und wenn dein nächstes Event ansteht: Du kannst es jederzeit hier melden:" if veranstalter else
                  "Und wenn du wieder ein Event entdeckst, das bei uns noch fehlt: Du kannst es jederzeit hier melden:")
     konto = ("Übrigens: Mit einem kostenlosen Konto bei dies.das merkst du dir Events, bekommst Tipps, die zu dir "
@@ -262,13 +270,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Bestätigungsmail an Melder nach der Veröffentlichung")
     p.add_argument("aufgabe", choices=["senden", "probe", "test"])
     p.add_argument("--an", help="test: Empfängeradresse der Beispielmail")
+    p.add_argument("--art", choices=["veroeffentlicht", "vorhanden"], default="veroeffentlicht",
+                   help="test: welche Mail (neu veröffentlicht oder schon vorhanden)")
     a = p.parse_args(argv)
 
     if a.aufgabe == "test":
         if not a.an:
             raise SystemExit("test braucht --an ADRESSE")
         # Beispiel ohne echtes Event: der Button führt auf die Übersicht statt auf eine Event-Seite
-        m = mail_bauen(a.an, BEISPIEL, url=f"{SITE_URL}/entdecken")
+        m = mail_bauen(a.an, {**BEISPIEL, "art": a.art}, url=f"{SITE_URL}/entdecken")
         with _versender() as v:
             v.senden(m)
         logger.info("Meldungs-Mail: Testmail gesendet, nichts in der Datenbank geändert")

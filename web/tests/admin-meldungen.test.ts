@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BESCHREIBUNG_MAX, freigabePruefen, kuerzen, slugErzeugen, slugMitSuffix, stadtteilAusAdresse } from "@/lib/admin/meldungen";
+import { BESCHREIBUNG_MAX, duplikatKandidaten, eventKennung, freigabePruefen, kuerzen, slugErzeugen, slugMitSuffix, stadtteilAusAdresse, type DuplikatEvent } from "@/lib/admin/meldungen";
 
 // Gemeinsame Prüfliste mit tests/test_admin_5b.py (pipeline/slug_generator.py)
 const FIXTURE = JSON.parse(readFileSync(join(__dirname, "..", "..", "tests", "fixtures", "slugs.json"), "utf-8")) as {
@@ -47,5 +47,37 @@ describe("Freigabe", () => {
     expect(gekuerzt.length).toBeLessThanOrEqual(BESCHREIBUNG_MAX);
     expect(gekuerzt.endsWith(".")).toBe(true);
     expect(gekuerzt).toContain("\n");
+  });
+});
+
+describe("Mögliche Duplikate (30.11.2026)", () => {
+  const ev = (o: Partial<DuplikatEvent>): DuplikatEvent => ({
+    id: "e1", titel: "", datum: "2026-12-05", datum_bis: null, uhrzeit: null, ort: null, slug: "s", kategorie: "musik", ...o,
+  });
+  it("RAVEMANIA: gleicher Titel in anderer Schreibweise, gleicher Tag", () => {
+    const bestand = [
+      ev({ id: "rave", titel: "RAVEMANIA // Winter Wonderland Rave", ort: "Kulturschlachthof R25" }),
+      ev({ id: "anders", titel: "Weihnachtskonzert", ort: "Tonhalle" }),
+    ];
+    const k = duplikatKandidaten({ titel: "RAVEMANIA // WINTER WONDERLAND RAVE", datum: "2026-12-05", ort: "Kulturschlachthof" }, bestand);
+    expect(k.map((e) => e.id)).toEqual(["rave"]);
+  });
+  it("anderer Tag ist kein Duplikat, laufendes Event mit Zeitraum schon", () => {
+    const m = { titel: "Weihnachtsschatzsuche Altstadt", datum: "2026-12-10", ort: "Marktplatz" };
+    expect(duplikatKandidaten(m, [ev({ titel: "Weihnachtsschatzsuche Altstadt", datum: "2026-12-11" })])).toEqual([]);
+    expect(duplikatKandidaten(m, [ev({ titel: "Deine Weihnachtsschatzsuche in der Altstadt", datum: "2026-11-25", datum_bis: "2027-01-12" })])).toHaveLength(1);
+  });
+  it("nur ein Allerweltswort gemeinsam reicht nicht, mit gleichem Ort schon", () => {
+    const m = { titel: "Winter Party Spezial", datum: "2026-12-05", ort: "Zakk" };
+    expect(duplikatKandidaten(m, [ev({ titel: "Jazz am Abend mit Party", ort: "Tonhalle" })])).toEqual([]);
+    expect(duplikatKandidaten(m, [ev({ titel: "Winter Disco", ort: "zakk Düsseldorf" })])).toHaveLength(1);
+  });
+  it("Event-Adresse oder ID aus der Eingabe", () => {
+    expect(eventKennung("https://diesdas.events/event/sonstiges/ravemania-winter-wonderland-rave-kulturschlachthof-r25-2026-12-05")).toEqual({
+      slug: "ravemania-winter-wonderland-rave-kulturschlachthof-r25-2026-12-05",
+    });
+    expect(eventKennung(" 4781130E-E537-402B-8D6F-B980E6A3B766 ")).toEqual({ id: "4781130e-e537-402b-8d6f-b980e6a3b766" });
+    expect(eventKennung("https://diesdas.events/event/4781130e-e537-402b-8d6f-b980e6a3b766?x=1")).toEqual({ id: "4781130e-e537-402b-8d6f-b980e6a3b766" });
+    expect(eventKennung("<script>")).toBeNull();
   });
 });

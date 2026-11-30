@@ -87,6 +87,25 @@ class Mail(unittest.TestCase):
         self.assertIn("dieses Event", text)
         self.assertNotIn("dein nächstes Event", text)
 
+    def test_schon_vorhanden(self):
+        """30.11.2026: Event stand schon im Kalender – Dank und Link zum bestehenden Event, Bitte um Korrekturen."""
+        m = mm.mail_bauen("person@example.org", {**FALL, "art": "vorhanden"})
+        self.assertEqual(m["Subject"], "Dein Event ist schon bei uns: Japanese Christmas Market in Düsseldorf")
+        text, html = teile(m)
+        self.assertIn("Es stand schon in unserem Kalender", text)
+        self.assertIn("Antworte einfach auf diese Mail", text)
+        self.assertNotIn("jetzt veröffentlicht", text)
+        self.assertIn("https://diesdas.events/event/kultur/japanese-christmas-market-2026-12-05", text)
+        self.assertIn("https://diesdas.events/konto/anmelden?neu=1", text)
+        self.assertIn("schon in unserem Kalender", html)
+        b = mm.mail_bauen("x@example.org", {**FALL, "art": "vorhanden", "kontakt_rolle": "besucher"})
+        self.assertTrue(b["Subject"].startswith("Das von dir gemeldete Event ist schon bei uns: "))
+        self.assertIn("dieses Event geschickt", teile(b)[0])
+
+    def test_ohne_art_wie_bisher(self):
+        self.assertTrue(mm.mail_bauen("x@example.org", FALL)["Subject"].startswith("Dein Event ist online: "))
+        self.assertTrue(mm.mail_bauen("x@example.org", {**FALL, "art": "veroeffentlicht"})["Subject"].startswith("Dein Event ist online: "))
+
     def test_html_wird_maskiert(self):
         _, html = teile(mm.mail_bauen("x@example.org", {**FALL, "titel": "<b>Party</b>", "kontakt_name": "<script>"}))
         self.assertNotIn("<b>Party</b>", html)

@@ -118,3 +118,69 @@ export function freigabePruefen(roh: Record<string, unknown>): { ok: true; werte
     },
   };
 }
+
+// ── Mögliche Duplikate (30.11.2026) ──────────────────────────────────────────────────────────────
+// Eine Meldung kann ein Event betreffen, das schon im Kalender steht (z. B. RAVEMANIA, Kulturschlachthof R25).
+// Kandidaten: Zeitraum überschneidet sich UND der Titel ist ähnlich (oder Titel teils und Ort ähnlich).
+
+export interface DuplikatEvent {
+  id: string;
+  titel: string;
+  datum: string;
+  datum_bis: string | null;
+  uhrzeit: string | null;
+  ort: string | null;
+  slug: string | null;
+  kategorie: string | null;
+}
+
+const FUELLWOERTER = new Set([
+  "der", "die", "das", "und", "mit", "im", "in", "am", "an", "auf", "zum", "zur", "von", "vom", "fuer", "bei", "ein", "eine",
+  "the", "and", "of", "at", "for", "with", "live", "duesseldorf", "dusseldorf",
+]);
+
+/** Wörter für den Vergleich: klein, Umlaute ausgeschrieben, ohne Satzzeichen und Füllwörter, mindestens 3 Zeichen */
+export function vergleichsWoerter(text: string | null | undefined): Set<string> {
+  const t = slugify(text ?? "");
+  return new Set(t.split("-").filter((w) => w.length >= 3 && !FUELLWOERTER.has(w)));
+}
+
+/** Anteil gemeinsamer Wörter, bezogen auf die kürzere Seite (0–1) */
+export function aehnlichkeit(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let gemeinsam = 0;
+  for (const w of a) if (b.has(w)) gemeinsam += 1;
+  return gemeinsam / Math.min(a.size, b.size);
+}
+
+function ueberschneiden(von1: string, bis1: string | null, von2: string, bis2: string | null): boolean {
+  return von1 <= (bis2 || von2) && von2 <= (bis1 || von1);
+}
+
+/** Bis zu `max` bestehende Events, die dieselbe Veranstaltung sein könnten – ähnlichste zuerst. */
+export function duplikatKandidaten(
+  m: { titel: string; datum: string; datum_bis?: string | null; ort?: string | null },
+  events: DuplikatEvent[],
+  max = 3,
+): DuplikatEvent[] {
+  const titel = vergleichsWoerter(m.titel);
+  const ort = vergleichsWoerter(m.ort);
+  const treffer: { e: DuplikatEvent; wert: number }[] = [];
+  for (const e of events) {
+    if (!ueberschneiden(m.datum, m.datum_bis ?? null, e.datum, e.datum_bis)) continue;
+    const t = aehnlichkeit(titel, vergleichsWoerter(e.titel));
+    const o = aehnlichkeit(ort, vergleichsWoerter(e.ort));
+    if (t >= 0.6 || (t >= 0.34 && o >= 0.5)) treffer.push({ e, wert: t * 2 + o });
+  }
+  return treffer.sort((a, b) => b.wert - a.wert).slice(0, max).map((x) => x.e);
+}
+
+/** Event-Kennung aus einer eingefügten Adresse oder ID: { id } bei UUID, sonst { slug } (letzter Pfadteil) */
+export function eventKennung(eingabe: string): { id: string } | { slug: string } | null {
+  const t = (eingabe ?? "").trim();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)) return { id: t.toLowerCase() };
+  const pfad = t.replace(/^https?:\/\/[^/]+/i, "").split(/[?#]/)[0].replace(/\/+$/, "");
+  const letzter = pfad.split("/").pop() ?? "";
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(letzter)) return { id: letzter.toLowerCase() };
+  return /^[a-z0-9-]{3,200}$/.test(letzter) ? { slug: letzter } : null;
+}
