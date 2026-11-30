@@ -133,8 +133,11 @@ jobs:
 
             # Partner-Links (Plan Quellen-Ausbau 5.5.5, P2) in web/.env.local – immer ausdrücklich gesetzt (auch leer), damit
             # kein alter Wert stehen bleibt. Ohne sed: die Ticketmaster-Vorlage enthält „&“ und „/“.
+            # appleboy/ssh-action setzt die „envs“ ohne export: printenv sieht sie nicht (Livetest 30.11.2026, alle leer).
+            # Deshalb die Variable über ihren Namen lesen (NAME stammt nur aus der festen Liste).
             for NAME in PARTNERLINKS_AKTIV TICKETMASTER_PARTNER_OK AWIN_PUBLISHER_ID TICKETMASTER_PARTNER_VORLAGE TIQETS_PARTNER_ID GYG_PARTNER_ID; do
-              WERT=$(printenv "$NAME" | tr -d ' \r\n\t')
+              eval "WERT=\${$NAME:-}"
+              WERT=$(printf '%s' "$WERT" | tr -d ' \r\n\t')
               touch web/.env.local
               grep -v "^$NAME=" web/.env.local > web/.env.local.neu || true
               printf '%s=%s\n' "$NAME" "$WERT" >> web/.env.local.neu
@@ -145,7 +148,8 @@ jobs:
             # Social (Plan docs/plan-social-2026-11-25.md, E13) in web/.env.local – immer ausdrücklich gesetzt (auch leer),
             # damit ein entferntes Secret auch auf dem Server wegfällt. Im Log nur die Länge, nie der Wert.
             for NAME in META_TOKEN META_PAGE_ID META_IG_ID SOCIAL_JOB_SCHLUESSEL SOCIAL_TAKT_SCHLUESSEL; do
-              WERT=$(printenv "$NAME" | tr -d ' \r\n\t')
+              eval "WERT=\${$NAME:-}"
+              WERT=$(printf '%s' "$WERT" | tr -d ' \r\n\t')
               touch web/.env.local
               grep -v "^$NAME=" web/.env.local > web/.env.local.neu || true
               printf '%s=%s\n' "$NAME" "$WERT" >> web/.env.local.neu
