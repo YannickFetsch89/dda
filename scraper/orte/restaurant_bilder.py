@@ -393,9 +393,16 @@ def auswaehlen(kandidaten: list[dict]) -> dict | None:
 
 # ── Stichprobe, Lauf, Vorschau ────────────────────────────────────────────────
 
-def orte_laden() -> list[dict]:
+BAR_KANDIDATEN = Path("data/restaurant_bilder/bar_kandidaten.json")   # aus scraper/orte/bar_kandidaten.py (30.11.2026)
+
+
+def orte_laden(ids: list[str] | None = None) -> list[dict]:
+    """Sichtbare Orte der TYPEN – oder (ids) genau diese Orte, auch unsichtbare (Bar-Kandidaten zur Auswahl)."""
     from supabase import create_client
     db = create_client(os.environ["SUPABASE_URL"], os.environ.get("SUPABASE_SERVICE_KEY") or os.environ["SUPABASE_KEY"])
+    if ids is not None:
+        spalten = "id, name, slug, typ, stadtteil, webseite, google_place_id, qualitaets_score, bild_url, bild_attribution, extras"
+        return [z for i in range(0, len(ids), 100) for z in (db.table("orte").select(spalten).in_("id", ids[i:i + 100]).execute().data or [])]
     zeilen, seite = [], 0
     while True:
         teil = (db.table("orte").select("id, name, slug, typ, stadtteil, webseite, google_place_id, qualitaets_score, bild_url, bild_attribution, extras")
@@ -492,14 +499,14 @@ Goldrahmen = gewählt. Punkte = KI-Note ± Format/Mängel. Nur lokal, nicht ver�
     return pfad
 
 
-def gesamtlauf(client, key: str) -> int:
+def gesamtlauf(client, key: str, ids: list[str] | None = None) -> int:
     """Alle sichtbaren Orte (TYPEN), fortsetzbar: schon bearbeitete (auch aus der Stichprobe) werden übersprungen."""
     bestand = {e["id"]: e for e in (json.loads(ALLE.read_text(encoding="utf-8")) if ALLE.exists() else []) if not e.get("fehler")}
     if ERGEBNIS.exists():
         for e in json.loads(ERGEBNIS.read_text(encoding="utf-8")):
             if not e.get("fehler") and e.get("kandidaten"):
                 bestand.setdefault(e["id"], e)
-    orte = orte_laden()
+    orte = orte_laden(ids)
     for o in orte:   # Grundwert für die dies.das-Wertung auch bei übernommenen Einträgen
         if o["id"] in bestand:
             bestand[o["id"]]["vorab_score"] = (o.get("extras") or {}).get("vorab_score")
@@ -540,6 +547,7 @@ def main():
     p = argparse.ArgumentParser(description="Restaurant-Guide: bessere Bilder + Ambiente-Einschätzung")
     p.add_argument("--stichprobe", type=int, default=30)
     p.add_argument("--alle", action="store_true", help="alle sichtbaren Orte (fortsetzbar)")
+    p.add_argument("--bars", action="store_true", help="Bar-Kandidaten aus bar_kandidaten.json, auch unsichtbare (fortsetzbar)")
     p.add_argument("--nur-vorschau", action="store_true")
     args = p.parse_args()
     ORDNER.mkdir(parents=True, exist_ok=True)
@@ -551,6 +559,8 @@ def main():
     key = os.environ["GOOGLE_PLACES_API_KEY"]
     if args.alle:
         return gesamtlauf(client, key)
+    if args.bars:
+        return gesamtlauf(client, key, json.loads(BAR_KANDIDATEN.read_text(encoding="utf-8")))
     auswahl = stichprobe(orte_laden(), args.stichprobe)
     logger.info("Stichprobe: %d Orte", len(auswahl))
     robots, letzter, zaehler, ergebnisse = {}, {}, {"google": 0, "ein": 0, "aus": 0}, []

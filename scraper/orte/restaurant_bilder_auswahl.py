@@ -79,7 +79,10 @@ KINDERCAFE_ARTEN = ("cafe", "restaurant", "imbiss")
 # Regel 27.11.2026: Betriebe dieser Arten mit dies.das-Wertung unter 7,0 erscheinen nicht im Guide (aktiv = false,
 # extras.ausgeblendet.regel = "wertung"). Cafés seit 27.11., Restaurants seit 28.11.2026; Imbisse folgen. Kindercafés immer sichtbar.
 WERTUNG_GRENZE = 7.0
-WERTUNG_REGEL_ARTEN = ("cafe", "restaurant")
+WERTUNG_REGEL_ARTEN = ("cafe", "restaurant", "kneipe")
+# Kneipen & Bars (30.11.2026): Kandidaten ab 4,3★/20 Bewertungen, auch mit Google-Score unter 7 – ab Wertung 7,0
+# werden sie beim Speichern sichtbar (aktiv, qualitaets_score mindestens 7 als redaktioneller Score)
+FREISCHALT_ARTEN = ("kneipe",)
 AMBIENTE_MOTIVE = ("innenraum", "aussen", "terrasse")
 ESSEN_MOTIVE = ("essen", "getraenk")
 
@@ -166,7 +169,7 @@ def vorschlag(e: dict) -> tuple[int | str, int | str]:
 # ── Schreiben ─────────────────────────────────────────────────────────────────
 
 def ort_lesen(client, ort_id: str) -> dict:
-    zeilen = client.table("orte").select("id, slug, name, typ, aktiv, bild_url, bild_attribution, extras").eq("id", ort_id).execute().data
+    zeilen = client.table("orte").select("id, slug, name, typ, aktiv, qualitaets_score, bild_url, bild_attribution, extras").eq("id", ort_id).execute().data
     if not zeilen:
         raise RuntimeError("Ort nicht gefunden")
     return zeilen[0]
@@ -216,6 +219,12 @@ def vormerkung_loeschen(ort_id: str, rolle: str) -> None:
             datei.unlink()
 
 
+# Bildserver von Website-Baukästen und CDNs: Bilder dort gehören zur Website des Betriebs
+BAUKASTEN_HOSTS = ("wixstatic.com", "jimcdn.com", "jimdo.com", "jimdofree.com", "squarespace-cdn.com", "squarespace.com",
+                   "shopify.com", "cdn.shopify.com", "wp.com", "cloudfront.net", "ctfassets.net", "website-editor.net",
+                   "webnode.page", "strato-editor.com", "ionos.de", "eatbu.com")
+
+
 def link_kandidat(url: str, e: dict) -> dict:
     """Eigener Bildlink (z. B. von der Website des Betriebs): prüfen, ob dort wirklich ein ausreichend großes Bild liegt,
     und wie ein Website-Kandidat behandeln. Nachweis = Domain der Website des Betriebs (sonst des Bild-Servers)."""
@@ -235,8 +244,14 @@ def link_kandidat(url: str, e: dict) -> dict:
     if masse[0] < 600:
         raise ValueError(f"Bild zu klein ({masse[0]}×{masse[1]} px)")
     web = e.get("webseite") or ""
-    nachweis = (urlparse(web).hostname or host).removeprefix("www.")
-    return {"quelle": "website", "url": url, "seite": web, "nachweis": nachweis, "breite": masse[0], "hoehe": masse[1], "ki": {}}
+    web_host = (urlparse(web).hostname or "").lower().removeprefix("www.")
+    bild_host = host.removeprefix("www.")
+    # Nachweis: Website des Betriebs, wenn das Bild dort oder auf dem Bildserver eines Baukastens liegt (Wix, Jimdo …);
+    # liegt es auf einer fremden Website (Blog, Magazin, Shop), wird diese genannt (30.11.2026, Café de Bretagne)
+    eigen = bool(web_host) and (bild_host == web_host or bild_host.endswith("." + web_host) or bild_host.endswith(BAUKASTEN_HOSTS))
+    if eigen:
+        return {"quelle": "website", "url": url, "seite": web, "nachweis": web_host, "breite": masse[0], "hoehe": masse[1], "ki": {}}
+    return {"quelle": "website", "url": url, "seite": f"https://{host}/", "nachweis": bild_host, "breite": masse[0], "hoehe": masse[1], "ki": {}}
 
 
 def bild_signatur(daten: bytes) -> list[int]:
@@ -460,13 +475,23 @@ def ort_speichern(client, e: dict, wahl: dict, bisher: dict | None) -> str:
         aenderung["aktiv"] = False
         extras["ausgeblendet"] = {"grund": "dies.das-Wertung unter 7,0", "regel": "wertung", "datum": date.today().isoformat()}
         hinweise.append(f"{ort['name']}: nicht mehr im Guide (Wertung {komma(extras['ddd_wertung'])})")
+    elif (art in FREISCHALT_ARTEN and extras["ddd_wertung"] >= WERTUNG_GRENZE
+          and (not ort.get("aktiv") or (ort.get("qualitaets_score") or 0) < 7)
+          and (extras.get("ausgeblendet") or {}).get("regel") in (None, "wertung")):
+        # Bar-Kandidat mit Wertung ab 7,0: sichtbar machen, Google-Score notfalls redaktionell auf 7 anheben
+        aenderung["aktiv"] = True
+        if (ort.get("qualitaets_score") or 0) < 7:
+            aenderung["qualitaets_score"] = 7
+            extras["score_manuell"] = f"dies.das-Wertung ab 7,0 (Bar-Auswahl {date.today().strftime('%d.%m.%Y')})"
+        extras.pop("ausgeblendet", None)
+        hinweise.append(f"{ort['name']}: jetzt im Guide")
     elif durch_regel and not (regel and extras["ddd_wertung"] < WERTUNG_GRENZE):
         aenderung["aktiv"] = True
         extras.pop("ausgeblendet", None)
         hinweise.append(f"{ort['name']}: wieder im Guide")
 
     aenderung["extras"] = extras
-    nachher = {**vorher, **{f: aenderung[f] for f in ("bild_url", "bild_attribution", "typ", "aktiv") if f in aenderung},
+    nachher = {**vorher, **{f: aenderung[f] for f in ("bild_url", "bild_attribution", "typ", "aktiv", "qualitaets_score") if f in aenderung},
                **{f: extras.get(f) for f in ("google_foto", "bild_link", "bild_fokus", "foto_manuell", "bild_zweit", "ambiente",
                                             "ddd_wertung", "ddd_wertung_hand", "kindercafe")}}
     if TROCKEN:
@@ -641,11 +666,16 @@ def abschnitt(e: dict, gespeichert: dict | None, ort_db: dict | None) -> str:
     tl = (gespeichert or {}).get("tl") or ""
     el = (gespeichert or {}).get("el") or ""
     status = f'<span class="ok">gespeichert {html.escape(gespeichert.get("zeit", ""))}</span>' if gespeichert else ""
-    if ort_db and ort_db.get("aktiv") is False:
-        grund = (ort_db.get("ausgeblendet") or {}).get("grund") or "ausgeblendet"
+    if ort_db and (ort_db.get("aktiv") is False or (ort_db.get("score") or 0) < 7):
+        grund = (ort_db.get("ausgeblendet") or {}).get("grund") or (
+            "noch nicht freigeschaltet – ab Wertung 7,0 sichtbar" if e["typ"] in FREISCHALT_ARTEN else "ausgeblendet")
         status += f' <span class="rot aus">nicht im Guide: {html.escape(grund)}</span>'
+    google = ""
+    if ort_db and ort_db.get("g_rating") is not None:
+        google = (f' · <span class="google-zahl">Google {komma(float(ort_db["g_rating"]))}★ '
+                  f'({int(ort_db.get("g_anzahl") or 0):,} Bewertungen)</span>'.replace(",", "."))
     web = f'<a href="{html.escape(e["webseite"])}" target="_blank" rel="noopener">Website</a>' if e.get("webseite") else "keine Website"
-    return f"""<section data-id="{e['id']}"><h2>{html.escape(e['name'])} <small>{html.escape(e.get('stadtteil') or '')} · {web}</small> {status}
+    return f"""<section data-id="{e['id']}"><h2>{html.escape(e['name'])} <small>{html.escape(e.get('stadtteil') or '')} · {web}{google}</small> {status}
 <button type="button" class="passt">Auswahl passt</button> {art_feld}</h2>
 <div class="wertung">dies.das-Wertung <b>{komma(w['wert'])}</b> <span class="muted">{erklaerung}</span>
 <label>eigener Wert <input class="hand" type="text" inputmode="decimal" placeholder="leer = {komma(w['wert'])}" value="{'' if hand is None else komma(float(hand))}" size="5"></label></div>
@@ -681,9 +711,11 @@ def seite(typ: str, nr: int) -> str:
     nr = max(1, min(nr, seiten))
     teil = liste[(nr - 1) * JE_SEITE: nr * JE_SEITE]
     try:   # eigener Wert, der schon in der Datenbank steht (nur diese Seite abfragen)
-        zeilen = db().table("orte").select("id, aktiv, hand:extras->ddd_wertung_hand, kc:extras->kindercafe, ab:extras->ausgeblendet").in_("id", [e["id"] for e in teil]).execute().data
+        zeilen = db().table("orte").select("id, aktiv, qualitaets_score, google_rating, google_bewertungen_anzahl, hand:extras->ddd_wertung_hand, "
+                                           "kc:extras->kindercafe, ab:extras->ausgeblendet").in_("id", [e["id"] for e in teil]).execute().data
         ort_db = {z["id"]: {"ddd_wertung_hand": z.get("hand"), "kindercafe": z.get("kc") is True,
-                      "aktiv": z.get("aktiv"), "ausgeblendet": z.get("ab")} for z in zeilen}
+                      "aktiv": z.get("aktiv"), "ausgeblendet": z.get("ab"), "score": z.get("qualitaets_score"),
+                      "g_rating": z.get("google_rating"), "g_anzahl": z.get("google_bewertungen_anzahl")} for z in zeilen}
     except Exception as f:  # noqa: BLE001 – Seite auch ohne Datenbank anzeigen
         logger.warning("Datenbank nicht lesbar (%s)", type(f).__name__)
         ort_db = {}
@@ -717,7 +749,7 @@ body{{font-family:system-ui,sans-serif;margin:0 auto;max-width:1320px;padding:0 
 h1{{font-size:20px;margin:8px 0}} h2{{font-size:17px;margin:26px 0 4px}} small{{font-weight:400;color:#666}}
 .wertung{{font-size:14px;margin:4px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}} .wertung b{{font-size:18px}}
 .wertung input{{font-size:14px;padding:3px 6px;border:1px solid #bbb;border-radius:6px;width:5em}} .muted{{color:#555;font-size:13px}}
-.rot{{color:#b3261e}} .aus{{font-size:12px;font-weight:600;margin-left:6px}} .lauf{{background:#fff4d6;border:1px solid #e6c65c;border-radius:8px;padding:8px 12px;font-size:14px}} .amb{{font-size:13px;color:#555;margin:0 0 8px}}
+.rot{{color:#b3261e}} .google-zahl{{font-weight:600;color:#1d1d1b}} .aus{{font-size:12px;font-weight:600;margin-left:6px}} .lauf{{background:#fff4d6;border:1px solid #e6c65c;border-radius:8px;padding:8px 12px;font-size:14px}} .amb{{font-size:13px;color:#555;margin:0 0 8px}}
 .kacheln{{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}}
 .kachel{{border-radius:10px;padding:4px;border:3px solid transparent;background:#fff;position:relative}}
 .kachel.an-t{{border-color:#c9a227}} .kachel.an-e{{border-color:#2f6fd6}} .kachel.an-t.an-e{{border-color:#c9a227 #2f6fd6 #2f6fd6 #c9a227}}
