@@ -83,6 +83,8 @@ WERTUNG_REGEL_ARTEN = ("cafe", "restaurant", "kneipe")
 # Kneipen & Bars (30.11.2026): Kandidaten ab 4,3★/20 Bewertungen, auch mit Google-Score unter 7 – ab Wertung 7,0
 # werden sie beim Speichern sichtbar (aktiv, qualitaets_score mindestens 7 als redaktioneller Score)
 FREISCHALT_ARTEN = ("kneipe",)
+# Unterart im Kneipen-Hub von Hand wählen (30.11.2026) → extras.unterart + unterart_fest (Einordnungs-Skripte lassen sie stehen)
+UNTERARTEN = {"bar": "Bar", "kneipe": "Kneipe", "brauhaus": "Brauhaus"}
 AMBIENTE_MOTIVE = ("innenraum", "aussen", "terrasse")
 ESSEN_MOTIVE = ("essen", "getraenk")
 
@@ -457,6 +459,11 @@ def ort_speichern(client, e: dict, wahl: dict, bisher: dict | None) -> str:
         else:
             extras.pop("kindercafe", None)
 
+    # Unterart im Kneipen-Hub (nur gesendet, wenn geändert)
+    if wahl.get("u") and aenderung.get("typ", ort["typ"]) == "kneipe":
+        extras["unterart"] = wahl["u"]
+        extras["unterart_fest"] = True
+
     # Ambiente (KI) und dies.das-Wertung
     if e.get("ambiente"):
         extras["ambiente"] = {**e["ambiente"], "quelle": "ki", "stand": date.today().isoformat()}
@@ -493,7 +500,7 @@ def ort_speichern(client, e: dict, wahl: dict, bisher: dict | None) -> str:
     aenderung["extras"] = extras
     nachher = {**vorher, **{f: aenderung[f] for f in ("bild_url", "bild_attribution", "typ", "aktiv", "qualitaets_score") if f in aenderung},
                **{f: extras.get(f) for f in ("google_foto", "bild_link", "bild_fokus", "foto_manuell", "bild_zweit", "ambiente",
-                                            "ddd_wertung", "ddd_wertung_hand", "kindercafe")}}
+                                            "ddd_wertung", "ddd_wertung_hand", "kindercafe", "unterart")}}
     if TROCKEN:
         logger.info("TROCKEN %s: %s", ort["slug"], json.dumps({f: v for f, v in nachher.items() if v != vorher.get(f)}, ensure_ascii=False)[:600])
         return "Trockenlauf"
@@ -525,6 +532,7 @@ def speichern(daten: dict) -> dict:
                     "w": hand_lesen(str(roh.get("w") or "")),
                     "a": roh.get("a") if roh.get("a") in ARTEN else None,
                     "k": roh.get("k") if isinstance(roh.get("k"), bool) else None,
+                    "u": roh.get("u") if roh.get("u") in UNTERARTEN else None,
                     "tl": str(roh.get("tl") or "").strip() or None,
                     "el": str(roh.get("el") or "").strip() or None}
             for feld in ("t", "e"):
@@ -659,6 +667,10 @@ def abschnitt(e: dict, gespeichert: dict | None, ort_db: dict | None) -> str:
     if e["typ"] in ARTEN:
         optionen = "".join(f'<option value="{w}" {"selected" if w == e["typ"] else ""}>{t}</option>' for w, t in ARTEN.items())
         art_feld = f'<label class="art">Art <select class="art-wahl" data-alt="{e["typ"]}">{optionen}</select></label>'
+    if e["typ"] == "kneipe":
+        ua = (ort_db or {}).get("unterart") or "kneipe"
+        optionen = "".join(f'<option value="{w}" {"selected" if w == ua else ""}>{t}</option>' for w, t in UNTERARTEN.items())
+        art_feld = f'<label class="art">Art <select class="ua-wahl" data-alt="{ua}">{optionen}</select></label>'
     if e["typ"] in KINDERCAFE_ARTEN:
         kc = bool((ort_db or {}).get("kindercafe"))
         art_feld += (f'<label class="art kc"><input type="checkbox" class="kc-wahl" data-alt="{"1" if kc else ""}" '
@@ -712,10 +724,11 @@ def seite(typ: str, nr: int) -> str:
     teil = liste[(nr - 1) * JE_SEITE: nr * JE_SEITE]
     try:   # eigener Wert, der schon in der Datenbank steht (nur diese Seite abfragen)
         zeilen = db().table("orte").select("id, aktiv, qualitaets_score, google_rating, google_bewertungen_anzahl, hand:extras->ddd_wertung_hand, "
-                                           "kc:extras->kindercafe, ab:extras->ausgeblendet").in_("id", [e["id"] for e in teil]).execute().data
+                                           "kc:extras->kindercafe, ab:extras->ausgeblendet, ua:extras->unterart").in_("id", [e["id"] for e in teil]).execute().data
         ort_db = {z["id"]: {"ddd_wertung_hand": z.get("hand"), "kindercafe": z.get("kc") is True,
                       "aktiv": z.get("aktiv"), "ausgeblendet": z.get("ab"), "score": z.get("qualitaets_score"),
-                      "g_rating": z.get("google_rating"), "g_anzahl": z.get("google_bewertungen_anzahl")} for z in zeilen}
+                      "g_rating": z.get("google_rating"), "g_anzahl": z.get("google_bewertungen_anzahl"),
+                      "unterart": z.get("ua") if z.get("ua") in UNTERARTEN else None} for z in zeilen}
     except Exception as f:  # noqa: BLE001 – Seite auch ohne Datenbank anzeigen
         logger.warning("Datenbank nicht lesbar (%s)", type(f).__name__)
         ort_db = {}
@@ -797,7 +810,7 @@ document.querySelectorAll('.google').forEach(function(b){{b.addEventListener('cl
   catch(e){{info.textContent='Fehler: '+e;b.disabled=false}}
 }})}});
 document.querySelectorAll('.hand').forEach(function(i){{i.addEventListener('input',function(){{markieren(i)}})}});
-document.querySelectorAll('.art-wahl').forEach(function(a){{a.addEventListener('change',function(){{
+document.querySelectorAll('.art-wahl,.ua-wahl').forEach(function(a){{a.addEventListener('change',function(){{
   a.classList.toggle('geaendert',a.value!==a.dataset.alt);markieren(a)}})}});
 document.querySelectorAll('.kc-wahl').forEach(function(c){{c.addEventListener('change',function(){{markieren(c)}})}});
 document.querySelectorAll('.link input').forEach(function(i){{i.addEventListener('input',function(){{
@@ -812,6 +825,7 @@ document.getElementById('speichern').addEventListener('click',async function(){{
     daten[id]={{t:t?t.value:'heute',e:e?e.value:'keins',w:s.querySelector('.hand').value,
       tl:s.querySelector('.link-t').value,el:s.querySelector('.link-e').value,
       a:s.querySelector('.art-wahl')?s.querySelector('.art-wahl').value:null}};
+    var ua=s.querySelector('.ua-wahl');if(ua&&ua.value!==ua.dataset.alt)daten[id].u=ua.value;
     var kc=s.querySelector('.kc-wahl');if(kc&&kc.checked!==(kc.dataset.alt==='1'))daten[id].k=kc.checked}});
   b.disabled=true;info.textContent='Speichere … (Website-Bilder werden dabei geladen, das dauert etwas)';
   try{{var a=await fetch('/speichern',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(daten)}});var d=await a.json();

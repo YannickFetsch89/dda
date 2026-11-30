@@ -47,6 +47,14 @@ class E1Test(unittest.TestCase):
         self.assertTrue(extras["auch_restaurant"])
         self.assertEqual(extras["unterart"], "brauhaus")
 
+    def test_unterart_von_hand_bleibt(self):
+        # Brauerei Kürzer Altstadt (30.11.2026): von Hand „kneipe“, obwohl Primärtyp und Name auf Brauhaus deuten
+        kneipe = {"id": "o5", "name": "Brauerei Kürzer", "typ": "kneipe", "aktiv": True, "qualitaets_score": 7,
+                  "google_place_id": "p5", "extras": {"google_primaertyp": "brewery", "unterart": "kneipe", "unterart_fest": True}}
+        self.assertEqual(aenderung(kneipe, {"id": "p5", "primaryType": "brewery", "types": ["brewery"]})["unterart"], "kneipe")
+        o = restaurant(extras={"unterart": "bar", "unterart_fest": True})
+        self.assertEqual(aenderung(o, BRAUHAUS_PLACE)["unterart"], "bar")
+
 
 if __name__ == "__main__":
     unittest.main()
