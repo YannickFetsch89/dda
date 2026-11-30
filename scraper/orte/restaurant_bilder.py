@@ -548,6 +548,7 @@ def main():
     p.add_argument("--stichprobe", type=int, default=30)
     p.add_argument("--alle", action="store_true", help="alle sichtbaren Orte (fortsetzbar)")
     p.add_argument("--bars", action="store_true", help="Bar-Kandidaten aus bar_kandidaten.json, auch unsichtbare (fortsetzbar)")
+    p.add_argument("--ids", help="nur diese Orte (UUIDs, kommagetrennt), z. B. später dazugekommene (fortsetzbar)")
     p.add_argument("--nur-vorschau", action="store_true")
     args = p.parse_args()
     ORDNER.mkdir(parents=True, exist_ok=True)
@@ -559,6 +560,8 @@ def main():
     key = os.environ["GOOGLE_PLACES_API_KEY"]
     if args.alle:
         return gesamtlauf(client, key)
+    if args.ids:
+        return gesamtlauf(client, key, [i.strip() for i in args.ids.split(",") if i.strip()])
     if args.bars:
         return gesamtlauf(client, key, json.loads(BAR_KANDIDATEN.read_text(encoding="utf-8")))
     auswahl = stichprobe(orte_laden(), args.stichprobe)

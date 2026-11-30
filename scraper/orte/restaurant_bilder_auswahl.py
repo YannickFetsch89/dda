@@ -70,8 +70,9 @@ GOOGLE_HOSTS = ("googleusercontent.com", "ggpht.com", "gstatic.com", "google.com
 QUELLE_TEXT = {"website": "Website", "google_inhaber": "Google · Inhaber", "google_nutzer": "Google · Gast"}
 REITER = [("restaurant", "Restaurants"), ("cafe", "Cafés"), ("imbiss", "Imbisse"), ("kneipe", "Kneipen & Bars"),
           ("baeckerei", "Bäckereien (nicht im Guide)"), ("offen", "Noch offen")]
-# Reiter „Noch offen“ (28.11.2026): sichtbare Restaurants und Cafés ohne Speicherung, zum Abarbeiten (Imbisse folgen)
-OFFEN_ARTEN = ("restaurant", "cafe")
+# Reiter „Noch offen“ (28.11.2026): sichtbare Restaurants und Cafés ohne Speicherung, zum Abarbeiten (Imbisse folgen);
+# seit 30.11.2026 auch Kneipen & Bars – dort alle Kandidaten, auch unsichtbare (sie werden erst mit der Wertung freigeschaltet)
+OFFEN_ARTEN = ("restaurant", "cafe", "kneipe")
 # Art direkt umstellen (27.11.2026); Bäckereien bleiben im Datenbestand, erscheinen aber nicht auf der Website
 ARTEN = {"restaurant": "Restaurant", "cafe": "Café", "imbiss": "Imbiss", "baeckerei": "Bäckerei (nicht im Guide)"}
 # Eigenes Merkmal extras.kindercafe (27.11.2026): Eltern-Kind-/Kindercafé mit Spielbereich – nicht Googles „Kinderfreundlich“
@@ -709,7 +710,7 @@ def seite(typ: str, nr: int) -> str:
     except Exception as f:  # noqa: BLE001 – ohne Datenbank alle zeigen
         logger.warning("Sichtbarkeit nicht lesbar (%s)", type(f).__name__)
         sichtbar = {e["id"] for e in kandidaten}
-    offen = sorted([e for e in kandidaten if e["id"] in sichtbar], key=lambda e: (OFFEN_ARTEN.index(e["typ"]), e["name"].lower()))
+    offen = sorted([e for e in kandidaten if e["id"] in sichtbar or e["typ"] in FREISCHALT_ARTEN], key=lambda e: (OFFEN_ARTEN.index(e["typ"]), e["name"].lower()))
     reiter = []
     for wert, name in REITER:
         if wert == "offen":
