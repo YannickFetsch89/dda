@@ -24,6 +24,8 @@ const EXTRAS_FELDER = [
   "kueche", "highlight_gericht", "reservierung_url", "terrasse",
   // Kneipen & Bars (lib/kneipen.ts) und Hub-Überschneidungen (Brauhäuser in beiden Guides)
   "unterart", "spezialitaeten", "vibes", "happy_hour", "raucher", "auch_restaurant", "auch_kneipe",
+  // Redaktionelles Merkmal Biergarten (30.11.2026, Bild-Auswahlseite) – als Tag „Biergarten“ bzw. Atmosphäre im Kneipen-Hub
+  "biergarten",
   // strukturierte Öffnungszeiten für schema.org (JSON-LD)
   "oeffnungszeiten_perioden",
   // Preis pro Person (scraper/orte/preisspanne.py)
@@ -71,6 +73,10 @@ function text(wert: unknown): string | null {
 }
 
 export function normalisieren(z: Zeile): DddOrt {
+  const extras: Record<string, unknown> = Object.fromEntries(
+    EXTRAS_FELDER.map((k) => [k, z[`x_${k}`]]).filter(([, v]) => v !== null && v !== undefined),
+  );
+  const tags = Array.isArray(z.tags) ? z.tags.filter((t): t is string => typeof t === "string") : [];
   return {
     id: String(z.id),
     name: text(z.name) ?? "Ohne Name",
@@ -85,7 +91,8 @@ export function normalisieren(z: Zeile): DddOrt {
     longitude: typeof z.longitude === "number" ? z.longitude : null,
     bild_url: text(z.bild_url),
     bild_attribution: text(z.bild_attribution),
-    tags: Array.isArray(z.tags) ? z.tags.filter((t): t is string => typeof t === "string") : [],
+    // Biergarten (redaktionell) vorn, damit er auf den Karten unter den ersten drei Tags steht
+    tags: extras.biergarten === true ? ["Biergarten", ...tags.filter((t) => t !== "Biergarten")] : tags,
     preis_niveau: text(z.preis_niveau) as DddOrt["preis_niveau"],
     oeffnungszeiten: text(z.oeffnungszeiten),
     webseite: text(z.webseite),
@@ -95,9 +102,7 @@ export function normalisieren(z: Zeile): DddOrt {
     google_rating: typeof z.google_rating === "number" ? z.google_rating : null,
     google_bewertungen_anzahl: typeof z.google_bewertungen_anzahl === "number" ? z.google_bewertungen_anzahl : null,
     qualitaets_score: typeof z.qualitaets_score === "number" ? z.qualitaets_score : null,
-    extras: Object.fromEntries(
-      EXTRAS_FELDER.map((k) => [k, z[`x_${k}`]]).filter(([, v]) => v !== null && v !== undefined),
-    ),
+    extras,
     sortierung: typeof z.sortierung === "number" ? z.sortierung : 0,
     erstellt_am: text(z.erstellt_am),
     aktualisiert_am: text(z.aktualisiert_am),

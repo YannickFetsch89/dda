@@ -28,7 +28,7 @@ const PREISE: PreisNiveau[] = ["€", "€€", "€€€"];
 
 /** Tag-Filter in fester Reihenfolge (nur Tags, die die Daten tatsächlich liefern). */
 export const FILTER_TAGS = [
-  "Terrasse", "Brunch", "Frühstück", "Vegetarisch", "Hunde willkommen", "Kinderfreundlich", "Cocktails", "Reservierbar",
+  "Terrasse", "Biergarten", "Brunch", "Frühstück", "Vegetarisch", "Hunde willkommen", "Kinderfreundlich", "Cocktails", "Reservierbar",
 ];
 
 /**

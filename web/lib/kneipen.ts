@@ -6,7 +6,8 @@ import { slugify } from "./kueche";
 import type { DddOrt } from "./typen";
 
 export const SPEZIALITAETEN = ["Craft Beer", "Cocktails", "Altbier", "Wein", "Whisky"] as const;
-export const VIBES = ["Gemütlich", "Gesellig", "Draußen sitzen", "Sportsbar"] as const;
+// „Biergarten“ vergibt nur die Redaktion (extras.biergarten, 30.11.2026), nicht die KI-Einordnung
+export const VIBES = ["Biergarten", "Gemütlich", "Gesellig", "Draußen sitzen", "Sportsbar"] as const;
 /** Filter-Chips Happy Hour / Raucherbereich erst ab so vielen Orten mit belegter Angabe (Entscheidung E6). */
 export const MIN_FUER_SCHALTER = 8;
 
@@ -34,7 +35,10 @@ export function unterart(o: DddOrt): Unterart {
 export const artInfo = (o: DddOrt) => ARTEN.find((a) => a.wert === unterart(o))!;
 
 export const spezialitaeten = (o: DddOrt): Spez[] => liste(o.extras.spezialitaeten, SPEZIALITAETEN);
-export const vibes = (o: DddOrt): Vibe[] => liste(o.extras.vibes, VIBES);
+export const vibes = (o: DddOrt): Vibe[] => {
+  const v = liste(o.extras.vibes, VIBES).filter((x) => x !== "Biergarten");
+  return o.extras.biergarten === true ? ["Biergarten", ...v] : v;
+};
 
 /** Happy-Hour-Text – nur mit Textbeleg (von der Einordnung im Code geprüft). */
 export function happyHour(o: DddOrt): string | null {

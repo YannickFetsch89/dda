@@ -31,6 +31,12 @@ describe("Merkmale aus extras", () => {
     expect(unterart(BAR)).toBe("bar");
     expect(unterart(ort({ id: "x" }))).toBe("kneipe");
   });
+  it("Biergarten nur über das redaktionelle Merkmal, dann vorn und filterbar", () => {
+    const garten = ort({ id: "bg", extras: { biergarten: true, vibes: ["Gemütlich", "Biergarten"] } });
+    expect(vibes(garten)).toEqual(["Biergarten", "Gemütlich"]);
+    expect(vibes(ort({ id: "ki", extras: { vibes: ["Biergarten"] } }))).toEqual([]);
+    expect(filtern([UERIGE, garten], filterLesen({ vibe: "biergarten" })).map((o) => o.id)).toEqual(["bg"]);
+  });
   it("Happy Hour und Raucher nur mit Textbeleg", () => {
     expect(happyHour(BAR)).toBe("17–19 Uhr");
     expect(raucher(BAR)).toBe("innen");

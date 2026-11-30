@@ -69,7 +69,7 @@ ALLE_SPERRE = threading.Lock()   # alle.json wird beim Nachladen von Google-Foto
 GOOGLE_HOSTS = ("googleusercontent.com", "ggpht.com", "gstatic.com", "google.com", "googleapis.com")
 QUELLE_TEXT = {"website": "Website", "google_inhaber": "Google · Inhaber", "google_nutzer": "Google · Gast"}
 REITER = [("restaurant", "Restaurants"), ("cafe", "Cafés"), ("imbiss", "Imbisse"), ("kneipe", "Kneipen & Bars"),
-          ("baeckerei", "Bäckereien (nicht im Guide)"), ("offen", "Noch offen")]
+          ("baeckerei", "Bäckereien (nicht im Guide)"), ("offen", "Noch offen"), ("biergarten", "Biergarten?")]
 # Reiter „Noch offen“ (28.11.2026): sichtbare Restaurants und Cafés ohne Speicherung, zum Abarbeiten (Imbisse folgen);
 # seit 30.11.2026 auch Kneipen & Bars – dort alle Kandidaten, auch unsichtbare (sie werden erst mit der Wertung freigeschaltet)
 OFFEN_ARTEN = ("restaurant", "cafe", "kneipe")
@@ -86,6 +86,9 @@ WERTUNG_REGEL_ARTEN = ("cafe", "restaurant", "kneipe")
 FREISCHALT_ARTEN = ("kneipe",)
 # Unterart im Kneipen-Hub von Hand wählen (30.11.2026) → extras.unterart + unterart_fest (Einordnungs-Skripte lassen sie stehen)
 UNTERARTEN = {"bar": "Bar", "kneipe": "Kneipe", "brauhaus": "Brauhaus"}
+# Merkmal Biergarten (30.11.2026): extras.biergarten nur von Hand; Vorschläge aus scraper/orte/biergarten_kandidaten.py
+BIERGARTEN_ARTEN = ("restaurant", "cafe", "kneipe")
+BIERGARTEN_KANDIDATEN = ORDNER / "biergarten_kandidaten.json"
 AMBIENTE_MOTIVE = ("innenraum", "aussen", "terrasse")
 ESSEN_MOTIVE = ("essen", "getraenk")
 
@@ -460,6 +463,13 @@ def ort_speichern(client, e: dict, wahl: dict, bisher: dict | None) -> str:
         else:
             extras.pop("kindercafe", None)
 
+    # Biergarten (nur gesendet, wenn der Haken geändert wurde)
+    if wahl.get("b") is not None:
+        if wahl["b"]:
+            extras["biergarten"] = True
+        else:
+            extras.pop("biergarten", None)
+
     # Unterart im Kneipen-Hub (nur gesendet, wenn geändert)
     if wahl.get("u") and aenderung.get("typ", ort["typ"]) == "kneipe":
         extras["unterart"] = wahl["u"]
@@ -501,7 +511,7 @@ def ort_speichern(client, e: dict, wahl: dict, bisher: dict | None) -> str:
     aenderung["extras"] = extras
     nachher = {**vorher, **{f: aenderung[f] for f in ("bild_url", "bild_attribution", "typ", "aktiv", "qualitaets_score") if f in aenderung},
                **{f: extras.get(f) for f in ("google_foto", "bild_link", "bild_fokus", "foto_manuell", "bild_zweit", "ambiente",
-                                            "ddd_wertung", "ddd_wertung_hand", "kindercafe", "unterart")}}
+                                            "ddd_wertung", "ddd_wertung_hand", "kindercafe", "unterart", "biergarten")}}
     if TROCKEN:
         logger.info("TROCKEN %s: %s", ort["slug"], json.dumps({f: v for f, v in nachher.items() if v != vorher.get(f)}, ensure_ascii=False)[:600])
         return "Trockenlauf"
@@ -534,6 +544,7 @@ def speichern(daten: dict) -> dict:
                     "a": roh.get("a") if roh.get("a") in ARTEN else None,
                     "k": roh.get("k") if isinstance(roh.get("k"), bool) else None,
                     "u": roh.get("u") if roh.get("u") in UNTERARTEN else None,
+                    "b": roh.get("b") if isinstance(roh.get("b"), bool) else None,
                     "tl": str(roh.get("tl") or "").strip() or None,
                     "el": str(roh.get("el") or "").strip() or None}
             for feld in ("t", "e"):
@@ -645,7 +656,7 @@ def kachel(e: dict, i: int | str, bild: str, unter: str, t_wahl, e_wahl, nur_tit
     return f'<div class="kachel {an_t} {an_e}"><img src="{html.escape(bild)}" loading="lazy"><span class="unter">{unter}</span><span class="knoepfe">{knoepfe}</span></div>'
 
 
-def abschnitt(e: dict, gespeichert: dict | None, ort_db: dict | None) -> str:
+def abschnitt(e: dict, gespeichert: dict | None, ort_db: dict | None, bg_gruende: list[str] | None = None) -> str:
     vt, ve = vorschlag(e)
     t_wahl = gespeichert["t"] if gespeichert else vt
     e_wahl = gespeichert["e"] if gespeichert else ve
@@ -676,6 +687,12 @@ def abschnitt(e: dict, gespeichert: dict | None, ort_db: dict | None) -> str:
         kc = bool((ort_db or {}).get("kindercafe"))
         art_feld += (f'<label class="art kc"><input type="checkbox" class="kc-wahl" data-alt="{"1" if kc else ""}" '
                      f'{"checked" if kc else ""}> Kindercafé</label>')
+    if e["typ"] in BIERGARTEN_ARTEN:
+        bg = bool((ort_db or {}).get("biergarten"))
+        art_feld += (f'<label class="art kc"><input type="checkbox" class="bg-wahl" data-alt="{"1" if bg else ""}" '
+                     f'{"checked" if bg else ""}> Biergarten</label>')
+    bg_hinweis = (f'<p class="bg-hinweis">Biergarten-Hinweis: {" · ".join(html.escape(g) for g in bg_gruende)}</p>'
+                  if bg_gruende else "")
     tl = (gespeichert or {}).get("tl") or ""
     el = (gespeichert or {}).get("el") or ""
     status = f'<span class="ok">gespeichert {html.escape(gespeichert.get("zeit", ""))}</span>' if gespeichert else ""
@@ -692,7 +709,7 @@ def abschnitt(e: dict, gespeichert: dict | None, ort_db: dict | None) -> str:
 <button type="button" class="passt">Auswahl passt</button> {art_feld}</h2>
 <div class="wertung">dies.das-Wertung <b>{komma(w['wert'])}</b> <span class="muted">{erklaerung}</span>
 <label>eigener Wert <input class="hand" type="text" inputmode="decimal" placeholder="leer = {komma(w['wert'])}" value="{'' if hand is None else komma(float(hand))}" size="5"></label></div>
-<p class="amb">{html.escape(amb.get('begruendung', ''))}</p>
+<p class="amb">{html.escape(amb.get('begruendung', ''))}</p>{bg_hinweis}
 <div class="kacheln">{''.join(kacheln)}</div><div class="zeile2">{kein} <button type="button" class="google">Alle Google-Fotos laden</button> <span class="google-info muted"></span></div>
 <div class="links">
 <label class="link"><span>Eigenes <b>Ambientebild</b> per Link (geht vor):</span><input class="link-t" type="url" placeholder="https://… direkter Link zum Bild" value="{html.escape(tl)}"><img class="vor" src="{html.escape(tl)}" alt=""></label>
@@ -711,25 +728,30 @@ def seite(typ: str, nr: int) -> str:
         logger.warning("Sichtbarkeit nicht lesbar (%s)", type(f).__name__)
         sichtbar = {e["id"] for e in kandidaten}
     offen = sorted([e for e in kandidaten if e["id"] in sichtbar or e["typ"] in FREISCHALT_ARTEN], key=lambda e: (OFFEN_ARTEN.index(e["typ"]), e["name"].lower()))
+    bg_kandidaten = json_lesen(BIERGARTEN_KANDIDATEN, {})
+    bg_liste = [e for e in alle if e["id"] in bg_kandidaten and e["typ"] in BIERGARTEN_ARTEN]
     reiter = []
     for wert, name in REITER:
         if wert == "offen":
             reiter.append(f'<a class="{"aktiv" if wert == typ else ""}" href="/?{urlencode({"typ": wert})}">{name} <span>{len(offen)}</span></a>')
             continue
+        if wert == "biergarten":
+            reiter.append(f'<a class="{"aktiv" if wert == typ else ""}" href="/?{urlencode({"typ": wert})}">{name} <span>{len(bg_liste)}</span></a>')
+            continue
         liste = [e for e in alle if e["typ"] == wert]
         fertig = sum(1 for e in liste if e["id"] in auswahl)
         reiter.append(f'<a class="{"aktiv" if wert == typ else ""}" href="/?{urlencode({"typ": wert})}">{name} <span>{fertig}/{len(liste)}</span></a>')
-    liste = offen if typ == "offen" else [e for e in alle if e["typ"] == typ]
+    liste = offen if typ == "offen" else bg_liste if typ == "biergarten" else [e for e in alle if e["typ"] == typ]
     seiten = max(1, math.ceil(len(liste) / JE_SEITE))
     nr = max(1, min(nr, seiten))
     teil = liste[(nr - 1) * JE_SEITE: nr * JE_SEITE]
     try:   # eigener Wert, der schon in der Datenbank steht (nur diese Seite abfragen)
         zeilen = db().table("orte").select("id, aktiv, qualitaets_score, google_rating, google_bewertungen_anzahl, hand:extras->ddd_wertung_hand, "
-                                           "kc:extras->kindercafe, ab:extras->ausgeblendet, ua:extras->unterart").in_("id", [e["id"] for e in teil]).execute().data
+                                           "kc:extras->kindercafe, ab:extras->ausgeblendet, ua:extras->unterart, bg:extras->biergarten").in_("id", [e["id"] for e in teil]).execute().data
         ort_db = {z["id"]: {"ddd_wertung_hand": z.get("hand"), "kindercafe": z.get("kc") is True,
                       "aktiv": z.get("aktiv"), "ausgeblendet": z.get("ab"), "score": z.get("qualitaets_score"),
                       "g_rating": z.get("google_rating"), "g_anzahl": z.get("google_bewertungen_anzahl"),
-                      "unterart": z.get("ua") if z.get("ua") in UNTERARTEN else None} for z in zeilen}
+                      "unterart": z.get("ua") if z.get("ua") in UNTERARTEN else None, "biergarten": z.get("bg") is True} for z in zeilen}
     except Exception as f:  # noqa: BLE001 – Seite auch ohne Datenbank anzeigen
         logger.warning("Datenbank nicht lesbar (%s)", type(f).__name__)
         ort_db = {}
@@ -749,8 +771,8 @@ def seite(typ: str, nr: int) -> str:
         gesamt = 0
     lauf = (f'<p class="lauf">Der Bilderlauf ist noch nicht fertig: {len(alle)} von {gesamt} Betrieben bearbeitet. Bis zum Ende '
             f'kommen laufend Betriebe dazu, und die Seiten verschieben sich. Am besten erst danach loslegen.</p>') if gesamt and len(alle) < gesamt - 5 else ""
-    leer = "<p>Alles gespeichert – hier ist nichts mehr offen.</p>" if typ == "offen" else "<p>Für diese Art liegen noch keine Ergebnisse vor (Bilderlauf läuft noch?).</p>"
-    inhalt = "".join(abschnitt(e, auswahl.get(e["id"]), ort_db.get(e["id"])) for e in teil) or leer
+    leer = "<p>Keine Biergarten-Kandidaten (python -m scraper.orte.biergarten_kandidaten).</p>" if typ == "biergarten" else         "<p>Alles gespeichert – hier ist nichts mehr offen.</p>" if typ == "offen" else "<p>Für diese Art liegen noch keine Ergebnisse vor (Bilderlauf läuft noch?).</p>"
+    inhalt = "".join(abschnitt(e, auswahl.get(e["id"]), ort_db.get(e["id"]), bg_kandidaten.get(e["id"])) for e in teil) or leer
     return f"""<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bilder · {name_typ} · Seite {nr}</title><style>
 body{{font-family:system-ui,sans-serif;margin:0 auto;max-width:1320px;padding:0 16px 90px;background:#fafaf7;color:#1d1d1b}}
@@ -774,6 +796,7 @@ h1{{font-size:20px;margin:8px 0}} h2{{font-size:17px;margin:26px 0 4px}} small{{
 .w.t:has(input:checked){{background:#c9a227;border-color:#c9a227;font-weight:700}} .w.e:has(input:checked){{background:#2f6fd6;border-color:#2f6fd6;color:#fff;font-weight:700}}
 .google{{font-size:12px;border:1px solid #888;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer;margin-left:8px}}
 .art{{font-size:12px;font-weight:400;margin-left:8px}} .art select{{font-size:12px;padding:2px 4px}}
+.bg-hinweis{{font-size:13px;margin:0 0 8px;background:#eef6e8;border-left:3px solid #5a8f3c;padding:4px 8px;border-radius:4px}}
 .kc:has(input:checked){{background:#e8f0fe;border-radius:6px;padding:2px 6px;font-weight:700}}
 .art select.geaendert{{background:#fff4d6;border-color:#e6c65c;font-weight:700}}
 .kein:has(input:checked){{background:#2f6fd6;color:#fff;border-color:#2f6fd6}} .zeile2{{margin-top:8px}}
@@ -813,7 +836,7 @@ document.querySelectorAll('.google').forEach(function(b){{b.addEventListener('cl
 document.querySelectorAll('.hand').forEach(function(i){{i.addEventListener('input',function(){{markieren(i)}})}});
 document.querySelectorAll('.art-wahl,.ua-wahl').forEach(function(a){{a.addEventListener('change',function(){{
   a.classList.toggle('geaendert',a.value!==a.dataset.alt);markieren(a)}})}});
-document.querySelectorAll('.kc-wahl').forEach(function(c){{c.addEventListener('change',function(){{markieren(c)}})}});
+document.querySelectorAll('.kc-wahl,.bg-wahl').forEach(function(c){{c.addEventListener('change',function(){{markieren(c)}})}});
 document.querySelectorAll('.link input').forEach(function(i){{i.addEventListener('input',function(){{
   var v=i.value.trim(),img=i.parentNode.querySelector('.vor');img.src=(v.indexOf('https://')===0||v.indexOf('http://')===0)?v:'';markieren(i)}})}});
 document.querySelectorAll('.passt').forEach(function(b){{b.addEventListener('click',function(){{b.closest('section').classList.toggle('geprueft');zaehlen()}})}});
@@ -827,6 +850,7 @@ document.getElementById('speichern').addEventListener('click',async function(){{
       tl:s.querySelector('.link-t').value,el:s.querySelector('.link-e').value,
       a:s.querySelector('.art-wahl')?s.querySelector('.art-wahl').value:null}};
     var ua=s.querySelector('.ua-wahl');if(ua&&ua.value!==ua.dataset.alt)daten[id].u=ua.value;
+    var bg=s.querySelector('.bg-wahl');if(bg&&bg.checked!==(bg.dataset.alt==='1'))daten[id].b=bg.checked;
     var kc=s.querySelector('.kc-wahl');if(kc&&kc.checked!==(kc.dataset.alt==='1'))daten[id].k=kc.checked}});
   b.disabled=true;info.textContent='Speichere … (Website-Bilder werden dabei geladen, das dauert etwas)';
   try{{var a=await fetch('/speichern',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(daten)}});var d=await a.json();
