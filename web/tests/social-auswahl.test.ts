@@ -53,7 +53,7 @@ describe("waehlen", () => {
   it("ersetzt das letzte bezahlte Event durch ein kostenloses, wenn sonst keins drin wäre", async () => {
     const kandidaten = [
       ...Array.from({ length: 8 }, (_, i) => ev({ id: `p${i}`, kategorie: (["musik", "kultur", "sport", "food"] as const)[i % 4], preis: "10 €" })),
-      ev({ id: "frei", kategorie: "family", preis: "kostenlos" }),
+      ev({ id: "frei", kategorie: "familie", preis: "kostenlos" }),
     ];
     const r = await waehlen("wochenende", kandidaten, K, mitBild);
     expect(r.gewaehlt).toHaveLength(8);
