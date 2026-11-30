@@ -2,6 +2,7 @@
 // Liest über den Dienst-Client nur event_ids und gepostet_am gesendeter Posts (Abschnitt 7) und die öffentlichen Event-Felder.
 import "server-only";
 import { cacheLife } from "next/cache";
+import { heuteBerlin } from "../datum";
 import { eventPfad } from "../pfade";
 import { dienstClient } from "../supabase-server";
 import type { KategorieSlug } from "../typen";
@@ -14,10 +15,14 @@ export interface LinkEvent {
   pfad: string;
 }
 
-/** Events aus Posts der letzten 7 Tage, noch nicht vorbei, neueste Posts zuerst, ohne Doppelte. Fehler → leer. */
-export async function linkEvents(heute: string): Promise<LinkEvent[]> {
+/**
+ * Events aus Posts der letzten 7 Tage, noch nicht vorbei, neueste Posts zuerst, ohne Doppelte. Fehler → leer.
+ * Datum und Uhrzeit nur innerhalb von "use cache" (Cache Components: keine Laufzeitdaten beim Vorrendern).
+ */
+export async function linkEvents(): Promise<LinkEvent[]> {
   "use cache";
   cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  const heute = heuteBerlin();
   const db = dienstClient();
   if (!db) return [];
   const seit = new Date(Date.now() - 7 * 86_400_000).toISOString();

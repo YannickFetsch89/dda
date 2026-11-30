@@ -1,10 +1,11 @@
 // Linkseite für die Instagram-Bio (Plan docs/plan-social-2026-11-25.md, E14, Abschnitt 10): die Events unserer Posts der
-// letzten 7 Tage, der neueste Magazin-Beitrag, Impressum und Datenschutz. Ohne Cookies, ohne Tracking, noindex.
+// letzten 7 Tage, der neueste Magazin-Beitrag, Impressum und Datenschutz. Ohne eigene Cookies und eigenes Tracking
+// (der Cookie-Banner der Website gilt auch hier), noindex.
 // Das Impressum steht ganz oben – so ist es von Instagram aus mit 2 Klicks erreichbar (§ 5 DDG, A2).
 export const instant = false;
 import type { Metadata } from "next";
 import Link from "next/link";
-import { heuteBerlin, kurzDatum } from "@/lib/datum";
+import { kurzDatum } from "@/lib/datum";
 import { beitragPfad } from "@/lib/magazin";
 import { beitraegeLaden } from "@/lib/magazin-daten";
 import { seitenMetadaten } from "@/lib/seo";
@@ -18,8 +19,7 @@ export const metadata: Metadata = seitenMetadaten({
 });
 
 export default async function LinksSeite() {
-  const heute = heuteBerlin();
-  const [events, beitraege] = await Promise.all([linkEvents(heute), beitraegeLaden()]);
+  const [events, beitraege] = await Promise.all([linkEvents(), beitraegeLaden()]);
   const neuester = beitraege[0];
   return (
     <div className="container sektion mz-redaktion">
