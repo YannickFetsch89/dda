@@ -61,7 +61,7 @@ EIGENES_PROFIL = "dies.das.duesseldorf"
 MODELL = "claude-sonnet-5-5"
 PREIS_EIN = 2.0 / 1_000_000
 PREIS_AUS = 10.0 / 1_000_000
-PROMPT_VERSION = "2026-11-30.2"
+PROMPT_VERSION = "2026-11-30.3"
 AUSWAHL_TIMEOUT = 90  # die Route prüft bis zu 40 Bilder
 
 SLOTS = ("story-heute", "tipp-woche", "wochenende", "reel-wochenende", "wochenvorschau", "monats-tipps")
@@ -379,6 +379,8 @@ Regeln (verbindlich):
 - Nutze NUR die mitgelieferten Daten. Erfinde nichts: kein Line-up, keine Preise, keine Verfügbarkeit.
   Nie „ausverkauft“, „letzte Tickets“ oder Ähnliches. Preise nur, wenn sie im Feld preis stehen; „kostenlos“ nur
   bei gratis = true.
+- Keine Zählungen von Wochen, Wochenenden oder Adventen (nicht „das zweite Dezemberwochenende“, „am dritten
+  Advent“, „KW 49“) – solche Angaben sind schnell falsch. Nenne stattdessen die Daten.
 - Datumsangaben, Wochentage und Uhrzeiten nur so, wie sie in den mitgelieferten Events stehen
   (z. B. „Sa 6.12.“, „6. Dezember“, „20 Uhr“). Keine Uhrzeit nennen, wenn das Event keine hat.
 - KEINE Links und KEINE Webadressen, auch nicht diesdas.events – die Links setzt das System selbst.
@@ -450,6 +452,9 @@ HASHTAG = re.compile(r"(?<!\w)#\w+")
 BETRAG = re.compile(r"(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro\b|eur\b)|(?:€|\beuro\b|\beur\b)\s*(\d+(?:[.,]\d{1,2})?)", re.I)
 # „20:00“, „20 Uhr“, „20.30 Uhr“ – ein Punkt nur vor „Uhr“, sonst wäre „5.12.“ eine Uhrzeit
 UHRZEIT = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b|\b([01]?\d|2[0-3])(?:\.([0-5]\d))?\s*Uhr\b", re.I)
+# Zählungen wie „das zweite Dezemberwochenende“, „am 3. Advent“, „KW 49“ (erster echter Lauf 30.11.2026: falsch gezählt)
+ZAEHLUNG = re.compile(r"(?:\b(?:erste[nrsm]?|zweite[nrsm]?|dritte[nrsm]?|vierte[nrsm]?|fünfte[nrsm]?|letzte[nrsm]?)|(?<![\d.])\d\.(?!\d))"
+                      r"\s+(?:[\wäöüß-]+\s+)?(?:[\wäöüß-]*wochenende|advent|adventssonntag|woche)\b|\bKW\s*\d+|\bKalenderwoche\b", re.I)
 WOCHENTAG = re.compile(r"\b(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)", re.I)
 GRATIS = re.compile(r"kostenlos|gratis|eintritt frei|umsonst|freier eintritt", re.I)
 AUSVERKAUFT = re.compile(r"ausverkauft|restlos|letzte tickets|letzte karten|restkarten|nur noch wenige|"
@@ -530,6 +535,8 @@ def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: li
     # Clickbait, Verfügbarkeit, Preise
     if CLICKBAIT.search(alles):
         meldungen.append(f"Clickbait: „{CLICKBAIT.search(alles).group(0)}“")
+    if ZAEHLUNG.search(alles):
+        meldungen.append(f"Zählung „{ZAEHLUNG.search(alles).group(0)}“ – bitte weglassen und die Daten nennen")
     if AUSVERKAUFT.search(alles):
         meldungen.append(f"Verfügbarkeit erfunden: „{AUSVERKAUFT.search(alles).group(0)}“")
     preise = " ".join(str(e.get("preis") or "") for e in events)
@@ -859,9 +866,11 @@ def ffmpeg_befehl(bilder: list[str], ziel: str, ffmpeg: str = "ffmpeg") -> list[
     teile: list[str] = []
     for i, dauer in enumerate(d):
         frames = int(round(dauer * FPS))
-        teile.append(f"[{i}:v]scale=2160:3840,setsar=1,"
+        # JPEGs sind „full range“ (yuvj420p). Ohne Umrechnung auf „tv“ schreibt x264 das Full-Range-Flag, und ffprobe
+        # meldet yuvj420p statt yuv420p (erster echter Lauf 30.11.2026). Deshalb ausdrücklich auf tv-Bereich umrechnen.
+        teile.append(f"[{i}:v]scale=2160:3840:out_range=tv,setsar=1,"
                      f"zoompan=z='min(zoom+0.0008,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-                     f"d={frames}:s=1080x1920:fps={FPS},format=yuv420p,settb=AVTB[v{i}]")
+                     f"d={frames}:s=1080x1920:fps={FPS},format=yuv420p,setparams=range=tv,settb=AVTB[v{i}]")
     if len(d) == 1:
         teile.append("[v0]null[vout]")
     else:
@@ -874,7 +883,7 @@ def ffmpeg_befehl(bilder: list[str], ziel: str, ffmpeg: str = "ffmpeg") -> list[
             laenge = laenge + d[i] - UEBERBLENDUNG_S
             vorher = name
     befehl += ["-filter_complex", ";".join(teile), "-map", "[vout]", "-map", f"{len(bilder)}:a",
-               "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS),
+               "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(FPS),
                "-g", "60", "-keyint_min", "60", "-sc_threshold", "0", "-flags", "+cgop",
                "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "128k",
                "-t", f"{total}", "-shortest", "-movflags", "+faststart", "-use_editlist", "0", ziel]
@@ -933,7 +942,9 @@ def ffprobe_pruefen(pfad: str, ffprobe: str = "ffprobe") -> list[str]:
     video = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
     audio = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
     if not video or video[0].get("codec_name") != "h264" or video[0].get("pix_fmt") != "yuv420p":
-        fehler.append("Video nicht H.264 yuv420p")
+        v0 = video[0] if video else {}
+        fehler.append(f"Video nicht H.264 yuv420p (ist {v0.get('codec_name')} {v0.get('pix_fmt')}, "
+                      f"Bereich {v0.get('color_range')})")
     else:
         v = video[0]
         if (v.get("width"), v.get("height")) != (1080, 1920):
@@ -989,11 +1000,16 @@ def reel_lauf(k: Kontext, p: dict, bauen: Callable[[list[str], Path], bytes] | N
     if p.get("typ") != "reel" or p.get("status") != "freigegeben":
         logger.info("Social Reel %s: Status %s – kein Video", p.get("id"), p.get("status"))
         return "uebersprungen"
-    if k.dry_run:
-        logger.info("[Dry-Run] Social Reel %s: %d Folien, Video nicht gebaut", p["id"], len(p.get("bilder") or []))
+    if k.dry_run and not bauen and not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        logger.info("[Dry-Run] Social Reel %s: %d Folien, ffmpeg fehlt – Video nicht gebaut", p["id"], len(p.get("bilder") or []))
         return "dry-run"
     with tempfile.TemporaryDirectory(prefix="social-reel-") as tmp:
         daten = (bauen or video_bauen)(list(p.get("bilder") or []), Path(tmp))
+    if k.dry_run:
+        # Probelauf: Video bauen und prüfen, aber nicht hochladen und den Status nicht ändern
+        logger.info("[Dry-Run] Social Reel %s: Video gebaut und geprüft (%.1f MB), nicht hochgeladen", p["id"],
+                    len(daten) / (1024 * 1024))
+        return "dry-run"
     pfad = f"{p['id']}/{p.get('version') or 0}/reel.mp4"
     url = k.db.datei_hochladen(pfad, daten, "video/mp4")
     if k.db.status_setzen(p["id"], ["freigegeben"], "bereit", {"video_url": url}, "Video gebaut"):

@@ -148,6 +148,18 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
         ))}
       </div>
 
+      {p.typ === "reel" && p.video_url ? (
+        <div style={{ display: "flex", gap: 12, alignItems: "flex-end", margin: "0 0 12px" }}>
+          {/* Fertiges Reel-Video aus dem Bucket „social“ (öffentlich, so holt es auch Meta) */}
+          <video src={p.video_url} controls preload="metadata" playsInline style={{ width: 180, borderRadius: 6, background: "var(--ddd-subtle)" }} />
+          <a href={p.video_url} target="_blank" rel="noopener noreferrer">
+            Video in neuem Tab öffnen
+          </a>
+        </div>
+      ) : p.typ === "reel" && p.status === "freigegeben" ? (
+        <p style={{ margin: "0 0 12px", fontSize: 14 }}>Video wird gebaut – das dauert einige Minuten (GitHub-Job „Social“). Danach steht das Reel auf „bereit“ und das Video erscheint hier.</p>
+      ) : null}
+
       {p.typ !== "story" ? (
         <div style={{ display: "grid", gap: 10, gridTemplateColumns: "1fr 1fr" }}>
           <label className="admin-feld">

@@ -287,6 +287,13 @@ class PruefTests(unittest.TestCase):
         self.assertIn("Wochentag", " ".join(self.p("Am Montag in der Tonhalle")["meldungen"]))
         self.assertIn("Preis", " ".join(self.p("Tickets: Euro 25")["meldungen"]))
 
+    def test_zaehlungen(self):
+        """Erster echter Lauf: „das zweite Dezemberwochenende“ für 4.–6.12. war falsch gezählt."""
+        for t in ("Das zweite Dezemberwochenende in Düsseldorf", "Am 2. Advent", "Am dritten Advent", "KW 49 ist voll"):
+            self.assertIn("Zählung", " ".join(self.p(t)["meldungen"]), t)
+        for t in ("Erst am Wochenende geht's los", "Sa 5.12. Adventsmarkt", "Dein Wochenende in Düsseldorf"):
+            self.assertEqual(self.p(t)["ergebnis"], "gruen", t)
+
     def test_titel_loest_keinen_fehlalarm_aus(self):
         e = [{**ev(1), "titel": "stadt.de-Lauf am 24.12. und Montagsbar"}]
         w = [{"event_id": uid(1), "text": "x"}]
@@ -509,7 +516,7 @@ class ReelTests(unittest.TestCase):
         bilder = [f"/tmp/{i}.jpg" for i in range(10)]
         b = s.ffmpeg_befehl(bilder, "/tmp/reel.mp4")
         text = " ".join(b)
-        for teil in ("-pix_fmt yuv420p", "-profile:v high", "-movflags +faststart", "-use_editlist 0", "-c:a aac",
+        for teil in ("-pix_fmt yuv420p", "-color_range tv", "out_range=tv", "-profile:v high", "-movflags +faststart", "-use_editlist 0", "-c:a aac",
                      "-ar 48000", "-ac 2", "-r 30", "-flags +cgop", "-sc_threshold 0", "anullsrc", "-shortest"):
             self.assertIn(teil, text)
         self.assertEqual(b.count("-i"), 11)  # 10 Folien + stille Tonquelle
@@ -540,6 +547,16 @@ class ReelTests(unittest.TestCase):
         self.assertEqual(s.reel_lauf(kontext(db), p, bauen=lambda b, o: b"MP4"), "verworfen")
         self.assertIn(f"{uid(8)}/3/reel.mp4", db.geloescht)
         self.assertEqual(s.reel_lauf(kontext(db), {**p, "status": "verworfen"}, bauen=lambda b, o: b""), "uebersprungen")
+
+    def test_probelauf_baut_video_ohne_upload(self):
+        db = FakeDb()
+        gebaut = []
+        p = {"id": uid(9), "typ": "reel", "status": "freigegeben", "version": 1, "bilder": ["https://x/1.jpg"]}
+        r = s.reel_lauf(kontext(db, dry_run=True), p, bauen=lambda b, o: gebaut.append(b) or b"MP4")
+        self.assertEqual(r, "dry-run")
+        self.assertEqual(gebaut, [["https://x/1.jpg"]])
+        self.assertEqual(db.dateien, {})
+        self.assertEqual(db.status_aufrufe, [])
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg nicht installiert")
     def test_echtes_video(self):
