@@ -16,7 +16,7 @@ export const SORTIERUNGEN: { wert: SortWert; label: string }[] = [
 
 /**
  * Restaurant-&-Café-Hub (Wunsch 27.11.2026): Standard = nach dies.das-Wertung, „Nur Empfehlungen anzeigen“ zeigt nur
- * Orte mit Label (ab 8,5, EMPFEHLUNG_AB) und sortiert ebenfalls nach Wertung; „Neu“ entfällt. Alte Links (?sort=neu …) → Standard.
+ * Orte mit Label (empfehlungAb: Restaurants/Cafés 8,9, sonst 8,5) und sortiert ebenfalls nach Wertung; „Neu“ entfällt. Alte Links (?sort=neu …) → Standard.
  */
 export const RC_SORTIERUNGEN: { wert: SortWert; label: string }[] = [
   { wert: "wertung", label: "Bewertung" },
@@ -168,27 +168,35 @@ export function preisStufeOrt(o: DddOrt): number {
   return mitte < 20 ? 1 : mitte < 40 ? 2 : 3;
 }
 
-/** Kurzform für Karten und Popups: „10–20 €“, „ab 100 €“, „Menü 169–199 €“; ohne Spanne die €-Stufe. */
+// Preisanzeige in festen Stufen (Auftraggeber, 30.11.2026): Karten, Popups und Kopfzeile zeigen nur die Stufe des
+// Preisfilters (bis 20 €, 20–40 €, 40–100 €, Fine Dining). Genauere Angaben stehen auf der Detailseite darunter –
+// aber nur, wenn sie ganz in die Stufe passen (z. B. „ca. 25–35 €“ bei 20–40 €), damit sich nichts widerspricht.
+const STUFEN_GRENZEN: [number, number][] = [[0, 20], [20, 40], [40, 100]];
+
+/** Kurzform für Karten, Popups und Kopfzeile: die Stufe („bis 20 €“, „20–40 €“, „40–100 €“, „Fine Dining“). */
 export function preisKurz(o: DddOrt): string | null {
-  const pp = preisSpanne(o);
-  if (!pp) return o.preis_niveau ?? null;
-  const betrag = pp.bis == null ? `ab ${pp.von} €` : pp.von === pp.bis ? `${pp.von} €` : `${pp.von}–${pp.bis} €`;
-  return pp.quelle === "website" ? `Menü ${betrag}` : betrag;
+  const stufe = preisStufeOrt(o);
+  return stufe ? PREIS_STUFEN[stufe - 1].label : null;
 }
 
-/** Für die Detailseite: Zeile und Herkunft („ca. 10–20 € pro Person“ · „laut Google und Gästebewertungen“). */
+/** Für die Detailseite: Stufe pro Person und darunter die genauere Angabe samt Herkunft, wenn sie zur Stufe passt. */
 export function preisDetail(o: DddOrt): { zeile: string; herkunft: string } | null {
+  const stufe = preisStufeOrt(o);
+  if (!stufe) return null;
+  const zeile = stufe === 4 ? "Fine Dining" : `${PREIS_STUFEN[stufe - 1].label} pro Person`;
   const pp = preisSpanne(o);
   if (!pp) {
-    const alt: Record<string, string> = { "€": "günstig", "€€": "mittleres Preisniveau", "€€€": "gehoben" };
-    return o.preis_niveau ? { zeile: o.preis_niveau, herkunft: alt[o.preis_niveau] ?? "" } : null;
+    return { zeile, herkunft: o.extras?.preis_manuell === true ? "Einschätzung der Redaktion" : "Preisstufe laut Google" };
   }
   const betrag = pp.bis == null ? `ab ${pp.von} €` : pp.von === pp.bis ? `${pp.von} €` : `${pp.von}–${pp.bis} €`;
-  if (pp.quelle === "website") return { zeile: `Menü ${betrag} pro Person`, herkunft: "laut Website des Restaurants" };
-  if (pp.quelle === "manuell") return { zeile: `ca. ${betrag} pro Person`, herkunft: "Einschätzung der Redaktion" };
-  const herkunft = pp.quelle === "bewertungen" ? "geschätzt aus Gästebewertungen"
+  const herkunft = pp.quelle === "website" ? "laut Website des Restaurants" : pp.quelle === "manuell" ? "Einschätzung der Redaktion"
+    : pp.quelle === "bewertungen" ? "geschätzt aus Gästebewertungen"
     : pp.quelle === "google+bewertungen" ? "laut Google und Gästebewertungen" : "laut Google";
-  return { zeile: `ca. ${betrag} pro Person`, herkunft };
+  // Fine Dining hat keine feste Obergrenze im Namen – dort passt jede Menüangabe; sonst muss die Spanne in die Stufe passen
+  const passt = stufe === 4 || (pp.bis != null && pp.von >= STUFEN_GRENZEN[stufe - 1][0] && pp.bis <= STUFEN_GRENZEN[stufe - 1][1]);
+  if (!passt) return { zeile, herkunft };
+  const genauer = pp.quelle === "website" ? `Menü ${betrag}` : `ca. ${betrag}`;
+  return { zeile, herkunft: `${genauer} · ${herkunft}` };
 }
 
 /** Küche „Vegan & Vegetarisch“ nur für Orte, die die Redaktion als rein vegan/vegetarisch markiert hat (extras.fleischlos,
@@ -272,6 +280,12 @@ export function stadtteileText(slugs: string[], name: (slug: string) => string):
 // ── dies.das-Wertung (extras.ddd_wertung, 1–10, aus der Bild-Auswahlseite) ─────────────────────────
 /** Ab dieser Wertung trägt ein Ort das Label „dies.das Empfehlung“ (8,5 statt 8,0, Auftraggeber 28.11.2026 – sonst zu viele). */
 export const EMPFEHLUNG_AB = 8.5;
+/** Restaurants und Cafés seit 30.11.2026 erst ab 8,9 (sonst trug fast jeder dritte Ort das Label);
+ *  Kindercafés und Kneipen & Bars bleiben bei 8,5. */
+export const EMPFEHLUNG_AB_RESTAURANT_CAFE = 8.9;
+export function empfehlungAb(o: DddOrt): number {
+  return !istKindercafe(o) && (o.typ === "restaurant" || o.typ === "cafe") ? EMPFEHLUNG_AB_RESTAURANT_CAFE : EMPFEHLUNG_AB;
+}
 
 function gespeicherteWertung(o: DddOrt): number | null {
   const w = o.extras?.ddd_wertung;
@@ -303,4 +317,4 @@ export function bewertungsWert(o: DddOrt): number {
 }
 
 export const wertungText = (w: number) => w.toFixed(1).replace(".", ",");
-export const istEmpfehlung = (o: DddOrt) => (dddWertung(o) ?? 0) >= EMPFEHLUNG_AB;
+export const istEmpfehlung = (o: DddOrt) => (dddWertung(o) ?? 0) >= empfehlungAb(o);
