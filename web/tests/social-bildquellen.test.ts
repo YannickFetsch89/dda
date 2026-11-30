@@ -1,5 +1,5 @@
 // Social-Posts: Bildregeln (Plan docs/plan-social-2026-11-25.md, E6, S5, S8, S9; Cursor-Prüfungen 2, 3, 6)
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -96,5 +96,45 @@ describe("ortsbild-lizenzen.json passt zu bilder.csv", () => {
     const muster = /~ '(\(rausgegangen[^']*)'/.exec(sql)?.[1] ?? "";
     expect(muster).toContain("rausgegangen");
     expect(muster).not.toContain("eventim");
+  });
+});
+
+describe("Testlücken aus Cursor-Prüfung 7", () => {
+  it("Pfade mit .. oder Kodierung kommen nie aus web/public heraus", () => {
+    for (const p of [
+      "/ort-bilder/../secrets/x.jpg",
+      "/ort-bilder/events/../../x.jpg",
+      "/ort-bilder/events/..%2Fx.jpg",
+      "/ort-bilder/events/%2e%2e.jpg",
+      "/ort-bilder//events/x.jpg",
+      "/ort-bilder/events/x.jpg?x=1",
+      "/ort-bilder/events/x.jpg/",
+      "/ort-bilder/events/X.jpg",
+    ]) expect(eigenerPfadErlaubt(p), p).toBe(false);
+  });
+
+  it("bildMasse dreht nach EXIF-Orientierung 5–8 an echten Bytes", async () => {
+    const { default: sharp } = await import("sharp");
+    const { bildMasse } = await import("@/lib/bild-proxy");
+    const roh = sharp({ create: { width: 1200, height: 700, channels: 3, background: "#fc0" } });
+    const gerade = await roh.clone().jpeg().toBuffer();
+    const gedreht = await roh.clone().jpeg().withMetadata({ orientation: 6 }).toBuffer();
+    expect(await bildMasse(new Uint8Array(gerade))).toEqual({ breite: 1200, hoehe: 700 });
+    expect(await bildMasse(new Uint8Array(gedreht))).toEqual({ breite: 700, hoehe: 1200 });
+    const m = (await bildMasse(new Uint8Array(gedreht)))!;
+    expect(grossGenug(m.breite, m.hoehe)).toBe(false); // 700 < 800 nach dem Drehen
+  });
+
+  it("META_TOKEN steht nur in deploy.yml und ist vor npm run build geleert", () => {
+    const wf = join(process.cwd(), "..", ".github", "workflows");
+    const deploy = readFileSync(join(wf, "deploy.yml"), "utf8");
+    const unset = deploy.search(/unset META_TOKEN META_PAGE_ID META_IG_ID SOCIAL_JOB_SCHLUESSEL SOCIAL_TAKT_SCHLUESSEL/);
+    const build = deploy.search(/^\s*npm run build\s*$/m);
+    expect(unset).toBeGreaterThan(0);
+    expect(build).toBeGreaterThan(unset);
+    expect(deploy).not.toMatch(/echo[^\n]*\$META_TOKEN|echo[^\n]*\$\{?WERT\}?"?\s*$/m);
+    for (const name of readdirSync(wf).filter((n) => n !== "deploy.yml" && /\.ya?ml$/.test(n))) {
+      expect(readFileSync(join(wf, name), "utf8"), name).not.toContain("META_TOKEN");
+    }
   });
 });

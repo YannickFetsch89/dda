@@ -156,12 +156,17 @@ export async function waehlen<B>(
     }
   }
 
-  // Mindestens ein kostenloses Event im Karussell, wenn eins mit Bild da ist: das letzte nicht-kostenlose ersetzen
+  // Mindestens ein kostenloses Event im Karussell, wenn eins mit Bild da ist: das letzte (nicht-kostenlose) ersetzen.
+  // Ist die Kategorie des Gratis-Events schon voll, das letzte Event derselben Kategorie (Cursor-Prüfung 7: nie 3 gleiche).
   if (karussell && gratisReserve && gewaehlt.length >= 2 && !gewaehlt.some((g) => istKostenlos(g.event))) {
-    const i = gewaehlt.map((g) => istKostenlos(g.event)).lastIndexOf(false);
+    const kat = gratisReserve.event.kategorie;
+    const voll = (je.get(kat) ?? 0) >= JE_KATEGORIE_MAX;
+    const i = voll ? gewaehlt.map((g) => g.event.kategorie).lastIndexOf(kat) : gewaehlt.length - 1;
     const raus = gewaehlt[i];
     gewaehlt[i] = gratisReserve;
-    ersatz.splice(ersatz.indexOf(gratisReserve), 1, raus);
+    const r = ersatz.indexOf(gratisReserve);
+    if (r >= 0) ersatz.splice(r, 1, raus);
+    else if (ersatz.length < 10) ersatz.push(raus);
   }
 
   const entfaellt = gewaehlt.length < MINDEST[slot];

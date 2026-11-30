@@ -204,6 +204,20 @@ async function platzZumVerkleinern(): Promise<() => void> {
 }
 
 /**
+ * Führt fn in derselben Warteschlange aus wie das Verkleinern (höchstens MAX_GLEICHZEITIG_VERKLEINERN
+ * speicherhungrige Bildläufe je Prozess) – auch für das Rendern der Social-Folien (Cursor-Prüfung 7).
+ * Nicht verschachteln: fn darf selbst nicht wieder mitBildPlatz aufrufen.
+ */
+export async function mitBildPlatz<T>(fn: () => Promise<T>): Promise<T> {
+  const freigeben = await platzZumVerkleinern();
+  try {
+    return await fn();
+  } finally {
+    freigeben();
+  }
+}
+
+/**
  * Bilder über VERKLEINERN_AB werden auf höchstens ZIEL_BREITE px verkleinert und als JPEG neu kodiert
  * (dreht nach EXIF, entfernt Metadaten). Klappt das nicht (sharp fehlt, Bild kaputt), wird nur ein Bild
  * unter der alten 8-MB-Grenze unverändert durchgereicht, sonst keins (→ Symbolbild wie bisher).

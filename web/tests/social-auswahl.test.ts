@@ -61,6 +61,31 @@ describe("waehlen", () => {
     expect(r.ersatz.some((g) => g.event.id === "p7")).toBe(true);
   });
 
+  it("Gratis-Event aus einer vollen Kategorie ersetzt ein Event derselben Kategorie – nie 3 gleiche (Cursor 7/3)", async () => {
+    const kandidaten = [
+      ...Array.from({ length: 8 }, (_, i) => ev({ id: `p${i}`, kategorie: (["musik", "kultur", "sport", "food"] as const)[i % 4], preis: "10 €" })),
+      ev({ id: "frei", kategorie: "musik", preis: "kostenlos" }),
+    ];
+    const r = await waehlen("wochenende", kandidaten, K, mitBild);
+    const je = new Map<string, number>();
+    for (const g of r.gewaehlt) je.set(g.event.kategorie, (je.get(g.event.kategorie) ?? 0) + 1);
+    expect(Math.max(...je.values())).toBeLessThanOrEqual(2);
+    expect(r.gewaehlt.some((g) => g.event.id === "frei")).toBe(true);
+    expect(r.ersatz.map((g) => g.event.id)).toContain("p4"); // das letzte Musik-Event, nicht p7 (food)
+    expect(r.ersatz.map((g) => g.event.id)).not.toContain("frei");
+  });
+
+  it("Gratis-Reserve bei voller Ersatzliste: Ersatzliste bleibt unverändert", async () => {
+    const kandidaten = [
+      ...Array.from({ length: 18 }, (_, i) => ev({ id: `p${i}`, kategorie: (["musik", "kultur", "sport", "food"] as const)[i % 4], preis: "10 €" })),
+      ev({ id: "frei", kategorie: "familie", preis: "kostenlos" }),
+    ];
+    const r = await waehlen("wochenende", kandidaten, K, mitBild);
+    expect(r.gewaehlt.some((g) => g.event.id === "frei")).toBe(true);
+    expect(r.ersatz).toHaveLength(10);
+    expect(r.ersatz.map((g) => g.event.id)).toEqual(["p8", "p9", "p10", "p11", "p12", "p13", "p14", "p15", "p16", "p17"]);
+  });
+
   it("Karussell unter 2 Events entfällt (E7)", async () => {
     const r = await waehlen("wochenende", [ev({ id: "a" })], K, mitBild);
     expect(r.entfaellt).toBe(true);

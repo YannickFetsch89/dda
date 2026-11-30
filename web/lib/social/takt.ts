@@ -84,13 +84,28 @@ function etwasOnline(p: SocialPost): boolean {
   return p.ig_media_ids.some(istMedia) || !!p.fb_post_id;
 }
 
-/** Abgleich nach einer Fehlerantwort (E10): Eintrag nach takt_am mit gleichem Text? */
-function gefunden(liste: MediaEintrag[], seit: string | null, text: string | null): string | null {
-  const t = (text ?? "").trim();
-  const ab = seit ? Date.parse(seit) - 60_000 : 0;
-  const treffer = liste.find((m) => Date.parse(m.zeit) >= ab && (m.text ?? "").trim() === t);
+/** Zeitfenster des Abgleichs vor dem frühesten bekannten Zeitpunkt des Posts (Cursor-Prüfung 7) */
+export const ABGLEICH_FENSTER_MS = 24 * 3_600_000;
+
+const textNorm = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim();
+
+/**
+ * Abgleich (E10): Eintrag mit gleichem Text seit dem frühesten bekannten Zeitpunkt des Posts minus 24 h.
+ * Fester Bezug statt takt_am (Cursor-Prüfung 7): takt_am wird bei jedem Beanspruchen neu gesetzt, ein früherer Takt
+ * kann aber schon gepostet haben. „Jetzt posten“ verschiebt geplant_fuer – das 24-h-Fenster fängt das ab.
+ * Leerer Text gleicht nie ab (sonst träfe jeder Beitrag ohne Text).
+ */
+export function gefunden(liste: MediaEintrag[], p: Pick<SocialPost, "geplant_fuer" | "takt_am">, text: string | null): string | null {
+  const t = textNorm(text);
+  if (!t) return null;
+  const zeiten = [Date.parse(p.geplant_fuer), p.takt_am ? Date.parse(p.takt_am) : NaN].filter((z) => !Number.isNaN(z));
+  const ab = zeiten.length ? Math.min(...zeiten) - ABGLEICH_FENSTER_MS : 0;
+  const treffer = liste.find((m) => Date.parse(m.zeit) >= ab && textNorm(m.text) === t);
   return treffer?.id ?? null;
 }
+
+/** Reel-Upload gescheitert: nichts veröffentlicht, im nächsten Takt neu starten (Cursor-Prüfung 7) */
+class UploadFehler extends Error {}
 
 /** Postet einen beanspruchten Post (Status wird_gepostet) so weit wie möglich und setzt den Endstatus. */
 export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstellungen): Promise<string> {
@@ -137,7 +152,7 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
       } catch {
         throw new Unklar("Instagram: Abgleich nicht möglich");
       }
-      const id = gefunden(liste, p.takt_am, p.caption_ig);
+      const id = gefunden(liste, p, p.caption_ig);
       if (id) return id;
       throw f;
     }
@@ -221,10 +236,16 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
       };
       if (p.typ === "reel") {
         if (!p.fb_video_id) {
+          // Video-ID erst nach gelungenem Upload speichern (Cursor-Prüfung 7): scheitert der Upload, startet der nächste
+          // Takt neu; ein liegengebliebener Start ohne Video wird nie veröffentlicht.
           const s = await meta.fbReelStart();
-          p.fb_video_id = s.videoId;
-          await speichern({ fb_video_id: s.videoId });
-          await meta.fbReelUpload(s.uploadUrl, p.video_url!);
+          try {
+            await meta.fbReelUpload(s.uploadUrl, p.video_url!);
+          } catch (f) {
+            if (f instanceof MetaFehler && f.token) throw f;
+            throw new UploadFehler(`Facebook-Reel-Upload: ${f instanceof Error ? f.message : f}`);
+          }
+          await speichern({ fb_video_id: (p.fb_video_id = s.videoId) });
         }
         const vid = p.fb_video_id;
         await fbVeroeffentlichen(
@@ -234,16 +255,21 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
           },
           async () => {
             const liste = await meta.fbReels();
-            if (liste.some((r) => r.id === vid) || gefunden(liste, p.takt_am, text)) return vid;
+            if (liste.some((r) => r.id === vid) || gefunden(liste, p, text)) return vid;
             // Reel nicht (noch nicht) in der Liste: nie ein zweites finish (Cursor-Prüfung 5)
             throw new Unklar("Facebook-Reel: nicht in der Liste");
           },
         );
         await speichern({ fb_post_id: (p.fb_post_id = vid) });
       } else {
-        const abgleich = async () => gefunden(await meta.fbBeitraege(), p.takt_am, text);
+        const abgleich = async () => gefunden(await meta.fbBeitraege(), p, text);
+        // Vor jedem Versuch abgleichen (Cursor-Prüfung 7): ein früherer Takt kann trotz Fehlerantwort gepostet haben.
+        // Scheitert dieser Abruf, geht der Fehler den normalen Weg (wiederholbar → nächster Takt), gepostet wird nichts.
+        const schonDa = await abgleich();
         let id: string;
-        if (p.typ === "feed") {
+        if (schonDa) {
+          id = schonDa;
+        } else if (p.typ === "feed") {
           id = await fbVeroeffentlichen(() => meta.fbFoto(p.bilder[0], text, true), abgleich);
         } else {
           const fotos: string[] = [];
@@ -273,7 +299,7 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
       return "token";
     }
     const text = f instanceof Error ? f.message : String(f);
-    if (f instanceof MetaFehler && f.wiederholbar && p.versuche + 1 < VERSUCHE_MAX) {
+    if (((f instanceof MetaFehler && f.wiederholbar) || f instanceof UploadFehler) && p.versuche + 1 < VERSUCHE_MAX) {
       await d.db.statusSetzen(p.id, ["wird_gepostet"], zurueck, { fehler: text, versuche: p.versuche + 1 }, "erneut im nächsten Takt");
       return zurueck;
     }

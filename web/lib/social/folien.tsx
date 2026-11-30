@@ -5,6 +5,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import { mitBildPlatz } from "../bild-proxy";
 import { kategorie } from "../kategorien";
 import type { FolienBild } from "./bildpruefung";
 
@@ -165,11 +166,13 @@ function schlussJsx(f: SchlussFolie, b: number, h: number) {
  */
 export async function bildFuerFolie(bytes: Uint8Array, format: FolienFormat): Promise<string> {
   const { default: sharp } = await import("sharp");
-  const png = await sharp(bytes, { limitInputPixels: 60_000_000 })
-    .rotate()
-    .resize(1080, fotoHoehe(format), { fit: "cover", position: "attention" })
-    .png()
-    .toBuffer();
+  const png = await mitBildPlatz(() =>
+    sharp(bytes, { limitInputPixels: 60_000_000 })
+      .rotate()
+      .resize(1080, fotoHoehe(format), { fit: "cover", position: "attention" })
+      .png()
+      .toBuffer(),
+  );
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 
@@ -183,8 +186,12 @@ export async function folieRendern(f: Folie, format: FolienFormat, bildSrc: stri
     if (!bildSrc) throw new Error("Event-Folie ohne Bild (S5)");
     element = eventJsx(f, b, h, bildSrc);
   }
-  const antwort = new ImageResponse(element, { width: b, height: h, fonts: await schriftenLaden() });
-  const png = Buffer.from(await antwort.arrayBuffer());
+  const fonts = await schriftenLaden();
   const { default: sharp } = await import("sharp");
-  return sharp(png).jpeg({ quality: 88, chromaSubsampling: "4:2:0" }).toColourspace("srgb").toBuffer();
+  // Satori/resvg und sharp brauchen viel Speicher: gemeinsame Warteschlange mit dem Bild-Proxy (Cursor-Prüfung 7)
+  return mitBildPlatz(async () => {
+    const antwort = new ImageResponse(element, { width: b, height: h, fonts });
+    const png = Buffer.from(await antwort.arrayBuffer());
+    return sharp(png).jpeg({ quality: 88, chromaSubsampling: "4:2:0" }).toColourspace("srgb").toBuffer();
+  });
 }

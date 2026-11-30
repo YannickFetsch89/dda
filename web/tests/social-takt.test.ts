@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Folie } from "@/lib/social/folien";
 import { MetaFehler, type MetaClient } from "@/lib/social/meta";
-import { postAbarbeiten, taktAusfuehren, type Einstellungen, type SocialPost, type TaktDb, type TaktDeps } from "@/lib/social/takt";
+import { ABGLEICH_FENSTER_MS, gefunden, postAbarbeiten, taktAusfuehren, type Einstellungen, type SocialPost, type TaktDb, type TaktDeps } from "@/lib/social/takt";
 
 const JETZT = Date.parse("2026-12-05T10:00:00Z");
 
@@ -68,6 +68,7 @@ class FakeMeta {
   containerStatus = "FINISHED";
   medien: { id: string; zeit: string; text: string | null }[] = [];
   reels: { id: string; zeit: string; text: string | null }[] = [];
+  beitraege: { id: string; zeit: string; text: string | null }[] = [];
   private tun<T>(name: string, standard: () => T): T {
     this.aufrufe.push(name);
     const v = this.verhalten[name];
@@ -86,7 +87,7 @@ class FakeMeta {
   async fbReelStart() { return this.tun("fbReelStart", () => ({ videoId: "v1", uploadUrl: "https://rupload/v1" })); }
   async fbReelUpload() { return this.tun("fbReelUpload", () => undefined); }
   async fbReelFertig() { return this.tun("fbReelFertig", () => undefined); }
-  async fbBeitraege() { return this.tun("fbBeitraege", () => []); }
+  async fbBeitraege() { return this.tun("fbBeitraege", () => this.beitraege); }
   async fbReels() { return this.tun("fbReels", () => this.reels); }
 }
 
@@ -279,6 +280,75 @@ describe("Takt", () => {
     const b = await taktAusfuehren(deps(db, meta));
     expect(b.stories).toBe(1);
     expect(db.posts.get("p1")!.status).toBe("gepostet");
+  });
+
+  it("Facebook-Karussell: Fehlerantwort, Beitrag taucht erst später auf → nächster Takt gleicht vorher ab, kein zweiter Beitrag (Cursor 7/1)", async () => {
+    const db = new FakeDb(post({ typ: "karussell", slot: "wochenende", status: "teilweise", bilder: ["https://x/1.jpg", "https://x/2.jpg"], ig_container_ids: ["c1", "c2", "k1"], ig_media_ids: ["m0"] }));
+    const meta = new FakeMeta();
+    meta.verhalten.fbBeitrag = fehler(4); // wiederholbar, Abgleich findet (noch) nichts
+    await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!).toMatchObject({ status: "teilweise", versuche: 1, fb_post_id: null });
+    // Meta hat den Beitrag doch angelegt – 30 Minuten vor dem nächsten Takt (alter Bezug takt_am − 60 s hätte ihn verfehlt)
+    meta.beitraege = [{ id: "fb-spaet", zeit: new Date(JETZT - 30 * 60_000).toISOString(), text: "Caption  FB\n" }];
+    meta.verhalten.fbBeitrag = undefined;
+    await taktAusfuehren(deps(db, meta));
+    const p = db.posts.get("p1")!;
+    expect(p).toMatchObject({ status: "gepostet", fb_post_id: "fb-spaet" });
+    expect(meta.aufrufe.filter((a) => a === "fbBeitrag")).toHaveLength(1);
+    expect(meta.aufrufe.filter((a) => a === "fbFoto")).toHaveLength(2); // nur im ersten Takt
+  });
+
+  it("Facebook-Feed: Abgleich vor dem ersten Versuch scheitert → nichts gepostet, später erneut", async () => {
+    const db = new FakeDb(post({ status: "teilweise", ig_container_ids: ["c0"], ig_media_ids: ["m0"] }));
+    const meta = new FakeMeta();
+    meta.verhalten.fbBeitraege = fehler(null, true);
+    await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!).toMatchObject({ status: "teilweise", versuche: 1 });
+    expect(meta.aufrufe).not.toContain("fbFoto");
+  });
+
+  it("Facebook-Reel: Upload scheitert → Video-ID nicht gespeichert, nächster Takt startet neu (Cursor 7/2)", async () => {
+    const db = new FakeDb(post({ typ: "reel", slot: "reel-wochenende", video_url: "https://x/v.mp4", ig_container_ids: ["r0"], ig_media_ids: ["m0"], status: "teilweise" }));
+    const meta = new FakeMeta();
+    meta.verhalten.fbReelUpload = fehler(1);
+    await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!).toMatchObject({ status: "teilweise", versuche: 1, fb_video_id: null });
+    expect(meta.aufrufe).not.toContain("fbReelFertig");
+    meta.verhalten.fbReelUpload = undefined;
+    await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!).toMatchObject({ status: "gepostet", fb_video_id: "v1", fb_post_id: "v1" });
+    expect(meta.aufrufe.filter((a) => a === "fbReelStart")).toHaveLength(2);
+    expect(meta.aufrufe.filter((a) => a === "fbReelUpload")).toHaveLength(2);
+    expect(meta.aufrufe.filter((a) => a === "fbReelFertig")).toHaveLength(1);
+  });
+
+  it("Facebook-Reel: Upload scheitert dreimal → fehler", async () => {
+    const db = new FakeDb(post({ typ: "reel", video_url: "https://x/v.mp4", ig_container_ids: ["r0"], ig_media_ids: ["m0"], status: "teilweise" }));
+    const meta = new FakeMeta();
+    meta.verhalten.fbReelUpload = fehler(1);
+    for (let i = 0; i < 3; i++) await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!).toMatchObject({ status: "fehler", versuche: 3 });
+  });
+
+  it("Facebook-Reel: Fehler bei finish, Liste zeigt den Film erst später → unklar, kein zweites finish", async () => {
+    const db = new FakeDb(post({ typ: "reel", video_url: "https://x/v.mp4", ig_container_ids: ["r0"], ig_media_ids: ["m0"], status: "teilweise" }));
+    const meta = new FakeMeta();
+    meta.verhalten.fbReelFertig = fehler(1);
+    await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!.status).toBe("unklar");
+    meta.reels = [{ id: "v1", zeit: new Date(JETZT).toISOString(), text: "Caption FB" }]; // jetzt sichtbar
+    await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!.status).toBe("unklar"); // Klärung im Admin, kein automatischer Neuversuch
+    expect(meta.aufrufe.filter((a) => a === "fbReelFertig")).toHaveLength(1);
+  });
+
+  it("gefunden: fester Bezug, Leerzeichen egal, leerer Text gleicht nie ab", () => {
+    const p = { geplant_fuer: "2026-12-05T09:00:00Z", takt_am: "2026-12-05T12:00:00Z" };
+    const ab = Date.parse(p.geplant_fuer) - ABGLEICH_FENSTER_MS;
+    expect(gefunden([{ id: "a", zeit: new Date(ab + 1000).toISOString(), text: " Hallo\n\nWelt " }], p, "Hallo Welt")).toBe("a");
+    expect(gefunden([{ id: "a", zeit: new Date(ab - 1000).toISOString(), text: "Hallo Welt" }], p, "Hallo Welt")).toBeNull();
+    expect(gefunden([{ id: "a", zeit: new Date(ab + 1000).toISOString(), text: null }], p, "")).toBeNull();
+    expect(gefunden([{ id: "a", zeit: new Date(ab + 1000).toISOString(), text: "Anderer Text" }], p, "Hallo Welt")).toBeNull();
   });
 
   it("postAbarbeiten bricht ab, wenn der Status inzwischen nicht mehr wird_gepostet ist", async () => {
