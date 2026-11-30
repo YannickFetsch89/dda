@@ -106,7 +106,7 @@ async function AehnlicheKneipen({ ort }: { ort: DddOrt }) {
 export default async function KneipeDetail(props: Props) {
   const slug = slugDekodieren((await props.params).slug);
   const ort = slug ? await ortLaden(slug) : null;
-  // Eine URL pro Ort: Restaurants (auch Brauhäuser mit auch_kneipe) bleiben unter /guides/restaurants-cafes
+  // Eine URL pro Ort: Restaurants bleiben unter /guides/restaurants-cafes
   // Zum Club umgetypt (früher hier gelistet, extras.vorher_typ): alte URL dauerhaft auf die Club-Seite
   if (ort?.typ === "club" && istSichtbarerClub(ort)) permanentRedirect(`/guides/clubs/${encodeURIComponent(ort.slug)}`);
   if (!ort || ort.typ !== "kneipe") notFound();

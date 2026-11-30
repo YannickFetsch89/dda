@@ -2,6 +2,10 @@
 bars_e1.py – DiesDasDüsseldorf
 Entscheidung E1: Brauhäuser (und Gastropubs) erscheinen in BEIDEN Guides, haben aber nur EINE URL.
 
+ÜBERHOLT seit 30.11.2026 (Auftraggeber): Jeder Ort erscheint nur in EINEM Guide. Die Website wertet
+auch_kneipe/auch_restaurant nicht mehr aus (web/lib/kneipen-daten.ts), die Merker wurden per SQL entfernt
+(database/orte_ein_guide_2026-11-30.sql). Das Skript nicht mehr ausführen.
+
   - Orte mit typ='restaurant', die die Bar-Suche als Kneipe erkennt (Gastropub, Brauhaus …):
     extras.auch_kneipe = true (+ unterart) → zusätzlich im Kneipen-Hub, Link bleibt die Restaurant-URL.
   - Neu importierte Kneipen, die Brauhäuser (Brauerei/Brewpub als Primärtyp, „Brauhaus“/„Brauerei“ im Namen)

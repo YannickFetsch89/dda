@@ -1,14 +1,9 @@
-// Daten für den Kneipen-Hub: Kneipen & Bars plus Restaurants, die zusätzlich hier erscheinen
-// (Brauhäuser, Gastropubs – Entscheidung E1). Jeder Ort behält seine EINE URL (ortPfad nach typ).
+// Daten für den Kneipen-Hub. Regel seit 30.11.2026 (Auftraggeber): jeder Ort erscheint in genau EINEM Guide –
+// Brauhäuser und Kneipen nur bei Kneipen & Bars (typ „kneipe“), Restaurants nur bei Restaurants & Cafés.
+// Die alten Merker extras.auch_kneipe / auch_restaurant (Entscheidung E1, 07.11.2026) wirken nicht mehr.
 import { orteLaden } from "./orte";
 import type { DddOrt } from "./typen";
 
 export async function kneipenLaden(): Promise<DddOrt[]> {
-  const [kneipen, restaurants] = await Promise.all([orteLaden(["kneipe"]), orteLaden(["restaurant"])]);
-  return [...kneipen, ...restaurants.filter((o) => o.extras.auch_kneipe === true)];
-}
-
-/** Kneipen, die zusätzlich im Restaurant-Hub erscheinen (Brauhäuser und Gastropubs – beide mit Küche). */
-export async function brauhaeuserFuerRestaurants(): Promise<DddOrt[]> {
-  return (await orteLaden(["kneipe"])).filter((o) => o.extras.auch_restaurant === true);
+  return orteLaden(["kneipe"]);
 }

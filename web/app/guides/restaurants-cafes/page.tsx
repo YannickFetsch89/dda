@@ -20,7 +20,6 @@ import {
 import { slugify } from "@/lib/kueche";
 import { cacheLife, cacheTag } from "next/cache";
 import { orteLaden, ORTE_CACHE_TAG } from "@/lib/orte";
-import { brauhaeuserFuerRestaurants } from "@/lib/kneipen-daten";
 import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/restaurants-cafes";
@@ -117,9 +116,8 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
   "use cache";
   cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   cacheTag(ORTE_CACHE_TAG);
-  // Orte gecacht laden; Brauhäuser aus dem Kneipen-Hub erscheinen zusätzlich hier (E1) – ihr Link bleibt die Kneipen-URL
-  const [eigene, brauhaeuser] = await Promise.all([orteLaden([...TYPEN]), brauhaeuserFuerRestaurants()]);
-  const alle = [...eigene, ...brauhaeuser];
+  // Orte gecacht laden; Brauhäuser stehen seit 30.11.2026 nur im Kneipen-Hub (jeder Ort in genau einem Guide)
+  const alle = await orteLaden([...TYPEN]);
   const f = filterLesen(Object.fromEntries(new URLSearchParams(schluessel)));
   const href = (a: Partial<GuideFilter>) => filterHref(BASIS, f, a);
 
@@ -307,9 +305,7 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
 export default async function RestaurantsCafes(props: { searchParams: Promise<SP> }) {
   // Orte einmal laden ("use cache") – Hero und Empfehlungs-Leiste stehen damit im statischen Teil und sind
   // sofort da; nur Filterleiste und Ergebnisse warten auf die Filter aus der URL.
-  // Brauhäuser aus dem Kneipen-Hub erscheinen zusätzlich hier (E1) – ihr Link bleibt die Kneipen-URL
-  const [eigene, brauhaeuser] = await Promise.all([orteLaden([...TYPEN]), brauhaeuserFuerRestaurants()]);
-  const alle = [...eigene, ...brauhaeuser];
+  const alle = await orteLaden([...TYPEN]);
   return (
     <div className="gd-seite gd-seite--leiste">
       <Hero orte={alle} />

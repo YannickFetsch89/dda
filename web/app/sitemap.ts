@@ -127,7 +127,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Club-Hub: nur Club-Seiten, die selbst kanonisch und indexierbar sind (Stufe A/B; auch_club-Orte mit sichtbarer
   // Haupt-Seite haben hier noindex und stehen mit ihrer Haupt-URL in der Sitemap)
   const clubs = clubsAlle.filter((o) => eigeneClubSeite(o) && clubIndexierbar(o));
-  // Hub-URL, sobald der Kneipen-Hub etwas zeigt – auch wenn es nur Restaurants mit auch_kneipe sind
+  // Hub-URL, sobald der Kneipen-Hub etwas zeigt
   const hatKneipen = kneipen.length > 0;
   // Hub-Datum = jüngste Änderung eines seiner Orte
   const geaendert = (liste: { aktualisiert_am: string | null }[]) => juengstes(liste.map((o) => ({ erstellt_am: o.aktualisiert_am })));

@@ -11,7 +11,7 @@ import { clubFilterLesen, clubsFiltern, clubsSortieren, clubStufe } from "@/lib/
 import { clubKartenOrte } from "@/lib/clubs-karte";
 import { clubsLaden } from "@/lib/clubs-daten";
 import { filterLesen, filtern, istKindercafe, sortieren } from "@/lib/guide-filter";
-import { brauhaeuserFuerRestaurants, kneipenLaden } from "@/lib/kneipen-daten";
+import { kneipenLaden } from "@/lib/kneipen-daten";
 import { filterLesen as kneipenFilterLesen, filtern as kneipenFiltern } from "@/lib/kneipen";
 import { lokalesBild, orteLaden } from "@/lib/orte";
 import {
@@ -74,9 +74,8 @@ export async function GET(request: Request) {
     }
     if (sp.hub === "restaurants") {
       const f = filterLesen(sp);
-      const [eigene, brauhaeuser] = await Promise.all([orteLaden(["restaurant", "imbiss", "cafe"]), brauhaeuserFuerRestaurants()]);
-      const orte = sortieren(filtern([...eigene, ...brauhaeuser], f), f.sort);
-      // Pin-Farbe nach Art: Restaurant/Imbiss, Café, Kindercafé, Brauhaus (Brauhäuser kommen als Kneipen mit Unterart)
+      const orte = sortieren(filtern(await orteLaden(["restaurant", "imbiss", "cafe"]), f), f.sort);
+      // Pin-Farbe nach Art: Restaurant/Imbiss, Café, Kindercafé (Brauhäuser stehen seit 30.11.2026 nur im Kneipen-Hub)
       const art = new Map(orte.map((o) => [o.id, istKindercafe(o) ? "kindercafe" : o.typ === "kneipe" ? "brauhaus" : o.typ] as const));
       return antwort(kartenOrte(orte).map((k) => ({ ...k, art: art.get(k.id) as KartenOrt["art"] })));
     }

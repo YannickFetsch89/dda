@@ -4,7 +4,7 @@ import { clubIndexierbar } from "./clubs";
 import { clubsLaden } from "./clubs-daten";
 import { clubKanonischerPfad } from "./clubs-json-ld";
 import { ortPfad } from "@/components/ort-karten";
-import { brauhaeuserFuerRestaurants, kneipenLaden } from "./kneipen-daten";
+import { kneipenLaden } from "./kneipen-daten";
 import { MIN_EINTRAEGE, kanonischerStadtteil, type GuideHub } from "./landing";
 import { orteLaden } from "./orte";
 import { spielplaetzeLaden } from "./spielplaetze-daten";
@@ -12,10 +12,7 @@ import type { DddOrt } from "./typen";
 
 /** Alle Orte eines Hubs, wie der Hub sie zeigt. */
 export async function hubOrte(hub: GuideHub): Promise<DddOrt[]> {
-  if (hub === "restaurants-cafes") {
-    const [eigene, brauhaeuser] = await Promise.all([orteLaden(["restaurant", "imbiss", "cafe"]), brauhaeuserFuerRestaurants()]);
-    return [...eigene, ...brauhaeuser];
-  }
+  if (hub === "restaurants-cafes") return orteLaden(["restaurant", "imbiss", "cafe"]);
   if (hub === "kneipen-bars") return kneipenLaden();
   if (hub === "spielplaetze") return spielplaetzeLaden(); // ausdrücklicher Zweig, kein Rückfall auf Clubs (Plan 5.1)
   return clubsLaden();

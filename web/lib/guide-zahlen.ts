@@ -3,7 +3,7 @@
 // Gezählt wird genau das, was der jeweilige Link zeigt.
 import { cacheLife, cacheTag } from "next/cache";
 import { ORTE_CACHE_TAG, orteLaden } from "./orte";
-import { brauhaeuserFuerRestaurants, kneipenLaden } from "./kneipen-daten";
+import { kneipenLaden } from "./kneipen-daten";
 import { clubsLaden } from "./clubs-daten";
 import { spielplaetzeLaden } from "./spielplaetze-daten";
 import { weihnachtsmaerkteLaden } from "./weihnachtsmaerkte-daten";
@@ -23,13 +23,12 @@ export async function guideZahlenLaden(): Promise<GuideZahlen> {
 
 async function zaehlen(): Promise<GuideZahlen | null> {
   try {
-    const [restaurants, brauhaeuser, cafes, kneipen, clubs, spielplaetze, maerkte] = await Promise.all([
-      orteLaden(["restaurant"]), brauhaeuserFuerRestaurants(), orteLaden(["cafe"]), kneipenLaden(), clubsLaden(),
+    const [restaurants, cafes, kneipen, clubs, spielplaetze, maerkte] = await Promise.all([
+      orteLaden(["restaurant"]), orteLaden(["cafe"]), kneipenLaden(), clubsLaden(),
       spielplaetzeLaden(), weihnachtsmaerkteLaden(),
     ]);
     return {
-      // ?typ=restaurant zeigt auch die Brauhäuser aus dem Kneipen-Hub (sie zählen dort als Restaurant)
-      restaurants: restaurants.length + brauhaeuser.length,
+      restaurants: restaurants.length,
       cafes: cafes.length,
       kneipen: kneipen.length,
       clubs: clubs.length,

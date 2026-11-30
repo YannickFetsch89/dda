@@ -9,7 +9,7 @@ import { GuideEinleitung, GuideSeoText } from "@/components/guide-text";
 import { Icon } from "@/components/karten";
 import { zahl } from "@/lib/guide-filter";
 import { orteLaden } from "@/lib/orte";
-import { brauhaeuserFuerRestaurants, kneipenLaden } from "@/lib/kneipen-daten";
+import { kneipenLaden } from "@/lib/kneipen-daten";
 import { clubsLaden } from "@/lib/clubs-daten";
 import { spielplaetzeLaden } from "@/lib/spielplaetze-daten";
 import { HUBS, type Hub } from "@/lib/guide-hubs";
@@ -84,14 +84,14 @@ function KachelListe({ anzahl }: { anzahl: Record<string, number> }) {
 }
 
 /** Anzahl je Hub (Daten gecached über orteLaden) – jede Kachel zählt genau das, was ihr Hub zeigt
- * (Restaurant-Hub inkl. Brauhäuser, Kneipen-Hub inkl. Restaurants mit auch_kneipe). */
+ * (jeder Ort in genau einem Hub, Regel 30.11.2026). */
 async function anzahlLaden(): Promise<Record<string, number>> {
-  const [restaurants, brauhaeuser, kneipen, clubs, spielplaetze, weihnachtsmaerkte] = await Promise.all([
-    orteLaden(["restaurant", "imbiss", "cafe"]), brauhaeuserFuerRestaurants(), kneipenLaden(), clubsLaden(), spielplaetzeLaden(),
+  const [restaurants, kneipen, clubs, spielplaetze, weihnachtsmaerkte] = await Promise.all([
+    orteLaden(["restaurant", "imbiss", "cafe"]), kneipenLaden(), clubsLaden(), spielplaetzeLaden(),
     weihnachtsmaerkteLaden(),
   ]);
   return {
-    "restaurants-cafes": restaurants.length + brauhaeuser.length, "kneipen-bars": kneipen.length, clubs: clubs.length,
+    "restaurants-cafes": restaurants.length, "kneipen-bars": kneipen.length, clubs: clubs.length,
     spielplaetze: spielplaetze.length, weihnachtsmaerkte: heroZahlen(weihnachtsmaerkte).anzahl,
   };
 }
