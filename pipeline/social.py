@@ -1,0 +1,1050 @@
+"""
+social.py – DiesDasDüsseldorf
+Social-Job (Plan docs/plan-social-2026-11-25.md, Schritt 5; Abschnitte 5.2, 5.3, 7, 8, E2, E7, E11, E16).
+
+Der Job bereitet nur vor, veröffentlicht wird ausschließlich vom Takt der Website (E9). Er braucht keinen Meta-Token.
+
+Aufgaben:
+  vorschlaege  Vorschläge für die nächsten Tage (Wochenplan aus social_einstellungen) bzw. für einen Slot oder Post:
+               Auswahl über die Website-Route /api/intern/social-auswahl, Texte mit Claude (nicht bei Stories),
+               Prüfungen 5.3, Speichern nur über social_vorschlag_setzen. Baut außerdem das Video jedes freigegebenen
+               Reels ohne video_url (falls ein Anstoß verworfen wurde).
+  reel         Video zu einem freigegebenen Reel (--post): 9:16-Schnappschüsse → ffmpeg → Bucket → bereit.
+  aufraeumen   Schnappschüsse und Videos 30 Tage nach dem Ende eines Posts löschen.
+  erinnern     Sammelmail an hallo@, wenn ein Post der nächsten 36 Stunden noch auf Freigabe wartet.
+  taeglich     vorschlaege + aufraeumen + erinnern (täglicher Lauf).
+
+Nutzung:
+  python -m pipeline.social vorschlaege [--tage 4] [--slot SLOT] [--post ID] [--dry-run]
+  python -m pipeline.social reel --post ID [--dry-run]
+  python -m pipeline.social aufraeumen [--dry-run]
+  python -m pipeline.social erinnern [--dry-run]
+  python -m pipeline.social taeglich [--dry-run]
+Schreibt nur mit SOCIAL_AKTIV=1 (GitHub-Variable); --dry-run ruft weder das Modell noch schreibt es.
+Log nur mit Zahlen, Slot-Namen und Post-IDs (keine Schlüssel, keine Texte).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta, timezone
+from email.message import EmailMessage
+from email.utils import formataddr, formatdate, make_msgid
+from pathlib import Path
+from typing import Any, Callable, Protocol
+from zoneinfo import ZoneInfo
+
+import httpx
+
+from pipeline.magazin import CLICKBAIT, MONATE, daten_im_text
+from pipeline.schluessel import bereinigen
+from pipeline.social_hashtags import GESAMT_MAX, hashtags
+
+logger = logging.getLogger(__name__)
+
+BERLIN = ZoneInfo("Europe/Berlin")
+SITE_URL = os.getenv("SITE_URL", "https://diesdas.events").rstrip("/")
+ADMIN_URL = "https://admin.diesdas.events/admin/social"
+BUCKET = "social"
+EIGENES_PROFIL = "dies.das.duesseldorf"
+
+# Modell (Plan E4): Claude Sonnet 5.5, $2 / $10 je 1 Mio. Tokens
+MODELL = "claude-sonnet-5-5"
+PREIS_EIN = 2.0 / 1_000_000
+PREIS_AUS = 10.0 / 1_000_000
+PROMPT_VERSION = "2026-11-30.1"
+AUSWAHL_TIMEOUT = 90  # die Route prüft bis zu 40 Bilder
+
+SLOTS = ("story-heute", "tipp-woche", "wochenende", "reel-wochenende", "wochenvorschau", "monats-tipps")
+SLOT_TYP = {"story-heute": "story", "tipp-woche": "feed", "wochenende": "karussell", "reel-wochenende": "reel",
+            "wochenvorschau": "karussell", "monats-tipps": "karussell"}
+SLOT_TEXT = {"story-heute": "Story „Heute in Düsseldorf“", "tipp-woche": "Tipp der Woche",
+             "wochenende": "Karussell „Wochenende“", "reel-wochenende": "Reel zum Wochenende",
+             "wochenvorschau": "Karussell „Deine Woche“", "monats-tipps": "Karussell „Top-Events im Monat“"}
+MAGAZIN_SLOTS = ("wochenvorschau", "monats-tipps")
+# Reihenfolge innerhalb eines Tages: das Karussell vor dem Reel (Reel übernimmt die Folien des Karussells)
+SLOT_REIHE = {s: i for i, s in enumerate(("story-heute", "tipp-woche", "wochenvorschau", "monats-tipps", "wochenende",
+                                          "reel-wochenende"))}
+WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+MAGAZIN_VORLAUF = timedelta(hours=12)  # E7: Mindestvorlauf zwischen Veröffentlichung des Beitrags und Post
+ERINNERN_STUNDEN = 36                   # E16
+AUFRAEUMEN_TAGE = 30                    # Abschnitt 7 (Storage)
+ENDSTATUS = ("gepostet", "verfallen", "verworfen", "fehler")
+
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+
+
+# ── Zeiten und Wochenplan (E2, E7) ──────────────────────────────────────────────────────────────────
+
+def jetzt_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def heute_berlin(jetzt: datetime | None = None) -> date:
+    return (jetzt or jetzt_utc()).astimezone(BERLIN).date()
+
+
+def zeitpunkt(tag: date, zeit: str) -> datetime:
+    """Berliner Wandzeit → zeitzonenbewusster Zeitpunkt (Sommer-/Winterzeit über zoneinfo)."""
+    h, m = (int(x) for x in zeit.split(":"))
+    return datetime.combine(tag, time(h, m), tzinfo=BERLIN)
+
+
+@dataclass(frozen=True)
+class Termin:
+    slot: str
+    typ: str
+    tag: date
+    geplant_fuer: datetime
+    beitrag_id: str | None = None
+    beitrag_slug: str | None = None
+    beitrag_titel: str | None = None
+
+
+def plan_eintrag(wochenplan: list[dict], slot: str) -> dict | None:
+    return next((e for e in wochenplan or [] if e.get("slot") == slot), None)
+
+
+def termine(wochenplan: list[dict], heute: date, tage: int, jetzt: datetime) -> list[Termin]:
+    """Wöchentliche Slots (nicht die Magazin-Slots) von heute bis heute + tage, nur in der Zukunft."""
+    aus: list[Termin] = []
+    for e in wochenplan or []:
+        slot = e.get("slot")
+        if slot not in SLOTS or slot in MAGAZIN_SLOTS:
+            continue
+        for i in range(tage + 1):
+            tag = heute + timedelta(days=i)
+            if tag.isoweekday() not in (e.get("wochentage") or []):
+                continue
+            g = zeitpunkt(tag, e.get("zeit", "12:00"))
+            if g > jetzt:
+                aus.append(Termin(slot, SLOT_TYP[slot], tag, g))
+    return sorted(aus, key=lambda t: (t.tag, SLOT_REIHE[t.slot]))
+
+
+def magazin_termin(rubrik: str, veroeffentlicht_am: datetime, gueltig_von: date, zeit: str) -> datetime | None:
+    """Postzeit eines Magazin-Slots (E2, E7) oder None (Slot entfällt).
+    Wochenvorschau: Montag der Ausgabe um <zeit>, wenn der Beitrag mindestens 12 h vorher erschienen ist.
+    Monats-Tipps: erster Termin am 1., 2. oder 3. um <zeit>, der mindestens 12 h nach der Veröffentlichung liegt."""
+    if rubrik == "wochenvorschau":
+        kandidaten = [gueltig_von]
+    elif rubrik == "monats-tipps":
+        kandidaten = [gueltig_von.replace(day=d) for d in (1, 2, 3)]
+    else:
+        return None
+    for tag in kandidaten:
+        g = zeitpunkt(tag, zeit)
+        if g - veroeffentlicht_am >= MAGAZIN_VORLAUF:
+            return g
+    return None
+
+
+def zeitraum_text(von: date, bis: date) -> str:
+    if von.month == bis.month:
+        return f"{von.day}.–{bis.day}. {MONATE[bis.month - 1]}"
+    return f"{von.day}. {MONATE[von.month - 1]}–{bis.day}. {MONATE[bis.month - 1]}"
+
+
+def tag_text(tag: date) -> str:
+    return f"{WOCHENTAGE[tag.weekday()]}, {tag.day}. {MONATE[tag.month - 1]}"
+
+
+def iso(z: str | datetime | None) -> datetime | None:
+    if z is None:
+        return None
+    if isinstance(z, datetime):
+        return z
+    return datetime.fromisoformat(z.replace("Z", "+00:00"))
+
+
+# ── Datenbank (austauschbar für Tests) ─────────────────────────────────────────────────────────────
+
+class Datenbank(Protocol):
+    def einstellungen(self) -> dict: ...
+    def post_laden(self, post_id: str) -> dict | None: ...
+    def post_am(self, slot: str, tag: str) -> dict | None: ...
+    def vorschlag_setzen(self, daten: dict) -> str: ...
+    def status_setzen(self, post_id: str, alt: list[str], neu: str, felder: dict, grund: str) -> bool: ...
+    def magazin_beitraege(self, rubrik: str, gueltig_ab: str) -> list[dict]: ...
+    def reels_ohne_video(self) -> list[dict]: ...
+    def offene_vorschlaege(self, von_iso: str, bis_iso: str) -> list[dict]: ...
+    def beendete_posts(self, von_iso: str, bis_iso: str) -> list[dict]: ...
+    def datei_hochladen(self, pfad: str, daten: bytes, typ: str) -> str: ...
+    def dateien_loeschen(self, pfade: list[str]) -> None: ...
+    def ordner(self, pfad: str) -> list[dict]: ...
+
+
+POST_FELDER = ("id, slot, typ, kanaele, geplant_fuer, tag, event_ids, beitrag_id, folien, status, version, bilder, "
+               "video_url, bearbeitet_am, gepostet_am, geaendert_am")
+
+
+class SupabaseDatenbank:
+    """Echte Datenbank über den Service-Schlüssel (database/client.py)."""
+
+    def __init__(self, client=None):
+        if client is None:
+            from database.client import get_supabase_client
+            client = get_supabase_client()
+        self.c = client
+
+    def einstellungen(self) -> dict:
+        r = self.c.table("social_einstellungen").select("modus, story_auto, facebook, wochenplan").eq("id", 1).execute()
+        return r.data[0] if r.data else {"modus": "aus", "story_auto": False, "facebook": False, "wochenplan": []}
+
+    def post_laden(self, post_id: str) -> dict | None:
+        r = self.c.table("social_posts").select(POST_FELDER).eq("id", post_id).limit(1).execute()
+        return r.data[0] if r.data else None
+
+    def post_am(self, slot: str, tag: str) -> dict | None:
+        r = self.c.table("social_posts").select(POST_FELDER).eq("slot", slot).eq("tag", tag).limit(1).execute()
+        return r.data[0] if r.data else None
+
+    def vorschlag_setzen(self, daten: dict) -> str:
+        return str(self.c.rpc("social_vorschlag_setzen", {"p": daten}).execute().data)
+
+    def status_setzen(self, post_id: str, alt: list[str], neu: str, felder: dict, grund: str) -> bool:
+        r = self.c.rpc("social_status_setzen", {"p_id": post_id, "p_alt": alt, "p_neu": neu, "p_felder": felder,
+                                                "p_grund": grund}).execute()
+        return r.data is True
+
+    def magazin_beitraege(self, rubrik: str, gueltig_ab: str) -> list[dict]:
+        r = (self.c.table("magazin_beitraege").select("id, slug, rubrik, titel, gueltig_von, gueltig_bis, veroeffentlicht_am")
+             .eq("rubrik", rubrik).eq("status", "veroeffentlicht").gte("gueltig_von", gueltig_ab).execute())
+        return r.data or []
+
+    def reels_ohne_video(self) -> list[dict]:
+        r = (self.c.table("social_posts").select(POST_FELDER).eq("typ", "reel").eq("status", "freigegeben")
+             .is_("video_url", "null").execute())
+        return r.data or []
+
+    def offene_vorschlaege(self, von_iso: str, bis_iso: str) -> list[dict]:
+        r = (self.c.table("social_posts").select("id, slot, typ, geplant_fuer, status, pruefung")
+             .eq("status", "vorschlag").gte("geplant_fuer", von_iso).lte("geplant_fuer", bis_iso)
+             .order("geplant_fuer").execute())
+        return r.data or []
+
+    def beendete_posts(self, von_iso: str, bis_iso: str) -> list[dict]:
+        r = (self.c.table("social_posts").select("id, status, gepostet_am, geaendert_am")
+             .in_("status", list(ENDSTATUS)).gte("geaendert_am", von_iso).lt("geaendert_am", bis_iso).execute())
+        return r.data or []
+
+    def datei_hochladen(self, pfad: str, daten: bytes, typ: str) -> str:
+        b = self.c.storage.from_(BUCKET)
+        b.upload(pfad, daten, {"content-type": typ, "upsert": "true"})
+        return b.get_public_url(pfad)
+
+    def dateien_loeschen(self, pfade: list[str]) -> None:
+        if pfade:
+            self.c.storage.from_(BUCKET).remove(pfade)
+
+    def ordner(self, pfad: str) -> list[dict]:
+        return self.c.storage.from_(BUCKET).list(pfad) or []
+
+
+# ── Auswahl über die Website-Route (5.1) ───────────────────────────────────────────────────────────
+
+class AuswahlFehler(Exception):
+    """Route nicht erreichbar oder Antwort unbrauchbar → für diesen Slot wird nichts angelegt."""
+
+
+class BeitragNichtVeroeffentlicht(Exception):
+    """Route antwortet 409: Der Magazin-Beitrag ist (noch) nicht veröffentlicht."""
+
+
+def auswahl_holen(slot: str, tag: date, schluessel: str | None, beitrag_id: str | None = None,
+                  post: Callable | None = None) -> dict:
+    if not schluessel:
+        raise AuswahlFehler("SOCIAL_JOB_SCHLUESSEL fehlt")
+    eingabe: dict[str, Any] = {"slot": slot, "datum": tag.isoformat()}
+    if beitrag_id:
+        eingabe["beitrag_id"] = beitrag_id
+    try:
+        antwort = (post or httpx.post)(f"{SITE_URL}/api/intern/social-auswahl", json=eingabe,
+                                       headers={"x-social-schluessel": schluessel}, timeout=AUSWAHL_TIMEOUT)
+    except Exception as e:
+        raise AuswahlFehler(f"Auswahl-Route nicht erreichbar ({type(e).__name__})") from e
+    if antwort.status_code == 409:
+        raise BeitragNichtVeroeffentlicht(slot)
+    if antwort.status_code != 200:
+        raise AuswahlFehler(f"Auswahl-Route antwortet {antwort.status_code}")
+    try:
+        daten = antwort.json()
+    except Exception as e:
+        raise AuswahlFehler("Auswahl-Route liefert kein gültiges JSON") from e
+    if not isinstance(daten, dict) or daten.get("slot") != slot or daten.get("datum") != tag.isoformat() \
+            or not isinstance(daten.get("events"), list):
+        raise AuswahlFehler("Auswahl-Antwort ohne slot/datum/events")
+    for e in daten["events"]:
+        if not isinstance(e, dict) or not UUID.match(str(e.get("id", ""))) or not isinstance(e.get("bild"), dict):
+            raise AuswahlFehler("Auswahl-Antwort mit ungültigem Event")
+    return daten
+
+
+# ── Folien (Typen wie web/lib/social/folien.tsx) ───────────────────────────────────────────────────
+
+def event_folie(e: dict, kicker: str | None = None) -> dict:
+    """Event-Folie; datum und ort sind zugleich der Stand für die Vorab-Prüfung (E7). url/ort_instagram nur für den Job."""
+    return {
+        "art": "event", "event_id": e["id"], "kicker": kicker, "kategorie": e.get("kategorie") or "sonstiges",
+        "titel": e["titel"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
+        "ort": e["ort"], "warum": None, "gratis": bool(e.get("gratis")), "preis": e.get("preis"), "bild": e["bild"],
+        "url": e.get("url"), "ort_instagram": e.get("ort_instagram"),
+    }
+
+
+def folien_bauen(t: Termin, events: list[dict]) -> list[dict]:
+    n = len(events)
+    tipps = f"{n} Tipp" if n == 1 else f"{n} Tipps"
+    if t.slot == "story-heute":
+        return [{"art": "titel", "kicker": "Heute", "titel": "Heute in Düsseldorf", "unter": tag_text(t.tag),
+                 "hinweis": "Tippen für den nächsten Tipp →"},
+                *(event_folie(e) for e in events),
+                {"art": "schluss", "zeile1": "Alle Tipps für heute", "zeile2": f"Link in Bio · @{EIGENES_PROFIL}"}]
+    if t.slot == "tipp-woche":
+        return [event_folie(events[0], kicker="Tipp der Woche")]
+    if t.slot == "wochenende":
+        fr = t.tag + timedelta(days=1)
+        titel = {"art": "titel", "kicker": "Wochenende", "titel": "Wochenende in Düsseldorf",
+                 "unter": f"{zeitraum_text(fr, fr + timedelta(days=2))} · {tipps}", "hinweis": "Wischen →"}
+        schluss = {"art": "schluss", "zeile1": "Alle Tipps fürs Wochenende", "zeile2": "Link in Bio"}
+    elif t.slot == "wochenvorschau":
+        titel = {"art": "titel", "kicker": "Deine Woche", "titel": "Deine Woche in Düsseldorf",
+                 "unter": f"{zeitraum_text(t.tag, t.tag + timedelta(days=6))} · {tipps}", "hinweis": "Wischen →"}
+        schluss = {"art": "schluss", "zeile1": "Der ganze Artikel im Magazin", "zeile2": "Link in Bio"}
+    elif t.slot == "monats-tipps":
+        monat = MONATE[t.tag.month - 1]
+        titel = {"art": "titel", "kicker": "Monats-Tipps", "titel": f"Top-Events im {monat}",
+                 "unter": f"Düsseldorf · {tipps}", "hinweis": "Wischen →"}
+        schluss = {"art": "schluss", "zeile1": "Der ganze Artikel im Magazin", "zeile2": "Link in Bio"}
+    else:
+        raise ValueError(f"Keine Folien für Slot {t.slot}")
+    return [titel, *(event_folie(e) for e in events), schluss]
+
+
+def events_aus_folien(folien: list[dict]) -> list[dict]:
+    """Event-Daten aus gespeicherten Folien (Reel übernimmt die Folien des Karussells)."""
+    return [{"id": f["event_id"], "titel": f["titel"], "datum": f["datum"], "uhrzeit": f.get("uhrzeit"), "ort": f["ort"],
+             "kategorie": f.get("kategorie"), "gratis": f.get("gratis"), "preis": f.get("preis"), "url": f.get("url"),
+             "ort_instagram": f.get("ort_instagram"), "beschreibung_kurz": None}
+            for f in folien if f.get("art") == "event"]
+
+
+# ── Texte mit Claude (5.2) ─────────────────────────────────────────────────────────────────────────
+
+SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["caption_ig", "caption_fb", "warum"],
+    "properties": {
+        "caption_ig": {"type": "string"},
+        "caption_fb": {"type": "string"},
+        "warum": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False, "required": ["event_id", "text"],
+            "properties": {"event_id": {"type": "string"}, "text": {"type": "string"}}}},
+    },
+}
+
+REGELN = """Du schreibst Texte für Instagram- und Facebook-Posts von dies.das.düsseldorf, einem Event-Guide für
+Düsseldorf. Der Auftraggeber prüft und gibt jeden Post frei.
+
+Regeln (verbindlich):
+- Ansprache du, locker und empfehlend, konkret, kein Clickbait, keine Werbesprache, höchstens 2 Emojis je Text.
+- Die Marke heißt „dies.das.düsseldorf“.
+- Nutze NUR die mitgelieferten Daten. Erfinde nichts: kein Line-up, keine Preise, keine Verfügbarkeit.
+  Nie „ausverkauft“, „letzte Tickets“ oder Ähnliches. Preise nur, wenn sie im Feld preis stehen; „kostenlos“ nur
+  bei gratis = true.
+- Datumsangaben nur für die Termine der mitgelieferten Events (z. B. „Sa 6.12.“ oder „6. Dezember“).
+- KEINE Links und KEINE Webadressen, auch nicht diesdas.events – die Links setzt das System selbst.
+- KEINE Hashtags – die setzt das System selbst.
+- @-Erwähnungen nur mit den Handles aus ort_instagram, höchstens 3, und nur wenn es passt.
+- caption_ig: Text für Instagram. caption_fb: derselbe Inhalt für Facebook, ohne @-Erwähnungen.
+- warum: je Event eine Zeile „Warum hin?“, höchstens 80 Zeichen, ohne Datum, ohne Preis, ohne Emojis.
+"""
+
+VORLAGEN = {
+    "tipp-woche": "Format: Feed-Einzeltipp „Tipp der Woche“. caption_ig und caption_fb: 2–4 Sätze, mit Tag, Uhrzeit "
+                  "und Ort. Höchstens 600 Zeichen.",
+    "wochenende": "Format: Karussell „Wochenende in Düsseldorf“. Kurze Einleitung (1–2 Sätze), dann je Event eine "
+                  "Zeile mit Tag, Titel und Ort. Höchstens 900 Zeichen.",
+    "reel-wochenende": "Format: Reel zum Wochenende (Diashow mit denselben Events wie das Karussell). Kurz: 1–3 Sätze "
+                       "Einleitung, keine Liste aller Events. Höchstens 500 Zeichen.",
+    "wochenvorschau": "Format: Karussell „Deine Woche“ zum Magazin-Beitrag (Titel steht in beitrag_titel). Kurze "
+                      "Einleitung, dann je Event eine Zeile mit Tag, Titel und Ort, zum Schluss der Hinweis auf den "
+                      "ganzen Artikel im Magazin. Höchstens 900 Zeichen.",
+    "monats-tipps": "Format: Karussell „Top-Events im Monat“ zum Magazin-Beitrag (Titel in beitrag_titel). Kurze "
+                    "Einleitung, dann je Event eine Zeile mit Tag, Titel und Ort, zum Schluss der Hinweis auf den "
+                    "ganzen Artikel im Magazin. Höchstens 900 Zeichen.",
+}
+
+
+@dataclass
+class KiAntwort:
+    daten: dict
+    tokens_ein: int
+    tokens_aus: int
+    modell: str
+
+
+def eingabe_bauen(t: Termin, events: list[dict], beitrag_titel: str | None, hinweise: list[str] | None = None) -> str:
+    felder = ("id", "titel", "datum", "datum_bis", "uhrzeit", "ort", "kategorie", "gratis", "preis",
+              "beschreibung_kurz", "ort_instagram")
+    d: dict[str, Any] = {"slot": t.slot, "posttag": t.tag.isoformat(), "beitrag_titel": beitrag_titel,
+                         "events": [{k: e.get(k) for k in felder} for e in events]}
+    if hinweise:
+        d["korrekturen_aus_der_pruefung"] = hinweise
+    return json.dumps(d, ensure_ascii=False)
+
+
+def claude_aufrufen(system: str, eingabe: str) -> KiAntwort:
+    """Ein Aufruf mit strukturierter Ausgabe (output_config). Ablehnung → server-seitiger Ausweich (wie magazin.py)."""
+    import anthropic
+    client = anthropic.Anthropic()
+    antwort = client.messages.create(
+        model=MODELL, max_tokens=4000, system=system,
+        output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
+        messages=[{"role": "user", "content": eingabe}],
+        extra_headers={"anthropic-beta": "server-side-fallback-2026-07-01"},
+        extra_body={"fallbacks": "default"},
+    )
+    if antwort.stop_reason == "refusal":
+        raise RuntimeError("Das Modell hat die Texte abgelehnt (stop_reason refusal)")
+    if antwort.stop_reason == "max_tokens":
+        raise RuntimeError("Antwort abgeschnitten (max_tokens)")
+    roh = next(b.text for b in antwort.content if b.type == "text")
+    return KiAntwort(json.loads(roh), antwort.usage.input_tokens, antwort.usage.output_tokens, antwort.model)
+
+
+# ── Prüfungen (5.3) ────────────────────────────────────────────────────────────────────────────────
+
+URL = re.compile(r"https?://\S+|www\.\S+|\b[a-z0-9-]+\.(?:de|com|events|org|net|info|nrw|io)\b(?:/\S*)?", re.I)
+URL_FB = re.compile(r"https?://\S+|www\.\S+", re.I)
+HANDLE = re.compile(r"(?<![\w.])@([A-Za-z0-9._]{1,30})")
+HASHTAG = re.compile(r"(?<!\w)#\w+")
+BETRAG = re.compile(r"(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro\b|eur\b)", re.I)
+GRATIS = re.compile(r"kostenlos|gratis|eintritt frei|umsonst|freier eintritt", re.I)
+AUSVERKAUFT = re.compile(r"ausverkauft|restlos|letzte tickets|letzte karten|restkarten|nur noch wenige|"
+                         r"schnell sein|tickets? sind knapp", re.I)
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF]")
+IG_MAX, IG_HASHTAGS_MAX, FB_MAX = 2200, 30, 5000
+ZIEL_ZEICHEN = {"tipp-woche": 600, "reel-wochenende": 600}  # sonst 1000 (Karussell mit Event-Zeilen)
+HANDLES_MAX = 3
+WARUM_MAX = 80
+
+
+def erlaubte_tage(t: Termin, events: list[dict]) -> set[date]:
+    tage = {t.tag}
+    for e in events:
+        try:
+            von = date.fromisoformat(str(e["datum"])[:10])
+            bis = date.fromisoformat(str(e.get("datum_bis") or e["datum"])[:10])
+        except (KeyError, ValueError):
+            continue
+        for i in range(min((bis - von).days, 62) + 1):
+            tage.add(von + timedelta(days=i))
+    if t.slot in ("wochenende", "reel-wochenende"):
+        fr = t.tag + timedelta(days=1 if t.slot == "wochenende" else 0)
+        tage |= {fr + timedelta(days=i) for i in range(3)}
+    return tage
+
+
+def _zahl(s: str) -> str:
+    return s.replace(",", ".").rstrip("0").rstrip(".") if ("," in s or "." in s) else s
+
+
+def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: list[dict]) -> dict:
+    """Prüfungen 5.3 an den Texten des Modells (vor dem Anhängen von Links und Hashtags)."""
+    meldungen: list[str] = []
+    hinweise: list[str] = []
+    ids = {e["id"] for e in events}
+    alles = f"{text_ig}\n{text_fb}\n" + "\n".join(str(w.get("text", "")) for w in warum)
+    # Daten nur aus den Events des Posts (Jahreswechsel: ein Datum ohne Jahr kann ins Folgejahr gehören)
+    erlaubt = erlaubte_tage(t, events)
+    for d in daten_im_text(alles, t.tag.year):
+        folge = d.replace(year=d.year + 1) if not (d.month == 2 and d.day == 29) else d
+        if d not in erlaubt and folge not in erlaubt:
+            meldungen.append(f"Datum {d.strftime('%d.%m.')} gehört zu keinem Event des Posts")
+    # Links: im Instagram-Text keine, im Facebook-Text setzt sie das System (nur diesdas.events)
+    if URL.search(text_ig):
+        meldungen.append("Link im Instagram-Text")
+    for m in URL_FB.finditer(text_fb):
+        if not m.group(0).startswith(f"{SITE_URL}/"):
+            meldungen.append("Fremder Link im Facebook-Text")
+    # Hashtags setzt nur das System
+    if HASHTAG.search(text_ig) or HASHTAG.search(text_fb):
+        meldungen.append("Hashtag im Text (die Hashtags setzt das System)")
+    # @-Erwähnungen nur aus orte.instagram, höchstens 3
+    handles = {str(e.get("ort_instagram") or "").lower() for e in events if e.get("ort_instagram")} | {EIGENES_PROFIL}
+    for name, text in (("Instagram", text_ig), ("Facebook", text_fb)):
+        genannt = [h.lower().rstrip(".") for h in HANDLE.findall(text)]
+        fremd = sorted({h for h in genannt if h not in handles})
+        if fremd:
+            meldungen.append(f"{name}: @-Erwähnung nicht aus den Orten: {', '.join('@' + h for h in fremd)}")
+        if len([h for h in genannt if h != EIGENES_PROFIL]) > HANDLES_MAX:
+            meldungen.append(f"{name}: mehr als {HANDLES_MAX} @-Erwähnungen")
+    # Clickbait, Verfügbarkeit, Preise
+    if CLICKBAIT.search(alles):
+        meldungen.append(f"Clickbait: „{CLICKBAIT.search(alles).group(0)}“")
+    if AUSVERKAUFT.search(alles):
+        meldungen.append(f"Verfügbarkeit erfunden: „{AUSVERKAUFT.search(alles).group(0)}“")
+    preise = " ".join(str(e.get("preis") or "") for e in events)
+    bekannte = {_zahl(z) for z in re.findall(r"\d+(?:[.,]\d{1,2})?", preise)}
+    for m in BETRAG.finditer(alles):
+        if _zahl(m.group(1)) not in bekannte:
+            meldungen.append(f"Preis „{m.group(0).strip()}“ steht nicht in den Daten")
+    if GRATIS.search(alles) and not any(e.get("gratis") for e in events):
+        meldungen.append("„kostenlos“ ohne kostenloses Event")
+    # Emojis höchstens 2 je Text
+    for name, text in (("Instagram", text_ig), ("Facebook", text_fb)):
+        if len(EMOJI.findall(text)) > 2:
+            meldungen.append(f"{name}: mehr als 2 Emojis")
+    # „Warum hin?“
+    for w in warum:
+        if w.get("event_id") not in ids:
+            meldungen.append("Zeile „Warum hin?“ zu einem fremden Event")
+        elif len(str(w.get("text", ""))) > WARUM_MAX:
+            meldungen.append(f"„Warum hin?“ länger als {WARUM_MAX} Zeichen")
+    if t.typ != "reel":
+        fehlend = ids - {w.get("event_id") for w in warum}
+        if fehlend:
+            hinweise.append(f"{len(fehlend)} Event(s) ohne „Warum hin?“")
+    if not text_ig.strip() or not text_fb.strip():
+        meldungen.append("Leerer Text")
+    ziel = ZIEL_ZEICHEN.get(t.slot, 1000)
+    if len(text_ig) > ziel:
+        hinweise.append(f"Instagram-Text hat {len(text_ig)} Zeichen (Ziel höchstens {ziel})")
+    return {"ergebnis": "rot" if meldungen else "gruen", "meldungen": meldungen, "hinweise": hinweise}
+
+
+# ── Captions zusammensetzen ────────────────────────────────────────────────────────────────────────
+
+def link_hinweis(slot: str) -> str:
+    if slot in MAGAZIN_SLOTS:
+        return "Ganzer Artikel: Link in Bio"
+    if slot == "tipp-woche":
+        return "Mehr: Link in Bio"
+    return "Alle Infos: Link in Bio"
+
+
+def captions_bauen(t: Termin, events: list[dict], text_ig: str, text_fb: str, beitrag_slug: str | None) -> tuple[str, str, int]:
+    """IG: Text + „Link in Bio“ + Hashtags aus der festen Liste. FB: Text + Links auf unsere Seiten."""
+    tags = hashtags([str(e.get("kategorie") or "") for e in events], t.slot)
+    ig = f"{text_ig.strip()}\n\n{link_hinweis(t.slot)}\n\n{' '.join(tags)}"
+    links: list[str] = []
+    if beitrag_slug:
+        links.append(f"Ganzer Artikel: {SITE_URL}/magazin/{beitrag_slug}")
+    if t.slot == "tipp-woche" and events and events[0].get("url"):
+        links.append(f"Mehr: {events[0]['url']}")
+    elif t.slot != "tipp-woche":
+        links += [f"• {e['titel']}: {e['url']}" for e in events if e.get("url")]
+    fb = text_fb.strip() + ("\n\n" + "\n".join(links) if links else "")
+    return ig, fb, len(tags)
+
+
+def gesamt_pruefen(ig: str, fb: str, anzahl_tags: int, pruefung: dict) -> dict:
+    """Grenzen von Instagram/Facebook am fertigen Text (5.3)."""
+    if len(ig) > IG_MAX:
+        pruefung["meldungen"].append(f"Instagram-Text hat {len(ig)} Zeichen (Grenze {IG_MAX})")
+    if anzahl_tags > min(IG_HASHTAGS_MAX, GESAMT_MAX) or len(HASHTAG.findall(ig)) > IG_HASHTAGS_MAX:
+        pruefung["meldungen"].append("Zu viele Hashtags")
+    if len(fb) > FB_MAX:
+        pruefung["meldungen"].append(f"Facebook-Text hat {len(fb)} Zeichen (Grenze {FB_MAX})")
+    pruefung["ergebnis"] = "rot" if pruefung["meldungen"] else "gruen"
+    return pruefung
+
+
+# ── Lauf: Vorschläge ───────────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class Kontext:
+    db: Datenbank
+    dry_run: bool = False
+    schluessel: str | None = None
+    post: Callable | None = None                       # httpx.post (Tests: Attrappe)
+    ki: Callable[[str, str], KiAntwort] | None = None   # claude_aufrufen (Tests: Attrappe)
+    jetzt: datetime | None = None
+    reel_bauen: Callable[[dict], str] | None = None    # reel_lauf (Tests: Attrappe)
+
+
+def _jetzt(k: Kontext) -> datetime:
+    return k.jetzt or jetzt_utc()
+
+
+def _kanaele(typ: str) -> list[str]:
+    return ["instagram"] if typ == "story" else ["instagram", "facebook"]
+
+
+def vorschlag_erstellen(k: Kontext, t: Termin, einst: dict, erzwingen: bool = False) -> str:
+    """Einen Slot anlegen oder auffrischen. Rückgabe: angelegt | aufgefrischt | unveraendert | entfaellt |
+    gesperrt | dry-run | nicht_veroeffentlicht."""
+    vorhanden = k.db.post_am(t.slot, t.tag.isoformat())
+    if vorhanden and (vorhanden["status"] != "vorschlag" or vorhanden.get("bearbeitet_am")):
+        logger.info("Social %s %s: schon %s bzw. bearbeitet – bleibt", t.slot, t.tag, vorhanden["status"])
+        return "gesperrt"
+
+    beitrag_titel = t.beitrag_titel
+    if t.slot == "reel-wochenende":
+        karussell = k.db.post_am("wochenende", (t.tag - timedelta(days=1)).isoformat())
+        if not karussell or karussell["status"] in ("verworfen", "verfallen") or not karussell.get("folien"):
+            logger.info("Social %s %s: kein Wochenend-Karussell – entfällt%s", t.slot, t.tag,
+                        " (im Probelauf wird das Karussell nicht angelegt)" if k.dry_run else "")
+            return "entfaellt"
+        folien = karussell["folien"]
+        events = events_aus_folien(folien)
+    else:
+        try:
+            auswahl = auswahl_holen(t.slot, t.tag, k.schluessel, t.beitrag_id, k.post)
+        except BeitragNichtVeroeffentlicht:
+            logger.info("Social %s %s: Magazin-Beitrag nicht veröffentlicht – nichts angelegt", t.slot, t.tag)
+            return "nicht_veroeffentlicht"
+        if auswahl.get("entfaellt") or not auswahl["events"]:
+            logger.info("Social %s %s: entfällt, zu wenige Events (%s Bilder geprüft)", t.slot, t.tag,
+                        auswahl.get("geprueft"))
+            return "entfaellt"
+        events = auswahl["events"]
+        folien = folien_bauen(t, events)
+    event_ids = [e["id"] for e in events]
+
+    # Gleiche Events wie der vorhandene, unbearbeitete Vorschlag → kein neuer Modellaufruf (Kosten, ruhiger Admin)
+    if vorhanden and not erzwingen and list(vorhanden.get("event_ids") or []) == event_ids:
+        logger.info("Social %s %s: Auswahl unverändert – kein neuer Text", t.slot, t.tag)
+        return "unveraendert"
+
+    daten: dict[str, Any] = {
+        "slot": t.slot, "typ": t.typ, "kanaele": _kanaele(t.typ), "geplant_fuer": t.geplant_fuer.isoformat(),
+        "tag": t.tag.isoformat(), "event_ids": event_ids, "beitrag_id": t.beitrag_id, "folien": folien,
+    }
+    if t.typ == "story":
+        # Stories ohne KI-Text (E4); mit story_auto direkt freigegeben (E7)
+        daten["status"] = "freigegeben" if einst.get("story_auto") else "vorschlag"
+        daten["pruefung"] = {"ergebnis": "gruen", "meldungen": [], "hinweise": [], "ki": False,
+                             "zeitpunkt": _jetzt(k).isoformat()}
+        if k.dry_run:
+            logger.info("[Dry-Run] Social %s %s: %d Events, Status %s", t.slot, t.tag, len(events), daten["status"])
+            return "dry-run"
+        ergebnis = k.db.vorschlag_setzen(daten)
+        logger.info("Social %s %s: %s (%d Events, ohne KI)", t.slot, t.tag, ergebnis, len(events))
+        return ergebnis
+
+    if k.dry_run:
+        logger.info("[Dry-Run] Social %s %s: %d Events, Modellaufruf ausgelassen", t.slot, t.tag, len(events))
+        return "dry-run"
+
+    system = "\n\n".join((REGELN, VORLAGEN[t.slot]))
+    kosten = 0.0
+    korrekturen: list[str] = []
+    pruefung: dict = {}
+    ig = fb = ""
+    warum: list[dict] = []
+    modell = MODELL
+    for versuch in (1, 2):
+        antwort = (k.ki or claude_aufrufen)(system, eingabe_bauen(t, events, beitrag_titel, korrekturen))
+        kosten += antwort.tokens_ein * PREIS_EIN + antwort.tokens_aus * PREIS_AUS
+        modell = antwort.modell
+        d = antwort.daten
+        text_ig, text_fb = str(d.get("caption_ig") or ""), str(d.get("caption_fb") or "")
+        warum = [w for w in d.get("warum") or [] if isinstance(w, dict)]
+        pruefung = pruefen(t, events, text_ig, text_fb, warum)
+        ig, fb, n_tags = captions_bauen(t, events, text_ig, text_fb, t.beitrag_slug)
+        pruefung = gesamt_pruefen(ig, fb, n_tags, pruefung)
+        pruefung["versuche"] = versuch
+        if pruefung["ergebnis"] == "gruen":
+            break
+        korrekturen = pruefung["meldungen"]
+        logger.info("Social %s %s: Prüfung rot (%d Punkte), Versuch %d", t.slot, t.tag, len(korrekturen), versuch)
+
+    je_event = {w["event_id"]: str(w.get("text", "")).strip()[:WARUM_MAX] for w in warum if w.get("event_id")}
+    for f in folien:
+        if f.get("art") == "event" and t.typ != "reel":
+            f["warum"] = je_event.get(f["event_id"]) or f.get("warum")
+    pruefung.update({"ki": True, "modell": modell, "prompt_version": PROMPT_VERSION, "zeitpunkt": _jetzt(k).isoformat()})
+    daten.update({"folien": folien, "caption_ig": ig, "caption_fb": fb, "pruefung": pruefung,
+                  "ki_kosten_usd": round(kosten, 4), "status": "vorschlag"})
+    ergebnis = k.db.vorschlag_setzen(daten)
+    logger.info("Social %s %s: %s (%d Events, Prüfung %s, %.4f $)", t.slot, t.tag, ergebnis, len(events),
+                pruefung["ergebnis"], kosten)
+    return ergebnis
+
+
+def magazin_termine(k: Kontext, einst: dict, slots: tuple[str, ...]) -> list[Termin]:
+    """Magazin-Slots aus veröffentlichten Beiträgen (E7). Fehlt der Beitrag bis zum letzten Termin, entfällt der Slot."""
+    jetzt = _jetzt(k)
+    aus: list[Termin] = []
+    for rubrik in slots:
+        e = plan_eintrag(einst.get("wochenplan") or [], rubrik)
+        if not e:
+            continue
+        ab = (heute_berlin(jetzt) - timedelta(days=7)).isoformat()
+        for b in k.db.magazin_beitraege(rubrik, ab):
+            veroeffentlicht = iso(b.get("veroeffentlicht_am"))
+            try:
+                von = date.fromisoformat(str(b["gueltig_von"])[:10])
+            except (KeyError, ValueError):
+                continue
+            if not veroeffentlicht or veroeffentlicht > jetzt:
+                continue  # geplant, noch nicht sichtbar
+            letzter_tag = von if rubrik == "wochenvorschau" else von.replace(day=3)
+            if letzter_tag < heute_berlin(jetzt):
+                continue  # Ausgabe vorbei, nichts zu melden
+            g = magazin_termin(rubrik, veroeffentlicht, von, e.get("zeit", "18:00"))
+            if g is None:
+                logger.info("Social %s: Beitrag %s zu spät veröffentlicht – Slot entfällt", rubrik, b.get("slug"))
+                continue
+            if g > jetzt:
+                aus.append(Termin(rubrik, SLOT_TYP[rubrik], g.astimezone(BERLIN).date(), g, b["id"], b.get("slug"),
+                                  b.get("titel")))
+    return aus
+
+
+def vorschlaege_lauf(k: Kontext, tage: int = 4, slot: str | None = None, post_id: str | None = None) -> dict[str, int]:
+    """Vorschläge anlegen. Mit post_id: genau diesen Post neu erzeugen („Neu erzeugen“ im Admin)."""
+    einst = k.db.einstellungen()
+    if einst.get("modus") == "aus" and not k.dry_run:
+        logger.info("Social: modus = aus – keine Vorschläge")
+        return {}
+    jetzt = _jetzt(k)
+    zahlen: dict[str, int] = {}
+
+    def zaehlen(e: str) -> None:
+        zahlen[e] = zahlen.get(e, 0) + 1
+
+    if post_id:
+        p = k.db.post_laden(post_id)
+        if not p or p["status"] != "vorschlag" or p.get("bearbeitet_am"):
+            logger.info("Social: Post %s nicht neu erzeugbar (fehlt, nicht vorschlag oder bearbeitet)", post_id)
+            return {"gesperrt": 1}
+        tag = date.fromisoformat(str(p["tag"])[:10])
+        b = None
+        if p.get("beitrag_id"):
+            b = next((x for x in k.db.magazin_beitraege(p["slot"], "1900-01-01") if x["id"] == p["beitrag_id"]), None)
+        t = Termin(p["slot"], p["typ"], tag, iso(p["geplant_fuer"]), p.get("beitrag_id"),
+                   b.get("slug") if b else None, b.get("titel") if b else None)
+        zaehlen(_sicher(k, t, einst, erzwingen=True))
+        return zahlen
+
+    liste: list[Termin] = []
+    if slot in (None, *MAGAZIN_SLOTS):
+        liste += magazin_termine(k, einst, (slot,) if slot else MAGAZIN_SLOTS)
+    if slot not in MAGAZIN_SLOTS:
+        liste += [t for t in termine(einst.get("wochenplan") or [], heute_berlin(jetzt), tage, jetzt)
+                  if slot is None or t.slot == slot or (slot == "wochenende" and t.slot == "reel-wochenende")]
+    for t in sorted(liste, key=lambda t: (t.tag, SLOT_REIHE[t.slot])):
+        zaehlen(_sicher(k, t, einst))
+
+    # Video für freigegebene Reels ohne video_url (Anstoß verworfen, E7/E11)
+    if slot is None:
+        for p in k.db.reels_ohne_video():
+            try:
+                (k.reel_bauen or (lambda q: reel_lauf(k, q)))(p)
+                zaehlen("reel")
+            except Exception as e:
+                logger.error("Social Reel %s: Video nicht gebaut (%s)", p["id"], type(e).__name__)
+                zaehlen("reel_fehler")
+    logger.info("Social Vorschläge: %s", ", ".join(f"{n} {e}" for e, n in sorted(zahlen.items())) or "nichts zu tun")
+    return zahlen
+
+
+def _sicher(k: Kontext, t: Termin, einst: dict, erzwingen: bool = False) -> str:
+    """Ein Slot; Fehler bleiben auf diesen Slot beschränkt (andere Slots laufen weiter)."""
+    try:
+        return vorschlag_erstellen(k, t, einst, erzwingen)
+    except AuswahlFehler as e:
+        logger.error("Social %s %s: %s – nichts angelegt", t.slot, t.tag, e)
+        return "fehler"
+    except Exception as e:
+        logger.error("Social %s %s: Fehler %s – nichts angelegt", t.slot, t.tag, type(e).__name__)
+        return "fehler"
+
+
+# ── Reel (E11) ─────────────────────────────────────────────────────────────────────────────────────
+
+FPS = 30
+FOLIE_S = 2.5
+RAND_S = 3.0          # Titel- und Schlussfolie etwas länger
+UEBERBLENDUNG_S = 0.5
+VIDEO_MIN_S, VIDEO_MAX_S = 3.0, 90.0
+VIDEO_MAX_BYTES = 45 * 1024 * 1024  # unter der Upload-Grenze des Buckets (Meta erlaubt bis 300 MB)
+
+
+def dauern(n: int) -> list[float]:
+    return [RAND_S if i in (0, n - 1) and n > 2 else FOLIE_S for i in range(n)]
+
+
+def gesamtdauer(d: list[float]) -> float:
+    return round(sum(d) - UEBERBLENDUNG_S * (len(d) - 1), 3)
+
+
+def ffmpeg_befehl(bilder: list[str], ziel: str, ffmpeg: str = "ffmpeg") -> list[str]:
+    """Diashow 9:16 nach Metas Reel-Vorgabe (E11): H.264 high, yuv420p, 30 fps, geschlossene GOP, AAC 48 kHz stereo
+    (stille Quelle), moov vorn, keine Edit-List. Jede Folie mit leichtem Zoom, weiche Überblendung."""
+    d = dauern(len(bilder))
+    total = gesamtdauer(d)
+    befehl = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
+    for b in bilder:
+        befehl += ["-i", b]
+    befehl += ["-f", "lavfi", "-t", f"{total}", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
+    teile: list[str] = []
+    for i, dauer in enumerate(d):
+        frames = int(round(dauer * FPS))
+        teile.append(f"[{i}:v]scale=2160:3840,setsar=1,"
+                     f"zoompan=z='min(zoom+0.0008,1.06)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+                     f"d={frames}:s=1080x1920:fps={FPS},format=yuv420p,settb=AVTB[v{i}]")
+    if len(d) == 1:
+        teile.append("[v0]null[vout]")
+    else:
+        laenge = d[0]
+        vorher = "v0"
+        for i in range(1, len(d)):
+            offset = round(laenge - UEBERBLENDUNG_S, 3)
+            name = "vout" if i == len(d) - 1 else f"x{i}"
+            teile.append(f"[{vorher}][v{i}]xfade=transition=fade:duration={UEBERBLENDUNG_S}:offset={offset}[{name}]")
+            laenge = laenge + d[i] - UEBERBLENDUNG_S
+            vorher = name
+    befehl += ["-filter_complex", ";".join(teile), "-map", "[vout]", "-map", f"{len(bilder)}:a",
+               "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS),
+               "-g", "60", "-keyint_min", "60", "-sc_threshold", "0", "-flags", "+cgop",
+               "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "128k",
+               "-t", f"{total}", "-shortest", "-movflags", "+faststart", "-use_editlist", "0", ziel]
+    return befehl
+
+
+def mp4_atome(daten: bytes) -> list[str]:
+    """Pfade aller MP4-Atome (moov/trak/…/elst) in Dateireihenfolge – für die Prüfung „moov vor mdat, kein elst“."""
+    container = {b"moov", b"trak", b"mdia", b"minf", b"stbl", b"edts", b"udta", b"dinf", b"mvex", b"moof", b"traf"}
+    aus: list[str] = []
+
+    def lesen(start: int, ende: int, pfad: str) -> None:
+        pos = start
+        while pos + 8 <= ende:
+            groesse, art = struct.unpack(">I4s", daten[pos:pos + 8])
+            kopf = 8
+            if groesse == 1:
+                if pos + 16 > ende:
+                    return
+                groesse = struct.unpack(">Q", daten[pos + 8:pos + 16])[0]
+                kopf = 16
+            elif groesse == 0:
+                groesse = ende - pos
+            if groesse < kopf or pos + groesse > ende:
+                return
+            name = art.decode("latin-1")
+            voll = f"{pfad}/{name}" if pfad else name
+            aus.append(voll)
+            if art in container:
+                lesen(pos + kopf, pos + groesse, voll)
+            pos += groesse
+
+    lesen(0, len(daten), "")
+    return aus
+
+
+def atome_pruefen(daten: bytes) -> list[str]:
+    atome = mp4_atome(daten)
+    oben = [a for a in atome if "/" not in a]
+    fehler: list[str] = []
+    if "moov" not in oben or "mdat" not in oben:
+        fehler.append("moov oder mdat fehlt")
+    elif oben.index("moov") > oben.index("mdat"):
+        fehler.append("moov steht hinter mdat (kein faststart)")
+    if any(a.endswith("/elst") for a in atome):
+        fehler.append("Edit-List (elst) vorhanden")
+    return fehler
+
+
+def ffprobe_pruefen(pfad: str, ffprobe: str = "ffprobe") -> list[str]:
+    """Pixelformat, Codecs, Ton und Dauer nach Metas Vorgabe (Plan 12, Pipeline)."""
+    roh = subprocess.run([ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", pfad],
+                         capture_output=True, text=True, check=True, timeout=60).stdout
+    info = json.loads(roh)
+    fehler: list[str] = []
+    video = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
+    audio = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
+    if not video or video[0].get("codec_name") != "h264" or video[0].get("pix_fmt") != "yuv420p":
+        fehler.append("Video nicht H.264 yuv420p")
+    elif (video[0].get("width"), video[0].get("height")) != (1080, 1920):
+        fehler.append("Video nicht 1080×1920")
+    if not audio or audio[0].get("codec_name") != "aac" or str(audio[0].get("sample_rate")) != "48000" \
+            or int(audio[0].get("channels") or 0) != 2:
+        fehler.append("Ton nicht AAC 48 kHz stereo")
+    dauer = float(info.get("format", {}).get("duration") or 0)
+    if not (VIDEO_MIN_S <= dauer <= VIDEO_MAX_S):
+        fehler.append(f"Dauer {dauer:.1f} s außerhalb {VIDEO_MIN_S:.0f}–{VIDEO_MAX_S:.0f} s")
+    return fehler
+
+
+def _bild_holen(url: str) -> bytes:
+    antwort = httpx.get(url, timeout=30, follow_redirects=False)
+    antwort.raise_for_status()
+    return antwort.content
+
+
+def video_bauen(bild_urls: list[str], ordner: Path, holen: Callable[[str], bytes] | None = None) -> bytes:
+    """Schnappschüsse laden, ffmpeg, Datei prüfen. Wirft bei jedem Fehler (dann kein Upload)."""
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        raise RuntimeError("ffmpeg/ffprobe nicht installiert")
+    if not bild_urls:
+        raise RuntimeError("Reel ohne Schnappschüsse")
+    holen = holen or _bild_holen
+    pfade: list[str] = []
+    for i, u in enumerate(bild_urls):
+        if not u.startswith("https://"):
+            raise RuntimeError("Schnappschuss-Adresse ohne https")
+        p = ordner / f"{i:02d}.jpg"
+        p.write_bytes(holen(u))
+        pfade.append(str(p))
+    ziel = ordner / "reel.mp4"
+    subprocess.run(ffmpeg_befehl(pfade, str(ziel)), check=True, timeout=600, capture_output=True)
+    daten = ziel.read_bytes()
+    fehler = ffprobe_pruefen(str(ziel)) + atome_pruefen(daten)
+    if len(daten) > VIDEO_MAX_BYTES:
+        fehler.append(f"Datei zu groß ({len(daten) // (1024 * 1024)} MB)")
+    if fehler:
+        raise RuntimeError("Video entspricht nicht der Vorgabe: " + "; ".join(fehler))
+    return daten
+
+
+def reel_lauf(k: Kontext, p: dict, bauen: Callable[[list[str], Path], bytes] | None = None) -> str:
+    """Video bauen, hochladen, dann nur aus „freigegeben“ auf „bereit“. Lehnt die Funktion ab (inzwischen bearbeitet
+    oder verworfen), wird das Video wieder gelöscht (Cursor-Prüfung 2, Befund 7)."""
+    if p.get("typ") != "reel" or p.get("status") != "freigegeben":
+        logger.info("Social Reel %s: Status %s – kein Video", p.get("id"), p.get("status"))
+        return "uebersprungen"
+    if k.dry_run:
+        logger.info("[Dry-Run] Social Reel %s: %d Folien, Video nicht gebaut", p["id"], len(p.get("bilder") or []))
+        return "dry-run"
+    with tempfile.TemporaryDirectory(prefix="social-reel-") as tmp:
+        daten = (bauen or video_bauen)(list(p.get("bilder") or []), Path(tmp))
+    pfad = f"{p['id']}/{p.get('version') or 0}/reel.mp4"
+    url = k.db.datei_hochladen(pfad, daten, "video/mp4")
+    if k.db.status_setzen(p["id"], ["freigegeben"], "bereit", {"video_url": url}, "Video gebaut"):
+        logger.info("Social Reel %s: Video hochgeladen (%d MB), bereit", p["id"], len(daten) // (1024 * 1024))
+        return "bereit"
+    k.db.dateien_loeschen([pfad])
+    logger.info("Social Reel %s: inzwischen geändert – Video wieder gelöscht", p["id"])
+    return "verworfen"
+
+
+# ── Aufräumen (Abschnitt 7, Storage) ───────────────────────────────────────────────────────────────
+
+def ordner_dateien(db: Datenbank, pfad: str, tiefe: int = 0) -> list[str]:
+    """Alle Dateien unter pfad (Ordner haben in der Storage-Liste keine id)."""
+    aus: list[str] = []
+    for eintrag in db.ordner(pfad):
+        name = eintrag.get("name")
+        if not name or name == ".emptyFolderPlaceholder":
+            continue
+        voll = f"{pfad}/{name}"
+        if eintrag.get("id") is None and tiefe < 3:
+            aus += ordner_dateien(db, voll, tiefe + 1)
+        else:
+            aus.append(voll)
+    return aus
+
+
+def aufraeumen_lauf(k: Kontext) -> int:
+    """Dateien von Posts löschen, die seit 30 bis 60 Tagen beendet sind (täglicher Lauf, Fenster statt Merker)."""
+    jetzt = _jetzt(k)
+    von = (jetzt - timedelta(days=2 * AUFRAEUMEN_TAGE)).isoformat()
+    bis = (jetzt - timedelta(days=AUFRAEUMEN_TAGE)).isoformat()
+    geloescht = 0
+    for p in k.db.beendete_posts(von, bis):
+        if p["status"] == "gepostet" and p.get("gepostet_am") and iso(p["gepostet_am"]) > jetzt - timedelta(days=AUFRAEUMEN_TAGE):
+            continue
+        dateien = ordner_dateien(k.db, p["id"])
+        if dateien and not k.dry_run:
+            k.db.dateien_loeschen(dateien)
+        geloescht += len(dateien)
+    logger.info("Social Aufräumen: %d Dateien %s", geloescht, "gefunden (Dry-Run)" if k.dry_run else "gelöscht")
+    return geloescht
+
+
+# ── Erinnerung (E16) ───────────────────────────────────────────────────────────────────────────────
+
+def erinnerung_bauen(posts: list[dict]) -> EmailMessage:
+    zeilen = []
+    for p in posts:
+        g = iso(p["geplant_fuer"]).astimezone(BERLIN)
+        rot = " – Prüfung rot, bitte bearbeiten" if (p.get("pruefung") or {}).get("ergebnis") == "rot" else ""
+        zeilen.append(f"- {SLOT_TEXT.get(p['slot'], p['slot'])}: {WOCHENTAGE[g.weekday()]} {g:%d.%m. %H:%M} Uhr{rot}")
+    m = EmailMessage()
+    m["From"] = formataddr(("dies.das.düsseldorf", "hallo@diesdas.events"))
+    m["To"] = "hallo@diesdas.events"
+    m["Subject"] = f"Social: {len(posts)} Post{'s' if len(posts) != 1 else ''} warten auf Freigabe"
+    m["Date"] = formatdate(localtime=True)
+    m["Message-ID"] = make_msgid(domain="diesdas.events")
+    m.set_content("Hallo,\n\nin den nächsten 36 Stunden sind diese Social-Posts geplant, aber noch nicht freigegeben:\n\n"
+                  + "\n".join(zeilen)
+                  + f"\n\nOhne Freigabe bis zur Postzeit verfällt ein Post (es wird nichts gepostet).\n\n"
+                    f"Zur Freigabe: {ADMIN_URL}\n")
+    return m
+
+
+def erinnern_lauf(k: Kontext, senden: Callable[[EmailMessage], None] | None = None) -> int:
+    """Höchstens eine Sammelmail je Lauf; der Workflow startet „erinnern“ nur im täglichen Lauf."""
+    jetzt = _jetzt(k)
+    posts = k.db.offene_vorschlaege(jetzt.isoformat(), (jetzt + timedelta(hours=ERINNERN_STUNDEN)).isoformat())
+    if not posts:
+        logger.info("Social Erinnerung: nichts wartet auf Freigabe")
+        return 0
+    if k.dry_run:
+        logger.info("[Dry-Run] Social Erinnerung: %d Posts, keine Mail", len(posts))
+        return len(posts)
+    (senden or _smtp_senden)(erinnerung_bauen(posts))
+    logger.info("Social Erinnerung: Mail zu %d Posts gesendet", len(posts))
+    return len(posts)
+
+
+def _smtp_senden(m: EmailMessage) -> None:
+    from pipeline.geburtstag_mails import _versender
+    with _versender() as v:
+        v.senden(m)
+
+
+# ── Kommandozeile ──────────────────────────────────────────────────────────────────────────────────
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # Log nur mit Zahlen und Slot-Namen (Abschnitt 8)
+    p = argparse.ArgumentParser(description="Social-Job (Vorschläge, Reel, Aufräumen, Erinnerung)")
+    p.add_argument("aufgabe", choices=["vorschlaege", "reel", "aufraeumen", "erinnern", "taeglich"])
+    p.add_argument("--tage", type=int, default=4)
+    p.add_argument("--slot", choices=SLOTS)
+    p.add_argument("--post")
+    p.add_argument("--dry-run", action="store_true")
+    a = p.parse_args(argv)
+    if a.post and not UUID.match(a.post):
+        raise SystemExit("--post braucht eine Post-ID (UUID)")
+    if not a.dry_run and os.getenv("SOCIAL_AKTIV") != "1":
+        logger.info("SOCIAL_AKTIV ist nicht 1 – nichts geschrieben (nur --dry-run)")
+        return 0
+    k = Kontext(db=SupabaseDatenbank(), dry_run=a.dry_run,
+                schluessel=bereinigen(os.getenv("SOCIAL_JOB_SCHLUESSEL")) or None)
+    if a.aufgabe == "reel":
+        if not a.post:
+            raise SystemExit("reel braucht --post")
+        post = k.db.post_laden(a.post)
+        if not post:
+            logger.info("Social Reel %s: nicht gefunden", a.post)
+            return 0
+        reel_lauf(k, post)
+        return 0
+    if a.aufgabe in ("vorschlaege", "taeglich"):
+        zahlen = vorschlaege_lauf(k, a.tage, a.slot, a.post)
+        fehler = zahlen.get("fehler", 0) + zahlen.get("reel_fehler", 0)
+    else:
+        fehler = 0
+    if a.aufgabe in ("aufraeumen", "taeglich"):
+        aufraeumen_lauf(k)
+    if a.aufgabe in ("erinnern", "taeglich"):
+        erinnern_lauf(k)
+    return 1 if fehler else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
