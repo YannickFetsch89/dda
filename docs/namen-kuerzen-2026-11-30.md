@@ -1,4 +1,4 @@
-# Namen kürzen – Vorschlag zur Freigabe (30.11.2026)
+# Namen kürzen – freigegeben 30.11.2026 (mit Änderungen des Auftraggebers)
 
 130 sichtbare Betriebe tragen Google-Namen mit Werbe-, Orts- oder Schlagwort-Zusätzen. Vorschlag: nur der Name, den man im Gespräch nennt. Die Adresse der Seite (Slug) bleibt gleich, es entstehen keine 404. Stadtteil und Art stehen auf der Website ohnehin daneben.
 
@@ -16,7 +16,7 @@ Bewusst **unverändert** (Teil des echten Namens oder nötig zur Unterscheidung)
 | Imbiss | Unterbilk | BAMI House - Vietnamese Bánh Mì | **BAMI House** |
 | Restaurant | Benrath | Bamiyan & Bollyfood Restaurant Düsseldorf | **Bamiyan & Bollyfood** |
 | Restaurant | Stadtmitte | bbq Chicken Düsseldorf | **bbq Chicken** |
-| Restaurant | Benrath | Benraths - Daily Food ¦ Feinkost ¦ Wein | **Benraths** |
+| Restaurant | Benrath | Benraths - Daily Food ¦ Feinkost ¦ Wein | **Benraths Daily** |
 | Bar/Kneipe | Bilk | Biergarten Stoffeln - Düsseldorf | **Biergarten Stoffeln** |
 | Bar/Kneipe | Friedrichstadt | Bilker Häzz Bar in Düsseldorf | **Bilker Häzz** |
 | Restaurant | Hafen | Bocconcino Italiener mediterran ¦ Restaurant Düsseldorf Medienhafen | **Bocconcino** |
@@ -83,7 +83,7 @@ Bewusst **unverändert** (Teil des echten Namens oder nötig zur Unterscheidung)
 | Café | Bilk | Meeple und Macchiato - Brettspielcafé Düsseldorf | **Meeple und Macchiato** |
 | Restaurant | Hafen | MEERBAR ¦ Restaurant, Bar & Lounge | **MEERBAR** |
 | Restaurant | Wersten | Mezzomar Düsseldorf Classic Remise | **Mezzomar Classic Remise** |
-| Café | Pempelfort | Moccali Düsseldorf Café | **Moccali** |
+| Café | Pempelfort | Moccali Düsseldorf Café | **Moccali Café** |
 | Restaurant | Hafen | Mongo's Restaurant Düsseldorf | **Mongo's** |
 | Café | Stadtmitte | moyo COFFEE - Hauptbahnhof - Central Station | **moyo Coffee Hauptbahnhof** |
 | Restaurant | Unterbilk | Mâm Chay - Vietnamese Vegan + Vegetarian Kitchen | **Mâm Chay** |
@@ -126,9 +126,9 @@ Bewusst **unverändert** (Teil des echten Namens oder nötig zur Unterscheidung)
 | Imbiss | Neuss | The Döner Brothers Neuss | **The Döner Brothers** |
 | Bar/Kneipe | Altstadt | The Irish Pub Bei Fatty - Fatty's | **Fatty's Irish Pub** |
 | Restaurant | Unterbilk | The Kitchen Düsseldorf | **The Kitchen** |
-| Restaurant | Stadtmitte | To1980 - Vietnamese Street Food | **To1980** |
-| Restaurant | Derendorf | To1980 Vegan - Pempelfort Düsseldorf | **To1980 Vegan Collenbachstraße** |
-| Restaurant | Stadtmitte | To1980 VEGAN - Vietnamese Street Food | **To1980 Vegan Immermannstraße** |
+| Restaurant | Stadtmitte | To1980 - Vietnamese Street Food | **To1980 (Graf-Adolf-Str.)** |
+| Restaurant | Derendorf | To1980 Vegan - Pempelfort Düsseldorf | **To1980 Vegan - Pempelfort** |
+| Restaurant | Stadtmitte | To1980 VEGAN - Vietnamese Street Food | **To1980 Vegan (Immermannstr.)** |
 | Restaurant | Neuss | Trattoria Gigante Neuss | **Trattoria Gigante** |
 | Restaurant | Derendorf | Trattoria La Castagnas - Italienisches Restaurant in Düsseldorf | **Trattoria La Castagnas** |
 | Restaurant | Ratingen | Venezia Ristorante - Pizzeria Ratingen | **Venezia Ristorante** |
