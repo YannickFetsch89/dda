@@ -856,3 +856,35 @@ Ergebnis in `docs/cursor-pruefung-social-plan-5-2026-11-26.md`: **freigabefähig
 > 8. **Testlücken:** Was würden die Tests in `web/tests/social-*.test.ts` nicht finden?
 >
 > Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Datei:Zeile) · Befund · Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (Schritt 5 kann beginnen: ja/nein). Speichere das Ergebnis als `docs/cursor-pruefung-social-7-2026-11-30.md`.
+
+## Anhang P: Cursor-Prüf-Prompt (Prüfung 8 = Schritt 6: Umsetzung Schritte 4 und 5, vor dem Deploy)
+
+> Prüfe die **vollständige Umsetzung** des Plans `docs/plan-social-2026-11-25.md` (Schritte 4 und 5) im Worktree `C:\Claude_DDD\DD-social`: gegen den Plan, gegen `database/social_2026-11-30.sql` und `database/social_2026-11-30_2.sql` (beide ausgeführt), gegen die aktuelle Meta-Doku (Graph API v27.0) und die Anthropic-Doku. Ändere keinen Code, liefere nur Befunde. Die Prüfhistorie (Abschnitt 15) nennt alle Dateien, die eingearbeiteten Befunde aus Prüfung 7 und die bewussten Abweichungen. Seit Prüfung 7 neu: Commit „Befunde aus Cursor-Prüfung 7“ (`web/lib/social/takt.ts`, `auswahl.ts`, `folien.tsx`, `web/lib/bild-proxy.ts`, Tests) und Commit „Schritt 5“ (`pipeline/social.py`, `pipeline/social_hashtags.py`, `.github/workflows/social.yml`, `tests/test_social.py`).
+>
+> Prüfe bitte besonders:
+> 1. **Einarbeitung Prüfung 7:**
+>    - Facebook-Abgleich **vor jedem Versuch** mit festem Bezug (frühester Zeitpunkt aus `geplant_fuer` und `takt_am`, minus 24 h) und normalisiertem Text: Ist ein Doppelpost jetzt ausgeschlossen? Kann das 24-h-Fenster einen **falschen Treffer** liefern (gleicher Text eines anderen Posts, leere `message`, Instagram-Abgleich mit demselben Bezug)?
+>    - Facebook-Reel: `fb_video_id` erst nach dem Upload; Upload-Fehler wiederholbar. Bleibt ein Weg zu zwei veröffentlichten Reels?
+>    - Gratis-Regel ohne dritte gleiche Kategorie; `mitBildPlatz` ohne Verschachtelung (Deadlock?).
+> 2. **Job `pipeline/social.py` gegen 5.2, 5.3, 7, E2, E4, E7, E11, E16:**
+>    - Wochenplan und Zeitzone (Sommer-/Winterzeit), nur Termine in der Zukunft, Karussell vor Reel im selben Lauf.
+>    - Magazin-Slots: 12 h Vorlauf, Woche nur Montag, Monat 1.–3., sonst entfällt; Nachholen im täglichen Lauf; Anstoß mit `slot`.
+>    - Passt die Nutzlast an `social_vorschlag_setzen` zur SQL-Funktion (Felder, Typen, `status` nur `freigegeben` bei Story mit `story_auto`, `beitrag_id`, `ki_kosten_usd`)? Wird je ein freigegebener oder bearbeiteter Post überschrieben?
+>    - **Abweichung „gleiche Events → kein neuer Text“:** Ist das vertretbar? Was passiert, wenn sich Uhrzeit, Ort oder Bild eines Events ändern, die Event-IDs aber gleich bleiben (veraltete Folien im Vorschlag, Vorab-Prüfung im Takt)?
+>    - Folien-JSON: kompatibel mit `web/lib/social/folien.tsx`, `pruefen.ts` (Vorab-Prüfung mit `datum`/`ort` als Stand), `schnappschuss.ts` und `aenderungenPruefen` im Admin? Die Event-Folien tragen zusätzlich `url` und `ort_instagram`: Schadet das irgendwo?
+>    - Reel-Vorschlag übernimmt Folien und Events des **Karussell-Vorschlags**; die SQL-Freigabe kopiert später die des **freigegebenen** Karussells. Kann die Reel-Caption dann zu anderen Events passen als das Video?
+>    - Prüfungen 5.3: Lücken (z. B. Datum als Wochentag „Samstag“, Uhrzeiten, Preise als „12 Euro“ ohne Ziffernformat) und Fehlalarme (URL-Muster, Daten in Event-Titeln, `@` in Mailadressen). Zweiter Versuch mit den Prüfpunkten; Speichern mit `pruefung.ergebnis = rot` und `meldungen` (so liest es `web/app/admin/social/liste.tsx`).
+>    - Claude-Aufruf: Modell `claude-sonnet-5-5`, `output_config` mit `json_schema`, `effort`, Ausweich-Header, Behandlung von `refusal`/`max_tokens`, Kostenrechnung. Gehen personenbezogene Daten an das Modell?
+>    - Links und Hashtags setzt der Code: Ist der IG-Text sicher ohne Link, der FB-Text nur mit Links auf `diesdas.events`? Hashtags nur aus `social_hashtags.py`, höchstens 8?
+> 3. **Reel-Video (E11):** Ist der ffmpeg-Befehl lauffähig (zoompan auf Einzelbild, `xfade`-Offsets, `settb`, `-t`/`-shortest`, stille Tonspur) und erfüllt er Metas Reel-Vorgabe (H.264 high, yuv420p, 30 fps, geschlossene GOP, AAC 48 kHz stereo, moov vorn, kein `elst`)? Prüft `ffprobe_pruefen`/`atome_pruefen` das Richtige? Upload nach `social/<id>/<version>/reel.mp4` mit `upsert`, öffentliche URL, `freigegeben → bereit` nur aus `freigegeben`, Löschen bei Ablehnung. Passt die Grenze 45 MB zur Upload-Grenze des Buckets?
+> 4. **Aufräumen und Erinnerung:** Fenster 30–60 Tage über `geaendert_am`; rekursive Liste im Storage (Ordner ohne `id`); wird je etwas Aktives gelöscht? Sammelmail höchstens einmal am Tag (nur im täglichen Lauf), Inhalt ohne Kundendaten.
+> 5. **Workflow `social.yml`:**
+>    - `if: vars.SOCIAL_AKTIV == '1' || (workflow_dispatch && inputs.dry_run)`: Verhalten beim Cron (keine Eingaben) und beim Anstoß aus `lib/job-anstoss.ts`, der `dry_run: "false"` als Text schickt (boolesche Eingabe).
+>    - Eingaben nur über `env` in das Skript, Prüfung von Post-ID und Slot (Shell-Injektion?).
+>    - Kein `META_*`, keine Ausgabe von Secrets; ffmpeg nur bei Bedarf; `concurrency`.
+>    - Passen die Eingaben zu allen drei Anstößen: Reel-Freigabe (`aktion=reel`, `post`), „Neu erzeugen“ (`aktion=vorschlaege`, `post`), Magazin (`aktion=vorschlaege`, `slot`)?
+> 6. **Durchspielen einer Woche** von Montag 04:00 UTC bis Sonntag: täglicher Lauf → Vorschläge → Freigabe im Admin (Schnappschuss) → Reel-Freigabe → Video → Takt postet → `/links`. Dazu Fehlerfälle: Auswahl-Route 503 oder langsam (Timeout 90 s, bis zu 40 Bildprüfungen je Slot), Modell lehnt ab, Karussell wird nach der Reel-Freigabe bearbeitet, Story ohne `story_auto`, Wechsel auf Sommerzeit.
+> 7. **Sicherheit und Rechte:** Schlüssel nur im Kopf, nie im Log; der Job hat keinen Meta-Zugang; Bildregeln (S5, S8, S9) können vom Job nicht umgangen werden (er übernimmt nur Bilder aus der Route).
+> 8. **Testlücken** in `tests/test_social.py` und `web/tests/social-*.test.ts`.
+>
+> Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Datei:Zeile) · Befund · Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (**abnahmefähig für den Deploy im Modus `vorschau` (Schritt 8): ja/nein**). Speichere das Ergebnis als `docs/cursor-pruefung-social-8-2026-11-30.md`.
