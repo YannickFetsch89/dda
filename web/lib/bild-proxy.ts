@@ -169,11 +169,16 @@ function einmalHolen(url: URL, signal: AbortSignal): Promise<RohAntwort> {
   });
 }
 
-/** Folgt Weiterleitungen selbst und prüft dabei jedes Ziel erneut. */
-async function vonQuelleHolen(start: URL): Promise<HolErgebnis> {
+/**
+ * Folgt Weiterleitungen selbst und prüft dabei jedes Ziel erneut.
+ * hostErlaubt (nur Social, Plan docs/plan-social-2026-11-25.md, Abschnitt 6): zusätzliche Prüfung der Startadresse
+ * und jedes Sprungs; ohne den Parameter verhält sich die Funktion wie bisher (Website).
+ */
+async function vonQuelleHolen(start: URL, hostErlaubt?: (url: URL) => boolean): Promise<HolErgebnis> {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   let url: URL | null = start;
   for (let schritt = 0; url && schritt <= MAX_WEITERLEITUNGEN; schritt++) {
+    if (hostErlaubt && !hostErlaubt(url)) return { bild: null, status: 451 }; // Ziel für Social nicht zulässig
     const antwort = await einmalHolen(url, signal);
     if (antwort.weiter === undefined) {
       const bild = antwort.bild && antwort.bild.bytes.byteLength > 0 ? antwort.bild : null;
@@ -329,6 +334,48 @@ export async function bildHolen(adresse: string, zwischenspeichern: boolean): Pr
   })();
   laufend.set(kennung, abruf);
   return abruf;
+}
+
+/** Ergebnis für Social: Originalmaße (vor dem Verkleinern, nach EXIF gedreht) und das verkleinerte Bild */
+export interface GeprueftesBild {
+  bild: Bild | null;
+  breite: number | null;
+  hoehe: number | null;
+  status?: number;
+}
+
+/**
+ * Bildabruf für Social-Posts (Plan docs/plan-social-2026-11-25.md, Abschnitt 6, Cursor-Prüfung 4 Befund 3):
+ * KEIN Platten-Cache (lesen oder schreiben) und KEIN gemeinsamer laufender Abruf mit der Website – ein früherer
+ * Website-Abruf könnte über einen fremden Host gelaufen sein. hostErlaubt prüft Start und jeden Sprung.
+ * Maße aus den Original-Bytes (S5: ≥ 800 × 800), danach verkleinert über dieselbe Warteschlange.
+ */
+export async function bildHolenGeprueft(adresse: string, hostErlaubt: (url: URL) => boolean): Promise<GeprueftesBild> {
+  const url = erlaubteAdresse(adresse);
+  if (!url) return { bild: null, breite: null, hoehe: null };
+  try {
+    const roh = await vonQuelleHolen(url, hostErlaubt);
+    if (!roh.bild) return { bild: null, breite: null, hoehe: null, status: roh.status };
+    const masse = await bildMasse(roh.bild.bytes);
+    const bild = await bildVerkleinern(roh.bild);
+    return { bild, breite: masse?.breite ?? null, hoehe: masse?.hoehe ?? null, status: roh.status };
+  } catch (err) {
+    console.warn(`Social-Bild ${url.hostname} nicht geladen: ${err instanceof Error ? err.message : err}`);
+    return { bild: null, breite: null, hoehe: null };
+  }
+}
+
+/** Breite und Höhe eines Bildes (EXIF-Orientierung 5–8 = gedreht), null wenn nicht lesbar */
+export async function bildMasse(bytes: Uint8Array): Promise<{ breite: number; hoehe: number } | null> {
+  try {
+    const { default: sharp } = await import("sharp");
+    const m = await sharp(bytes, { limitInputPixels: 60_000_000 }).metadata();
+    if (!m.width || !m.height) return null;
+    const gedreht = m.orientation !== undefined && m.orientation >= 5 && m.orientation <= 8;
+    return gedreht ? { breite: m.height, hoehe: m.width } : { breite: m.width, hoehe: m.height };
+  } catch {
+    return null;
+  }
 }
 
 /**
