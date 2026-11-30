@@ -801,3 +801,39 @@ Ergebnis in `docs/cursor-pruefung-social-plan-5-2026-11-26.md`: **freigabefähig
 > 7. S8, Rausgegangen am Bild-Host: Welche Hosts nutzt Rausgegangen in `events.bild_url` tatsächlich (siehe `scraper/tier1/rausgegangen.py` und `pipeline/deduplication.py`)? Erfasst der Ausdruck alle?
 >
 > Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Datei:Zeile bzw. Plan-Abschnitt) · Befund · Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (Schritt 4 kann beginnen: ja/nein). Speichere das Ergebnis als `docs/cursor-pruefung-social-6-2026-11-30.md`.
+
+---
+
+## Anhang O: Cursor-Prüf-Prompt (Prüfung 7: Umsetzung Schritt 4, Zwischenstand)
+
+> Prüfe die **Umsetzung von Schritt 4** (Website-Teil) des Plans `docs/plan-social-2026-11-25.md` gegen den Plan, gegen `database/social_2026-11-30.sql` und `database/social_2026-11-30_2.sql` (beide ausgeführt) und gegen die aktuelle Meta-Doku. Ändere keinen Code, liefere nur Befunde. Die Prüfhistorie im Plan (Eintrag „Schritt 4 gebaut“) nennt die Dateien und zwei bewusste Abweichungen.
+>
+> Neu oder geändert sind: `web/lib/social/*`, `web/lib/bild-proxy.ts` (`bildHolenGeprueft`, `bildMasse`, Parameter `hostErlaubt`), `web/app/api/intern/social-auswahl`, `web/app/api/intern/social-takt`, `web/app/api/admin/social` (+ `[id]/folie/[n]`), `web/app/admin/social`, `web/lib/admin/social.ts`, `web/lib/admin/cockpit.ts`, `web/app/links`, `web/app/admin/rahmen.tsx`, `web/lib/admin/github.ts`, `web/app/api/admin/magazin/[id]/route.ts`, `.github/workflows/deploy.yml`, `web/scripts/social-ortsbild-lizenzen.mjs` und die Tests `web/tests/social-*.test.ts`.
+>
+> Prüfe bitte besonders:
+> 1. **Zustandsautomat (E10)** in `lib/social/takt.ts` und `takt-db.ts` gegen die SQL-Funktionen:
+>    - Stimmen Namen und Parameter der RPC-Aufrufe (`social_status_setzen`, `social_beanspruchen`, `social_faellige`, `social_aufraeumen`)?
+>    - Gibt es einen Weg zu einem Doppelpost oder zu einem Post ohne Freigabe? Spiele durch: Absturz nach `media_publish`, Fehlerantwort mit und ohne Abgleich, Story (kein Abgleich), Facebook-Reel (nie zweites `finish`), `teilweise`, Token 190, Reel `container_wartet`, Abbruch mitten in einem Karussell, Facebook nach Instagram.
+>    - Die Marke „-“ für übersprungene Story-Folien: Ist sie überall richtig behandelt?
+> 2. **Bildregeln (E6, S5, S8, S9):**
+>    - Gibt es einen Weg, auf dem ein gesperrtes oder zu kleines Bild in eine Folie kommt? Prüfe Auswahl, Schnappschuss, Admin-Vorschau und das Bearbeiten.
+>    - Bleibt das Verhalten von `bildHolen` für die Website unverändert?
+>    - Ist der Pfad-Zugriff auf `web/public` gegen `..` sicher?
+> 3. **Auswahl-Route (5.1):** Pool mit Stichtag ohne den Cache der Startseite; Schlüssel `SOCIAL_JOB_SCHLUESSEL`; 404 ohne Schlüssel; 503 bei Datenfehlern; `beschreibung_kurz` nur mit Nachweis; 14-Tage-Sperre; Kategorie- und Gratis-Regel; höchstens 40 Bildprüfungen.
+> 4. **Meta-Client:**
+>    - Stimmen Endpunkte und Parameter mit der aktuellen Doku (v27.0)? Dazu gehören Karussell mit `children`, Story `STORIES`, Reel mit `cover_url` und `share_to_feed`, Facebook `photos` (`published=false`), `feed` mit `attached_media`, `video_reels` in drei Schritten und der Upload-Kopf `file_url` mit `OAuth`.
+>    - Steht der Token nie in einer URL oder im Log?
+> 5. **Admin:**
+>    - Laufen alle Statusänderungen über `admin_social_*`?
+>    - Schnappschuss mit dem Dienst-Client, Freigabe mit dem Nutzer-Client, und wird bei Misserfolg gelöscht?
+>    - Reel-Freigabe mit den 9:16-Folien des Karussells?
+>    - Ist `aenderungenPruefen` dicht, also nur entfernen, umsortieren und Text „warum“ ändern?
+>    - Host-Trennung über `/api/admin`?
+> 6. **Cockpit, `/links`, Magazin-Anstoß, `deploy.yml`:**
+>    - Cache Components: Laufzeitdaten nur in `"use cache"`?
+>    - Taucht `META_TOKEN` nur in `deploy.yml` auf, und wird es geleert, bevor gebaut wird?
+>    - Passen die Eingaben des Anstoßes (`aktion`, `slot`, `post`, `dry_run`) zum geplanten `social.yml`?
+> 7. **Speicher und Last auf dem Server:** Rendern nur im Admin und im Takt; Folien nacheinander; die Warteschlange von `sharp`.
+> 8. **Testlücken:** Was würden die Tests in `web/tests/social-*.test.ts` nicht finden?
+>
+> Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Datei:Zeile) · Befund · Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (Schritt 5 kann beginnen: ja/nein). Speichere das Ergebnis als `docs/cursor-pruefung-social-7-2026-11-30.md`.
