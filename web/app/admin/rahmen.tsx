@@ -14,7 +14,7 @@ const NAVIGATION: { titel: string; href?: string; stufe?: string }[] = [
   { titel: "Scraper", href: "/admin/scraper" },
   { titel: "Magazin", href: "/admin/magazin" },
   { titel: "Orte & Guides", href: "/admin/orte" },
-  { titel: "Instagram", stufe: "eigener Plan" },
+  { titel: "Social", href: "/admin/social" },
   { titel: "Newsletter", href: "/admin/newsletter" },
   { titel: "Event-Meldungen", href: "/admin/meldungen" },
   { titel: "SEO-Aufräumen", href: "/admin/seo" },

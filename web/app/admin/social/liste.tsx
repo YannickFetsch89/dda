@@ -1,0 +1,347 @@
+"use client";
+// Social: Wochenansicht, Vorschau, Bearbeiten, Freigeben, Schalter und Bild-Hosts (Plan docs/plan-social-2026-11-25.md,
+// Abschnitt 8, E7, E10, E12, S8). Statusänderungen nur über /api/admin/social (admin_social_*-Funktionen).
+import { useCallback, useEffect, useState } from "react";
+import { BEARBEITBAR, SLOT_TEXT, SOCIAL_STATUS_TEXT } from "@/lib/admin/social";
+import type { Folie } from "@/lib/social/folien";
+
+interface Post {
+  id: string;
+  slot: string;
+  typ: string;
+  kanaele: string[];
+  geplant_fuer: string;
+  tag: string;
+  folien: Folie[];
+  caption_ig: string | null;
+  caption_fb: string | null;
+  pruefung: { ergebnis?: string; meldungen?: string[] } | null;
+  status: string;
+  bilder: string[];
+  video_url: string | null;
+  ig_permalink: string | null;
+  fehler: string | null;
+  bearbeitet_am: string | null;
+  verlauf: { am: string; von?: string; nach: string; grund?: string }[];
+}
+interface Einstellungen {
+  modus: "aus" | "vorschau" | "an";
+  story_auto: boolean;
+  facebook: boolean;
+}
+interface BildHost {
+  host: string;
+  nennung: string | null;
+  gesperrt: boolean;
+  grund: string | null;
+}
+
+const KOPF = { "Content-Type": "application/json" };
+
+async function senden(daten: Record<string, unknown>): Promise<{ ok: boolean; fehler?: string }> {
+  const r = await fetch("/api/admin/social", { method: "POST", headers: KOPF, body: JSON.stringify(daten) });
+  const j = (await r.json().catch(() => ({}))) as { fehler?: string };
+  return r.ok ? { ok: true } : { ok: false, fehler: j.fehler ?? `Fehler ${r.status}` };
+}
+
+function zeit(iso: string): string {
+  return new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+/** ISO → Wert für <input type="datetime-local"> in Berliner Zeit */
+function lokal(iso: string): string {
+  const d = new Date(iso);
+  const teile = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
+  return teile.replace(" ", "T");
+}
+
+function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" | "fehler") => void }) {
+  const [captionIg, setCaptionIg] = useState(p.caption_ig ?? "");
+  const [captionFb, setCaptionFb] = useState(p.caption_fb ?? "");
+  const [folien, setFolien] = useState<Folie[]>(p.folien);
+  const [geplant, setGeplant] = useState(lokal(p.geplant_fuer));
+  const [laeuft, setLaeuft] = useState(false);
+  const bearbeitbar = BEARBEITBAR.has(p.status);
+  const geaendert =
+    captionIg !== (p.caption_ig ?? "") || captionFb !== (p.caption_fb ?? "") || JSON.stringify(folien) !== JSON.stringify(p.folien) || geplant !== lokal(p.geplant_fuer);
+
+  const aktion = async (daten: Record<string, unknown>, erfolg: string, rueckfrage?: string) => {
+    if (rueckfrage && !window.confirm(rueckfrage)) return;
+    setLaeuft(true);
+    const r = await senden({ id: p.id, ...daten });
+    setLaeuft(false);
+    nachher(r.ok ? erfolg : r.fehler ?? "Fehler", r.ok ? "ok" : "fehler");
+  };
+
+  const speichern = () => {
+    const aenderungen: Record<string, unknown> = {};
+    if (captionIg !== (p.caption_ig ?? "")) aenderungen.caption_ig = captionIg;
+    if (captionFb !== (p.caption_fb ?? "")) aenderungen.caption_fb = captionFb;
+    if (JSON.stringify(folien) !== JSON.stringify(p.folien)) aenderungen.folien = folien;
+    if (geplant !== lokal(p.geplant_fuer)) aenderungen.geplant_fuer = new Date(geplant).toISOString();
+    const hinweis = p.status === "vorschlag" ? undefined : "Speichern setzt die Freigabe zurück. Weiter?";
+    return aktion({ aktion: "bearbeiten", aenderungen, erwartet: p.bearbeitet_am }, "Gespeichert.", hinweis);
+  };
+
+  const schieben = (i: number, r: -1 | 1) => {
+    const neu = [...folien];
+    const j = i + r;
+    if (j < 0 || j >= neu.length) return;
+    [neu[i], neu[j]] = [neu[j], neu[i]];
+    setFolien(neu);
+  };
+
+  const vorschau = (i: number) => (p.bilder[i] && !geaendert ? p.bilder[i] : `/api/admin/social/${p.id}/folie/${p.folien.indexOf(folien[i])}`);
+  const pruefRot = p.pruefung?.ergebnis === "rot";
+
+  return (
+    <div className="admin-karte" style={{ marginBottom: 14 }}>
+      <div className="admin-kopfzeile">
+        <div>
+          <h2 style={{ margin: 0 }}>{SLOT_TEXT[p.slot] ?? p.slot}</h2>
+          <small>
+            {zeit(p.geplant_fuer)} · {p.kanaele.join(" + ")} · <strong>{SOCIAL_STATUS_TEXT[p.status] ?? p.status}</strong>
+          </small>
+        </div>
+        {p.ig_permalink ? (
+          <a href={p.ig_permalink} target="_blank" rel="noopener noreferrer">
+            auf Instagram ansehen
+          </a>
+        ) : null}
+      </div>
+      {p.fehler ? <div className="admin-fehler" style={{ marginTop: 10 }}>{p.fehler}</div> : null}
+      {pruefRot ? <div className="admin-fehler" style={{ marginTop: 10 }}>Prüfung: {(p.pruefung?.meldungen ?? []).join(" · ") || "auffällig"} – vor der Freigabe bearbeiten.</div> : null}
+
+      <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "12px 0" }}>
+        {folien.map((f, i) => (
+          <figure key={`${f.art}-${i}-${f.art === "event" ? f.event_id : ""}`} style={{ margin: 0, flex: "0 0 auto", width: 150 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau aus der Admin-Route bzw. dem Schnappschuss */}
+            <img src={vorschau(i)} alt={`Folie ${i + 1}`} loading="lazy" style={{ width: 150, borderRadius: 6, background: "var(--ddd-subtle)" }} />
+            {bearbeitbar ? (
+              <figcaption style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
+                {f.art === "event" ? (
+                  <>
+                    <span>{f.titel}</span>
+                    <textarea
+                      rows={2}
+                      value={f.warum ?? ""}
+                      maxLength={120}
+                      onChange={(e) => setFolien(folien.map((x, j) => (j === i && x.art === "event" ? { ...x, warum: e.target.value } : x)))}
+                      aria-label="Warum hin?"
+                    />
+                  </>
+                ) : null}
+                <span>
+                  <button type="button" className="admin-knopf--leise" onClick={() => schieben(i, -1)} aria-label="nach links">←</button>{" "}
+                  <button type="button" className="admin-knopf--leise" onClick={() => schieben(i, 1)} aria-label="nach rechts">→</button>{" "}
+                  {f.art === "event" ? (
+                    <button type="button" className="admin-knopf--leise" onClick={() => setFolien(folien.filter((_, j) => j !== i))}>
+                      entfernen
+                    </button>
+                  ) : null}
+                </span>
+              </figcaption>
+            ) : null}
+          </figure>
+        ))}
+      </div>
+
+      {p.typ !== "story" ? (
+        <div style={{ display: "grid", gap: 10, gridTemplateColumns: "1fr 1fr" }}>
+          <label className="admin-feld">
+            Instagram-Text ({captionIg.length}/2200)
+            <textarea rows={8} value={captionIg} readOnly={!bearbeitbar} onChange={(e) => setCaptionIg(e.target.value)} />
+          </label>
+          <label className="admin-feld">
+            Facebook-Text
+            <textarea rows={8} value={captionFb} readOnly={!bearbeitbar} onChange={(e) => setCaptionFb(e.target.value)} />
+          </label>
+        </div>
+      ) : null}
+
+      {bearbeitbar ? (
+        <label className="admin-feld" style={{ maxWidth: 260 }}>
+          Postzeit
+          <input type="datetime-local" value={geplant} onChange={(e) => setGeplant(e.target.value)} />
+        </label>
+      ) : null}
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {bearbeitbar && geaendert ? (
+          <button type="button" className="admin-knopf" disabled={laeuft} onClick={speichern}>
+            Speichern
+          </button>
+        ) : null}
+        {p.status === "vorschlag" && !geaendert ? (
+          <button type="button" className="admin-knopf" disabled={laeuft || pruefRot} onClick={() => aktion({ aktion: "freigeben" }, "Freigegeben.")}>
+            {laeuft ? "Erzeuge Folien …" : "Freigeben"}
+          </button>
+        ) : null}
+        {p.status === "bereit" ? (
+          <button type="button" className="admin-knopf--leise" disabled={laeuft} onClick={() => aktion({ aktion: "jetzt" }, "Wird im nächsten Takt gepostet (höchstens 5 Minuten).", "Jetzt posten?")}>
+            Jetzt posten
+          </button>
+        ) : null}
+        {p.status === "vorschlag" ? (
+          <button type="button" className="admin-knopf--leise" disabled={laeuft} onClick={() => aktion({ aktion: "neu_erzeugen" }, "Neu erzeugen angestoßen – in einigen Minuten neu laden.")}>
+            Neu erzeugen
+          </button>
+        ) : null}
+        {bearbeitbar ? (
+          <button type="button" className="admin-knopf--leise" disabled={laeuft} onClick={() => aktion({ aktion: "verwerfen" }, "Verworfen.", "Diesen Post verwerfen?")}>
+            Verwerfen
+          </button>
+        ) : null}
+        {p.status === "unklar" ? (
+          <>
+            <button type="button" className="admin-knopf" disabled={laeuft} onClick={() => aktion({ aktion: "unklar", ist_online: true }, "Als online markiert.")}>
+              Ist online
+            </button>
+            <button
+              type="button"
+              className="admin-knopf--leise"
+              disabled={laeuft}
+              onClick={() => aktion({ aktion: "unklar", ist_online: false }, "Wird erneut gepostet (nur Fehlendes).", "Bitte zuerst in der Instagram-App prüfen. Wirklich erneut posten?")}
+            >
+              Erneut posten
+            </button>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function SocialListe() {
+  const [daten, setDaten] = useState<{ heute: string; posts: Post[]; einstellungen: Einstellungen | null; bild_hosts: BildHost[] } | null>(null);
+  const [meldung, setMeldung] = useState<{ text: string; art: "ok" | "fehler" } | null>(null);
+  const [neuHost, setNeuHost] = useState({ host: "", nennung: "", gesperrt: false, grund: "" });
+
+  const laden = useCallback(async () => {
+    const r = await fetch("/api/admin/social", { cache: "no-store" });
+    if (r.ok) setDaten(await r.json());
+    else setMeldung({ text: `Laden fehlgeschlagen (${r.status})`, art: "fehler" });
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- einmal laden beim Öffnen (wie die anderen Admin-Listen)
+    void laden();
+  }, [laden]);
+
+  const nachher = (text: string, art: "ok" | "fehler") => {
+    setMeldung({ text, art });
+    void laden();
+  };
+
+  if (!daten) return <p>Lade …</p>;
+  const e = daten.einstellungen;
+  const tage = [...new Set(daten.posts.map((p) => p.tag))].sort();
+  const offen = daten.posts.filter((p) => p.status === "vorschlag" && p.tag >= daten.heute).length;
+
+  const schalter = async (werte: Partial<Einstellungen>, rueckfrage?: string) => {
+    if (rueckfrage && !window.confirm(rueckfrage)) return;
+    const r = await senden({ aktion: "einstellungen", werte });
+    nachher(r.ok ? "Einstellung gespeichert." : r.fehler ?? "Fehler", r.ok ? "ok" : "fehler");
+  };
+
+  return (
+    <div>
+      <h1>Social</h1>
+      <p className="admin-unterzeile">
+        Instagram @dies.das.duesseldorf und Facebook · {offen} Vorschläge warten auf Freigabe · Stories laufen {e?.story_auto ? "automatisch" : "nur mit Freigabe"}
+      </p>
+      {meldung ? (
+        <div className={meldung.art === "fehler" ? "admin-fehler" : "admin-karte"} role="status">
+          {meldung.text}
+        </div>
+      ) : null}
+
+      <div className="admin-karte">
+        <h2>Schalter</h2>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}>
+          <label>
+            Modus{" "}
+            <select value={e?.modus ?? "aus"} onChange={(x) => schalter({ modus: x.target.value as Einstellungen["modus"] }, x.target.value === "an" ? "Posten einschalten? Ab dann veröffentlicht der Takt fällige, bereite Posts." : undefined)}>
+              <option value="aus">aus (nichts)</option>
+              <option value="vorschau">vorschau (Vorschläge, kein Posten)</option>
+              <option value="an">an (posten)</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" checked={!!e?.story_auto} onChange={(x) => schalter({ story_auto: x.target.checked })} /> Stories automatisch
+          </label>
+          <label>
+            <input type="checkbox" checked={!!e?.facebook} onChange={(x) => schalter({ facebook: x.target.checked })} /> Facebook
+          </label>
+        </div>
+      </div>
+
+      {tage.length === 0 ? <p>Noch keine Posts. Der Social-Job legt Vorschläge für die nächsten Tage an.</p> : null}
+      {tage.map((t) => (
+        <section key={t}>
+          <h3 className="admin-abschnitt">
+            {new Date(`${t}T12:00:00Z`).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}
+            {t === daten.heute ? " · heute" : ""}
+          </h3>
+          {daten.posts
+            .filter((p) => p.tag === t)
+            .map((p) => (
+              <PostKarte key={`${p.id}-${p.bearbeitet_am ?? ""}-${p.status}`} p={p} nachher={nachher} />
+            ))}
+        </section>
+      ))}
+
+      <h3 className="admin-abschnitt">Bild-Hosts</h3>
+      <div className="admin-karte">
+        <p style={{ marginTop: 0 }}>
+          Veranstalterfotos sind ohne Eintrag erlaubt (S8). Hier nur Nennung („Foto: …“) setzen oder einen Host sperren, wenn ein Haus widerspricht. Rausgegangen, Ticketmaster, Google, Resident Advisor und die Plattformen sind fest gesperrt.
+        </p>
+        <table style={{ width: "100%", fontSize: 14 }}>
+          <thead>
+            <tr>
+              <th align="left">Host</th>
+              <th align="left">Nennung</th>
+              <th align="left">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {daten.bild_hosts.map((h) => (
+              <tr key={h.host}>
+                <td>{h.host}</td>
+                <td>{h.nennung ?? "–"}</td>
+                <td>{h.gesperrt ? `gesperrt${h.grund ? ` (${h.grund})` : ""}` : "erlaubt"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <form
+          style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12, alignItems: "end" }}
+          onSubmit={async (x) => {
+            x.preventDefault();
+            const r = await senden({ aktion: "bild_host", ...neuHost });
+            nachher(r.ok ? "Bild-Host gespeichert." : r.fehler ?? "Fehler", r.ok ? "ok" : "fehler");
+            if (r.ok) setNeuHost({ host: "", nennung: "", gesperrt: false, grund: "" });
+          }}
+        >
+          <label className="admin-feld">
+            Host
+            <input value={neuHost.host} onChange={(x) => setNeuHost({ ...neuHost, host: x.target.value })} placeholder="www.tonhalle.de" required />
+          </label>
+          <label className="admin-feld">
+            Nennung
+            <input value={neuHost.nennung} onChange={(x) => setNeuHost({ ...neuHost, nennung: x.target.value })} placeholder="Tonhalle Düsseldorf" />
+          </label>
+          <label className="admin-feld">
+            Grund (bei Sperre)
+            <input value={neuHost.grund} onChange={(x) => setNeuHost({ ...neuHost, grund: x.target.value })} />
+          </label>
+          <label style={{ marginBottom: 14 }}>
+            <input type="checkbox" checked={neuHost.gesperrt} onChange={(x) => setNeuHost({ ...neuHost, gesperrt: x.target.checked })} /> sperren
+          </label>
+          <button type="submit" className="admin-knopf" style={{ marginBottom: 14 }}>
+            Speichern
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { magazinEingabe } from "@/lib/admin/magazin";
 import { eingebetteteEvents, magazinPruefen, type PruefEingabe } from "@/lib/admin/magazin-pruefung";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
+import { jobAnstossen } from "@/lib/job-anstoss";
 import { MAGAZIN_CACHE_TAG } from "@/lib/magazin-daten";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,6 +85,15 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/magaz
       const { data, error } = await db.rpc(body.aktion === "veroeffentlichen" ? "admin_magazin_veroeffentlichen" : "admin_magazin_zurueckziehen", { p_id: id });
       if (error) return fehler(error);
       revalidateTag(MAGAZIN_CACHE_TAG, { expire: 0 });
+      // Social (Plan docs/plan-social-2026-11-25.md, E7, Cursor-Prüfung 4 Befund 4): Nach dem Veröffentlichen einer
+      // Wochenvorschau oder der Monats-Tipps den Social-Job anstoßen; der tägliche Lauf fängt verworfene Anstöße auf.
+      if (body.aktion === "veroeffentlichen") {
+        const r = await db.from("magazin_beitraege").select("rubrik").eq("id", id).maybeSingle();
+        const rubrik = r.data?.rubrik as string | undefined;
+        if (rubrik === "wochenvorschau" || rubrik === "monats-tipps") {
+          jobAnstossen("social", { aktion: "vorschlaege", slot: rubrik, post: "", dry_run: "false" });
+        }
+      }
       return adminAntwort(200, { ok: true, ergebnis: data }, setCookies);
     }
 

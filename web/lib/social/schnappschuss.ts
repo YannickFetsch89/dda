@@ -16,7 +16,7 @@ export const BUCKET = "social";
 export type SchnappschussErgebnis = { ok: true; bilder: string[]; pfade: string[] } | { ok: false; grund: string; folie?: number };
 
 /** Bytes eines Folienbildes neu holen und prüfen; null = nicht mehr zulässig oder nicht abrufbar */
-async function folienBildBytes(original: string, hosts: BildHosts): Promise<Uint8Array | null> {
+export async function folienBildBytes(original: string, hosts: BildHosts): Promise<Uint8Array | null> {
   const e = bildEinordnen(original, hosts.gesperrt);
   if (!e.zulaessig) return null;
   if (e.art === "eigen") {
