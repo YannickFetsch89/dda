@@ -14,6 +14,7 @@ Nutzung (im Repo-Stamm, Python aus DD/.venv):
   python -m scraper.orte.restaurant_texte_format --max 10          → nur die ersten 10 (Test)
   python -m scraper.orte.restaurant_texte_format                   → alle sichtbaren Orte
   python -m scraper.orte.restaurant_texte_format --nur-ausgabe     → aus vorhandenen Ergebnissen neu bauen
+  python -m scraper.orte.restaurant_texte_format --bars            → Kneipen & Bars (30.11.2026), eigene SQL/Vorschau
 Ergebnis: data/restaurant_texte/ergebnis.json, docs/restaurant-texte-vorschau-<datum>.md,
           database/orte_texte_restaurants_<datum>.sql (mit Sicherungstabelle, Ausführung durch den Auftraggeber)
 """
@@ -40,7 +41,8 @@ logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 MODELL = "claude-opus-5-5"
-TYPEN = ("restaurant", "cafe", "imbiss")
+TYPEN = ("restaurant", "cafe", "imbiss")   # mit --bars: ("kneipe",)
+NAME = "restaurants"                         # Dateinamen der Ausgabe; mit --bars „bars“
 MIN_SCORE_WEBSITE = 7
 ORDNER = Path("data/restaurant_texte")
 ERGEBNIS = ORDNER / "ergebnis.json"
@@ -57,7 +59,7 @@ SCHEMA = {
 }
 
 SYSTEM = """Du gestaltest Texte für den Düsseldorfer Stadtguide dies.das.düsseldorf neu, OHNE ein Wort zu ändern.
-Du bekommst einen Text über ein Restaurant, Café oder einen Imbiss, aufgeteilt in nummerierte Sätze.
+Du bekommst einen Text über ein Restaurant, Café, einen Imbiss, eine Bar oder eine Kneipe, aufgeteilt in nummerierte Sätze.
 
 Gib zurück:
 - „absatz_nach“: Nummern der Sätze, NACH denen ein neuer Absatz beginnen soll. Nur bei Texten ab 5 Sätzen,
@@ -173,9 +175,9 @@ def ausgabe_bauen(ergebnisse: dict, orte: dict, heute: str) -> tuple[Path, Path,
     ok = {i: e for i, e in ergebnisse.items() if e.get("neu")}
     # Eigener Tabellenname: orte_texte_sicherung_<datum> kann schon von anderen Textrunden belegt sein (dann würde
     # „create … if not exists“ still übersprungen und nichts gesichert)
-    tabelle = f"orte_texte_format_sicherung_{heute.replace('-', '_')}"
+    tabelle = f"orte_texte_format_sicherung_{'' if NAME == 'restaurants' else NAME + '_'}{heute.replace('-', '_')}"
     sql = [
-        f"-- Restaurant-Guide: Texte mit Absätzen und Fett (Wortlaut unverändert), erzeugt {heute}",
+        f"-- Guide-Texte ({NAME}): Absätze und Fett (Wortlaut unverändert), erzeugt {heute}",
         "-- Erst NACH dem Deploy der Detailseite ausführen (sonst stehen live Sternchen im Text).",
         "-- Aktualisiert nur Zeilen, deren Text noch genau dem alten entspricht. Zurück: siehe Ende der Datei.",
         "begin;",
@@ -192,7 +194,7 @@ def ausgabe_bauen(ergebnisse: dict, orte: dict, heute: str) -> tuple[Path, Path,
         "",
         "-- Windows-Zeilenumbrüche (\\r) aus früheren Text-SQLs entfernen – Absätze bleiben, nur das unsichtbare \\r fällt weg",
         "update orte set beschreibung = replace(beschreibung, chr(13), '')",
-        "where typ in ('restaurant', 'cafe', 'imbiss') and position(chr(13) in beschreibung) > 0;",
+        "where typ in (" + ", ".join(f"'{t}'" for t in TYPEN) + ") and position(chr(13) in beschreibung) > 0;",
         "commit;",
         "",
         "-- Prüfung: so viele Texte haben jetzt Fett",
@@ -201,9 +203,9 @@ def ausgabe_bauen(ergebnisse: dict, orte: dict, heute: str) -> tuple[Path, Path,
         "-- Zurück (nur bei Bedarf):",
         f"-- update orte o set beschreibung = s.beschreibung from {tabelle} s where o.id = s.id;",
     ]
-    sql_pfad = Path(f"database/orte_texte_restaurants_{heute}.sql")
+    sql_pfad = Path(f"database/orte_texte_{NAME}_{heute}{'_format' if NAME == 'bars' else ''}.sql")
     sql_pfad.write_text("\n".join(sql) + "\n", encoding="utf-8", newline="\n")
-    md = [f"# Restaurant-Texte: Vorschau ({heute})", "",
+    md = [f"# Guide-Texte ({NAME}): Vorschau ({heute})", "",
           f"{len(ok)} Texte neu gesetzt, {len(ergebnisse) - len(ok)} ausgelassen.", ""]
     raus = [(i, e) for i, e in ergebnisse.items() if not e.get("neu")]
     if raus:
@@ -212,7 +214,7 @@ def ausgabe_bauen(ergebnisse: dict, orte: dict, heute: str) -> tuple[Path, Path,
     for i, e in sorted(ok.items(), key=lambda x: orte.get(x[0], {}).get("name", "")):
         o = orte.get(i, {})
         md += [f"### {o.get('name')} ({o.get('typ')})", "", e["neu"], ""]
-    md_pfad = Path(f"docs/restaurant-texte-vorschau-{heute}.md")
+    md_pfad = Path(f"docs/{'restaurant' if NAME == 'restaurants' else NAME}-texte-vorschau-{heute}.md")
     md_pfad.write_text("\n".join(md), encoding="utf-8")
     return sql_pfad, md_pfad, len(ok)
 
@@ -222,7 +224,11 @@ def main():
     p.add_argument("--max", type=int, default=0, help="nur die ersten N Orte (Test)")
     p.add_argument("--nur-ausgabe", action="store_true", help="keine KI-Anfragen, nur SQL/Vorschau neu bauen")
     p.add_argument("--parallel", type=int, default=6)
+    p.add_argument("--bars", action="store_true", help="Kneipen & Bars statt Restaurants/Cafés/Imbisse")
     args = p.parse_args()
+    global TYPEN, NAME
+    if args.bars:
+        TYPEN, NAME = ("kneipe",), "bars"
 
     ORDNER.mkdir(parents=True, exist_ok=True)
     ergebnisse = json.loads(ERGEBNIS.read_text(encoding="utf-8")) if ERGEBNIS.exists() else {}
