@@ -9,6 +9,8 @@ Ablauf: Die Freigabe im Dashboard setzt event_meldungen.mail_status = 'offen' un
   2. Je Meldung eine Mail (Text + HTML) über SMTP; danach meldung_mail_versandt, bei Fehler meldung_mail_freigeben
      (höchstens 3 Versuche, danach 'fehler' – im Dashboard sichtbar).
 Ältere Freigaben (vor dem 24.11.2026) haben keinen mail_status und bekommen nichts.
+Vorher (auch ohne Mail-Schalter): Events aus Meldungen ohne Ort bekommen ihre ort_id wie gescrapte Events (orte_nachtragen),
+damit sie im Ausblick und auf der Ortsseite erscheinen können.
 
 Aufrufe:
     python -m pipeline.meldung_mail senden            # echter Versand, nur mit MELDUNG_MAIL_AKTIV=1
@@ -31,7 +33,7 @@ from email.utils import formatdate, make_msgid
 from typing import Any, Optional
 from urllib.parse import quote
 
-from pipeline.geburtstag_mails import ABSENDER, ANTWORT_AN, SITE_URL, Versender
+from pipeline.geburtstag_mails import ABSENDER, ANTWORT_AN, BERLIN, SITE_URL, Versender
 
 logger = logging.getLogger(__name__)
 
@@ -189,6 +191,56 @@ def mail_bauen(an: str, z: dict[str, Any], url: Optional[str] = None) -> EmailMe
     return m
 
 
+# ── Ortszuordnung für Events aus Meldungen (30.11.2026) ─────────────────────────────────────────────
+
+MELDUNG_QUELLE = "Event-Meldung"  # quelle_name der Freigabe (web/app/api/admin/meldungen/route.ts)
+
+
+def orte_nachtragen(db, heute: date, index_fabrik=None, zuordnen=None, schreiben: bool = True) -> dict[str, int]:
+    """
+    Events aus freigegebenen Meldungen bekommen ihren Ort (`events.ort_id`) mit derselben Regel wie gescrapte Events
+    (pipeline/ort_zuordnung.ort_zuordnen, main.py Schritt 1d) – sonst fehlen sie im Ausblick und auf der Ortsseite.
+    Nur Events ohne ort_id, die noch nicht vorbei sind; nur bei einem eindeutigen Treffer; nie, wenn die Redaktion
+    ort_id im Dashboard geändert hat (redaktion_felder). Rückgabe: Anzahlen.
+    """
+    from pipeline.ort_zuordnung import index_laden, ort_zuordnen
+
+    index_fabrik = index_fabrik or index_laden
+    zuordnen = zuordnen or ort_zuordnen
+    zeilen = (db.table("events").select("id, ort, adresse, redaktion_felder")
+              .eq("quelle_name", MELDUNG_QUELLE).is_("ort_id", "null").eq("abgelehnt", False)
+              .or_(f"datum.gte.{heute.isoformat()},datum_bis.gte.{heute.isoformat()}")
+              .limit(500).execute().data or [])
+    kandidaten = [e for e in zeilen if "ort_id" not in (e.get("redaktion_felder") or [])]
+    zahlen = {"geprueft": len(kandidaten), "zugeordnet": 0}
+    if not kandidaten:
+        return zahlen
+    index = index_fabrik(db)
+    for e in kandidaten:
+        oid, _status = zuordnen(e, index)
+        if not oid:
+            continue
+        if schreiben:
+            try:
+                db.table("events").update({"ort_id": oid}).eq("id", e["id"]).is_("ort_id", "null").execute()
+            except Exception as fehler:  # noqa: BLE001 – ein Event darf die anderen nicht aufhalten
+                logger.error(f"Meldungs-Mail: Ort nicht gespeichert ({type(fehler).__name__})")
+                continue
+        zahlen["zugeordnet"] += 1
+    return zahlen
+
+
+def _orte_schritt(db, schreiben: bool) -> None:
+    """Ortszuordnung im Lauf; ein Fehler hält den Mailversand nicht auf."""
+    try:
+        heute = datetime.now(BERLIN).date()
+        z = orte_nachtragen(db, heute, schreiben=schreiben)
+        wort = "zugeordnet" if schreiben else "zuordenbar (Probelauf, nichts geschrieben)"
+        logger.info(f"Meldungs-Mail: Ortszuordnung – {z['geprueft']} Events aus Meldungen ohne Ort, {z['zugeordnet']} {wort}")
+    except Exception as fehler:  # noqa: BLE001
+        logger.error(f"Meldungs-Mail: Ortszuordnung fehlgeschlagen ({type(fehler).__name__}) – weiter mit dem Versand")
+
+
 # ── Versand ────────────────────────────────────────────────────────────────────────────────────────
 
 def versenden(db, versender_fabrik, je_lauf: int = JE_LAUF) -> dict[str, int]:
@@ -291,8 +343,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         offen = (db.table("event_meldungen").select("id", count="exact").eq("mail_status", "offen")
                  .limit(1).execute().count) or 0
         logger.info(f"Meldungs-Mail Probelauf: {offen} Meldungen warten auf die Mail, nichts gesendet")
+        _orte_schritt(db, schreiben=False)
         return 0
 
+    # Ort zuerst (unabhängig vom Mail-Schalter): Der Job läuft direkt nach jeder Freigabe
+    _orte_schritt(db, schreiben=True)
     if os.getenv("MELDUNG_MAIL_AKTIV", "") != "1":
         logger.info("Meldungs-Mail: MELDUNG_MAIL_AKTIV ist nicht 1 – kein Versand")
         return 0
