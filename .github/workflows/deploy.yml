@@ -42,11 +42,18 @@ jobs:
           TICKETMASTER_PARTNER_VORLAGE: ${{ vars.TICKETMASTER_PARTNER_VORLAGE }}
           TIQETS_PARTNER_ID: ${{ vars.TIQETS_PARTNER_ID }}
           GYG_PARTNER_ID: ${{ vars.GYG_PARTNER_ID }}
+          # Social (Plan docs/plan-social-2026-11-25.md, E9, E13): Meta-Token NUR hier (nie im GitHub-Job social.yml),
+          # IDs als Variables, Schlüssel der internen Routen social-auswahl (Job) und social-takt (pg_cron/crontab)
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          META_PAGE_ID: ${{ vars.META_PAGE_ID }}
+          META_IG_ID: ${{ vars.META_IG_ID }}
+          SOCIAL_JOB_SCHLUESSEL: ${{ secrets.SOCIAL_JOB_SCHLUESSEL }}
+          SOCIAL_TAKT_SCHLUESSEL: ${{ secrets.SOCIAL_TAKT_SCHLUESSEL }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          envs: SUPABASE_SERVICE_KEY,GOOGLE_PLACES_API_KEY,KONTEN_AKTIV,MAGAZIN_JOB_SCHLUESSEL,GEBURTSTAG_TOKEN_SCHLUESSEL,GEBURTSTAG_JOB_SCHLUESSEL,ADMIN_GITHUB_TOKEN,NEWSLETTER_TOKEN_SCHLUESSEL,PARTNERLINKS_AKTIV,TICKETMASTER_PARTNER_OK,AWIN_PUBLISHER_ID,TICKETMASTER_PARTNER_VORLAGE,TIQETS_PARTNER_ID,GYG_PARTNER_ID
+          envs: SUPABASE_SERVICE_KEY,GOOGLE_PLACES_API_KEY,KONTEN_AKTIV,MAGAZIN_JOB_SCHLUESSEL,GEBURTSTAG_TOKEN_SCHLUESSEL,GEBURTSTAG_JOB_SCHLUESSEL,ADMIN_GITHUB_TOKEN,NEWSLETTER_TOKEN_SCHLUESSEL,PARTNERLINKS_AKTIV,TICKETMASTER_PARTNER_OK,AWIN_PUBLISHER_ID,TICKETMASTER_PARTNER_VORLAGE,TIQETS_PARTNER_ID,GYG_PARTNER_ID,META_TOKEN,META_PAGE_ID,META_IG_ID,SOCIAL_JOB_SCHLUESSEL,SOCIAL_TAKT_SCHLUESSEL
           script: |
             cd /home/dies_das_duesseldorfadmin/dda
 
@@ -133,6 +140,17 @@ jobs:
               printf '%s=%s\n' "$NAME" "$WERT" >> web/.env.local.neu
               mv web/.env.local.neu web/.env.local
               if [ -n "$WERT" ]; then echo "Partner-Variable $NAME gesetzt"; else echo "Partner-Variable $NAME leer"; fi
+            done
+
+            # Social (Plan docs/plan-social-2026-11-25.md, E13) in web/.env.local – immer ausdrücklich gesetzt (auch leer),
+            # damit ein entferntes Secret auch auf dem Server wegfällt. Im Log nur die Länge, nie der Wert.
+            for NAME in META_TOKEN META_PAGE_ID META_IG_ID SOCIAL_JOB_SCHLUESSEL SOCIAL_TAKT_SCHLUESSEL; do
+              WERT=$(printenv "$NAME" | tr -d ' \r\n\t')
+              touch web/.env.local
+              grep -v "^$NAME=" web/.env.local > web/.env.local.neu || true
+              printf '%s=%s\n' "$NAME" "$WERT" >> web/.env.local.neu
+              mv web/.env.local.neu web/.env.local
+              echo "Social-Variable $NAME: ${#WERT} Zeichen"
             done
 
             # Schlüssel der Magazin-Auswahl-Route (Plan Redaktion T11) in web/.env.local – vor „npm run build“; nur „envs“
@@ -225,6 +243,7 @@ jobs:
             unset SUPABASE_SERVICE_KEY GOOGLE_PLACES_API_KEY KONTEN_AKTIV MAGAZIN_JOB_SCHLUESSEL GEBURTSTAG_TOKEN_SCHLUESSEL
             unset GEBURTSTAG_JOB_SCHLUESSEL ADMIN_GITHUB_TOKEN NEWSLETTER_TOKEN_SCHLUESSEL NL_SCHLUESSEL WERT
             unset PARTNERLINKS_AKTIV TICKETMASTER_PARTNER_OK AWIN_PUBLISHER_ID TICKETMASTER_PARTNER_VORLAGE TIQETS_PARTNER_ID GYG_PARTNER_ID NAME
+            unset META_TOKEN META_PAGE_ID META_IG_ID SOCIAL_JOB_SCHLUESSEL SOCIAL_TAKT_SCHLUESSEL
             npm ci --no-audit --no-fund
             npm run build
             /home/dies_das_duesseldorfadmin/bin/website.sh neustart

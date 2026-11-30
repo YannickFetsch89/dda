@@ -104,7 +104,7 @@ async function trennungAmpel(): Promise<Ampel> {
 
 export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
   const jetzt = new Date();
-  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung] = await Promise.all([
+  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung, social] = await Promise.all([
     sicher(() => scraperLaden(db), null),
     sicher(() => eventPoolLaden(), null),
     sicher(async () => {
@@ -128,6 +128,16 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
     letzterLauf("magazin"),
     websiteAmpel(),
     trennungAmpel(),
+    // Social (Plan docs/plan-social-2026-11-25.md, E16): offene Vorschläge ab heute und Probleme der letzten 7 Tage
+    sicher(async () => {
+      const ab = new Date(jetzt.getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
+      const { data, error } = await db.from("social_posts").select("status, geplant_fuer, tag").gte("tag", ab).in("status", ["vorschlag", "fehler", "unklar", "teilweise"]);
+      if (error) throw new Error(error.message);
+      const heute = jetzt.toISOString().slice(0, 10);
+      const offen = (data ?? []).filter((p) => p.status === "vorschlag" && p.tag >= heute).sort((a, b) => String(a.geplant_fuer).localeCompare(String(b.geplant_fuer)));
+      const probleme = (data ?? []).filter((p) => p.status !== "vorschlag").length;
+      return { offen: offen.length, naechste: (offen[0]?.geplant_fuer as string | undefined) ?? null, probleme };
+    }, null),
   ]);
 
   const warnungen = scraper ? warnungenBerechnen(scraper.laeufe, scraper.ergebnisse, jetzt) : [];
@@ -164,6 +174,18 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
       hinweis: zahlen?.magazin_naechste ? `nächste Ausgabe ab ${zahlen.magazin_naechste}` : undefined,
     },
     { schluessel: "vorschlaege", titel: "Offene Vorschläge", anzahl: vorschlaege, farbe: vorschlaege ? "gelb" : "gruen", link: "/admin/vorschlaege" },
+    {
+      schluessel: "social",
+      titel: "Social-Posts zur Freigabe",
+      anzahl: social?.offen ?? null,
+      farbe: !social ? "grau" : social.probleme ? "rot" : social.offen === 0 ? "gruen" : social.naechste && Date.parse(social.naechste) - jetzt.getTime() < 36 * 3_600_000 ? "rot" : "gelb",
+      link: "/admin/social",
+      hinweis: social?.probleme
+        ? `${social.probleme} mit Fehler oder unklar`
+        : social?.naechste
+          ? `nächster ${new Date(social.naechste).toLocaleString("de-DE", { timeZone: "Europe/Berlin", weekday: "short", hour: "2-digit", minute: "2-digit" })}`
+          : undefined,
+    },
     {
       schluessel: "tipps",
       titel: "Tage ohne Redaktions-Tipp (14 Tage)",
