@@ -525,6 +525,9 @@ def bestehende_aktualisieren(dry_run: bool = False) -> dict:
             "extras": {**(ort.get("extras") or {}), **details["extras"]},
         }
         update = {k: v for k, v in update.items() if v is not None}
+        # Von Hand gesetzte €-Stufe (extras.preis_manuell, Kneipen & Bars 30.11.2026) nicht durch Google ersetzen
+        if (ort.get("extras") or {}).get("preis_manuell"):
+            update.pop("preis_niveau", None)
         if "bild_attribution" in details:
             update["bild_attribution"] = details["bild_attribution"]
         if not ort.get("beschreibung") and details.get("beschreibung"):

@@ -16,8 +16,8 @@ import { KneipenKarte } from "@/components/kneipen-karte";
 import { InfoZeile, Oeffnungszeiten, domain } from "@/components/ort-detail";
 import { OrtProgramm } from "@/components/ort-programm";
 import { eventPoolLaden } from "@/lib/daten";
-import { preisDetail, sortieren } from "@/lib/guide-filter";
-import { RAUCHER_TEXT, artInfo, happyHour, raucher, spezialitaeten, vibes } from "@/lib/kneipen";
+import { sortieren } from "@/lib/guide-filter";
+import { RAUCHER_TEXT, artInfo, happyHour, preisStufeKneipe, raucher, spezialitaeten, vibes } from "@/lib/kneipen";
 import { kneipenLaden } from "@/lib/kneipen-daten";
 import { barOrPubJsonLd, brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
 import { jsonLdText } from "@/lib/json-ld";
@@ -124,6 +124,7 @@ export default async function KneipeDetail(props: Props) {
   const vibe = vibes(ort);
   const hh = happyHour(ort);
   const rauch = raucher(ort);
+  const preis = preisStufeKneipe(ort);
   const typZeile = [artName(ort), ort.stadtteil].filter(Boolean).join(" · ");
   const details = [
     spez.length > 0 && { label: "Spezialität", wert: spez.join(", ") },
@@ -192,7 +193,7 @@ export default async function KneipeDetail(props: Props) {
             {spez.length > 0 && <InfoZeile icon="sports_bar" l1={spez.join(" · ")} l2="Spezialität" />}
             {hh && <InfoZeile icon="schedule" l1={`Happy Hour ${hh}`} l2="laut Gästebewertungen" />}
             {rauch && <InfoZeile icon="smoking_rooms" l1={RAUCHER_TEXT[rauch]} l2="laut Gästebewertungen" />}
-            {preisDetail(ort) && <InfoZeile icon="payments" l1={preisDetail(ort)!.zeile} l2={preisDetail(ort)!.herkunft} />}
+            {preis && <InfoZeile icon="payments" l1={preis.zeile} l2={preis.text} />}
           </div>
           {webseite && (
             <a href={webseite} target="_blank" rel="noopener" className="gd-knopf gd-knopf--navy">

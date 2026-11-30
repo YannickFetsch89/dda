@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterHref, filterLesen, filtern, happyHour, hatParameter, raucher, spezialitaeten, unterart, vibes } from "@/lib/kneipen";
+import { filterHref, filterLesen, filtern, happyHour, hatParameter, preisStufeKneipe, raucher, spezialitaeten, unterart, vibes } from "@/lib/kneipen";
 import { barOrPubJsonLd, oeffnungszeitenSpec } from "@/lib/kneipen-json-ld";
 import { ortTypLabel } from "@/components/ort-karten";
 import type { DddOrt } from "@/lib/typen";
@@ -36,6 +36,12 @@ describe("Merkmale aus extras", () => {
     expect(vibes(garten)).toEqual(["Biergarten", "Gemütlich"]);
     expect(vibes(ort({ id: "ki", extras: { vibes: ["Biergarten"] } }))).toEqual([]);
     expect(filtern([UERIGE, garten], filterLesen({ vibe: "biergarten" })).map((o) => o.id)).toEqual(["bg"]);
+  });
+  it("Preis nur als €-Stufe, ohne Spanne pro Person", () => {
+    const hamtorkrug = ort({ id: "p", preis_niveau: "€", extras: { preis_pp: { von: 20, bis: 30, quelle: "google" } } });
+    expect(preisStufeKneipe(hamtorkrug)).toEqual({ zeile: "€", text: "günstig" });
+    expect(preisStufeKneipe(ort({ id: "q", preis_niveau: "€€€" }))?.text).toBe("hochpreisig");
+    expect(preisStufeKneipe(ort({ id: "r", preis_niveau: null }))).toBeNull();
   });
   it("Happy Hour und Raucher nur mit Textbeleg", () => {
     expect(happyHour(BAR)).toBe("17–19 Uhr");

@@ -34,6 +34,14 @@ export function unterart(o: DddOrt): Unterart {
 
 export const artInfo = (o: DddOrt) => ARTEN.find((a) => a.wert === unterart(o))!;
 
+/** Preis im Kneipen-Hub nur als €-Stufe (Auftraggeber 30.11.2026): Kneipen/Brauhäuser €, Bars ab €€ – keine €-Spanne
+ *  pro Person wie bei Restaurants. Brauhäuser aus dem Restaurant-Hub (auch_kneipe) führen ihre eigene Detailseite. */
+const PREIS_TEXT: Record<string, string> = { "€": "günstig", "€€": "mittel", "€€€": "hochpreisig" };
+export function preisStufeKneipe(o: DddOrt): { zeile: string; text: string } | null {
+  const p = o.preis_niveau;
+  return p && PREIS_TEXT[p] ? { zeile: p, text: PREIS_TEXT[p] } : null;
+}
+
 export const spezialitaeten = (o: DddOrt): Spez[] => liste(o.extras.spezialitaeten, SPEZIALITAETEN);
 export const vibes = (o: DddOrt): Vibe[] => {
   const v = liste(o.extras.vibes, VIBES).filter((x) => x !== "Biergarten");
