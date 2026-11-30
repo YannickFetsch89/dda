@@ -481,7 +481,23 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
   - (5) Story im Takt erst `bereit`, wenn alle Folien hochgeladen sind.
   - Zusätzlich: EXIF-Orientierung bei der Größenprüfung.
 - 30.11.2026: **Nachtrags-SQL `social_2026-11-30_2.sql` ausgeführt** (Auftraggeber).
-- 30.11.2026: **Schritt 4 begonnen** (Website).
+- 30.11.2026: **Schritt 4 gebaut** (Website, lokal im Worktree DD-social, nicht gepusht; Commits 20024d6, bcb0b6a, 9d70467, c2195f5, f9bf081):
+  - `lib/social/bildquellen.ts`: Sperrliste (S8/S9, Rausgegangen auch im Pfad), Positivliste eigener Pfade, Größe ≥ 800 × 800, EXIF.
+  - `lib/social/bildpruefung.ts` mit `social_bildpruefung` (7 Tage); `scripts/social-ortsbild-lizenzen.mjs` → `ortsbild-lizenzen.json`.
+  - `lib/bild-proxy.ts`: `bildHolenGeprueft` ohne Cache und ohne `laufend`, Hostprüfung je Sprung, Originalmaße; Website unverändert.
+  - `lib/social/auswahl.ts` und `app/api/intern/social-auswahl`: Pool mit Stichtag, Regeln 5.1, höchstens 40 Bildprüfungen, `beschreibung_kurz` nur mit `beschreibung_quelle` oder `redaktion_felder`.
+  - `lib/social/folien.tsx`: Satori/`sharp`, wie die Entwürfe, mit „Foto: …“.
+  - `lib/social/schnappschuss.ts`: alles oder nichts, Bilder neu geprüft.
+  - `lib/social/meta.ts`: Seiten-Token, Graph v27.0, Fehlerarten, Facebook-Reel über `upload_url`.
+  - `lib/social/pruefen.ts` (Vorab-Prüfung) und `lib/social/takt.ts` + `takt-db.ts` + `app/api/intern/social-takt`: Zustandsautomat E10, Abgleich je Format, Story ohne Abgleich, 190 → vorschau.
+  - Admin `/admin/social` + `/api/admin/social` (+ Folienvorschau): Freigeben mit Schnappschuss, Bearbeiten, Verwerfen, Neu erzeugen, Jetzt posten, Unklar klären, Schalter, Bild-Hosts; Navigation „Social“.
+  - Cockpit-Kachel „Social-Posts zur Freigabe“; Linkseite `/links`; Magazin-Anstoß in der Admin-Route; `social` in `WORKFLOWS`; `deploy.yml` schreibt `META_*` und `SOCIAL_*` nach `web/.env.local`.
+  - **Tests:** 81 neue (social-bildquellen, -auswahl, -folien, -takt, -meta, -admin); gesamt 834/834 grün, TypeScript ohne Fehler.
+  - **Abweichungen vom Plantext:**
+    - (1) Im Admin lassen sich Event-Folien entfernen, umsortieren und im Text „Warum hin?“ ändern, aber nicht gegen Ersatz-Events **tauschen**. Ein Tausch läuft über „Neu erzeugen“. Grund: Ein getauschtes Event bräuchte neue Bildprüfung und KI-Text; das macht der Job.
+    - (2) Das Cockpit zeigt noch **nicht „letzter Takt vor x Minuten“**, weil der Takt keinen Zeitpunkt speichert. Das kommt mit Schritt 8 (pg_cron-Protokoll `cron.job_run_details` oder eine Spalte).
+    - (3) Die Funktion des Takts ist zusätzlich je Prozess gegen gleichzeitige Läufe gesperrt (`laeuft`).
+  - **Noch offen:** Datenschutztext (wartet auf A1), `sameAs` und Footer (Schritt 9), pg_cron-SQL (Schritt 8), Schritt 5 (Pipeline).
 
 ---
 
