@@ -41,6 +41,9 @@ Technisch freigabefähig und vom Auftraggeber freigegeben.
 | S2 | **Freigabe:** Feed-Posts, Karussells und Reels brauchen eine Freigabe im Admin. **Stories laufen automatisch** (mit Notaus). |
 | S3 | **Bilder:** eigene Grafiken im Markenstil und eigene KI-Symbolbilder (gekennzeichnet), **dazu Veranstalterfotos, wenn das Haus schriftlich zugestimmt hat** (Liste im Admin). |
 | S4 | **Meta:** Das Instagram-Business-Konto existiert und ist mit der Facebook-Seite verknüpft. |
+| S5 | **Nur Events mit echtem Bild** (Entscheidung 30.11.2026, ändert S3 und E6): In die Auswahl kommen nur Events, deren **eigenes Bild** ein echtes, zulässiges Bild ist. Events, die auf der Website ein Symbolbild zeigen (also ohne eigenes Bild), und Events ohne Bild bleiben draußen. **Mindestgröße des Originalbilds: 800 × 800 Pixel** (Breite und Höhe). KI-Symbolbilder und Event-Folien ohne Foto entfallen damit. |
+| S6 | **Eigene Infokacheln** (30.11.2026): Bilder wie `ort-bilder/events/rennbahn-weihnacht.webp` sind vom Auftraggeber selbst mit KI erzeugte, **nicht fotorealistische** Infokacheln im Plakat- bzw. Posting-Stil. Sie gelten als eigene Bilder und bekommen **keinen KI-Hinweis** (Absicherung über A4). Solche Kacheln sollen künftig die Symbolbilder ersetzen; das ist ein **eigenes Projekt**, nicht Teil dieses Plans. |
+| S7 | **Gestaltung** (Schritt 2, 30.11.2026): Die Entwürfe sind **vorläufig freigegeben**. Der Stil ist dem Auftraggeber noch „etwas zu langweilig“. Eine Überarbeitung folgt später, vor dem Livegang oder kurz danach (offener Punkt O9). |
 
 ---
 
@@ -53,11 +56,12 @@ Technisch freigabefähig und vom Auftraggeber freigegeben.
 | E3 | Auswahl der Events | Rechnet die Website. Eine interne Route `POST /api/intern/social-auswahl` nutzt dieselbe Logik wie Startseite und Magazin, damit Social nie etwas anderes empfiehlt als die Website (Abschnitt 5). |
 | E4 | Texte | **Claude Sonnet 5.5** (`claude-sonnet-5-5`) schreibt die Captions für Instagram und Facebook sowie je Folie eine kurze Zeile „Warum hin?“ (höchstens 80 Zeichen). Anrede **du**, Marke „dies.das.düsseldorf“. Danach laufen Prüfungen wie beim Magazin (Abschnitt 5.3). **Stories bekommen keinen KI-Text**, nur Daten aus der Datenbank (Titel, Zeit, Ort, Kategorie). So bleibt der automatische Teil frei von KI-Fehlern. |
 | E5 | Wie entstehen die Bilder? | Die Folien rendert **die Website selbst** mit `next/og` (Satori), `sharp` macht daraus JPEG. Formate: Feed **1080×1350** (4:5), Story und Reel **1080×1920** (9:16). Alle Folien eines Karussells sind dasselbe 4:5-JPEG, weil Meta jedes Karussell auf das Format der ersten Folie zuschneidet (Standard 1:1). Die Vorschau im Admin zeigt genau dieses Bild. **Bei der Freigabe** (bei Stories: beim Posten) wird ein **Schnappschuss** als JPEG in den öffentlichen Storage-Bucket `social` gelegt. Meta holt die Bilder von dort und nicht von unserem Server (keine Last, keine Bremse aus `lib/bremse.ts`). Gepostet wird, was freigegeben wurde. **Alternative:** Rendern mit Playwright im GitHub-Job. Das ist langsamer, und die Vorschau im Admin wäre nicht sofort da. |
-| E6 | Bildquelle je Folie (Rangfolge) | Die Herkunft eines Bildes erkennt der Code **am Host der gespeicherten `bild_url`**, nicht an `quelle_name`. Nach dem Zusammenführen von Dubletten kann das Bild von einer anderen Quelle stammen (`pipeline/deduplication.py`), eine Herkunftsspalte gibt es nicht (Befund 4). Rangfolge: (1) **Veranstalterfoto**: nur wenn der Host von `bild_url` in den `hosts` einer gültigen Erlaubnis in `bild_erlaubnisse` steht (z. B. `tonhalle.de`, `www.tonhalle.de`) und nicht auf der Sperrliste. Die Folie zeigt dann „Foto: <Nennung laut Erlaubnis>“. (2) **Ortsbild** aus `web/public/ort-bilder/`, nur wenn `data/spielstaetten/bilder.csv` für den Slug als `lizenz` `CC0`, `Public Domain`/`Public domain` oder `Gemeinfrei (Public Domain)` nennt, oder wenn es ein eigenes Bild des Auftraggebers ist (Ordner `web/public/ort-bilder/weihnachtsmaerkte/` ohne `koe-on-ice.webp`, Ordner `web/public/ort-bilder/events/`). Die Zuordnung Slug → Lizenz erzeugt ein Skript beim Bau als `web/lib/social/ortsbild-lizenzen.json`; ein Test prüft, dass sie zu `bilder.csv` passt. **Google-Fotos** (`orte.extras.google_foto`, Route `/ort-foto/…`) sind **nie** zulässig. (3) **KI-Symbolbild** aus `web/public/fallback/`, mit dem Hinweis „Symbolbild · KI-generiert“ auf der Folie. (4) **Reine Grafik** ohne Foto. **Sperrliste, auch mit Erlaubnis nie:** dieselbe Hostliste wie `_VERBOTEN` in `scraper/orte/ortsbilder.py:52` (Google, Eventim, Ticketmaster, Reservix, Rausgegangen, Prinz, AllEvents, Eventbrite, Meetup, Facebook/Instagram-CDN), dazu Eventfinder und meinestadt. Sie steht als gemeinsame Liste in `web/lib/social/bildquellen.ts`, ein Testvektor hält sie gleich mit der Python-Liste. **Pfade ohne Host** (Cursor-Prüfung 2, Befund 4): `events.bild_url` kann ein eigener Pfad sein (`/ort-bilder/…`), und `lokalesBild()` akzeptiert jeden Ordner darunter. Relative Pfade gelten deshalb nur aus einer **Positivliste**:
+| E6 | Bildquelle je Folie (Rangfolge) | Die Herkunft eines Bildes erkennt der Code **am Host der gespeicherten `bild_url`**, nicht an `quelle_name`. Nach dem Zusammenführen von Dubletten kann das Bild von einer anderen Quelle stammen (`pipeline/deduplication.py`), eine Herkunftsspalte gibt es nicht (Befund 4). Rangfolge: (1) **Veranstalterfoto**: nur wenn der Host von `bild_url` in den `hosts` einer gültigen Erlaubnis in `bild_erlaubnisse` steht (z. B. `tonhalle.de`, `www.tonhalle.de`) und nicht auf der Sperrliste. Die Folie zeigt dann „Foto: <Nennung laut Erlaubnis>“. (2) **Ortsbild** aus `web/public/ort-bilder/`, nur wenn `data/spielstaetten/bilder.csv` für den Slug als `lizenz` `CC0`, `Public Domain`/`Public domain` oder `Gemeinfrei (Public Domain)` nennt, oder wenn es ein eigenes Bild des Auftraggebers ist (Ordner `web/public/ort-bilder/weihnachtsmaerkte/` ohne `koe-on-ice.webp`, Ordner `web/public/ort-bilder/events/`). Die Zuordnung Slug → Lizenz erzeugt ein Skript beim Bau als `web/lib/social/ortsbild-lizenzen.json`; ein Test prüft, dass sie zu `bilder.csv` passt. **Google-Fotos** (`orte.extras.google_foto`, Route `/ort-foto/…`) sind **nie** zulässig. ~~(3) KI-Symbolbild, (4) reine Grafik ohne Foto~~ – **entfallen durch S5:** Eine Event-Folie hat immer das **eigene Bild des Events** (`events.bild_url`), und zwar nur, wenn es nach (1) oder der Positivliste für eigene Pfade zulässig ist und mindestens 800 × 800 Pixel hat. Ein Ortsbild (2) ersetzt kein fehlendes Event-Bild; es bleibt nur für spätere Formate (z. B. Orte-Posts) vorgesehen. Titel- und Schlussfolien bleiben reine Grafik. **Sperrliste, auch mit Erlaubnis nie:** dieselbe Hostliste wie `_VERBOTEN` in `scraper/orte/ortsbilder.py:52` (Google, Eventim, Ticketmaster, Reservix, Rausgegangen, Prinz, AllEvents, Eventbrite, Meetup, Facebook/Instagram-CDN), dazu Eventfinder und meinestadt. Sie steht als gemeinsame Liste in `web/lib/social/bildquellen.ts`, ein Testvektor hält sie gleich mit der Python-Liste. **Pfade ohne Host** (Cursor-Prüfung 2, Befund 4): `events.bild_url` kann ein eigener Pfad sein (`/ort-bilder/…`), und `lokalesBild()` akzeptiert jeden Ordner darunter. Relative Pfade gelten deshalb nur aus einer **Positivliste**:
 - `/ort-bilder/orte/<slug>…` nur mit erlaubter Lizenz laut `bilder.csv`
 - `/ort-bilder/weihnachtsmaerkte/…` **außer `koe-on-ice.webp`** (Fremdfoto, wie `FREMDFOTO` in `web/lib/magazin-bilder.ts:40`)
 - `/ort-bilder/events/…` (eigene Fotos der kleinen Märkte, `scraper/tier3/kleine_weihnachtsmaerkte.py:7`)
-- `/fallback/…` als Symbolbild
+- ~~`/fallback/…` als Symbolbild~~ – entfällt durch S5 (Symbolbilder kommen nie in Posts)
+- Eigene Infokacheln (S6) liegen wie die Fotos der kleinen Märkte unter `/ort-bilder/events/` und sind damit schon erfasst
 
 Alles andere fällt durch. **`/bild/event/<id>` ist nie eine Bildquelle**, denn dieser Proxy-Pfad verdeckt den Host. Die Folie speichert in `bild` zusätzlich `original` (die gespeicherte `bild_url` bzw. den Pfad) und `host`, sodass Schnappschuss und Admin dieselbe Prüfung auf der ursprünglichen Adresse wiederholen können.
 
@@ -88,7 +92,7 @@ Alle Folien folgen einem gemeinsamen Raster: Navy-Fläche oder Foto mit Abdunklu
 
 | Format | Slot (`slot`) | Inhalt | Folien | Caption |
 |---|---|---|---|---|
-| **Story** „Heute in Düsseldorf“ | `story-heute` | Tipp des Tages und die ersten 3 Picks des Tages (die Startseite liefert Tipp + bis zu 4 Picks, `startPlaetze`, `web/lib/ableitungen.ts:756–804`) | 1 Titelfolie („Heute · Mi 26.11.“), bis zu 4 Event-Folien (Foto/Symbolbild, Kategorie, Titel, Uhrzeit, Ort, „gratis“ falls zutreffend), 1 Schlussfolie („Alle Tipps auf diesdas.events“). **Jede Folie ist eine eigene Veröffentlichung** (`media_publish` je Folie, also bis zu 6). Nach einem Abbruch gilt E10: gespeicherte Folien werden nicht erneut veröffentlicht. | keine (Stories haben keine Caption, Link-Sticker gibt es über die API nicht) |
+| **Story** „Heute in Düsseldorf“ | `story-heute` | Tipp des Tages und die ersten 3 Picks des Tages (die Startseite liefert Tipp + bis zu 4 Picks, `startPlaetze`, `web/lib/ableitungen.ts:756–804`) | 1 Titelfolie („Heute · Mi 26.11.“), bis zu 4 Event-Folien (eigenes Bild des Events, Kategorie, Titel, Uhrzeit, Ort, „gratis“ falls zutreffend; S5), 1 Schlussfolie („Alle Tipps auf diesdas.events“). **Jede Folie ist eine eigene Veröffentlichung** (`media_publish` je Folie, also bis zu 6). Nach einem Abbruch gilt E10: gespeicherte Folien werden nicht erneut veröffentlicht. | keine (Stories haben keine Caption, Link-Sticker gibt es über die API nicht) |
 | **Feed-Einzeltipp** „Tipp der Woche“ | `tipp-woche` | Highlight der kommenden 7 Tage | 1 Folie, 4:5 | IG: 2–4 Sätze, Datum/Zeit/Ort, „Mehr: Link in Bio“, bis zu 8 Hashtags. FB: dasselbe ohne Hashtag-Block, mit Link zur Event-Seite |
 | **Karussell** „Wochenende in Düsseldorf“ | `wochenende` | Fr–So, bis zu 8 Events | Titelfolie, bis zu 8 Event-Folien, Schlussfolie (höchstens 10) | IG: kurze Einleitung und je Event eine Zeile (Tag, Titel, Ort). FB: dasselbe mit einem Link je Event |
 | **Reel** zum Wochenende | `reel-wochenende` | dieselben Events wie das freigegebene Karussell | 9:16-Fassungen der Karussell-Folien als Video (E11) | wie das Karussell, gekürzt |
@@ -117,7 +121,13 @@ Ist der Magazin-Beitrag bis zum letzten Termin (E7) nicht veröffentlicht, **ent
 
 Die Sensibel-Menge ist `sensibelMenge()` aus `web/lib/konto/mein-bereich.ts:22`, dieselbe wie bei der Geburtstagsmail.
 
-**Zusätzliche Regeln für Social** (in der Route, getestet): Nie abgelehnte, abgesagte oder als sensibel markierte Events (gleiche Menge wie bei der Geburtstagsmail). Nur Events mit Ort und Datum. Ein Event steht höchstens einmal in 14 Tagen in einem Feed-Post (Stories dürfen wiederholen). Im Karussell höchstens 2 Events derselben Kategorie und, wenn vorhanden, mindestens 1 kostenloses. Der Pool kommt nur aus Supabase: Wirft `magazinPoolLaden`, antwortet die Route mit 503, und der Job legt für diesen Slot nichts an (Lehre aus der Geburtstagsmail). Die Route prüft den Schlüssel mit `schluesselOk(kopf, process.env.SOCIAL_JOB_SCHLUESSEL)`. Das zweite Argument ist Pflicht, denn ohne prüft `schluesselOk` den Magazin-Schlüssel (`web/lib/magazin-auswahl.ts:142`, Befund 10).
+**Zusätzliche Regeln für Social** (in der Route, getestet): Nie abgelehnte, abgesagte oder als sensibel markierte Events (gleiche Menge wie bei der Geburtstagsmail). Nur Events mit Ort und Datum. **Nur Events mit zulässigem eigenem Bild ab 800 × 800 Pixel (S5):**
+- `bild_url` leer → Event fällt raus. Ein Symbolbild der Website zählt nicht.
+- `bild_url` nicht zulässig nach E6 (Sperrliste, keine Erlaubnis für den Host, eigener Pfad nicht in der Positivliste) → fällt raus.
+- **Größe:** Für fremde Bilder lädt `bildHolenGeprueft` das Original und liest Breite und Höhe mit `sharp().metadata()` **vor** dem Verkleinern; eigene Dateien werden direkt von der Platte gelesen. Unter 800 in einer Richtung → fällt raus. Das Ergebnis (URL, Breite, Höhe, zulässig ja/nein, geprüft am) steht in der Tabelle `social_bildpruefung` (Abschnitt 7), damit nicht jeder Vorschlag dieselben Bilder neu lädt. Neu geprüft wird nach 7 Tagen oder wenn sich `bild_url` ändert.
+- Weil die Prüfung Bilder lädt, prüft die Route nur die nach der Startseiten-Logik **bestplatzierten 40 Kandidaten** je Slot, der Reihe nach, bis genug gültige da sind.
+
+Wichtig für den Start: Solange es **keine Foto-Erlaubnisse** der Häuser gibt, bleiben nur Events mit eigenen Bildern übrig (kleine Märkte, Infokacheln). Viele Slots würden dann nach E7 („Leere Slots“) entfallen. Die Anfragen an die Häuser (Anhang C, O8) bestimmen also, wie viel gepostet werden kann. Ein Event steht höchstens einmal in 14 Tagen in einem Feed-Post (Stories dürfen wiederholen). Im Karussell höchstens 2 Events derselben Kategorie und, wenn vorhanden, mindestens 1 kostenloses. Der Pool kommt nur aus Supabase: Wirft `magazinPoolLaden`, antwortet die Route mit 503, und der Job legt für diesen Slot nichts an (Lehre aus der Geburtstagsmail). Die Route prüft den Schlüssel mit `schluesselOk(kopf, process.env.SOCIAL_JOB_SCHLUESSEL)`. Das zweite Argument ist Pflicht, denn ohne prüft `schluesselOk` den Magazin-Schlüssel (`web/lib/magazin-auswahl.ts:142`, Befund 10).
 
 ### 5.2 Texte (Job)
 
@@ -145,12 +155,12 @@ Die Kosten je Aufruf schreibt der Job in `social_posts.ki_kosten_usd`. Das Cockp
 - Sie liest **nicht** aus dem Platten-Cache und hängt sich **nicht** an laufende Abrufe (`laufend`). `bildHolen` gibt einen Cache-Treffer zurück, bevor eine Weiterleitung geprüft wird (`:300–316`), und ein früherer Abruf der Website könnte über einen fremden Host gelaufen sein.
 - Sie schreibt auch nichts in den Cache.
 - Dafür bekommt `vonQuelleHolen` einen optionalen Parameter `hostErlaubt`. Ohne ihn verhält sich die Funktion wie bisher.
-- Sie prüft mit `hostErlaubt` die Startadresse und nach jedem Sprung den Ziel-Host: Er muss in der Sperrliste fehlen **und** in den `hosts` derselben Erlaubnis stehen. Sonst bricht der Abruf ab, und die Folie bekommt das Symbolbild.
+- Sie prüft mit `hostErlaubt` die Startadresse und nach jedem Sprung den Ziel-Host: Er muss in der Sperrliste fehlen **und** in den `hosts` derselben Erlaubnis stehen. Sonst bricht der Abruf ab, und das Event fällt aus der Auswahl (S5); beim Schnappschuss wird der Post `fehler`.
 - Danach verkleinert sie über dieselbe Warteschlange (`bildVerkleinern`).
 
 Hosts gelten **exakt**: `cdn.tonhalle.de` ist nicht `tonhalle.de` und muss eigens eingetragen werden. `bildHolen` und damit die Website bleiben unverändert.
 - **Erlaubnisse** (`bild_erlaubnisse`, Abschnitt 7) pflegt der Auftraggeber im Admin: Haus oder Quelle, **erlaubte Bild-Hosts**, Name für die Nennung, erteilt am, Nachweis (z. B. „Mail vom 02.12.2026 an hallo@“), Umfang (`social`), widerrufen am. Ein Host auf der Sperrliste lässt sich nicht eintragen. Eine Vorlage für die Anfrage an die Häuser steht in Anhang C (prüft der Anwalt).
-- **KI-Symbolbilder:** Hinweis auf der Folie „Symbolbild · KI-generiert“. Besteht ein Post nur aus Symbolbildern, steht in der Caption „Symbolbilder KI-generiert“. Ob sich das Meta-Label „KI-Info“ über die API setzen lässt, klärt Schritt 0. Geht das nicht, genügt nach unserem Verständnis der sichtbare Hinweis (A4).
+- ~~KI-Symbolbilder mit Hinweis~~ – **entfällt durch S5:** Symbolbilder kommen nicht in Posts. **Eigene Infokacheln** (S6, nicht fotorealistisch, Plakatstil) bekommen keinen KI-Hinweis. Fotorealistische KI-Bilder würden einen Hinweis brauchen, sind aber derzeit nicht vorgesehen.
 - **Ortsbilder von Wikimedia Commons** mit CC BY, CC BY-SA, FAL oder ohne Lizenzangabe kommen vorerst **nicht** in Posts (O7). Laut `bilder.csv` betrifft das 71 von 89 Zeilen. Erlaubt sind nur CC0 und gemeinfreie Bilder (18 Zeilen) sowie die eigenen Bilder der Weihnachtsmärkte (ohne `koe-on-ice.webp`) und der kleinen Märkte (E6). **Google-Fotos nie.**
 
 ---
@@ -179,6 +189,8 @@ Job und Takt haben keinen Admin und schreiben **nicht** ins Admin-Protokoll. Ihr
 **`social_einstellungen`** (genau eine Zeile): `modus text` (`aus | vorschau | an`, Start: `aus`), `story_auto bool` (Start: `false`), `facebook bool` (Start: `false`), `wochenplan jsonb` (E2), `geaendert_von`, `geaendert_am`.
 
 **`bild_erlaubnisse`**: `id`, `ort_id uuid null`, `quelle text null` (Scraper-Name; genau eins von beiden), `hosts text[]` (erlaubte Bild-Hosts, klein geschrieben, mindestens einer), `nennung text`, `umfang text` (`social`), `erteilt_am date`, `nachweis text`, `widerrufen_am date null`, `notiz`, `erstellt_von`, `erstellt_am`.
+
+**`social_bildpruefung`** (S5): `bild_url text pk`, `breite int`, `hoehe int`, `abrufbar bool`, `geprueft_am timestamptz`. Ob ein Bild genommen wird, entscheidet `abrufbar AND breite >= 800 AND hoehe >= 800` **und** die Rechteprüfung nach E6. Nur `service_role`. Die Rechteprüfung gilt immer gegen den aktuellen Stand von `bild_erlaubnisse`; gespeichert werden nur Größe und Abrufbarkeit, damit ein Widerruf sofort greift.
 
 **RLS:** Alle drei Tabellen nur über `ist_admin()` bzw. `service_role` lesbar und schreibbar. Die Linkseite `/links` liest über den Dienst-Client nur `event_ids` und `gepostet_am` gesendeter Posts.
 
@@ -289,7 +301,7 @@ Ausführliche Klickanleitung in Anhang D. Kurzfassung:
 - A1: Neuer Text für die Datenschutzerklärung (Anhang B).
 - A2: Reicht die Impressum-Lösung über `/links` für Instagram?
 - A3: Vorlage für die Erlaubnis zu Veranstalterfotos (Anhang C): Nutzungsrecht für Website und Social Media, Nennung, Zusicherung der Rechte an abgebildeten Personen, Widerruf.
-- A4: KI-Kennzeichnung. Genügt der sichtbare Hinweis „Symbolbild · KI-generiert“? Müssen KI-gestützte Captions gekennzeichnet werden? Unser Verständnis: Die Captions gibt der Auftraggeber frei und trägt dafür die redaktionelle Verantwortung (Art. 50 Abs. 4 KI-VO). Die automatischen Stories enthalten keinen KI-Text.
+- A4: KI-Kennzeichnung. Symbolbilder kommen nicht mehr in Posts (S5). Frage 1: Brauchen eigene, **nicht fotorealistische** KI-Infokacheln im Plakatstil (S6, z. B. „Rennbahn-Weihnacht“) einen Hinweis? Unser Verständnis: nein, Art. 50 Abs. 4 KI-VO zielt auf täuschend echte Inhalte (Deepfakes). Frage 2: Müssen KI-gestützte Captions gekennzeichnet werden? Unser Verständnis: Die Captions gibt der Auftraggeber frei und trägt dafür die redaktionelle Verantwortung (Art. 50 Abs. 4 KI-VO). Die automatischen Stories enthalten keinen KI-Text.
 - A5: Können Künstler:innen und Häuser genannt und per `@handle` erwähnt werden, ohne vorher zu fragen?
 - A6: Werbung. Posts über Events mit Partnerlinks (Awin und andere) verlinken auf Instagram gar nicht und auf Facebook nur auf unsere Event-Seite, wo der Partnerlink gekennzeichnet ist. Braucht der Post selbst eine Kennzeichnung? Unser Vorschlag: nein, solange kein Haus für einen Post bezahlt.
 
@@ -349,12 +361,13 @@ Ausführliche Klickanleitung in Anhang D. Kurzfassung:
   - Meta-Client gegen aufgezeichnete Antworten (kein echter Aufruf in Tests). Seiten-Token für Instagram und Facebook; drei Schritte beim Facebook-Reel.
   - Folien:
     - Die Sperrliste greift am Host von `bild_url`, auch mit Erlaubnis und auch, wenn `quelle_name` etwas anderes sagt.
-    - Weiterleitung von einem erlaubten Host auf einen gesperrten oder nicht eingetragenen Host (auch `cdn.` desselben Hauses) → Abbruch, Symbolbild. Die Website ohne Parameter verhält sich wie bisher.
+    - Weiterleitung von einem erlaubten Host auf einen gesperrten oder nicht eingetragenen Host (auch `cdn.` desselben Hauses) → Abbruch, Event fällt raus. Die Website ohne Parameter verhält sich wie bisher.
     - WebP-Eingaben werden vor Satori in PNG umgewandelt, und nie laufen mehr als 2 Umwandlungen gleichzeitig.
     - Pfade ohne Host: `/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp` wird abgelehnt, ein CC-BY-Ortsbild als `bild_url` (`/ort-bilder/orte/…`) wird abgelehnt, `/bild/event/<id>` wird abgelehnt, `/ort-bilder/events/rennbahn-weihnacht.webp` ist erlaubt.
     - Ein Veranstalterfoto erscheint nur bei einer Erlaubnis für genau diesen Host. Eine widerrufene Erlaubnis greift nicht mehr.
     - Ortsbilder nur bei CC0, gemeinfrei oder eigenem Bild; Google-Fotos nie. Dieselbe Prüfung gilt beim Tauschen und Umstellen im Admin.
-    - Die Hinweise „Symbolbild · KI-generiert“ und „Foto: …“ stehen auf der Folie.
+    - Der Hinweis „Foto: …“ steht auf der Folie. Kein Event ohne eigenes Bild, mit Symbolbild oder mit Bild unter 800 × 800 Pixel kommt in einen Vorschlag (S5), auch nicht über „Events tauschen“ im Admin. Eine eigene Infokachel unter `/ort-bilder/events/` ist zulässig und ohne KI-Hinweis (S6).
+    - `social_bildpruefung`: Ein zweiter Vorschlag lädt dasselbe Bild nicht erneut (innerhalb von 7 Tagen, gleiche `bild_url`); eine geänderte `bild_url` wird neu geprüft.
     - Alle Karussell-Folien haben 1080×1350.
     - `ortsbild-lizenzen.json` passt zu `bilder.csv`, und die Sperrliste hat in TypeScript und Python denselben Testvektor.
   - Schnappschuss-JPEG mit der richtigen Größe.
@@ -405,7 +418,8 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
 | O5 | Erinnerungsmail bei offenen Freigaben (E16) gewünscht? | ja, höchstens 1 am Tag |
 | O6 | Musik in Reels: lizenzfreie Musik (z. B. gekaufte Lizenz) in das Video einbauen? | zuerst ohne, später entscheiden |
 | O7 | Commons-Bilder (CC BY/BY-SA) mit Nennung in Posts? | vorerst nein |
-| O8 | Wer fragt die Häuser nach der Foto-Erlaubnis, und welche zuerst? | Claude stellt eine Liste der 20 häufigsten Häuser in Posts zusammen. Der Auftraggeber schreibt mit der Vorlage aus Anhang C |
+| O8 | Wer fragt die Häuser nach der Foto-Erlaubnis, und welche zuerst? | Claude stellt eine Liste der 20 Häuser zusammen, die in der Startseiten-Logik am häufigsten vorn liegen und Bilder ab 800 × 800 liefern. Der Auftraggeber schreibt mit der Vorlage aus Anhang C. **Seit S5 entscheidend dafür, wie viel gepostet werden kann.** |
+| O9 | Folien-Stil: „noch etwas zu langweilig“ (S7). Was soll lebendiger werden? | Später; Vorschläge von Claude als zweite Entwurfsrunde vor oder kurz nach dem Livegang |
 
 ---
 
@@ -436,6 +450,11 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
   - **Bild-Container** (ohne Veröffentlichen, eigenes JPEG von diesdas.events): angelegt und `FINISHED`. Meta holt Bilder von unserer Domain ab, und das Anlegen klappt **ohne `ads_read`**. Ob das Veröffentlichen `ads_read` braucht, zeigt die erste Veröffentlichung (Test-Story oder Schritt 9). Wenn nötig, wird `ads_read` beim Token ergänzt.
   - Das Instagram-Konto ließ sich dem Systembenutzer wegen einer Instagram-Anmeldesperre (HTTP 429) noch nicht direkt zuweisen. Die Prüfung läuft trotzdem über die verknüpfte Seite.
   - Offen aus Schritt 0: Supabase-Erweiterungen (Anleitung Teil 8), GitHub-Secret und -Variablen (Teil 9), Impressum-Feld der Facebook-Seite (Teil 10), optional die Test-Story.
+- 30.11.2026: **Schritt 2, Folien-Entwürfe** (`docs/social-vorlagen/`, 70b34bb): Karussell, Einzeltipp und Story mit echten Events vom 4.–6.12., gerendert mit Satori und `sharp` wie später auf der Website; die Schriften liegen als Dateien unter `web/lib/social/schriften/` (OFL). **Vom Auftraggeber vorläufig freigegeben** („für den Moment in Ordnung, vom Stil noch etwas zu langweilig“, S7, O9). **Neue Entscheidungen** dazu:
+  - S5: nur Events mit eigenem echtem Bild ab 800 × 800 Pixel; keine Symbolbilder, keine Event-Folien ohne Foto.
+  - S6: eigene, nicht fotorealistische KI-Infokacheln (z. B. Rennbahn-Weihnacht) gelten als eigene Bilder, ohne KI-Hinweis; Infokacheln statt Symbolbilder werden ein eigenes Projekt.
+  - Eingearbeitet in E6, 5.1 (Regeln, Größenprüfung, `social_bildpruefung`), Abschnitte 4, 6 und 7, Tests 12, A4, O8 und O9.
+  - Die Entwürfe `karussell-3-symbolbild`, `karussell-4-ohne-foto`, `story-3-symbolbild` und `story-4-ohne-foto` zeigen damit Fälle, die es nicht mehr gibt.
 
 ---
 

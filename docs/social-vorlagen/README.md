@@ -32,3 +32,9 @@ Neu erzeugen (aus einem Ordner mit installiertem `web/node_modules`):
 ```
 node docs/social-vorlagen/entwuerfe.mjs <pfad>/web/node_modules
 ```
+
+## Entscheidung 30.11.2026
+
+- **Gestaltung vorläufig freigegeben.** Der Stil ist noch „etwas zu langweilig“ und wird später überarbeitet (Plan S7, O9).
+- **Nur Events mit eigenem echtem Bild ab 800 × 800 Pixel** (Plan S5). Damit gibt es die Folien `karussell-3-symbolbild`, `karussell-4-ohne-foto`, `story-3-symbolbild` und `story-4-ohne-foto` im Betrieb nicht. Sie bleiben nur als Stand der ersten Runde liegen.
+- **Rennbahn-Weihnacht** ist eine eigene, nicht fotorealistische KI-Infokachel. Solche Kacheln gelten als eigene Bilder, ohne KI-Hinweis (Plan S6). Infokacheln statt Symbolbilder werden ein eigenes Projekt.
