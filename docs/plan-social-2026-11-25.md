@@ -480,6 +480,8 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
   - (4) Anhang B an S5/S8 angepasst.
   - (5) Story im Takt erst `bereit`, wenn alle Folien hochgeladen sind.
   - Zusätzlich: EXIF-Orientierung bei der Größenprüfung.
+- 30.11.2026: **Nachtrags-SQL `social_2026-11-30_2.sql` ausgeführt** (Auftraggeber).
+- 30.11.2026: **Schritt 4 begonnen** (Website).
 
 ---
 
