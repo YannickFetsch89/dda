@@ -741,3 +741,36 @@ Ergebnis in `docs/cursor-pruefung-social-plan-5-2026-11-26.md`: **freigabefähig
 |---|---|---|
 | Ein gerade veröffentlichtes Facebook-Reel steht nicht garantiert sofort in `video_reels` | gering | E10: nach einer Fehlerantwort auf `finish` nie ein zweites `finish`; nicht gefunden → `unklar`. Tests 12 |
 | `vonQuelleHolen` braucht einen optionalen Host-Parameter | Hinweis | Abschnitt 6 |
+
+---
+
+## Anhang N: Cursor-Prüf-Prompt (Prüfung 6: SQL aus Schritt 3 und Regeln S5–S9, vor Schritt 4)
+
+> Prüfe zwei Dinge gegen den Code im Repo, ohne Code oder Plan zu ändern. Liefere nur Befunde.
+>
+> **A. `database/social_2026-11-30.sql`** (im Supabase-SQL-Editor ausgeführt, Kontrolle 26 × ok) gegen den Plan `docs/plan-social-2026-11-25.md` (E7, E10, Abschnitt 7) und die Konventionen der vorhandenen SQL-Dateien (`database/admin_magazin_2026-11-23.sql`, `database/admin_grundlagen_2026-11-23.sql`, `database/auth_rollen.sql`):
+> 1. Bildet das SQL den Zustandsautomaten aus E10 vollständig und richtig ab? Prüfe insbesondere:
+>    - `social_vorschlag_setzen`: `ON CONFLICT … WHERE`; `xmax = 0` als Unterscheidung zwischen „angelegt“ und „aufgefrischt“
+>    - `social_status_setzen`: Liste der zulässigen Felder, Verlauf
+>    - `social_faellige` und `social_beanspruchen`: gleiche Bedingung
+>    - `social_aufraeumen`: Reihenfolge a–c, Ausnahme `container_wartet`
+>    - `admin_social_freigeben`: Alles-oder-nichts nach Anzahl der Folien, `IS DISTINCT FROM`, Reel nur nach freigegebenem Karussell
+>    - `admin_social_bearbeiten` und `admin_social_verwerfen`: gesperrte Status, Kopplung Karussell → Reel über `tag + 1`
+> 2. **Rechte und Sicherheit:**
+>    - `SECURITY DEFINER` mit festem `search_path`
+>    - `EXECUTE` nur für `service_role` bzw. `authenticated`, nie für `anon`
+>    - RLS und Lese-Policy über `ist_admin()`
+>    - Kann ein angemeldeter Nicht-Admin irgendetwas lesen oder schreiben?
+>    - Bucket `social`: öffentlich und ohne Policies. Ist Auflisten oder Hochladen für `anon` ausgeschlossen?
+> 3. Fehlt etwas, das Schritt 4 laut Plan braucht? Zum Beispiel eine Lesefunktion, eine Funktion für den Takt zum Zurücksetzen bei Fehler 190, für den Abgleich oder für `social_bildpruefung`. Wäre ein späteres `ALTER` nötig?
+> 4. Die feste Sperrliste in `social_host_fest_gesperrt`: Deckt der reguläre Ausdruck genau die Liste aus E6/S9 ab, ohne Fehltreffer? Gesperrt sein müssen zum Beispiel `ra.co` und `images.ra.co`; frei bleiben müssen `www.eventim.de`, `mein.toubiz.de`, `cdn.bookingkit.de` und auch Hosts, die nur zufällig „ra.co“ enthalten.
+>
+> **B. Neue Entscheidungen S5–S9** im Plan (Abschnitt 2, eingearbeitet in E6, 5.1, Abschnitte 6 und 7, Tests 12, A3/A4, O8/O9):
+> 5. Widersprechen sich Stellen im Plan nach diesen Änderungen? Gemeint sind besonders Reste der alten Regeln (Symbolbilder, `bild_erlaubnisse`, Erlaubnis je Host, „ohne Foto“) in E6, E7, E10, E11, Abschnitt 4, 6, 8, 12 und in den Anhängen B/C.
+> 6. S5, Mindestgröße 800 × 800:
+>    - Geht das so mit `bildHolenGeprueft` (`web/lib/bild-proxy.ts`), also Maße vor dem Verkleinern?
+>    - Was passiert mit eigenen Pfaden unter `/ort-bilder/…`?
+>    - Ist die Begrenzung auf 40 Kandidaten je Slot sinnvoll angesichts der Bremse und des Speichers auf dem Server?
+> 7. S8, Rausgegangen am Bild-Host: Welche Hosts nutzt Rausgegangen in `events.bild_url` tatsächlich (siehe `scraper/tier1/rausgegangen.py` und `pipeline/deduplication.py`)? Erfasst der Ausdruck alle?
+>
+> Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Datei:Zeile bzw. Plan-Abschnitt) · Befund · Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (Schritt 4 kann beginnen: ja/nein). Speichere das Ergebnis als `docs/cursor-pruefung-social-6-2026-11-30.md`.
