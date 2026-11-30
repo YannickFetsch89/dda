@@ -54,12 +54,20 @@ describe("Merkmale aus extras", () => {
 describe("Filter", () => {
   const alle = [UERIGE, BAR, OHNE_BELEG];
   it("liest nur gültige Werte aus der URL", () => {
-    const f = filterLesen({ spez: "altbier,quatsch", vibe: "gemuetlich", hh: "1", sort: "bewertung", anzahl: "18" });
+    const f = filterLesen({ spez: "altbier,quatsch", vibe: "gemuetlich", hh: "1", sort: "empfehlungen", anzahl: "18" });
     expect(f.spez).toEqual(["altbier"]);
     expect(f.vibe).toEqual(["gemuetlich"]);
     expect(f.hh).toBe(true);
-    expect(f.sort).toBe("bewertung");
+    expect(f.sort).toBe("empfehlungen");
     expect(f.anzahl).toBe(18);
+    // Alte Sortierungen (vor 30.11.2026) fallen auf den Standard „Bewertung“ zurück
+    expect(filterLesen({ sort: "bewertung" }).sort).toBe("wertung");
+  });
+  it("„Nur Empfehlungen“ zeigt nur Bars ab dies.das-Wertung 8,5", () => {
+    const top = ort({ id: "e1", extras: { ddd_wertung: 8.7 } });
+    const gut = ort({ id: "e2", extras: { ddd_wertung: 8.2 } });
+    expect(filtern([top, gut], filterLesen({ sort: "empfehlungen" })).map((o) => o.id)).toEqual(["e1"]);
+    expect(filtern([top, gut], filterLesen({})).map((o) => o.id)).toEqual(["e1", "e2"]);
   });
   it("filtert nach Spezialität, Vibe, Stadtteil, Happy Hour, Raucher", () => {
     const leer = filterLesen({});

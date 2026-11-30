@@ -6,7 +6,7 @@ import type { DddOrt, PreisNiveau } from "./typen";
 
 export const SEITE = 9; // Karten pro "Seite" (Design: 9 pro Seite, dann "Weitere … laden")
 
-// „wertung“/„empfehlungen“: nur Restaurant-&-Café-Hub (RC_SORTIERUNGEN), die übrigen nutzt der Kneipen-Hub
+// „wertung“/„empfehlungen“: Restaurant-&-Café-Hub und seit 30.11.2026 auch Kneipen-Hub (RC_SORTIERUNGEN)
 export type SortWert = "empfohlen" | "bewertung" | "neu" | "wertung" | "empfehlungen";
 export const SORTIERUNGEN: { wert: SortWert; label: string }[] = [
   { wert: "empfohlen", label: "Empfohlen" },
@@ -268,7 +268,7 @@ function gespeicherteWertung(o: DddOrt): number | null {
 }
 
 /** Arten, deren Wertung die Website zeigt (vom Auftraggeber durchgesehen): Cafés 27.11., Restaurants 28.11.2026 */
-const WERTUNG_SICHTBAR = ["cafe", "restaurant"];
+const WERTUNG_SICHTBAR = ["cafe", "restaurant", "kneipe"];   // Kneipen & Bars seit 30.11.2026
 
 /**
  * Wertung, die die Website zeigt – bei Kindercafés, Cafés und Restaurants; Imbisse folgen nach ihrer Durchsicht.

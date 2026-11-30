@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { BildImg } from "./client";
 import { Icon } from "./karten";
-import { ortPfad } from "./ort-karten";
+import { WertungPlakette, ortPfad } from "./ort-karten";
+import { istEmpfehlung } from "@/lib/guide-filter";
 import { artInfo, happyHour, spezialitaeten, vibes } from "@/lib/kneipen";
 import { ortBildUrl } from "@/lib/orte";
 import type { DddOrt } from "@/lib/typen";
@@ -20,6 +21,8 @@ export function KneipenKarte({ o }: { o: DddOrt }) {
         <div className="gd-karte__bild">
           {/* Name steht im selben Link – Bild ist dekorativ */}
           <BildImg src={bild} alt="" icon={art.icon} />
+          {/* Label „dies.das Empfehlung“ ab Wertung 8,5 wie bei Restaurants & Cafés (30.11.2026) */}
+          {istEmpfehlung(o) && <span className="badge badge--tipp gd-karte__hinweis">dies.das Empfehlung</span>}
           {o.preis_niveau && <span className="gd-karte__preis">{o.preis_niveau}</span>}
           {bild && o.bild_attribution && <span className="gd-karte__credit">Foto: {o.bild_attribution}</span>}
         </div>
@@ -28,6 +31,7 @@ export function KneipenKarte({ o }: { o: DddOrt }) {
           <h3 className="gd-karte__name d">{o.name}</h3>
           {spez.length > 0 && <span className="gd-karte__spez"><Icon name="local_bar" />{spez.join(" · ")}</span>}
           <span className="gd-karte__meta">
+            <WertungPlakette o={o} />
             {o.stadtteil && <span className="gd-karte__ort"><Icon name="location_on" />{o.stadtteil}</span>}
           </span>
           {(hh || chips.length > 0) && (

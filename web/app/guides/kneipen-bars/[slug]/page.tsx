@@ -16,7 +16,7 @@ import { KneipenKarte } from "@/components/kneipen-karte";
 import { InfoZeile, Oeffnungszeiten, domain } from "@/components/ort-detail";
 import { OrtProgramm } from "@/components/ort-programm";
 import { eventPoolLaden } from "@/lib/daten";
-import { sortieren } from "@/lib/guide-filter";
+import { dddWertung, istEmpfehlung, sortieren, wertungText } from "@/lib/guide-filter";
 import { RAUCHER_TEXT, artInfo, happyHour, preisStufeKneipe, raucher, spezialitaeten, vibes } from "@/lib/kneipen";
 import { kneipenLaden } from "@/lib/kneipen-daten";
 import { barOrPubJsonLd, brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
@@ -126,6 +126,7 @@ export default async function KneipeDetail(props: Props) {
   const hh = happyHour(ort);
   const rauch = raucher(ort);
   const preis = preisStufeKneipe(ort);
+  const wertung = dddWertung(ort);
   const typZeile = [artName(ort), ort.stadtteil].filter(Boolean).join(" · ");
   const details = [
     spez.length > 0 && { label: "Spezialität", wert: spez.join(", ") },
@@ -187,6 +188,13 @@ export default async function KneipeDetail(props: Props) {
             {hh && <InfoZeile icon="schedule" l1={`Happy Hour ${hh}`} l2="laut Gästebewertungen" />}
             {rauch && <InfoZeile icon="smoking_rooms" l1={RAUCHER_TEXT[rauch]} l2="laut Gästebewertungen" />}
             {preis && <InfoZeile icon="payments" l1={preis.zeile} l2={preis.text} />}
+            {/* Eigene dies.das-Wertung wie bei Restaurants & Cafés; ab 8,5 „dies.das Empfehlung“ in Gold darüber (30.11.2026) */}
+            {wertung != null && (istEmpfehlung(ort) ? (
+              <InfoZeile icon="verified" l1={<span className="gd-gold">dies.das Empfehlung</span>}
+                l2={<>dies.das-Wertung {wertungText(wertung)} / 10</>} />
+            ) : (
+              <InfoZeile icon="verified" l1={<>dies.das-Wertung <b>{wertungText(wertung)}</b> / 10</>} />
+            ))}
           </div>
           {webseite && (
             <a href={webseite} target="_blank" rel="noopener" className="gd-knopf gd-knopf--navy">

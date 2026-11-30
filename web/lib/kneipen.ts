@@ -1,7 +1,7 @@
 // Guide-Hub „Kneipen & Bars“: Merkmale aus extras (nur feste Werte, Happy Hour/Raucher nur mit Beleg)
 // sowie Filter und URL-Parameter. Bewusst eigene Datei statt einer Verallgemeinerung von guide-filter.ts,
 // damit der Restaurant-Hub unverändert bleibt; für den Club-Hub wiederverwendbar.
-import { SEITE, type SortWert, SORTIERUNGEN } from "./guide-filter";
+import { RC_SORTIERUNGEN, RC_STANDARD_SORT, SEITE, type SortWert, istEmpfehlung } from "./guide-filter";
 import { slugify } from "./kueche";
 import type { DddOrt } from "./typen";
 
@@ -95,7 +95,8 @@ export function filterLesen(sp: SP): KneipenFilter {
     vibe: mehrere(sp.vibe).filter((s) => VIBE_SLUGS.has(s)),
     hh: eins(sp.hh) === "1",
     raucher: eins(sp.raucher) === "1",
-    sort: SORTIERUNGEN.some((s) => s.wert === sort) ? (sort as SortWert) : "empfohlen",
+    // Sortierung wie im Restaurant-Hub (30.11.2026): „Bewertung“ (dies.das-Wertung) oder „Nur Empfehlungen“; alte Links → Standard
+    sort: RC_SORTIERUNGEN.some((s) => s.wert === sort) ? (sort as SortWert) : RC_STANDARD_SORT,
     anzahl: Number.isFinite(anzahl) && anzahl >= SEITE ? Math.min(Math.floor(anzahl), 500) : SEITE,
     ansicht: eins(sp.ansicht) === "grid" ? "grid" : "karte",
   };
@@ -115,7 +116,7 @@ export function filterHref(basis: string, f: KneipenFilter, aenderung: Partial<K
   if (n.vibe.length) p.set("vibe", n.vibe.join(","));
   if (n.hh) p.set("hh", "1");
   if (n.raucher) p.set("raucher", "1");
-  if (n.sort !== "empfohlen") p.set("sort", n.sort);
+  if (n.sort !== RC_STANDARD_SORT) p.set("sort", n.sort);
   if (n.anzahl > SEITE) p.set("anzahl", String(n.anzahl));
   if (n.ansicht === "grid") p.set("ansicht", "grid");
   const qs = p.toString().replace(/%2C/g, ",");
@@ -128,6 +129,7 @@ export function filtern(orte: DddOrt[], f: KneipenFilter, ohne: (keyof KneipenFi
   return orte.filter((o) => {
     if (mit("arten") && f.arten.length && !f.arten.includes(unterart(o))) return false;
     if (mit("stadtteile") && f.stadtteile.length && !f.stadtteile.includes(slugify(o.stadtteil ?? ""))) return false;
+    if (mit("sort") && f.sort === "empfehlungen" && !istEmpfehlung(o)) return false;
     if (mit("spez") && f.spez.length) {
       const eigene = spezialitaeten(o).map(slugify);
       if (!f.spez.every((s) => eigene.includes(s))) return false;
