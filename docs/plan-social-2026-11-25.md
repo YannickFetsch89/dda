@@ -464,6 +464,14 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
   - Angepasst sind E1, E6, E10 (Prüfung kurz vor dem Posten), 5.1, Abschnitte 6 und 7, die Admin-Funktionen, Tests 12, A3 und Schritt 9.
   - O8 (Anfragen an die Häuser) ist kein Engpass mehr.
 - 30.11.2026: **S9:** Resident Advisor gesperrt, Eventim freigeschaltet (Partnerschaft zugesagt), übrige Sperrliste bestätigt. Die Social-Sperrliste ist eine eigene Liste und nicht mehr gleich `_VERBOTEN` der Ortsbilder.
+- 30.11.2026: **Schritt 3 gebaut:** `database/social_2026-11-30.sql`.
+  - **Tabellen:** `social_einstellungen` (eine Zeile, `modus = aus`, Wochenplan E2), `social_posts` (`UNIQUE (slot, tag)`, alle Status aus E10), `bild_hosts` (S8, CHECK gegen die feste Sperrliste S9) und `social_bildpruefung` (S5). RLS ist an, Admins lesen über `ist_admin()`.
+  - **Funktionen für service_role:** `social_vorschlag_setzen`, `social_status_setzen`, `social_faellige`, `social_beanspruchen`, `social_aufraeumen`, `social_reel_zuruecksetzen`.
+  - **Admin-Funktionen** (mit `admin_pflicht` und Protokoll): `admin_social_freigeben`, `_bearbeiten`, `_neu_erzeugen`, `_verwerfen`, `_jetzt`, `_unklar_klaeren`, `_einstellungen`, `_bild_host_setzen`.
+  - **Bucket** `social`: öffentlich, JPEG und MP4, bis 100 MB.
+  - Am Ende stehen ein Selbsttest (12 Prüfungen, hinterlässt keine Daten) und eine Kontrollabfrage.
+  - **Geprüft mit PGlite** (Postgres im Speicher, nur im Scratchpad, keine Projekt-Abhängigkeit), mit Platzhaltern für `auth`, `storage`, `profiles` und `admin_protokoll`: Das Skript läuft zweimal hintereinander ohne Fehler, die Kontrolle zeigt 26 × ok. 14 Abläufe bestanden, darunter Reel vor dem Karussell abgelehnt, unvollständiger Schnappschuss abgelehnt, zweiter Tab abgelehnt, Kopplung Karussell → Reel, Protokoll mit `admin_id`, Nicht-Admin abgewiesen und automatische Story.
+  - **Abweichungen vom Plantext:** `admin_social_ist_online` und `admin_social_erneut` sind in `admin_social_unklar_klaeren(id, ist_online)` zusammengefasst; `social_status_setzen` hat zusätzlich `p_grund` für den Verlauf.
 
 ---
 
