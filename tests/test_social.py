@@ -278,6 +278,21 @@ class PruefTests(unittest.TestCase):
         r = s.pruefen(T_WE, ohne_gratis, "Eintritt frei!", "Eintritt frei!", [{"event_id": uid(1), "text": "x"}])
         self.assertIn("„kostenlos“ ohne kostenloses Event", r["meldungen"])
 
+    def test_uhrzeiten_wochentage_euro_vorn(self):
+        """Cursor-Prüfung 8, gering: Uhrzeiten und Wochentage nur aus den Daten, „Euro 25“ erkannt."""
+        self.assertEqual(self.p("Samstag um 20 Uhr, am 5.12.")["ergebnis"], "gruen")
+        self.assertEqual(self.p("Ab 20:00 geht's los")["ergebnis"], "gruen")
+        self.assertIn("Uhrzeit", " ".join(self.p("Los geht's um 21 Uhr")["meldungen"]))
+        self.assertIn("Uhrzeit", " ".join(self.p("Einlass 19.30 Uhr")["meldungen"]))
+        self.assertIn("Wochentag", " ".join(self.p("Am Montag in der Tonhalle")["meldungen"]))
+        self.assertIn("Preis", " ".join(self.p("Tickets: Euro 25")["meldungen"]))
+
+    def test_titel_loest_keinen_fehlalarm_aus(self):
+        e = [{**ev(1), "titel": "stadt.de-Lauf am 24.12. und Montagsbar"}]
+        w = [{"event_id": uid(1), "text": "x"}]
+        r = s.pruefen(T_WE, e, "Der stadt.de-Lauf am 24.12. und die Montagsbar", "Der Lauf", w)
+        self.assertEqual(r["ergebnis"], "gruen", r["meldungen"])
+
     def test_hashtags_emojis_warum(self):
         self.assertIn("Hashtag im Text", " ".join(self.p("Toll #duesseldorf")["meldungen"]))
         self.assertIn("Emojis", " ".join(self.p("Toll 🎉🎶🎭")["meldungen"]))
@@ -378,6 +393,38 @@ class VorschlagTests(unittest.TestCase):
         self.assertEqual(p["status"], "vorschlag")
         self.assertEqual(p["pruefung"]["ergebnis"], "rot")
         self.assertTrue(p["pruefung"]["meldungen"])
+
+    def test_gleiche_events_neues_bild_nur_folien_neu(self):
+        """Cursor-Prüfung 8/3: neues Bild → Folien neu, Text und „Warum hin?“ bleiben, kein Modellaufruf."""
+        db, ki = FakeDb(), FakeKi()
+        s.vorschlaege_lauf(kontext(db, ki=ki), tage=1, slot="tipp-woche")
+        vorher = dict(db.posts[("tipp-woche", "2026-12-01")])
+        neu = ev(1)
+        neu["bild"] = {**neu["bild"], "original": "https://haus.de/neu.jpg"}
+        z = s.vorschlaege_lauf(kontext(db, ki=ki, route=FakeRoute([neu])), tage=1, slot="tipp-woche")
+        p = db.posts[("tipp-woche", "2026-12-01")]
+        self.assertEqual(z, {"aufgefrischt": 1})
+        self.assertEqual(len(ki.aufrufe), 1)
+        self.assertEqual(p["folien"][0]["bild"]["original"], "https://haus.de/neu.jpg")
+        self.assertEqual(p["caption_ig"], vorher["caption_ig"])
+        self.assertEqual(p["folien"][0]["warum"], vorher["folien"][0]["warum"])
+
+    def test_gleiche_events_neue_uhrzeit_neuer_text(self):
+        db, ki = FakeDb(), FakeKi()
+        s.vorschlaege_lauf(kontext(db, ki=ki), tage=1, slot="tipp-woche")
+        neu = {**ev(1), "uhrzeit": "21:30:00"}
+        s.vorschlaege_lauf(kontext(db, ki=ki, route=FakeRoute([neu])), tage=1, slot="tipp-woche")
+        self.assertEqual(len(ki.aufrufe), 2)
+        self.assertEqual(db.posts[("tipp-woche", "2026-12-01")]["folien"][0]["uhrzeit"], "21:30")
+
+    def test_folien_aenderung(self):
+        a = s.folien_bauen(T_WE, EVENTS)
+        self.assertEqual(s.folien_aenderung(a, s.folien_bauen(T_WE, EVENTS)), "keine")
+        b = [dict(e) for e in EVENTS]
+        b[0]["bild"] = {**b[0]["bild"], "original": "https://haus.de/x.jpg"}
+        self.assertEqual(s.folien_aenderung(a, s.folien_bauen(T_WE, b)), "bild")
+        b[1]["ort"] = "Anderer Ort"
+        self.assertEqual(s.folien_aenderung(a, s.folien_bauen(T_WE, b)), "text")
 
     def test_tipp_der_woche_eine_folie(self):
         db = FakeDb()

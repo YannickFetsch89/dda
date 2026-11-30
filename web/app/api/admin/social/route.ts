@@ -9,7 +9,7 @@
 // POST { aktion: "einstellungen", werte }     → modus, story_auto, facebook
 // POST { aktion: "bild_host", host, nennung, gesperrt, grund?, nachweis? }
 // Alle Statusänderungen laufen über die admin_social_*-Funktionen (admin_pflicht, Protokoll mit admin_id).
-import { aenderungenPruefen } from "@/lib/admin/social";
+import { aenderungenPruefen, freigabeSperre } from "@/lib/admin/social";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { plusTage, heuteBerlin } from "@/lib/datum";
 import { jobAnstossen } from "@/lib/job-anstoss";
@@ -27,6 +27,8 @@ const GRUENDE: Record<string, string> = {
   reel_gesperrt: "Das Reel dieser Woche wird gerade gepostet oder ist schon online.",
   bild_nicht_mehr_zulaessig: "Ein Bild ist nicht mehr zulässig (gesperrt, nicht abrufbar oder zu klein) – bitte bearbeiten oder neu erzeugen.",
   fehlt: "Post nicht gefunden.",
+  pruefung_rot: "Die automatische Prüfung ist rot – bitte erst den Text bearbeiten und speichern.",
+  reel_events_anders: "Das Karussell hat inzwischen andere Events – bitte das Reel neu erzeugen, damit der Text passt.",
 };
 const grundText = (g: unknown) => GRUENDE[String(g)] ?? `Nicht möglich (${String(g)}).`;
 
@@ -83,11 +85,15 @@ export async function POST(request: Request) {
       const { data: p, error } = await db.from("social_posts").select("*").eq("id", id).maybeSingle();
       if (error || !p) return antwort(404, { fehler: grundText("fehlt") });
       if (p.status !== "vorschlag") return antwort(409, { fehler: grundText("inzwischen_geaendert") });
+      const rot = freigabeSperre(p);
+      if (rot) return antwort(409, { fehler: grundText(rot) });
       let folien = p.folien as Folie[];
       if (p.typ === "reel") {
         // Eigener 9:16-Schnappschuss aus den Folien des freigegebenen Karussells (E10, Cursor-Prüfung 6/2)
         const k = await db.from("social_posts").select("folien, status").eq("slot", "wochenende").eq("tag", plusTage(p.tag, -1)).maybeSingle();
         if (!k.data || !["bereit", "gepostet"].includes(k.data.status)) return antwort(409, { fehler: grundText("karussell_nicht_freigegeben") });
+        const anders = freigabeSperre(p, k.data.folien as Folie[]);
+        if (anders) return antwort(409, { fehler: grundText(anders) });
         folien = k.data.folien as Folie[];
       }
       const version = Number(p.version ?? 0) + 1;

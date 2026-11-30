@@ -61,7 +61,7 @@ EIGENES_PROFIL = "dies.das.duesseldorf"
 MODELL = "claude-sonnet-5-5"
 PREIS_EIN = 2.0 / 1_000_000
 PREIS_AUS = 10.0 / 1_000_000
-PROMPT_VERSION = "2026-11-30.1"
+PROMPT_VERSION = "2026-11-30.2"
 AUSWAHL_TIMEOUT = 90  # die Route prüft bis zu 40 Bilder
 
 SLOTS = ("story-heute", "tipp-woche", "wochenende", "reel-wochenende", "wochenvorschau", "monats-tipps")
@@ -183,8 +183,8 @@ class Datenbank(Protocol):
     def ordner(self, pfad: str) -> list[dict]: ...
 
 
-POST_FELDER = ("id, slot, typ, kanaele, geplant_fuer, tag, event_ids, beitrag_id, folien, status, version, bilder, "
-               "video_url, bearbeitet_am, gepostet_am, geaendert_am")
+POST_FELDER = ("id, slot, typ, kanaele, geplant_fuer, tag, event_ids, beitrag_id, folien, caption_ig, caption_fb, "
+               "pruefung, status, version, bilder, video_url, bearbeitet_am, gepostet_am, geaendert_am")
 
 
 class SupabaseDatenbank:
@@ -330,6 +330,25 @@ def folien_bauen(t: Termin, events: list[dict]) -> list[dict]:
     return [titel, *(event_folie(e) for e in events), schluss]
 
 
+TEXT_STAND = ("titel", "datum", "uhrzeit", "ort")
+
+
+def folien_aenderung(alt: list[dict], neu: list[dict]) -> str:
+    """Vergleich der Event-Folien bei gleichen Event-IDs: „keine“, „bild“ (nur Bildadresse) oder „text“
+    (Titel, Datum, Uhrzeit oder Ort – das steht auch in den Captions)."""
+    a = [f for f in alt if f.get("art") == "event"]
+    n = [f for f in neu if f.get("art") == "event"]
+    if len(a) != len(n):
+        return "text"
+    bild = False
+    for x, y in zip(a, n):
+        if any((x.get(k) or None) != (y.get(k) or None) for k in TEXT_STAND):
+            return "text"
+        if (x.get("bild") or {}).get("original") != (y.get("bild") or {}).get("original"):
+            bild = True
+    return "bild" if bild else "keine"
+
+
 def events_aus_folien(folien: list[dict]) -> list[dict]:
     """Event-Daten aus gespeicherten Folien (Reel übernimmt die Folien des Karussells)."""
     return [{"id": f["event_id"], "titel": f["titel"], "datum": f["datum"], "uhrzeit": f.get("uhrzeit"), "ort": f["ort"],
@@ -360,7 +379,8 @@ Regeln (verbindlich):
 - Nutze NUR die mitgelieferten Daten. Erfinde nichts: kein Line-up, keine Preise, keine Verfügbarkeit.
   Nie „ausverkauft“, „letzte Tickets“ oder Ähnliches. Preise nur, wenn sie im Feld preis stehen; „kostenlos“ nur
   bei gratis = true.
-- Datumsangaben nur für die Termine der mitgelieferten Events (z. B. „Sa 6.12.“ oder „6. Dezember“).
+- Datumsangaben, Wochentage und Uhrzeiten nur so, wie sie in den mitgelieferten Events stehen
+  (z. B. „Sa 6.12.“, „6. Dezember“, „20 Uhr“). Keine Uhrzeit nennen, wenn das Event keine hat.
 - KEINE Links und KEINE Webadressen, auch nicht diesdas.events – die Links setzt das System selbst.
 - KEINE Hashtags – die setzt das System selbst.
 - @-Erwähnungen nur mit den Handles aus ort_instagram, höchstens 3, und nur wenn es passt.
@@ -427,7 +447,10 @@ URL = re.compile(r"https?://\S+|www\.\S+|\b[a-z0-9-]+\.(?:de|com|events|org|net|
 URL_FB = re.compile(r"https?://\S+|www\.\S+", re.I)
 HANDLE = re.compile(r"(?<![\w.])@([A-Za-z0-9._]{1,30})")
 HASHTAG = re.compile(r"(?<!\w)#\w+")
-BETRAG = re.compile(r"(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro\b|eur\b)", re.I)
+BETRAG = re.compile(r"(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro\b|eur\b)|(?:€|\beuro\b|\beur\b)\s*(\d+(?:[.,]\d{1,2})?)", re.I)
+# „20:00“, „20 Uhr“, „20.30 Uhr“ – ein Punkt nur vor „Uhr“, sonst wäre „5.12.“ eine Uhrzeit
+UHRZEIT = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b|\b([01]?\d|2[0-3])(?:\.([0-5]\d))?\s*Uhr\b", re.I)
+WOCHENTAG = re.compile(r"\b(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)", re.I)
 GRATIS = re.compile(r"kostenlos|gratis|eintritt frei|umsonst|freier eintritt", re.I)
 AUSVERKAUFT = re.compile(r"ausverkauft|restlos|letzte tickets|letzte karten|restkarten|nur noch wenige|"
                          r"schnell sein|tickets? sind knapp", re.I)
@@ -466,12 +489,28 @@ def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: li
     alles = f"{text_ig}\n{text_fb}\n" + "\n".join(str(w.get("text", "")) for w in warum)
     # Daten nur aus den Events des Posts (Jahreswechsel: ein Datum ohne Jahr kann ins Folgejahr gehören)
     erlaubt = erlaubte_tage(t, events)
+    titel = " ".join(str(e.get("titel") or "") for e in events)
+    erlaubt |= set(daten_im_text(titel, t.tag.year))  # Daten, die im Event-Titel stehen (Cursor-Prüfung 8)
     for d in daten_im_text(alles, t.tag.year):
         folge = d.replace(year=d.year + 1) if not (d.month == 2 and d.day == 29) else d
         if d not in erlaubt and folge not in erlaubt:
             meldungen.append(f"Datum {d.strftime('%d.%m.')} gehört zu keinem Event des Posts")
-    # Links: im Instagram-Text keine, im Facebook-Text setzt sie das System (nur diesdas.events)
-    if URL.search(text_ig):
+    # Wochentage ohne Datum (Cursor-Prüfung 8): nur Tage, an denen ein Event des Posts liegt
+    tage_namen = {WOCHENTAGE[d.weekday()].lower() for d in erlaubt}
+    for m in WOCHENTAG.finditer(alles):
+        if m.group(1).lower() not in tage_namen and m.group(1).lower() not in titel.lower():
+            meldungen.append(f"Wochentag „{m.group(1)}“ passt zu keinem Event des Posts")
+            break
+    # Uhrzeiten nur aus den Daten (Cursor-Prüfung 8)
+    zeiten = {str(e.get("uhrzeit"))[:5] for e in events if e.get("uhrzeit")}
+    for m in UHRZEIT.finditer(alles):
+        h, mi = (m.group(1), m.group(2)) if m.group(1) is not None else (m.group(3), m.group(4) or "00")
+        if f"{int(h):02d}:{mi}" not in zeiten:
+            meldungen.append(f"Uhrzeit „{m.group(0).strip()}“ steht nicht in den Daten")
+    # Links: im Instagram-Text keine, im Facebook-Text setzt sie das System (nur diesdas.events).
+    # Eine Adresse, die schon im Event-Titel steht (z. B. „stadt.de-Lauf“), ist kein Link-Fehlalarm.
+    titel_adressen = {u.group(0).lower() for u in URL.finditer(titel)}
+    if any(u.group(0).lower() not in titel_adressen for u in URL.finditer(text_ig)):
         meldungen.append("Link im Instagram-Text")
     for m in URL_FB.finditer(text_fb):
         if not m.group(0).startswith(f"{SITE_URL}/"):
@@ -496,7 +535,7 @@ def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: li
     preise = " ".join(str(e.get("preis") or "") for e in events)
     bekannte = {_zahl(z) for z in re.findall(r"\d+(?:[.,]\d{1,2})?", preise)}
     for m in BETRAG.finditer(alles):
-        if _zahl(m.group(1)) not in bekannte:
+        if _zahl(m.group(1) or m.group(2)) not in bekannte:
             meldungen.append(f"Preis „{m.group(0).strip()}“ steht nicht in den Daten")
     if GRATIS.search(alles) and not any(e.get("gratis") for e in events):
         meldungen.append("„kostenlos“ ohne kostenloses Event")
@@ -607,13 +646,39 @@ def vorschlag_erstellen(k: Kontext, t: Termin, einst: dict, erzwingen: bool = Fa
             logger.info("Social %s %s: entfällt, zu wenige Events (%s Bilder geprüft)", t.slot, t.tag,
                         auswahl.get("geprueft"))
             return "entfaellt"
-        events = auswahl["events"]
-        folien = folien_bauen(t, events)
+        folien = folien_bauen(t, auswahl["events"])
+        # Nur Events, die auch eine Folie haben (Tipp der Woche: genau eins)
+        auf_folien = {f["event_id"] for f in folien if f.get("art") == "event"}
+        events = [e for e in auswahl["events"] if e["id"] in auf_folien]
     event_ids = [e["id"] for e in events]
 
-    # Gleiche Events wie der vorhandene, unbearbeitete Vorschlag → kein neuer Modellaufruf (Kosten, ruhiger Admin)
-    if vorhanden and not erzwingen and list(vorhanden.get("event_ids") or []) == event_ids:
-        logger.info("Social %s %s: Auswahl unverändert – kein neuer Text", t.slot, t.tag)
+    # Gleiche Events wie der vorhandene, unbearbeitete Vorschlag (Cursor-Prüfung 8/3):
+    # - nichts geändert → nichts schreiben, kein Modellaufruf (Kosten, ruhiger Admin)
+    # - nur das Bild geändert → Folien neu, Text und „Warum hin?“ bleiben (kein Modellaufruf)
+    # - Titel, Datum, Uhrzeit oder Ort geändert → neuer Text (die Captions nennen Tag, Zeit und Ort)
+    if vorhanden and not erzwingen and t.typ != "story" and list(vorhanden.get("event_ids") or []) == event_ids:
+        art = folien_aenderung(vorhanden.get("folien") or [], folien)
+        if art == "keine":
+            logger.info("Social %s %s: Auswahl unverändert – kein neuer Text", t.slot, t.tag)
+            return "unveraendert"
+        if art == "bild" and vorhanden.get("caption_ig"):
+            alt_warum = {f.get("event_id"): f.get("warum") for f in vorhanden.get("folien") or [] if f.get("art") == "event"}
+            for f in folien:
+                if f.get("art") == "event":
+                    f["warum"] = alt_warum.get(f["event_id"])
+            if k.dry_run:
+                logger.info("[Dry-Run] Social %s %s: nur Bilder geändert – Folien würden neu gebaut", t.slot, t.tag)
+                return "dry-run"
+            ergebnis = k.db.vorschlag_setzen({
+                "slot": t.slot, "typ": t.typ, "kanaele": _kanaele(t.typ), "geplant_fuer": t.geplant_fuer.isoformat(),
+                "tag": t.tag.isoformat(), "event_ids": event_ids, "beitrag_id": t.beitrag_id, "folien": folien,
+                "caption_ig": vorhanden["caption_ig"], "caption_fb": vorhanden.get("caption_fb"),
+                "pruefung": vorhanden.get("pruefung"), "status": "vorschlag"})
+            logger.info("Social %s %s: %s (nur Bilder neu, Text bleibt)", t.slot, t.tag, ergebnis)
+            return ergebnis
+    elif vorhanden and not erzwingen and t.typ == "story" and list(vorhanden.get("event_ids") or []) == event_ids \
+            and folien_aenderung(vorhanden.get("folien") or [], folien) == "keine":
+        logger.info("Social %s %s: Auswahl unverändert", t.slot, t.tag)
         return "unveraendert"
 
     daten: dict[str, Any] = {
@@ -769,7 +834,9 @@ FOLIE_S = 2.5
 RAND_S = 3.0          # Titel- und Schlussfolie etwas länger
 UEBERBLENDUNG_S = 0.5
 VIDEO_MIN_S, VIDEO_MAX_S = 3.0, 90.0
-VIDEO_MAX_BYTES = 45 * 1024 * 1024  # unter der Upload-Grenze des Buckets (Meta erlaubt bis 300 MB)
+# Der Bucket erlaubt 100 MB; die projektweite Upload-Grenze von Supabase kann niedriger sein (50 MB im Free-Plan).
+# Ein Reel von etwa 25 s hat 10–20 MB; 45 MB lässt Luft und bleibt unter beiden Grenzen (Meta erlaubt bis 300 MB).
+VIDEO_MAX_BYTES = 45 * 1024 * 1024
 
 
 def dauern(n: int) -> list[float]:
@@ -867,8 +934,15 @@ def ffprobe_pruefen(pfad: str, ffprobe: str = "ffprobe") -> list[str]:
     audio = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
     if not video or video[0].get("codec_name") != "h264" or video[0].get("pix_fmt") != "yuv420p":
         fehler.append("Video nicht H.264 yuv420p")
-    elif (video[0].get("width"), video[0].get("height")) != (1080, 1920):
-        fehler.append("Video nicht 1080×1920")
+    else:
+        v = video[0]
+        if (v.get("width"), v.get("height")) != (1080, 1920):
+            fehler.append("Video nicht 1080×1920")
+        if str(v.get("profile", "")).lower() != "high":
+            fehler.append(f"H.264-Profil {v.get('profile')} statt High")
+        if v.get("avg_frame_rate") not in ("30/1", "30000/1000"):
+            fehler.append(f"Bildrate {v.get('avg_frame_rate')} statt 30")
+        # Geschlossene GOP lässt sich mit ffprobe nicht direkt lesen; sie folgt aus -flags +cgop im Befehl (Test)
     if not audio or audio[0].get("codec_name") != "aac" or str(audio[0].get("sample_rate")) != "48000" \
             or int(audio[0].get("channels") or 0) != 2:
         fehler.append("Ton nicht AAC 48 kHz stereo")

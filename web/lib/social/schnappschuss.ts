@@ -54,6 +54,9 @@ export function pfadeAusUrls(urls: (string | null | undefined)[]): string[] {
  * Rendert alle Folien und lädt sie unter social/<id>/<version>/<n>.jpg hoch. Scheitert eine Folie, werden alle schon
  * hochgeladenen Dateien dieser Version gelöscht (alles oder nichts). `db` = Dienst-Client (Bucket schreibt nur service_role).
  */
+/** Marke für eine im Schnappschuss ausgelassene Story-Folie (wie die übersprungenen Folien im Takt) */
+export const AUSGELASSEN = "-";
+
 export async function schnappschussErstellen(
   db: SupabaseClient,
   postId: string,
@@ -61,12 +64,18 @@ export async function schnappschussErstellen(
   format: FolienFormat,
   version: number,
   hosts: BildHosts,
+  /** Story im Takt: Folien, die die Vorab-Prüfung auslässt, bekommen kein Bild, sondern die Marke „-“ (Cursor-Prüfung 8/3) */
+  auslassen: ReadonlySet<number> = new Set(),
 ): Promise<SchnappschussErgebnis> {
   const pfade: string[] = [];
   const bilder: string[] = [];
   try {
     for (let n = 0; n < folien.length; n++) {
       const f = folien[n];
+      if (auslassen.has(n)) {
+        bilder.push(AUSGELASSEN);
+        continue;
+      }
       let bildSrc: string | null = null;
       if (f.art === "event") {
         const bytes = await folienBildBytes(f.bild.original, hosts);

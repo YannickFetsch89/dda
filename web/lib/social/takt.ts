@@ -56,7 +56,7 @@ export interface TaktDeps {
   heute: () => string;
   jetzt: () => number;
   /** Rendert und lädt einen Schnappschuss (Story im Takt); false = gescheitert (Version schon gelöscht) */
-  storySchnappschuss: (p: SocialPost, version: number) => Promise<{ ok: true; bilder: string[] } | { ok: false; grund: string }>;
+  storySchnappschuss: (p: SocialPost, version: number, auslassen: number[]) => Promise<{ ok: true; bilder: string[] } | { ok: false; grund: string }>;
   warten?: (ms: number) => Promise<void>;
 }
 
@@ -186,6 +186,12 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
       } else if (p.typ === "story") {
         for (let n = 0; n < p.bilder.length; n++) {
           if (p.ig_media_ids[n]) continue;
+          if (p.bilder[n] === UEBERSPRUNGEN) {
+            // im Schnappschuss ausgelassen (Cursor-Prüfung 8/3)
+            p.ig_media_ids[n] = UEBERSPRUNGEN;
+            await speichern({ ig_media_ids: p.ig_media_ids });
+            continue;
+          }
           if (!p.ig_container_ids[n]) {
             p.ig_container_ids[n] = await meta.igStory(p.bilder[n]);
             await speichern({ ig_container_ids: p.ig_container_ids });
@@ -327,8 +333,15 @@ export async function taktAusfuehren(d: TaktDeps): Promise<TaktBericht> {
   // Fällige automatische Stories: erst wenn jede Folie hochgeladen ist → bereit (Cursor-Prüfung 6, Befund 5)
   for (const s of await d.db.faelligeStoriesOhneSchnappschuss(POSTS_JE_TAKT)) {
     if (d.jetzt() - start > BUDGET_MS) break;
+    // Vorab-Prüfung vor dem Schnappschuss: geänderte (Uhrzeit, Bild) oder ungültige Folien gar nicht erst rendern
+    // (Cursor-Prüfung 8/3); ohne gültige Event-Folie wird die Story „fehler“
+    const v = vorabPruefen("story", s.folien, await d.db.eventsLaden(s.event_ids), await d.db.gesperrteHosts(), d.heute());
+    if (!v.ok) {
+      await d.db.statusSetzen(s.id, ["freigegeben"], "fehler", { fehler: v.grund }, "Vorab-Prüfung");
+      continue;
+    }
     const version = s.version + 1;
-    const r = await d.storySchnappschuss(s, version);
+    const r = await d.storySchnappschuss(s, version, v.ueberspringen);
     if (r.ok && (await d.db.statusSetzen(s.id, ["freigegeben"], "bereit", { bilder: r.bilder, version }, "Schnappschuss"))) bericht.stories++;
   }
 

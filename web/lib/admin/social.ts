@@ -77,3 +77,22 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
   }
   return { ok: true, werte };
 }
+
+/**
+ * Sperren vor der Freigabe (Cursor-Prüfung 8, Befunde 1 und 2). null = Freigabe erlaubt.
+ * - Prüfung rot und seither nicht bearbeitet → „pruefung_rot“ (eine gespeicherte Bearbeitung hebt die Sperre auf).
+ * - Reel: Caption und Events stammen aus dem Karussell-Vorschlag; passen sie nicht mehr zu den Events des
+ *   freigegebenen Karussells (Reihenfolge eingeschlossen), wäre der Text falsch → „reel_events_anders“ (Neu erzeugen).
+ */
+export function freigabeSperre(
+  p: { typ: string; pruefung?: { ergebnis?: string } | null; bearbeitet_am?: string | null; event_ids?: string[] | null },
+  karussellFolien?: Folie[] | null,
+): string | null {
+  if (p.pruefung?.ergebnis === "rot" && !p.bearbeitet_am) return "pruefung_rot";
+  if (p.typ === "reel" && karussellFolien) {
+    const k = karussellFolien.filter((f): f is Extract<Folie, { art: "event" }> => f.art === "event").map((f) => f.event_id);
+    const r = p.event_ids ?? [];
+    if (k.length !== r.length || k.some((id, i) => id !== r[i])) return "reel_events_anders";
+  }
+  return null;
+}

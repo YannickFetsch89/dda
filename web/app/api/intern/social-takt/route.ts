@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
       meta: metaAusUmgebung(),
       heute: () => heuteBerlin(),
       jetzt: () => Date.now(),
-      storySchnappschuss: async (p, version) => {
-        const r = await schnappschussErstellen(db, p.id, p.folien, "story", version, await bildHostsLaden(db));
+      storySchnappschuss: async (p, version, auslassen) => {
+        const r = await schnappschussErstellen(db, p.id, p.folien, "story", version, await bildHostsLaden(db), new Set(auslassen));
         return r.ok ? { ok: true, bilder: r.bilder } : { ok: false, grund: r.grund };
       },
     });

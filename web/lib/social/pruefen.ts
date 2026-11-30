@@ -1,5 +1,6 @@
 // Social-Posts: Vorab-Prüfung kurz vor dem ersten Kanal (Plan docs/plan-social-2026-11-25.md, E7, E10; Cursor 3/4).
-// Rein und getestet. Events: abgelehnt, abgesagt, vorbei, Datum/Ort geändert. Bild-Hosts: inzwischen gesperrt.
+// Rein und getestet. Events: abgelehnt, abgesagt, vorbei, Datum/Ort/Uhrzeit geändert. Bild-Hosts: inzwischen gesperrt.
+// Story: zusätzlich ein geändertes Event-Bild (der Story-Schnappschuss entsteht erst im Takt; Cursor-Prüfung 8/3).
 // Story: nur die betroffene Folie fällt weg. Feed/Karussell/Reel: Post wird „fehler“, es wird nichts gepostet.
 import { adresseFestGesperrt } from "./bildquellen";
 import type { Folie } from "./folien";
@@ -9,6 +10,10 @@ export interface EventStand {
   datum: string;
   datum_bis: string | null;
   ort: string | null;
+  /** HH:MM oder HH:MM:SS; fehlt das Feld, wird die Uhrzeit nicht verglichen (alte Aufrufer) */
+  uhrzeit?: string | null;
+  /** aktuelle events.bild_url; fehlt das Feld, wird das Bild nicht verglichen */
+  bild_url?: string | null;
   abgesagt: boolean;
   abgelehnt: boolean;
 }
@@ -35,6 +40,8 @@ export function vorabPruefen(
     else if (e.abgesagt) grund = "Event abgesagt";
     else if ((e.datum_bis ?? e.datum) < heute) grund = "Event vorbei";
     else if (e.datum !== f.datum || (e.ort ?? "").trim() !== f.ort.trim()) grund = "Datum oder Ort geändert";
+    else if (e.uhrzeit !== undefined && (e.uhrzeit ?? "").slice(0, 5) !== (f.uhrzeit ?? "").slice(0, 5)) grund = "Uhrzeit geändert";
+    else if (typ === "story" && e.bild_url !== undefined && (e.bild_url ?? "") !== f.bild.original) grund = "Bild geändert";
     if (!grund && f.bild.host) {
       let gesperrt = gesperrteHosts.has(f.bild.host);
       try {

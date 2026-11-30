@@ -83,7 +83,7 @@ export function taktDb(db: SupabaseClient): TaktDb {
     async eventsLaden(ids) {
       const aus = new Map<string, EventStand & { titel: string }>();
       if (!ids.length) return aus;
-      const { data, error } = await db.from("events").select("id, titel, datum, datum_bis, ort, abgesagt, abgelehnt").in("id", ids);
+      const { data, error } = await db.from("events").select("id, titel, datum, datum_bis, uhrzeit, ort, bild_url, abgesagt, abgelehnt").in("id", ids);
       fehlerWerfen("Events laden", error);
       for (const z of data ?? []) aus.set(String(z.id), { ...(z as EventStand & { titel: string }), abgesagt: !!z.abgesagt, abgelehnt: !!z.abgelehnt });
       return aus;

@@ -28,7 +28,7 @@ function post(teil: Partial<SocialPost> = {}): SocialPost {
 class FakeDb implements TaktDb {
   posts = new Map<string, SocialPost>();
   einst: Einstellungen = { modus: "an", story_auto: true, facebook: true };
-  events = new Map<string, { id: string; titel: string; datum: string; datum_bis: string | null; ort: string; abgesagt: boolean; abgelehnt: boolean }>();
+  events = new Map<string, { id: string; titel: string; datum: string; datum_bis: string | null; ort: string; uhrzeit?: string | null; bild_url?: string | null; abgesagt: boolean; abgelehnt: boolean }>();
   gesperrt = new Set<string>();
   verlauf: string[] = [];
   constructor(...ps: SocialPost[]) {
@@ -91,10 +91,14 @@ class FakeMeta {
   async fbReels() { return this.tun("fbReels", () => this.reels); }
 }
 
+const ausgelassen: number[][] = [];
 function deps(db: FakeDb, meta: FakeMeta): TaktDeps {
   return {
     db, meta: meta as unknown as MetaClient, heute: () => "2026-12-05", jetzt: () => JETZT, warten: async () => {},
-    storySchnappschuss: async (p) => ({ ok: true, bilder: p.folien.map((_, n) => `https://x/s${n}.jpg`) }),
+    storySchnappschuss: async (p, _v, auslassen) => {
+      ausgelassen.push(auslassen);
+      return { ok: true, bilder: p.folien.map((_, n) => (auslassen.includes(n) ? "-" : `https://x/s${n}.jpg`)) };
+    },
   };
 }
 const fehler = (code: number | null, ohneAntwort = false, subcode: number | null = null) => () => { throw new MetaFehler("Testfehler", code, subcode, ohneAntwort); };
@@ -349,6 +353,45 @@ describe("Takt", () => {
     expect(gefunden([{ id: "a", zeit: new Date(ab - 1000).toISOString(), text: "Hallo Welt" }], p, "Hallo Welt")).toBeNull();
     expect(gefunden([{ id: "a", zeit: new Date(ab + 1000).toISOString(), text: null }], p, "")).toBeNull();
     expect(gefunden([{ id: "a", zeit: new Date(ab + 1000).toISOString(), text: "Anderer Text" }], p, "Hallo Welt")).toBeNull();
+  });
+
+  it("Uhrzeit seit der Freigabe geändert → Feed fehler, nichts gepostet (Cursor 8/3)", async () => {
+    const db = new FakeDb(post());
+    db.events.get("e1")!.uhrzeit = "21:00:00";
+    const meta = new FakeMeta();
+    await taktAusfuehren(deps(db, meta));
+    expect(db.posts.get("p1")!).toMatchObject({ status: "fehler" });
+    expect(db.verlauf).toContain("fehler:Vorab-Prüfung");
+    expect(meta.aufrufe).toEqual([]);
+    // gleiche Uhrzeit mit Sekunden → kein Fehler
+    const db2 = new FakeDb(post());
+    db2.events.get("e1")!.uhrzeit = "20:00:00";
+    await taktAusfuehren(deps(db2, new FakeMeta()));
+    expect(db2.posts.get("p1")!.status).toBe("gepostet");
+  });
+
+  it("automatische Story: geändertes Bild → Folie im Schnappschuss ausgelassen und nicht gepostet (Cursor 8/3)", async () => {
+    const folien: Folie[] = [bildFolie("e1"), bildFolie("e2")];
+    const db = new FakeDb(post({ typ: "story", status: "freigegeben", kanaele: ["instagram"], event_ids: ["e1", "e2"], folien, bilder: [] }));
+    db.events.get("e1")!.bild_url = "https://www.tonhalle.de/e1.jpg";
+    db.events.set("e2", { id: "e2", titel: "Titel e2", datum: "2026-12-05", datum_bis: null, ort: "Tonhalle", bild_url: "https://www.tonhalle.de/neu.jpg", abgesagt: false, abgelehnt: false });
+    const meta = new FakeMeta();
+    ausgelassen.length = 0;
+    await taktAusfuehren(deps(db, meta));
+    const p = db.posts.get("p1")!;
+    expect(ausgelassen).toEqual([[1]]);
+    expect(p.status).toBe("gepostet");
+    expect(p.ig_media_ids[1]).toBe("-");
+    expect(meta.aufrufe.filter((a) => a === "igStory")).toHaveLength(1);
+  });
+
+  it("automatische Story ohne gültige Event-Folie → fehler, kein Schnappschuss", async () => {
+    const db = new FakeDb(post({ typ: "story", status: "freigegeben", kanaele: ["instagram"], bilder: [] }));
+    db.events.get("e1")!.uhrzeit = "18:00";
+    ausgelassen.length = 0;
+    await taktAusfuehren(deps(db, new FakeMeta()));
+    expect(db.posts.get("p1")!.status).toBe("fehler");
+    expect(ausgelassen).toEqual([]);
   });
 
   it("postAbarbeiten bricht ab, wenn der Status inzwischen nicht mehr wird_gepostet ist", async () => {

@@ -93,6 +93,8 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
 
   const vorschau = (i: number) => (p.bilder[i] && !geaendert ? p.bilder[i] : `/api/admin/social/${p.id}/folie/${p.folien.indexOf(folien[i])}`);
   const pruefRot = p.pruefung?.ergebnis === "rot";
+  // Rot sperrt die Freigabe nur, bis jemand den Post bearbeitet und gespeichert hat (Cursor-Prüfung 8/1)
+  const rotGesperrt = pruefRot && !p.bearbeitet_am;
 
   return (
     <div className="admin-karte" style={{ marginBottom: 14 }}>
@@ -110,7 +112,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
         ) : null}
       </div>
       {p.fehler ? <div className="admin-fehler" style={{ marginTop: 10 }}>{p.fehler}</div> : null}
-      {pruefRot ? <div className="admin-fehler" style={{ marginTop: 10 }}>Prüfung: {(p.pruefung?.meldungen ?? []).join(" · ") || "auffällig"} – vor der Freigabe bearbeiten.</div> : null}
+      {pruefRot ? <div className="admin-fehler" style={{ marginTop: 10 }}>Prüfung: {(p.pruefung?.meldungen ?? []).join(" · ") || "auffällig"} {rotGesperrt ? "– vor der Freigabe bearbeiten." : "– bearbeitet, Freigabe möglich."}</div> : null}
 
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "12px 0" }}>
         {folien.map((f, i) => (
@@ -173,7 +175,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
           </button>
         ) : null}
         {p.status === "vorschlag" && !geaendert ? (
-          <button type="button" className="admin-knopf" disabled={laeuft || pruefRot} onClick={() => aktion({ aktion: "freigeben" }, "Freigegeben.")}>
+          <button type="button" className="admin-knopf" disabled={laeuft || rotGesperrt} onClick={() => aktion({ aktion: "freigeben" }, "Freigegeben.")}>
             {laeuft ? "Erzeuge Folien …" : "Freigeben"}
           </button>
         ) : null}
