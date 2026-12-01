@@ -159,6 +159,60 @@ def _event_aus_element(el, heute: date) -> Optional[dict]:
         return None
 
 
+def _events_aus_karten(soup: BeautifulSoup, heute: date) -> list[dict]:
+    """
+    Eventseite seit Ende November 2026: je Termin `div.event-searchable` mit `data-loc` (duesseldorf, koeln, online)
+    und `data-search` (endet auf das Datum „03.12.2026“), darin `div.event-card` mit Titel (`h4.event-card-title`),
+    „03. Dez · Do · 09:30“ (`.event-card-date`), „Düsseldorf · Kostenlos“ (`.event-card-meta`), Link
+    (`a.event-card-stretch`) und Bild. Übernommen werden nur Düsseldorfer Termine.
+    """
+    events: list[dict] = []
+    gesehen: set[str] = set()
+    for box in soup.find_all("div", attrs={"data-loc": "duesseldorf"}):
+        karte = box.find("div", class_="event-card")
+        titel_el = karte.find(class_="event-card-title") if karte else None
+        if not titel_el:
+            continue
+        titel = titel_el.get_text(" ", strip=True)
+        datum_treffer = re.search(r"(\d{2})\.(\d{2})\.(\d{4})\s*$", box.get("data-search") or "")
+        if not titel or not datum_treffer:
+            continue
+        try:
+            datum = date(int(datum_treffer.group(3)), int(datum_treffer.group(2)), int(datum_treffer.group(1)))
+        except ValueError:
+            continue
+        if datum < heute:
+            continue
+        zeile = karte.find(class_="event-card-date")
+        zeit = re.search(r"(\d{1,2}):(\d{2})", zeile.get_text(" ", strip=True) if zeile else "")
+        meta = karte.find(class_="event-card-meta")
+        meta_text = meta.get_text(" ", strip=True).lower() if meta else ""
+        link = karte.find("a", class_="event-card-stretch", href=True) or karte.find("a", href=True)
+        bild = karte.find("img", class_="event-card-img")
+        schluessel = f"{titel}_{datum.isoformat()}"
+        if schluessel in gesehen:
+            continue
+        gesehen.add(schluessel)
+        events.append({
+            "titel": titel,
+            "datum": datum.isoformat(),
+            "uhrzeit": f"{int(zeit.group(1)):02d}:{zeit.group(2)}" if zeit else None,
+            "ort": ORT_STANDARD,
+            "adresse": ADRESSE_STANDARD,
+            "kategorie": KATEGORIE_STANDARD,
+            "beschreibung": None,
+            "preis": "kostenlos" if "kostenlos" in meta_text else None,
+            "quelle_name": QUELLE_NAME,
+            "quelle_url": urljoin(BASE_URL, link["href"]) if link else EVENTS_URL,
+            "bild_url": bild.get("src") if bild and (bild.get("src") or "").startswith("http") else None,
+            "instagram_caption": None,
+            "datum_bis": None,
+            "ist_wiederkehrend": False,
+            "status": "neu",
+        })
+    return events
+
+
 def scrape() -> list[dict]:
     """
     Scrapt Events vom STARTPLATZ Düsseldorf.
@@ -183,6 +237,12 @@ def scrape() -> list[dict]:
                 continue
 
             soup = BeautifulSoup(html, "html.parser")
+
+            # Karten-Aufbau seit Ende November 2026 (Lauf 30.11.: 0 Einträge mit der alten Suche)
+            if soup.find("div", attrs={"data-loc": True}):
+                events = _events_aus_karten(soup, heute)
+                logger.info("STARTPLATZ (%s): %d Düsseldorfer Termine aus den Karten", url, len(events))
+                break
 
             # Event-Elemente suchen
             event_elemente = (

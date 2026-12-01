@@ -143,12 +143,15 @@ def scrape() -> list[dict]:
                 seite.goto(LISTE_URL, timeout=30000, wait_until="networkidle")
                 seite.wait_for_timeout(3000)
 
+                # Seit Ende November 2026 stehen zwei Bausteine auf der Seite: „Highlights“ (Attribut highlights) und
+                # „Kalender“. Gelesen wird der Kalender; nur wenn es ihn nicht gibt, alle Bausteine (Doppelte fallen
+                # unten über den Schlüssel Titel+Datum weg). Vorher las der Scraper nur den ersten → 0 Events.
                 rohdaten = seite.evaluate("""() => {
-                    let host = document.querySelector('nrwf-dates');
-                    if (!host || !host.shadowRoot) return [];
-
-                    let items = host.shadowRoot.querySelectorAll('.list-item');
-                    return Array.from(items).map(el => {
+                    let alle = Array.from(document.querySelectorAll('nrwf-dates')).filter(h => h.shadowRoot);
+                    let kalender = alle.filter(h => !h.hasAttribute('highlights'));
+                    let hosts = kalender.length ? kalender : alle;
+                    let items = hosts.flatMap(h => Array.from(h.shadowRoot.querySelectorAll('.list-item')));
+                    return items.map(el => {
                         let btn = el.querySelector('sl-button[href]');
                         let tbtn = Array.from(el.querySelectorAll('sl-button[href], a[href]'))
                             .find(b => /ticket|karten/i.test(b.textContent || ''));

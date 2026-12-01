@@ -1143,7 +1143,28 @@ Aachener Str. 39, zwei Häuser in `orte`). `_ort_haus_regel` sagte bei verschied
 Jetzt: verschiedene Häuser mit gleicher Straße + Hausnummer (`adresse_passt`) **und** gleicher Uhrzeit = gleicher
 Ort; andere Uhrzeit bleibt getrennt (Talk 19:00 im Bunker, Barabend 20:00 in der S2). Findet zusätzlich
 „Rudelsingen“ (Kunstpalast) = „Das Düsseldorfer Rudelsingen“ (VisitDüsseldorf, Robert-Schumann-Saal, Ehrenhof 4-5).
-Aufräumen: `database/dubletten_2026-11-27.sql` (2 Paare). Tests `GleicheAdresseVerschiedeneHaeuser`; Python 941 ok.
+Aufräumen: `database/dubletten_2026-11-27.sql` (2 Paare). Tests `GleicheAdresseVerschiedeneHaeuser`; Python 941 ok. LIVE 1fc4617, SQL ausgeführt.
+
+**Warnungen des Laufs vom 30.11.2026** (46463893211, 179 min – unter dem Ziel von 200 min):
+- **W2 NRW-Forum (0 Events):** zwei Bausteine `nrwf-dates` auf der Seite („Highlights“, „Kalender“), gelesen wurde nur
+  der erste. Jetzt der Kalender (ohne Attribut `highlights`), sonst alle. Lokal: 19 Events.
+- **W2 STARTPLATZ (0 Events):** neue Eventseite mit Karten (`div[data-loc]` + `div.event-card`, Datum aus
+  `data-search`). Neuer Leser `_events_aus_karten`, nur `data-loc="duesseldorf"` (zurzeit 3 Termine).
+- **W7 FFT (5):** echter Fehler – der HTML-Leser gab allen 22 Terminen das Datum des Laufs und klebte Künstler*in
+  und Titel zusammen („Elbers/ZhukovWe need you“). Neuer Aufbau mit Tagesüberschriften `div.daydef`: Leser
+  `_events_aus_tagesbloecken` (Titel „Titel – Künstler*in“, Bühne aus dem Ortslink). Lokal: 20 Termine.
+- **W6 (1 Speicherfehler):** HTTP/2 `ConnectionTerminated`, in jedem der letzten drei Läufe genau einmal. Jetzt ein
+  zweiter Versuch je Event (`_verbindung_abgerissen`, 2 s Pause).
+- **W1 Kunstpalast (403):** robots.txt neu von Cloudflare verwaltet; lokal kommt die Seite (301), aus GitHub 403 –
+  Sperre für Rechenzentrums-Adressen. Nicht umgehen. Vorschlag: Quelle im Admin abschalten, beim Kunstpalast um
+  Freigabe oder einen Feed bitten; Termine kommen weiter über VisitDüsseldorf/Kulturportal/Rausgegangen.
+- **W1 Meetup (403 auf `gql2`):** interne Schnittstelle gesperrt; die Suchseite enthält zwar Daten, die robots.txt
+  sperrt aber Such-Adressen mit `source=`/`distance=`. Nicht umgehen. Vorschlag: im Admin abschalten; Alternative
+  später: ausgewählte Düsseldorfer Gruppenseiten wie bei StartupDorf.
+- **W7 Filmmuseum (5):** Black-Box-Programm reicht derzeit bis 11.12., Rausgegangen hat schon spätere Termine – löst
+  sich mit dem nächsten Programm. **W7 K21 (4):** Rausgegangen führt Ausstellungen als Tagestermine; die
+  Ausstellungsliste der Kunstsammlung nennt kein Ende. Kein Fix; Vorschlag: Ausstellungen aus W7 herausnehmen.
+Tests `tests/test_warnungen_2026_12_01.py` (8, Fixtures FFT/STARTPLATZ); Python 949 ok.
 
 ## Prüfhistorie
 

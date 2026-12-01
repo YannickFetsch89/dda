@@ -370,6 +370,89 @@ def _events_aus_next_data(soup: BeautifulSoup, heute: date) -> list[dict]:
     return events
 
 
+def _tagesdatum(text: str, heute: date) -> Optional[str]:
+    """„Mi 02.12.“ → ISO-Datum; liegt der Tag mehr als 30 Tage zurück, gehört er ins nächste Jahr."""
+    treffer = re.search(r"(?:Mo|Di|Mi|Do|Fr|Sa|So)\s+(\d{1,2})\.(\d{1,2})\.", text or "")
+    if not treffer:
+        return None
+    try:
+        kandidat = date(heute.year, int(treffer.group(2)), int(treffer.group(1)))
+    except ValueError:
+        return None
+    if kandidat < heute - timedelta(days=30):
+        kandidat = kandidat.replace(year=heute.year + 1)
+    return kandidat.isoformat()
+
+
+def _events_aus_tagesbloecken(soup: BeautifulSoup, heute: date) -> list[dict]:
+    """
+    Spielplan seit Ende November 2026: Tagesüberschrift `div.daydef` („Mi 02.12.“), danach je Termin die Uhrzeit
+    (`div.d-flex`) und der Eintrag (`div.row`) mit `a.spielplanlink` (Künstler*in in `div.text-uppercase`, Titel in
+    `h2`). Der alte Leser ging vom Link drei Ebenen nach oben, landete im ganzen Programm und gab allen Terminen das
+    erste Datum (Lauf 30.11.2026: 22 Termine am 30.11., Titel ohne Trenner „Elbers/ZhukovWe need you“).
+    """
+    events: list[dict] = []
+    gesehen: set[str] = set()
+    datum: Optional[str] = None
+    uhrzeit: Optional[str] = None
+    for el in soup.find_all("div"):
+        klassen = el.get("class") or []
+        if "daydef" in klassen:
+            datum, uhrzeit = _tagesdatum(el.get_text(" ", strip=True), heute), None
+            continue
+        if "d-flex" in klassen and datum:
+            zeit = re.fullmatch(r"(\d{1,2}):(\d{2})", el.get_text(" ", strip=True))
+            if zeit:
+                uhrzeit = f"{int(zeit.group(1)):02d}:{zeit.group(2)}"
+            continue
+        if "row" not in klassen or not datum:
+            continue
+        link = el.find("a", class_="spielplanlink", href=True)
+        if not link or link.find_parent("div", class_="row") is not el:
+            continue
+        h2 = link.find("h2")
+        titel = (h2.get_text(" ", strip=True) if h2 else link.get_text(" ", strip=True)).strip()
+        kuenstler_el = link.find("div", class_="text-uppercase")
+        kuenstler = kuenstler_el.get_text(" ", strip=True) if kuenstler_el else ""
+        if kuenstler and kuenstler.lower() not in titel.lower():
+            titel = f"{titel} – {kuenstler}"
+        if len(titel) < 3 or date.fromisoformat(datum) < heute:
+            continue
+        ort = ORT_STANDARD
+        for venue_link in el.find_all("a", href=True):
+            if any(k in venue_link["href"] for k in ("g.page", "maps", "goo.gl")):
+                ort = _ort_erkennen(venue_link.get_text(strip=True)) if venue_link.get_text(strip=True) else ORT_STANDARD
+                break
+        bild_el = el.find("img")
+        bild_url = (bild_el.get("data-src") or bild_el.get("src")) if bild_el else None
+        if bild_url and bild_url.startswith("/"):
+            bild_url = urljoin(BASE_URL, bild_url)
+        if bild_url and (not bild_url.startswith("http") or bild_url.endswith("/img/lazy.png")):
+            bild_url = None
+        schluessel = f"{titel}_{datum}_{uhrzeit}"
+        if schluessel in gesehen:
+            continue
+        gesehen.add(schluessel)
+        events.append({
+            "titel": titel,
+            "datum": datum,
+            "uhrzeit": uhrzeit,
+            "ort": ort,
+            "adresse": adresse_fuer(ort),
+            "kategorie": KATEGORIE_STANDARD,
+            "beschreibung": None,
+            "preis": None,
+            "quelle_name": QUELLE_NAME,
+            "quelle_url": urljoin(BASE_URL, link["href"]),
+            "bild_url": bild_url,
+            "instagram_caption": None,
+            "datum_bis": None,
+            "ist_wiederkehrend": False,
+            "status": "neu",
+        })
+    return events
+
+
 def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
     """
     HTML-Fallback: Parst die /spielplan Seite.
@@ -388,6 +471,10 @@ def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
     Returns:
         Liste von Event-Dicts
     """
+    # Neuer Aufbau mit Tagesüberschriften (seit Ende November 2026)
+    if soup.find("div", class_="daydef"):
+        return _events_aus_tagesbloecken(soup, heute)
+
     events = []
     gesehene_schluessel: set[str] = set()
 
