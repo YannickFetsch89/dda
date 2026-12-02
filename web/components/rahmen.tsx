@@ -40,7 +40,8 @@ export function Kopf() {
         </form>
         <KopfNav />
         <div className="kopf__aktionen">
-          <Link href="/entdecken#suche" className="icon-btn nur-mobil" aria-label="Suche">
+          {/* Ohne #suche: Der Sprung zum Suchfeld schob es unter die klebende Leiste – man landet ganz oben auf Entdecken (Auftraggeber 02.12.2026) */}
+          <Link href="/entdecken" className="icon-btn nur-mobil" aria-label="Suche">
             <Icon name="search" />
           </Link>
           {/* 1200–1599 px: Lupe klappt ein breites Suchfeld unter dem Kopf auf */}
