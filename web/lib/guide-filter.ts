@@ -283,8 +283,12 @@ export const EMPFEHLUNG_AB = 8.5;
 /** Restaurants und Cafés seit 30.11.2026 erst ab 8,9 (sonst trug fast jeder dritte Ort das Label);
  *  Kindercafés und Kneipen & Bars bleiben bei 8,5. */
 export const EMPFEHLUNG_AB_RESTAURANT_CAFE = 8.9;
+/** Imbisse (nach ihrer Durchsicht, 02.12.2026) erst ab 9,0. */
+export const EMPFEHLUNG_AB_IMBISS = 9.0;
 export function empfehlungAb(o: DddOrt): number {
-  return !istKindercafe(o) && (o.typ === "restaurant" || o.typ === "cafe") ? EMPFEHLUNG_AB_RESTAURANT_CAFE : EMPFEHLUNG_AB;
+  if (istKindercafe(o)) return EMPFEHLUNG_AB;
+  if (o.typ === "imbiss") return EMPFEHLUNG_AB_IMBISS;
+  return o.typ === "restaurant" || o.typ === "cafe" ? EMPFEHLUNG_AB_RESTAURANT_CAFE : EMPFEHLUNG_AB;
 }
 
 function gespeicherteWertung(o: DddOrt): number | null {
@@ -293,10 +297,10 @@ function gespeicherteWertung(o: DddOrt): number | null {
 }
 
 /** Arten, deren Wertung die Website zeigt (vom Auftraggeber durchgesehen): Cafés 27.11., Restaurants 28.11.2026 */
-const WERTUNG_SICHTBAR = ["cafe", "restaurant", "kneipe"];   // Kneipen & Bars seit 30.11.2026
+const WERTUNG_SICHTBAR = ["cafe", "restaurant", "kneipe", "imbiss"];   // Kneipen & Bars seit 30.11., Imbisse seit 02.12.2026
 
 /**
- * Wertung, die die Website zeigt – bei Kindercafés, Cafés und Restaurants; Imbisse folgen nach ihrer Durchsicht.
+ * Wertung, die die Website zeigt – bei Kindercafés, Cafés, Restaurants, Kneipen & Bars und Imbissen.
  * Ohne Wertung oder bei anderen Orten null.
  */
 export function dddWertung(o: DddOrt): number | null {
