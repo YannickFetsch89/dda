@@ -1,0 +1,254 @@
+# Konzept Social Stufe 2: Serien, Gestaltung, Bewegtbild und KI
+
+**Stand:** Entwurf 02.12.2026 · Grundlage: Plan `docs/plan-social-2026-11-25.md` (Stufe 1, live im Modus `vorschau`)
+**Status:** Zur Entscheidung durch den Auftraggeber. Gebaut wird erst nach Freigabe (wie bei allen Plänen).
+**Entwürfe:** `docs/social-stufe2-entwuerfe/` (6 Bilder, siehe README dort)
+
+---
+
+## 0. Kurzfassung
+
+**Befund:** Stufe 1 ist inhaltlich korrekt, aber jeder Post ist dieselbe Kachel (Navy, Foto oben, Daten unten), jeden
+Tag mit derselben Struktur. Das Reel ist eine Diashow mit Zoom. Es gibt keinen Aufhänger, keinen Grund zum Wischen,
+Speichern oder Teilen.
+
+**Vorschlag in vier Bausteinen:**
+1. **Serien statt Einheitspost:** 10 wiederkehrende Formate mit eigenem Aufhänger (Geheimtipp, Gratis-Wochenende,
+   Last Minute, Unter 10 €, Ein Abend in …, Wochenende in Zahlen …). Die Auswahl rechnen wir aus unseren Daten.
+2. **Gestaltungssystem statt einer Vorlage:** 6 Layouts und eine Farbwelt je Serie. Eine Rotationsregel verhindert,
+   dass zwei Posts hintereinander gleich aussehen. Technik bleibt (Satori auf der Website): billig, verlässlich.
+3. **Bewegtbild:** Daten-Reels mit **Remotion** (animierte Schrift, Zahlen, Karten, Übergänge) statt ffmpeg-Diashow,
+   automatisch. Dazu **echte Geheimtipp-Reels über Orte** im Stil von @mr_duesseldorf.
+4. **KI gezielt:** für eigene Motive, Szenen und einen Moderator – nicht als Nachbau fremder Videos.
+
+**Empfehlung KI (Abschnitt 7):**
+- **Higgsfield ja – als Kreativ-Studio** (Web-App mit Abo) für die Reels, die du selbst baust oder auswählst: viele
+  Video- und Bildmodelle unter einem Dach, Kamerafahrten, Avatare und Lip-Sync. Dafür ist es gemacht.
+- **Für die Automatik** (Motive, Szenen im Job) entscheiden wir per **Probe**: Higgsfield-API gegen einen direkten
+  Anbieter, mit denselben Prompts und Kostendeckel. Dieselbe Entscheidung braucht der Aufmacher-Plan des Magazins –
+  **ein KI-Konto für beide**.
+- **Nicht:** Videos anderer Accounts als Vorlage nehmen und „neu verfilmen“. Das ist rechtlich und für die Reichweite
+  riskant (7.1). Das **Format** (Geheimtipp-Reel mit Hook-Frage, schnellen Schnitten, Ort-Pin) dürfen wir dagegen frei
+  übernehmen – Ideen und Stile sind nicht geschützt. Die **Inhalte** erzeugen wir selbst.
+
+---
+
+## 1. Ausgangslage
+
+- Stufe 1 läuft seit 30.11.2026 im Modus `vorschau`: Vorschläge täglich, Freigabe im Admin, Takt aus Supabase, Reel-Video
+  im Job. Erster Lauf: 7 Vorschläge, Prüfungen grün, Kosten gut 3 Cent.
+- Folien: `web/lib/social/folien.tsx` (Titel, Event, Schluss), ein Stil, Formate 4:5 und 9:16.
+- Regeln bleiben: S5 (nur echte Bilder ≥ 800 × 800), S6 (eigene Infokacheln ohne KI-Hinweis), S8/S9 (Bildquellen,
+  Sperrliste), Freigabe für Feed/Karussell/Reel, Stories automatisch mit Notaus.
+- Vorbild laut Auftraggeber: @mr_duesseldorf, z. B. der Reel vom 1.12.2026 „VERSTECKTE ZAUBERWELT IN DÜSSELDORF?!“
+  (als **Anzeige** gekennzeichnet): ein Ort in Golzheim, vor Ort gefilmt, Hook-Frage, Café, Adresse mit Pin.
+
+## 2. Ziele
+
+1. Kein Post sieht aus wie der vorige; jede Woche hat erkennbare Serien.
+2. Jeder Post hat einen Aufhänger auf der ersten Folie bzw. in den ersten 2 Sekunden.
+3. Mehr Bewegtbild, ohne dass jedes Video Handarbeit ist.
+4. Echte, eigene Inhalte über Orte (Geheimtipps) als zweites Standbein neben den Event-Tipps.
+5. Rechtlich sauber, ohne Abmahnrisiko gegenüber Häusern, Fotografen und Mitbewerbern.
+
+## 3. Serien
+
+Jede Serie hat: Aufhänger, Auswahlregel aus unseren Daten, Layout, Farbwelt, Kanal. Die Auswahl bleibt in der
+Website-Route (wie 5.1) und nutzt die Felder, die wir schon haben (gratis, Preis, Kategorie, Stadtteil, Uhrzeit,
+Neuheit, Orte-Guides, Magazin).
+
+| Nr. | Serie | Aufhänger (Beispiel) | Auswahl (Daten) | Layout | Kanal |
+|---|---|---|---|---|---|
+| R1 | **Geheimtipp** | „Weihnachtsmarkt zwischen alten Industriehallen?“ | Orte mit Text aus den Guides (`/orte`), Events mit hoher Stufe an besonderen Orten | L1 | Feed, Reel |
+| R2 | **Gratis-Wochenende** | „5 Weihnachtsmärkte ohne Eintritt“ | `gratis`, Fr–So | L2 | Karussell |
+| R3 | **Last Minute** | „Heute Abend noch was vor?“ | heute, Beginn ≥ 18 Uhr, Stufe ≥ 1 | L3 + L1 | Story (17 Uhr) |
+| R4 | **Unter 10 €** | „3 Dinge fürs Wochenende, die nichts kosten“ | Preis ≤ 10 € oder gratis | L4 | Karussell |
+| R5 | **Ein Abend in …** | „So wird dein Freitag rund“ (Stadtteil) | Events + Orte eines Stadtteils, Zeitleiste | L6 | Story, Karussell |
+| R6 | **Wochenende in Zahlen** | „247 Events von Fr bis So“ | Zählung je Kategorie (echte Zahlen) | L5 | Feed |
+| R7 | **Date-Night** | „Zu zweit: 4 Ideen für Samstag“ | Kategorien Kultur/Musik/Food, Abend | L1/L2 | Karussell |
+| R8 | **Familien-Sonntag** | „Raus mit den Kids“ | `familie`, Sonntag, Spielplätze aus dem Guide | L2/L4 | Story, Karussell |
+| R9 | **Erstmals in Düsseldorf** | „Zum ersten Mal hier“ | Reihe/Event neu, Premiere (wo Daten es hergeben) | L1 | Feed |
+| R10 | **Aus dem Magazin** | Titel des Beitrags | veröffentlichter Beitrag (wie heute) | L1/L4 | Karussell |
+
+Bestehende Slots werden zu „Serien-Slots“: Der Job wählt je Slot die Serie, die gerade die besten Daten hat (z. B.
+Do: Gratis-Wochenende, wenn ≥ 4 Gratis-Events mit Bild, sonst Date-Night, sonst klassisches Wochenende), und hält eine
+Rotationsregel ein (dieselbe Serie höchstens alle 2 Wochen im selben Slot).
+
+**Aufhänger:** Die KI (Sonnet 5.5, wie heute) schreibt je Post eine Überschrift für die erste Folie, höchstens 60
+Zeichen, Frage oder Versprechen, ohne Clickbait, nur aus den Daten. Die Prüfungen aus 5.3 gelten (Daten, Zählungen,
+Preise, „ausverkauft“). Dazu kommt: keine Superlative ohne Grundlage („der schönste“) – die stehen nur, wenn sie in
+unseren Daten stehen (z. B. Guide-Wertung).
+
+## 4. Gestaltungssystem
+
+Entwürfe in `docs/social-stufe2-entwuerfe/` (alle 1080 × 1350 bzw. 1080 × 1920, mit eigenen Bildern):
+
+| Layout | Beschreibung | Entwurf |
+|---|---|---|
+| L1 Hook-Vollbild | Foto über die ganze Folie, Verlauf nach unten, große Frage in der Serif, Ort-Pin | `1-hook-vollbild-geheimtipp.jpg` |
+| L2 Collage | 3 Fotos im Raster, Farbband mit Serien-Titel | `2-collage-gratis.jpg` |
+| L3 Typo-Plakat | kein Foto, sehr große Grotesk, knallige Fläche | `3-typo-plakat-lastminute.jpg` |
+| L4 Liste | nummeriert, runde Bilder, kurz | `4-liste-unter-10-euro.jpg` |
+| L5 Zahl | eine große Zahl, kleine Balken | `5-zahl-wochenende.jpg` |
+| L6 Zeitleiste (Story) | Foto oben, Ablauf eines Abends | `6-story-stadtteil-abend.jpg` |
+
+- **Farbwelten je Serie** statt immer Navy. Die Marke bleibt über Wortmarke (DM Serif) und Schrift (Inter) erkennbar.
+- **Rotationsregel:** Zwei aufeinanderfolgende Feed-Posts haben nie dasselbe Layout; die Story wechselt täglich
+  zwischen L1, L3, L6.
+- **Event-Folien** im Karussell bleiben (Daten müssen stimmen), bekommen aber die Farbwelt der Serie und eine Variante
+  mit Vollbild-Foto.
+- Optional eine zweite, kräftigere Display-Schrift (OFL-Lizenz) für Plakate.
+- Technik: neue Bausteine in `web/lib/social/folien.tsx`; Folien-JSON bekommt `layout` und `serie`; Admin-Vorschau wie
+  heute. Kein neues SQL nötig (Felder im JSON); eine Spalte `serie` kommt nur, wenn wir danach filtern wollen.
+
+## 5. Wochenplan (Vorschlag, im Admin änderbar wie heute)
+
+| Tag | Feed / Karussell / Reel | Story |
+|---|---|---|
+| Mo | Aus dem Magazin („Deine Woche“) 18:00 | Heute (L1/L6) |
+| Di | Geheimtipp (Ort oder Event, L1) 18:00 | Heute |
+| Mi | Unter 10 € oder Wochenende in Zahlen 18:00 | Heute |
+| Do | Wochenend-Karussell als Serie (Gratis / Date-Night / klassisch) 17:00 | Heute |
+| Fr | Reel zum Wochenende (Remotion) 12:00 | Last Minute 17:00 |
+| Sa | – | Ein Abend in … 10:00, Last Minute 17:00 |
+| So | Geheimtipp-Reel (eigene Aufnahmen, sobald vorhanden) | Familien-Sonntag 9:00 |
+
+Mehr Posts als heute (5–6 im Feed statt 4, 8–9 Stories statt 7). Die Freigabe bleibt; die Erinnerungsmail bündelt.
+
+## 6. Bewegtbild
+
+### 6.1 Daten-Reels mit Remotion (automatisch)
+
+**Remotion** baut Videos aus React-Code. Wir rendern damit im GitHub-Job (wie heute ffmpeg) Reels aus unseren Daten:
+Hook-Titel springt rein, Fotos mit Kamerafahrt, Zahlen zählen hoch, Karte zoomt auf den Stadtteil, Untertitel, Abspann.
+Dieselben Farbwelten und Schriften wie die Folien.
+
+- Vorteile: jedes Video anders (Daten), keine Handarbeit, kein KI-Risiko, Vorschau im Admin möglich.
+- Ton: Die Musikbibliothek von Instagram ist über die API nicht nutzbar (O6). Möglich sind lizenzierte Musik
+  (gekaufte Bibliothek, Lizenz für Social prüfen) oder eine KI-Stimme als Voiceover (6.3).
+- Lizenz: Remotion ist für kleine Firmen kostenlos (Firmenlizenz ab mehr Mitarbeitenden). Vor dem Bau prüfen und als
+  neue Bibliothek freigeben lassen (Regel in `CLAUDE.md`).
+
+### 6.2 Echte Geheimtipp-Reels (Stil @mr_duesseldorf)
+
+Was den Stil ausmacht: echter Ort, schnelle Schnitte, Hook-Frage in Großschrift, kurzer Text, Pin mit Adresse, eine
+Person oder Stimme, die führt. Das ist ein **Format** – das dürfen wir übernehmen. Wege zu eigenen Inhalten, nach
+Empfehlung geordnet:
+
+| Weg | Wie | Aufwand | Wirkung | Risiko |
+|---|---|---|---|---|
+| **A Eigene Aufnahmen** | Smartphone-Drehtag: 8–12 Orte, je 20–40 s Clips; Schnitt, Untertitel, Hook und Voiceover baut der Job (Remotion + KI-Stimme), du gibst frei | ½ Tag / 2 Wochen | hoch (echt, wie Vorbild) | gering |
+| **B Clips der Häuser** | Häuser schicken Clips (viele haben Reels), schriftliche Erlaubnis wie Anhang C | gering | mittel–hoch | gering mit Erlaubnis |
+| **C KI-Szenen aus eigenen Fotos** | eigenes Foto eines Ortes → kurze Kamerafahrt (Image-to-Video), als Zwischenschnitt | gering | mittel | Kennzeichnung (7.3) |
+| **D KI-Moderator** | eigene, erfundene Figur als „Gesicht“ von dies.das (Avatar + Stimme), spricht unsere Skripte | mittel (einmal) | mittel, Geschmackssache | Kennzeichnung, Glaubwürdigkeit |
+| ~~E Fremde Videos neu verfilmen~~ | ~~Videos anderer Accounts als Vorlage für KI~~ | – | – | **hoch** (7.1) |
+
+**Empfehlung:** A als Kern (ein Drehtag liefert Stoff für 2–3 Wochen), B als Ergänzung, C für Lücken und Übergänge,
+D später ausprobieren. Der Schnitt läuft automatisch, sodass ein Drehtag reicht.
+
+### 6.3 Stimme und Untertitel
+
+KI-Stimme (Text-to-Speech, deutsch) für Voiceover aus unseren Skripten, Untertitel automatisch eingebrannt (viele
+schauen ohne Ton). Skript schreibt Sonnet 5.5 aus den Daten (Prüfungen wie 5.3), Freigabe im Admin.
+
+## 7. KI: Einschätzung und Empfehlung
+
+### 7.1 „Fremde Videos als Grundlage neu verfilmen“ – Einschätzung
+
+Dass einige digitale Influencer so arbeiten, macht es nicht sicher. Für dies.das spricht dagegen:
+
+- **Urheberrecht:** Ein fremdes Video in ein KI-Werkzeug zu laden ist eine Vervielfältigung; ein Ergebnis, das
+  Aufbau, Szenen oder Kamera des Vorbilds erkennbar übernimmt, ist eine Bearbeitung (§ 23 UrhG) und braucht die
+  Zustimmung. Die Ausnahme für Text- und Data-Mining (§ 44b UrhG) deckt das Auswerten vieler Werke, nicht den
+  gezielten Nachbau eines bestimmten Videos.
+- **Wettbewerbsrecht:** @mr_duesseldorf ist ein direkter Mitbewerber in Düsseldorf (wie Rausgegangen bei den
+  Bildern, S8). Die Übernahme fremder Leistungen kann unlautere Nachahmung bzw. gezielte Behinderung sein (UWG).
+  Das Abmahnrisiko ist dasselbe, das wir bei Rausgegangen-Bildern bewusst ausgeschlossen haben.
+- **KI-Kennzeichnung:** Seit 2. August 2026 müssen KI-erzeugte, täuschend echte Videos von Personen, **Orten** oder
+  Ereignissen als künstlich gekennzeichnet werden (Art. 50 Abs. 4 KI-Verordnung). Ein KI-nachgebautes Café wäre
+  kennzeichnungspflichtig – und verliert damit genau das, was am Vorbild wirkt: dass es echt ist.
+- **Irreführung:** Die KI erfindet Details (Möbel, Deko, Menschen). Wer hingeht, findet etwas anderes vor; das Haus
+  sieht sich falsch dargestellt. Bei einem Geheimtipp-Format ist das ein Glaubwürdigkeitsproblem.
+- **Plattform:** Meta verlangt die Kennzeichnung realistischer KI-Inhalte und hat 2025 angekündigt, nicht originelle
+  Inhalte (Kopien, Nachbauten) in der Verbreitung herabzustufen. Wiederholte Rechteverletzungen können zu
+  Einschränkungen des Kontos führen.
+- **Geschäftlich:** Der Beispiel-Reel ist eine bezahlte Anzeige. Ein Nachbau entwertet die Kooperation des Hauses mit
+  dem Mitbewerber – kein guter Start, wenn wir Häuser um Fotos und Clips bitten (B).
+
+**Was geht:** das Format (Hook-Frage, Schnitt-Rhythmus, Pin, Länge), Themen (versteckte Orte, Cafés, Fotospots) und
+Recherche-Hinweise (wir sehen, dass es einen Ort gibt, und machen dort **eigene** Aufnahmen oder fragen das Haus).
+Diese Einschätzung gehört als **A7** zum Anwalt.
+
+### 7.2 Werkzeuge
+
+| Zweck | Empfehlung | Begründung |
+|---|---|---|
+| Kreativ-Reels, die du selbst baust (Intros, Kamerafahrten, Moderator, Lip-Sync) | **Higgsfield Web-App (Abo)** | viele Modelle (u. a. Kling, Seedance, Wan) und Kamera-Presets unter einem Dach, ohne Technik; ideal zum Ausprobieren |
+| Automatische Motive und Szenen im Job (Titelfolien, Zwischenschnitte, Aufmacher Magazin) | **Probe: Higgsfield-API vs. direkter Anbieter** (z. B. Google Veo/Imagen über die Gemini-API) | Higgsfield-API: ein Schlüssel, viele Modelle, Abrechnung nach Nutzung. Offen: Lizenz der Ergebnisse für kommerzielle Nutzung und die Bedingungen der Modelle dahinter. Direkte Anbieter: klarere Bedingungen, weniger Auswahl |
+| Daten-Reels | **Remotion** (kein KI-Dienst) | deterministisch, billig, jedes Video aus Daten |
+| Stimme | TTS-Dienst (Probe, deutsch) | Voiceover für A und D |
+| Texte, Skripte, Aufhänger | **Claude Sonnet 5.5** (wie heute) | Prüfungen 5.3 vorhanden |
+
+**Probe (vor dem Bau, Kostendeckel 20 $):** je Anbieter dieselben 6 Aufgaben – 2 Titelmotive (Plakatstil), 2
+Image-to-Video aus eigenen Fotos (5 s Kamerafahrt), 2 Szenen aus Text. Bewertet werden Qualität, Treue zum
+Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Ergebnis gilt auch für den Aufmacher-Plan
+(Entscheidung E1 dort).
+
+### 7.3 Kennzeichnung
+
+| Inhalt | Kennzeichnung |
+|---|---|
+| Eigene Fotos und Aufnahmen, Schnitt, Untertitel, Satori-Grafik | keine |
+| Stilisierte, nicht fotorealistische KI-Motive (Plakat, Illustration, Miniatur) | keine (wie S6; A4 beim Anwalt) |
+| Fotorealistische KI-Szene oder Kamerafahrt aus einem eigenen Foto eines echten Ortes | **ja**: Hinweis im Video („Szene KI-generiert“) und Metas KI-Label |
+| KI-Moderator / KI-Stimme | **ja**: Profil und Video nennen, dass die Figur KI ist |
+
+## 8. Technik (grob, Details im Bauplan nach Freigabe)
+
+- Website: Layout-Bausteine L1–L6 in `folien.tsx`, Serien-Auswahl in der Auswahl-Route (neue Slot-Typen), Admin zeigt
+  Serie und Layout, Tausch des Layouts im Admin (nur Darstellung, Daten bleiben).
+- Job: Serienwahl + Rotationsregel, Aufhänger-Text, Skript für Reels; Remotion-Render im GitHub-Job (Node + Chromium);
+  KI-Dienst nur mit eigenem Secret und Kostendeckel (wie Magazin, `ki_kosten_usd`).
+- Speicher: Aufnahmen aus Weg A in einem eigenen Bucket `social-material` (privat), Upload im Admin.
+- Neue Bibliotheken (Remotion, ggf. TTS-SDK) nur nach Rückfrage (Regel `CLAUDE.md`).
+
+## 9. Stufen
+
+| Stufe | Inhalt | Ergebnis |
+|---|---|---|
+| 2a | Serien R1–R6 + Layouts L1–L6 auf Satori, Aufhänger-Text, Rotationsregel | Feed und Stories abwechslungsreich, ohne neue Dienste |
+| 2b | Remotion-Reels aus Daten (ersetzt ffmpeg-Diashow), Untertitel | Reel jeden Freitag automatisch |
+| 2c | KI-Probe (7.2) und KI-Motive für Titelfolien/Aufmacher (gemeinsam mit dem Aufmacher-Plan) | ein KI-Konto, Kostendeckel |
+| 2d | Geheimtipp-Reels: Upload eigener Aufnahmen im Admin, automatischer Schnitt, Voiceover | 1 echter Reel je Woche |
+| 2e | optional KI-Moderator | Test mit 3 Videos |
+
+2a kann sofort beginnen und braucht keine Entscheidung zu KI. 2b und 2d sind die größten Hebel für Reichweite.
+
+## 10. Offene Entscheidungen
+
+| Nr. | Frage | Vorschlag |
+|---|---|---|
+| E1 | Welche Serien kommen in 2a? | R1–R6 (Daten vorhanden), R7–R9 später |
+| E2 | Gefallen Layouts und Farbwelten der Entwürfe? Was ändern? | Entwürfe als Ausgangspunkt |
+| E3 | Mehr Posts (5–6 Feed, 8–9 Stories je Woche)? | ja, Freigabe bleibt |
+| E4 | Remotion für Reels (neue Bibliothek, Lizenz prüfen)? | ja |
+| E5 | Weg A: Drehtage durch dich oder jemanden aus deinem Umfeld? Rhythmus? | ½ Tag alle 2 Wochen |
+| E6 | KI-Probe mit Kostendeckel 20 $, Higgsfield-API vs. direkter Anbieter? | ja, zusammen mit Aufmacher-Plan |
+| E7 | KI-Moderator ja/nein/später? | später (2e) |
+| E8 | Musik: Bibliothek kaufen oder nur Stimme/ohne Musik? | erst ohne, Stimme in 2d |
+
+## 11. Fragen an den Anwalt (Ergänzung zu A1–A6)
+
+- **A7:** Übernahme von Formaten anderer Accounts (Hook-Frage, Schnitt-Rhythmus, Themen) – Grenze zur unlauteren
+  Nachahmung? Unser Verständnis: Format frei, konkrete Inhalte nicht.
+- **A8:** Kennzeichnung von KI-Kamerafahrten aus eigenen Fotos echter Orte und von einem KI-Moderator (Art. 50
+  KI-VO): Reicht ein Hinweis im Video plus Metas Label?
+- **A9:** Nutzung von Clips der Häuser (Weg B): Reicht eine Mail-Zustimmung wie bei Fotos (Anhang C)?
+
+## 12. Kosten (grob)
+
+- Claude: wie heute plus Aufhänger und Skripte, unter 2 $ im Monat.
+- Remotion-Render: GitHub-Minuten, wenige Minuten je Reel.
+- KI-Bild/Video: Probe 20 $; danach mit Deckel (z. B. 30 $/Monat), Kosten je Post im Admin wie heute.
+- Higgsfield-Abo für die Web-App: nach Tarif (selbst gewählt).
+- TTS: wenige Cent je Minute (Probe).
