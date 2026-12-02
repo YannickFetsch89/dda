@@ -19,3 +19,10 @@ links. Logo und Hauptmotive liegen deshalb in der Mitte; unten links bleibt Plat
 
 Neu erzeugen: `python titelbilder.py <DM-Serif-Display-Italic.woff2>` und `node render.mjs <web/node_modules>`
 (die Kursive liegt nach `next build` unter `web/.next/static/media/`).
+
+## Logo sauber gesetzt (02.12.2026)
+
+Die Punkte stehen jetzt genau mittig zwischen den Buchstabenkanten (in den Logo-SVGs unter `web/public/logo/` liegen
+sie fest und berühren mit DM Serif Italic das „s“). Transparente PNGs zum Auflegen: `logo-hell.png`, `logo-dunkel.png`,
+`logo-auf-gold.png`. Gemini-Prompts für ein aufwendigeres Motiv: `gemini-prompt.md`, Zusammensetzen mit
+`zusammensetzen.mjs`.

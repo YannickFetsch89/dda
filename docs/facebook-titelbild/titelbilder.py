@@ -16,6 +16,7 @@ import math
 import sys
 from pathlib import Path
 
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
@@ -46,15 +47,39 @@ def text_pfad(text: str, groesse: float, x: float, y: float, anker: str = "start
     return " ".join(teile)
 
 
+def tinte(text: str, groesse: float, x: float, anker: str = "start") -> tuple[float, float]:
+    """Linke und rechte Kante der sichtbaren Buchstaben (nicht der Vorschubbreite) – die Kursive hängt über."""
+    s = groesse / UPM
+    glyphen = [CMAP.get(ord(z), ".notdef") for z in text]
+    breite = sum(HMTX[g][0] for g in glyphen) * s
+    cx = x - (breite if anker == "end" else breite / 2 if anker == "middle" else 0)
+    links = rechts = None
+    for g in glyphen:
+        bp = BoundsPen(GS)
+        GS[g].draw(bp)
+        if bp.bounds:
+            a, b = cx + bp.bounds[0] * s, cx + bp.bounds[2] * s
+            links = a if links is None else min(links, a)
+            rechts = b if rechts is None else max(rechts, b)
+        cx += HMTX[g][0] * s
+    return links, rechts
+
+
 def logo(cx: float, cy: float, breite: float, schrift: str, akzent: str) -> str:
-    """Wortmarke im Maß der Logo-SVG (viewBox 400×200), zentriert auf (cx, cy)."""
+    """Wortmarke im Maß der Logo-SVG (viewBox 400×200), zentriert auf (cx, cy).
+    Die Punkte stehen genau mittig in der Lücke zwischen den Buchstabenkanten und mit demselben Abstand hinter „das“
+    (in der Logo-SVG liegen sie fest bei 126/246 und berühren mit dieser Schrift das „s“)."""
     k = breite / 400
     tx, ty = cx - 200 * k, cy - 100 * k
+    _, dies_rechts = tinte("dies", 72, 117, "end")
+    das_links, das_rechts = tinte("das", 72, 135)
+    p1 = (dies_rechts + das_links) / 2
+    p2 = das_rechts + (das_links - p1)
     return (f'<g transform="translate({tx:.1f} {ty:.1f}) scale({k:.4f})">'
             f'<path d="{text_pfad("dies", 72, 117, 88, "end")}" fill="{schrift}"/>'
-            f'<circle cx="126" cy="76" r="6" fill="{akzent}"/>'
+            f'<circle cx="{p1:.1f}" cy="76" r="5.5" fill="{akzent}"/>'
             f'<path d="{text_pfad("das", 72, 135, 88)}" fill="{schrift}"/>'
-            f'<circle cx="246" cy="76" r="6" fill="{akzent}"/>'
+            f'<circle cx="{p2:.1f}" cy="76" r="5.5" fill="{akzent}"/>'
             f'<rect x="40" y="102" width="320" height="2.5" fill="{akzent}"/>'
             f'<path d="{text_pfad("düsseldorf", 72, 200, 168, "middle")}" fill="none" stroke="{schrift}" stroke-width="1.6"/>'
             f'</g>')
@@ -290,3 +315,10 @@ def vorschlag_5():
 for nr, fn in enumerate([vorschlag_1, vorschlag_2, vorschlag_3, vorschlag_4, vorschlag_5], 1):
     (HIER / f"titelbild-{nr}.svg").write_text(fn(), encoding="utf-8")
     print(f"titelbild-{nr}.svg")
+
+# Logo einzeln (transparent), zum Auflegen auf ein Hintergrundbild, z. B. aus Gemini (siehe gemini-prompt.md)
+LB, LH = 2000, 1000
+for name, schrift, akzent in (("logo-hell", WEISS, GOLD), ("logo-dunkel", NAVY, GOLD), ("logo-auf-gold", NAVY, WEISS)):
+    inhalt = logo(LB / 2, LH / 2, 1900, schrift, akzent)
+    (HIER / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{LB}" height="{LH}" viewBox="0 0 {LB} {LH}">{inhalt}</svg>', encoding="utf-8")
+    print(f"{name}.svg")
