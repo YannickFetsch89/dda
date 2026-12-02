@@ -17,6 +17,10 @@ Was beim Speichern passiert (ein Update je Platz, sofort live; Website-Cache bis
   Dazu foto_manuell (schützt vor Skript-Läufen) und foto_version + 1.
 - Bildausschnitt → extras.bild_fokus („oben“, „unten“ oder „35%“), wie im Admin-Dashboard.
 - Weitere Bilder → extras.bilder_weitere = [{art: google|eigen, …}] (höchstens 4, angezeigt erst nach einem Umbau).
+- Screenshots (z. B. Google Street View) per Strg+V ins Einfügefeld → WebP unter web/public/ort-bilder/spielplaetze/
+  <slug>-sv<…>.webp, Kandidat in data/spielplatz_pflege/eigene.json, Nachweis „Google Street View“ (änderbar).
+  Als weiteres Bild sofort gespeichert; als Hauptbild erst, wenn die Datei nach dem Deploy live ist (sonst vorgemerkt,
+  `--nach-deploy` setzt es) – die Website zeigt so nie eine kaputte Bildadresse.
 - Ausstattung/Extras → extras.spielplatz.ausstattung bzw. .extras mit quelle „sichtung“ (OSM-Abgleich und Profil
   überschreiben „sichtung“ nie); „–“ entfernt den Eintrag.
 - Alter und Typ → extras.spielplatz.alter (belegt, Sichtung) bzw. .typ; beide kommen in extras.spielplatz.redaktion,
@@ -128,6 +132,11 @@ def pfad_nachgeladen() -> Path:
     return ordner() / "google_nachgeladen.json"
 
 
+def pfad_eigene() -> Path:
+    """Eingefügte Screenshots (z. B. Street View) je Platz – die Dateien liegen unter ZIEL (web/public)."""
+    return ordner() / "eigene.json"
+
+
 def json_lesen(pfad: Path, standard):
     return json.loads(pfad.read_text(encoding="utf-8")) if pfad.exists() else standard
 
@@ -169,12 +178,58 @@ def kandidaten_laden() -> dict[str, list[dict]]:
                 datei_vorschau = sp / fotoordner / pid / f"{i}.jpg"
                 ziel.append({**{f: k.get(f) for f in ("name", "breite", "hoehe", "autor", "autor_url")},
                              "vorschau": datei_vorschau.relative_to(DATEN).as_posix() if datei_vorschau.is_file() else None})
-    for pid, liste in (json_lesen(pfad_nachgeladen(), {}) or {}).items():
-        ziel = ergebnis.setdefault(pid, [])
-        for k in liste:
-            if not any(x["name"] == k["name"] for x in ziel):
-                ziel.append(k)
+    for pfad in (pfad_nachgeladen(), pfad_eigene()):
+        for pid, liste in (json_lesen(pfad, {}) or {}).items():
+            ziel = ergebnis.setdefault(pid, [])
+            for k in liste:
+                if not any(x["name"] == k["name"] for x in ziel):
+                    ziel.append(k)
     return ergebnis
+
+
+EINFUEGEN_MAX = 20 * 1024 * 1024
+NACHWEIS_STREETVIEW = "Google Street View"
+
+
+def screenshot_ablegen(ort: dict, daten: bytes, nachweis: str) -> dict:
+    """Eingefügtes Bild (Screenshot aus der Zwischenablage) als WebP unter web/public/ort-bilder/spielplaetze/ ablegen
+    und als eigenen Kandidaten des Platzes merken. Gleiche Bilddaten ergeben dieselbe Datei (kein Doppel)."""
+    import hashlib
+    import io
+    from PIL import Image
+    if not daten or len(daten) > EINFUEGEN_MAX:
+        raise ValueError("kein Bild oder größer als 20 MB")
+    try:
+        with Image.open(io.BytesIO(daten)) as b:
+            breite, hoehe = b.size
+    except Exception:
+        raise ValueError("Die Zwischenablage enthält kein lesbares Bild") from None
+    if breite < 400 or hoehe < 250:
+        raise ValueError(f"Bild zu klein ({breite}×{hoehe} px) – bitte größer ausschneiden")
+    nachweis = (nachweis or "").strip()[:120] or NACHWEIS_STREETVIEW
+    name = f"{ort['slug']}-sv{hashlib.sha1(daten).hexdigest()[:8]}.webp"
+    if TROCKEN:
+        raise ValueError("im Trockenlauf werden keine Bilder abgelegt")
+    from scraper.orte.ortsbilder import umwandeln
+    breite, hoehe = umwandeln(daten, ZIEL / name)
+    k = {"name": f"{WEB_PFAD}/{name}", "eigen": True, "bild_url": f"{WEB_PFAD}/{name}", "nachweis": nachweis,
+         "breite": breite, "hoehe": hoehe, "autor": nachweis, "datei": name, "vorschau": None}
+    with SPERRE:
+        alle = json_lesen(pfad_eigene(), {})
+        liste = alle.setdefault(ort["id"], [])
+        if not any(x["name"] == k["name"] for x in liste):
+            liste.append(k)
+        json_schreiben(pfad_eigene(), alle)
+    logger.info("%s: Screenshot abgelegt (%s, %d×%d)", ort["name"], name, breite, hoehe)
+    return k
+
+
+def lokal_live(pfad: str) -> bool:
+    """Liegt die eigene Datei schon auf der Website (nach dem Deploy)?"""
+    try:
+        return httpx.head(f"https://diesdas.events{pfad}", timeout=20, follow_redirects=True).status_code == 200
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def google_fotos_laden(ort: dict) -> int:
@@ -236,8 +291,19 @@ def fokus_pruefen(wert) -> str | None:
     return wert
 
 
+def kandidat_bild(k: dict) -> dict:
+    """Bild-Eintrag eines Kandidaten: eingefügter Screenshot (eigene Datei) oder Google-Foto."""
+    if k.get("eigen"):
+        return {"art": "eigen", "bild_url": k["bild_url"], "nachweis": (k.get("nachweis") or "")[:200]}
+    return google_bild(k)
+
+
+def bild_schluessel(b: dict) -> str:
+    return (b.get("google_foto") or {}).get("name") or b.get("bild_url") or ""
+
+
 def google_bild(k: dict) -> dict:
-    autor_url = k.get("autor_url") if (k.get("autor_url") or "").startswith("https://") else None
+    autor_url =k.get("autor_url") if (k.get("autor_url") or "").startswith("https://") else None
     return {"art": "google", "google_foto": {"name": k["name"], "breite": k.get("breite"), "hoehe": k.get("hoehe"),
                                              "autor": k.get("autor"), "autor_url": autor_url},
             "nachweis": (k.get("autor") or "")[:200]}
@@ -321,8 +387,8 @@ def weitere_bauen(wahl_weitere: list, kandidaten: list[dict], haupt_name: str | 
         if isinstance(w, int):
             if not 0 <= w < len(kandidaten):
                 raise ValueError("unbekanntes Bild")
-            b = google_bild(kandidaten[w])
-            schluessel = b["google_foto"]["name"]
+            b = kandidat_bild(kandidaten[w])
+            schluessel = bild_schluessel(b)
         elif isinstance(w, dict) and w.get("bestehend"):
             b = next((dict(x) for x in (bisher or []) if x.get("art") == "eigen" and x.get("bild_url") == w["bestehend"]), None)
             if b is None:
@@ -456,10 +522,21 @@ def vormerkungen_loeschen(ort_id: str, rollen: tuple | None = None) -> None:
         if alt:
             geaendert = True
             datei = ZIEL / Path(alt["pfad"]).name
-            if datei.exists():
+            # Screenshots (titel-lokal) bleiben als Kandidat liegen – nur die Vormerkung fällt weg
+            if rolle != "titel-lokal" and datei.exists():
                 datei.unlink()
     if geaendert:
         json_schreiben(pfad_umstellen(), liste)
+
+
+def titel_lokal_vormerken(ort_id: str, slug: str, k: dict) -> None:
+    """Screenshot als Hauptbild vormerken; --nach-deploy setzt ihn, sobald die Datei live erreichbar ist."""
+    if TROCKEN:
+        return
+    liste = json_lesen(pfad_umstellen(), {})
+    liste[f"{ort_id}:titel-lokal"] = {"ort_id": ort_id, "slug": slug, "rolle": "titel-lokal", "pfad": k["bild_url"],
+                                      "nachweis": k.get("nachweis") or NACHWEIS_STREETVIEW}
+    json_schreiben(pfad_umstellen(), liste)
 
 
 def ort_speichern(client, ort_id: str, wahl: dict, kandidaten: list[dict]) -> str:
@@ -472,32 +549,46 @@ def ort_speichern(client, ort_id: str, wahl: dict, kandidaten: list[dict]) -> st
 
     # Hauptbild – ein eigener Link geht vor
     h = "link" if wahl.get("hl") else wahl.get("h", "heute")
-    haupt_name = (extras.get("google_foto") or {}).get("name")
-    if h != "heute":
+    haupt_name = (extras.get("google_foto") or {}).get("name") or ort.get("bild_url")
+
+    def hauptbild_setzen(bild_url, nachweis, google_foto=None, link=None) -> None:
         extras["foto_manuell"] = date.today().isoformat()
         extras["foto_version"] = int(extras.get("foto_version") or 0) + 1
+        for feld, wert in (("google_foto", google_foto), ("bild_link", link)):
+            if wert:
+                extras[feld] = wert
+            else:
+                extras.pop(feld, None)
+        aenderung["bild_url"], aenderung["bild_attribution"] = bild_url, nachweis or None
+
+    if h != "heute":
+        vormerkungen_loeschen(ort_id, ("titel-lokal",))   # ein noch wartender Screenshot gilt nicht mehr
         if h == "keins":
-            for f in ("google_foto", "bild_link"):
-                extras.pop(f, None)
-            aenderung["bild_url"], aenderung["bild_attribution"] = None, None
+            hauptbild_setzen(None, None)
             vormerkungen_loeschen(ort_id, ("titel",))
             haupt_name = None
         elif h == "link":
             b = link_bild(wahl["hl"])
-            extras.pop("google_foto", None)
-            extras["bild_link"] = b["link"]
-            aenderung["bild_url"], aenderung["bild_attribution"] = b["bild_url"], b["nachweis"] or None
+            hauptbild_setzen(b["bild_url"], b["nachweis"], link=b["link"])
             hinweise.append(kopie_ablegen(ort_id, ort["slug"], "titel", b["bild_url"]))
             haupt_name = b["bild_url"]
         else:
             if not isinstance(h, int) or not 0 <= h < len(kandidaten):
                 raise ValueError("unbekanntes Bild")
-            b = google_bild(kandidaten[h])
-            extras.pop("bild_link", None)
-            extras["google_foto"] = b["google_foto"]
-            aenderung["bild_url"], aenderung["bild_attribution"] = None, b["nachweis"] or None
-            vormerkungen_loeschen(ort_id, ("titel",))
-            haupt_name = b["google_foto"]["name"]
+            k = kandidaten[h]
+            if k.get("eigen") and not lokal_live(k["bild_url"]):
+                # Eingefügter Screenshot: die Datei kommt erst mit dem nächsten Deploy auf die Website. Bis dahin
+                # bleibt das heutige Hauptbild; --nach-deploy setzt den Screenshot dann (keine kaputte Bildadresse).
+                titel_lokal_vormerken(ort_id, ort["slug"], k)
+                hinweise.append("Hauptbild (Screenshot) wird nach dem nächsten Deploy gesetzt")
+            elif k.get("eigen"):
+                hauptbild_setzen(k["bild_url"], k.get("nachweis"))
+                vormerkungen_loeschen(ort_id, ("titel",))
+            else:
+                b = google_bild(k)
+                hauptbild_setzen(None, b["nachweis"], google_foto=b["google_foto"])
+                vormerkungen_loeschen(ort_id, ("titel",))
+            haupt_name = k["name"]
 
     # Bildausschnitt (nur gesendet, wenn geändert)
     if "f" in wahl:
@@ -514,8 +605,8 @@ def ort_speichern(client, ort_id: str, wahl: dict, kandidaten: list[dict]) -> st
         alte_urls = {b.get("bild_url") for b in bisher if b.get("art") == "eigen"}
         neue_urls = {b.get("bild_url") for b in weitere if b.get("art") == "eigen"}
         vormerkungen_loeschen(ort_id, tuple(weitere_rolle(u) for u in alte_urls - neue_urls if u))
-        for b in weitere:
-            if b["art"] == "eigen" and b["bild_url"] not in alte_urls:
+        for b in weitere:   # fremde Links als eigene Datei sichern; Screenshots liegen schon als eigene Datei vor
+            if b["art"] == "eigen" and b["bild_url"].startswith("https://") and b["bild_url"] not in alte_urls:
                 hinweise.append(kopie_ablegen(ort_id, ort["slug"], weitere_rolle(b["bild_url"]), b["bild_url"]))
         if weitere:
             extras["bilder_weitere"] = weitere
@@ -529,7 +620,7 @@ def ort_speichern(client, ort_id: str, wahl: dict, kandidaten: list[dict]) -> st
     aenderung["extras"] = extras
     nachher = stand({**ort, **aenderung})
     if nachher == vorher:
-        return ""
+        return "; ".join(h for h in hinweise if h and h != "Trockenlauf")
     if TROCKEN:
         unterschied = {f: nachher[f] for f in nachher if nachher[f] != vorher.get(f)}
         logger.info("TROCKEN %s: %s", ort["slug"], json.dumps(unterschied, ensure_ascii=False)[:900])
@@ -607,6 +698,19 @@ def nach_deploy() -> int:
             continue
         ort = ort_lesen(client, v["ort_id"])
         extras = dict(ort.get("extras") or {})
+        if v["rolle"] == "titel-lokal":   # vorgemerkter Screenshot wird jetzt Hauptbild
+            for f in ("google_foto", "bild_link"):
+                extras.pop(f, None)
+            extras["foto_manuell"] = date.today().isoformat()
+            extras["foto_version"] = int(extras.get("foto_version") or 0) + 1
+            aenderung = {"bild_url": v["pfad"], "bild_attribution": v.get("nachweis") or NACHWEIS_STREETVIEW, "extras": extras}
+            vorher = stand(ort)
+            client.table("orte").update(aenderung).eq("id", v["ort_id"]).execute()
+            protokollieren({"ort_id": v["ort_id"], "slug": v["slug"], "aktion": "speichern", "wahl": {"titel_lokal": v["pfad"]},
+                            "vorher": vorher, "nachher": stand({**ort, **aenderung})})
+            liste.pop(schluessel)
+            fertig += 1
+            continue
         if v["rolle"] == "titel":
             if ort.get("bild_url") != v["quelle_url"]:
                 liste.pop(schluessel)
@@ -664,8 +768,10 @@ def e(text) -> str:
 
 
 def kachel(ort_id: str, i: int, k: dict, weitere_nr: int | None) -> str:
-    bild = f"/daten/{k['vorschau']}" if k.get("vorschau") else ""
+    bild = f"/eigen/{k['datei']}" if k.get("eigen") else f"/daten/{k['vorschau']}" if k.get("vorschau") else ""
     fmt = "quer" if (k.get("breite") or 0) >= (k.get("hoehe") or 1) * 1.1 else "hoch/quadrat"
+    if k.get("eigen"):
+        fmt += " · Screenshot"
     nr = str(weitere_nr) if weitere_nr else ""
     bild_html = f'<img loading="lazy" src="{e(bild)}" alt="">' if bild else '<div class="leer">keine Vorschau</div>'
     knopf_text = f"Weiteres {nr}" if nr else "+ Weiteres"
@@ -698,7 +804,9 @@ def fokus_lage(fokus: str | None) -> str:
     return "center center"
 
 
-def abschnitt(o: dict, kand: list[dict], gespeichert: dict | None) -> str:
+def abschnitt(o: dict, kand: list[dict], gespeichert: dict | None, vorgemerkt: dict | None = None) -> str:
+    wartet = (f'<p class="lauf">Wartet auf den Deploy: Screenshot <code>{e(vorgemerkt["pfad"])}</code> wird Hauptbild, '
+              f'sobald er live ist (python -m scraper.spielplaetze.pflege --nach-deploy).</p>' if vorgemerkt else "")
     x = o.get("extras") or {}
     sp = x.get("spielplatz") or {}
     oid = o["id"]
@@ -751,6 +859,10 @@ def abschnitt(o: dict, kand: list[dict], gespeichert: dict | None) -> str:
 </div>
 <div class="kacheln">{heute_kachel}{"".join(kacheln)}</div>
 <div class="zeile2">{keins} {google_knopf} {links_hinweis}</div>
+<div class="einfuegen" tabindex="0" title="Hier klicken, dann Strg+V">
+ <b>Screenshot einfügen:</b> hier klicken, dann <kbd>Strg</kbd>+<kbd>V</kbd> (z. B. aus Google Street View)
+ · Nachweis <input class="ef-nachweis" value="{e(NACHWEIS_STREETVIEW)}" size="20"> <span class="ef-info muted"></span></div>
+{wartet}
 <div class="links"><label class="link">Eigener Bildlink als <b>Hauptbild</b> (https://…)<input class="link-h" type="url" placeholder="https://…"><img class="vor" src="" alt=""></label>
 <label class="link">Eigener Bildlink als <b>weiteres Bild</b> (https://…)<input class="link-w" type="url" placeholder="https://…"><img class="vor" src="" alt=""></label></div>
 </section>"""
@@ -794,7 +906,9 @@ def seite(reiter: str, nr: int, suche: str) -> str:
             links.append(f'<a class="{klasse}" href="/?{urlencode(q)}">{s}<small>{fertig}/{len(stueck)}</small></a>')
         return f'<nav class="seiten">Seite {nr} von {seiten}: {"".join(links)}</nav>'
 
-    inhalt = "".join(abschnitt(o, kand.get(o["id"], []), auswahl.get(o["id"])) for o in teil) or "<p>Hier ist nichts (mehr) offen.</p>"
+    vorgemerkt = json_lesen(pfad_umstellen(), {})
+    inhalt = "".join(abschnitt(o, kand.get(o["id"], []), auswahl.get(o["id"]), vorgemerkt.get(f"{o['id']}:titel-lokal"))
+                     for o in teil) or "<p>Hier ist nichts (mehr) offen.</p>"
     trocken = '<p class="lauf">TROCKENLAUF – es wird nichts gespeichert, nur im Terminal protokolliert.</p>' if TROCKEN else ""
     name_reiter = dict(REITER)[reiter]
     return f"""<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -840,6 +954,9 @@ details summary{{cursor:pointer;font-weight:600;margin:4px 0}}
 .link .vor[src=""]{{display:none}} @media (max-width:700px){{.links{{grid-template-columns:1fr}}}}
 .passt{{font-size:12px;border:1px solid #c9a227;background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer}}
 section.geprueft .passt{{background:#c9a227;font-weight:700}} section.geprueft h2::after{{content:" ✓";color:#1b7f3b}}
+.einfuegen{{margin-top:10px;border:2px dashed #bbb;border-radius:10px;padding:10px 12px;font-size:13px;background:#fff;cursor:text}}
+.einfuegen:focus{{outline:none;border-color:#2f6fd6;background:#f2f6fd}} .einfuegen kbd{{border:1px solid #bbb;border-radius:4px;padding:0 4px;font-size:12px;background:#f5f5f2}}
+.einfuegen input{{font-size:12px;padding:2px 6px;border:1px solid #bbb;border-radius:6px}}
 .leiste{{position:fixed;left:0;right:0;bottom:0;background:#1d1d1b;color:#fff;padding:12px 16px;display:flex;gap:16px;align-items:center;justify-content:center;z-index:6}}
 .leiste button{{background:#c9a227;color:#1d1d1b;border:0;border-radius:8px;padding:10px 18px;font-weight:700;font-size:15px;cursor:pointer}}
 .leiste button:disabled{{opacity:.5}}
@@ -884,6 +1001,17 @@ document.querySelectorAll('section').forEach(function(s){{
       p=Math.max(0,Math.min(100,Math.round(p/5)*5));s.dataset.fokus=p+'%';zeichnen(s);markieren(t)}}
     if(t.classList.contains('mitte')){{s.dataset.fokus='';zeichnen(s);markieren(t)}}
     if(t.classList.contains('passt')){{s.classList.toggle('geprueft');zaehlen()}}
+  }});
+  var zone=s.querySelector('.einfuegen');
+  zone.addEventListener('paste',async function(ev){{
+    var items=(ev.clipboardData||{{}}).items||[],blob=null;
+    for(var j=0;j<items.length;j++){{if(items[j].type.indexOf('image/')===0){{blob=items[j].getAsFile();break}}}}
+    if(!blob)return;ev.preventDefault();var info=zone.querySelector('.ef-info');info.textContent='lädt hoch …';
+    try{{var nw=zone.querySelector('.ef-nachweis').value;
+      var a=await fetch('/einfuegen?id='+encodeURIComponent(s.dataset.id)+'&nachweis='+encodeURIComponent(nw),{{method:'POST',headers:{{'Content-Type':blob.type}},body:blob}});
+      var d=await a.json();info.textContent=d.meldung;
+      if(a.ok&&d.html&&!s.querySelector('.kachel[data-i="'+d.i+'"]')){{s.querySelector('.kacheln').insertAdjacentHTML('beforeend',d.html);zeichnen(s)}}}}
+    catch(e){{info.textContent='Fehler: '+e}}
   }});
   s.querySelectorAll('.link input').forEach(function(i){{i.addEventListener('input',function(){{
     var v=i.value.trim();i.parentNode.querySelector('.vor').src=v.indexOf('https://')===0?v:'';zeichnen(s);markieren(i)}})}});
@@ -954,6 +1082,11 @@ class Handler(BaseHTTPRequestHandler):
             if DATEN.resolve() in datei.parents and datei.is_file() and datei.suffix.lower() in (".jpg", ".jpeg", ".webp", ".png"):
                 art = "image/webp" if datei.suffix.lower() == ".webp" else "image/png" if datei.suffix.lower() == ".png" else "image/jpeg"
                 return self.senden(200, datei.read_bytes(), art)
+        if pfad.startswith("/eigen/"):   # eingefügte Screenshots (eigene Dateien unter web/public)
+            name = pfad.removeprefix("/eigen/")
+            datei = ZIEL / name
+            if re.fullmatch(r"[a-z0-9-]+\.webp", name) and datei.is_file():
+                return self.senden(200, datei.read_bytes(), "image/webp")
         if pfad.startswith("/heute/"):   # heutiges Hauptbild über die Website
             slug = pfad.split("/", 2)[2]
             if re.fullmatch(r"[a-z0-9-]+", slug):
@@ -979,6 +1112,24 @@ class Handler(BaseHTTPRequestHandler):
                                                    ensure_ascii=False).encode(), "application/json")
             except Exception as f:  # noqa: BLE001
                 return self.senden(500, json.dumps({"meldung": f"Fehler: {f}"}, ensure_ascii=False).encode(), "application/json")
+        if self.path.startswith("/einfuegen?"):
+            q = parse_qs(urlparse(self.path).query)
+            ort_id, nachweis = (q.get("id") or [""])[0], (q.get("nachweis") or [""])[0]
+            try:
+                laenge = int(self.headers.get("Content-Length") or 0)
+                if laenge > EINFUEGEN_MAX:
+                    raise ValueError("Bild größer als 20 MB")
+                ort = next((o for o in orte_laden() if o["id"] == ort_id), None)
+                if not ort:
+                    raise RuntimeError("Spielplatz nicht gefunden")
+                k = screenshot_ablegen(ort, self.rfile.read(laenge), nachweis)
+                kand = kandidaten_laden().get(ort_id, [])
+                i = next(n for n, x in enumerate(kand) if x["name"] == k["name"])
+                antwort = {"meldung": f"Screenshot eingefügt ({k['breite']}×{k['hoehe']} px) – jetzt als Haupt- oder weiteres Bild wählen",
+                           "html": kachel(ort_id, i, k, None), "i": i}
+                return self.senden(200, json.dumps(antwort, ensure_ascii=False).encode(), "application/json")
+            except Exception as f:  # noqa: BLE001
+                return self.senden(400, json.dumps({"meldung": f"Fehler: {f}"}, ensure_ascii=False).encode(), "application/json")
         if self.path != "/speichern":
             return self.senden(404, b"", "text/plain")
         laenge = int(self.headers.get("Content-Length") or 0)

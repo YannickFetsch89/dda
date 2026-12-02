@@ -150,6 +150,98 @@ class ProtokollTest(unittest.TestCase):
                 self.assertEqual(p.erster_stand("s"), {"v": 3})
 
 
+def png(breite, hoehe):
+    import io
+    from PIL import Image
+    puffer = io.BytesIO()
+    Image.new("RGB", (breite, hoehe), (120, 160, 90)).save(puffer, "PNG")
+    return puffer.getvalue()
+
+
+class FakeClient:
+    """Minimaler Supabase-Ersatz: eine Zeile in „orte“, Updates werden gesammelt."""
+    def __init__(self, zeile):
+        self.zeile, self.updates = zeile, []
+
+    def table(self, _name):
+        return self
+
+    def select(self, *_a, **_k):
+        self._modus = "lesen"
+        return self
+
+    def update(self, daten):
+        self._modus, self._daten = "schreiben", daten
+        return self
+
+    def eq(self, *_a):
+        return self
+
+    def execute(self):
+        if self._modus == "schreiben":
+            self.updates.append(self._daten)
+            self.zeile = {**self.zeile, **self._daten}
+        return type("Antwort", (), {"data": [self.zeile]})()
+
+
+class ScreenshotTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        wurzel = Path(self.tmp.name)
+        self.patches = [mock.patch.object(p, "DATEN", wurzel / "data"), mock.patch.object(p, "ZIEL", wurzel / "public")]
+        for x in self.patches:
+            x.start()
+        self.ort = {"id": "z1", "slug": "spielplatz-test", "name": "Spielplatz Test", "typ": "spielplatz", "aktiv": True,
+                    "bild_url": None, "bild_attribution": "Anna", "extras": {"google_foto": {"name": "places/A/photos/1"}}}
+
+    def tearDown(self):
+        for x in self.patches:
+            x.stop()
+        self.tmp.cleanup()
+
+    def test_ablegen_und_kandidat(self):
+        k = p.screenshot_ablegen(self.ort, png(1200, 700), "")
+        self.assertEqual(k["bild_url"], f"/ort-bilder/spielplaetze/{k['datei']}")
+        self.assertRegex(k["datei"], r"^spielplatz-test-sv[0-9a-f]{8}\.webp$")
+        self.assertEqual(k["nachweis"], "Google Street View")
+        self.assertTrue((p.ZIEL / k["datei"]).is_file())
+        # dasselbe Bild noch einmal: kein zweiter Kandidat
+        p.screenshot_ablegen(self.ort, png(1200, 700), "")
+        self.assertEqual(len(p.kandidaten_laden()["z1"]), 1)
+        self.assertEqual(p.kandidat_bild(k), {"art": "eigen", "bild_url": k["bild_url"], "nachweis": "Google Street View"})
+
+    def test_zu_klein_oder_kein_bild(self):
+        with self.assertRaises(ValueError):
+            p.screenshot_ablegen(self.ort, png(300, 200), "")
+        with self.assertRaises(ValueError):
+            p.screenshot_ablegen(self.ort, b"kein bild", "")
+
+    def test_hauptbild_wartet_bis_zum_deploy(self):
+        k = p.screenshot_ablegen(self.ort, png(1200, 700), "Google Street View")
+        client = FakeClient(self.ort)
+        with mock.patch.object(p, "lokal_live", return_value=False):
+            hinweis = p.ort_speichern(client, "z1", {"h": 0}, [k])
+        self.assertIn("nach dem nächsten Deploy", hinweis)
+        self.assertEqual(client.updates, [])   # heutiges Hauptbild bleibt
+        self.assertIn("z1:titel-lokal", p.json_lesen(p.pfad_umstellen(), {}))
+        # anderes Hauptbild gewählt: Vormerkung fällt weg, die Screenshot-Datei bleibt
+        p.ort_speichern(client, "z1", {"h": "keins"}, [k])
+        self.assertNotIn("z1:titel-lokal", p.json_lesen(p.pfad_umstellen(), {}))
+        self.assertTrue((p.ZIEL / k["datei"]).is_file())
+
+    def test_hauptbild_live_und_weitere_sofort(self):
+        k = p.screenshot_ablegen(self.ort, png(1200, 700), "Google Street View")
+        client = FakeClient(self.ort)
+        with mock.patch.object(p, "lokal_live", return_value=True), mock.patch.object(p, "kopie_ablegen") as kopie:
+            p.ort_speichern(client, "z1", {"h": 0}, [k])
+            self.assertEqual(client.zeile["bild_url"], k["bild_url"])
+            self.assertEqual(client.zeile["bild_attribution"], "Google Street View")
+            self.assertNotIn("google_foto", client.zeile["extras"])
+            p.ort_speichern(client, "z1", {"h": "keins", "w": [0]}, [k])
+            self.assertEqual(client.zeile["extras"]["bilder_weitere"][0]["bild_url"], k["bild_url"])
+            kopie.assert_not_called()   # Screenshots werden nicht noch einmal kopiert
+
+
 class SchutzTest(unittest.TestCase):
     def test_score_laesst_alter_von_hand_stehen(self):
         hand = {"wert": "0-3", "art": "belegt", "quelle": "sichtung"}
