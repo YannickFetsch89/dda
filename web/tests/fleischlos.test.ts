@@ -30,7 +30,7 @@ describe("Fleischlos", () => {
 });
 
 describe("Empfehlungs-Grenzen je Art", () => {
-  it("Imbisse ab 9,0, Restaurants/Cafés ab 8,9, Kindercafés und Bars ab 8,5", async () => {
+  it("Imbisse ab 9,0, Restaurants/Cafés/Bars ab 8,9, Kindercafés ab 8,5", async () => {
     const { istEmpfehlung, dddWertung } = await import("@/lib/guide-filter");
     const o = (typ: string, w: number, extra: Record<string, unknown> = {}) =>
       normalisieren({ id: `${typ}${w}`, name: "x", slug: "x", typ, aktiv: true, qualitaets_score: 8, tags: [], x_ddd_wertung: w, ...extra });
@@ -40,6 +40,7 @@ describe("Empfehlungs-Grenzen je Art", () => {
     expect(istEmpfehlung(o("restaurant", 8.8))).toBe(false);
     expect(istEmpfehlung(o("cafe", 8.9))).toBe(true);
     expect(istEmpfehlung(o("cafe", 8.6, { x_kindercafe: true }))).toBe(true);
-    expect(istEmpfehlung(o("kneipe", 8.5))).toBe(true);
+    expect(istEmpfehlung(o("kneipe", 8.8))).toBe(false);
+    expect(istEmpfehlung(o("kneipe", 8.9))).toBe(true);
   });
 });

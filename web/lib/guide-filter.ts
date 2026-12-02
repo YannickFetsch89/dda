@@ -280,15 +280,15 @@ export function stadtteileText(slugs: string[], name: (slug: string) => string):
 // ── dies.das-Wertung (extras.ddd_wertung, 1–10, aus der Bild-Auswahlseite) ─────────────────────────
 /** Ab dieser Wertung trägt ein Ort das Label „dies.das Empfehlung“ (8,5 statt 8,0, Auftraggeber 28.11.2026 – sonst zu viele). */
 export const EMPFEHLUNG_AB = 8.5;
-/** Restaurants und Cafés seit 30.11.2026 erst ab 8,9 (sonst trug fast jeder dritte Ort das Label);
- *  Kindercafés und Kneipen & Bars bleiben bei 8,5. */
+/** Restaurants und Cafés seit 30.11.2026, Kneipen & Bars seit 02.12.2026 erst ab 8,9 (sonst trug fast jeder dritte Ort
+ *  das Label); Kindercafés bleiben bei 8,5. */
 export const EMPFEHLUNG_AB_RESTAURANT_CAFE = 8.9;
 /** Imbisse (nach ihrer Durchsicht, 02.12.2026) erst ab 9,0. */
 export const EMPFEHLUNG_AB_IMBISS = 9.0;
 export function empfehlungAb(o: DddOrt): number {
   if (istKindercafe(o)) return EMPFEHLUNG_AB;
   if (o.typ === "imbiss") return EMPFEHLUNG_AB_IMBISS;
-  return o.typ === "restaurant" || o.typ === "cafe" ? EMPFEHLUNG_AB_RESTAURANT_CAFE : EMPFEHLUNG_AB;
+  return o.typ === "restaurant" || o.typ === "cafe" || o.typ === "kneipe" ? EMPFEHLUNG_AB_RESTAURANT_CAFE : EMPFEHLUNG_AB;
 }
 
 function gespeicherteWertung(o: DddOrt): number | null {

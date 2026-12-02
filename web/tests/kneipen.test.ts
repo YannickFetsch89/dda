@@ -63,8 +63,8 @@ describe("Filter", () => {
     // Alte Sortierungen (vor 30.11.2026) fallen auf den Standard „Bewertung“ zurück
     expect(filterLesen({ sort: "bewertung" }).sort).toBe("wertung");
   });
-  it("„Nur Empfehlungen“ zeigt nur Bars ab dies.das-Wertung 8,5", () => {
-    const top = ort({ id: "e1", extras: { ddd_wertung: 8.7 } });
+  it("„Nur Empfehlungen“ zeigt nur Bars ab dies.das-Wertung 8,9", () => {
+    const top = ort({ id: "e1", extras: { ddd_wertung: 8.9 } });
     const gut = ort({ id: "e2", extras: { ddd_wertung: 8.2 } });
     expect(filtern([top, gut], filterLesen({ sort: "empfehlungen" })).map((o) => o.id)).toEqual(["e1"]);
     expect(filtern([top, gut], filterLesen({})).map((o) => o.id)).toEqual(["e1", "e2"]);
