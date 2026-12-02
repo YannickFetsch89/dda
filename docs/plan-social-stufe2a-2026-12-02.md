@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** Entwurf 02.12.2026 · zur Freigabe durch den Auftraggeber
+**Stand:** 02.12.2026 · Q1–Q5 vom Auftraggeber wie empfohlen entschieden; vor der Freigabe Cursor-Planprüfung (Anhang B)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -130,9 +130,9 @@ Folien bleiben JSON; neue Felder je Folie: `layout` (L1–L6, `papier`, `standar
 | 5 | Cursor, dann Claude | Prüfung der Umsetzung (Prompt Anhang A) | abnahmefähig |
 | 6 | Auftraggeber + Claude | Deploy mit OK im Modus `vorschau`, 1 Woche Abnahme im Admin | Serien stimmen |
 
-## 9. Offene Fragen
+## 9. Fragen (entschieden 02.12.2026: alle wie vorgeschlagen)
 
-| Nr. | Frage | Vorschlag |
+| Nr. | Frage | Entscheidung |
 |---|---|---|
 | Q1 | Sendeplan aus Abschnitt 2 so? (Mi im Wechsel R4/R6, Last Minute Fr+Sa 17:00, Stadtteil Sa 10:00) | ja |
 | Q2 | R1 Geheimtipp in 2a nur aus Events (Orte-basierte Geheimtipps kommen mit den Ort-Reels in 2d)? | ja |
@@ -156,3 +156,47 @@ Folien bleiben JSON; neue Felder je Folie: `layout` (L1–L6, `papier`, `standar
 > Formate. (7) Testlücken.
 > Ausgabe je Befund: Schweregrad · Fundstelle · Befund · Vorschlag; am Ende „abnahmefähig für Deploy im Modus vorschau:
 > ja/nein“. Speichere als `docs/cursor-pruefung-social-stufe2a-<datum>.md`.
+
+
+## Anhang B: Cursor-Prüf-Prompt (Planprüfung vor dem Bau)
+
+> Prüfe den **Bauplan** `docs/plan-social-stufe2a-2026-12-02.md` (Social Stufe 2a: Serien R1–R6, Layouts L1–L6,
+> Papierschnitt-Titel, neue Sendeplätze) im Worktree `C:\Claude_DDD\DD-social` **vor dem Bau**. Es gibt noch keinen Code
+> dafür; ändere nichts, liefere nur Befunde. Grundlagen: Konzept `docs/konzept-social-stufe2-2026-12-02.md`
+> (Entscheidungen 10.1), Plan Stufe 1 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), das ausgeführte SQL
+> `database/social_2026-11-30.sql` und `database/social_2026-11-30_2.sql`, der bestehende Code (`web/lib/social/*`,
+> `web/app/api/intern/social-auswahl`, `web/app/api/admin/social`, `web/lib/admin/social.ts`, `pipeline/social.py`)
+> und die Entwürfe `docs/social-stufe2-entwuerfe/` (`entwuerfe.mjs`, `papierschnitt.mjs`).
+>
+> Prüfe bitte besonders:
+> 1. **Passt der Plan zum bestehenden System?** Slots stehen im CHECK von `social_posts.slot` und im `wochenplan`;
+>    `UNIQUE (slot, tag)`; Reel-Kopplung an `wochenende` (tag + 1); Magazin-Slots; Erinnerungsmail; `/links`;
+>    Takt und Zustandsautomat. Was bricht, wenn neue Slots (`mitte-woche`, `story-abend`, `story-stadtteil`) und die
+>    Spalte `serie` dazukommen? Was fehlt im SQL-Abschnitt (Funktionen, die Slots oder Felder fest kennen, z. B.
+>    `social_vorschlag_setzen`, `admin_social_bearbeiten`, Selbsttests, Admin-Texte `SLOT_TEXT`)?
+> 2. **Bildregeln S5/S8/S9 und Vorab-Prüfung:** Ist sichergestellt, dass jedes Event auf jeder Folie (auch Collage L2,
+>    Liste L4, Zeitleiste L6) dieselbe Bild- und Vorab-Prüfung durchläuft wie heute die Event-Folien? Wie verhalten sich
+>    Grafik-Folien ohne Event-Bild (L3, L5, Papierschnitt) in `vorabPruefen`, `schnappschussErstellen`,
+>    `aenderungenPruefen` und im Story-Schnappschuss mit Marke „-“?
+> 3. **Serien und Rückfälle:** Sind Ranglisten und Mindestmengen eindeutig und mit den vorhandenen Daten machbar
+>    (`istKostenlos`, `preisBetrag`, `stadtteil`, `uhrzeit`, Mehrtages-Events, fehlende Uhrzeit, Preis als Text)? Ist
+>    der Wechsel R4/R6 nach Kalenderwoche über den Jahreswechsel eindeutig? R2 → klassisch, R4 → R6, R5 entfällt: Wer
+>    entscheidet das (Route oder Job), und bleibt `social_vorschlag_setzen` dabei konsistent (gleicher Slot, andere
+>    Serie)?
+> 4. **R6 Zahlen:** Zählung „alle Events Fr–So je Kategorie“ – aus welchem Pool, mit welchen Filtern (abgelehnt,
+>    abgesagt, Sensibel-Menge, Neuss/Ratingen), und ist das konsistent mit dem, was die Website zeigt?
+> 5. **Rotationsregel und Aufhänger:** Ist die Regel „nie dasselbe Titel-Layout wie die beiden letzten Feed-Posts“
+>    eindeutig, auch wenn Posts verworfen, bearbeitet oder neu erzeugt werden? Reichen die Prüfungen für den
+>    Aufhänger (Länge 60, Fragen erlaubt, Zählungen, Daten, Preise)? Wo wird er gespeichert, und ist er im Admin sicher
+>    bearbeitbar (`aenderungenPruefen`)?
+> 6. **Mehr Posts:** 5–6 Feed-Posts und 10 Stories je Woche, 7 Tage Vorlauf: Folgen für Meta-Limits (Veröffentlichungen
+>    in 24 h), Takt-Budget (3 Posts je 5 Minuten, 45 s), Freigabeaufwand, Erinnerungsmail, Speicher im Bucket,
+>    Claude-Kosten, Dauer der Auswahl-Route (bis zu 40 Bildprüfungen je Slot, jetzt mehr Slots je Lauf).
+> 7. **Rendern:** mehrere Bilder je Folie (Collage, Liste, Zeitleiste) in Satori – Speicher, Warteschlange
+>    `mitBildPlatz`, Zeit je Schnappschuss, Papierschnitt-Datei im Repo (Größe, Pfad, Rechte nach S6).
+> 8. **Lücken und Widersprüche** zwischen Plan, Konzept (Abschnitte 3, 4, 4.1, 5, 10.1) und Stufe 1, fehlende Tests,
+>    fehlende Entscheidungen.
+>
+> Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Plan-Abschnitt bzw. Datei:Zeile) · Befund ·
+> Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (**freigabefähig: ja/nein**). Speichere das Ergebnis als
+> `docs/cursor-pruefung-social-stufe2a-plan-2026-12-02.md`.
