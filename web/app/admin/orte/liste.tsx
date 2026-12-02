@@ -23,7 +23,15 @@ interface Zeile {
   text_freigegeben: unknown;
   text_entwurf: string | null;
   score_manuell: unknown;
+  wert: { wert: number | null; quelle: "wertung" | "club" | "spielplatz" | "score"; text: string };
 }
+
+const QUELLE_TEXT: Record<Zeile["wert"]["quelle"], string> = {
+  wertung: "dies.das-Wertung (extras.ddd_wertung, wird auf der Website gezeigt)",
+  club: "Club-Score (extras.club_score)",
+  spielplatz: "Spielplatz-Score (extras.spielplatz.score)",
+  score: "interner Qualitäts-Score (qualitaets_score)",
+};
 
 interface Antwort {
   seite: number;
@@ -138,7 +146,7 @@ function Liste() {
                 <th>Name</th>
                 <th>Typ</th>
                 <th>Stadtteil</th>
-                <th>Score</th>
+                <th title="Wertung wie auf der Website; darunter der interne Score">Wertung</th>
                 <th>Hinweise</th>
               </tr>
             </thead>
@@ -152,8 +160,16 @@ function Liste() {
                   </td>
                   <td>{TYP_TEXT.get(o.typ) ?? o.typ}</td>
                   <td>{o.stadtteil ?? "–"}</td>
-                  <td>
-                    {o.qualitaets_score ?? "–"}
+                  <td title={QUELLE_TEXT[o.wert.quelle]}>
+                    {o.wert.text}
+                    {o.wert.quelle === "club" && <small> Club</small>}
+                    {o.wert.quelle === "spielplatz" && <small> Spielplatz</small>}
+                    {o.wert.quelle !== "score" && o.qualitaets_score != null && (
+                      <>
+                        <br />
+                        <small>Score {o.qualitaets_score}</small>
+                      </>
+                    )}
                     {!!o.score_manuell && <small title={String(o.score_manuell)}> fest</small>}
                   </td>
                   <td className="admin-hinweise">
