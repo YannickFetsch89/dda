@@ -69,7 +69,7 @@ Neuheit, Orte-Guides, Magazin).
 | R8 | **Familien-Sonntag** | „Raus mit den Kids“ | `familie`, Sonntag, Spielplätze aus dem Guide | L2/L4 | Story, Karussell |
 | R9 | **Erstmals in Düsseldorf** | „Zum ersten Mal hier“ | Reihe/Event neu, Premiere (wo Daten es hergeben) | L1 | Feed |
 | R10 | **Aus dem Magazin** | Titel des Beitrags | veröffentlichter Beitrag (wie heute) | L1/L4 | Karussell |
-| R11 | **Familien-Monat** (neu, Wunsch 02.12.) | „Lichter im Schlosspark, Nikolaus am Rhein oder Zirkus?“ | `familie` im Folgemonat, 6–9 Termine, Spielplätze/Ausflugsziele als Ergänzung | L7 Illustration | Karussell am 1. des Monats |
+| R11 | **Familien-Monat** (neu, Wunsch 02.12.) | „Lichter im Schlosspark, Nikolaus am Rhein oder Zirkus?“ | `familie` im Folgemonat, **9–15 Tipps** (fest), Dauerangebote/Ausflugsziele als Auffüllung | L7 Illustration | Karussell am 1. des Monats |
 | R12 | **Partys am Wochenende** (neu) | „Wo wird am Wochenende gefeiert?“ | `nightlife` Fr/Sa, Stufe hoch, Clubs aus dem Club-Guide | Reel (6.4) + Karussell L2 | Reel Fr |
 | R13 | **Top-Konzerte** (neu) | „Diese Woche live“ | `musik` mit Konzert-Merkmal, Stufe hoch, große Häuser + Clubs | Reel (6.4) | Reel Di oder Mi |
 
@@ -189,15 +189,21 @@ Vorbild laut Auftraggeber: @duessel.mom, Karussell vom 21.11.2026 – je Termin 
 unten; das Profil trägt dort Instagrams Hinweis „KI-Inhalte“.
 
 Unsere Umsetzung:
-- Am 1. des Monats ein Karussell mit 6–9 Familien-Terminen des Monats (Auswahl aus `familie`, wie Monats-Tipps),
-  Titelfolie + je Termin eine Folie (L7) + Schlussfolie. Caption mit allen Terminen, Daten, Alter und Preisen aus
-  unseren Feldern (Prüfungen 5.3).
+- Am 1. des Monats ein Karussell mit **mindestens 9 und höchstens 15 Tipps** (Entscheidung 02.12.2026), Titelfolie
+  + je Tipp eine Folie (L7) + Schlussfolie – zusammen höchstens 17 Folien (Instagram erlaubt 20 je Karussell).
+  Caption mit allen Tipps, Daten, Alter und Preisen aus unseren Feldern (Prüfungen 5.3).
+- **Auswahl:** zuerst Familien-Termine des Monats (`familie`, nach Empfehlung, höchstens 3 je Ort, Termine über den
+  Monat verteilt). Gibt es weniger als 9, füllen **Dauerangebote** auf, die im ganzen Monat gelten: Familien-Ausstellungen
+  und -Programme der Museen, Eislaufbahnen, Weihnachts- bzw. Saisonmärkte, Ausflugsziele und Spielplatz-Tipps aus
+  unseren Guides. Kommen auch so keine 9 zusammen, entfällt der Post (kein Auffüllen mit Unpassendem); der Admin
+  zeigt „zu wenige Familien-Tipps“.
+- Ein Event-Foto ist hier keine Bedingung (S5): Jede Folie bekommt ohnehin eine eigene Illustration.
 - **Illustration je Termin:** KI-Bild im festen Stil (Aquarell/Bilderbuch, warme Farben, Familie von hinten, keine
   erkennbaren Gesichter), erzeugt aus einer Textbeschreibung des Ortes – oder aus einem **eigenen** Foto als Vorlage.
   Nie ein Foto der Veranstalter oder eines anderen Accounts als Vorlage (7.1).
 - **Schrift setzt unser Renderer** (Satori), nicht die KI – so stimmen Titel, Daten und Umlaute immer.
 - Freigabe im Admin wie immer; je Folie „Bild neu erzeugen“, falls eine Illustration nicht passt.
-- Kosten: 8–10 Bilder im Monat, je nach Modell wenige Cent bis etwa 10 Cent je Bild.
+- Kosten: 9–15 Bilder im Monat (plus Titelbild), je nach Modell wenige Cent bis etwa 10 Cent je Bild.
 - Kennzeichnung: Bilderbuch-Illustrationen sind nicht fotorealistisch und täuschen nicht (S6). Meta erkennt KI-Bilder
   aber oft an ihren Metadaten und setzt dann selbst „KI-Info“ – das nehmen wir hin (das Vorbild trägt es auch).
 - Dieselbe Technik passt später für weitere Monatsserien (z. B. „Draußen im Frühling“).
@@ -292,7 +298,7 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | E6 | KI-Probe mit Kostendeckel 20 $, Higgsfield-API vs. direkter Anbieter? | ja, zusammen mit Aufmacher-Plan |
 | E7 | KI-Moderator ja/nein/später? | später (2e) |
 | E8 | Musik: Bibliothek kaufen oder nur Stimme/ohne Musik? | erst ohne, Stimme in 2d; für Party-Reels (2g) lizenzierte Musik prüfen |
-| E9 | Familien-Monat (R11): ab Januar 2027, 6–9 Termine, Stil Bilderbuch/Aquarell? | ja |
+| E9 | Familien-Monat (R11): ab Januar 2027, Stil Bilderbuch/Aquarell? (Umfang entschieden: 9–15 Tipps, 02.12.) | ja |
 | E10 | Party-/Konzert-Reels: zuerst Clips der Häuser anfragen, KI-Bibliothek als Ergänzung? | ja, beides; Hinweis „Symbolvideo · KI“ |
 | E11 | Reihenfolge der Stufen | 2a → 2c (Probe) → 2f + 2b → 2g → 2d |
 
@@ -313,6 +319,6 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 - KI-Bild/Video: Probe 20 $; danach mit Deckel (z. B. 30 $/Monat), Kosten je Post im Admin wie heute.
 - Clip-Bibliothek für Party/Konzert (einmalig): 30–50 Clips à 3–5 s, je nach Modell grob 10–40 $ (Probe zeigt den
   Preis je Sekunde); danach nur Remotion-Render.
-- Familien-Monat: 8–10 Illustrationen im Monat, unter 1 $.
+- Familien-Monat: 10–16 Illustrationen im Monat, unter 2 $.
 - Higgsfield-Abo für die Web-App: nach Tarif (selbst gewählt).
 - TTS: wenige Cent je Minute (Probe).
