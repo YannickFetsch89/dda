@@ -43,7 +43,7 @@ export function MagazinArtikel({
         <img src={hero.pfad} alt={hero.alt} width={1200} height={675} />
         {(hero.ki || hero.nachweis || (ersatzHinweis && hero.ersatz)) && (
           <figcaption>
-            {hero.ki ? "Symbolbild (KI-generiert)" : hero.nachweis}
+            {hero.ki ? "Symbolbild (KI)" : hero.nachweis}
             {ersatzHinweis && hero.ersatz ? " · Rubrik-Ersatzbild (gespeichertes Bild fehlt oder ist nicht erlaubt)" : ""}
           </figcaption>
         )}

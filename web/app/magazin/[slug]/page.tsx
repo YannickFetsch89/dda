@@ -103,7 +103,7 @@ async function BeitragInhalt({ params }: Props) {
         {/* Nachweis nur bei fremden Bildern, KI-Symbolbilder immer gekennzeichnet (Auftraggeber, 20.11.2026) */}
         {(hero.ki || hero.nachweis) && (
           <figcaption>
-            {hero.ki ? "Symbolbild (KI-generiert)" : hero.nachweis}
+            {hero.ki ? "Symbolbild (KI)" : hero.nachweis}
             {hero.ki && hero.nachweis && hero.nachweis !== "Symbolbild" ? ` · ${hero.nachweis}` : ""}
           </figcaption>
         )}
