@@ -1,6 +1,6 @@
 # Konzept Social Stufe 2: Serien, Gestaltung, Bewegtbild und KI
 
-**Stand:** Entwurf 02.12.2026 · Grundlage: Plan `docs/plan-social-2026-11-25.md` (Stufe 1, live im Modus `vorschau`)
+**Stand:** Entwurf 02.12.2026, ergänzt am selben Tag um Familien-Monatstipps (R11) und Party-/Konzert-Videos (R12, R13) · Grundlage: Plan `docs/plan-social-2026-11-25.md` (Stufe 1, live im Modus `vorschau`)
 **Status:** Zur Entscheidung durch den Auftraggeber. Gebaut wird erst nach Freigabe (wie bei allen Plänen).
 **Entwürfe:** `docs/social-stufe2-entwuerfe/` (6 Bilder, siehe README dort)
 
@@ -69,6 +69,9 @@ Neuheit, Orte-Guides, Magazin).
 | R8 | **Familien-Sonntag** | „Raus mit den Kids“ | `familie`, Sonntag, Spielplätze aus dem Guide | L2/L4 | Story, Karussell |
 | R9 | **Erstmals in Düsseldorf** | „Zum ersten Mal hier“ | Reihe/Event neu, Premiere (wo Daten es hergeben) | L1 | Feed |
 | R10 | **Aus dem Magazin** | Titel des Beitrags | veröffentlichter Beitrag (wie heute) | L1/L4 | Karussell |
+| R11 | **Familien-Monat** (neu, Wunsch 02.12.) | „Lichter im Schlosspark, Nikolaus am Rhein oder Zirkus?“ | `familie` im Folgemonat, 6–9 Termine, Spielplätze/Ausflugsziele als Ergänzung | L7 Illustration | Karussell am 1. des Monats |
+| R12 | **Partys am Wochenende** (neu) | „Wo wird am Wochenende gefeiert?“ | `nightlife` Fr/Sa, Stufe hoch, Clubs aus dem Club-Guide | Reel (6.4) + Karussell L2 | Reel Fr |
+| R13 | **Top-Konzerte** (neu) | „Diese Woche live“ | `musik` mit Konzert-Merkmal, Stufe hoch, große Häuser + Clubs | Reel (6.4) | Reel Di oder Mi |
 
 Bestehende Slots werden zu „Serien-Slots“: Der Job wählt je Slot die Serie, die gerade die besten Daten hat (z. B.
 Do: Gratis-Wochenende, wenn ≥ 4 Gratis-Events mit Bild, sonst Date-Night, sonst klassisches Wochenende), und hält eine
@@ -91,6 +94,7 @@ Entwürfe in `docs/social-stufe2-entwuerfe/` (alle 1080 × 1350 bzw. 1080 × 192
 | L4 Liste | nummeriert, runde Bilder, kurz | `4-liste-unter-10-euro.jpg` |
 | L5 Zahl | eine große Zahl, kleine Balken | `5-zahl-wochenende.jpg` |
 | L6 Zeitleiste (Story) | Foto oben, Ablauf eines Abends | `6-story-stadtteil-abend.jpg` |
+| L7 Illustration (Familien-Monat) | heller Grund, großer Titel, runde Bilderbuch-Illustration des Ortes, Datum und Alter unten | noch kein Entwurf (braucht das Bildmodell, 7.2) |
 
 - **Farbwelten je Serie** statt immer Navy. Die Marke bleibt über Wortmarke (DM Serif) und Schrift (Inter) erkennbar.
 - **Rotationsregel:** Zwei aufeinanderfolgende Feed-Posts haben nie dasselbe Layout; die Story wechselt täglich
@@ -151,6 +155,53 @@ D später ausprobieren. Der Schnitt läuft automatisch, sodass ein Drehtag reich
 KI-Stimme (Text-to-Speech, deutsch) für Voiceover aus unseren Skripten, Untertitel automatisch eingebrannt (viele
 schauen ohne Ton). Skript schreibt Sonnet 5.5 aus den Daten (Prüfungen wie 5.3), Freigabe im Admin.
 
+### 6.4 Party- und Konzert-Reels (R12, R13)
+
+Ziel: Bewegtbild mit Energie – Strobo, bunte Lichter, tanzende Menge, Schlagzeug, Gitarre, Band auf der Bühne – über
+dem die echten Top-Partys und Top-Konzerte des Wochenendes stehen (Titel, Ort, Tag, Uhrzeit).
+
+**Aufbau:** Remotion-Reel (6.1). Hintergrund sind kurze Clips aus einer **eigenen Clip-Bibliothek**, darüber unsere Daten
+in Schrift und Farbe der Serie, Schnitte im Takt.
+
+**Woher die Clips kommen (nach Empfehlung):**
+1. **Clips der Clubs und Konzerthäuser** mit Erlaubnis (Weg B): echte Stimmung aus genau diesem Haus, keine
+   Kennzeichnung. Viele Clubs posten selbst Reels und geben Material gern her.
+2. **KI-generierte Stimmungs-Clips** (Higgsfield bzw. das Modell aus der Probe): einmalig eine Bibliothek von 30–50
+   Clips à 3–5 s erzeugen, z. B. Strobo über einer Menge, Hände in der Luft, Nebel und Laser, Drumsticks in
+   Zeitlupe, Gitarrenhals im Gegenlicht, Konfetti, Bühne von hinten. Danach kostet jedes Reel nichts mehr extra.
+   Regeln dafür:
+   - keine erkennbaren echten Künstler, keine Bandnamen, Logos, Plakate oder Club-Innenräume, die man einem echten
+     Haus zuordnen könnte;
+   - Gesichter klein, unscharf oder im Gegenlicht; lieber Silhouetten, Hände, Lichter, Instrumente im Anschnitt;
+   - weil das Video sonst so wirkt, als zeige es das beworbene Event: **sichtbarer Hinweis „Symbolvideo · KI“**
+     im Reel und Metas KI-Label (7.3);
+   - eine zweite Sorte ganz ohne Menschen (Lichtkegel, Laser, Nebel, Strobo, abstrakte Lichtmuster) ist am
+     unproblematischsten und passt gut als Hintergrund für Text.
+3. **Lizenziertes Stock-Video** (Abo-Plattform) als Ersatz, falls die KI-Clips nicht überzeugen.
+
+Die Event-Daten bleiben unverändert echt (wie heute aus der Auswahl-Route), Bilder der Veranstalter können als
+Standbilder dazwischen stehen (S8).
+
+### 6.5 Familien-Monat mit Illustrationen (R11)
+
+Vorbild laut Auftraggeber: @duessel.mom, Karussell vom 21.11.2026 – je Termin eine Folie mit großem Titel (z. B.
+„Leuchtende Gärten“, Schlosspark Benrath), einer runden Bilderbuch-Illustration des Ortes mit Familie und den Daten
+unten; das Profil trägt dort Instagrams Hinweis „KI-Inhalte“.
+
+Unsere Umsetzung:
+- Am 1. des Monats ein Karussell mit 6–9 Familien-Terminen des Monats (Auswahl aus `familie`, wie Monats-Tipps),
+  Titelfolie + je Termin eine Folie (L7) + Schlussfolie. Caption mit allen Terminen, Daten, Alter und Preisen aus
+  unseren Feldern (Prüfungen 5.3).
+- **Illustration je Termin:** KI-Bild im festen Stil (Aquarell/Bilderbuch, warme Farben, Familie von hinten, keine
+  erkennbaren Gesichter), erzeugt aus einer Textbeschreibung des Ortes – oder aus einem **eigenen** Foto als Vorlage.
+  Nie ein Foto der Veranstalter oder eines anderen Accounts als Vorlage (7.1).
+- **Schrift setzt unser Renderer** (Satori), nicht die KI – so stimmen Titel, Daten und Umlaute immer.
+- Freigabe im Admin wie immer; je Folie „Bild neu erzeugen“, falls eine Illustration nicht passt.
+- Kosten: 8–10 Bilder im Monat, je nach Modell wenige Cent bis etwa 10 Cent je Bild.
+- Kennzeichnung: Bilderbuch-Illustrationen sind nicht fotorealistisch und täuschen nicht (S6). Meta erkennt KI-Bilder
+  aber oft an ihren Metadaten und setzt dann selbst „KI-Info“ – das nehmen wir hin (das Vorbild trägt es auch).
+- Dieselbe Technik passt später für weitere Monatsserien (z. B. „Draußen im Frühling“).
+
 ## 7. KI: Einschätzung und Empfehlung
 
 ### 7.1 „Fremde Videos als Grundlage neu verfilmen“ – Einschätzung
@@ -201,6 +252,9 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | Eigene Fotos und Aufnahmen, Schnitt, Untertitel, Satori-Grafik | keine |
 | Stilisierte, nicht fotorealistische KI-Motive (Plakat, Illustration, Miniatur) | keine (wie S6; A4 beim Anwalt) |
 | Fotorealistische KI-Szene oder Kamerafahrt aus einem eigenen Foto eines echten Ortes | **ja**: Hinweis im Video („Szene KI-generiert“) und Metas KI-Label |
+| KI-Stimmungs-Clips mit Menschen (Party, Konzert, R12/R13) | **ja**: „Symbolvideo · KI“ im Reel und Metas KI-Label |
+| KI-Clips ohne Menschen (Licht, Laser, Nebel) | Hinweis empfohlen („Symbolvideo“), Metas Label je nach Erkennung |
+| Bilderbuch-Illustrationen (Familien-Monat, R11) | keine eigene Pflicht (nicht fotorealistisch, S6); Metas „KI-Info“ wird hingenommen |
 | KI-Moderator / KI-Stimme | **ja**: Profil und Video nennen, dass die Figur KI ist |
 
 ## 8. Technik (grob, Details im Bauplan nach Freigabe)
@@ -221,6 +275,8 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | 2c | KI-Probe (7.2) und KI-Motive für Titelfolien/Aufmacher (gemeinsam mit dem Aufmacher-Plan) | ein KI-Konto, Kostendeckel |
 | 2d | Geheimtipp-Reels: Upload eigener Aufnahmen im Admin, automatischer Schnitt, Voiceover | 1 echter Reel je Woche |
 | 2e | optional KI-Moderator | Test mit 3 Videos |
+| 2f | Familien-Monat mit Illustrationen (R11, Layout L7) | 1 Karussell je Monat, braucht 2c |
+| 2g | Party- und Konzert-Reels (R12, R13) mit Clip-Bibliothek | 1–2 Reels je Woche, braucht 2b und 2c |
 
 2a kann sofort beginnen und braucht keine Entscheidung zu KI. 2b und 2d sind die größten Hebel für Reichweite.
 
@@ -235,7 +291,10 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | E5 | Weg A: Drehtage durch dich oder jemanden aus deinem Umfeld? Rhythmus? | ½ Tag alle 2 Wochen |
 | E6 | KI-Probe mit Kostendeckel 20 $, Higgsfield-API vs. direkter Anbieter? | ja, zusammen mit Aufmacher-Plan |
 | E7 | KI-Moderator ja/nein/später? | später (2e) |
-| E8 | Musik: Bibliothek kaufen oder nur Stimme/ohne Musik? | erst ohne, Stimme in 2d |
+| E8 | Musik: Bibliothek kaufen oder nur Stimme/ohne Musik? | erst ohne, Stimme in 2d; für Party-Reels (2g) lizenzierte Musik prüfen |
+| E9 | Familien-Monat (R11): ab Januar 2027, 6–9 Termine, Stil Bilderbuch/Aquarell? | ja |
+| E10 | Party-/Konzert-Reels: zuerst Clips der Häuser anfragen, KI-Bibliothek als Ergänzung? | ja, beides; Hinweis „Symbolvideo · KI“ |
+| E11 | Reihenfolge der Stufen | 2a → 2c (Probe) → 2f + 2b → 2g → 2d |
 
 ## 11. Fragen an den Anwalt (Ergänzung zu A1–A6)
 
@@ -244,11 +303,16 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 - **A8:** Kennzeichnung von KI-Kamerafahrten aus eigenen Fotos echter Orte und von einem KI-Moderator (Art. 50
   KI-VO): Reicht ein Hinweis im Video plus Metas Label?
 - **A9:** Nutzung von Clips der Häuser (Weg B): Reicht eine Mail-Zustimmung wie bei Fotos (Anhang C)?
+- **A10:** KI-Stimmungs-Clips (Party/Konzert) unter echten Event-Daten: Reicht „Symbolvideo · KI“ gegen Irreführung
+  (Art. 50 KI-VO, § 5 UWG)? KI-Illustrationen realer Orte (Familien-Monat) ohne eigenen Hinweis vertretbar?
 
 ## 12. Kosten (grob)
 
 - Claude: wie heute plus Aufhänger und Skripte, unter 2 $ im Monat.
 - Remotion-Render: GitHub-Minuten, wenige Minuten je Reel.
 - KI-Bild/Video: Probe 20 $; danach mit Deckel (z. B. 30 $/Monat), Kosten je Post im Admin wie heute.
+- Clip-Bibliothek für Party/Konzert (einmalig): 30–50 Clips à 3–5 s, je nach Modell grob 10–40 $ (Probe zeigt den
+  Preis je Sekunde); danach nur Remotion-Render.
+- Familien-Monat: 8–10 Illustrationen im Monat, unter 1 $.
 - Higgsfield-Abo für die Web-App: nach Tarif (selbst gewählt).
 - TTS: wenige Cent je Minute (Probe).
