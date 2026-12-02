@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 02.12.2026, zweite Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet (Abschnitt 10, **F1–F11 gehen allen anderen Abschnitten vor**) · Nachprüfung: Anhang D
+**Stand:** 02.12.2026, dritte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet (Abschnitt 10, **F1–F13 gehen allen anderen Abschnitten vor**) · Nachprüfung 2 eingearbeitet (Abschnitt 10.1) · dritte Prüfung: Anhang E
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -194,8 +194,10 @@ Programms; sie stehen als `event_ids` am Post (dann auch auf `/links`) und in `z
 wie der unmittelbar vorige Feed-Post** nach `geplant_fuer`. Gezählt werden Posts in `vorschlag`, `freigegeben`,
 `bereit`, `wird_gepostet`, `container_wartet`, `teilweise`, `gepostet`, `unklar` – nicht `verworfen`, `verfallen`,
 `fehler`. Der Job legt die 7 Tage **in zeitlicher Reihenfolge** an und berücksichtigt dabei die im selben Lauf schon
-angelegten Vorschläge. Jede Serie hat ein Ersatz-Layout (R1: L1 → L3 als Plakat mit Bild unten; R2: L2 → L1;
-R4: L4 → L2; R6: L5 → L3). Die erste Folie (Titel) lässt sich im Admin **nicht** umsortieren oder entfernen.
+angelegten Vorschläge. Jede Serie hat ein Ersatz-Layout **innerhalb derselben Folienart oder als reine Grafik**, nie ein Bild ohne
+`event_id` (Nachprüfung 2): R1 `event` L1 (Vollbild) → `event` Standard (Foto oben, Daten unten, Serienfarbe);
+R2 `collage` → `titel` klassisch in Serienfarbe; R4 `liste` → `titel` klassisch, die Liste folgt als zweite Folie;
+R6 `zahl` → `plakat` mit der Zahl als Text („247 Events am Wochenende“). Die erste Folie (Titel) lässt sich im Admin **nicht** umsortieren oder entfernen.
 
 **F5 – `story_auto` nur für `story-heute` (mittel 5).** Last Minute (`story-abend`) und „Ein Abend in …“
 (`story-stadtteil`) entstehen immer als `vorschlag`, brauchen eine Freigabe und stehen in der Erinnerungsmail.
@@ -207,8 +209,10 @@ Im Job: Status `freigegeben` nur, wenn `slot == "story-heute"` und `story_auto` 
 `slot`). Ein Test liest alle sechs Stellen und vergleicht die Listen. Der SQL-Selbsttest prüft den Wechsel R4 → R6 auf
 demselben Tag (Auffrischen ändert `typ` und `serie`).
 
-**F7 – Wechsel R4/R6 ohne Kalenderwoche (gering).** Statt gerader/ungerader ISO-Woche: Anzahl der Wochen seit Montag,
-4. Januar 2027, modulo 2 (0 = R4, 1 = R6). Damit wechselt es auch über KW 53/1 streng ab.
+**F7 – Wechsel R4/R6 ohne Kalenderwoche (gering, korrigiert nach Nachprüfung 2).** n = Anzahl ganzer Wochen vom
+**Montag, 30. November 2026** bis zum Montag der Post-Woche; Index = ((n mod 2) + 2) mod 2, also nie negativ
+(0 = R4, 1 = R6). Damit wechselt es streng ab, auch über KW 53/2026 → KW 1/2027. Tests: 2.12.2026, 30.12.2026,
+6.1.2027 und der Wechsel 2027/2028; in TypeScript und Python dieselbe Formel.
 
 **F8 – Aufhänger-Feld (gering).** Der Aufhänger steht im Feld `titel` der ersten Folie (`event`-Folie bei R1 als
 `kicker`+`titel`-Überschrift, `collage.titel`, `liste.titel`, `plakat.zeilen`); im Post zusätzlich `aufhaenger` in
@@ -229,6 +233,47 @@ kopiert (eigenes Bild, S6) und über die Positivliste eigener Pfade zugelassen; 
 Weitere Folgen: Tests für F1–F11 kommen zu Abschnitt 7 hinzu (Vorab-Prüfung je Folienart, Rückfälle aus der Route,
 Rotation über im selben Lauf angelegte Vorschläge, `story_auto` nur für `story-heute`, Slot-Listen-Abgleich,
 Wochenwechsel 2027/2028, Gratis-Aussage bei R4, kein verschachteltes `mitBildPlatz`).
+
+
+### 10.1 Nachträge nach der Cursor-Planprüfung 2 (02.12.2026)
+
+Bericht: `docs/cursor-pruefung-social-stufe2a-plan-2-2026-12-02.md` („freigabefähig: nein“; F2, F3, F5, F6, F8–F11
+gelöst; F1 und F4 teilweise; F7 fehlerhaft – oben korrigiert).
+
+**F1a – Stand-Daten für jedes eingebettete Event.** Jeder Eintrag in `collage.bilder[]`, `liste.punkte[]`,
+`zeitleiste.schritte[]` und `zahl.beispiele[]` trägt wie eine `event`-Folie `event_id`, `datum`, `uhrzeit`, `ort` und
+(wo ein Bild gezeigt wird) `bild` als FolienBild. Das **Kopfbild der Zeitleiste** bekommt ein eigenes `event_id` und
+muss eines der Schritt-Events sein. `folienEvents(folie)` liefert für jede Art Einträge `{event_id, datum, uhrzeit,
+ort, bild?}`; `vorabPruefen` vergleicht diese genauso wie heute bei `event`-Folien (abgesagt, abgelehnt, vorbei, Datum,
+Ort, Uhrzeit; bei Stories zusätzlich das Bild). Ein Bild ohne `event_id` gibt es nur bei eigenen Grafiken
+(`papier`-Motiv) – nie bei Fotos.
+
+**F1b – Fehlerregel nur vor der ersten Veröffentlichung.** Die Regel „Mehrbild-Folie ungültig → ganzer Post
+`fehler`“ gilt wie die ganze Vorab-Prüfung nur, solange noch nichts veröffentlicht ist (Takt: vor dem ersten Kanal;
+automatische Story: vor dem Schnappschuss). Ist ein Post schon `teilweise`, wird er wie heute mit dem freigegebenen
+Stand zu Ende gepostet; eine angefangene Story fällt nicht mehr auf `fehler`.
+
+**F4a – Rotation bei „Neu erzeugen“ und geänderter Postzeit.** Vorgänger ist der jüngste **andere** Feed-Post mit
+`geplant_fuer` vor dem eigenen (der Post zählt sich nie selbst). Die Regel wirkt beim Anlegen und beim Auffrischen.
+Ändert der Auftraggeber im Admin die Postzeit, bleibt das Layout (bearbeitete Posts werden nicht aufgefrischt); der
+Admin zeigt dann den Hinweis „gleiches Layout wie der vorige Post“ – keine automatische Änderung.
+
+**F12 – Admin-Bearbeitung je Folienart** (`web/lib/admin/social.ts`, `aenderungenPruefen`):
+- Gültig ist ein Post mit **mindestens einer Inhaltsfolie** (`event`, `collage`, `liste`, `zeitleiste`) oder – nur bei R6 –
+  genau einer `zahl`- bzw. `plakat`-Folie. Die heutige Pflicht „mindestens eine `event`-Folie“ entfällt dafür.
+- Titelfolie (erste Folie) bleibt fest (F4).
+- **Liste (R4):** Entfernt der Admin einen Listenpunkt, entfällt auch die zugehörige `event`-Folie – und umgekehrt.
+  Mindestens 3 Punkte, sonst lehnt die Prüfung ab („Neu erzeugen“).
+- **Collage (R2):** Entfernt der Admin eine `event`-Folie, deren Event in der Collage steckt, wird es aus der Collage
+  genommen; mindestens 2 Bilder bleiben, sonst Ablehnung.
+- **Zeitleiste (R5):** nicht bearbeitbar außer Aufhänger; Änderungen nur über „Neu erzeugen“.
+- **Zahl (R6):** nur Aufhänger bzw. Untertitel änderbar.
+- `event_ids` des Posts werden nach jeder Bearbeitung aus `folienEvents` aller Folien neu berechnet.
+
+**F13 – Tests zu den Nachträgen:** Stand-Prüfung je eingebettetem Event (Ort geändert in einer Listen- oder
+Zeitleisten-Zeile → Feed `fehler`, Story `fehler` vor dem Schnappschuss, `teilweise` bleibt `teilweise`); Kopfbild der
+Zeitleiste mit `event_id`; Admin: R6 nur mit `zahl` speicherbar, Liste ↔ Event-Folie gekoppelt, Collage-Mindestmenge;
+Rotation zählt den Post nicht selbst; F7-Termine aus 2026, 2027 und 2028.
 
 ---
 
@@ -306,3 +351,19 @@ Wochenwechsel 2027/2028, Gratis-Aussage bei R4, kein verschachteltes `mitBildPla
 > 5. Neue Widersprüche zwischen Abschnitt 10 und den Abschnitten 2–9 oder dem Konzept?
 > Ausgabe wie zuvor (Schweregrad · Fundstelle · Befund · Vorschlag), am Ende „freigabefähig: ja/nein“. Speichere als
 > `docs/cursor-pruefung-social-stufe2a-plan-2-2026-12-02.md`.
+
+
+## Anhang E: Cursor-Prüf-Prompt (dritte Fassung)
+
+> Prüfe die **dritte Fassung** von `docs/plan-social-stufe2a-2026-12-02.md` im Worktree `C:\Claude_DDD\DD-social`:
+> die korrigierten F4 (Ersatz-Layouts) und F7 (Wochenzähler) sowie den neuen Abschnitt **10.1 (F1a, F1b, F4a, F12,
+> F13)**, gegen deinen Bericht `docs/cursor-pruefung-social-stufe2a-plan-2-2026-12-02.md`, den Code
+> (`web/lib/social/pruefen.ts`, `takt.ts`, `schnappschuss.ts`, `web/lib/admin/social.ts`, `pipeline/social.py`) und das
+> SQL. Ändere nichts.
+> 1. Sind die drei mittleren und zwei geringen Befunde aus Bericht 2 gelöst? Je Befund: gelöst / teilweise / offen.
+> 2. F7: Ist die Formel in TypeScript und Python für alle Daten ab 30.11.2026 eindeutig und nie negativ?
+> 3. F12: Gibt es eine Bearbeitung im Admin, die einen Post ohne gültige Inhaltsfolie, mit `event_ids`, die nicht zu
+>    den Folien passen, oder mit einem Bild ohne `event_id` hinterlässt?
+> 4. Neue Widersprüche zu den Abschnitten 2–10 oder zum Konzept?
+> Ausgabe wie zuvor, am Ende „freigabefähig: ja/nein“. Speichere als
+> `docs/cursor-pruefung-social-stufe2a-plan-3-2026-12-02.md`.
