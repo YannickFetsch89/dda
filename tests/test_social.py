@@ -189,6 +189,13 @@ class TerminTests(unittest.TestCase):
         # Karussell (Do) vor Reel (Fr) – im selben Lauf (E2)
         self.assertLess(slots.index(("wochenende", "2026-12-03")), slots.index(("reel-wochenende", "2026-12-04")))
 
+    def test_sieben_tage_vorlauf(self):
+        """Entscheidung 02.12.2026: Vorschläge stehen 7 Tage vor der Postzeit im Admin."""
+        self.assertEqual(s.VORSCHLAG_TAGE, 7)
+        t = s.termine(WOCHENPLAN, date(2026, 11, 30), s.VORSCHLAG_TAGE, JETZT)
+        self.assertEqual(max(x.tag for x in t), date(2026, 12, 7))
+        self.assertEqual(sum(1 for x in t if x.slot == "story-heute"), 8)  # Mo 30.11. bis Mo 7.12.
+
     def test_vergangene_termine_fallen_weg(self):
         spaet = datetime(2026, 11, 30, 9, 0, tzinfo=timezone.utc)  # 10:00 Berlin, Story 08:30 vorbei
         t = s.termine(WOCHENPLAN, date(2026, 11, 30), 0, spaet)

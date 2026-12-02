@@ -9,7 +9,7 @@ name: Social (Vorschläge, Reel, Aufräumen, Erinnerung)
 # post) und Magazin-Veröffentlichung (aktion=vorschlaege, slot=wochenvorschau|monats-tipps).
 on:
   schedule:
-    # Täglich 04:00 UTC: Vorschläge für die nächsten 4 Tage, offene Reel-Videos, Aufräumen, Erinnerungsmail
+    # Täglich 04:00 UTC: Vorschläge für die nächsten 7 Tage, offene Reel-Videos, Aufräumen, Erinnerungsmail
     - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:

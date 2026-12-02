@@ -15,7 +15,7 @@ Aufgaben:
   taeglich     vorschlaege + aufraeumen + erinnern (täglicher Lauf).
 
 Nutzung:
-  python -m pipeline.social vorschlaege [--tage 4] [--slot SLOT] [--post ID] [--dry-run]
+  python -m pipeline.social vorschlaege [--tage 7] [--slot SLOT] [--post ID] [--dry-run]
   python -m pipeline.social reel --post ID [--dry-run]
   python -m pipeline.social aufraeumen [--dry-run]
   python -m pipeline.social erinnern [--dry-run]
@@ -75,6 +75,7 @@ MAGAZIN_SLOTS = ("wochenvorschau", "monats-tipps")
 SLOT_REIHE = {s: i for i, s in enumerate(("story-heute", "tipp-woche", "wochenvorschau", "monats-tipps", "wochenende",
                                           "reel-wochenende"))}
 WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+VORSCHLAG_TAGE = 7  # Vorschläge stehen 7 Tage vor der Postzeit im Admin (Entscheidung 02.12.2026, vorher 4)
 MAGAZIN_VORLAUF = timedelta(hours=12)  # E7: Mindestvorlauf zwischen Veröffentlichung des Beitrags und Post
 ERINNERN_STUNDEN = 36                   # E16
 AUFRAEUMEN_TAGE = 30                    # Abschnitt 7 (Storage)
@@ -774,7 +775,7 @@ def magazin_termine(k: Kontext, einst: dict, slots: tuple[str, ...]) -> list[Ter
     return aus
 
 
-def vorschlaege_lauf(k: Kontext, tage: int = 4, slot: str | None = None, post_id: str | None = None) -> dict[str, int]:
+def vorschlaege_lauf(k: Kontext, tage: int = VORSCHLAG_TAGE, slot: str | None = None, post_id: str | None = None) -> dict[str, int]:
     """Vorschläge anlegen. Mit post_id: genau diesen Post neu erzeugen („Neu erzeugen“ im Admin)."""
     einst = k.db.einstellungen()
     if einst.get("modus") == "aus" and not k.dry_run:
@@ -1103,7 +1104,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)  # Log nur mit Zahlen und Slot-Namen (Abschnitt 8)
     p = argparse.ArgumentParser(description="Social-Job (Vorschläge, Reel, Aufräumen, Erinnerung)")
     p.add_argument("aufgabe", choices=["vorschlaege", "reel", "aufraeumen", "erinnern", "taeglich"])
-    p.add_argument("--tage", type=int, default=4)
+    p.add_argument("--tage", type=int, default=VORSCHLAG_TAGE)
     p.add_argument("--slot", choices=SLOTS)
     p.add_argument("--post")
     p.add_argument("--dry-run", action="store_true")

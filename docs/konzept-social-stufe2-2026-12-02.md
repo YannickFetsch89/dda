@@ -162,6 +162,8 @@ Dieselben Farbwelten und Schriften wie die Folien.
 
 ### 6.2 Echte Geheimtipp-Reels (Stil @mr_duesseldorf)
 
+> **Stand 02.12.2026 (E5):** Eigene Aufnahmen (A) und Clips der Häuser (B) entfallen. Umsetzung vollautomatisch, siehe 6.7.
+
 Was den Stil ausmacht: echter Ort, schnelle Schnitte, Hook-Frage in Großschrift, kurzer Text, Pin mit Adresse, eine
 Person oder Stimme, die führt. Das ist ein **Format** – das dürfen wir übernehmen. Wege zu eigenen Inhalten, nach
 Empfehlung geordnet:
@@ -190,7 +192,11 @@ dem die echten Top-Partys und Top-Konzerte des Wochenendes stehen (Titel, Ort, T
 **Aufbau:** Remotion-Reel (6.1). Hintergrund sind kurze Clips aus einer **eigenen Clip-Bibliothek**, darüber unsere Daten
 in Schrift und Farbe der Serie, Schnitte im Takt.
 
-**Woher die Clips kommen (nach Empfehlung):**
+**Entscheidung E10 (02.12.):** Clips der Häuser entfallen – die Bibliothek besteht aus **generischen** Aufnahmen:
+KI-Clips (Punkt 2) und lizenziertem Stock-Video (Punkt 3, z. B. Pexels mit freier Lizenz oder ein Stock-Abo). Beide
+tragen „Symbolvideo“ (KI-Clips: „Symbolvideo · KI“).
+
+**Woher die Clips kommen (ursprünglicher Vorschlag):**
 1. **Clips der Clubs und Konzerthäuser** mit Erlaubnis (Weg B): echte Stimmung aus genau diesem Haus, keine
    Kennzeichnung. Viele Clubs posten selbst Reels und geben Material gern her.
 2. **KI-generierte Stimmungs-Clips** (Higgsfield bzw. das Modell aus der Probe): einmalig eine Bibliothek von 30–50
@@ -248,6 +254,61 @@ Das Diorama eignet sich gut für Bewegung, weil es aus klaren Ebenen besteht:
 - **Empfehlung:** (a) für ein erstes Intro sofort; (b) als feste Signatur für alle Daten-Reels in Stufe 2b.
 - Länge 2–3 s als Intro, 3–4 s als Outro mit „Alle Tipps: Link in Bio“. Ohne Ton bzw. mit leisem Klang aus der
   Musikbibliothek (E8).
+
+### 6.7 Vollautomatische Ort-Reels (ersetzt Weg A, Entscheidung E5)
+
+Der Auftraggeber dreht nicht selbst. Geheimtipp-Reels entstehen deshalb vollautomatisch – aber aus **eigenem**
+Material:
+
+1. **Thema:** Orte aus unseren Guides (Wertung, neu im Guide, Saison), besondere Events. Beiträge anderer Accounts
+   dürfen ein Hinweis sein, *welcher* Ort gerade gefragt ist – mehr nicht.
+2. **Fakten:** aus unserer Datenbank (Orte, Events, Öffnungszeiten), der Website des Hauses und unseren Guide-Texten.
+   Fakten sind frei; fremde Formulierungen, Bilder und Videos werden nicht übernommen.
+3. **Skript:** Claude schreibt Hook, 3–5 kurze Sätze und den Abschluss in eigenen Worten (Prüfungen wie 5.3, keine
+   Erlebnis-Behauptungen wie „ich war gestern dort“).
+4. **Bilder und Clips:**
+   - Fotos des Hauses bzw. Veranstalters nach S8 (wie bei den Event-Folien) mit Kamerafahrt;
+   - eigene Bilder unter `/ort-bilder/`;
+   - KI-Szenen des Ortes **im Illustrationsstil** (Papierschnitt, Bilderbuch) – erkennbar gezeichnet, keine Täuschung;
+   - generische KI-Stimmungsclips (Kaffeetasse, Kerzenlicht, Menschen von hinten) mit „Symbolvideo · KI“, nie als
+     „so sieht es dort aus“.
+5. **Moderation:** eine KI-Figur aus dem Ensemble (6.8) spricht das Skript (Stimme ElevenLabs), eingeblendet im
+   Bild-in-Bild oder als Sprecherin aus dem Off.
+6. **Musik** (6.9), **Untertitel**, Schnitt in **Remotion**, Papierschnitt-Signatur am Ende (6.6).
+7. **Freigabe im Admin**, 7 Tage vorher (E3).
+
+Was ausdrücklich **nicht** passiert (7.1): ein Video oder Foto eines anderen Accounts als Vorlage hochladen,
+nachstellen oder „neu verfilmen“ lassen; Texte anderer Accounts umformulieren lassen.
+
+### 6.8 KI-Moderatorinnen und -Moderatoren (Entscheidung E7)
+
+- **Ensemble aus 4–6 erfundenen Figuren** mit unterschiedlichem Alter, Typ und Stil (z. B. eine Studentin für
+  Nachtleben, ein Vater für Familien-Tipps, eine Kulturfrau für Bühne und Museen, ein Foodie). Jede Figur hat ein
+  festes Referenzbild (damit sie in jedem Video gleich aussieht), eine eigene Stimme (ElevenLabs Voice Design) und
+  einen Vornamen.
+- **Zuordnung nach Serie:** Die Figur passt zum Thema; so wirkt der Kanal vielfältig, aber nicht beliebig.
+- **Technik:** Sprechendes Video aus Referenzbild + Stimme (Lip-Sync). Kandidaten für die Probe: Higgsfield (Avatar/
+  Lip-Sync), HeyGen-API, Hedra. Bewertet werden Natürlichkeit, deutsche Lippenbewegung, Kosten je Minute, API.
+- **Regeln:** Die Figuren ähneln keinen echten Personen; sie sprechen als Moderation, nicht als Augenzeugen (keine
+  erfundenen Erlebnisse, wie bei den Magazin-Pseudonymen); Kennzeichnung im Video („KI-Moderation“) und im Profil;
+  Metas KI-Label. Anwaltsfrage A11.
+
+### 6.9 Musik und Stimme (Entscheidung E8)
+
+Die Musikbibliothek von Instagram (Trend-Sounds) lässt sich über die API nicht anhängen; Musik muss deshalb fertig
+im Video stecken. Möglichkeiten:
+
+| Weg | Was | Für uns |
+|---|---|---|
+| **ElevenLabs Music** | KI-Musik über dieselbe API wie die Stimme, laut Anbieter für kommerzielle Nutzung lizenziert | **Empfehlung** für die Automatik: ein Anbieter für Stimme und Musik, Stimmung je Serie per Prompt („energetic house for nightlife“, „warm acoustic for family“) |
+| **Meta Sound Collection** | kostenlose Musik und Geräusche von Meta für Videos auf Facebook und Instagram | gute kostenlose Ergänzung: einmal 30–50 Titel nach Stimmung herunterladen und ablegen; Bedingungen prüfen (nur für Inhalte auf Meta-Plattformen) |
+| **Lizenzbibliothek im Abo** (z. B. Epidemic Sound, Artlist) | große Auswahl echter Produktionen, Social-Lizenz | wenn die KI-Musik nicht überzeugt; prüfen, ob es eine API gibt |
+| Suno / Udio | KI-Songs | nicht empfohlen: Rechtslage um Trainingsdaten unklar |
+| Trend-Sound von Instagram | nur von Hand in der App | nicht automatisierbar; optional bei Top-Reels von Hand |
+
+**Stimme:** ElevenLabs ist über die API einfach einzubinden (Text → Audio, deutsche Stimmen, eigene Stimmen per
+„Voice Design“ für jede Figur aus 6.8). Kosten nach Zeichenmenge, für unsere Menge ein kleines Monats-Abo. Ein neues
+Secret (`ELEVENLABS_API_KEY`) nur im GitHub-Job.
 
 ## 7. KI: Einschätzung und Empfehlung
 
@@ -345,6 +406,23 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | E11 | Reihenfolge der Stufen | 2a → 2c (Probe) → 2f + 2b → 2g → 2d |
 | E12 | Papierschnitt-Motiv: Einsatz wie in 4.1 (Monatsauftakt, Wochenend-Story, Reel-Signatur, Saison-Varianten)? | ja |
 
+### 10.1 Entscheidungen des Auftraggebers (02.12.2026)
+
+| Nr. | Entscheidung | Folge |
+|---|---|---|
+| E1 | R1–R6 zuerst | wie vorgeschlagen |
+| E2 | Entwürfe sind okay | Ausgangspunkt für 2a |
+| E3 | Mehr Posts – **und sie stehen 7 Tage vor der Postzeit im Admin** | Job-Vorlauf von 4 auf 7 Tage (in Stufe 1 schon umgesetzt, `VORSCHLAG_TAGE = 7`). Ausnahme: Magazin-Slots entstehen erst mit dem veröffentlichten Beitrag (E7 Plan Stufe 1). |
+| E4 | Remotion ja, erst im echten Einsatz testen | erstes Remotion-Reel parallel zum heutigen ffmpeg-Reel im Modus `vorschau`, Vergleich im Admin |
+| E5 | **Keine eigenen Drehs; alles vollautomatisch** | Weg A und B entfallen; dafür vollautomatische Ort-Reels (6.7). Inhalte anderer Seiten dienen nur als **Themen- und Fakten-Hinweis**, nie als Bild-, Video- oder Textvorlage (7.1) |
+| E6 | KI-Probe ja | Probe mit Kostendeckel 20 $ (7.2), gemeinsam mit dem Aufmacher-Plan |
+| E7 | KI-Moderation ja – **verschiedene Personen** | Ensemble aus 4–6 erfundenen KI-Figuren (6.8) |
+| E8 | Musik ist wichtig; Stimme über ElevenLabs | Musik-Wege in 6.9; Stimme über die ElevenLabs-API |
+| E9 | Stile vergleichen | Prompts für 5 Stile × 2 Szenen: `docs/social-stufe2-entwuerfe/gemini-stilvergleich-familie.md` |
+| E10 | **Keine Clips der Häuser, generische Aufnahmen** | Clip-Bibliothek nur aus KI-Clips und lizenziertem Stock-Video (6.4) |
+| E11 | (Reihenfolge) | angepasst: 2a → 2c (Probe inkl. Musik, Stimme, Avatar) → 2b + 2f → 2g → 2h → 2d neu (Ort-Reels mit Moderation) |
+| E12 | Papierschnitt so lassen, Häufigkeit testen | nach 4 Wochen prüfen, ob es zu oft vorkommt |
+
 ## 11. Fragen an den Anwalt (Ergänzung zu A1–A6)
 
 - **A7:** Übernahme von Formaten anderer Accounts (Hook-Frage, Schnitt-Rhythmus, Themen) – Grenze zur unlauteren
@@ -352,6 +430,8 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 - **A8:** Kennzeichnung von KI-Kamerafahrten aus eigenen Fotos echter Orte und von einem KI-Moderator (Art. 50
   KI-VO): Reicht ein Hinweis im Video plus Metas Label?
 - **A9:** Nutzung von Clips der Häuser (Weg B): Reicht eine Mail-Zustimmung wie bei Fotos (Anhang C)?
+- **A11:** KI-Moderationsfiguren (6.8): Kennzeichnung „KI-Moderation“ im Video und im Profil ausreichend?
+  Grenzen bei Empfehlungen durch KI-Figuren (keine Erlebnis-Behauptungen)?
 - **A10:** KI-Stimmungs-Clips (Party/Konzert) unter echten Event-Daten: Reicht „Symbolvideo · KI“ gegen Irreführung
   (Art. 50 KI-VO, § 5 UWG)? KI-Illustrationen realer Orte (Familien-Monat) ohne eigenen Hinweis vertretbar?
 

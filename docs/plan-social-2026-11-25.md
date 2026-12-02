@@ -903,3 +903,4 @@ Ergebnis in `docs/cursor-pruefung-social-plan-5-2026-11-26.md`: **freigabefähig
 > 8. **Testlücken** in `tests/test_social.py` und `web/tests/social-*.test.ts`.
 >
 > Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Datei:Zeile) · Befund · Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (**abnahmefähig für den Deploy im Modus `vorschau` (Schritt 8): ja/nein**). Speichere das Ergebnis als `docs/cursor-pruefung-social-8-2026-11-30.md`.
+- 02.12.2026: **Vorlauf 7 statt 4 Tage** (Entscheidung des Auftraggebers zu Stufe 2, E3): Der Job legt Vorschläge für die nächsten 7 Tage an (`VORSCHLAG_TAGE = 7` in `pipeline/social.py`), damit jeder Post eine Woche vorher im Admin steht. Magazin-Slots bleiben an die Veröffentlichung gebunden. Test `test_sieben_tage_vorlauf`; 52 Python-Tests grün. Lokal, Push mit OK.
