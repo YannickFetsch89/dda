@@ -105,6 +105,33 @@ Entwürfe in `docs/social-stufe2-entwuerfe/` (alle 1080 × 1350 bzw. 1080 × 192
 - Technik: neue Bausteine in `web/lib/social/folien.tsx`; Folien-JSON bekommt `layout` und `serie`; Admin-Vorschau wie
   heute. Kein neues SQL nötig (Felder im JSON); eine Spalte `serie` kommt nur, wenn wir danach filtern wollen.
 
+### 4.1 Markenmotiv „Papierschnitt-Düsseldorf“ (ab 02.12.2026)
+
+Gemini-Bild nach Prompt B (`docs/facebook-titelbild/gemini-prompt.md`), vom Auftraggeber ausgewählt:
+`docs/social-stufe2-entwuerfe/papierschnitt-duesseldorf.jpg` (1376 × 768). Papierschnitt-Diorama in Navy, Creme und Gold:
+Rheinturm mit Lichtzeitpegel, Gehry-Bauten, Altstadt mit Lambertus, Riesenrad, Schlossturm, Rheinkniebrücke, Rhein mit
+Ausflugsschiff, kleine Figuren (u. a. ein Radschläger), Lichterketten, viel ruhiger Himmel in der Mitte.
+
+**Rolle:** kein Dauer-Hintergrund, sondern ein **wiedererkennbares Markenmotiv für besondere Momente** – so wird es
+nicht abgenutzt und bleibt ein Signal („jetzt kommt etwas Besonderes von dies.das“):
+
+| Einsatz | Wie | Häufigkeit |
+|---|---|---|
+| Auftaktfolie der Monats-Serien (Familien-Monat R11, Monats-Tipps R10) | Motiv unten, Titel im ruhigen Himmel darüber (Entwurf `8-papierschnitt-feed.jpg`) | 2× im Monat |
+| Story-Titel am Wochenende und zu Feiertagen | Motiv mittig, Überschrift oben, Button unten (Entwurf `9-papierschnitt-story.jpg`) | 1× je Woche |
+| Reel-Intro und -Outro (Signatur) | animiertes Motiv, 2–3 s am Anfang oder Ende der Daten-Reels (6.6) | jedes Reel |
+| Saison-Varianten | dasselbe Diorama mit Schnee, Karnevalsluftschlangen, Rheinkirmes, Sommer am Rhein, Japan-Tag (Feuerwerk) | je Saison 1 Variante |
+| Profil | Story-Highlight-Cover, Facebook-Titelbild in einer Variante mit Platz für das Logo | einmalig |
+
+**Regeln:**
+- Schrift setzt immer unser Renderer (DM Serif, Inter), nie die KI.
+- Das Motiv ist eine nicht fotorealistische Illustration (S6): kein eigener KI-Hinweis; Metas „KI-Info“ wird hingenommen.
+- Varianten entstehen **aus diesem Bild als Vorlage** (Bild + Prompt in Gemini bzw. im Modell aus der Probe), damit
+  Stil, Farben und Aufbau gleich bleiben. Die Wahrzeichen prüft der Auftraggeber vor dem Einsatz (Modelle erfinden
+  gern Details).
+- Das Motiv kommt nie neben Event-Fotos auf dieselbe Folie (zwei Bildwelten), sondern auf eigene Titel- und Schlussfolien.
+- Als Website-Hintergrund ist es nicht gedacht (Auftraggeber 02.12.: „als Hintergrund nicht optimal“).
+
 ## 5. Wochenplan (Vorschlag, im Admin änderbar wie heute)
 
 | Tag | Feed / Karussell / Reel | Story |
@@ -208,6 +235,20 @@ Unsere Umsetzung:
   aber oft an ihren Metadaten und setzt dann selbst „KI-Info“ – das nehmen wir hin (das Vorbild trägt es auch).
 - Dieselbe Technik passt später für weitere Monatsserien (z. B. „Draußen im Frühling“).
 
+### 6.6 Papierschnitt animiert (Reel-Signatur)
+
+Das Diorama eignet sich gut für Bewegung, weil es aus klaren Ebenen besteht:
+- **Parallaxe:** Himmel, Skyline, Ufer und Rhein bewegen sich leicht gegeneinander (Kamera fährt langsam nach rechts).
+- **Details:** Lichterketten und Lichtzeitpegel funkeln, das Riesenrad dreht sich, das Schiff fährt, die Wellen laufen,
+  der Radschläger schlägt ein Rad, Sterne blinken.
+- **Wege:** (a) Image-to-Video im Bildmodell (Higgsfield oder Modell aus der Probe, Kamera-Preset „slow dolly / parallax“,
+  5 s) – schnell, aber jedes Ergebnis anders; (b) Ebenen einmal sauber freistellen (Himmel, Skyline, Ufer, Wasser,
+  Schiff, Riesenrad) und in **Remotion** animieren – aufwendiger beim ersten Mal, danach exakt steuerbar, mit unseren
+  Titeln dazwischen und in jeder Saison-Variante wiederverwendbar.
+- **Empfehlung:** (a) für ein erstes Intro sofort; (b) als feste Signatur für alle Daten-Reels in Stufe 2b.
+- Länge 2–3 s als Intro, 3–4 s als Outro mit „Alle Tipps: Link in Bio“. Ohne Ton bzw. mit leisem Klang aus der
+  Musikbibliothek (E8).
+
 ## 7. KI: Einschätzung und Empfehlung
 
 ### 7.1 „Fremde Videos als Grundlage neu verfilmen“ – Einschätzung
@@ -283,6 +324,7 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | 2e | optional KI-Moderator | Test mit 3 Videos |
 | 2f | Familien-Monat mit Illustrationen (R11, Layout L7) | 1 Karussell je Monat, braucht 2c |
 | 2g | Party- und Konzert-Reels (R12, R13) mit Clip-Bibliothek | 1–2 Reels je Woche, braucht 2b und 2c |
+| 2h | Papierschnitt-Motiv: Titelfolien (sofort mit 2a), Intro per Image-to-Video, Ebenen-Animation in Remotion, Saison-Varianten | Signatur der Marke |
 
 2a kann sofort beginnen und braucht keine Entscheidung zu KI. 2b und 2d sind die größten Hebel für Reichweite.
 
@@ -301,6 +343,7 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | E9 | Familien-Monat (R11): ab Januar 2027, Stil Bilderbuch/Aquarell? (Umfang entschieden: 9–15 Tipps, 02.12.) | ja |
 | E10 | Party-/Konzert-Reels: zuerst Clips der Häuser anfragen, KI-Bibliothek als Ergänzung? | ja, beides; Hinweis „Symbolvideo · KI“ |
 | E11 | Reihenfolge der Stufen | 2a → 2c (Probe) → 2f + 2b → 2g → 2d |
+| E12 | Papierschnitt-Motiv: Einsatz wie in 4.1 (Monatsauftakt, Wochenend-Story, Reel-Signatur, Saison-Varianten)? | ja |
 
 ## 11. Fragen an den Anwalt (Ergänzung zu A1–A6)
 

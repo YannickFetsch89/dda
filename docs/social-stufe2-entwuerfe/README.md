@@ -17,3 +17,5 @@ Neu rendern: `node docs/social-stufe2-entwuerfe/entwuerfe.mjs <pfad-zu-web/node_
 
 Noch offen in der Gestaltung: Wortmarke auf hellen Fotos mit leichtem Schatten (L1), Schrift für Plakate (eine
 zweite, kräftigere Display-Schrift wäre möglich, z. B. eine OFL-Grotesk), Bewegung siehe Konzept Abschnitt 6.
+| `8-papierschnitt-feed.jpg` | Papierschnitt-Motiv als Auftaktfolie (4.1) | Familien-Monat |
+| `9-papierschnitt-story.jpg` | Papierschnitt-Motiv als Wochenend-Story (4.1) | – |
