@@ -40,7 +40,8 @@ export function startseitenAuswahl(geladen: EventPool, vergangene: DddEvent[], d
   // der Fokustag, im Zeitraum nicht.
   const fokusTag = z.von === z.bis ? z.von : null;
   const stufen = stufenKontext(pool.events, pool.heute);
-  const { tipp, picks } = startPlaetze(filtern(pool.events, { von: z.von, bis: z.bis, mitLanglaeufern: true }), stufen, fokusTag);
+  // Kultur-Regel für den Tipp gilt für alle gezeigten Tage (z. B. „Wochenende“: kein automatischer Kultur-Tipp)
+  const { tipp, picks } = startPlaetze(filtern(pool.events, { von: z.von, bis: z.bis, mitLanglaeufern: true }), stufen, fokusTag, { von: z.von, bis: z.bis });
   const vonRedaktion = !!tipp && tippGilt(tipp, fokusTag);
   // „Beliebt“: Stamm draußen, mehrtägige Events in der Tagesansicht nur am Fokustag; ohne die Events aus Tipp und Picks
   const schonGezeigt = new Set([tipp, ...picks].filter((e): e is DddEvent => !!e).map((e) => e.id));

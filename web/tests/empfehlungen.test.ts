@@ -49,10 +49,12 @@ function ohneFokustagIn(teil: Partial<DddEvent> & { id: string }, tage: string[]
   throw new Error("kein passender Fokustag gefunden");
 }
 
-function plaetzeAm(events: DddEvent[], tag: string | null, heute = HEUTE) {
+/** `kulturRegel = false`: ohne die Kultur-Regel für den Tipp (02.12.2026), für Tests, die nur Sortierschlüssel prüfen */
+function plaetzeAm(events: DddEvent[], tag: string | null, heute = HEUTE, kulturRegel = true) {
   const k = stufenKontext(events, heute);
   const von = tag ?? heute;
-  return startPlaetze(filtern(events, { von, bis: tag ?? plusTage(heute, 6), mitLanglaeufern: true }), k, tag);
+  const kandidaten = filtern(events, { von, bis: tag ?? plusTage(heute, 6), mitLanglaeufern: true });
+  return kulturRegel ? startPlaetze(kandidaten, k, tag) : startPlaetze(kandidaten, k, tag, null);
 }
 
 describe("Sprachhinweis (Abschnitt 5)", () => {
@@ -398,16 +400,16 @@ describe("Die fünf Plätze (Abschnitt 9)", () => {
   it("Ohne Bild Stufe 2 gegen mit Bild Stufe 1: das mit Bild gewinnt für Tipp und Picks", () => {
     const jam = e({ id: "j", titel: "Jazz-Jam", kategorie: "musik", ort: "Café Unikat" });
     const ohne = e({ id: "o", titel: "Lesung", kategorie: "kultur", ort: "Literaturhaus", bild_url: null });
-    expect(plaetzeAm([jam, ohne], TAG).tipp?.id).toBe("j");
+    expect(plaetzeAm([jam, ohne], TAG, HEUTE, false).tipp?.id).toBe("j");
     const tipp = e({ id: "t", titel: "Sinfoniekonzert", kategorie: "kultur", ort: "Tonhalle" });
-    expect(plaetzeAm([jam, ohne, tipp], TAG).plaetze[0]?.id).toBe("j");
+    expect(plaetzeAm([jam, ohne, tipp], TAG, HEUTE, false).plaetze[0]?.id).toBe("j");
   });
 
   it("Zwei Events derselben Stufe mit Bild: höheres beliebtheit() ohne Flaggen gewinnt", () => {
     const voll = e({ id: "v", titel: "Lesung", kategorie: "kultur", ort: "Literaturhaus", beschreibung: "x".repeat(100), uhrzeit: "19:00" });
     for (let i = 0; i < 20; i++) {
       const knapp = e({ id: `k${i}`, titel: "Konzert", kategorie: "musik", ort: "zakk" });
-      expect(plaetzeAm([knapp, voll], TAG).tipp?.id).toBe("v");
+      expect(plaetzeAm([knapp, voll], TAG, HEUTE, false).tipp?.id).toBe("v");
     }
   });
 
