@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 02.12.2026 · Q1–Q5 vom Auftraggeber wie empfohlen entschieden; vor der Freigabe Cursor-Planprüfung (Anhang B)
+**Stand:** 02.12.2026, zweite Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet (Abschnitt 10, **F1–F11 gehen allen anderen Abschnitten vor**) · Nachprüfung: Anhang D
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -142,6 +142,96 @@ Folien bleiben JSON; neue Felder je Folie: `layout` (L1–L6, `papier`, `standar
 
 ---
 
+## 10. Festlegungen nach der Cursor-Planprüfung 1 (02.12.2026)
+
+Bericht: `docs/cursor-pruefung-social-stufe2a-plan-2026-12-02.md` („freigabefähig: nein“, 6 mittlere, 5 geringe
+Befunde). Die folgenden Festlegungen gehen den Abschnitten 2–7 vor.
+
+**F1 – Folienmodell für Mehrbild-Folien (mittel 1).** Neben `titel`, `event`, `schluss` gibt es diese Folienarten,
+jede mit **expliziten** Event-Bezügen:
+
+| Art | Felder | Events auf der Folie |
+|---|---|---|
+| `collage` (L2) | `titel`, `unter`, `bilder[]` mit je `event_id` + `bild` (FolienBild) | alle `bilder[].event_id` |
+| `liste` (L4) | `titel`, `punkte[]` mit je `event_id`, `titel`, `ort`, `preis`, `bild` | alle `punkte[].event_id` |
+| `zeitleiste` (L6) | `titel`, `ort_name` (Stadtteil), `bild` (Kopfbild eines der Events), `schritte[]` mit je `event_id`, `uhrzeit`, `text` | alle `schritte[].event_id` und das Event des Kopfbilds |
+| `plakat` (L3) | `zeilen[]`, `unter` | keine (reine Grafik) |
+| `zahl` (L5) | `zahl`, `unter`, `balken[]` (Kategorie, Anzahl), `beispiele[]` (`event_id`) | `beispiele[]` (nur für Vorab-Prüfung und `/links`) |
+| `papier` (Papierschnitt-Titel) | `kicker`, `titel`, `unter` | keine |
+
+Eine Hilfsfunktion `folienEvents(folie)` liefert für jede Art die Event-IDs; **Vorab-Prüfung, Schnappschuss
+(Bildprüfung S5/S8/S9 je Bild), `event_ids` des Posts und `/links` nutzen nur diese Funktion**. Regel bei Fehlern:
+- Einzel-Event-Folie (`event`) in einer **Story**: Folie fällt weg (Marke „-“ wie heute).
+- Jedes Event auf einer **Mehrbild-Folie** (`collage`, `liste`, `zeitleiste`, `zahl.beispiele`), egal ob Story oder Feed:
+  **der ganze Post wird `fehler`** („Event auf Folie n nicht mehr gültig“) – ein gezeichnetes JPEG lässt sich nicht
+  teilweise ändern.
+- Die Story-Regel „mindestens eine gültige Event-Folie“ wird zu „mindestens eine gültige **Inhaltsfolie**“ (`event`,
+  `collage`, `liste`, `zeitleiste`). Reine Grafik-Folien (`plakat`, `zahl`, `papier`, `titel`, `schluss`) zählen nicht.
+- Jede Serie hat damit eine feste Folge:
+
+| Serie | Folge |
+|---|---|
+| R1 Geheimtipp (Feed) | 1 `event`-Folie im Layout L1 (Aufhänger als Titel) |
+| R2 Gratis (Karussell) | `collage` (Titel) + 4–8 `event` + `schluss` |
+| R3 Last Minute (Story) | `plakat` (Titel) + 2–4 `event` + `schluss` |
+| R4 Unter 10 € (Karussell) | `liste` (3–5 Punkte, zugleich Titel) + je Punkt eine `event`-Folie + `schluss` |
+| R5 Ein Abend in … (Story) | `zeitleiste` (3 Schritte) + 3 `event` + `schluss` |
+| R6 Zahlen (Feed) | 1 `zahl`-Folie |
+| Story „Heute“ Fr/Sa, Monats-Tipps | `papier` statt `titel`, Rest wie heute |
+
+**F2 – Nur die Route entscheidet Serie und Typ (mittel 2).** Die Auswahl-Route bekommt `{slot, datum}` und gibt
+`serie`, `typ` und `folienplan` zurück (inklusive Rückfall: R2 → klassisch, R4 → R6, R5 → entfällt). Der Job übernimmt
+Serie und Typ **aus der Antwort**, nicht aus einer festen Slot-Tabelle. `mitte-woche` ist damit je nach Serie
+`karussell` (R4) oder `feed` (R6). Die SQL-Spalte `typ` gibt es schon; `social_vorschlag_setzen` schreibt Typ und Serie
+beim Auffrischen neu (ein unbearbeiteter Vorschlag darf von R4 auf R6 wechseln).
+
+**F3 – R6 zählt wie die Wochenendseite (mittel 3).** Gezählt wird genau die Menge, die `/wochenende` zeigt:
+`wochenendProgramm(pool)` aus `lib/ableitungen.ts` auf dem Pool mit Stichtag (ohne Abgesagte, mit derselben Auswahl
+wie die Seite), zusätzlich ohne die Sensibel-Menge. Die 3 Beispiele der Caption sind die obersten Events des
+Programms; sie stehen als `event_ids` am Post (dann auch auf `/links`) und in `zahl.beispiele`.
+
+**F4 – Rotationsregel (mittel 4).** Ein Feed-Post (`feed`, `karussell`, ohne Reel) bekommt **nie dasselbe Titel-Layout
+wie der unmittelbar vorige Feed-Post** nach `geplant_fuer`. Gezählt werden Posts in `vorschlag`, `freigegeben`,
+`bereit`, `wird_gepostet`, `container_wartet`, `teilweise`, `gepostet`, `unklar` – nicht `verworfen`, `verfallen`,
+`fehler`. Der Job legt die 7 Tage **in zeitlicher Reihenfolge** an und berücksichtigt dabei die im selben Lauf schon
+angelegten Vorschläge. Jede Serie hat ein Ersatz-Layout (R1: L1 → L3 als Plakat mit Bild unten; R2: L2 → L1;
+R4: L4 → L2; R6: L5 → L3). Die erste Folie (Titel) lässt sich im Admin **nicht** umsortieren oder entfernen.
+
+**F5 – `story_auto` nur für `story-heute` (mittel 5).** Last Minute (`story-abend`) und „Ein Abend in …“
+(`story-stadtteil`) entstehen immer als `vorschlag`, brauchen eine Freigabe und stehen in der Erinnerungsmail.
+Im Job: Status `freigegeben` nur, wenn `slot == "story-heute"` und `story_auto` an.
+
+**F6 – Alle Slot-Listen im selben Schritt (mittel 6).** Die neuen Slots kommen gleichzeitig in: SQL-CHECK, Wochenplan,
+`web/lib/social/auswahl.ts` (`SLOTS`, Ziel/Mindest je Serie statt je Slot), `web/lib/admin/social.ts` (`SLOT_TEXT`),
+`pipeline/social.py` (`SLOTS`, `SLOT_TEXT`, `SLOT_REIHE`), `.github/workflows/social.yml` (Prüfliste der Eingabe
+`slot`). Ein Test liest alle sechs Stellen und vergleicht die Listen. Der SQL-Selbsttest prüft den Wechsel R4 → R6 auf
+demselben Tag (Auffrischen ändert `typ` und `serie`).
+
+**F7 – Wechsel R4/R6 ohne Kalenderwoche (gering).** Statt gerader/ungerader ISO-Woche: Anzahl der Wochen seit Montag,
+4. Januar 2027, modulo 2 (0 = R4, 1 = R6). Damit wechselt es auch über KW 53/1 streng ab.
+
+**F8 – Aufhänger-Feld (gering).** Der Aufhänger steht im Feld `titel` der ersten Folie (`event`-Folie bei R1 als
+`kicker`+`titel`-Überschrift, `collage.titel`, `liste.titel`, `plakat.zeilen`); im Post zusätzlich `aufhaenger` in
+`pruefung` für die Anzeige. Im Admin ist nur dieser Text änderbar (höchstens 60 Zeichen), über eine Freigabe-Liste in
+`aenderungenPruefen`.
+
+**F9 – Gratis-Aussagen bei R4 (gering).** Die Prüfung „kostenlos ohne Gratis-Event“ wird erweitert um „nichts kosten“,
+„ohne Eintritt“, „0 €“, „umsonst“. Bei R4 gilt zusätzlich: Eine solche Aussage ist nur erlaubt, wenn **alle** Events
+des Posts kostenlos sind; sonst lautet der feste Titel „Unter 10 €“ bzw. „Für unter 10 €“.
+
+**F10 – Mehrere Bilder ohne Verschachtelung (gering).** Collage, Liste und Zeitleiste laden ihre Bilder **nacheinander**,
+jedes in einem eigenen `mitBildPlatz`-Aufruf (`bildFuerFolie`); erst danach rendert `folieRendern` die Folie in einem
+weiteren Aufruf. Kein `mitBildPlatz` innerhalb eines anderen.
+
+**F11 – Papierschnitt-Datei (gering).** In Schritt 2 wird das Motiv nach `web/public/social/papierschnitt-duesseldorf.jpg`
+kopiert (eigenes Bild, S6) und über die Positivliste eigener Pfade zugelassen; der Renderer liest es von der Platte.
+
+Weitere Folgen: Tests für F1–F11 kommen zu Abschnitt 7 hinzu (Vorab-Prüfung je Folienart, Rückfälle aus der Route,
+Rotation über im selben Lauf angelegte Vorschläge, `story_auto` nur für `story-heute`, Slot-Listen-Abgleich,
+Wochenwechsel 2027/2028, Gratis-Aussage bei R4, kein verschachteltes `mitBildPlatz`).
+
+---
+
 ## Anhang A: Cursor-Prüf-Prompt (Umsetzung Stufe 2a)
 
 > Prüfe die Umsetzung von **Social Stufe 2a** nach `docs/plan-social-stufe2a-2026-12-02.md` im Worktree
@@ -200,3 +290,19 @@ Folien bleiben JSON; neue Felder je Folie: `layout` (L1–L6, `papier`, `standar
 > Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle (Plan-Abschnitt bzw. Datei:Zeile) · Befund ·
 > Vorschlag. Nach Schweregrad sortiert. Am Ende: Gesamturteil (**freigabefähig: ja/nein**). Speichere das Ergebnis als
 > `docs/cursor-pruefung-social-stufe2a-plan-2026-12-02.md`.
+
+
+## Anhang D: Cursor-Prüf-Prompt (Nachprüfung der zweiten Fassung)
+
+> Prüfe die **zweite Fassung** des Bauplans `docs/plan-social-stufe2a-2026-12-02.md` im Worktree
+> `C:\Claude_DDD\DD-social`, insbesondere den neuen **Abschnitt 10 (F1–F11)**, gegen deinen ersten Bericht
+> `docs/cursor-pruefung-social-stufe2a-plan-2026-12-02.md`, den bestehenden Code und das ausgeführte SQL. Ändere nichts.
+> 1. Ist jeder Befund aus Bericht 1 vollständig gelöst? Je Befund: gelöst / teilweise / offen, mit Begründung.
+> 2. Ist das Folienmodell (F1) lückenlos: Erfasst `folienEvents` jede Art, auch Kopfbild der Zeitleiste und
+>    `zahl.beispiele`? Passt die Fehlerregel (Mehrbild → ganzer Post `fehler`) zum Zustandsautomaten (z. B. Story schon
+>    teilweise gepostet, `teilweise`)?
+> 3. F2: Kann ein Auffrischen den Typ eines Posts ändern, der schon einen Schnappschuss hat oder dessen Reel daran hängt?
+> 4. F4: Ist die Rotation bei „Neu erzeugen“ einzelner Posts und bei Änderungen der Postzeit im Admin noch eindeutig?
+> 5. Neue Widersprüche zwischen Abschnitt 10 und den Abschnitten 2–9 oder dem Konzept?
+> Ausgabe wie zuvor (Schweregrad · Fundstelle · Befund · Vorschlag), am Ende „freigabefähig: ja/nein“. Speichere als
+> `docs/cursor-pruefung-social-stufe2a-plan-2-2026-12-02.md`.
