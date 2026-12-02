@@ -144,7 +144,10 @@ def alter_vermutet(sp: dict) -> dict | None:
 
 
 def alter_bestimmen(sp: dict) -> dict | None:
-    """Belegt vor vermutlich. Mehrere Belege mit unterschiedlichem Wert: die jüngere Quelle (Zitat ohne Datum zählt als ältestes)."""
+    """Belegt vor vermutlich. Mehrere Belege mit unterschiedlichem Wert: die jüngere Quelle (Zitat ohne Datum zählt als ältestes).
+    Von Hand auf der Pflegeseite gesetzt (extras.spielplatz.redaktion enthält „alter“): bleibt immer stehen."""
+    if "alter" in (sp.get("redaktion") or []) and sp.get("alter"):
+        return sp["alter"]
     zitat = sp.get("alter_zitat") or ((sp.get("alter") or {}) if (sp.get("alter") or {}).get("quelle") == "zitat" else None)
     if zitat:
         zitat = {**zitat, "stand": sp.get("profil_stand")}

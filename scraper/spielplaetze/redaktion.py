@@ -9,8 +9,9 @@ aus der Datenbank statt aus korrekturen.csv bzw. abenteuer.csv.
 """
 from __future__ import annotations
 
-# Nur diese Felder darf der Admin-Bereich übernehmen (Schutz gegen beliebige Einträge in „redaktion“)
-REDAKTION_FELDER = ("bestaetigt", "ausgeschlossen")
+# Nur diese Felder werden geschützt (Schutz gegen beliebige Einträge in „redaktion“): bestätigt/ausgeschlossen aus dem
+# Admin-Bereich, Alter und Typ von der Pflegeseite (scraper/spielplaetze/pflege.py, Auftraggeber 02.12.2026)
+REDAKTION_FELDER = ("bestaetigt", "ausgeschlossen", "alter", "typ")
 
 
 def redaktion_behalten(sp_neu: dict, sp_aktuell: dict | None) -> dict:
