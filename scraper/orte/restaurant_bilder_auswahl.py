@@ -81,7 +81,7 @@ KINDERCAFE_ARTEN = ("cafe", "restaurant", "imbiss")
 # Regel 27.11.2026: Betriebe dieser Arten mit dies.das-Wertung unter 7,0 erscheinen nicht im Guide (aktiv = false,
 # extras.ausgeblendet.regel = "wertung"). Cafés seit 27.11., Restaurants seit 28.11.2026; Imbisse folgen. Kindercafés immer sichtbar.
 WERTUNG_GRENZE = 7.0
-WERTUNG_REGEL_ARTEN = ("cafe", "restaurant", "kneipe")
+WERTUNG_REGEL_ARTEN = ("cafe", "restaurant", "kneipe", "imbiss")   # Imbisse seit 02.12.2026
 # Kneipen & Bars (30.11.2026): Kandidaten ab 4,3★/20 Bewertungen, auch mit Google-Score unter 7 – ab Wertung 7,0
 # werden sie beim Speichern sichtbar (aktiv, qualitaets_score mindestens 7 als redaktioneller Score)
 FREISCHALT_ARTEN = ("kneipe",)

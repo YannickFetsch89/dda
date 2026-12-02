@@ -42,7 +42,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-TYPEN = ("restaurant", "cafe", "kneipe")
+TYPEN = ("restaurant", "cafe", "kneipe", "imbiss")   # Imbisse seit 02.12.2026
 ORDNER = Path("data/restaurant_texte")
 ERGEBNIS = ORDNER / "floskeln.json"
 
@@ -51,7 +51,10 @@ FLOSKEL = re.compile(
     r"|\bgelten? als\b|\blaut (Gästen|Bewertungen|Besuchern)"
     r"|\b(Gäste|Besucher|Stammgäste|Kunden|Viele|Mehrere|Einige)\b[^.]{0,30}\b(schwärmen|loben|berichten|beschreiben|empfehlen"
     r"|heben|betonen|erwähnen|bezeichnen|nennen|sprechen)"
-    r"|\bschwärmen\b|\bin (den )?Bewertungen\b|\bmanche Gäste\b|\bviele Gäste\b",
+    r"|\bschwärmen\b|\bin (den )?Bewertungen\b|\bmanche Gäste\b|\bviele Gäste\b"
+    # Varianten, die die erste Runde übersehen hat (02.12.2026): „gelobt werden“, „die viele begeistern“ …
+    r"|\b(gelobt|empfohlen|beschrieben|hervorgehoben) (werden|wird)\b|\b(die|der|das) viele begeistern\b|\bbegeistert viele\b"
+    r"|\bvon vielen\b|\bviele (loben|mögen|schwärmen|empfehlen)\b",
     re.IGNORECASE)
 
 SCHEMA = {
@@ -146,13 +149,15 @@ def orte_laden() -> list[dict]:
     db = create_client(os.environ["SUPABASE_URL"], os.environ.get("SUPABASE_SERVICE_KEY") or os.environ["SUPABASE_KEY"])
     zeilen, seite = [], 0
     while True:
-        teil = (db.table("orte").select("id, name, typ, beschreibung").in_("typ", list(TYPEN)).eq("aktiv", True)
+        teil = (db.table("orte").select("id, name, typ, beschreibung, wertung:extras->ddd_wertung, kc:extras->kindercafe").in_("typ", list(TYPEN)).eq("aktiv", True)
                 .gte("qualitaets_score", 7).order("id").range(seite * 1000, seite * 1000 + 999).execute().data or [])
         zeilen += teil
         if len(teil) < 1000:
             break
         seite += 1
-    return [z for z in zeilen if FLOSKEL.search(z.get("beschreibung") or "")]
+    # Orte unter 7,0 werden ausgeblendet – auslassen (Kindercafés ausgenommen)
+    return [z for z in zeilen if FLOSKEL.search(z.get("beschreibung") or "")
+            and (z.get("kc") is True or not isinstance(z.get("wertung"), (int, float)) or z["wertung"] >= 7)]
 
 
 def ausgabe(ergebnisse: dict, orte: dict, heute: str) -> tuple[Path, Path, int]:
