@@ -24,7 +24,7 @@ import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/restaurants-cafes";
 const TYPEN = ["restaurant", "imbiss", "cafe"] as const;
-const TYP_NAME: Record<OrtTyp, string> = { restaurant: "Restaurants", imbiss: "Schnellimbiss", cafe: "Cafés", kindercafe: "Kindercafés" };
+const TYP_NAME: Record<OrtTyp, string> = { restaurant: "Restaurants", imbiss: "Schnellimbisse", cafe: "Cafés", kindercafe: "Kindercafés" };
 const TYP_ICON: Record<OrtTyp, string> = { restaurant: "restaurant", cafe: "local_cafe", imbiss: "lunch_dining", kindercafe: KINDERCAFE_ICON };
 
 /** Kompakte Daten für die Live-Zählwerte im Fragebogen (Nachschlagetabellen + Tupel je Ort). */

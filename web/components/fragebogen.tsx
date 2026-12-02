@@ -36,7 +36,7 @@ const ARTEN: { label: string; text: string; icon: string; typen: OrtTyp[] }[] = 
   { label: "Restaurants", text: "Richtig essen gehen", icon: "restaurant", typen: ["restaurant"] },
   // Zählt Kindercafés mit; welche Art genau, fragt Schritt 1A
   { label: "Cafés", text: "Kaffee, Kuchen, Frühstück", icon: "local_cafe", typen: ["cafe", "kindercafe"] },
-  { label: "Schnellimbiss", text: "Schnell und unkompliziert", icon: "lunch_dining", typen: ["imbiss"] },
+  { label: "Schnellimbisse", text: "Schnell und unkompliziert", icon: "lunch_dining", typen: ["imbiss"] },
   { label: "Alles", text: "Überrascht mich", icon: "auto_awesome", typen: [...ALLE_TYPEN] },
 ];
 
