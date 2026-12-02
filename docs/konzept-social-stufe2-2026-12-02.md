@@ -239,6 +239,23 @@ Unsere Umsetzung:
 - Kosten: 9–15 Bilder im Monat (plus Titelbild), je nach Modell wenige Cent bis etwa 10 Cent je Bild.
 - Kennzeichnung: Bilderbuch-Illustrationen sind nicht fotorealistisch und täuschen nicht (S6). Meta erkennt KI-Bilder
   aber oft an ihren Metadaten und setzt dann selbst „KI-Info“ – das nehmen wir hin (das Vorbild trägt es auch).
+- **Stil-Rotation (Entscheidung 02.12.2026):** Alle fünf getesteten Stile gefallen (Vergleich
+  `docs/social-stufe2-entwuerfe/familien-stilvergleich.jpg`, Prompts in `gemini-stilvergleich-familie.md`). Jeder
+  Monat bekommt **einen** Stil, danach geht es von vorn los:
+
+  | Monat (ab Jan 2027) | Stil |
+  |---|---|
+  | Jan, Jun, Nov | 1 Aquarell-Bilderbuch |
+  | Feb, Jul, Dez | 2 Gouache im Stil der 60er |
+  | Mär, Aug | 3 Papierschnitt (passt zum Markenmotiv, 4.1) |
+  | Apr, Sep | 4 Weiches 3D / Knete |
+  | Mai, Okt | 5 Buntstift und Wachsmalkreide |
+
+  Regel im Code: Stil = (Monate seit Januar 2027) mod 5. Innerhalb eines Monats bleibt der Stil gleich; damit die
+  9–15 Bilder zusammenpassen, dient das erste freigegebene Bild des Monats den übrigen als Stilvorlage. Die
+  Stil-Bausteine stehen wörtlich in `gemini-stilvergleich-familie.md` und werden 1:1 übernommen.
+  Beobachtungen aus dem Vergleich: Rheinturm und Lichterketten gelingen in allen Stilen; beim 3D-Stil sitzt der
+  Turmkopf leicht falsch, beim Papierschnitt kommt ein ovaler Rahmen mit – der Renderer schneidet ohnehin rund aus.
 - Dieselbe Technik passt später für weitere Monatsserien (z. B. „Draußen im Frühling“).
 
 ### 6.6 Papierschnitt animiert (Reel-Signatur)
@@ -418,7 +435,7 @@ Ausgangsfoto (nichts dazuerfinden), Kosten je Ergebnis, Dauer, Bedingungen. Erge
 | E6 | KI-Probe ja | Probe mit Kostendeckel 20 $ (7.2), gemeinsam mit dem Aufmacher-Plan |
 | E7 | KI-Moderation ja – **verschiedene Personen** | Ensemble aus 4–6 erfundenen KI-Figuren (6.8) |
 | E8 | Musik ist wichtig; Stimme über ElevenLabs | Musik-Wege in 6.9; Stimme über die ElevenLabs-API |
-| E9 | Stile vergleichen | Prompts für 5 Stile × 2 Szenen: `docs/social-stufe2-entwuerfe/gemini-stilvergleich-familie.md` |
+| E9 | Alle 5 Stile gefallen – **monatlich rotieren** (5 Monate je ein Stil, dann von vorn) | Rotation in 6.5; Vergleichsbild `familien-stilvergleich.jpg` |
 | E10 | **Keine Clips der Häuser, generische Aufnahmen** | Clip-Bibliothek nur aus KI-Clips und lizenziertem Stock-Video (6.4) |
 | E11 | (Reihenfolge) | angepasst: 2a → 2c (Probe inkl. Musik, Stimme, Avatar) → 2b + 2f → 2g → 2h → 2d neu (Ort-Reels mit Moderation) |
 | E12 | Papierschnitt so lassen, Häufigkeit testen | nach 4 Wochen prüfen, ob es zu oft vorkommt |
