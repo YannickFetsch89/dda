@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 04.12.2026, achte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · Cursor-Planprüfung 6: **freigabefähig: ja**, Restbefund eingearbeitet (10.6, F31) · **Die Abschnitte 2–8 sind an F1–F31 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.6 vor 10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
+**Stand:** 04.12.2026, neunte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · Cursor-Planprüfung 6: **freigabefähig: ja**, Restbefund eingearbeitet (10.6, F31) · eigene Schlussprüfung (Claude) eingearbeitet (10.7, F32–F37) · **Die Abschnitte 2–8 sind an F1–F37 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.7 vor 10.6 vor 10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -41,7 +41,7 @@ Alles Weitere aus dem Konzept (Remotion, KI-Bilder, Familien-Monat, Party-Reels,
 | Fr | 12:00 | `reel-wochenende` | Reel | wie Karussell (ffmpeg wie heute) | – |
 | Fr, Sa | 17:00 | `story-abend`* | Story (mit Freigabe, F5) | **R3 Last Minute** | `plakat` (L3) |
 | Sa | 10:00 | `story-stadtteil`* | Story (mit Freigabe, F5) | **R5 Ein Abend in …** | `zeitleiste` (L6) |
-| 1.–3. | 18:00 | `monats-tipps` | Karussell | Aus dem Magazin (R10) | `papier` |
+| 1.–3. | 20:00 (F35) | `monats-tipps` | Karussell | Aus dem Magazin (R10) | `papier` |
 
 Feed: Mo, Di, Mi, Do, Fr + Monats-Tipps = 5–6 je Woche. Stories: 7 + 2 + 1 = 10 je Woche.
 Ein neuer Slot heißt nur „Sendeplatz“; die Serie steht als eigenes Feld am Post (Abschnitt 4). Folgen der Folien je
@@ -58,9 +58,9 @@ Uhrzeit-Grenzen („ab 17 Uhr“, „ab 18 Uhr“) erfüllt nur ein Event mit Uh
 | Serie | Rangliste (Pool mit Stichtag) | Ziel / Mindest | Leer, wenn … |
 |---|---|---|---|
 | R1 Geheimtipp | Highlight der kommenden 7 Tage wie heute; bei gleichem Rang zuerst Events an Orten mit eigenem Text im Orte-Guide (`ort_id`) | 1 / 1 | kein Highlight mit Bild |
-| R2 Gratis-Wochenende | Wochenendprogramm (Fr–So) gefiltert auf `istKostenlos` | 8 / 4 (sonst klassisches Wochenende) | < 4 Gratis-Events mit Bild → Rückfall auf klassisch |
+| R2 Gratis-Wochenende | Kandidatenliste wie das klassische Wochenende (erst die Wochenend-Tipps, dann alle Events Fr–So nach Rang, F33), gefiltert auf `istKostenlos` | 8 / 4 (sonst klassisches Wochenende) | < 4 Gratis-Events mit Bild → Rückfall auf klassisch |
 | R3 Last Minute | heute, Beginn ≥ 18:00 (bzw. ≥ Postzeit + 1 h), Stufe ≥ 1, nach Empfehlung | 4 / 2 | < 2 |
-| R4 Unter 10 € | Fr–So, `istKostenlos` oder `preisBetrag(preis) ≤ 10` (`lib/json-ld.ts`) | 3–5 / 3 | < 3 → Slot nimmt R6 |
+| R4 Unter 10 € | Kandidatenliste wie das klassische Wochenende (F33), gefiltert auf `istKostenlos` oder `preisBetrag(preis) ≤ 10` (`lib/json-ld.ts`) | 3–5 / 3 | < 3 → Slot nimmt R6 |
 | R5 Ein Abend in … | Stadtteil mit den meisten Abend-Events (Sa, ab 17 Uhr) und mindestens 3 Events mit Bild; Zeitleiste aus 3 Events nach Uhrzeit | 3 / 3 | kein Stadtteil mit 3 → entfällt |
 | R6 Wochenende in Zahlen | Gesamtzahl und Balken je Kategorie aus allen Events Fr–So wie der Satz auf `/wochenende` (F27), ohne Sensibel-Menge; Beispiele aus den Wochenend-Tipps; täglich neu gezählt, solange unbearbeitet (F16, F22) | Grafik + bis zu 3 Beispiele | Gesamtzahl unter 20 → entfällt (F25, F27) |
 
@@ -74,9 +74,10 @@ nennt bis zu 3 Beispiele mit Link (FB) bzw. „Link in Bio“.
 2. Neue Spalte `serie TEXT` mit CHECK (`klassisch`, `geheimtipp`, `gratis`, `lastminute`, `unter10`, `stadtteil`,
    `zahlen`, `magazin`), Standard `klassisch`. Dazu `farbwelt` nicht als Spalte – sie folgt aus der Serie.
 3. `social_vorschlag_setzen` übernimmt `serie` (Einfügen und Auffrischen).
-4. `social_einstellungen.wochenplan` auf den Sendeplan aus Abschnitt 2 setzen (UPDATE, nur wenn der Plan noch der
-   Standard von Stufe 1 ist – eigene Änderungen bleiben).
-5. Kontrollabfrage am Ende.
+4. `social_einstellungen.wochenplan` **ergänzen** (F36): fehlende Einträge für `mitte-woche`, `story-abend`,
+   `story-stadtteil` anhängen, `monats-tipps` von 18:00 auf 20:00 nur, wenn dort noch 18:00 steht; alle übrigen
+   Einträge bleiben, wie sie sind.
+5. Kontrollabfrage am Ende (zeigt den Wochenplan danach).
 
 Folien bleiben JSON. Folienarten und Felder nach **F1/F1a** (`collage`, `liste`, `zeitleiste`, `plakat`, `zahl`,
 `papier` neben `titel`, `event`, `schluss`). Die `event`-Folie bekommt optional `layout` (`vollbild` = L1 | `standard`)
@@ -108,8 +109,8 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
 - **Serie und Typ kommen aus der Route** (F2); der Job ruft die Route deshalb **vor** jeder typabhängigen Entscheidung
   (F19). Story-Titel nach F18.
 - **Reihenfolge:** Die 7 Tage werden in zeitlicher Reihenfolge angelegt (F4, F15).
-- **Rotationsregel nach F4/F4a:** nie dasselbe Titel-Layout wie der unmittelbar vorige andere Feed-Post; Ersatz-Layouts
-  laut F4.
+- **Rotationsregel nach F4/F4a/F32:** nie dasselbe Titel-Layout (Folienart + Farbwelt) wie der unmittelbar vorige
+  andere Feed-Post; Ersatz-Layouts laut F4; Posts ohne Ersatz-Layout behalten ihres; gleiche Postzeit nach F35.
 - **Einmaliger Neuaufbau nach dem Deploy** (F17), vor der ersten Freigabe (F24).
 - **Vergleich bei gleichen Events** über alle Folienarten nach F22 (nicht nur `event`-Folien).
 - **Aufhänger** (Ablage nach F8/F8a): zusätzliches Feld `aufhaenger` in der strukturierten Ausgabe (höchstens 60 Zeichen, Frage oder
@@ -130,7 +131,7 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
 - Job: Serienwahl je Wochentag, Rotationsregel, Aufhänger-Prüfung (Länge, Zählung, Datum), Wochenplan mit neuen Slots,
   Magazin-Slots unverändert.
 - SQL: Selbsttest (neue Slots, `serie`, Auffrischen behält bearbeitete Posts), PGlite-Probe wie Schritt 3.
-- Dazu die Tests aus F1–F14 (Abschnitt 10) und F20 (Abschnitt 10.3).
+- Dazu die Tests aus F1–F14 (Abschnitt 10), F20 (10.3), F26 (10.4), F27/F30/F31 (10.5, 10.6) und F37 (10.7).
 
 ## 8. Schritte
 
@@ -166,7 +167,7 @@ jede mit **expliziten** Event-Bezügen:
 | Art | Felder | Events auf der Folie |
 |---|---|---|
 | `collage` (L2) | `titel`, `unter`, `bilder[]` mit je `event_id` + `bild` (FolienBild) | alle `bilder[].event_id` |
-| `liste` (L4) | `titel`, `punkte[]` mit je `event_id`, `titel`, `ort`, `preis`, `bild` | alle `punkte[].event_id` |
+| `liste` (L4) | `titel` (fest, F34), `unter` (Aufhänger, F34), `punkte[]` mit je `event_id`, `titel`, `ort`, `preis`, `bild` | alle `punkte[].event_id` |
 | `zeitleiste` (L6) | `titel`, `ort_name` (Stadtteil), `bild` (Kopfbild eines der Events), `schritte[]` mit je `event_id`, `uhrzeit`, `text` | alle `schritte[].event_id` und das Event des Kopfbilds |
 | `plakat` (L3) | `zeilen[]`, `unter` | keine (reine Grafik) |
 | `zahl` (L5) | `zahl`, `unter`, `balken[]` (Kategorie, Anzahl), `beispiele[]` (`event_id`) | `beispiele[]` (nur für Vorab-Prüfung und `/links`) |
@@ -212,7 +213,8 @@ wie der unmittelbar vorige Feed-Post** nach `geplant_fuer`. Gezählt werden Post
 angelegten Vorschläge. Jede Serie hat ein Ersatz-Layout **innerhalb derselben Folienart oder als reine Grafik**, nie ein Bild ohne
 `event_id` (Nachprüfung 2): R1 `event` L1 (Vollbild) → `event` Standard (Foto oben, Daten unten, Serienfarbe);
 R2 `collage` → `titel` klassisch in Serienfarbe; R4 `liste` → `titel` klassisch, die Liste folgt als zweite Folie;
-R6 `zahl` → `plakat` mit der Zahl als Text („247 Events am Wochenende“). Die erste Folie (Titel) lässt sich im Admin **nicht** umsortieren oder entfernen.
+R6 `zahl` → `plakat` mit der Zahl als Text („247 Events am Wochenende“). Was „gleiches Layout“ heißt und was
+ohne Ersatz-Layout gilt: F32. Die erste Folie (Titel) lässt sich im Admin **nicht** umsortieren oder entfernen.
 
 **F5 – `story_auto` nur für `story-heute` (mittel 5).** Last Minute (`story-abend`) und „Ein Abend in …“
 (`story-stadtteil`) entstehen immer als `vorschlag`, brauchen eine Freigabe und stehen in der Erinnerungsmail.
@@ -230,13 +232,13 @@ demselben Tag (Auffrischen ändert `typ` und `serie`).
 6.1.2027 und der Wechsel 2027/2028; in TypeScript und Python dieselbe Formel.
 
 **F8 – Aufhänger-Feld (gering).** Der Aufhänger steht in der ersten Folie: bei R1 im Feld `aufhaenger` der `event`-Folie
-(F8a, `titel` bleibt der Event-Titel), sonst in `collage.titel`, `liste.titel` bzw. `plakat.zeilen`; im Post zusätzlich `aufhaenger` in
+(F8a, `titel` bleibt der Event-Titel), sonst in `collage.titel`, bei R4 in `liste.unter` (F34) bzw. `plakat.zeilen`; im Post zusätzlich `aufhaenger` in
 `pruefung` für die Anzeige. Im Admin ist nur dieser Text änderbar (höchstens 60 Zeichen), über eine Freigabe-Liste in
 `aenderungenPruefen`.
 
 **F9 – Gratis-Aussagen bei R4 (gering).** Die Prüfung „kostenlos ohne Gratis-Event“ wird erweitert um „nichts kosten“,
 „ohne Eintritt“, „0 €“, „umsonst“. Bei R4 gilt zusätzlich: Eine solche Aussage ist nur erlaubt, wenn **alle** Events
-des Posts kostenlos sind; sonst lautet der feste Titel „Unter 10 €“ bzw. „Für unter 10 €“.
+des Posts kostenlos sind; sonst lautet der feste Titel „Unter 10 €“ bzw. „Für unter 10 €“ (Titel und Aufhänger bei R4: F34).
 
 **F10 – Mehrere Bilder ohne Verschachtelung (gering).** Collage, Liste und Zeitleiste laden ihre Bilder **nacheinander**,
 jedes in einem eigenen `mitBildPlatz`-Aufruf (`bildFuerFolie`); erst danach rendert `folieRendern` die Folie in einem
@@ -391,7 +393,7 @@ Bericht: `docs/cursor-pruefung-social-stufe2a-plan-4-2026-12-04.md` („freigabe
   `plakat` die festen `zeilen`; bei `zeitleiste` Uhrzeiten und Reihenfolge der Schritte; außerdem die Folge der Folienarten
   und `layout` der `event`-Folien (Titel-Layout aus der Rotation, F4/F4a, F30). Eine Änderung dort zählt wie `bild`.
 - `bild` → Folien neu, Caption bleibt; dabei werden alle Modelltexte übernommen (`warum` je Event-Folie wie heute,
-  dazu `aufhaenger` und der Aufhänger in `collage.titel`/`liste.titel`).
+  dazu `aufhaenger` und der Aufhänger in `collage.titel`/`liste.unter`).
 - `text` → Caption und Aufhänger neu (Modellaufruf).
 - Bei R6: neue Zahl oder neue Balken bei gleichen Beispielen → `bild`; neue Beispiele (andere `event_ids`) oder
   geänderter Stand eines Beispiels → `text`. Damit setzt der Takt einen R6-Post nicht mehr wegen einer veralteten
@@ -477,6 +479,57 @@ in …“), beide oben bereinigt.
   zeigen danach dieselbe Zahl. Sichtbare Änderung auf `/wochenende`: die Zahl wird etwas kleiner.
 - Test: sensibler erster Tipp am Samstag → Samstags-Beispiel ist der zweite Tipp; Zahl ohne Sensible auf Seite und
   Folie gleich.
+
+
+### 10.7 Nachträge nach der eigenen Schlussprüfung (Claude, 04.12.2026)
+
+Prüfung der achten Fassung gegen den Wochenablauf, den Code (`web/lib/social/auswahl.ts`, `pipeline/social.py`
+`termine`/`magazin_termin`, `web/app/admin/social/liste.tsx`) und das SQL (`social_einstellungen.wochenplan`).
+2 mittlere, 3 geringe Befunde; geprüft ohne Befund: Stadtteil und `ort_id` am Event vorhanden, `preisBetrag` und
+`istKostenlos` vorhanden, Story-Freigabe im Admin und in der Erinnerungsmail, Papierschnitt-Motiv als Band in voller
+Breite (Entwürfe 8/9, kein Hochskalieren), KI-Kennzeichnung nach S6/Konzept 4.1.
+
+**F32 – Rotation: Definition und Posts ohne Ersatz-Layout (mittel).** Ohne R2 bekommt der Donnerstag den klassischen
+Titel; nächster Feed-Post ist die Wochenvorschau am Montag, ebenfalls `titel` – das Reel zählt nicht (F4). Für
+klassisch und Magazin gibt es kein Ersatz-Layout. Festgelegt:
+- **„Titel-Layout“ = Folienart der ersten Folie + Farbwelt**, bei `event` zusätzlich `layout` (vollbild/standard).
+- Jede Serie hat eine eigene Farbwelt in der Tabelle `WELT`, **auch `klassisch` und `magazin`** (verschieden
+  voneinander und von den Serien R1–R6). Damit sind Donnerstag klassisch → Montag Wochenvorschau keine Wiederholung.
+- Hat ein Post kein Ersatz-Layout (klassisch, Magazin-Slots, `papier`), behält er sein Layout; der Admin zeigt dann
+  den Hinweis „gleiches Layout wie der vorige Post“ (F4a). Keine weitere Automatik.
+
+**F33 – Kandidatenliste für R2 und R4 (mittel).** „Wochenendprogramm gefiltert auf kostenlos“ hätte wie bei F27 nur
+die zehn Wochenend-Tipps gemeint; darunter sind selten 4 Gratis-Events mit Bild. Festgelegt: R2 und R4 nehmen
+**dieselbe Kandidatenliste wie das klassische Donnerstags-Karussell** heute (`auswahl.ts`, Fall `wochenende`:
+zuerst `wochenendProgramm`, dann `tagesRang` Fr–So, ohne Doppelte) und filtern erst danach (`istKostenlos` bzw.
+`istKostenlos` oder `preisBetrag ≤ 10`). Die übrigen Regeln (Bild ≥ 800 × 800, höchstens 2 je Kategorie, Sperre,
+40 Bildprüfungen) bleiben. Test: Pool mit 6 Gratis-Events mit Bild, davon keins unter den Tipps → R2 greift.
+
+**F34 – Titel und Aufhänger bei R4 (gering).** F8 (Aufhänger in `liste.titel`) und F9 (fester Titel) widersprachen
+sich. Festgelegt: `liste.titel` ist **fest** („Unter 10 €“, nur wenn alle Events kostenlos sind „Gratis am
+Wochenende“); der Aufhänger von Claude steht im neuen Feld `liste.unter` als Unterzeile (höchstens 60 Zeichen, gleiche
+Prüfungen wie F8, im Admin änderbar). Die Gratis-Regel aus F9 gilt auch für `liste.unter`.
+
+**F35 – Gleiche Postzeit (gering).** Die Monats-Tipps lagen am 1.–3. um 18:00 und konnten mit Mo/Di/Mi 18:00 auf
+dieselbe Minute fallen. Festgelegt: Standardzeit der Monats-Tipps **20:00** (F36). Haben zwei Feed-Posts trotzdem
+dieselbe `geplant_fuer` (z. B. nach einer Änderung im Admin), gilt für Rotation und Takt die feste Reihenfolge
+`SLOT_REIHE`; der Admin zeigt „zwei Posts zur selben Zeit“.
+
+**F36 – Wochenplan ergänzen statt ersetzen (gering).** Der Abgleich „nur wenn noch Standard“ wäre bei jeder eigenen
+Änderung still ausgefallen – dann gäbe es die neuen Slots nicht. Festgelegt (Abschnitt 4, Punkt 4): fehlende Einträge
+anhängen, Monats-Tipps nur von 18:00 auf 20:00, alles andere unverändert; die Kontrollabfrage zeigt den Plan danach.
+SQL-Selbsttest: Standard-Plan → neuer Plan; geänderter Plan (andere Uhrzeit bei `tipp-woche`) → Uhrzeit bleibt, neue
+Slots da; zweimal ausgeführt → keine Doppelten.
+
+**F37 – Tests zu F32–F36.** Rotation: Do klassisch → Mo Wochenvorschau ohne Hinweis (andere Farbwelt); zweimal
+Magazin-`titel` hintereinander → Hinweis, Layout bleibt; gleiche Postzeit → Reihenfolge nach `SLOT_REIHE`. Auswahl:
+R2/R4 aus der vollen Kandidatenliste (siehe F33). R4: `liste.titel` fest, `liste.unter` geprüft, „gratis“ in
+`liste.unter` nur bei lauter Gratis-Events. Wochenplan wie F36.
+
+**Offen beim Auftraggeber (kein Planinhalt, beeinflusst nur den Aufwand):** (a) Ist `story_auto` an? Wenn nicht,
+brauchen auch die täglichen „Heute“-Stories eine Freigabe (dann etwa 15 statt 8–9 Freigaben je Woche). (b) Die
+Abnahme-Woche von Stufe 1 sollte vor dem Deploy von 2a (Schritt 6) abgeschlossen und die Test-Freigaben verworfen
+sein; der Bau (Schritte 1–5) hängt nicht davon ab.
 
 ---
 
@@ -662,3 +715,30 @@ in …“), beide oben bereinigt.
 >
 > Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle · Befund · Vorschlag. Am Ende:
 > **freigabefähig: ja/nein**. Speichere als `docs/cursor-pruefung-social-stufe2a-plan-6-2026-12-04.md`.
+
+
+## Anhang I: Cursor-Prüf-Prompt (Kurz-Nachprüfung der neunten Fassung)
+
+> Prüfe in der **neunten Fassung** von `docs/plan-social-stufe2a-2026-12-02.md` im Worktree `C:\Claude_DDD\DD-social`
+> nur die Änderungen seit deinem Bericht 6 (`docs/cursor-pruefung-social-stufe2a-plan-6-2026-12-04.md`). Ändere nichts.
+> Claude hat in einer eigenen Schlussprüfung Abschnitt **10.7 (F32–F37)** ergänzt und die Abschnitte 2, 3, 4, 6, 7
+> sowie F1, F4, F8, F9 und F22 angepasst:
+> - **F32:** Titel-Layout = Folienart + Farbwelt (bei `event` zusätzlich `layout`); eigene Farbwelten für `klassisch`
+>   und `magazin`; Posts ohne Ersatz-Layout behalten ihres, nur Admin-Hinweis.
+> - **F33:** R2 und R4 nehmen die Kandidatenliste des klassischen Donnerstags-Karussells (`wochenendProgramm`, dann
+>   `tagesRang` Fr–So) und filtern erst danach.
+> - **F34:** R4 mit festem `liste.titel`, Aufhänger im neuen Feld `liste.unter`.
+> - **F35:** Monats-Tipps standardmäßig 20:00; bei gleicher Postzeit gilt `SLOT_REIHE`.
+> - **F36:** Wochenplan wird ergänzt statt ersetzt (fehlende Slots anhängen, Monats-Tipps nur 18:00 → 20:00).
+> - **F37:** Tests dazu.
+>
+> Prüfe bitte:
+> 1. Sind F32–F36 gegen den Code richtig (`web/lib/social/auswahl.ts`, `pipeline/social.py` `termine`,
+>    `magazin_termin`, `SLOT_REIHE`, `database/social_2026-11-30.sql` Wochenplan und `admin_social_einstellungen`)?
+> 2. F32: Bleibt die Rotation für jede Woche eindeutig (mit und ohne R2, R4/R6-Wechsel, Monats-Tipps dazwischen)?
+> 3. F34: Passen `liste.unter`, F8, F9, F12 (Admin) und F22 (`bild` übernimmt Modelltexte) zusammen?
+> 4. F36: Ist das Ergänzen im SQL eindeutig und wiederholbar (kein Doppel, eigene Änderungen bleiben)?
+> 5. Neue Widersprüche durch die Änderungen?
+>
+> Ausgabe je Befund: Schweregrad · Fundstelle · Befund · Vorschlag. Am Ende: **freigabefähig: ja/nein**. Speichere
+> als `docs/cursor-pruefung-social-stufe2a-plan-7-2026-12-04.md`.
