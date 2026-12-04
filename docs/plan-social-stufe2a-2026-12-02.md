@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 04.12.2026, siebte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · **Die Abschnitte 2–8 sind an F1–F30 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
+**Stand:** 04.12.2026, achte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · Cursor-Planprüfung 6: **freigabefähig: ja**, Restbefund eingearbeitet (10.6, F31) · **Die Abschnitte 2–8 sind an F1–F31 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.6 vor 10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -98,7 +98,7 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
 - **Admin:** Serie und Layout auf der Karte; Bearbeiten nach **F12** (Titelfolie fest, Aufhänger änderbar, Liste ↔
   Event-Folie gekoppelt, Collage mindestens 2 Bilder, Zeitleiste nur über „Neu erzeugen“, Zahl nur Text); `event_ids`
   nach jeder Bearbeitung über `postEvents` (F14). Hinweise auf der Karte: „gleiches Layout wie der vorige Post“ (F4a),
-  „Zahlen möglichst kurz vor dem Posttag freigeben“ (F16), „zweimal Zahlen hintereinander“ (F19).
+  „Zahlen möglichst kurz vor dem Posttag freigeben“ (F16), „zweimal Zahlen hintereinander“ (F19), „Event auch in …“ (F21/F29).
 - **Auswahl-Route:** entscheidet Serie, Typ und Rückfall (F2); Feed-Sperre nach F15/F21; R6 nach F3/F25.
 - **Freigabe-Route:** übergibt zusätzlich das gelesene `geaendert_am`; bei Abweichung bricht die Freigabe ab (F24).
 - **Cockpit:** unverändert.
@@ -202,8 +202,8 @@ beim Auffrischen neu (ein unbearbeiteter Vorschlag darf von R4 auf R6 wechseln).
 **F3 – R6 zählt wie die Wochenendseite (mittel 3).** **(Mengen korrigiert in F27.)** Gezählt wird die Menge hinter dem Satz auf
 `/wochenende` („… stehen n Events an“): alle Events Fr–So mit Langläufern wie `filtern(…, mitLanglaeufern: true)` im
 Zeitraum `zeitraumAuflösen("wochenende", Stichtag)`, ohne Abgesagte, zusätzlich ohne die Sensibel-Menge. Die Beispiele
-kommen aus `wochenendProgramm(pool)` (den Wochenend-Tipps der Seite). Die bis zu 3 Beispiele der Caption sind die obersten Events
-des Programms (F25); sie stehen als `event_ids` am Post (dann auch auf `/links`) und in `zahl.beispiele`.
+kommen aus `wochenendProgramm(pool)` (den Wochenend-Tipps der Seite). Die bis zu 3 Beispiele der Caption: je Tag der erste nicht
+sensible Tipp des Programms (F27, F31); sie stehen als `event_ids` am Post (dann auch auf `/links`) und in `zahl.beispiele`.
 
 **F4 – Rotationsregel (mittel 4).** Ein Feed-Post (`feed`, `karussell`, ohne Reel) bekommt **nie dasselbe Titel-Layout
 wie der unmittelbar vorige Feed-Post** nach `geplant_fuer`. Gezählt werden Posts in `vorschlag`, `freigegeben`,
@@ -435,8 +435,8 @@ Wochenend-Tipps (Fr 3, Sa 4, So 3); damit wäre jede Zahl ≤ 10 und die Grenze 
   pool.events, { von, bis, mitLanglaeufern: true })` mit `zeitraumAuflösen("wochenende", Stichtag)`, ohne Abgesagte,
   ohne Sensibel-Menge. Stichtag ist der Posttag (Mittwoch), damit Fr–So vollständig im Zeitraum liegen. Die Zahl auf
   der Folie stimmt so mit der Seite überein, die man über „Link in Bio“ erreicht (bis auf Neuzugänge, F16).
-- Die Zählung läuft über eine gemeinsame Funktion `wochenendZahlen(pool, stichtag)` in `lib/ableitungen.ts`, die auch
-  die Seite für ihren Satz nutzt (eine Quelle für beide).
+- Die Zählung läuft über eine gemeinsame Funktion `wochenendZahlen(pool, stichtag, sensibel)` in
+  `lib/ableitungen.ts`, die auch die Seite für ihren Satz nutzt (eine Quelle für beide; Signatur nach F31).
 - **Beispiele** (0–3) aus `wochenendProgramm` (die Tipps der Seite), je Tag das erste, in der Reihenfolge Fr, Sa, So.
 - **Grenze 20** (F25) gilt für die Gesamtzahl, nicht für die Beispiele.
 - Test: Pool mit 250 Events → Zahl 250 (ohne Sensible), nicht 10; Seite und Folie zeigen dieselbe Zahl; 19 Events →
@@ -460,6 +460,23 @@ den Hinweis „Event auch in …“ auf beiden Karten.
 **F30 – Layout-Wechsel bei gleichen Events (gering 4).** Ein neues Titel-Layout aus der Rotation (z. B. weil der
 Vorgänger inzwischen dasselbe Layout hat) zählt in `folien_aenderung` als `bild`: Folien neu, Captions und Aufhänger
 bleiben. Test: gleiche Events, Vorgänger wechselt auf L1 → Vorschlag bekommt das Ersatz-Layout ohne Modellaufruf.
+
+
+### 10.6 Nachtrag nach der Cursor-Planprüfung 6 (04.12.2026)
+
+Bericht: `docs/cursor-pruefung-social-stufe2a-plan-6-2026-12-04.md` – **„freigabefähig: ja“**; alle Befunde aus den
+Berichten 4 und 5 gelöst, ein geringer neuer Befund, zwei Hinweise (F3 „die obersten“, Abschnitt 5 ohne „Event auch
+in …“), beide oben bereinigt.
+
+**F31 – Sensibel-Menge als Argument (gering 1).** `lib/ableitungen.ts` kennt `event_sensibel` nicht. Deshalb:
+- `wochenendZahlen(pool, stichtag, sensibel: ReadonlySet<string>)` – die Menge wird übergeben, von der Seite
+  `/wochenende` und von der Auswahl-Route, beide laden sie wie heute die übrigen Social-/Seiten-Filter.
+- Die **Beispiele** überspringen Events aus derselben Menge: je Tag der erste Tipp aus `wochenendProgramm`, der nicht
+  in `sensibel` steht; gibt es keinen, fehlt das Beispiel dieses Tages (0–3, F25).
+- Die Seite zieht damit künftig Abgesagte und Sensible von ihrer Zahl ab (Bericht 6: heute nicht) – Seite und Folie
+  zeigen danach dieselbe Zahl. Sichtbare Änderung auf `/wochenende`: die Zahl wird etwas kleiner.
+- Test: sensibler erster Tipp am Samstag → Samstags-Beispiel ist der zweite Tipp; Zahl ohne Sensible auf Seite und
+  Folie gleich.
 
 ---
 
