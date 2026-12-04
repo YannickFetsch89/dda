@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 02.12.2026, dritte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet (Abschnitt 10, **F1–F13 gehen allen anderen Abschnitten vor**) · Nachprüfung 2 eingearbeitet (Abschnitt 10.1) · dritte Prüfung: Anhang E
+**Stand:** 04.12.2026, vierte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet (Abschnitt 10, **F1–F14 gehen allen anderen Abschnitten vor**) · Nachprüfungen 2 und 3 eingearbeitet (10.1, 10.2)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -36,7 +36,7 @@ Alles Weitere aus dem Konzept (Remotion, KI-Bilder, Familien-Monat, Party-Reels,
 | täglich | 08:30 | `story-heute` | Story | Heute in Düsseldorf | wechselt L1 / L3 / L6; Fr und Sa Papierschnitt |
 | Mo | 18:00 | `wochenvorschau` | Karussell | Aus dem Magazin (R10, wie heute) | L1 |
 | Di | 18:00 | `tipp-woche` | Feed | **R1 Geheimtipp** | L1 |
-| Mi | 18:00 | `mitte-woche`* | Karussell | **R4 Unter 10 €** (gerade KW) / **R6 Wochenende in Zahlen** (ungerade KW, Feed-Einzelbild) | L4 / L5 |
+| Mi | 18:00 | `mitte-woche`* | Karussell | **R4 Unter 10 €** / **R6 Wochenende in Zahlen** (Feed-Einzelbild) im Wochenwechsel nach F7 | L4 / L5 |
 | Do | 17:00 | `wochenende` | Karussell | **R2 Gratis-Wochenende**, wenn ≥ 4 Gratis-Events mit Bild, sonst klassisch | L2 |
 | Fr | 12:00 | `reel-wochenende` | Reel | wie Karussell (ffmpeg wie heute) | – |
 | Fr, Sa | 17:00 | `story-abend`* | Story | **R3 Last Minute** | L3 |
@@ -97,7 +97,7 @@ Folien bleiben JSON; neue Felder je Folie: `layout` (L1–L6, `papier`, `standar
 
 ## 6. Job (`pipeline/social.py`)
 
-- **Serienwahl je Slot** (Abschnitt 2/3): Do R2 oder klassisch, Mi R4/R6 nach Kalenderwoche mit Rückfall, Story-Titel
+- **Serienwahl je Slot** (Abschnitt 2/3): Do R2 oder klassisch, Mi R4/R6 im Wochenwechsel nach F7 mit Rückfall, Story-Titel
   im Wechsel L1 → L3 → L6 (Fr/Sa Papierschnitt).
 - **Rotationsregel:** Haben die beiden letzten Feed-Posts (nach `geplant_fuer`) dasselbe Titel-Layout wie der neue, nimmt
   der Job das Ersatz-Layout der Serie (z. B. R1: L1 → L3).
@@ -274,6 +274,28 @@ Admin zeigt dann den Hinweis „gleiches Layout wie der vorige Post“ – keine
 Zeitleisten-Zeile → Feed `fehler`, Story `fehler` vor dem Schnappschuss, `teilweise` bleibt `teilweise`); Kopfbild der
 Zeitleiste mit `event_id`; Admin: R6 nur mit `zahl` speicherbar, Liste ↔ Event-Folie gekoppelt, Collage-Mindestmenge;
 Rotation zählt den Post nicht selbst; F7-Termine aus 2026, 2027 und 2028.
+
+
+### 10.2 Nachtrag nach der Cursor-Planprüfung 3 (04.12.2026)
+
+Bericht: `docs/cursor-pruefung-social-stufe2a-plan-3-2026-12-02.md` – alle fünf Befunde aus Bericht 2 gelöst, F7 für
+alle Daten ab 30.11.2026 eindeutig, F12 hinterlässt keinen ungültigen Post. Offen war nur die Reel-Freigabe.
+
+**F14 – Eine Event-Liste für Post und Reel.** Eine einzige Funktion `postEvents(folien)` (TypeScript und Python
+gleich) bestimmt `event_ids` eines Posts:
+1. zuerst die `event_id` aller `event`-Folien in ihrer Reihenfolge;
+2. danach Events, die nur auf Mehrbild-Folien stehen (z. B. `zahl.beispiele` bei R6), in Folienreihenfolge;
+3. ohne Doppelte.
+
+Regeln dazu:
+- Bilder in `collage` und Punkte in `liste` sind immer eine **Teilmenge** der `event`-Folien desselben Posts (beim
+  Anlegen erzwungen, im Admin über F12 gekoppelt). Die Zeitleiste (R5) hat ebenfalls eine `event`-Folie je Schritt.
+- `event_ids` wird beim Anlegen, beim Auffrischen und nach jeder Admin-Bearbeitung mit `postEvents` gesetzt.
+- `freigabeSperre` (Reel) vergleicht die **gespeicherten `event_ids`** von Reel und freigegebenem Karussell statt die
+  `event`-Folien neu zu zählen; die SQL-Freigabe kopiert ohnehin `event_ids` und Folien des Karussells. Eine Collage
+  am Donnerstag führt damit nicht mehr zu `reel_events_anders`.
+- Test: R2 mit Collage → Reel-Freigabe geht; Reihenfolge der `event`-Folien geändert → Sperre greift wie heute;
+  R6 → `event_ids` = Beispiele.
 
 ---
 
