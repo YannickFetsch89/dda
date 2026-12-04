@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 04.12.2026, fünfte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · **Die Abschnitte 2–8 sind an F1–F20 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf
+**Stand:** 04.12.2026, sechste Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfung 4 eingearbeitet (10.4, F21–F26) · **Die Abschnitte 2–8 sind an F1–F26 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -52,7 +52,8 @@ Freigaben je Woche statt 4.
 
 Die Auswahl rechnet weiter die Website-Route `POST /api/intern/social-auswahl` (5.1 Stufe 1), mit denselben
 Grundregeln (Sensibel-Menge, abgesagt, ohne Ort, 14-Tage-Sperre im Feed, höchstens 40 Bildprüfungen, höchstens 2 je
-Kategorie im Karussell). Die Feed-Sperre zählt jetzt auch Vorschläge (F15). Neu ist je Serie die Rangliste:
+Kategorie im Karussell). Die Feed-Sperre zählt jetzt auch Vorschläge (F15), aber nur `feed`/`karussell` und ohne Magazin-Slots (F21).
+Uhrzeit-Grenzen („ab 17 Uhr“, „ab 18 Uhr“) erfüllt nur ein Event mit Uhrzeit (F25). Neu ist je Serie die Rangliste:
 
 | Serie | Rangliste (Pool mit Stichtag) | Ziel / Mindest | Leer, wenn … |
 |---|---|---|---|
@@ -61,10 +62,10 @@ Kategorie im Karussell). Die Feed-Sperre zählt jetzt auch Vorschläge (F15). Ne
 | R3 Last Minute | heute, Beginn ≥ 18:00 (bzw. ≥ Postzeit + 1 h), Stufe ≥ 1, nach Empfehlung | 4 / 2 | < 2 |
 | R4 Unter 10 € | Fr–So, `istKostenlos` oder `preisBetrag(preis) ≤ 10` (`lib/json-ld.ts`) | 3–5 / 3 | < 3 → Slot nimmt R6 |
 | R5 Ein Abend in … | Stadtteil mit den meisten Abend-Events (Sa, ab 17 Uhr) und mindestens 3 Events mit Bild; Zeitleiste aus 3 Events nach Uhrzeit | 3 / 3 | kein Stadtteil mit 3 → entfällt |
-| R6 Wochenende in Zahlen | Zählung Fr–So je Kategorie wie `/wochenende` (F3), ohne Sensibel-Menge; täglich neu gezählt, solange unbearbeitet (F16) | Grafik + 3 Beispiele | nie leer |
+| R6 Wochenende in Zahlen | Zählung Fr–So je Kategorie wie `/wochenende` (F3), ohne Sensibel-Menge; täglich neu gezählt, solange unbearbeitet (F16, F22) | Grafik + bis zu 3 Beispiele | unter 20 gezählten Events → entfällt (F25) |
 
 R6 ist eine reine Grafik: keine Event-Fotos, die Zahlen kommen aus der Datenbank (nicht vom Modell). Die Caption
-nennt 3 Beispiele mit Link (FB) bzw. „Link in Bio“.
+nennt bis zu 3 Beispiele mit Link (FB) bzw. „Link in Bio“.
 
 ## 4. Datenmodell (SQL, führt der Auftraggeber aus)
 
@@ -98,7 +99,8 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
   Event-Folie gekoppelt, Collage mindestens 2 Bilder, Zeitleiste nur über „Neu erzeugen“, Zahl nur Text); `event_ids`
   nach jeder Bearbeitung über `postEvents` (F14). Hinweise auf der Karte: „gleiches Layout wie der vorige Post“ (F4a),
   „Zahlen möglichst kurz vor dem Posttag freigeben“ (F16), „zweimal Zahlen hintereinander“ (F19).
-- **Auswahl-Route:** entscheidet Serie, Typ und Rückfall (F2); Feed-Sperre mit Vorschlägen (F15); R6 nach F3.
+- **Auswahl-Route:** entscheidet Serie, Typ und Rückfall (F2); Feed-Sperre nach F15/F21; R6 nach F3/F25.
+- **Freigabe-Route:** übergibt zusätzlich das gelesene `geaendert_am`; bei Abweichung bricht die Freigabe ab (F24).
 - **Cockpit:** unverändert.
 
 ## 6. Job (`pipeline/social.py`)
@@ -108,14 +110,15 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
 - **Reihenfolge:** Die 7 Tage werden in zeitlicher Reihenfolge angelegt (F4, F15).
 - **Rotationsregel nach F4/F4a:** nie dasselbe Titel-Layout wie der unmittelbar vorige andere Feed-Post; Ersatz-Layouts
   laut F4.
-- **Einmaliger Neuaufbau nach dem Deploy** (F17).
+- **Einmaliger Neuaufbau nach dem Deploy** (F17), vor der ersten Freigabe (F24).
+- **Vergleich bei gleichen Events** über alle Folienarten nach F22 (nicht nur `event`-Folien).
 - **Aufhänger** (Ablage nach F8/F8a): zusätzliches Feld `aufhaenger` in der strukturierten Ausgabe (höchstens 60 Zeichen, Frage oder
   Versprechen, keine Zählungen, keine Superlative ohne Grundlage); dieselben Prüfungen wie die Captions (Daten,
   Uhrzeiten, Preise, Clickbait, Zählungen). Stories bekommen weiterhin keinen KI-Text: ihre Titel sind feste Vorlagen
   („Heute in Düsseldorf“, „Heute Abend noch was vor?“, „Ein Abend in Pempelfort“).
 - **Captions je Serie:** eigene Vorlage pro Serie (Ton, Länge), gleiche Regeln (Links und Hashtags setzt der Code).
-- **R6:** Zahlen aus der Auswahl-Route, kein Modelltext auf der Folie; Caption mit Claude (3 Beispiele); tägliche
-  Neuzählung nach F16.
+- **R6:** Zahlen aus der Auswahl-Route, kein Modelltext auf der Folie; Caption mit Claude (bis zu 3 Beispiele); tägliche
+  Neuzählung nach F16/F22.
 - Vorlauf 7 Tage (live), Prüfungen 5.3, „gleiche Events → kein neuer Text“, Folien neu bei geändertem Bild – wie heute.
 
 ## 7. Tests
@@ -138,7 +141,7 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
 | 3 | Claude | Auswahl-Route mit Serien, Schnappschuss, Vorab-Prüfung, Admin | Tests grün |
 | 4 | Claude | Job: Serienwahl, Rotation, Aufhänger, Captions je Serie | Tests grün, Dry-Run gegen Live-Daten |
 | 5 | Cursor, dann Claude | Prüfung der Umsetzung (Prompt Anhang A) | abnahmefähig |
-| 6 | Auftraggeber + Claude | Deploy mit OK im Modus `vorschau`, danach einmal `social.yml` mit `neu_aufbauen` (F17), 1 Woche Abnahme im Admin | Serien stimmen |
+| 6 | Auftraggeber + Claude | Deploy mit OK im Modus `vorschau`, danach einmal `social.yml` mit `neu_aufbauen` (F17) **vor der ersten Freigabe** (F24), 1 Woche Abnahme im Admin | Serien stimmen |
 
 ## 9. Fragen (entschieden 02.12.2026: alle wie vorgeschlagen)
 
@@ -155,7 +158,7 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
 ## 10. Festlegungen nach der Cursor-Planprüfung 1 (02.12.2026)
 
 Bericht: `docs/cursor-pruefung-social-stufe2a-plan-2026-12-02.md` („freigabefähig: nein“, 6 mittlere, 5 geringe
-Befunde). Die folgenden Festlegungen gehen den Abschnitten 2–7 vor.
+Befunde). Vorrang: siehe Kopf (Abschnitt 10, spätere Festlegung vor früherer).
 
 **F1 – Folienmodell für Mehrbild-Folien (mittel 1).** Neben `titel`, `event`, `schluss` gibt es diese Folienarten,
 jede mit **expliziten** Event-Bezügen:
@@ -169,8 +172,9 @@ jede mit **expliziten** Event-Bezügen:
 | `zahl` (L5) | `zahl`, `unter`, `balken[]` (Kategorie, Anzahl), `beispiele[]` (`event_id`) | `beispiele[]` (nur für Vorab-Prüfung und `/links`) |
 | `papier` (Papierschnitt-Titel) | `kicker`, `titel`, `unter` | keine |
 
-Eine Hilfsfunktion `folienEvents(folie)` liefert für jede Art die Event-IDs; **Vorab-Prüfung, Schnappschuss
-(Bildprüfung S5/S8/S9 je Bild), `event_ids` des Posts und `/links` nutzen nur diese Funktion**. Regel bei Fehlern:
+Eine Hilfsfunktion `folienEvents(folie)` liefert für jede Art die Event-IDs; **Vorab-Prüfung und Schnappschuss
+(Bildprüfung S5/S8/S9 je Bild) nutzen nur diese Funktion**. `event_ids` des Posts (und damit `/links`) kommen aus
+`postEvents` (F14). Regel bei Fehlern:
 - Einzel-Event-Folie (`event`) in einer **Story**: Folie fällt weg (Marke „-“ wie heute).
 - Jedes Event auf einer **Mehrbild-Folie** (`collage`, `liste`, `zeitleiste`, `zahl.beispiele`), egal ob Story oder Feed:
   **der ganze Post wird `fehler`** („Event auf Folie n nicht mehr gültig“) – ein gezeichnetes JPEG lässt sich nicht
@@ -197,8 +201,8 @@ beim Auffrischen neu (ein unbearbeiteter Vorschlag darf von R4 auf R6 wechseln).
 
 **F3 – R6 zählt wie die Wochenendseite (mittel 3).** Gezählt wird genau die Menge, die `/wochenende` zeigt:
 `wochenendProgramm(pool)` aus `lib/ableitungen.ts` auf dem Pool mit Stichtag (ohne Abgesagte, mit derselben Auswahl
-wie die Seite), zusätzlich ohne die Sensibel-Menge. Die 3 Beispiele der Caption sind die obersten Events des
-Programms; sie stehen als `event_ids` am Post (dann auch auf `/links`) und in `zahl.beispiele`.
+wie die Seite), zusätzlich ohne die Sensibel-Menge. Die bis zu 3 Beispiele der Caption sind die obersten Events
+des Programms (F25); sie stehen als `event_ids` am Post (dann auch auf `/links`) und in `zahl.beispiele`.
 
 **F4 – Rotationsregel (mittel 4).** Ein Feed-Post (`feed`, `karussell`, ohne Reel) bekommt **nie dasselbe Titel-Layout
 wie der unmittelbar vorige Feed-Post** nach `geplant_fuer`. Gezählt werden Posts in `vorschlag`, `freigegeben`,
@@ -224,8 +228,8 @@ demselben Tag (Auffrischen ändert `typ` und `serie`).
 (0 = R4, 1 = R6). Damit wechselt es streng ab, auch über KW 53/2026 → KW 1/2027. Tests: 2.12.2026, 30.12.2026,
 6.1.2027 und der Wechsel 2027/2028; in TypeScript und Python dieselbe Formel.
 
-**F8 – Aufhänger-Feld (gering).** Der Aufhänger steht im Feld `titel` der ersten Folie (`event`-Folie bei R1 als
-`kicker`+`titel`-Überschrift, `collage.titel`, `liste.titel`, `plakat.zeilen`); im Post zusätzlich `aufhaenger` in
+**F8 – Aufhänger-Feld (gering).** Der Aufhänger steht in der ersten Folie: bei R1 im Feld `aufhaenger` der `event`-Folie
+(F8a, `titel` bleibt der Event-Titel), sonst in `collage.titel`, `liste.titel` bzw. `plakat.zeilen`; im Post zusätzlich `aufhaenger` in
 `pruefung` für die Anzeige. Im Admin ist nur dieser Text änderbar (höchstens 60 Zeichen), über eine Freigabe-Liste in
 `aenderungenPruefen`.
 
@@ -278,7 +282,7 @@ Admin zeigt dann den Hinweis „gleiches Layout wie der vorige Post“ – keine
   genommen; mindestens 2 Bilder bleiben, sonst Ablehnung.
 - **Zeitleiste (R5):** nicht bearbeitbar außer Aufhänger; Änderungen nur über „Neu erzeugen“.
 - **Zahl (R6):** nur Aufhänger bzw. Untertitel änderbar.
-- `event_ids` des Posts werden nach jeder Bearbeitung aus `folienEvents` aller Folien neu berechnet.
+- `event_ids` des Posts werden nach jeder Bearbeitung mit `postEvents` (F14) neu berechnet.
 
 **F13 – Tests zu den Nachträgen:** Stand-Prüfung je eingebettetem Event (Ort geändert in einer Listen- oder
 Zeitleisten-Zeile → Feed `fehler`, Story `fehler` vor dem Schnappschuss, `teilweise` bleibt `teilweise`); Kopfbild der
@@ -359,6 +363,60 @@ Vorschlag gibt sie frei, eigener Post sperrt sich nicht; R6: neue Zählung ohne 
 Caption, freigegebener Post bleibt; `--neu-aufbauen` erzeugt nur unbearbeitete Vorschläge neu; Story-Titel je Wochentag;
 R1 mit `aufhaenger` und unverändertem `titel`; **Gleichheit von TypeScript und Python** für `postEvents` (F14) und den
 Wochenzähler (F7) über gemeinsame Testfälle (JSON-Datei, die beide Testsuiten lesen).
+
+
+### 10.4 Nachträge nach der Cursor-Planprüfung 4 (04.12.2026)
+
+Bericht: `docs/cursor-pruefung-social-stufe2a-plan-4-2026-12-04.md` („freigabefähig: nein“; F14, F17, F18/F8a passen;
+2 mittlere, 3 geringe Befunde). Alle fünf Befunde gegen den Code bestätigt.
+
+**F21 – Feed-Sperre nur für Feed und Karussell, ohne Magazin-Slots (mittel 1).** Ergänzt F15:
+- **Zählen** (sperrt Events für andere): nur Posts mit `typ` `feed` oder `karussell`, Status wie F15, Fenster wie F15,
+  ohne den eigenen Post. **Reels zählen nicht** – sie tragen dieselben `event_ids` wie ihr Karussell (F14), sonst
+  sähe der Donnerstag seine eigenen Events am Freitags-Reel und wiche beim Auffrischen aus. Stories zählen nicht.
+- **Gesperrt werden** nur Vorschläge der Serien-Slots. `wochenvorschau` und `monats-tipps` werden **nicht** gefiltert:
+  Ihre Events kommen aus dem Magazin-Beitrag, Beitrag und Karussell müssen gleich bleiben. Als Zählende sperren sie
+  wie bisher Events für die anderen Slots.
+- `auswahl.ts`: `kuerzlichImFeed` wird mit `typ in (feed, karussell)` und ohne eigene Post-ID geladen; `waehlen`
+  überspringt die Sperre für die beiden Magazin-Slots.
+
+**F22 – Vergleich bei gleichen Events über alle Folienarten (mittel 2).** Heute vergleicht `folien_aenderung`
+(`pipeline/social.py`) nur `event`-Folien; R6 hat keine, die Neuzählung (F16) bliebe liegen. Neu:
+- `folien_aenderung` vergleicht **jedes Event aus `folienEvents` aller Folien** (Titel, Datum, Uhrzeit, Ort → `text`;
+  Bild → `bild`) und zusätzlich die **Grafikfelder ohne Modelltext**: bei `zahl` `zahl`, `unter`, `balken`; bei
+  `plakat` die festen `zeilen`; bei `zeitleiste` Uhrzeiten und Reihenfolge der Schritte. Eine Änderung dort zählt
+  wie `bild`.
+- `bild` → Folien neu, Caption bleibt; dabei werden alle Modelltexte übernommen (`warum` je Event-Folie wie heute,
+  dazu `aufhaenger` und der Aufhänger in `collage.titel`/`liste.titel`).
+- `text` → Caption und Aufhänger neu (Modellaufruf).
+- Bei R6: neue Zahl oder neue Balken bei gleichen Beispielen → `bild`; neue Beispiele (andere `event_ids`) oder
+  geänderter Stand eines Beispiels → `text`. Damit setzt der Takt einen R6-Post nicht mehr wegen einer veralteten
+  Uhrzeit in der Caption auf `fehler`, solange er unbearbeitet ist.
+
+**F23 – Altsätze bereinigt (gering 3).** F1 (`event_ids` über `postEvents`), F8 (R1-Aufhänger im Feld `aufhaenger`)
+und F12 (`postEvents` nach Bearbeitung) sind angeglichen; Vorrang steht einheitlich im Kopf.
+
+**F24 – Freigabe gegen gleichzeitiges Neu-Erzeugen (gering 4).** `admin_social_freigeben` bekommt einen weiteren
+Parameter `p_erwartet_geaendert` (das `geaendert_am`, das die Freigabe-Route vor dem Schnappschuss gelesen hat). Weicht
+es ab, gibt die Funktion `inzwischen_neu_erzeugt` zurück; die Route löscht die Version wie bei den anderen
+Ablehnungen, der Admin zeigt „Vorschlag wurde gerade neu erzeugt – bitte neu laden“. Gilt für den täglichen Lauf, für
+„Neu erzeugen“ und für `--neu-aufbauen`. Kommt in das SQL von Schritt 1 (`CREATE OR REPLACE`, alte Signatur
+entfernen). Zusätzlich: Der einmalige Neuaufbau läuft direkt nach dem Deploy und **vor der ersten Freigabe** im
+neuen Stand (Abschnitt 8).
+
+**F25 – Randfälle Uhrzeit und R6 (gering 5).**
+- Ein Event ohne Uhrzeit erfüllt keine Uhrzeit-Grenze („ab 17 Uhr“ bei R5, „ab 18 Uhr“ bei R3); ganztägige Events
+  fallen damit heraus.
+- R6 nennt so viele Beispiele, wie es gibt (0–3); `zahl.beispiele`, `event_ids` und Caption folgen dieser Zahl.
+- Schutz gegen Datenausfall (z. B. Scraper-Lauf gescheitert): Zählt R6 **unter 20 Events** am Wochenende, entfällt
+  der Mittwoch-Post (keine falsche Zahl öffentlich). Kein Rückfall auf R4.
+- Feiertage, Monatswechsel, Sommerzeit, Meta-Limit und Laufzeit brauchen keine eigene Regel (Bericht 4).
+
+**F26 – Tests zu F21–F25.** Sperre: Freitags-Reel sperrt den Donnerstag nicht; Wochenvorschau behält alle
+Beitrags-Events, auch wenn ein späterer Vorschlag sie hat; Wochenvorschau sperrt weiter für den Donnerstag. Vergleich:
+R6 mit neuer Zahl → Folie neu ohne Modellaufruf, Caption gleich; R6 mit geänderter Uhrzeit eines Beispiels → neue
+Caption; `aufhaenger` bleibt bei `bild`. Freigabe: `geaendert_am` geändert → `inzwischen_neu_erzeugt`, Version
+gelöscht. Randfälle: Event ohne Uhrzeit nicht in R3/R5; R6 mit 2 Beispielen; R6 mit 19 Events → entfällt.
 
 ---
 
@@ -485,3 +543,35 @@ Wochenzähler (F7) über gemeinsame Testfälle (JSON-Datei, die beide Testsuiten
 >
 > Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle · Befund · Vorschlag. Nach Schweregrad
 > sortiert. Am Ende: **freigabefähig: ja/nein**. Speichere als `docs/cursor-pruefung-social-stufe2a-plan-4-2026-12-04.md`.
+
+
+## Anhang G: Cursor-Prüf-Prompt (sechste Fassung)
+
+> Prüfe die **sechste Fassung** von `docs/plan-social-stufe2a-2026-12-02.md` im Worktree `C:\Claude_DDD\DD-social`
+> gegen deinen Bericht 4 (`docs/cursor-pruefung-social-stufe2a-plan-4-2026-12-04.md`), den Code und das ausgeführte SQL.
+> Ändere nichts. Claude hat alle fünf Befunde übernommen:
+> - **F21** (Befund 1): Sperre zählt nur `feed`/`karussell` (keine Reels, keine Stories), ohne eigenen Post;
+>   `wochenvorschau` und `monats-tipps` werden nicht gefiltert, sperren aber weiter für andere Slots.
+> - **F22** (Befund 2): `folien_aenderung` vergleicht alle Events aus `folienEvents` und die Grafikfelder ohne
+>   Modelltext (`zahl`, `balken`, `plakat.zeilen`, Zeitleiste); `bild` übernimmt alle Modelltexte inkl. `aufhaenger`.
+> - **F23** (Befund 3): F1, F8, F12 auf `postEvents` und F8a umgestellt; Vorrang einheitlich im Kopf.
+> - **F24** (Befund 4): `admin_social_freigeben` mit `p_erwartet_geaendert`, Ablehnung `inzwischen_neu_erzeugt`;
+>   Neuaufbau vor der ersten Freigabe.
+> - **F25** (Befund 5): ohne Uhrzeit keine Uhrzeit-Grenze erfüllt; R6 mit 0–3 Beispielen; **neu von Claude:** unter
+>   20 gezählten Events entfällt R6 (Schutz gegen Datenausfall).
+> - **F26:** Tests dazu. Die Abschnitte 3, 5, 6 und 8 verweisen auf F21–F25.
+>
+> Prüfe bitte:
+> 1. Ist jeder Befund aus Bericht 4 gelöst? Je Befund: gelöst / teilweise / offen, mit Begründung.
+> 2. F21: Gibt es noch einen Slot, der sich selbst oder sein eigenes Reel sperrt, oder einen Weg, auf dem dasselbe Event
+>    zweimal in einer Woche im Feed landet (z. B. Wochenvorschau Montag + Donnerstag, R1 Dienstag + R4 Mittwoch)?
+> 3. F22: Gibt es eine Folienart oder ein Feld, bei dem eine Änderung weder `bild` noch `text` auslöst, aber
+>    `vorabPruefen` den Post später ablehnt? Wird bei `bild` irgendein Modelltext verloren?
+> 4. F24: Passt `p_erwartet_geaendert` zu allen Stellen, die `geaendert_am` setzen, solange der Post `vorschlag` ist
+>    (Gefahr unnötiger Ablehnungen)? Ist die Signaturänderung mit der laufenden Website verträglich (Deploy-Reihenfolge
+>    SQL ↔ Website)?
+> 5. F25: Ist die Grenze „unter 20 Events → entfällt“ sinnvoll, oder trifft sie echte ruhige Wochenenden?
+> 6. Neue Widersprüche oder Lücken im Gesamtplan?
+>
+> Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle · Befund · Vorschlag. Am Ende:
+> **freigabefähig: ja/nein**. Speichere als `docs/cursor-pruefung-social-stufe2a-plan-5-2026-12-04.md`.
