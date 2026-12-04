@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 04.12.2026, sechste Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfung 4 eingearbeitet (10.4, F21–F26) · **Die Abschnitte 2–8 sind an F1–F26 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
+**Stand:** 04.12.2026, siebte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · **Die Abschnitte 2–8 sind an F1–F30 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -62,7 +62,7 @@ Uhrzeit-Grenzen („ab 17 Uhr“, „ab 18 Uhr“) erfüllt nur ein Event mit Uh
 | R3 Last Minute | heute, Beginn ≥ 18:00 (bzw. ≥ Postzeit + 1 h), Stufe ≥ 1, nach Empfehlung | 4 / 2 | < 2 |
 | R4 Unter 10 € | Fr–So, `istKostenlos` oder `preisBetrag(preis) ≤ 10` (`lib/json-ld.ts`) | 3–5 / 3 | < 3 → Slot nimmt R6 |
 | R5 Ein Abend in … | Stadtteil mit den meisten Abend-Events (Sa, ab 17 Uhr) und mindestens 3 Events mit Bild; Zeitleiste aus 3 Events nach Uhrzeit | 3 / 3 | kein Stadtteil mit 3 → entfällt |
-| R6 Wochenende in Zahlen | Zählung Fr–So je Kategorie wie `/wochenende` (F3), ohne Sensibel-Menge; täglich neu gezählt, solange unbearbeitet (F16, F22) | Grafik + bis zu 3 Beispiele | unter 20 gezählten Events → entfällt (F25) |
+| R6 Wochenende in Zahlen | Gesamtzahl und Balken je Kategorie aus allen Events Fr–So wie der Satz auf `/wochenende` (F27), ohne Sensibel-Menge; Beispiele aus den Wochenend-Tipps; täglich neu gezählt, solange unbearbeitet (F16, F22) | Grafik + bis zu 3 Beispiele | Gesamtzahl unter 20 → entfällt (F25, F27) |
 
 R6 ist eine reine Grafik: keine Event-Fotos, die Zahlen kommen aus der Datenbank (nicht vom Modell). Die Caption
 nennt bis zu 3 Beispiele mit Link (FB) bzw. „Link in Bio“.
@@ -141,7 +141,7 @@ und `aufhaenger` (F8a); `titel` bleibt immer der Event-Titel. Im `wochenplan` st
 | 3 | Claude | Auswahl-Route mit Serien, Schnappschuss, Vorab-Prüfung, Admin | Tests grün |
 | 4 | Claude | Job: Serienwahl, Rotation, Aufhänger, Captions je Serie | Tests grün, Dry-Run gegen Live-Daten |
 | 5 | Cursor, dann Claude | Prüfung der Umsetzung (Prompt Anhang A) | abnahmefähig |
-| 6 | Auftraggeber + Claude | Deploy mit OK im Modus `vorschau`, danach einmal `social.yml` mit `neu_aufbauen` (F17) **vor der ersten Freigabe** (F24), 1 Woche Abnahme im Admin | Serien stimmen |
+| 6 | Auftraggeber + Claude | Deploy mit OK im Modus `vorschau`, danach einmal `social.yml` mit `neu_aufbauen` (F17) **vor der ersten Freigabe** (F24); danach Aufräum-SQL (alte Freigabe-Signatur entfernen, F28), 1 Woche Abnahme im Admin | Serien stimmen |
 
 ## 9. Fragen (entschieden 02.12.2026: alle wie vorgeschlagen)
 
@@ -185,7 +185,7 @@ Eine Hilfsfunktion `folienEvents(folie)` liefert für jede Art die Event-IDs; **
 
 | Serie | Folge |
 |---|---|
-| R1 Geheimtipp (Feed) | 1 `event`-Folie im Layout L1 (Aufhänger als Titel) |
+| R1 Geheimtipp (Feed) | 1 `event`-Folie im Layout L1 (Aufhänger im Feld `aufhaenger`, F8a) |
 | R2 Gratis (Karussell) | `collage` (Titel) + 4–8 `event` + `schluss` |
 | R3 Last Minute (Story) | `plakat` (Titel) + 2–4 `event` + `schluss` |
 | R4 Unter 10 € (Karussell) | `liste` (3–5 Punkte, zugleich Titel) + je Punkt eine `event`-Folie + `schluss` |
@@ -199,9 +199,10 @@ Serie und Typ **aus der Antwort**, nicht aus einer festen Slot-Tabelle. `mitte-w
 `karussell` (R4) oder `feed` (R6). Die SQL-Spalte `typ` gibt es schon; `social_vorschlag_setzen` schreibt Typ und Serie
 beim Auffrischen neu (ein unbearbeiteter Vorschlag darf von R4 auf R6 wechseln).
 
-**F3 – R6 zählt wie die Wochenendseite (mittel 3).** Gezählt wird genau die Menge, die `/wochenende` zeigt:
-`wochenendProgramm(pool)` aus `lib/ableitungen.ts` auf dem Pool mit Stichtag (ohne Abgesagte, mit derselben Auswahl
-wie die Seite), zusätzlich ohne die Sensibel-Menge. Die bis zu 3 Beispiele der Caption sind die obersten Events
+**F3 – R6 zählt wie die Wochenendseite (mittel 3).** **(Mengen korrigiert in F27.)** Gezählt wird die Menge hinter dem Satz auf
+`/wochenende` („… stehen n Events an“): alle Events Fr–So mit Langläufern wie `filtern(…, mitLanglaeufern: true)` im
+Zeitraum `zeitraumAuflösen("wochenende", Stichtag)`, ohne Abgesagte, zusätzlich ohne die Sensibel-Menge. Die Beispiele
+kommen aus `wochenendProgramm(pool)` (den Wochenend-Tipps der Seite). Die bis zu 3 Beispiele der Caption sind die obersten Events
 des Programms (F25); sie stehen als `event_ids` am Post (dann auch auf `/links`) und in `zahl.beispiele`.
 
 **F4 – Rotationsregel (mittel 4).** Ein Feed-Post (`feed`, `karussell`, ohne Reel) bekommt **nie dasselbe Titel-Layout
@@ -379,13 +380,16 @@ Bericht: `docs/cursor-pruefung-social-stufe2a-plan-4-2026-12-04.md` („freigabe
   wie bisher Events für die anderen Slots.
 - `auswahl.ts`: `kuerzlichImFeed` wird mit `typ in (feed, karussell)` und ohne eigene Post-ID geladen; `waehlen`
   überspringt die Sperre für die beiden Magazin-Slots.
+- **Hingenommen (F29):** Ist ein Serien-Post (z. B. Dienstag oder Donnerstag) schon freigegeben und wird danach eine
+  Wochenvorschau angelegt, die dasselbe Event enthält, steht es in dieser Woche zweimal im Feed. Der freigegebene Post
+  wird nicht neu gerechnet, das Magazin-Karussell nicht gefiltert. Der Admin zeigt auf beiden Karten „Event auch in …“.
 
 **F22 – Vergleich bei gleichen Events über alle Folienarten (mittel 2).** Heute vergleicht `folien_aenderung`
 (`pipeline/social.py`) nur `event`-Folien; R6 hat keine, die Neuzählung (F16) bliebe liegen. Neu:
 - `folien_aenderung` vergleicht **jedes Event aus `folienEvents` aller Folien** (Titel, Datum, Uhrzeit, Ort → `text`;
   Bild → `bild`) und zusätzlich die **Grafikfelder ohne Modelltext**: bei `zahl` `zahl`, `unter`, `balken`; bei
-  `plakat` die festen `zeilen`; bei `zeitleiste` Uhrzeiten und Reihenfolge der Schritte. Eine Änderung dort zählt
-  wie `bild`.
+  `plakat` die festen `zeilen`; bei `zeitleiste` Uhrzeiten und Reihenfolge der Schritte; außerdem die Folge der Folienarten
+  und `layout` der `event`-Folien (Titel-Layout aus der Rotation, F4/F4a, F30). Eine Änderung dort zählt wie `bild`.
 - `bild` → Folien neu, Caption bleibt; dabei werden alle Modelltexte übernommen (`warum` je Event-Folie wie heute,
   dazu `aufhaenger` und der Aufhänger in `collage.titel`/`liste.titel`).
 - `text` → Caption und Aufhänger neu (Modellaufruf).
@@ -400,16 +404,16 @@ und F12 (`postEvents` nach Bearbeitung) sind angeglichen; Vorrang steht einheitl
 Parameter `p_erwartet_geaendert` (das `geaendert_am`, das die Freigabe-Route vor dem Schnappschuss gelesen hat). Weicht
 es ab, gibt die Funktion `inzwischen_neu_erzeugt` zurück; die Route löscht die Version wie bei den anderen
 Ablehnungen, der Admin zeigt „Vorschlag wurde gerade neu erzeugt – bitte neu laden“. Gilt für den täglichen Lauf, für
-„Neu erzeugen“ und für `--neu-aufbauen`. Kommt in das SQL von Schritt 1 (`CREATE OR REPLACE`, alte Signatur
-entfernen). Zusätzlich: Der einmalige Neuaufbau läuft direkt nach dem Deploy und **vor der ersten Freigabe** im
+„Neu erzeugen“ und für `--neu-aufbauen`. Kommt in das SQL von Schritt 1 als **zusätzliche** Funktion mit fünf
+Parametern (eigene `GRANT`-Zeile); die alte mit vier bleibt, bis die Website sie nicht mehr aufruft (F28). Zusätzlich: Der einmalige Neuaufbau läuft direkt nach dem Deploy und **vor der ersten Freigabe** im
 neuen Stand (Abschnitt 8).
 
 **F25 – Randfälle Uhrzeit und R6 (gering 5).**
 - Ein Event ohne Uhrzeit erfüllt keine Uhrzeit-Grenze („ab 17 Uhr“ bei R5, „ab 18 Uhr“ bei R3); ganztägige Events
   fallen damit heraus.
 - R6 nennt so viele Beispiele, wie es gibt (0–3); `zahl.beispiele`, `event_ids` und Caption folgen dieser Zahl.
-- Schutz gegen Datenausfall (z. B. Scraper-Lauf gescheitert): Zählt R6 **unter 20 Events** am Wochenende, entfällt
-  der Mittwoch-Post (keine falsche Zahl öffentlich). Kein Rückfall auf R4.
+- Schutz gegen Datenausfall (z. B. Scraper-Lauf gescheitert): Ist die **Gesamtzahl** (F27) unter 20, entfällt der
+  Mittwoch-Post (keine falsche Zahl öffentlich). Kein Rückfall auf R4. Für die Beispiele gilt keine Grenze.
 - Feiertage, Monatswechsel, Sommerzeit, Meta-Limit und Laufzeit brauchen keine eigene Regel (Bericht 4).
 
 **F26 – Tests zu F21–F25.** Sperre: Freitags-Reel sperrt den Donnerstag nicht; Wochenvorschau behält alle
@@ -417,6 +421,45 @@ Beitrags-Events, auch wenn ein späterer Vorschlag sie hat; Wochenvorschau sperr
 R6 mit neuer Zahl → Folie neu ohne Modellaufruf, Caption gleich; R6 mit geänderter Uhrzeit eines Beispiels → neue
 Caption; `aufhaenger` bleibt bei `bild`. Freigabe: `geaendert_am` geändert → `inzwischen_neu_erzeugt`, Version
 gelöscht. Randfälle: Event ohne Uhrzeit nicht in R3/R5; R6 mit 2 Beispielen; R6 mit 19 Events → entfällt.
+
+
+### 10.5 Nachträge nach der Cursor-Planprüfung 5 (04.12.2026)
+
+Bericht: `docs/cursor-pruefung-social-stufe2a-plan-5-2026-12-04.md` („freigabefähig: nein“; Befunde 1 und 2 aus
+Bericht 4 gelöst, 3–5 teilweise; 2 mittlere, 2 geringe neue Befunde). Gegen den Code bestätigt
+(`web/app/wochenende/page.tsx`, `web/lib/ableitungen.ts`, `database/social_2026-11-30.sql`).
+
+**F27 – Zwei Mengen für „Wochenende in Zahlen“ (mittel 1).** `wochenendProgramm` liefert nur die zehn
+Wochenend-Tipps (Fr 3, Sa 4, So 3); damit wäre jede Zahl ≤ 10 und die Grenze aus F25 träfe jede R6-Woche. Neu:
+- **Gesamtzahl und Balken** aus derselben Menge wie der Satz auf `/wochenende` („… stehen n Events an“): `filtern(
+  pool.events, { von, bis, mitLanglaeufern: true })` mit `zeitraumAuflösen("wochenende", Stichtag)`, ohne Abgesagte,
+  ohne Sensibel-Menge. Stichtag ist der Posttag (Mittwoch), damit Fr–So vollständig im Zeitraum liegen. Die Zahl auf
+  der Folie stimmt so mit der Seite überein, die man über „Link in Bio“ erreicht (bis auf Neuzugänge, F16).
+- Die Zählung läuft über eine gemeinsame Funktion `wochenendZahlen(pool, stichtag)` in `lib/ableitungen.ts`, die auch
+  die Seite für ihren Satz nutzt (eine Quelle für beide).
+- **Beispiele** (0–3) aus `wochenendProgramm` (die Tipps der Seite), je Tag das erste, in der Reihenfolge Fr, Sa, So.
+- **Grenze 20** (F25) gilt für die Gesamtzahl, nicht für die Beispiele.
+- Test: Pool mit 250 Events → Zahl 250 (ohne Sensible), nicht 10; Seite und Folie zeigen dieselbe Zahl; 19 Events →
+  entfällt; 25 Events, aber nur 2 Tipps → 2 Beispiele.
+
+**F28 – Freigabe-Signatur ohne Bruch (mittel 2).** `CREATE OR REPLACE` mit einem fünften Parameter legt eine
+**zweite** Funktion an; das Löschen der alten in Schritt 1 würde den laufenden Admin brechen (er ruft bis zum Deploy
+in Schritt 6 die Vier-Parameter-Fassung).
+- **Schritt 1:** neue Funktion `admin_social_freigeben(uuid, integer, text[], timestamptz, timestamptz)` zusätzlich,
+  eigene Zeile in der Rechte-Schleife (`OWNER`, `REVOKE … PUBLIC, anon, authenticated`, `GRANT` an `authenticated`
+  mit `admin_pflicht` wie die alte). Kein Standardwert für den fünften Parameter (sonst wären Aufrufe mit vier
+  Argumenten mehrdeutig). Die alte Funktion bleibt unverändert.
+- **Schritt 6:** Die Website ruft nur noch die neue Fassung. Nach dem Deploy führt der Auftraggeber ein kleines
+  Aufräum-SQL aus (`DROP FUNCTION public.admin_social_freigeben(uuid, integer, text[], timestamptz)`), mit
+  Selbsttest, dass die neue Fassung bleibt und die Rechte stimmen.
+- SQL-Selbsttest in Schritt 1: beide Fassungen vorhanden, beide nur für `authenticated` mit Admin-Pflicht.
+
+**F29 – Doppeltes Event nach Freigabe + Wochenvorschau (gering 3).** Wird hingenommen (siehe F21); der Admin zeigt
+den Hinweis „Event auch in …“ auf beiden Karten.
+
+**F30 – Layout-Wechsel bei gleichen Events (gering 4).** Ein neues Titel-Layout aus der Rotation (z. B. weil der
+Vorgänger inzwischen dasselbe Layout hat) zählt in `folien_aenderung` als `bild`: Folien neu, Captions und Aufhänger
+bleiben. Test: gleiche Events, Vorgänger wechselt auf L1 → Vorschlag bekommt das Ersatz-Layout ohne Modellaufruf.
 
 ---
 
@@ -575,3 +618,30 @@ gelöscht. Randfälle: Event ohne Uhrzeit nicht in R3/R5; R6 mit 2 Beispielen; R
 >
 > Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle · Befund · Vorschlag. Am Ende:
 > **freigabefähig: ja/nein**. Speichere als `docs/cursor-pruefung-social-stufe2a-plan-5-2026-12-04.md`.
+
+
+## Anhang H: Cursor-Prüf-Prompt (siebte Fassung)
+
+> Prüfe die **siebte Fassung** von `docs/plan-social-stufe2a-2026-12-02.md` im Worktree `C:\Claude_DDD\DD-social`
+> gegen deinen Bericht 5 (`docs/cursor-pruefung-social-stufe2a-plan-5-2026-12-04.md`), den Code und das ausgeführte SQL.
+> Ändere nichts. Claude hat alle vier Befunde übernommen (Abschnitt 10.5):
+> - **F27** (Befund 1): R6 zählt Gesamtzahl und Balken aus derselben Menge wie der Satz auf `/wochenende`
+>   (`filtern` mit Langläufern im Zeitraum `wochenende`, ohne Sensible), über eine gemeinsame Funktion
+>   `wochenendZahlen`; Beispiele aus `wochenendProgramm`; Grenze 20 nur für die Gesamtzahl. F3, F25 und Abschnitt 3
+>   angepasst.
+> - **F28** (Befund 2): neue Freigabe-Funktion mit fünf Parametern zusätzlich (ohne Standardwert, eigene Rechte); die
+>   alte bleibt bis nach dem Deploy und wird dann per Aufräum-SQL entfernt (Abschnitt 8).
+> - **F29** (Befund 3): doppeltes Event nach Freigabe + Wochenvorschau hingenommen, Admin-Hinweis.
+> - **F30** (Befund 4): F1-Tabelle auf `aufhaenger`; Layout-Wechsel zählt in `folien_aenderung` als `bild`.
+>
+> Prüfe bitte:
+> 1. Sind die vier Befunde aus Bericht 5 und die Reste aus Bericht 4 (3–5) gelöst? Je Befund: gelöst / teilweise / offen.
+> 2. F27: Stimmt die Menge mit dem Satz auf `/wochenende` überein (auch `wochenendSatz`, Langläufer, Stichtag
+>    Mittwoch statt Samstag)? Passt die Sensibel-Menge dazu? Ist die Grenze 20 jetzt sinnvoll?
+> 3. F28: Kann PostgREST die beiden Fassungen eindeutig auflösen (benannte Parameter über `rpc`)? Stimmen Rechte und
+>    Reihenfolge SQL → Deploy → Aufräum-SQL?
+> 4. Gibt es noch Stellen in den Abschnitten 2–10, die einer späteren Festlegung widersprechen?
+> 5. Ist der Plan aus deiner Sicht jetzt baufähig, oder fehlt etwas, das beim Bau sicher auffällt?
+>
+> Ausgabe je Befund: Schweregrad (kritisch / mittel / gering) · Fundstelle · Befund · Vorschlag. Am Ende:
+> **freigabefähig: ja/nein**. Speichere als `docs/cursor-pruefung-social-stufe2a-plan-6-2026-12-04.md`.
