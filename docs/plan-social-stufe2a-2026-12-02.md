@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 04.12.2026, neunte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · Cursor-Planprüfung 6: **freigabefähig: ja**, Restbefund eingearbeitet (10.6, F31) · eigene Schlussprüfung (Claude) eingearbeitet (10.7, F32–F37) · **Die Abschnitte 2–8 sind an F1–F37 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.7 vor 10.6 vor 10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
+**Stand:** 05.12.2026, zehnte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · Cursor-Planprüfung 6: **freigabefähig: ja**, Restbefund eingearbeitet (10.6, F31) · eigene Schlussprüfung (Claude) eingearbeitet (10.7, F32–F37) · Cursor-Kurzprüfung 7: **freigabefähig: ja**, Restbefunde eingearbeitet (10.8, F38) · **Die Abschnitte 2–8 sind an F1–F38 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.8 vor 10.7 vor 10.6 vor 10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -74,7 +74,8 @@ nennt bis zu 3 Beispiele mit Link (FB) bzw. „Link in Bio“.
 2. Neue Spalte `serie TEXT` mit CHECK (`klassisch`, `geheimtipp`, `gratis`, `lastminute`, `unter10`, `stadtteil`,
    `zahlen`, `magazin`), Standard `klassisch`. Dazu `farbwelt` nicht als Spalte – sie folgt aus der Serie.
 3. `social_vorschlag_setzen` übernimmt `serie` (Einfügen und Auffrischen).
-4. `social_einstellungen.wochenplan` **ergänzen** (F36): fehlende Einträge für `mitte-woche`, `story-abend`,
+4. `social_einstellungen.wochenplan` **ergänzen** (F36, `UPDATE … WHERE id = 1`; der Spalten-Standard bleibt
+   unberührt): fehlende Einträge für `mitte-woche`, `story-abend`,
    `story-stadtteil` anhängen, `monats-tipps` von 18:00 auf 20:00 nur, wenn dort noch 18:00 steht; alle übrigen
    Einträge bleiben, wie sie sind.
 5. Kontrollabfrage am Ende (zeigt den Wochenplan danach).
@@ -390,7 +391,7 @@ Bericht: `docs/cursor-pruefung-social-stufe2a-plan-4-2026-12-04.md` („freigabe
 (`pipeline/social.py`) nur `event`-Folien; R6 hat keine, die Neuzählung (F16) bliebe liegen. Neu:
 - `folien_aenderung` vergleicht **jedes Event aus `folienEvents` aller Folien** (Titel, Datum, Uhrzeit, Ort → `text`;
   Bild → `bild`) und zusätzlich die **Grafikfelder ohne Modelltext**: bei `zahl` `zahl`, `unter`, `balken`; bei
-  `plakat` die festen `zeilen`; bei `zeitleiste` Uhrzeiten und Reihenfolge der Schritte; außerdem die Folge der Folienarten
+  `plakat` die festen `zeilen`; bei `zeitleiste` Uhrzeiten und Reihenfolge der Schritte; bei `liste` `titel` (F38); außerdem die Folge der Folienarten
   und `layout` der `event`-Folien (Titel-Layout aus der Rotation, F4/F4a, F30). Eine Änderung dort zählt wie `bild`.
 - `bild` → Folien neu, Caption bleibt; dabei werden alle Modelltexte übernommen (`warum` je Event-Folie wie heute,
   dazu `aufhaenger` und der Aufhänger in `collage.titel`/`liste.unter`).
@@ -530,6 +531,22 @@ R2/R4 aus der vollen Kandidatenliste (siehe F33). R4: `liste.titel` fest, `liste
 brauchen auch die täglichen „Heute“-Stories eine Freigabe (dann etwa 15 statt 8–9 Freigaben je Woche). (b) Die
 Abnahme-Woche von Stufe 1 sollte vor dem Deploy von 2a (Schritt 6) abgeschlossen und die Test-Freigaben verworfen
 sein; der Bau (Schritte 1–5) hängt nicht davon ab.
+
+
+### 10.8 Nachtrag nach der Cursor-Kurzprüfung 7 (05.12.2026)
+
+Bericht: `docs/cursor-pruefung-social-stufe2a-plan-7-2026-12-04.md` – **„freigabefähig: ja“**; F32–F36 gegen den Code
+bestätigt, zwei geringe Befunde und ein Hinweis zu F36 (Ergänzen per `UPDATE … WHERE id = 1`, nicht über den
+Spalten-Standard; in Abschnitt 4 übernommen).
+
+**F38 – Preisänderung bei R4 (gering 1) und Testdaten (gering 2).**
+- Bei R4 vergleicht `folien_aenderung` zusätzlich den **Preis** jedes Listenpunkts (`liste.punkte[].preis` gegen den
+  aktuellen Stand) und den festen `liste.titel` (F34). Ändert sich ein Preis, ist das `text`: Titel nach F34 neu
+  („Gratis am Wochenende“ nur, wenn weiter alle kostenlos sind), Caption und `liste.unter` neu (sie können Preise oder
+  „gratis“ nennen). Ändert sich nur `liste.titel` ohne Preisänderung (kommt nicht vor, aber abgesichert), ist das `bild`.
+- Fällt ein Event durch die neue Preisangabe über 10 €, wählt der Lauf die Liste ohnehin neu (andere `event_ids`).
+- Test zu F33 mit Gratis-Events aus **mindestens drei Kategorien** (sonst greift die Grenze „höchstens 2 je Kategorie“
+  und R2 fällt zu Recht zurück); dazu ein Test 0 € → 9 € bei gleichen Events → neuer Titel und neue Caption.
 
 ---
 
