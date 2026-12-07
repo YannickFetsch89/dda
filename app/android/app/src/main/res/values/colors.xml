@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Markenfarben wie web/app/globals.css (ddd-navy, ddd-gold) -->
+    <color name="ddd_navy">#1B2540</color>
+    <color name="ddd_gold">#C9A84C</color>
+</resources>

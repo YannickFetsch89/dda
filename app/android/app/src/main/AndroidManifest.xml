@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- App-Links (Plan App, Abschnitt 3 Punkt 4): EIN Filter, http und https, nur diesdas.events,
+                 Positivliste. Nicht darin: Token-Pfade (/konto/bestaetigen, /konto/passwort-neu,
+                 /konto/geburtstag-abmelden, /newsletter…), /konto/passwort-vergessen, /admin, /api, Bilder,
+                 Schriften, /rss. Kein pathPrefix="/konto" ohne Rest des Pfads. Abgleich mit web/app/ bei
+                 jedem Release (zuletzt 27.11.2026). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="diesdas.events" />
+                <data android:path="/" />
+                <data android:path="/konto" />
+                <data android:pathPrefix="/konto/mitteilungen" />
+                <data android:pathPrefix="/konto/anmelden" />
+                <data android:pathPrefix="/konto/datenschutz" />
+                <data android:pathPrefix="/konto/einstellungen" />
+                <data android:pathPrefix="/konto/erlebt" />
+                <data android:pathPrefix="/konto/fuer-dich" />
+                <data android:pathPrefix="/konto/interessen" />
+                <data android:pathPrefix="/konto/willkommen" />
+                <data android:pathPrefix="/restaurants" />
+                <data android:pathPrefix="/ausblick" />
+                <data android:pathPrefix="/datenschutz" />
+                <data android:pathPrefix="/entdecken" />
+                <data android:pathPrefix="/event" />
+                <data android:pathPrefix="/guides" />
+                <data android:pathPrefix="/heute" />
+                <data android:pathPrefix="/impressum" />
+                <data android:pathPrefix="/kategorie" />
+                <data android:pathPrefix="/kostenlos" />
+                <data android:pathPrefix="/magazin" />
+                <data android:pathPrefix="/merkliste" />
+                <data android:pathPrefix="/morgen" />
+                <data android:pathPrefix="/nutzungsbedingungen" />
+                <data android:pathPrefix="/orte" />
+                <data android:pathPrefix="/reihe" />
+                <data android:pathPrefix="/stadtteil" />
+                <data android:pathPrefix="/tag" />
+                <data android:pathPrefix="/ueber" />
+                <data android:pathPrefix="/wochenende" />
+            </intent-filter>
+
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+
+        <!-- Push (Plan App, Abschnitt 4 „Mitteilung“): eigenes einfarbiges Symbol und Standard-Kanal -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_diesdas" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/ddd_gold" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/kanal_erinnerungen" />
+        <!-- Kein FCM-Token beim Start ohne Zustimmung, kein Analytics (Plan A8, Abschnitt 4 Punkt 1) -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: Erlaubnis für Mitteilungen, abgefragt erst nach dem Button (Plan A5) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Standort-Button der Guide-Karte, nur im Vordergrund (Plan Abschnitt 5) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+</manifest>

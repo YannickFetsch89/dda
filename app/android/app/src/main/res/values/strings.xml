@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">dies.das.düsseldorf</string>
+    <string name="title_activity_main">dies.das.düsseldorf</string>
+    <string name="package_name">events.diesdas.app</string>
+    <string name="custom_url_scheme">events.diesdas.app</string>
+
+    <!-- Mitteilungskanäle (Plan App, Abschnitt 4). Die Kennungen nutzt der Versand-Job, nicht ändern. -->
+    <string name="kanal_erinnerungen" translatable="false">erinnerungen</string>
+    <string name="kanal_erinnerungen_name">Erinnerungen</string>
+    <string name="kanal_erinnerungen_text">Erinnerung am Vorabend an Events auf deiner Merkliste</string>
+    <string name="kanal_wochenende" translatable="false">wochenende</string>
+    <string name="kanal_wochenende_name">Wochenend-Tipps</string>
+    <string name="kanal_wochenende_text">Donnerstags die Tipps für dein Wochenende in Düsseldorf</string>
+</resources>

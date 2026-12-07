@@ -1,0 +1,14 @@
+# Abhängigkeiten (npm ci im Workflow, Plan App A9)
+node_modules/
+
+# Von „npx cap sync“ erzeugt (Symlinks der SPM-Pakete, nur auf dem macOS-Runner)
+ios/App/CapApp-SPM/symlinks/
+
+# Schlüssel und Firebase-Dateien kommen aus GitHub-Secrets (Plan App A10), nie ins Repo
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+GoogleService-Info.plist
+google-services.json

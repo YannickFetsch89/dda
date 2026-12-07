@@ -1,0 +1,55 @@
+{
+  "appId": "events.diesdas.app",
+  "appName": "dies.das.düsseldorf",
+  "webDir": "www",
+  "backgroundColor": "#1B2540",
+  "server": {
+    "url": "https://diesdas.events",
+    "errorPath": "fehler.html",
+    "cleartext": false
+  },
+  "ios": {
+    "appendUserAgent": "DiesDasApp/1.0.0 (ios)",
+    "backgroundColor": "#1B2540",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "android": {
+    "appendUserAgent": "DiesDasApp/1.0.0 (android)",
+    "backgroundColor": "#1B2540",
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 1500,
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#1B2540",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "sound"
+      ]
+    }
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "packageOptions": {
+          "@capacitor-firebase/messaging": {
+            "symlink": true
+          }
+        }
+      }
+    }
+  }
+}
