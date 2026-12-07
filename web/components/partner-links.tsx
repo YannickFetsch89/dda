@@ -2,13 +2,16 @@
 // /ueber (du, Anker #partner-links) und Punkt in der Datenschutzerklärung (Sie). Beide erscheinen nur, wenn
 // mindestens ein Partnerprogramm wirklich Links umbaut, und nennen nur diese Programme.
 // Texte: Entwurf docs/partner-links-texte-2026-11-24.md – vor PARTNERLINKS_AKTIV=1 vom Anwalt freizugeben.
-import { aktivePartner, aufzaehlung } from "@/lib/tickets";
+import { AWIN_NAMEN, AWIN_ZUGESAGT, aktivePartner, aufzaehlung } from "@/lib/tickets";
+
+/** Nur die Awin-Programme, die zugesagt haben (AWIN_ZUGESAGT) */
+const awinNamen = () => AWIN_ZUGESAGT.map((a) => AWIN_NAMEN[a]);
 
 function anbieterTeile(): { ticket: string[]; touren: string[] } {
   const p = aktivePartner();
   return {
     ticket: [
-      ...(p.awin ? ["Eventim", "Reservix", "ADticket"] : []),
+      ...(p.awin ? awinNamen() : []),
       ...(p.ticketmaster ? ["Ticketmaster"] : []),
     ],
     touren: [...(p.tiqets ? ["Tiqets"] : []), ...(p.getyourguide ? ["GetYourGuide"] : [])],
@@ -50,7 +53,7 @@ export function PartnerLinksDatenschutz() {
   const alle = [...ticket, ...touren];
   if (!alle.length) return null;
   const netzwerke = [
-    ...(p.awin ? ["Awin (AWIN AG, Berlin) für Eventim, Reservix und ADticket"] : []),
+    ...(p.awin ? [`Awin (AWIN AG, Berlin) für ${aufzaehlung(awinNamen())}`] : []),
     ...(p.ticketmaster ? ["Impact (Impact Tech, Inc., USA) für Ticketmaster"] : []),
   ];
   return (

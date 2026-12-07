@@ -47,7 +47,8 @@ describe("Partner-Link bauen", () => {
     expect(u.searchParams.get("awinmid")).toBe("11388");
     expect(u.searchParams.get("awinaffid")).toBe("123456");
     expect(u.searchParams.get("ued")).toBe("https://www.eventim.de/noapp/event/x-21016047/");
-    expect(new URL(partnerLink("https://www.adticket.de/e.html", AN).url).searchParams.get("awinmid")).toBe("18490");
+    // ADticket hat bei Awin (noch) nicht zugesagt → normaler Link
+    expect(partnerLink("https://www.adticket.de/e.html", AN)).toEqual({ url: "https://www.adticket.de/e.html", partner: false });
     expect(new URL(partnerLink("https://www.reservix.de/e/1", AN).url).searchParams.get("awinmid")).toBe("31293");
   });
 
