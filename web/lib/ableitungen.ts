@@ -3,7 +3,7 @@
 // wochenend_slot), werden hier heuristisch berechnet.
 import { KATEGORIEN } from "./kategorien";
 import { BEZIRKE, OHNE_ZUORDNUNG, bezirkVon } from "./stadtteile";
-import { findetStatt, heuteBerlin, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag } from "./datum";
+import { findetStatt, heuteBerlin, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
 import { basisTitel, norm } from "./termine";
 import { sucheTrifft } from "./suche";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
@@ -845,4 +845,25 @@ export function beliebtAuswahl(
   if (primaer.length >= n) return primaer.slice(0, n);
   const ids = new Set(primaer.map((e) => e.id));
   return [...primaer, ...reserve.filter((e) => passt(e) && !ids.has(e.id)).sort(vergleich)].slice(0, n);
+}
+
+/**
+ * Zahlen eines Wochenendes – eine Quelle für den Satz auf /wochenende und „Wochenende in Zahlen“ (Plan Social 2a, F27,
+ * F31): alle Events im Zeitraum „wochenende“ ab dem Stichtag (mit Langläufern, wie /entdecken?datum=wochenende), ohne
+ * Abgesagte und ohne die Sensibel-Menge. Beispiele: je Tag (Fr, Sa, So) der erste nicht sensible Wochenend-Tipp.
+ */
+export function wochenendZahlen(pool: EventPool, stichtag: string, sensibel: ReadonlySet<string>) {
+  const z = zeitraumAuflösen("wochenende", stichtag);
+  const alle = filtern(pool.events, { von: z.von, bis: z.bis, mitLanglaeufern: true }).filter((e) => !e.abgesagt && !sensibel.has(e.id));
+  const je = new Map<string, number>();
+  for (const e of alle) je.set(e.kategorie, (je.get(e.kategorie) ?? 0) + 1);
+  const balken = [...je]
+    .map(([kategorie, anzahl]) => ({ kategorie, anzahl }))
+    .sort((a, b) => b.anzahl - a.anzahl || a.kategorie.localeCompare(b.kategorie));
+  const beispiele = wochenendProgramm({ ...pool, heute: stichtag })
+    .filter((t) => !t.vergangen)
+    .map((t) => t.events.find((e) => !e.abgesagt && !sensibel.has(e.id)))
+    .filter((e): e is DddEvent => !!e)
+    .slice(0, 3);
+  return { von: z.von, bis: z.bis, alle, gesamt: alle.length, balken, beispiele };
 }

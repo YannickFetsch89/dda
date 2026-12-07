@@ -1,7 +1,7 @@
 // Datenzugriff: lädt alle relevanten Events einmal aus Supabase und cached sie 10 Minuten.
 // Alle Ansichten leiten ihre Listen aus diesem Pool ab (siehe lib/ableitungen.ts).
 import { cacheLife, cacheTag } from "next/cache";
-import { leseClient } from "./supabase-server";
+import { dienstClient, leseClient } from "./supabase-server";
 import beispiel from "./beispiel-events.json";
 import { kategorieAusDb } from "./kategorien";
 import { heuteBerlin, plusTage, tageZwischen, wochenende } from "./datum";
@@ -331,4 +331,27 @@ export async function eventLaden(kennung: string): Promise<DddEvent | null> {
     console.error(`Event ${kennung} konnte nicht geladen werden: ${err instanceof Error ? err.message : err}`);
     return null;
   }
+}
+
+/**
+ * IDs der Sensibel-Menge (event_sensibel) für Seiten, die sie abziehen (Wochenend-Satz, Plan Social 2a F31).
+ * Zwischengespeichert wie der Pool; nicht lesbar → leer (die Seite zeigt dann die Zahl ohne Abzug).
+ */
+export async function sensibelIdsLaden(): Promise<string[]> {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  cacheTag(EVENTS_CACHE_TAG);
+  const db = dienstClient();
+  if (!db) return [];
+  const ids: string[] = [];
+  for (let von = 0; ; von += 1000) {
+    const { data, error } = await db.from("event_sensibel").select("event_id").range(von, von + 999);
+    if (error) {
+      console.warn(`Sensibel-Menge für Seiten nicht lesbar (${error.code ?? "fehler"})`);
+      return [];
+    }
+    for (const z of data ?? []) ids.push(String(z.event_id));
+    if (!data || data.length < 1000) break;
+  }
+  return ids;
 }
