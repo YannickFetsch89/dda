@@ -12,7 +12,7 @@ DiesDasDüsseldorf ist ein vollautomatisiertes Event-Aggregations- und Publishin
 - **Sprache:** Python 3.11
 - **Datenbank:** Supabase (PostgreSQL)
 - **KI Text:** Claude API für Kategorisierung, Beschreibungen, Magazin und (künftig) Social-Captions
-- **KI Bild:** keine automatische Bildgenerierung; eigene KI-Symbolbilder liegen fest unter `web/public/fallback/` (`docs/fallback-bilder.md`)
+- **KI Bild:** nur für Magazin-Aufmacher (`docs/plan-magazin-aufmacher-2026-12-02.md`, `pipeline/magazin_bild.py`): xAI Grok Imagine (`XAI_API_KEY`), fester Stil je Rubrik, Schrift im Bild von Claude geprüft (sonst setzt die Website sie), fotorealistische Bilder werden verworfen, eigener Monatsdeckel 10 $ (Posten „bild“), Schalter `MAGAZIN_BILD_AKTIV`; eigenes Foto geht vor. Sonst keine automatische Bildgenerierung; feste KI-Symbolbilder unter `web/public/fallback/` (`docs/fallback-bilder.md`)
 - **Scraping:** Playwright (für dynamische Seiten), httpx + BeautifulSoup (für statische Seiten)
 - **Social-Grafiken und Reels:** Plan `docs/plan-social-2026-11-25.md` (Folien per `next/og` + `sharp` auf der Website, Reels per ffmpeg im GitHub-Job)
 - **Scheduling:** APScheduler oder cron (täglich 06:00 Uhr)

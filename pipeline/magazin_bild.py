@@ -144,7 +144,10 @@ dies.das.düsseldorf. Liefere:
 - szene: ENGLISCH, 1–2 Sätze, was das Bild zeigt. Düsseldorfer Wahrzeichen (Rheinturm, Altstadt, Rheinufer,
   Medienhafen, Kö) gern, wenn sie passen. Menschen nur klein, von hinten oder als Silhouette. Keine echten Personen,
   keine Marken, Logos, Schilder oder Schrift in der Szene, keine Nachbildung eines bestimmten Lokals oder Hauses.
-Keine Fakten erfinden: Bildzeile und Unterzeile fassen nur zusammen, was im Beitrag steht."""
+Keine Fakten erfinden: Bildzeile und Unterzeile fassen nur zusammen, was im Beitrag steht.
+Feste Reihen: Rubrik wochenvorschau → bildzeile „Deine Woche in Düsseldorf“, unterzeile der Zeitraum wie
+„30. November – 6. Dezember“; Rubrik monats-tipps → bildzeile „Top-Events im <Monat>“ (z. B. „Top-Events im
+Dezember“), unterzeile 2–3 Stichworte."""
 
 
 def briefing_aus(daten: dict | None) -> Briefing | None:
@@ -175,7 +178,9 @@ def claude_json(inhalt: list[dict] | str, schema: dict, system: str | None = Non
 
 def briefing_erstellen(beitrag: dict) -> tuple[Briefing, float]:
     """Briefing für Redaktionsbeiträge (Admin-Knopf): kleiner Claude-Aufruf aus Titel, Teaser und Textanfang."""
-    eingabe = json.dumps({"rubrik": beitrag.get("rubrik"), "titel": beitrag.get("titel"), "teaser": beitrag.get("teaser"),
+    eingabe = json.dumps({"rubrik": beitrag.get("rubrik"), "zeitraum": {"von": beitrag.get("gueltig_von"),
+                                                                        "bis": beitrag.get("gueltig_bis")},
+                          "titel": beitrag.get("titel"), "teaser": beitrag.get("teaser"),
                           "text_anfang": (beitrag.get("inhalt_md") or "")[:3000]}, ensure_ascii=False)
     daten, kosten = claude_json(eingabe, BRIEFING_SCHEMA, system=BRIEFING_REGELN)
     b = briefing_aus(daten)
@@ -351,7 +356,7 @@ class Speicher(Protocol):
 
 class SupabaseBildDatenbank:
     SPALTEN = ("id, slug, rubrik, titel, teaser, inhalt_md, status, hero_bild, hero_alt, hero_nachweis, hero_ki, "
-               "aufmacher, ort_slugs, ki_entwurf, gueltig_von")
+               "aufmacher, ort_slugs, ki_entwurf, gueltig_von, gueltig_bis")
 
     def __init__(self, client=None):
         if client is None:
