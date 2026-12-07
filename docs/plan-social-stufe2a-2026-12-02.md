@@ -1,6 +1,6 @@
 # Bauplan Social Stufe 2a: Serien R1–R6 und Layouts L1–L6
 
-**Stand:** 05.12.2026, zehnte Fassung · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · Cursor-Planprüfung 6: **freigabefähig: ja**, Restbefund eingearbeitet (10.6, F31) · eigene Schlussprüfung (Claude) eingearbeitet (10.7, F32–F37) · Cursor-Kurzprüfung 7: **freigabefähig: ja**, Restbefunde eingearbeitet (10.8, F38) · **Die Abschnitte 2–8 sind an F1–F38 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.8 vor 10.7 vor 10.6 vor 10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
+**Stand:** 07.12.2026, elfte Fassung · **FREIGEGEBEN vom Auftraggeber am 07.12.2026** · Q1–Q5 wie empfohlen entschieden · Cursor-Planprüfung 1 eingearbeitet · Nachprüfungen 2 und 3 eingearbeitet · eigene Gesamtprüfung (Claude) eingearbeitet (10.3, F15–F20) · Cursor-Planprüfungen 4 und 5 eingearbeitet (10.4 F21–F26, 10.5 F27–F30) · Cursor-Planprüfung 6: **freigabefähig: ja**, Restbefund eingearbeitet (10.6, F31) · eigene Schlussprüfung (Claude) eingearbeitet (10.7, F32–F37) · Cursor-Kurzprüfung 7: **freigabefähig: ja**, Restbefunde eingearbeitet (10.8, F38) · drei Klarstellungen des Auftraggebers (10.9, F39) · **Die Abschnitte 2–8 sind an F1–F39 angeglichen**; Abschnitt 10 bleibt als Begründung und Verlauf. Bleibt trotzdem ein Widerspruch, gilt Abschnitt 10 und darin die spätere Festlegung (10.9 vor 10.8 vor 10.7 vor 10.6 vor 10.5 vor 10.4 vor 10.3 vor 10.2 vor 10.1 vor 10)
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -33,7 +33,7 @@ Alles Weitere aus dem Konzept (Remotion, KI-Bilder, Familien-Monat, Party-Reels,
 
 | Tag | Zeit | Slot (neu = *) | Typ | Serie(n) | Titel-Layout |
 |---|---|---|---|---|---|
-| täglich | 08:30 | `story-heute` | Story | Heute in Düsseldorf | Mo–Do und So im Wechsel `titel` (klassisch, Farbwelt) / `plakat` (L3); Fr und Sa `papier` (F18) |
+| täglich | 08:30 | `story-heute` | Story | Heute in Düsseldorf | Mo `titel`, Di `plakat`, Mi `titel`, Do `plakat`, So `titel` (klassisch in Farbwelt bzw. L3); Fr und Sa `papier` (F18, F39) |
 | Mo | 18:00 | `wochenvorschau` | Karussell | Aus dem Magazin (R10, wie heute) | `titel` klassisch (F18) |
 | Di | 18:00 | `tipp-woche` | Feed | **R1 Geheimtipp** | `event` als Vollbild (L1) mit Aufhänger |
 | Mi | 18:00 | `mitte-woche`* | Karussell (R4) bzw. Feed (R6) – Typ `auto`, entscheidet die Route (F2) | **R4 Unter 10 €** / **R6 Wochenende in Zahlen** im Wochenwechsel nach F7 | `liste` (L4) / `zahl` (L5) |
@@ -61,7 +61,7 @@ Uhrzeit-Grenzen („ab 17 Uhr“, „ab 18 Uhr“) erfüllt nur ein Event mit Uh
 | R2 Gratis-Wochenende | Kandidatenliste wie das klassische Wochenende (erst die Wochenend-Tipps, dann alle Events Fr–So nach Rang, F33), gefiltert auf `istKostenlos` | 8 / 4 (sonst klassisches Wochenende) | < 4 Gratis-Events mit Bild → Rückfall auf klassisch |
 | R3 Last Minute | heute, Beginn ≥ 18:00 (bzw. ≥ Postzeit + 1 h), Stufe ≥ 1, nach Empfehlung | 4 / 2 | < 2 |
 | R4 Unter 10 € | Kandidatenliste wie das klassische Wochenende (F33), gefiltert auf `istKostenlos` oder `preisBetrag(preis) ≤ 10` (`lib/json-ld.ts`) | 3–5 / 3 | < 3 → Slot nimmt R6 |
-| R5 Ein Abend in … | Stadtteil mit den meisten Abend-Events (Sa, ab 17 Uhr) und mindestens 3 Events mit Bild; Zeitleiste aus 3 Events nach Uhrzeit | 3 / 3 | kein Stadtteil mit 3 → entfällt |
+| R5 Ein Abend in … | Stadtteil mit den meisten Abend-Events (Sa, ab 17 Uhr) und mindestens 3 Events mit Bild; Events ohne Stadtteil (`stadtteil` leer) zählen nicht (F39); Zeitleiste aus 3 Events nach Uhrzeit | 3 / 3 | kein Stadtteil mit 3 → entfällt |
 | R6 Wochenende in Zahlen | Gesamtzahl und Balken je Kategorie aus allen Events Fr–So wie der Satz auf `/wochenende` (F27), ohne Sensibel-Menge; Beispiele aus den Wochenend-Tipps; täglich neu gezählt, solange unbearbeitet (F16, F22) | Grafik + bis zu 3 Beispiele | Gesamtzahl unter 20 → entfällt (F25, F27) |
 
 R6 ist eine reine Grafik: keine Event-Fotos, die Zahlen kommen aus der Datenbank (nicht vom Modell). Die Caption
@@ -339,14 +339,16 @@ Posttag freigeben“.
 
 **F17 – Einmaliger Neuaufbau nach dem Deploy (mittel).** Der Job schreibt einen unbearbeiteten Vorschlag nur neu, wenn
 sich die Events ändern – die schon angelegten Vorschläge der nächsten 7 Tage blieben sonst im alten Stil (ohne Serie,
-ohne Aufhänger). Neu: Option `--neu-aufbauen` bzw. Workflow-Eingabe `neu_aufbauen` erzeugt **alle unbearbeiteten
+ohne Aufhänger). Neu: Option `--neu-aufbauen` bzw. Workflow-Eingabe `neu_aufbauen` (boolean, Standard `false`; der Job
+läuft damit nur, wenn die Eingabe ausdrücklich `true` ist, wie beim bestehenden Probelauf `dry_run`, F39) erzeugt **alle unbearbeiteten
 Vorschläge** im Vorlauf neu (wie „Neu erzeugen“ je Post). Bearbeitete und freigegebene Posts bleiben. Einmal direkt
 nach dem Deploy (Schritt 6), danach nur bei Bedarf. Kosten: einmal etwa 6 Modellaufrufe.
 
 **F18 – Titel der täglichen Story und der Wochenvorschau (mittel).** Der alte Abschnitt 2 sah für „Heute“ L1/L3/L6
 vor; L1 braucht aber ein Event-Foto auf der Titelfolie und L6 ist die Zeitleiste des Stadtteil-Abends. Festgelegt:
-- `story-heute`: Mo–Do und So im täglichen Wechsel `titel` (klassisch, Farbwelt der Story) und `plakat` (L3, fester Text
-  „Heute in Düsseldorf“ + Datum); Fr und Sa `papier`. Kein KI-Text (wie bisher).
+- `story-heute`: feste Folge nach Wochentag (F39): **Mo `titel`, Di `plakat`, Mi `titel`, Do `plakat`, So `titel`**
+  (`titel` klassisch in der Farbwelt der Story, `plakat` = L3 mit festem Text „Heute in Düsseldorf“ + Datum); Fr und Sa
+  `papier`. Kein KI-Text (wie bisher).
 - `wochenvorschau` (R10): erste Folie `titel` klassisch mit dem Beitragstitel; Rest wie heute.
 - `monats-tipps` (R10): `papier`.
 
@@ -527,8 +529,9 @@ Magazin-`titel` hintereinander → Hinweis, Layout bleibt; gleiche Postzeit → 
 R2/R4 aus der vollen Kandidatenliste (siehe F33). R4: `liste.titel` fest, `liste.unter` geprüft, „gratis“ in
 `liste.unter` nur bei lauter Gratis-Events. Wochenplan wie F36.
 
-**Offen beim Auftraggeber (kein Planinhalt, beeinflusst nur den Aufwand):** (a) Ist `story_auto` an? Wenn nicht,
-brauchen auch die täglichen „Heute“-Stories eine Freigabe (dann etwa 15 statt 8–9 Freigaben je Woche). (b) Die
+**Vor dem Deploy (Schritt 6) zu klären, nicht vor dem Bau:** (a) `story_auto` steht in der Datenbank auf **aus**.
+Bleibt das so, brauchen auch die sieben täglichen „Heute“-Stories eine Freigabe (dann etwa 15 statt 8–9 Freigaben je
+Woche); einschalten kann der Auftraggeber es im Admin. (b) Die
 Abnahme-Woche von Stufe 1 sollte vor dem Deploy von 2a (Schritt 6) abgeschlossen und die Test-Freigaben verworfen
 sein; der Bau (Schritte 1–5) hängt nicht davon ab.
 
@@ -547,6 +550,21 @@ Spalten-Standard; in Abschnitt 4 übernommen).
 - Fällt ein Event durch die neue Preisangabe über 10 €, wählt der Lauf die Liste ohnehin neu (andere `event_ids`).
 - Test zu F33 mit Gratis-Events aus **mindestens drei Kategorien** (sonst greift die Grenze „höchstens 2 je Kategorie“
   und R2 fällt zu Recht zurück); dazu ein Test 0 € → 9 € bei gleichen Events → neuer Titel und neue Caption.
+
+
+### 10.9 Klarstellungen des Auftraggebers bei der Freigabe (07.12.2026)
+
+**F39 – Drei Kleinigkeiten.**
+- **Story-Titel mit fester Phase:** Mo `titel`, Di `plakat`, Mi `titel`, Do `plakat`, So `titel`; Fr und Sa `papier`
+  (Abschnitt 2, F18). Test: je Wochentag die erwartete Titelfolie.
+- **R5 ohne leeren Stadtteil:** „Ein Abend in …“ braucht einen Namen. Events mit leerem `stadtteil` zählen bei der Wahl
+  des Stadtteils nicht mit; bleibt danach kein Stadtteil mit drei Events (mit Bild, ab 17 Uhr), entfällt der Samstag.
+  Test: 5 Abend-Events ohne Stadtteil + 2 in Flingern → entfällt.
+- **Neuaufbau nur auf ausdrücklichen Wunsch:** Die Workflow-Eingabe `neu_aufbauen` ist ein boolean mit Standard
+  `false`; der Neuaufbau läuft nur bei `true` (Muster wie `dry_run` in `.github/workflows/social.yml`), nie im
+  täglichen Lauf.
+- Die beiden Punkte zu `story_auto` und zur Abnahme-Woche von Stufe 1 gelten vor dem Deploy (Schritt 6), nicht vor dem
+  Bau (siehe 10.7).
 
 ---
 
