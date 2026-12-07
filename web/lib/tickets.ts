@@ -39,7 +39,8 @@ export interface PartnerKonfig {
 const an = (wert: string | undefined) => ["1", "true"].includes((wert ?? "").trim().toLowerCase());
 const kennung = (wert: string | undefined) => {
   const w = (wert ?? "").trim();
-  return /^[A-Za-z0-9_-]{1,40}$/.test(w) ? w : null;
+  // Punkte erlaubt: Tiqets-Kennungen sind der Sitebrand-Name, z. B. „rocktician_e._k.-192179“
+  return /^[A-Za-z0-9._-]{1,60}$/.test(w) ? w : null;
 };
 
 /** Konfiguration aus der Umgebung (web/.env.local). */

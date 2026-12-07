@@ -65,6 +65,14 @@ describe("Partner-Link bauen", () => {
     expect(partnerLink("https://www.getyourguide.de/x-t1/", AN).url).toBe("https://www.getyourguide.de/x-t1/?partner_id=ABC123");
   });
 
+  it("Tiqets-Kennung mit Punkten (Sitebrand-Name) wird angenommen", () => {
+    const k = partnerKonfig({ PARTNERLINKS_AKTIV: "1", TIQETS_PARTNER_ID: "rocktician_e._k.-192179" });
+    expect(k.tiqetsPartner).toBe("rocktician_e._k.-192179");
+    expect(partnerLink("https://www.tiqets.com/de/x-p1142449", k).url).toBe("https://www.tiqets.com/de/x-p1142449?partner=rocktician_e._k.-192179");
+    expect(partnerKonfig({ TIQETS_PARTNER_ID: "a b" }).tiqetsPartner).toBeNull();
+    expect(partnerKonfig({ TIQETS_PARTNER_ID: "x&partner=y" }).tiqetsPartner).toBeNull();
+  });
+
   it("unbekannte Anbieter und eigene Shops bleiben normal", () => {
     expect(partnerLink("https://tickets.kommoedchen.de/e/1", AN)).toEqual({ url: "https://tickets.kommoedchen.de/e/1", partner: false });
     expect(partnerLink("javascript:alert(1)", AN).partner).toBe(false);
