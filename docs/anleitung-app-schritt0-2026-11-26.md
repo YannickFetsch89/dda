@@ -47,7 +47,7 @@ Mehr nicht ausfüllen, die Store-Texte kommen in Schritt 6.
 ## E. Firebase-Projekt anlegen
 
 1. https://console.firebase.google.com → **Projekt hinzufügen**. Am besten mit dem Google-Konto, zu dem auch die Play Console gehört.
-2. Name: `diesdas-app`. Die vorgeschlagene **Projekt-ID** notieren (z. B. `diesdas-app-1a2b3`).
+2. Name: `diesdas-app`. Die **Projekt-ID** notieren: Sie steht in der Adresszeile (`console.firebase.google.com/project/<Projekt-ID>/…`) und unter Einstellungen → Allgemein.
 3. **Google Analytics für dieses Projekt: aus** (Plan A8, kein Analytics). Bietet die Seite KI-Funktionen (Gemini) an, ebenfalls aus.
 4. **Projekt erstellen.**
 
@@ -76,10 +76,11 @@ Das Dienstkonto für den Versand legen wir erst in Schritt 5 an, mit eigener, en
 ## F. App in der Google Play Console anlegen
 
 1. https://play.google.com/console → **App erstellen**.
-2. App-Name **`dies.das.düsseldorf`**, Standardsprache **Deutsch – de-DE**, **App**, **Kostenlos**.
+2. App-Name **`dies.das.düsseldorf`**, Standardsprache **Deutsch – de-DE** (voreingestellt ist oft Englisch, umstellen), **App**, **Kostenlos**.
 3. Die Erklärungen (Programmrichtlinien, US-Exportgesetze) liest du selbst und hakst sie an. Das ist deine Zustimmung als Anbieter, das übernehme ich nicht.
-4. **App erstellen.** Der Paketname `events.diesdas.app` wird erst mit dem ersten Upload festgelegt (Schritt 3).
-5. Unter **Einrichtung → App-Integrität → App-Signatur** nichts ändern; Play App Signing wird beim ersten Upload aktiv (A10).
+4. **Paketname:** `events.diesdas.app` eintragen und **Verfügbarkeit prüfen** (die Play Console fragt ihn inzwischen schon beim Anlegen ab, Stand 07.12.2026). Er lässt sich danach nicht mehr ändern (A17).
+5. **App erstellen.**
+6. Unter **Einrichtung → App-Integrität → App-Signatur** nichts ändern; Play App Signing wird beim ersten Upload aktiv (A10).
 
 ## G. Testgeräte (A18)
 
