@@ -65,7 +65,7 @@ und die Übersicht bleibt abwechslungsreich. Die Stil-Bausteine (englische Promp
 |---|---|---|
 | Wochenvorschau | **Papierschnitt** (Social-Stil 3, Markenmotiv) | Papierschnitt-Diorama von Düsseldorf mit 3–4 kleinen Szenen der Woche (Bühne, Konzert, Sport, Markt) – wöchentliches Erkennungszeichen |
 | Monats-Tipps | **Gouache im Stil der 60er** (Stil 2) | Retro-Reiseplakat mit Stadtmotiv der Jahreszeit, Monatsname groß |
-| Saison | **Illustriert: Linolschnitt oder Vintage-Lithografie** (07.12. nach der Probe – das gemalte Stimmungsplakat wirkte zu sehr nach Standard-KI und fast fotorealistisch) | warme Lichter, Saisonmotiv (Weihnachtsmarkt, Karneval, Sommer am Rhein), Schriftband |
+| Saison | **Vintage-Lithografie (50er-Reiseplakat)** (07.12. nach der Probe gewählt – das gemalte Stimmungsplakat wirkte zu sehr nach Standard-KI und fast fotorealistisch; Linolschnitt bleibt Reserve) | warme Lichter, Saisonmotiv (Weihnachtsmarkt, Karneval, Sommer am Rhein), Schriftband |
 | Nachtleben | **Siebdruck-Konzertplakat** (neu, passt zu Clubs/Konzerten) | dunkler Grund, zwei, drei kräftige Farben, Bühnenlicht |
 | Genuss | **Aquarell-Bilderbuch** (Stil 1) | Café-Tisch, Markt, Teller, Altbier – warm und leicht |
 | Familie | **der Stil des Monats aus Social** (Rotation 1–5) | gleiche Bildwelt wie der Familien-Monat auf Instagram |
@@ -197,6 +197,6 @@ Bildtafeln in `docs/magazin-aufmacher-probe/bilder*/` (nicht im Repo).
   mit der Vorgabe „Bildzeile ab drei Wörtern zweizeilig, alle Schrift in den mittleren 55 % der Breite“: Runde 2
   4 von 4 beim ersten Versuch passend. Diese Vorgabe gehört fest in den Prompt.
 - **Saison:** das gemalte Stimmungsplakat gefiel dem Auftraggeber nicht (wirkt wie Standard-KI, fast fotorealistisch);
-  ersetzt durch Linolschnitt bzw. Vintage-Lithografie (beide Schrift beim ersten Versuch richtig).
+  ersetzt durch Vintage-Lithografie (Wahl des Auftraggebers 07.12.; Linolschnitt als Reserve, beide Schrift beim ersten Versuch richtig).
 - Alle anderen Stile vom Auftraggeber angenommen.
 - Kosten der Probe: 16 Bilder ≈ 1,28 $ plus Claude-Prüfungen.
