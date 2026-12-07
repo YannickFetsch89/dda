@@ -28,7 +28,7 @@ JE_KATEGORIE: dict[str, tuple[str, ...]] = {
 }
 # Allgemeine Ergänzungen, wenn die Kategorien nicht genug liefern
 ALLGEMEIN = ("#wasistlos", "#duesseldorftipps", "#nrw", "#rheinland")
-SLOT_EXTRA = {"wochenende": ("#wochenende",), "reel-wochenende": ("#wochenende",), "monats-tipps": ("#eventtipps",)}
+SLOT_EXTRA = {"wochenende": ("#wochenende",), "mitte-woche": ("#wochenende",), "reel-wochenende": ("#wochenende",), "monats-tipps": ("#eventtipps",)}
 
 ALLE = frozenset(FEST) | frozenset(h for t in JE_KATEGORIE.values() for h in t) | frozenset(ALLGEMEIN) \
     | frozenset(h for t in SLOT_EXTRA.values() for h in t)

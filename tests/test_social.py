@@ -143,6 +143,11 @@ class FakeDb:
         for p in pfade:
             self.dateien.pop(p, None)
 
+    def feed_posts(self, von_iso, bis_iso):
+        return [p for p in self.posts.values() if p.get("typ") in ("feed", "karussell")
+                and p.get("status") not in ("verworfen", "verfallen", "fehler")
+                and von_iso <= p["geplant_fuer"] <= bis_iso]
+
     def ordner(self, pfad):
         teile = pfad.count("/")
         namen = {}

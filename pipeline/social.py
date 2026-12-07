@@ -1,6 +1,10 @@
 """
 social.py – DiesDasDüsseldorf
 Social-Job (Plan docs/plan-social-2026-11-25.md, Schritt 5; Abschnitte 5.2, 5.3, 7, 8, E2, E7, E11, E16).
+Stufe 2a (docs/plan-social-stufe2a-2026-12-02.md, Schritt 4): Serie, Typ und Folienplan kommen aus der Auswahl-Route
+(F2, F19); Folien je Serie (F1, F18, F39), Rotation des Titel-Layouts (F4, F4a, F32, F35), Aufhänger (F8, F8a, F34),
+Captions je Serie, Vergleich über alle Folienarten (F22, F30, F38), event_ids über post_events (F14), einmaliger
+Neuaufbau (F17, --neu-aufbauen).
 
 Der Job bereitet nur vor, veröffentlicht wird ausschließlich vom Takt der Website (E9). Er braucht keinen Meta-Token.
 
@@ -15,7 +19,7 @@ Aufgaben:
   taeglich     vorschlaege + aufraeumen + erinnern (täglicher Lauf).
 
 Nutzung:
-  python -m pipeline.social vorschlaege [--tage 7] [--slot SLOT] [--post ID] [--dry-run]
+  python -m pipeline.social vorschlaege [--tage 7] [--slot SLOT] [--post ID] [--neu-aufbauen] [--dry-run]
   python -m pipeline.social reel --post ID [--dry-run]
   python -m pipeline.social aufraeumen [--dry-run]
   python -m pipeline.social erinnern [--dry-run]
@@ -35,7 +39,7 @@ import struct
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
@@ -61,19 +65,29 @@ EIGENES_PROFIL = "dies.das.duesseldorf"
 MODELL = "claude-sonnet-5-5"
 PREIS_EIN = 2.0 / 1_000_000
 PREIS_AUS = 10.0 / 1_000_000
-PROMPT_VERSION = "2026-11-30.3"
+PROMPT_VERSION = "2026-12-07.1"  # Stufe 2a: Serien, Aufhänger
 AUSWAHL_TIMEOUT = 90  # die Route prüft bis zu 40 Bilder
 
-SLOTS = ("story-heute", "tipp-woche", "wochenende", "reel-wochenende", "wochenvorschau", "monats-tipps")
-SLOT_TYP = {"story-heute": "story", "tipp-woche": "feed", "wochenende": "karussell", "reel-wochenende": "reel",
-            "wochenvorschau": "karussell", "monats-tipps": "karussell"}
-SLOT_TEXT = {"story-heute": "Story „Heute in Düsseldorf“", "tipp-woche": "Tipp der Woche",
+SLOTS = ("story-heute", "tipp-woche", "mitte-woche", "wochenende", "reel-wochenende", "wochenvorschau", "monats-tipps",
+         "story-abend", "story-stadtteil")
+# Grundtyp je Slot; mitte-woche ist im Wochenplan „auto“: den Typ bestimmt die Route (R4 Karussell, R6 Feed, F2, F19)
+SLOT_TYP = {"story-heute": "story", "tipp-woche": "feed", "mitte-woche": "karussell", "wochenende": "karussell",
+            "reel-wochenende": "reel", "wochenvorschau": "karussell", "monats-tipps": "karussell",
+            "story-abend": "story", "story-stadtteil": "story"}
+SLOT_TEXT = {"story-heute": "Story „Heute in Düsseldorf“", "tipp-woche": "Tipp der Woche", "mitte-woche": "Mitte der Woche",
              "wochenende": "Karussell „Wochenende“", "reel-wochenende": "Reel zum Wochenende",
-             "wochenvorschau": "Karussell „Deine Woche“", "monats-tipps": "Karussell „Top-Events im Monat“"}
+             "wochenvorschau": "Karussell „Deine Woche“", "monats-tipps": "Karussell „Top-Events im Monat“",
+             "story-abend": "Story „Last Minute“", "story-stadtteil": "Story „Ein Abend in …“"}
 MAGAZIN_SLOTS = ("wochenvorschau", "monats-tipps")
-# Reihenfolge innerhalb eines Tages: das Karussell vor dem Reel (Reel übernimmt die Folien des Karussells)
-SLOT_REIHE = {s: i for i, s in enumerate(("story-heute", "tipp-woche", "wochenvorschau", "monats-tipps", "wochenende",
-                                          "reel-wochenende"))}
+# Reihenfolge innerhalb eines Tages: das Karussell vor dem Reel (Reel übernimmt die Folien des Karussells); gilt auch
+# für Rotation und Takt bei gleicher Postzeit (Stufe 2a F35)
+SLOT_REIHE = {s: i for i, s in enumerate(("story-heute", "story-stadtteil", "tipp-woche", "mitte-woche", "wochenvorschau",
+                                          "monats-tipps", "wochenende", "reel-wochenende", "story-abend"))}
+SERIEN = ("klassisch", "geheimtipp", "gratis", "lastminute", "unter10", "stadtteil", "zahlen", "magazin")
+WECHSEL_START = date(2026, 11, 30)  # Bezugsmontag des Wochenwechsels R4/R6 (F7)
+AUFHAENGER_MAX = 60
+FEED_TYPEN = ("feed", "karussell")
+NICHT_IM_RENNEN = ("verworfen", "verfallen", "fehler")
 WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 VORSCHLAG_TAGE = 7  # Vorschläge stehen 7 Tage vor der Postzeit im Admin (Entscheidung 02.12.2026, vorher 4)
 MAGAZIN_VORLAUF = timedelta(hours=12)  # E7: Mindestvorlauf zwischen Veröffentlichung des Beitrags und Post
@@ -109,6 +123,15 @@ class Termin:
     beitrag_id: str | None = None
     beitrag_slug: str | None = None
     beitrag_titel: str | None = None
+    serie: str | None = None
+
+
+def wochen_index(tag: date) -> int:
+    """Wochenwechsel R4/R6 (F7): ganze Wochen vom 30.11.2026 bis zum Montag der Post-Woche; 0 = R4, 1 = R6.
+    Gleiche Formel wie wochenIndex in web/lib/social/auswahl.ts (gemeinsame Testfälle, F20)."""
+    montag = tag - timedelta(days=tag.weekday())
+    n = (montag - WECHSEL_START).days // 7
+    return ((n % 2) + 2) % 2
 
 
 def plan_eintrag(wochenplan: list[dict], slot: str) -> dict | None:
@@ -182,9 +205,10 @@ class Datenbank(Protocol):
     def datei_hochladen(self, pfad: str, daten: bytes, typ: str) -> str: ...
     def dateien_loeschen(self, pfade: list[str]) -> None: ...
     def ordner(self, pfad: str) -> list[dict]: ...
+    def feed_posts(self, von_iso: str, bis_iso: str) -> list[dict]: ...
 
 
-POST_FELDER = ("id, slot, typ, kanaele, geplant_fuer, tag, event_ids, beitrag_id, folien, caption_ig, caption_fb, "
+POST_FELDER = ("id, slot, typ, serie, kanaele, geplant_fuer, tag, event_ids, beitrag_id, folien, caption_ig, caption_fb, "
                "pruefung, status, version, bilder, video_url, bearbeitet_am, gepostet_am, geaendert_am")
 
 
@@ -250,6 +274,13 @@ class SupabaseDatenbank:
     def ordner(self, pfad: str) -> list[dict]:
         return self.c.storage.from_(BUCKET).list(pfad) or []
 
+    def feed_posts(self, von_iso: str, bis_iso: str) -> list[dict]:
+        """Feed- und Karussell-Posts im Rennen (Rotation, F4); erste Folie genügt."""
+        r = (self.c.table("social_posts").select("id, slot, typ, serie, tag, status, geplant_fuer, folien")
+             .in_("typ", list(FEED_TYPEN)).not_.in_("status", list(NICHT_IM_RENNEN))
+             .gte("geplant_fuer", von_iso).lte("geplant_fuer", bis_iso).execute())
+        return r.data or []
+
 
 # ── Auswahl über die Website-Route (5.1) ───────────────────────────────────────────────────────────
 
@@ -284,70 +315,323 @@ def auswahl_holen(slot: str, tag: date, schluessel: str | None, beitrag_id: str 
     if not isinstance(daten, dict) or daten.get("slot") != slot or daten.get("datum") != tag.isoformat() \
             or not isinstance(daten.get("events"), list):
         raise AuswahlFehler("Auswahl-Antwort ohne slot/datum/events")
+    ohne_bild = daten.get("serie") == "zahlen"  # R6: Beispiele ohne Foto (F27)
     for e in daten["events"]:
-        if not isinstance(e, dict) or not UUID.match(str(e.get("id", ""))) or not isinstance(e.get("bild"), dict):
+        if not isinstance(e, dict) or not UUID.match(str(e.get("id", ""))) \
+                or not (isinstance(e.get("bild"), dict) or (ohne_bild and e.get("bild") is None)):
             raise AuswahlFehler("Auswahl-Antwort mit ungültigem Event")
+    if daten.get("serie") is not None and daten.get("serie") not in SERIEN:
+        raise AuswahlFehler("Auswahl-Antwort mit unbekannter Serie")
+    if daten.get("typ") is not None and daten.get("typ") not in ("feed", "karussell", "story"):
+        raise AuswahlFehler("Auswahl-Antwort mit unbekanntem Typ")
     return daten
 
 
 # ── Folien (Typen wie web/lib/social/folien.tsx) ───────────────────────────────────────────────────
 
-def event_folie(e: dict, kicker: str | None = None) -> dict:
+def event_folie(e: dict, kicker: str | None = None, layout: str | None = None) -> dict:
     """Event-Folie; datum und ort sind zugleich der Stand für die Vorab-Prüfung (E7). url/ort_instagram nur für den Job."""
-    return {
+    f = {
         "art": "event", "event_id": e["id"], "kicker": kicker, "kategorie": e.get("kategorie") or "sonstiges",
         "titel": e["titel"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
         "ort": e["ort"], "warum": None, "gratis": bool(e.get("gratis")), "preis": e.get("preis"), "bild": e["bild"],
         "url": e.get("url"), "ort_instagram": e.get("ort_instagram"),
     }
+    if layout:
+        f["layout"] = layout
+        f["aufhaenger"] = None
+    return f
 
 
-def folien_bauen(t: Termin, events: list[dict]) -> list[dict]:
+def _stand(e: dict) -> dict:
+    """Stand-Daten eines eingebetteten Events (F1a)"""
+    return {"event_id": e["id"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
+            "ort": e["ort"]}
+
+
+def _freitag(tag: date) -> date:
+    """Freitag des Wochenendes, auf das sich ein Post bezieht (Do → morgen, Mi → übermorgen, Fr–So → laufendes)."""
+    if tag.weekday() >= 4:
+        return tag - timedelta(days=tag.weekday() - 4)
+    return tag + timedelta(days=4 - tag.weekday())
+
+
+def _kurz(text: str, n: int) -> str:
+    t = (text or "").strip()
+    return t if len(t) <= n else t[: n - 1].rstrip() + "…"
+
+
+def titel_folie(t: Termin, events: list[dict]) -> dict:
+    """Klassische Titelfolie je Slot (Stufe 1, F18)."""
     n = len(events)
     tipps = f"{n} Tipp" if n == 1 else f"{n} Tipps"
-    if t.slot == "story-heute":
-        return [{"art": "titel", "kicker": "Heute", "titel": "Heute in Düsseldorf", "unter": tag_text(t.tag),
-                 "hinweis": "Tippen für den nächsten Tipp →"},
-                *(event_folie(e) for e in events),
-                {"art": "schluss", "zeile1": "Alle Tipps für heute", "zeile2": f"Link in Bio · @{EIGENES_PROFIL}"}]
-    if t.slot == "tipp-woche":
-        return [event_folie(events[0], kicker="Tipp der Woche")]
-    if t.slot == "wochenende":
-        fr = t.tag + timedelta(days=1)
-        titel = {"art": "titel", "kicker": "Wochenende", "titel": "Wochenende in Düsseldorf",
-                 "unter": f"{zeitraum_text(fr, fr + timedelta(days=2))} · {tipps}", "hinweis": "Wischen →"}
-        schluss = {"art": "schluss", "zeile1": "Alle Tipps fürs Wochenende", "zeile2": "Link in Bio"}
-    elif t.slot == "wochenvorschau":
-        titel = {"art": "titel", "kicker": "Deine Woche", "titel": "Deine Woche in Düsseldorf",
-                 "unter": f"{zeitraum_text(t.tag, t.tag + timedelta(days=6))} · {tipps}", "hinweis": "Wischen →"}
-        schluss = {"art": "schluss", "zeile1": "Der ganze Artikel im Magazin", "zeile2": "Link in Bio"}
-    elif t.slot == "monats-tipps":
-        monat = MONATE[t.tag.month - 1]
-        titel = {"art": "titel", "kicker": "Monats-Tipps", "titel": f"Top-Events im {monat}",
-                 "unter": f"Düsseldorf · {tipps}", "hinweis": "Wischen →"}
-        schluss = {"art": "schluss", "zeile1": "Der ganze Artikel im Magazin", "zeile2": "Link in Bio"}
-    else:
-        raise ValueError(f"Keine Folien für Slot {t.slot}")
-    return [titel, *(event_folie(e) for e in events), schluss]
+    if t.slot in ("story-heute", "story-abend", "story-stadtteil"):
+        return {"art": "titel", "kicker": "Heute", "titel": "Heute in Düsseldorf", "unter": tag_text(t.tag),
+                "hinweis": "Tippen für den nächsten Tipp →"}
+    if t.slot == "wochenvorschau":
+        return {"art": "titel", "kicker": "Deine Woche", "titel": "Deine Woche in Düsseldorf",
+                "unter": f"{zeitraum_text(t.tag, t.tag + timedelta(days=6))} · {tipps}", "hinweis": "Wischen →"}
+    if t.slot == "monats-tipps":
+        return {"art": "titel", "kicker": "Monats-Tipps", "titel": f"Top-Events im {MONATE[t.tag.month - 1]}",
+                "unter": f"Düsseldorf · {tipps}", "hinweis": "Wischen →"}
+    fr = _freitag(t.tag)
+    kicker = {"gratis": "Gratis-Wochenende", "unter10": "Unter 10 €"}.get(t.serie or "", "Wochenende")
+    titel = {"gratis": "Gratis-Wochenende", "unter10": "Unter 10 € am Wochenende"}.get(t.serie or "", "Wochenende in Düsseldorf")
+    return {"art": "titel", "kicker": kicker, "titel": titel,
+            "unter": f"{zeitraum_text(fr, fr + timedelta(days=2))} · {tipps}", "hinweis": "Wischen →"}
 
+
+def schluss_folie(t: Termin) -> dict:
+    if t.slot == "story-heute":
+        return {"art": "schluss", "zeile1": "Alle Tipps für heute", "zeile2": f"Link in Bio · @{EIGENES_PROFIL}"}
+    if t.slot == "story-abend":
+        return {"art": "schluss", "zeile1": "Alle Tipps für heute Abend", "zeile2": f"Link in Bio · @{EIGENES_PROFIL}"}
+    if t.slot == "story-stadtteil":
+        return {"art": "schluss", "zeile1": "Mehr Tipps für heute", "zeile2": f"Link in Bio · @{EIGENES_PROFIL}"}
+    if t.slot in MAGAZIN_SLOTS:
+        return {"art": "schluss", "zeile1": "Der ganze Artikel im Magazin", "zeile2": "Link in Bio"}
+    return {"art": "schluss", "zeile1": "Alle Tipps fürs Wochenende", "zeile2": "Link in Bio"}
+
+
+def standard_plan(t: Termin) -> list[str]:
+    """Folienplan ohne Angabe der Route (alte Antwort): wie Stufe 1."""
+    if t.slot == "tipp-woche":
+        return ["event:tipp"]
+    return ["titel", "event*", "schluss"]
+
+
+def folien_bauen(t: Termin, events: list[dict], auswahl: dict | None = None) -> list[dict]:
+    """Folien nach dem Folienplan der Route (F1-Tabelle, F18, F39). Titeltexte sind feste Vorlagen; den Aufhänger
+    setzt erst der Text-Schritt (F8, F8a, F34)."""
+    auswahl = auswahl or {}
+    plan = auswahl.get("folienplan") or standard_plan(t)
+    n = len(events)
+    tipps = f"{n} Tipp" if n == 1 else f"{n} Tipps"
+    fr = _freitag(t.tag)
+    wochenende = zeitraum_text(fr, fr + timedelta(days=2))
+    folien: list[dict] = []
+    for teil in plan:
+        if teil == "event:tipp":
+            folien.append(event_folie(events[0], kicker="Tipp der Woche"))
+        elif teil == "event:vollbild":
+            folien.append(event_folie(events[0], kicker="Geheimtipp", layout="vollbild"))
+        elif teil == "event*":
+            folien += [event_folie(e) for e in events]
+        elif teil == "schluss":
+            folien.append(schluss_folie(t))
+        elif teil == "titel":
+            folien.append(titel_folie(t, events))
+        elif teil == "collage":
+            folien.append({"art": "collage", "pille": "0 € Eintritt", "titel": "Gratis-Wochenende",
+                           "unter": f"{tipps} ohne Eintritt · {wochenende}",
+                           "bilder": [{**_stand(e), "bild": e["bild"]} for e in events[:3]]})
+        elif teil == "liste":
+            alle_gratis = all(e.get("gratis") for e in events[:5])
+            folien.append({"art": "liste", "titel": "Gratis am Wochenende" if alle_gratis else "Unter 10 €", "unter": None,
+                           "punkte": [{**_stand(e), "titel": e["titel"], "preis": e.get("preis"), "gratis": bool(e.get("gratis")),
+                                       "bild": e["bild"]} for e in events[:5]]})
+        elif teil == "zeitleiste":
+            kopf = events[0]
+            folien.append({"art": "zeitleiste", "titel": f"Dein {WOCHENTAGE[t.tag.weekday()]}abend",
+                           "ort_name": auswahl.get("stadtteil") or "Düsseldorf", "kopf_event_id": kopf["id"], "bild": kopf["bild"],
+                           "schritte": [{**_stand(e), "text": _kurz(f"{e['titel']} · {e['ort']}", 60)} for e in events]})
+        elif teil == "plakat":
+            if t.slot == "story-abend":
+                folien.append({"art": "plakat", "pille": "Last Minute", "zeilen": ["Heute", "Abend", "noch", "was vor?"],
+                               "unter": f"{tipps}, die heute noch klappen"})
+            else:
+                folien.append({"art": "plakat", "pille": "Heute", "zeilen": ["Heute in", "Düsseldorf"], "unter": tag_text(t.tag)})
+        elif teil == "zahl":
+            z = auswahl.get("zahlen") or {}
+            folien.append({"art": "zahl", "zahl": int(z.get("gesamt") or 0), "unter": f"Events in Düsseldorf · {wochenende}",
+                           "balken": [{"kategorie": str(b.get("kategorie")), "anzahl": int(b.get("anzahl") or 0)}
+                                      for b in (z.get("balken") or [])][:5],
+                           "beispiele": [{**_stand(e), "titel": e["titel"]} for e in events]})
+        elif teil == "papier":
+            if t.slot == "monats-tipps":
+                folien.append({"art": "papier", "kicker": "Monats-Tipps", "titel": f"Top-Events im {MONATE[t.tag.month - 1]}",
+                               "unter": f"Düsseldorf · {tipps}", "hinweis": None})
+            else:
+                folien.append({"art": "papier", "kicker": "Heute", "titel": "Heute in Düsseldorf", "unter": tag_text(t.tag),
+                               "hinweis": "Tippen für die Tipps →"})
+        else:
+            raise ValueError(f"Unbekannter Folienplan-Teil {teil!r} für {t.slot}")
+    return folien
+
+
+# ── Event-Bezüge der Folien (wie web/lib/social/folien-events.ts, F1, F1a, F14) ──────────────────────
+
+MEHRBILD_ARTEN = ("collage", "liste", "zeitleiste", "zahl")
+
+
+def folien_events(f: dict) -> list[dict]:
+    art = f.get("art")
+    if art == "event":
+        return [{"event_id": f["event_id"], "datum": f.get("datum"), "uhrzeit": f.get("uhrzeit"), "ort": f.get("ort"),
+                 "titel": f.get("titel"), "bild": f.get("bild")}]
+    if art == "collage":
+        return list(f.get("bilder") or [])
+    if art == "liste":
+        return list(f.get("punkte") or [])
+    if art == "zeitleiste":
+        aus = [{"event_id": x["event_id"], "datum": x.get("datum"), "uhrzeit": x.get("uhrzeit"), "ort": x.get("ort")}
+               for x in f.get("schritte") or []]
+        kopf = next((x for x in aus if x["event_id"] == f.get("kopf_event_id")), None)
+        aus.append({**kopf, "bild": f.get("bild")} if kopf else
+                   {"event_id": f.get("kopf_event_id"), "datum": "", "uhrzeit": None, "ort": "", "bild": f.get("bild")})
+        return aus
+    if art == "zahl":
+        return list(f.get("beispiele") or [])
+    return []
+
+
+def post_events(folien: list[dict]) -> list[str]:
+    """event_ids eines Posts (F14): erst die event-Folien in ihrer Reihenfolge, dann Events, die nur auf anderen
+    Folien stehen, ohne Doppelte. Gleiche Regel wie postEvents in web/lib/social/folien-events.ts."""
+    aus: list[str] = []
+    for f in folien:
+        if f.get("art") == "event" and f.get("event_id") and f["event_id"] not in aus:
+            aus.append(f["event_id"])
+    for f in folien:
+        if f.get("art") != "event":
+            for x in folien_events(f):
+                if x.get("event_id") and x["event_id"] not in aus:
+                    aus.append(x["event_id"])
+    return aus
+
+
+# ── Rotation des Titel-Layouts (F4, F4a, F32, F35) ────────────────────────────────────────────────
+
+def titel_layout(folien: list[dict], serie: str | None) -> str:
+    """Folienart der ersten Folie + Farbwelt (Serie), bei event zusätzlich layout – wie titelLayout im Admin."""
+    if not folien:
+        return ""
+    f = folien[0]
+    art = f.get("art") or ""
+    zusatz = f":{f.get('layout') or 'standard'}" if art == "event" else ""
+    return f"{art}{zusatz}|{serie or 'klassisch'}"
+
+
+def ersatz_layout(t: Termin, folien: list[dict], events: list[dict]) -> list[dict] | None:
+    """Ersatz-Layout je Serie (F4): nie ein Bild ohne event_id. None = kein Ersatz (Layout bleibt, F32)."""
+    if not folien:
+        return None
+    erste = folien[0]
+    if t.serie == "geheimtipp" and erste.get("art") == "event" and erste.get("layout") == "vollbild":
+        return [{**erste, "layout": "standard"}, *folien[1:]]
+    if t.serie == "gratis" and erste.get("art") == "collage":
+        return [titel_folie(t, events), *folien[1:]]
+    if t.serie == "unter10" and erste.get("art") == "liste":
+        return [titel_folie(t, events), *folien]
+    if t.serie == "zahlen" and erste.get("art") == "zahl":
+        return [{"art": "plakat", "pille": "Wochenende in Zahlen", "zeilen": [f"{erste.get('zahl')} Events", "am Wochenende"],
+                 "unter": erste.get("unter")}]
+    return None
+
+
+def vorgaenger(k: "Kontext", t: Termin) -> dict | None:
+    """Jüngster ANDERER Feed-Post vor diesem (geplant_fuer, bei Gleichstand SLOT_REIHE; F4a, F35), auch aus diesem Lauf."""
+    von = (t.geplant_fuer - timedelta(days=14)).isoformat()
+    posts = {(p["slot"], str(p["tag"])[:10]): p for p in k.db.feed_posts(von, t.geplant_fuer.isoformat())}
+    posts.update(k.angelegt)  # Vorschläge aus diesem Lauf (auch im Probelauf)
+    eigen = (iso(t.geplant_fuer), SLOT_REIHE.get(t.slot, 99))
+    kandidaten = [p for (slot, tag), p in posts.items()
+                  if not (slot == t.slot and tag == t.tag.isoformat()) and p.get("typ") in FEED_TYPEN
+                  and p.get("status") not in NICHT_IM_RENNEN
+                  and (iso(p["geplant_fuer"]), SLOT_REIHE.get(slot, 99)) < eigen]
+    return max(kandidaten, key=lambda p: (iso(p["geplant_fuer"]), SLOT_REIHE.get(p["slot"], 99)), default=None)
+
+
+def rotation_anwenden(k: "Kontext", t: Termin, folien: list[dict], events: list[dict]) -> tuple[list[dict], bool]:
+    """Nie dasselbe Titel-Layout wie der unmittelbar vorige Feed-Post (F4). Rückgabe: Folien, Ersatz benutzt."""
+    if t.typ not in FEED_TYPEN:
+        return folien, False
+    v = vorgaenger(k, t)
+    if not v or titel_layout(v.get("folien") or [], v.get("serie")) != titel_layout(folien, t.serie):
+        return folien, False
+    ersatz = ersatz_layout(t, folien, events)
+    return (ersatz, True) if ersatz else (folien, False)
+
+
+# ── Vergleich mit dem vorhandenen Vorschlag (F22, F30, F38) ──────────────────────────────────────────
 
 TEXT_STAND = ("titel", "datum", "uhrzeit", "ort")
+GRAFIK_FELDER = {"zahl": ("zahl", "balken"), "plakat": ("zeilen",), "liste": ("titel",), "papier": ("titel", "unter"),
+                 "titel": ("titel", "unter")}
 
 
 def folien_aenderung(alt: list[dict], neu: list[dict]) -> str:
-    """Vergleich der Event-Folien bei gleichen Event-IDs: „keine“, „bild“ (nur Bildadresse) oder „text“
-    (Titel, Datum, Uhrzeit oder Ort – das steht auch in den Captions)."""
-    a = [f for f in alt if f.get("art") == "event"]
-    n = [f for f in neu if f.get("art") == "event"]
-    if len(a) != len(n):
-        return "text"
+    """Vergleich bei gleichen event_ids: „keine“, „bild“ (Folien neu, Texte bleiben) oder „text“ (neuer Text).
+    text: Titel, Datum, Uhrzeit oder Ort eines Events auf irgendeiner Folie, bei R4 auch ein Preis (F38).
+    bild: Bildadresse, Grafikfelder ohne Modelltext (Zahl, Balken, Plakat-Zeilen, fester Listentitel), Folge der
+    Folienarten oder Layout der Event-Folien (Rotation, F30)."""
     bild = False
-    for x, y in zip(a, n):
-        if any((x.get(k) or None) != (y.get(k) or None) for k in TEXT_STAND):
-            return "text"
-        if (x.get("bild") or {}).get("original") != (y.get("bild") or {}).get("original"):
-            bild = True
+    if [f.get("art") for f in alt] != [f.get("art") for f in neu] \
+            or [f.get("layout") for f in alt if f.get("art") == "event"] != [f.get("layout") for f in neu if f.get("art") == "event"]:
+        bild = True
+    je_art: dict[tuple, dict] = {}
+    je_id: dict[str, dict] = {}
+    for f in alt:
+        for x in folien_events(f):
+            je_art[(f.get("art"), x["event_id"])] = x
+            if f.get("art") == "event" or x["event_id"] not in je_id:
+                je_id[x["event_id"]] = x
+    for f in neu:
+        for x in folien_events(f):
+            gleiche_art = je_art.get((f.get("art"), x["event_id"]))
+            y = gleiche_art or je_id.get(x["event_id"])
+            if y is None:
+                return "text"
+            for kfeld in TEXT_STAND:
+                if kfeld in x and kfeld in y and (x.get(kfeld) or None) != (y.get(kfeld) or None):
+                    return "text"
+            if f.get("art") == "liste" and gleiche_art is not None and (x.get("preis") or None) != (y.get("preis") or None):
+                return "text"
+            if (x.get("bild") or {}).get("original") != (y.get("bild") or {}).get("original"):
+                bild = True
+    for fa, fn in zip(alt, neu):
+        if fa.get("art") == fn.get("art"):
+            for kfeld in GRAFIK_FELDER.get(fn.get("art") or "", ()):
+                if fa.get(kfeld) != fn.get(kfeld):
+                    bild = True
+    if not bild and [f for f in alt if f.get("art") == "zeitleiste"] != [f for f in neu if f.get("art") == "zeitleiste"]:
+        bild = True
     return "bild" if bild else "keine"
+
+
+def modelltexte_uebernehmen(alt: list[dict], neu: list[dict]) -> None:
+    """Bei „bild“: Texte des Modells aus dem vorhandenen Vorschlag übernehmen (warum, aufhaenger, Collage-Titel,
+    Unterzeile der Liste; F22)."""
+    warum = {f.get("event_id"): f.get("warum") for f in alt if f.get("art") == "event"}
+    aufh = {f.get("event_id"): f.get("aufhaenger") for f in alt if f.get("art") == "event"}
+    collage = next((f.get("titel") for f in alt if f.get("art") == "collage"), None)
+    unter = next((f.get("unter") for f in alt if f.get("art") == "liste"), None)
+    for f in neu:
+        if f.get("art") == "event":
+            f["warum"] = warum.get(f["event_id"])
+            if "aufhaenger" in f:
+                f["aufhaenger"] = aufh.get(f["event_id"])
+        elif f.get("art") == "collage" and collage:
+            f["titel"] = collage
+        elif f.get("art") == "liste":
+            f["unter"] = unter
+
+
+def aufhaenger_setzen(t: Termin, folien: list[dict], aufhaenger: str) -> None:
+    """Aufhänger an die richtige Stelle (F8, F8a, F34): R1 event.aufhaenger, R2 collage.titel, R4 liste.unter."""
+    a = (aufhaenger or "").strip()[:AUFHAENGER_MAX]
+    if not a:
+        return
+    for f in folien:
+        if t.serie == "geheimtipp" and f.get("art") == "event" and "aufhaenger" in f:
+            f["aufhaenger"] = a
+            return
+        if t.serie == "gratis" and f.get("art") == "collage":
+            f["titel"] = a
+            return
+        if t.serie == "unter10" and f.get("art") == "liste":
+            f["unter"] = a
+            return
 
 
 def events_aus_folien(folien: list[dict]) -> list[dict]:
@@ -361,8 +645,9 @@ def events_aus_folien(folien: list[dict]) -> list[dict]:
 # ── Texte mit Claude (5.2) ─────────────────────────────────────────────────────────────────────────
 
 SCHEMA = {
-    "type": "object", "additionalProperties": False, "required": ["caption_ig", "caption_fb", "warum"],
+    "type": "object", "additionalProperties": False, "required": ["caption_ig", "caption_fb", "warum", "aufhaenger"],
     "properties": {
+        "aufhaenger": {"type": "string"},
         "caption_ig": {"type": "string"},
         "caption_fb": {"type": "string"},
         "warum": {"type": "array", "items": {
@@ -389,9 +674,29 @@ Regeln (verbindlich):
 - @-Erwähnungen nur mit den Handles aus ort_instagram, höchstens 3, und nur wenn es passt.
 - caption_ig: Text für Instagram. caption_fb: derselbe Inhalt für Facebook, ohne @-Erwähnungen.
 - warum: je Event eine Zeile „Warum hin?“, höchstens 80 Zeichen, ohne Datum, ohne Preis, ohne Emojis.
+- aufhaenger: nur wenn das Format einen verlangt, sonst leerer String. Höchstens 60 Zeichen, eine Frage oder ein
+  Versprechen, ohne Datum, ohne Uhrzeit, ohne Zählungen, keine Superlative ohne Grundlage, keine Emojis.
 """
 
+# Vorlagen je Serie (Stufe 2a); klassische und Magazin-Posts nehmen die Vorlage des Slots
+VORLAGEN_SERIE = {
+    "geheimtipp": "Format: Feed-Einzeltipp „Geheimtipp“ (Vollbild-Foto). aufhaenger: der große Satz auf dem Foto, "
+                  "der neugierig macht (Frage oder Versprechen zum Event). caption_ig und caption_fb: 2–4 Sätze, mit "
+                  "Tag, Uhrzeit und Ort. Höchstens 600 Zeichen.",
+    "gratis": "Format: Karussell „Gratis-Wochenende“ – alle Events kosten keinen Eintritt. aufhaenger: kurzer Titel "
+              "für die Collage. Kurze Einleitung (1–2 Sätze), dann je Event eine Zeile mit Tag, Titel und Ort. "
+              "Höchstens 900 Zeichen.",
+    "unter10": "Format: Karussell „Unter 10 €“ mit einer nummerierten Liste. aufhaenger: Unterzeile unter dem festen "
+               "Titel „Unter 10 €“; „gratis“ oder „kostenlos“ darin nur, wenn ALLE Events gratis = true haben. Kurze "
+               "Einleitung, dann je Event eine Zeile mit Tag, Titel, Ort und Preis (nur aus preis). Höchstens 900 Zeichen.",
+    "zahlen": "Format: Feed-Grafik „Wochenende in Zahlen“. Die Grafik zeigt zahlen.gesamt (Events Fr–So) und die "
+              "Kategorien aus zahlen.balken. Nenne die Gesamtzahl genau so, dazu die mitgelieferten Beispiele mit Tag, "
+              "Titel und Ort (es können 0 bis 3 sein). aufhaenger: leerer String. warum: leere Liste. Höchstens 700 Zeichen.",
+}
+
 VORLAGEN = {
+    "mitte-woche": "Format: Karussell zum Wochenende. Kurze Einleitung, dann je Event eine Zeile mit Tag, Titel und "
+                   "Ort. Höchstens 900 Zeichen.",
     "tipp-woche": "Format: Feed-Einzeltipp „Tipp der Woche“. caption_ig und caption_fb: 2–4 Sätze, mit Tag, Uhrzeit "
                   "und Ort. Höchstens 600 Zeichen.",
     "wochenende": "Format: Karussell „Wochenende in Düsseldorf“. Kurze Einleitung (1–2 Sätze), dann je Event eine "
@@ -415,11 +720,20 @@ class KiAntwort:
     modell: str
 
 
-def eingabe_bauen(t: Termin, events: list[dict], beitrag_titel: str | None, hinweise: list[str] | None = None) -> str:
+def vorlage(t: Termin) -> str:
+    if t.slot == "reel-wochenende":
+        return VORLAGEN[t.slot]  # Reel: eigene kurze Vorlage, Farbwelt wie das Karussell
+    return VORLAGEN_SERIE.get(t.serie or "") or VORLAGEN[t.slot]
+
+
+def eingabe_bauen(t: Termin, events: list[dict], beitrag_titel: str | None, hinweise: list[str] | None = None,
+                  zahlen: dict | None = None) -> str:
     felder = ("id", "titel", "datum", "datum_bis", "uhrzeit", "ort", "kategorie", "gratis", "preis",
               "beschreibung_kurz", "ort_instagram")
-    d: dict[str, Any] = {"slot": t.slot, "posttag": t.tag.isoformat(), "beitrag_titel": beitrag_titel,
-                         "events": [{k: e.get(k) for k in felder} for e in events]}
+    d: dict[str, Any] = {"slot": t.slot, "serie": t.serie or "klassisch", "posttag": t.tag.isoformat(),
+                         "beitrag_titel": beitrag_titel, "events": [{k: e.get(k) for k in felder} for e in events]}
+    if zahlen:
+        d["zahlen"] = {"gesamt": zahlen.get("gesamt"), "balken": zahlen.get("balken")}
     if hinweise:
         d["korrekturen_aus_der_pruefung"] = hinweise
     return json.dumps(d, ensure_ascii=False)
@@ -457,12 +771,12 @@ UHRZEIT = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b|\b([01]?\d|2[0-3])(?:\.([0
 ZAEHLUNG = re.compile(r"(?:\b(?:erste[nrsm]?|zweite[nrsm]?|dritte[nrsm]?|vierte[nrsm]?|fünfte[nrsm]?|letzte[nrsm]?)|(?<![\d.])\d\.(?!\d))"
                       r"\s+(?:[\wäöüß-]+\s+)?(?:[\wäöüß-]*wochenende|advent|adventssonntag|woche)\b|\bKW\s*\d+|\bKalenderwoche\b", re.I)
 WOCHENTAG = re.compile(r"\b(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)", re.I)
-GRATIS = re.compile(r"kostenlos|gratis|eintritt frei|umsonst|freier eintritt", re.I)
+GRATIS = re.compile(r"kostenlos|gratis|eintritt frei|umsonst|freier eintritt|ohne eintritt|nichts kosten|(?<![\d.,])0\s?€", re.I)
 AUSVERKAUFT = re.compile(r"ausverkauft|restlos|letzte tickets|letzte karten|restkarten|nur noch wenige|"
                          r"schnell sein|tickets? sind knapp", re.I)
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF]")
 IG_MAX, IG_HASHTAGS_MAX, FB_MAX = 2200, 30, 5000
-ZIEL_ZEICHEN = {"tipp-woche": 600, "reel-wochenende": 600}  # sonst 1000 (Karussell mit Event-Zeilen)
+ZIEL_ZEICHEN = {"tipp-woche": 600, "reel-wochenende": 600, "zahlen": 700}  # sonst 1000 (Karussell mit Event-Zeilen)
 HANDLES_MAX = 3
 WARUM_MAX = 80
 
@@ -477,8 +791,8 @@ def erlaubte_tage(t: Termin, events: list[dict]) -> set[date]:
             continue
         for i in range(min((bis - von).days, 62) + 1):
             tage.add(von + timedelta(days=i))
-    if t.slot in ("wochenende", "reel-wochenende"):
-        fr = t.tag + timedelta(days=1 if t.slot == "wochenende" else 0)
+    if t.slot in ("wochenende", "reel-wochenende", "mitte-woche"):
+        fr = _freitag(t.tag)
         tage |= {fr + timedelta(days=i) for i in range(3)}
     return tage
 
@@ -487,12 +801,19 @@ def _zahl(s: str) -> str:
     return s.replace(",", ".").rstrip("0").rstrip(".") if ("," in s or "." in s) else s
 
 
-def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: list[dict]) -> dict:
-    """Prüfungen 5.3 an den Texten des Modells (vor dem Anhängen von Links und Hashtags)."""
+def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: list[dict], aufhaenger: str = "") -> dict:
+    """Prüfungen 5.3 an den Texten des Modells (vor dem Anhängen von Links und Hashtags); Aufhänger mit denselben
+    Prüfungen (Stufe 2a F8) plus Länge, bei R4 „gratis“ nur, wenn alle Events kostenlos sind (F9, F34)."""
     meldungen: list[str] = []
     hinweise: list[str] = []
     ids = {e["id"] for e in events}
-    alles = f"{text_ig}\n{text_fb}\n" + "\n".join(str(w.get("text", "")) for w in warum)
+    alles = f"{text_ig}\n{text_fb}\n{aufhaenger}\n" + "\n".join(str(w.get("text", "")) for w in warum)
+    if len(aufhaenger.strip()) > AUFHAENGER_MAX:
+        meldungen.append(f"Aufhänger länger als {AUFHAENGER_MAX} Zeichen")
+    if aufhaenger.strip() and (URL.search(aufhaenger) or HASHTAG.search(aufhaenger) or EMOJI.search(aufhaenger)):
+        meldungen.append("Aufhänger mit Link, Hashtag oder Emoji")
+    if t.serie == "unter10" and GRATIS.search(aufhaenger) and not all(e.get("gratis") for e in events):
+        meldungen.append("„gratis“ im Aufhänger, obwohl nicht alle Events kostenlos sind")
     # Daten nur aus den Events des Posts (Jahreswechsel: ein Datum ohne Jahr kann ins Folgejahr gehören)
     erlaubt = erlaubte_tage(t, events)
     titel = " ".join(str(e.get("titel") or "") for e in events)
@@ -557,13 +878,13 @@ def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: li
             meldungen.append("Zeile „Warum hin?“ zu einem fremden Event")
         elif len(str(w.get("text", ""))) > WARUM_MAX:
             meldungen.append(f"„Warum hin?“ länger als {WARUM_MAX} Zeichen")
-    if t.typ != "reel":
+    if t.typ != "reel" and t.serie != "zahlen":
         fehlend = ids - {w.get("event_id") for w in warum}
         if fehlend:
             hinweise.append(f"{len(fehlend)} Event(s) ohne „Warum hin?“")
     if not text_ig.strip() or not text_fb.strip():
         meldungen.append("Leerer Text")
-    ziel = ZIEL_ZEICHEN.get(t.slot, 1000)
+    ziel = ZIEL_ZEICHEN.get(t.slot) if t.slot == "reel-wochenende" else ZIEL_ZEICHEN.get(t.serie or "", ZIEL_ZEICHEN.get(t.slot, 1000))
     if len(text_ig) > ziel:
         hinweise.append(f"Instagram-Text hat {len(text_ig)} Zeichen (Ziel höchstens {ziel})")
     return {"ergebnis": "rot" if meldungen else "gruen", "meldungen": meldungen, "hinweise": hinweise}
@@ -590,6 +911,8 @@ def captions_bauen(t: Termin, events: list[dict], text_ig: str, text_fb: str, be
         links.append(f"Mehr: {events[0]['url']}")
     elif t.slot != "tipp-woche":
         links += [f"• {e['titel']}: {e['url']}" for e in events if e.get("url")]
+    if t.serie == "zahlen":
+        links.append(f"Alle Events am Wochenende: {SITE_URL}/wochenende")
     fb = text_fb.strip() + ("\n\n" + "\n".join(links) if links else "")
     return ig, fb, len(tags)
 
@@ -617,6 +940,12 @@ class Kontext:
     ki: Callable[[str, str], KiAntwort] | None = None   # claude_aufrufen (Tests: Attrappe)
     jetzt: datetime | None = None
     reel_bauen: Callable[[dict], str] | None = None    # reel_lauf (Tests: Attrappe)
+    # Vorschläge dieses Laufs (Rotation sieht sie auch im Probelauf, F4): (slot, tag) → {slot, typ, serie, ...}
+    angelegt: dict = None  # type: ignore[assignment]
+
+    def __post_init__(self):
+        if self.angelegt is None:
+            self.angelegt = {}
 
 
 def _jetzt(k: Kontext) -> datetime:
@@ -625,6 +954,12 @@ def _jetzt(k: Kontext) -> datetime:
 
 def _kanaele(typ: str) -> list[str]:
     return ["instagram"] if typ == "story" else ["instagram", "facebook"]
+
+
+def _merken(k: Kontext, t: Termin, folien: list[dict], status: str) -> None:
+    """Vorschlag dieses Laufs für die Rotation der folgenden Tage merken (auch im Probelauf, F4)."""
+    k.angelegt[(t.slot, t.tag.isoformat())] = {"slot": t.slot, "typ": t.typ, "serie": t.serie, "tag": t.tag.isoformat(),
+                                               "status": status, "geplant_fuer": t.geplant_fuer.isoformat(), "folien": folien}
 
 
 def vorschlag_erstellen(k: Kontext, t: Termin, einst: dict, erzwingen: bool = False) -> str:
@@ -636,6 +971,7 @@ def vorschlag_erstellen(k: Kontext, t: Termin, einst: dict, erzwingen: bool = Fa
         return "gesperrt"
 
     beitrag_titel = t.beitrag_titel
+    auswahl: dict = {}
     if t.slot == "reel-wochenende":
         karussell = k.db.post_am("wochenende", (t.tag - timedelta(days=1)).isoformat())
         if not karussell or karussell["status"] in ("verworfen", "verfallen") or not karussell.get("folien"):
@@ -644,60 +980,65 @@ def vorschlag_erstellen(k: Kontext, t: Termin, einst: dict, erzwingen: bool = Fa
             return "entfaellt"
         folien = karussell["folien"]
         events = events_aus_folien(folien)
+        t = replace(t, serie=karussell.get("serie") or "klassisch")  # Farbwelt wie das Karussell
     else:
         try:
             auswahl = auswahl_holen(t.slot, t.tag, k.schluessel, t.beitrag_id, k.post)
         except BeitragNichtVeroeffentlicht:
             logger.info("Social %s %s: Magazin-Beitrag nicht veröffentlicht – nichts angelegt", t.slot, t.tag)
             return "nicht_veroeffentlicht"
-        if auswahl.get("entfaellt") or not auswahl["events"]:
-            logger.info("Social %s %s: entfällt, zu wenige Events (%s Bilder geprüft)", t.slot, t.tag,
-                        auswahl.get("geprueft"))
+        # Erst die Route, dann alles, was vom Typ abhängt (Stufe 2a F2, F19)
+        t = replace(t, typ=auswahl.get("typ") or t.typ,
+                    serie=auswahl.get("serie") or ("magazin" if t.slot in MAGAZIN_SLOTS else "klassisch"))
+        alle = auswahl["events"]
+        if auswahl.get("entfaellt") or (not alle and t.serie != "zahlen"):
+            logger.info("Social %s %s: entfällt (%s Bilder geprüft)", t.slot, t.tag, auswahl.get("geprueft"))
             return "entfaellt"
-        folien = folien_bauen(t, auswahl["events"])
-        # Nur Events, die auch eine Folie haben (Tipp der Woche: genau eins)
-        auf_folien = {f["event_id"] for f in folien if f.get("art") == "event"}
-        events = [e for e in auswahl["events"] if e["id"] in auf_folien]
-    event_ids = [e["id"] for e in events]
+        folien = folien_bauen(t, alle, auswahl)
+        folien, ersatz = rotation_anwenden(k, t, folien, alle)
+        if ersatz:
+            logger.info("Social %s %s: Ersatz-Layout (gleiches Layout wie der vorige Post)", t.slot, t.tag)
+        auf_folien = set(post_events(folien))
+        # Nur Events, die auch auf den Folien stehen; R6 behält die Beispiele für den Text (F25)
+        events = alle if t.serie == "zahlen" else [e for e in alle if e["id"] in auf_folien]
+    event_ids = post_events(folien)
 
-    # Gleiche Events wie der vorhandene, unbearbeitete Vorschlag (Cursor-Prüfung 8/3):
+    # Gleiche Events wie der vorhandene, unbearbeitete Vorschlag (Cursor-Prüfung 8/3, Stufe 2a F22, F30, F38):
     # - nichts geändert → nichts schreiben, kein Modellaufruf (Kosten, ruhiger Admin)
-    # - nur das Bild geändert → Folien neu, Text und „Warum hin?“ bleiben (kein Modellaufruf)
-    # - Titel, Datum, Uhrzeit oder Ort geändert → neuer Text (die Captions nennen Tag, Zeit und Ort)
-    if vorhanden and not erzwingen and t.typ != "story" and list(vorhanden.get("event_ids") or []) == event_ids:
+    # - nur Bild, Grafik (Zahl, Balken) oder Layout geändert → Folien neu, Texte bleiben (kein Modellaufruf)
+    # - Titel, Datum, Uhrzeit, Ort (bei R4 auch Preis) geändert → neuer Text
+    gleich = (vorhanden and not erzwingen and list(vorhanden.get("event_ids") or []) == event_ids
+              and vorhanden.get("typ") == t.typ and (vorhanden.get("serie") or "klassisch") == t.serie)
+    if gleich:
         art = folien_aenderung(vorhanden.get("folien") or [], folien)
         if art == "keine":
             logger.info("Social %s %s: Auswahl unverändert – kein neuer Text", t.slot, t.tag)
+            _merken(k, t, vorhanden.get("folien") or folien, "vorschlag")
             return "unveraendert"
-        if art == "bild" and vorhanden.get("caption_ig"):
-            alt_warum = {f.get("event_id"): f.get("warum") for f in vorhanden.get("folien") or [] if f.get("art") == "event"}
-            for f in folien:
-                if f.get("art") == "event":
-                    f["warum"] = alt_warum.get(f["event_id"])
+        if art == "bild" and t.typ != "story" and vorhanden.get("caption_ig"):
+            modelltexte_uebernehmen(vorhanden.get("folien") or [], folien)
+            _merken(k, t, folien, "vorschlag")
             if k.dry_run:
-                logger.info("[Dry-Run] Social %s %s: nur Bilder geändert – Folien würden neu gebaut", t.slot, t.tag)
+                logger.info("[Dry-Run] Social %s %s: nur Bilder/Grafik geändert – Folien würden neu gebaut", t.slot, t.tag)
                 return "dry-run"
             ergebnis = k.db.vorschlag_setzen({
-                "slot": t.slot, "typ": t.typ, "kanaele": _kanaele(t.typ), "geplant_fuer": t.geplant_fuer.isoformat(),
-                "tag": t.tag.isoformat(), "event_ids": event_ids, "beitrag_id": t.beitrag_id, "folien": folien,
-                "caption_ig": vorhanden["caption_ig"], "caption_fb": vorhanden.get("caption_fb"),
-                "pruefung": vorhanden.get("pruefung"), "status": "vorschlag"})
-            logger.info("Social %s %s: %s (nur Bilder neu, Text bleibt)", t.slot, t.tag, ergebnis)
+                "slot": t.slot, "typ": t.typ, "serie": t.serie, "kanaele": _kanaele(t.typ),
+                "geplant_fuer": t.geplant_fuer.isoformat(), "tag": t.tag.isoformat(), "event_ids": event_ids,
+                "beitrag_id": t.beitrag_id, "folien": folien, "caption_ig": vorhanden["caption_ig"],
+                "caption_fb": vorhanden.get("caption_fb"), "pruefung": vorhanden.get("pruefung"), "status": "vorschlag"})
+            logger.info("Social %s %s: %s (nur Bilder/Grafik neu, Text bleibt)", t.slot, t.tag, ergebnis)
             return ergebnis
-    elif vorhanden and not erzwingen and t.typ == "story" and list(vorhanden.get("event_ids") or []) == event_ids \
-            and folien_aenderung(vorhanden.get("folien") or [], folien) == "keine":
-        logger.info("Social %s %s: Auswahl unverändert", t.slot, t.tag)
-        return "unveraendert"
 
     daten: dict[str, Any] = {
-        "slot": t.slot, "typ": t.typ, "kanaele": _kanaele(t.typ), "geplant_fuer": t.geplant_fuer.isoformat(),
+        "slot": t.slot, "typ": t.typ, "serie": t.serie, "kanaele": _kanaele(t.typ), "geplant_fuer": t.geplant_fuer.isoformat(),
         "tag": t.tag.isoformat(), "event_ids": event_ids, "beitrag_id": t.beitrag_id, "folien": folien,
     }
     if t.typ == "story":
-        # Stories ohne KI-Text (E4); mit story_auto direkt freigegeben (E7)
-        daten["status"] = "freigegeben" if einst.get("story_auto") else "vorschlag"
+        # Stories ohne KI-Text (E4); automatisch freigegeben nur die tägliche Story „Heute“ (E7, Stufe 2a F5)
+        daten["status"] = "freigegeben" if einst.get("story_auto") and t.slot == "story-heute" else "vorschlag"
         daten["pruefung"] = {"ergebnis": "gruen", "meldungen": [], "hinweise": [], "ki": False,
                              "zeitpunkt": _jetzt(k).isoformat()}
+        _merken(k, t, folien, daten["status"])
         if k.dry_run:
             logger.info("[Dry-Run] Social %s %s: %d Events, Status %s", t.slot, t.tag, len(events), daten["status"])
             return "dry-run"
@@ -705,25 +1046,27 @@ def vorschlag_erstellen(k: Kontext, t: Termin, einst: dict, erzwingen: bool = Fa
         logger.info("Social %s %s: %s (%d Events, ohne KI)", t.slot, t.tag, ergebnis, len(events))
         return ergebnis
 
+    _merken(k, t, folien, "vorschlag")
     if k.dry_run:
-        logger.info("[Dry-Run] Social %s %s: %d Events, Modellaufruf ausgelassen", t.slot, t.tag, len(events))
+        logger.info("[Dry-Run] Social %s %s: Serie %s, %d Events, Modellaufruf ausgelassen", t.slot, t.tag, t.serie, len(events))
         return "dry-run"
 
-    system = "\n\n".join((REGELN, VORLAGEN[t.slot]))
+    system = "\n\n".join((REGELN, vorlage(t)))
     kosten = 0.0
     korrekturen: list[str] = []
     pruefung: dict = {}
-    ig = fb = ""
+    ig = fb = aufh = ""
     warum: list[dict] = []
     modell = MODELL
     for versuch in (1, 2):
-        antwort = (k.ki or claude_aufrufen)(system, eingabe_bauen(t, events, beitrag_titel, korrekturen))
+        antwort = (k.ki or claude_aufrufen)(system, eingabe_bauen(t, events, beitrag_titel, korrekturen, auswahl.get("zahlen")))
         kosten += antwort.tokens_ein * PREIS_EIN + antwort.tokens_aus * PREIS_AUS
         modell = antwort.modell
         d = antwort.daten
         text_ig, text_fb = str(d.get("caption_ig") or ""), str(d.get("caption_fb") or "")
+        aufh = str(d.get("aufhaenger") or "") if t.serie in ("geheimtipp", "gratis", "unter10") and t.typ != "reel" else ""
         warum = [w for w in d.get("warum") or [] if isinstance(w, dict)]
-        pruefung = pruefen(t, events, text_ig, text_fb, warum)
+        pruefung = pruefen(t, events, text_ig, text_fb, warum, aufh)
         ig, fb, n_tags = captions_bauen(t, events, text_ig, text_fb, t.beitrag_slug)
         pruefung = gesamt_pruefen(ig, fb, n_tags, pruefung)
         pruefung["versuche"] = versuch
@@ -736,11 +1079,14 @@ def vorschlag_erstellen(k: Kontext, t: Termin, einst: dict, erzwingen: bool = Fa
     for f in folien:
         if f.get("art") == "event" and t.typ != "reel":
             f["warum"] = je_event.get(f["event_id"]) or f.get("warum")
-    pruefung.update({"ki": True, "modell": modell, "prompt_version": PROMPT_VERSION, "zeitpunkt": _jetzt(k).isoformat()})
+    if t.typ != "reel":
+        aufhaenger_setzen(t, folien, aufh)
+    pruefung.update({"ki": True, "modell": modell, "prompt_version": PROMPT_VERSION, "zeitpunkt": _jetzt(k).isoformat(),
+                     "aufhaenger": aufh.strip()[:AUFHAENGER_MAX] or None, "rueckfall": auswahl.get("rueckfall")})
     daten.update({"folien": folien, "caption_ig": ig, "caption_fb": fb, "pruefung": pruefung,
                   "ki_kosten_usd": round(kosten, 4), "status": "vorschlag"})
     ergebnis = k.db.vorschlag_setzen(daten)
-    logger.info("Social %s %s: %s (%d Events, Prüfung %s, %.4f $)", t.slot, t.tag, ergebnis, len(events),
+    logger.info("Social %s %s: %s (Serie %s, %d Events, Prüfung %s, %.4f $)", t.slot, t.tag, ergebnis, t.serie, len(events),
                 pruefung["ergebnis"], kosten)
     return ergebnis
 
@@ -775,8 +1121,11 @@ def magazin_termine(k: Kontext, einst: dict, slots: tuple[str, ...]) -> list[Ter
     return aus
 
 
-def vorschlaege_lauf(k: Kontext, tage: int = VORSCHLAG_TAGE, slot: str | None = None, post_id: str | None = None) -> dict[str, int]:
-    """Vorschläge anlegen. Mit post_id: genau diesen Post neu erzeugen („Neu erzeugen“ im Admin)."""
+def vorschlaege_lauf(k: Kontext, tage: int = VORSCHLAG_TAGE, slot: str | None = None, post_id: str | None = None,
+                     neu_aufbauen: bool = False) -> dict[str, int]:
+    """Vorschläge anlegen. Mit post_id: genau diesen Post neu erzeugen („Neu erzeugen“ im Admin).
+    neu_aufbauen (F17): alle unbearbeiteten Vorschläge im Vorlauf neu erzeugen (einmal nach dem Deploy von Stufe 2a);
+    bearbeitete und freigegebene Posts bleiben."""
     einst = k.db.einstellungen()
     if einst.get("modus") == "aus" and not k.dry_run:
         logger.info("Social: modus = aus – keine Vorschläge")
@@ -807,8 +1156,9 @@ def vorschlaege_lauf(k: Kontext, tage: int = VORSCHLAG_TAGE, slot: str | None = 
     if slot not in MAGAZIN_SLOTS:
         liste += [t for t in termine(einst.get("wochenplan") or [], heute_berlin(jetzt), tage, jetzt)
                   if slot is None or t.slot == slot or (slot == "wochenende" and t.slot == "reel-wochenende")]
-    for t in sorted(liste, key=lambda t: (t.tag, SLOT_REIHE[t.slot])):
-        zaehlen(_sicher(k, t, einst))
+    # Zeitliche Reihenfolge (F4, F15): jeder Tag sieht die Vorschläge der Tage davor
+    for t in sorted(liste, key=lambda t: (t.geplant_fuer, SLOT_REIHE[t.slot])):
+        zaehlen(_sicher(k, t, einst, erzwingen=neu_aufbauen))
 
     # Video für freigegebene Reels ohne video_url (Anstoß verworfen, E7/E11)
     if slot is None:
@@ -1107,6 +1457,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tage", type=int, default=VORSCHLAG_TAGE)
     p.add_argument("--slot", choices=SLOTS)
     p.add_argument("--post")
+    p.add_argument("--neu-aufbauen", action="store_true", help="alle unbearbeiteten Vorschläge neu erzeugen (Stufe 2a F17)")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args(argv)
     if a.post and not UUID.match(a.post):
@@ -1126,7 +1477,7 @@ def main(argv: list[str] | None = None) -> int:
         reel_lauf(k, post)
         return 0
     if a.aufgabe in ("vorschlaege", "taeglich"):
-        zahlen = vorschlaege_lauf(k, a.tage, a.slot, a.post)
+        zahlen = vorschlaege_lauf(k, a.tage, a.slot, a.post, neu_aufbauen=a.neu_aufbauen)
         fehler = zahlen.get("fehler", 0) + zahlen.get("reel_fehler", 0)
     else:
         fehler = 0

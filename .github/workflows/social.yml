@@ -7,6 +7,8 @@ name: Social (Vorschläge, Reel, Aufräumen, Erinnerung)
 # deploy.yml), SMTP_HOST, SMTP_PORT, SMTP_BENUTZER, SMTP_PASSWORT (wie Geburtstagsmail).
 # Anstöße aus dem Admin (lib/job-anstoss.ts): Reel-Freigabe (aktion=reel, post), „Neu erzeugen“ (aktion=vorschlaege,
 # post) und Magazin-Veröffentlichung (aktion=vorschlaege, slot=wochenvorschau|monats-tipps).
+# Stufe 2a (docs/plan-social-stufe2a-2026-12-02.md, F17): Eingabe neu_aufbauen erzeugt einmalig alle unbearbeiteten
+# Vorschläge neu – nur, wenn sie ausdrücklich true ist (wie dry_run), nie im täglichen Lauf.
 on:
   schedule:
     # Täglich 04:00 UTC: Vorschläge für die nächsten 7 Tage, offene Reel-Videos, Aufräumen, Erinnerungsmail
@@ -31,6 +33,10 @@ on:
         description: "Nur prüfen, nichts schreiben, kein Modellaufruf"
         type: boolean
         default: true
+      neu_aufbauen:
+        description: "Alle unbearbeiteten Vorschläge neu erzeugen (einmal nach dem Deploy von Stufe 2a)"
+        type: boolean
+        default: false
 
 # Nie zwei Social-Läufe gleichzeitig (Vorschläge und Reel-Video derselben Woche)
 concurrency:
@@ -50,6 +56,7 @@ jobs:
           POST: ${{ inputs.post }}
           SLOT: ${{ inputs.slot }}
           DRY_RUN: ${{ inputs.dry_run }}
+          NEU_AUFBAUEN: ${{ inputs.neu_aufbauen }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then A="$AKTION"; else A=taeglich; fi
           case "$A" in vorschlaege|reel|aufraeumen|erinnern|taeglich) ;; *) echo "Unbekannte Aufgabe"; exit 1 ;; esac
@@ -59,10 +66,14 @@ jobs:
             ARGS="$ARGS --post $POST"
           fi
           if [ -n "$SLOT" ]; then
-            case "$SLOT" in story-heute|tipp-woche|wochenende|reel-wochenende|wochenvorschau|monats-tipps) ;; *) echo "Unbekannter Slot"; exit 1 ;; esac
+            case "$SLOT" in story-heute|tipp-woche|mitte-woche|wochenende|reel-wochenende|wochenvorschau|monats-tipps|story-abend|story-stadtteil) ;; *) echo "Unbekannter Slot"; exit 1 ;; esac
             ARGS="$ARGS --slot $SLOT"
           fi
           if [ "$DRY_RUN" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          # Nur bei ausdrücklichem true und nur für die Vorschläge (Stufe 2a F17)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$NEU_AUFBAUEN" = "true" ]; then
+            case "$A" in vorschlaege|taeglich) ARGS="$ARGS --neu-aufbauen" ;; *) echo "neu_aufbauen nur mit vorschlaege oder taeglich"; exit 1 ;; esac
+          fi
           echo "args=$ARGS" >> "$GITHUB_OUTPUT"
           case "$A" in vorschlaege|reel|taeglich) echo "ffmpeg=1" >> "$GITHUB_OUTPUT" ;; esac
           echo "Aufgabe: $ARGS"
