@@ -9,7 +9,7 @@ Zeichnungen.
 
 **Entscheidungen (Auftraggeber, 07.12.2026):** E1 xAI Grok (geändert 07.12., vorher OpenAI) · E2 Text zuerst direkt im Bild · E3 **zwei Varianten** je
 Beitrag · E4 eigenes Foto geht vor, KI nur auf Knopfdruck · E5 Stile wie Abschnitt 3 · E6 Kennzeichnung nur bei
-fotorealistischen Bildern · E7 Deckel 10 $/Monat. Noch nichts gebaut; nächster Schritt 0 (Probe).
+fotorealistischen Bildern · E7 Deckel 10 $/Monat. Schritt 0 (Probe) erledigt 07.12. – Ergebnis Abschnitt 11; nächster Schritt 1 (SQL).
 
 ---
 
@@ -65,7 +65,7 @@ und die Übersicht bleibt abwechslungsreich. Die Stil-Bausteine (englische Promp
 |---|---|---|
 | Wochenvorschau | **Papierschnitt** (Social-Stil 3, Markenmotiv) | Papierschnitt-Diorama von Düsseldorf mit 3–4 kleinen Szenen der Woche (Bühne, Konzert, Sport, Markt) – wöchentliches Erkennungszeichen |
 | Monats-Tipps | **Gouache im Stil der 60er** (Stil 2) | Retro-Reiseplakat mit Stadtmotiv der Jahreszeit, Monatsname groß |
-| Saison | **Illustriertes Stimmungsplakat** wie das Vorbild Rennbahn-Weihnacht | warme Lichter, Saisonmotiv (Weihnachtsmarkt, Karneval, Sommer am Rhein), Schriftband |
+| Saison | **Illustriert: Linolschnitt oder Vintage-Lithografie** (07.12. nach der Probe – das gemalte Stimmungsplakat wirkte zu sehr nach Standard-KI und fast fotorealistisch) | warme Lichter, Saisonmotiv (Weihnachtsmarkt, Karneval, Sommer am Rhein), Schriftband |
 | Nachtleben | **Siebdruck-Konzertplakat** (neu, passt zu Clubs/Konzerten) | dunkler Grund, zwei, drei kräftige Farben, Bühnenlicht |
 | Genuss | **Aquarell-Bilderbuch** (Stil 1) | Café-Tisch, Markt, Teller, Altbier – warm und leicht |
 | Familie | **der Stil des Monats aus Social** (Rotation 1–5) | gleiche Bildwelt wie der Familien-Monat auf Instagram |
@@ -140,11 +140,12 @@ Fotorealismus, Schrift immer geprüft.
 ## 7. Kosten (vor der Probe gegen die aktuelle Preisliste prüfen)
 
 - xAI-Preisliste (docs.grok.com, Stand 07.12.2026): `grok-imagine-image-2.0` **0,04 $ je Bild**, ältere
-  `grok-imagine-image` 0,02 $, Festpreis unabhängig von Prompt-Länge. Abgerechnet wird über **vorausbezahltes
+  `grok-imagine-image` 0,02 $. **In der Probe abgerechnet: 0,08 $ je Bild** bei Auflösung „2k“ (laut `usage`,
+  `cost_in_usd_ticks` 800 000 000 je Bild). Abgerechnet wird über **vorausbezahltes
   API-Guthaben** in der xAI-Konsole (Billing → API spend management), getrennt vom Grok-Abo.
 - Schriftprüfung mit Claude: Bruchteile eines Cents je Bild.
 - Rechnung bei 2 Bildern je Beitrag (E3), ca. 8 Beiträge im Monat, einem Neuversuch je dritten Bild und
-  gelegentlichem „Neues Bild“: **etwa 1 – 2 $ im Monat** (mit OpenAI geschätzt 2 – 8 $). Monatsdeckel Vorschlag **10 $** (eigener Posten, Reservierung wie bei Texten).
+  gelegentlichem „Neues Bild“: **etwa 2 – 3 $ im Monat** (bei 0,08 $ je Bild). Monatsdeckel Vorschlag **10 $** (eigener Posten, Reservierung wie bei Texten).
 
 ## 8. Regeln und Recht
 
@@ -183,3 +184,19 @@ Wahl ist dem Auftraggeber die doppelten Kosten wert.
 3. **Website:** Route liest aus dem Bucket, Renderer für das Sicherheitsnetz, Kennzeichnung nach E6, Tests.
 4. **Admin:** Kasten „Aufmacher“ mit Vorschau, Prüfergebnis, Varianten, Neu erzeugen, Schrift selbst setzen, Upload.
 5. **Bestand nachziehen**, Cursor-Prüfung, Livegang (Deploy nur mit OK), CLAUDE.md anpassen.
+
+## 11. Ergebnis der Probe (07.12.2026)
+
+Modell `grok-imagine-image-2.0`, `aspect_ratio` 3:2, `resolution` 2k (Bild 2496 × 1664, JPEG 5–8 MB), `quality`
+medium, Antwort als `b64_json`, je Bild 70–125 s. Skript `docs/magazin-aufmacher-probe/probe.py`, Bilder und
+Bildtafeln in `docs/magazin-aufmacher-probe/bilder*/` (nicht im Repo).
+
+- **Schrift: 16 von 16 Bildern buchstabengenau** (Umlaute, ß-freie Wörter, é, „·“, „–“, Bindestriche), laut
+  Claude-Prüfung und Sichtkontrolle. Keine fremde Schrift oder Logos, kein Bild fotorealistisch eingestuft.
+- **Einziger Fehler in Runde 1:** einzeilige Bildzeilen waren zu breit für den 1:1-Zuschnitt (4 von 7). Behoben
+  mit der Vorgabe „Bildzeile ab drei Wörtern zweizeilig, alle Schrift in den mittleren 55 % der Breite“: Runde 2
+  4 von 4 beim ersten Versuch passend. Diese Vorgabe gehört fest in den Prompt.
+- **Saison:** das gemalte Stimmungsplakat gefiel dem Auftraggeber nicht (wirkt wie Standard-KI, fast fotorealistisch);
+  ersetzt durch Linolschnitt bzw. Vintage-Lithografie (beide Schrift beim ersten Versuch richtig).
+- Alle anderen Stile vom Auftraggeber angenommen.
+- Kosten der Probe: 16 Bilder ≈ 1,28 $ plus Claude-Prüfungen.

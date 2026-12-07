@@ -41,6 +41,12 @@ STIL = {
                "brush texture, charming and graphic, slightly retro",
     "plakat": "richly illustrated festive poster, painterly digital illustration with warm glowing lights, depth and "
               "atmosphere, like a premium seasonal event poster",
+    "linol": "hand-printed linocut poster, three to four ink colors (deep navy, warm red, gold, cream) on cream paper, bold "
+             "carved lines and visible wood-grain print texture, flat shapes, clearly handmade and illustrated, "
+             "not painterly, no glow effects",
+    "litho": "vintage 1950s lithographic travel poster, flat stylized shapes, limited palette of navy, red, gold and "
+             "cream, subtle grain and slightly offset print registration, clearly illustrated and graphic, "
+             "no realistic lighting",
     "siebdruck": "screen-printed concert poster, two to three bold ink colors on dark paper, visible print texture, "
                  "halftone accents, graphic and energetic",
     "aquarell": "classic picture-book watercolor illustration, soft wet-on-wet washes, fine ink outlines, visible paper "
@@ -64,6 +70,12 @@ PROBEN = [
      "unterzeile": "Düsseldorf · Advent 2026",
      "szene": "a cosy Christmas market in Düsseldorf's old town at blue hour, wooden huts with warm lights, a carousel, "
               "fir branches with red berries and string lights framing the top, mulled wine mugs in the foreground"},
+    {"key": "saison-linol", "stil": "linol", "bildzeile": "Die schönsten Weihnachtsmärkte",
+     "unterzeile": "Düsseldorf · Advent 2026",
+     "szene": "a small Christmas market in Düsseldorf's old town at dusk: a few wooden huts with string lights, a carousel, the St. Lambertus church spire and the slender Rheinturm in the background, light snow, small figures with scarves seen from behind"},
+    {"key": "saison-litho", "stil": "litho", "bildzeile": "Die schönsten Weihnachtsmärkte",
+     "unterzeile": "Düsseldorf · Advent 2026",
+     "szene": "a small Christmas market in Düsseldorf's old town at dusk: a few wooden huts with string lights, a carousel, the St. Lambertus church spire and the slender Rheinturm in the background, light snow, small figures with scarves seen from behind"},
     {"key": "nachtleben", "stil": "siebdruck", "bildzeile": "Clubnächte im Dezember",
      "unterzeile": "Techno · Hip-Hop · Live",
      "szene": "a club night: silhouettes of a dancing crowd seen from behind, a DJ booth with stage lights and light beams, "
@@ -102,8 +114,9 @@ def prompt_fuer(p: dict) -> str:
         f"Typography: integrate exactly this German headline, spelled exactly as written, including umlauts: "
         f"\"{p['bildzeile']}\". Below it, a smaller subline, spelled exactly: \"{p['unterzeile']}\". "
         "The lettering must be elegant, highly legible, styled to match the illustration (like a premium event poster), "
-        "and placed entirely within the central area of the image (the middle two thirds of the width), so it survives "
-        "a square center crop. No other text, letters, numbers, signs, logos or brand names anywhere in the image. "
+        "set as a compact centered block: break the headline onto two centered lines if it has more than two words. "
+        "All lettering must stay inside the middle 55 percent of the image width with generous empty margin left and "
+        "right, so it survives a square center crop.No other text, letters, numbers, signs, logos or brand names anywhere in the image. "
         "No recognizable real people; people only small, from behind or in silhouette. Not photorealistic."
     )
 
@@ -227,7 +240,7 @@ def erzeugen(modell: str, ordner: Path, nur: str | None) -> None:
     ordner.mkdir(parents=True, exist_ok=True)
     aufrufe, eintraege, usage_summe = 0, [], {}
     for p in PROBEN:
-        if nur and p["key"] != nur:
+        if nur and p["key"] not in nur.split(","):
             continue
         for versuch in (1, 2):  # ein Neuversuch bei Schriftfehler (Plan 2.3)
             if aufrufe >= MAX_AUFRUFE:
