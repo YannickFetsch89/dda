@@ -187,6 +187,14 @@ Wahl ist dem Auftraggeber die doppelten Kosten wert.
    text`, Tests `tests/test_magazin_bild.py`. Schalter: GitHub-Variable `MAGAZIN_BILD_AKTIV = 1` (aus bis zum
    Livegang), Secret `XAI_API_KEY`. Familie: Stil nach Kalendermonat aus der Social-Tabelle (Dez = Gouache).
 3. **Website:** Route liest aus dem Bucket, Renderer für das Sicherheitsnetz, Kennzeichnung nach E6, Tests.
+   **Gebaut 07.12.2026 (lokal):** `app/magazin-bilder/[id]/[datei]/route.ts` liefert unter derselben Adresse wie
+   `hero_bild` aus dem privaten Bucket (nur in `aufmacher.varianten` eingetragene Bilder, sonst 404; Lesefehler 503,
+   nicht gecacht); die Zuschnitt-Route `/magazin-bild/…` nutzt denselben Lader (`lib/magazin-bild-speicher.ts`).
+   Sicherheitsnetz `lib/magazin-aufmacher-schrift.tsx`: Creme-Kasten mit DM Serif/Inter in den mittleren 55 %,
+   oben (übersteht 16:9 und 1:1). Variante kann mit `datei` ein vorhandenes Motiv nutzen und eigene
+   `bildzeile`/`unterzeile` tragen („Schrift selbst setzen“ = neue Variante, neue Adresse). Kennzeichnung E6 bleibt
+   über `hero_ki` (Job setzt false; fotorealistische Bilder verwirft er). Die Schriftprüfung im Job prüft zusätzlich
+   den 16:9-Zuschnitt (so zeigt die Seite den Aufmacher).
 4. **Admin:** Kasten „Aufmacher“ mit Vorschau, Prüfergebnis, Varianten, Neu erzeugen, Schrift selbst setzen, Upload.
 5. **Bestand nachziehen**, Cursor-Prüfung, Livegang (Deploy nur mit OK), CLAUDE.md anpassen.
 

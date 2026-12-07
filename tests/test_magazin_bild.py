@@ -24,7 +24,8 @@ def png(breite=300, hoehe=200) -> bytes:
 
 def pruefung(**abw):
     p = {"gelesene_bildzeile": BRIEF.bildzeile, "gelesene_unterzeile": BRIEF.unterzeile, "bildzeile_exakt": True,
-         "unterzeile_exakt": True, "text_im_quadrat_vollstaendig": True, "weitere_schrift_oder_logos": False,
+         "unterzeile_exakt": True, "text_im_quadrat_vollstaendig": True, "text_im_breitbild_vollstaendig": True,
+         "weitere_schrift_oder_logos": False,
          "fotorealistisch": False, "alt_text": "Familie von hinten vor einem Karussell", "anmerkung": ""}
     p.update(abw)
     return p
@@ -116,7 +117,13 @@ class StilTest(unittest.TestCase):
         self.assertIn("fotorealistisch", mb.bewerten(pruefung(fotorealistisch=True)))
         self.assertIn("weicht ab", mb.bewerten(pruefung(bildzeile_exakt=False)))
         self.assertIn("1:1", mb.bewerten(pruefung(text_im_quadrat_vollstaendig=False)))
+        self.assertIn("16:9", mb.bewerten(pruefung(text_im_breitbild_vollstaendig=False)))
         self.assertIn("Logos", mb.bewerten(pruefung(weitere_schrift_oder_logos=True)))
+
+    def test_zuschnitte(self):
+        im = Image.new("RGB", (2496, 1664))
+        self.assertEqual(mb.quadrat(im).size, (1664, 1664))
+        self.assertEqual(mb.breitbild(im).size, (2496, 1404))
 
     def test_webp_verkleinert(self):
         daten = mb.webp(png(2496, 1664))

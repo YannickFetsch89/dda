@@ -248,11 +248,13 @@ PRUEF_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
     "required": ["gelesene_bildzeile", "gelesene_unterzeile", "bildzeile_exakt", "unterzeile_exakt",
-                 "text_im_quadrat_vollstaendig", "weitere_schrift_oder_logos", "fotorealistisch", "alt_text", "anmerkung"],
+                 "text_im_quadrat_vollstaendig", "text_im_breitbild_vollstaendig", "weitere_schrift_oder_logos",
+                 "fotorealistisch", "alt_text", "anmerkung"],
     "properties": {
         "gelesene_bildzeile": {"type": "string"}, "gelesene_unterzeile": {"type": "string"},
         "bildzeile_exakt": {"type": "boolean"}, "unterzeile_exakt": {"type": "boolean"},
-        "text_im_quadrat_vollstaendig": {"type": "boolean"}, "weitere_schrift_oder_logos": {"type": "boolean"},
+        "text_im_quadrat_vollstaendig": {"type": "boolean"}, "text_im_breitbild_vollstaendig": {"type": "boolean"},
+        "weitere_schrift_oder_logos": {"type": "boolean"},
         "fotorealistisch": {"type": "boolean"}, "alt_text": {"type": "string"}, "anmerkung": {"type": "string"},
     },
 }
@@ -272,22 +274,31 @@ def quadrat(im: Image.Image) -> Image.Image:
     return im.crop((links, oben, links + s, oben + s))
 
 
+def breitbild(im: Image.Image) -> Image.Image:
+    """16:9-Mittelzuschnitt (so zeigt die Website den Aufmacher)."""
+    h = min(im.height, round(im.width * 9 / 16))
+    oben = (im.height - h) // 2
+    return im.crop((0, oben, im.width, oben + h))
+
+
 def schrift_pruefen(daten: bytes, b: Briefing, mit_text: bool) -> tuple[dict, float]:
     im = Image.open(io.BytesIO(daten))
-    bilder = [base64.b64encode(_jpeg(im)).decode(), base64.b64encode(_jpeg(quadrat(im))).decode()]
+    bilder = [base64.b64encode(_jpeg(x)).decode() for x in (im, quadrat(im), breitbild(im))]
     if mit_text:
         auftrag = (
-            "Bild 1 ist ein Magazin-Aufmacher, Bild 2 sein quadratischer Mittelzuschnitt. Lies die Schrift in Bild 1 "
+            "Bild 1 ist ein Magazin-Aufmacher, Bild 2 sein quadratischer Mittelzuschnitt, Bild 3 sein 16:9-Zuschnitt. "
+            "Lies die Schrift in Bild 1 "
             "Buchstabe für Buchstabe ab (Umlaute, ß, Satzzeichen, Groß/Klein). Soll-Bildzeile: "
             f"„{b.bildzeile}“. Soll-Unterzeile: „{b.unterzeile}“. Exakt heißt: jedes Zeichen stimmt, nichts fehlt, "
-            "nichts ist doppelt; ein Zeilenumbruch innerhalb der Bildzeile ist erlaubt. Prüfe in Bild 2, ob Bild- und "
-            "Unterzeile vollständig sichtbar sind. Gibt es weitere Schrift, Zahlen, Schilder oder Logos?")
+            "nichts ist doppelt; ein Zeilenumbruch innerhalb der Bildzeile ist erlaubt. Prüfe in Bild 2 und in Bild 3 "
+            "getrennt, ob Bild- und Unterzeile vollständig sichtbar sind (kein Buchstabe angeschnitten). Gibt es weitere "
+            "Schrift, Zahlen, Schilder oder Logos?")
     else:
         auftrag = (
-            "Bild 1 ist ein Magazin-Aufmacher ohne Schrift, Bild 2 sein quadratischer Mittelzuschnitt. Es soll KEINE "
-            "Schrift enthalten. Trage bei gelesene_bildzeile und gelesene_unterzeile einen leeren Text ein, setze "
-            "bildzeile_exakt, unterzeile_exakt und text_im_quadrat_vollstaendig auf true. Gibt es irgendeine Schrift, "
-            "Zahlen, Schilder oder Logos?")
+            "Bild 1 ist ein Magazin-Aufmacher ohne Schrift, Bild 2 und 3 seine Zuschnitte (1:1 und 16:9). Es soll "
+            "KEINE Schrift enthalten. Trage bei gelesene_bildzeile und gelesene_unterzeile einen leeren Text ein, setze "
+            "bildzeile_exakt, unterzeile_exakt, text_im_quadrat_vollstaendig und text_im_breitbild_vollstaendig auf "
+            "true. Gibt es irgendeine Schrift, Zahlen, Schilder oder Logos?")
     auftrag += (" Wirkt das Bild fotorealistisch (wie ein echtes Foto) oder klar als Illustration? alt_text: ein deutscher "
                 "Satz (höchstens 150 Zeichen), der das Bild für Screenreader beschreibt, ohne „Bild von“.")
     inhalt = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": d}} for d in bilder]
@@ -305,6 +316,8 @@ def bewerten(pr: dict) -> str | None:
         return f"Schrift weicht ab („{pr.get('gelesene_bildzeile')}“ / „{pr.get('gelesene_unterzeile')}“)"
     if not pr.get("text_im_quadrat_vollstaendig"):
         return "Schrift im 1:1-Zuschnitt angeschnitten"
+    if pr.get("text_im_breitbild_vollstaendig") is False:
+        return "Schrift im 16:9-Zuschnitt angeschnitten"
     return None
 
 
