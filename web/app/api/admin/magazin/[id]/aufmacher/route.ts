@@ -102,11 +102,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/magaz
       const b = await beitrag();
       if (b.status === "zurueckgezogen") return fehler("Zurückgezogene Beiträge bekommen keine neuen Bilder.");
       // Ohne beide Schalter überspringt der Job still – dann lieber gleich sagen (Cursor-Prüfung 07.12.2026)
+      // Lassen sich die Schalter nicht lesen (kein Token, GitHub-Fehler), ebenfalls abbrechen (Cursor-Nachprüfung)
       const schalter = await schalterLesen();
-      if (schalter.art === "ok") {
-        const aus = (["MAGAZIN_AKTIV", "MAGAZIN_BILD_AKTIV"] as const).filter((n) => schalter.werte[n] !== "1");
-        if (aus.length) return fehler(`Der Job würde nichts tun: GitHub-Variable ${aus.join(" und ")} steht nicht auf 1.`);
+      if (schalter.art !== "ok") {
+        return fehler(`Schalter auf GitHub nicht lesbar (${schalter.art === "kein_token" ? "Token fehlt" : schalter.meldung}) – Job nicht gestartet.`, 502);
       }
+      const aus = (["MAGAZIN_AKTIV", "MAGAZIN_BILD_AKTIV"] as const).filter((n) => schalter.werte[n] !== "1");
+      if (aus.length) return fehler(`Der Job würde nichts tun: GitHub-Variable ${aus.join(" und ")} steht nicht auf 1.`);
       const start = await workflowStarten(
         "magazin",
         jobEingaben(id, { varianten: body.varianten, hinweis: body.hinweis, bildzeile: s.bildzeile, unterzeile: s.unterzeile, ohneSchrift: body.ohne_schrift === true }),
