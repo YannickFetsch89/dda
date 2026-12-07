@@ -7,7 +7,7 @@ Collage mit Text und grafischen Elementen (Vorbild:
 [Rennbahn-Weihnacht](https://diesdas.events/event/food/rennbahn-weihnacht-wetthalle-neuss-2026-12-05)), alternativ
 Zeichnungen.
 
-**Entscheidungen (Auftraggeber, 07.12.2026):** E1 OpenAI · E2 Text zuerst direkt im Bild · E3 **zwei Varianten** je
+**Entscheidungen (Auftraggeber, 07.12.2026):** E1 xAI Grok (geändert 07.12., vorher OpenAI) · E2 Text zuerst direkt im Bild · E3 **zwei Varianten** je
 Beitrag · E4 eigenes Foto geht vor, KI nur auf Knopfdruck · E5 Stile wie Abschnitt 3 · E6 Kennzeichnung nur bei
 fotorealistischen Bildern · E7 Deckel 10 $/Monat. Noch nichts gebaut; nächster Schritt 0 (Probe).
 
@@ -35,7 +35,7 @@ fotorealistischen Bildern · E7 Deckel 10 $/Monat. Noch nichts gebaut; nächster
 **Reihenfolge der Bildquelle:**
 1. **Eigenes Foto** (E4): eingebettete Orte mit eigenem Bild (mind. 1200 px breit) oder ein vom Auftraggeber
    hochgeladenes Foto. Dann **keine** KI-Erzeugung – nur auf Knopfdruck im Admin.
-2. **KI-Plakat mit Text im Bild** (E2): OpenAI erzeugt das ganze Bild in einem Zug, also Motiv **und** Schrift – so wie
+2. **KI-Plakat mit Text im Bild** (E2): Grok Imagine (xAI) erzeugt das ganze Bild in einem Zug, also Motiv **und** Schrift – so wie
    beim Vorbild. Der Text ist kurz und kommt von Claude aus dem Beitrag:
    - **Bildzeile** (höchstens 4 Wörter, z. B. „Düsseldorf mit Kindern“),
    - **Unterzeile** (höchstens 6 Wörter, Stichworte mit „·“, z. B. „Musical · Kinderkino · Rodelbahn“).
@@ -45,7 +45,7 @@ fotorealistischen Bildern · E7 Deckel 10 $/Monat. Noch nichts gebaut; nächster
    Renderer darüber (Satori, DM Serif + Inter – dieselbe Technik wie die Social-Folien). So steht nie ein Tippfehler
    online, und der Beitrag hat trotzdem immer ein Bild.
 
-**Formate:** Das Bild entsteht quer (OpenAI-Format 1536 × 1024). Die Seite zeigt 16:9, Google und Messenger bekommen
+**Formate:** Das Bild entsteht quer im Seitenverhältnis 3:2 (xAI `aspect_ratio` „3:2“, Auflösung „2k“). Die Seite zeigt 16:9, Google und Messenger bekommen
 4:3, 1:1 und 1200 × 630 über unsere vorhandene Zuschnitt-Route. Damit beim Zuschnitt keine Schrift abgeschnitten wird,
 verlangt der Prompt eine **Schutzzone**: Schrift nur im mittleren Bereich (zwei Drittel der Breite). Die Prüfung in
 Schritt 3 kontrolliert auch, dass der Text im 1:1-Zuschnitt vollständig ist; sonst gilt das Sicherheitsnetz.
@@ -120,30 +120,31 @@ Neuer Kasten **„Aufmacher“** auf `/admin/magazin/[id]` (ersetzt das reine Te
 
 | Teil | Ort | Neu/vorhanden |
 |---|---|---|
-| Bilderzeugung, Schriftprüfung, Upload | `pipeline/magazin_bild.py` (OpenAI-Bild-API per `httpx`, Prüfung mit Claude) | neu |
+| Bilderzeugung, Schriftprüfung, Upload | `pipeline/magazin_bild.py` (xAI-Bild-API per `httpx`, Prüfung mit Claude) | neu |
 | Briefing | `pipeline/magazin.py`: Feld `bild` im Entwurfs-Schema | erweitern |
 | Auslieferung + Cache | Route `web/app/magazin-bild/…` liest auch aus dem Bucket | erweitern |
 | Schrift-Fallback | `web/lib/magazin/aufmacher.tsx` (Satori, Schriften wie Social) | neu |
 | Daten | Spalte `aufmacher jsonb`, Bucket `magazin-bilder` mit Rechten, Kostenposten „bild“ in `magazin_ki_kosten` | SQL (Auftraggeber) |
 | Admin | Kasten „Aufmacher“, API `/api/admin/magazin/[id]/aufmacher`, Anstoß des Jobs wie beim Social-Admin | neu |
 | Bestand | vorhandene Beiträge einmal nachziehen (Knopf oder Skript) | neu |
-| Gemeinsam mit Social | ein OpenAI-Konto, gemeinsame Stil-Bausteine (eine Datei für beide) | abstimmen |
+| Gemeinsam mit Social | ein xAI-Konto, gemeinsame Stil-Bausteine (eine Datei für beide) | abstimmen |
 
-Keine neuen Bibliotheken: OpenAI wird per HTTP angesprochen (`httpx` ist vorhanden). Ein neues GitHub-Secret
-`OPENAI_API_KEY` legt der Auftraggeber an.
+Keine neuen Bibliotheken: xAI wird per HTTP angesprochen (`httpx` ist vorhanden, `POST https://api.x.ai/v1/images/generations`).
+Ein neues GitHub-Secret `XAI_API_KEY` legt der Auftraggeber an (das schon angelegte `OPENAI_API_KEY` wird nicht
+gebraucht und kann gelöscht werden).
 
 **Projektregel:** CLAUDE.md sagt „KI Bild: keine automatische Bildgenerierung“. Mit der Freigabe ändern wir das für
-Magazin-Aufmacher (und, sobald Social es baut, für Social-Motive): Modell OpenAI, Kostendeckel, Kennzeichnung nur bei
+Magazin-Aufmacher (und, sobald Social es baut, für Social-Motive): Modell xAI Grok Imagine, Kostendeckel, Kennzeichnung nur bei
 Fotorealismus, Schrift immer geprüft.
 
 ## 7. Kosten (vor der Probe gegen die aktuelle Preisliste prüfen)
 
-- OpenAI-Bildmodelle kosten je Bild 1536 × 1024 grob **0,01 – 0,25 $**, je nach Modell und Qualitätsstufe. Für
-  lesbare Schrift braucht es eher die mittlere oder hohe Stufe (**ca. 0,05 – 0,25 $**). Welches Modell gerade aktuell
-  ist, klären wir in Schritt 0 (GPT Image 1 wurde laut OpenAI im Oktober 2026 abgelöst).
+- xAI-Preisliste (docs.grok.com, Stand 07.12.2026): `grok-imagine-image-2.0` **0,04 $ je Bild**, ältere
+  `grok-imagine-image` 0,02 $, Festpreis unabhängig von Prompt-Länge. Abgerechnet wird über **vorausbezahltes
+  API-Guthaben** in der xAI-Konsole (Billing → API spend management), getrennt vom Grok-Abo.
 - Schriftprüfung mit Claude: Bruchteile eines Cents je Bild.
 - Rechnung bei 2 Bildern je Beitrag (E3), ca. 8 Beiträge im Monat, einem Neuversuch je dritten Bild und
-  gelegentlichem „Neues Bild“: **etwa 2 – 8 $ im Monat**. Monatsdeckel Vorschlag **10 $** (eigener Posten, Reservierung wie bei Texten).
+  gelegentlichem „Neues Bild“: **etwa 1 – 2 $ im Monat** (mit OpenAI geschätzt 2 – 8 $). Monatsdeckel Vorschlag **10 $** (eigener Posten, Reservierung wie bei Texten).
 
 ## 8. Regeln und Recht
 
@@ -157,7 +158,7 @@ Fotorealismus, Schrift immer geprüft.
 
 | | Frage | Stand |
 |---|---|---|
-| E1 | Bildmodell | **OpenAI** (07.12.). Modellversion und Qualitätsstufe nach der Probe (Schritt 0) |
+| E1 | Bildmodell | **xAI Grok Imagine** (07.12., zuerst OpenAI, am selben Tag umgestellt). Modell `grok-imagine-image-2.0`, Qualität „medium“; endgültig nach der Probe (Schritt 0) |
 | E2 | Text im Bild | **zuerst direkt im Bild** (07.12.), mit Schriftprüfung und Sicherheitsnetz Renderer |
 | E3 | Varianten je Beitrag | **zwei automatisch** (07.12.), weitere per Knopf |
 | E4 | Eigenes Foto vorhanden | **geht vor, KI nur auf Knopfdruck** (07.12.) |
@@ -174,7 +175,7 @@ Wahl ist dem Auftraggeber die doppelten Kosten wert.
 
 ## 10. Schritte
 
-0. **Probe** (vor dem Bau, Kosten vorher genannt, Deckel 5 $): aktuelles OpenAI-Modell, je Stil aus Abschnitt 3 ein Bild
+0. **Probe** (vor dem Bau, Kosten vorher genannt, höchstens 10 Bilder ≈ 0,40 $): `grok-imagine-image-2.0`, je Stil aus Abschnitt 3 ein Bild
    mit Schrift zu einem echten Beitrag (7 Bilder) + Schriftprüfung; Auswertung als Bildtafel. Abgleich mit der
    Social-Session (ein Konto, gleiche Stil-Bausteine). Danach E3, E5, E7.
 1. **SQL:** Spalte `aufmacher`, Bucket `magazin-bilder` mit Rechten, Kostenposten (Auftraggeber führt aus).
