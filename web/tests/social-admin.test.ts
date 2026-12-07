@@ -25,8 +25,8 @@ describe("aenderungenPruefen", () => {
     const fremd = { ...folien[1], event_id: "x", bild: { ...bild, original: "https://imageflow.rausgegangen.de/x.jpg" } };
     expect(aenderungenPruefen({ folien: [fremd] }, folien)).toMatchObject({ ok: false });
     // Ein geändertes Bild an einem bekannten Event wird ignoriert: das gespeicherte bleibt
-    const r = aenderungenPruefen({ folien: [{ ...folien[1], bild: { ...bild, original: "https://x/y.jpg" } }] }, folien);
-    expect(r.ok && (r.werte.folien![0] as Extract<Folie, { art: "event" }>).bild.original).toBe(bild.original);
+    const r = aenderungenPruefen({ folien: [folien[0], { ...folien[1], bild: { ...bild, original: "https://x/y.jpg" } }] }, folien);
+    expect(r.ok && (r.werte.folien![1] as Extract<Folie, { art: "event" }>).bild.original).toBe(bild.original);
   });
 
   it("Instagram-Text ohne Links, Kanäle mit Instagram, gültige Zeit", () => {
@@ -52,8 +52,9 @@ describe("freigabeSperre (Cursor-Prüfung 8)", () => {
     expect(freigabeSperre({ typ: "feed", pruefung: { ergebnis: "gruen" }, bearbeitet_am: null })).toBeNull();
     expect(freigabeSperre({ typ: "feed", pruefung: null })).toBeNull();
   });
-  it("Reel nur mit denselben Events (Reihenfolge) wie das freigegebene Karussell", () => {
-    const k: Folie[] = [{ art: "titel", kicker: "", titel: "", unter: "", hinweis: "" }, ev("a"), ev("b"), { art: "schluss", zeile1: "", zeile2: "" }];
+  it("Reel nur mit denselben Events (Reihenfolge) wie das freigegebene Karussell (gespeicherte event_ids, Stufe 2a F14)", () => {
+    expect(ev("a").art).toBe("event");
+    const k = ["a", "b"];
     expect(freigabeSperre({ typ: "reel", event_ids: ["a", "b"] }, k)).toBeNull();
     expect(freigabeSperre({ typ: "reel", event_ids: ["b", "a"] }, k)).toBe("reel_events_anders");
     expect(freigabeSperre({ typ: "reel", event_ids: ["a"] }, k)).toBe("reel_events_anders");

@@ -2,13 +2,17 @@
 // Social: Wochenansicht, Vorschau, Bearbeiten, Freigeben, Schalter und Bild-Hosts (Plan docs/plan-social-2026-11-25.md,
 // Abschnitt 8, E7, E10, E12, S8). Statusänderungen nur über /api/admin/social (admin_social_*-Funktionen).
 import { useCallback, useEffect, useState } from "react";
-import { BEARBEITBAR, SLOT_TEXT, SOCIAL_STATUS_TEXT } from "@/lib/admin/social";
+import { AUFHAENGER_MAX, BEARBEITBAR, SERIE_TEXT, SLOT_TEXT, SOCIAL_STATUS_TEXT } from "@/lib/admin/social";
 import type { Folie } from "@/lib/social/folien";
 
 interface Post {
   id: string;
   slot: string;
   typ: string;
+  /** Serie (Stufe 2a) */
+  serie?: string | null;
+  /** Hinweise aus der Route (Stufe 2a: Layout-Folge, gleiche Zeit, Zahlen, doppelte Events) */
+  hinweise?: string[];
   kanaele: string[];
   geplant_fuer: string;
   tag: string;
@@ -86,7 +90,8 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
   const schieben = (i: number, r: -1 | 1) => {
     const neu = [...folien];
     const j = i + r;
-    if (j < 0 || j >= neu.length) return;
+    // Die erste Folie (Titel) bleibt fest (Stufe 2a F4)
+    if (i === 0 || j <= 0 || j >= neu.length) return;
     [neu[i], neu[j]] = [neu[j], neu[i]];
     setFolien(neu);
   };
@@ -103,6 +108,8 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
           <h2 style={{ margin: 0 }}>{SLOT_TEXT[p.slot] ?? p.slot}</h2>
           <small>
             {zeit(p.geplant_fuer)} · {p.kanaele.join(" + ")} · <strong>{SOCIAL_STATUS_TEXT[p.status] ?? p.status}</strong>
+            {p.serie ? ` · ${SERIE_TEXT[p.serie] ?? p.serie}` : ""}
+            {p.folien[0] ? ` · Layout ${p.folien[0].art}${p.folien[0].art === "event" && p.folien[0].layout === "vollbild" ? " (Vollbild)" : ""}` : ""}
           </small>
         </div>
         {p.ig_permalink ? (
@@ -112,6 +119,11 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
         ) : null}
       </div>
       {p.fehler ? <div className="admin-fehler" style={{ marginTop: 10 }}>{p.fehler}</div> : null}
+      {p.hinweise?.length ? (
+        <div style={{ marginTop: 10, fontSize: 14, padding: "8px 12px", borderRadius: 6, background: "var(--ddd-subtle)" }}>
+          {p.hinweise.join(" · ")}
+        </div>
+      ) : null}
       {pruefRot ? <div className="admin-fehler" style={{ marginTop: 10 }}>Prüfung: {(p.pruefung?.meldungen ?? []).join(" · ") || "auffällig"} {rotGesperrt ? "– vor der Freigabe bearbeiten." : "– bearbeitet, Freigabe möglich."}</div> : null}
 
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "12px 0" }}>
@@ -124,6 +136,15 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
                 {f.art === "event" ? (
                   <>
                     <span>{f.titel}</span>
+                    {f.layout === "vollbild" || f.aufhaenger !== undefined ? (
+                      <input
+                        value={f.aufhaenger ?? ""}
+                        maxLength={AUFHAENGER_MAX}
+                        onChange={(e) => setFolien(folien.map((x, j) => (j === i && x.art === "event" ? { ...x, aufhaenger: e.target.value } : x)))}
+                        aria-label="Aufhänger"
+                        placeholder="Aufhänger"
+                      />
+                    ) : null}
                     <textarea
                       rows={2}
                       value={f.warum ?? ""}
@@ -133,10 +154,34 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
                     />
                   </>
                 ) : null}
+                {f.art === "collage" ? (
+                  <input
+                    value={f.titel}
+                    maxLength={AUFHAENGER_MAX}
+                    onChange={(e) => setFolien(folien.map((x, j) => (j === i && x.art === "collage" ? { ...x, titel: e.target.value } : x)))}
+                    aria-label="Titel der Collage"
+                  />
+                ) : null}
+                {f.art === "liste" || f.art === "zahl" ? (
+                  <input
+                    value={f.unter ?? ""}
+                    maxLength={AUFHAENGER_MAX}
+                    onChange={(e) => setFolien(folien.map((x, j) => (j === i && (x.art === "liste" || x.art === "zahl") ? { ...x, unter: e.target.value } : x)))}
+                    aria-label="Unterzeile"
+                    placeholder="Unterzeile"
+                  />
+                ) : null}
+                {f.art === "zeitleiste" ? <span>Ändern nur über „Neu erzeugen“</span> : null}
                 <span>
-                  <button type="button" className="admin-knopf--leise" onClick={() => schieben(i, -1)} aria-label="nach links">←</button>{" "}
-                  <button type="button" className="admin-knopf--leise" onClick={() => schieben(i, 1)} aria-label="nach rechts">→</button>{" "}
-                  {f.art === "event" ? (
+                  {i > 0 ? (
+                    <>
+                      <button type="button" className="admin-knopf--leise" onClick={() => schieben(i, -1)} aria-label="nach links" disabled={i === 1}>←</button>{" "}
+                      <button type="button" className="admin-knopf--leise" onClick={() => schieben(i, 1)} aria-label="nach rechts">→</button>{" "}
+                    </>
+                  ) : (
+                    <small>Titel (fest)</small>
+                  )}
+                  {f.art === "event" && i > 0 ? (
                     <button type="button" className="admin-knopf--leise" onClick={() => setFolien(folien.filter((_, j) => j !== i))}>
                       entfernen
                     </button>

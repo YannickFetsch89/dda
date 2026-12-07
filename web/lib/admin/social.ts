@@ -1,4 +1,7 @@
 // Admin-Bereich – Social (Plan docs/plan-social-2026-11-25.md, Abschnitt 8, E7, E10). Reine Hilfen, getestet.
+// Stufe 2a (docs/plan-social-stufe2a-2026-12-02.md): Bearbeiten je Folienart (F12, F8, F8a, F34), event_ids über
+// postEvents (F14), Reel-Sperre über gespeicherte event_ids, Hinweise auf der Karte (F4a, F16, F19, F21/F29, F32, F35).
+import { INHALT_ARTEN, postEvents } from "@/lib/social/folien-events";
 import type { Folie } from "@/lib/social/folien";
 
 export const SOCIAL_STATUS_TEXT: Record<string, string> = {
@@ -18,10 +21,25 @@ export const SOCIAL_STATUS_TEXT: Record<string, string> = {
 export const SLOT_TEXT: Record<string, string> = {
   "story-heute": "Story „Heute in Düsseldorf“",
   "tipp-woche": "Tipp der Woche",
+  "mitte-woche": "Mitte der Woche",
   wochenende: "Karussell „Wochenende“",
   "reel-wochenende": "Reel zum Wochenende",
   wochenvorschau: "Karussell „Deine Woche“",
   "monats-tipps": "Karussell „Top-Events im Monat“",
+  "story-abend": "Story „Last Minute“",
+  "story-stadtteil": "Story „Ein Abend in …“",
+};
+
+/** Serien (Plan Stufe 2a) */
+export const SERIE_TEXT: Record<string, string> = {
+  klassisch: "klassisch",
+  geheimtipp: "R1 Geheimtipp",
+  gratis: "R2 Gratis-Wochenende",
+  lastminute: "R3 Last Minute",
+  unter10: "R4 Unter 10 €",
+  stadtteil: "R5 Ein Abend in …",
+  zahlen: "R6 Wochenende in Zahlen",
+  magazin: "Magazin",
 };
 
 /** Status, in denen ein Post bearbeitet, freigegeben oder verworfen werden darf (E7) */
@@ -29,9 +47,24 @@ export const BEARBEITBAR = new Set(["vorschlag", "freigegeben", "bereit"]);
 
 export type Aenderungen = Partial<{ caption_ig: string; caption_fb: string; folien: Folie[]; event_ids: string[]; geplant_fuer: string; kanaele: string[] }>;
 
+/** Aufhänger und Unterzeilen höchstens so lang (F8) */
+export const AUFHAENGER_MAX = 60;
+const GRATIS_AUSSAGE = /\b(gratis|kostenlos|umsonst|ohne eintritt|eintritt frei|nichts kosten)|\b0\s?€/i;
+
+function textFeld(wert: unknown, alt: string | null | undefined, name: string): { ok: true; wert: string | null } | { ok: false; fehler: string } {
+  if (wert === undefined) return { ok: true, wert: alt ?? null };
+  if (wert !== null && typeof wert !== "string") return { ok: false, fehler: `${name}: ungültig.` };
+  const t = (wert ?? "").trim();
+  if (t.length > AUFHAENGER_MAX) return { ok: false, fehler: `${name}: höchstens ${AUFHAENGER_MAX} Zeichen.` };
+  if (/https?:\/\//i.test(t)) return { ok: false, fehler: `${name}: ohne Links.` };
+  return { ok: true, wert: t || null };
+}
+
 /**
- * Prüft Änderungen aus dem Admin (Whitelist). Folien dürfen nur entfernt, umsortiert oder im Text „warum“ geändert
- * werden – nie neue Bilder (die Bildregeln prüft die Auswahl). event_ids folgen den Event-Folien.
+ * Prüft Änderungen aus dem Admin (Whitelist). Folien dürfen nur entfernt oder umsortiert werden – nie neue Bilder (die
+ * Bildregeln prüft die Auswahl). Die erste Folie (Titel) bleibt fest (F4). Änderbar: „warum“ und Aufhänger der
+ * Event-Folien, Collage-Titel, Unterzeile von Liste und Zahl (F8, F12, F34). Liste und Collage folgen den Event-Folien;
+ * die Zeitleiste lässt sich nur über „Neu erzeugen“ ändern. event_ids = postEvents (F14).
  */
 export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true; werte: Aenderungen } | { ok: false; fehler: string } {
   if (!roh || typeof roh !== "object") return { ok: false, fehler: "Keine Änderungen." };
@@ -57,23 +90,69 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
   }
   if ("folien" in a) {
     if (!Array.isArray(a.folien) || !a.folien.length) return { ok: false, fehler: "Mindestens eine Folie." };
-    const alt = new Map(folienAlt.filter((f) => f.art === "event").map((f) => [(f as Extract<Folie, { art: "event" }>).event_id, f]));
-    const neu: Folie[] = [];
-    for (const f of a.folien as Record<string, unknown>[]) {
+    const roheFolien = a.folien as Record<string, unknown>[];
+    const alt = new Map(folienAlt.filter((f): f is Extract<Folie, { art: "event" }> => f.art === "event").map((f) => [f.event_id, f]));
+    const zwischen: Folie[] = [];
+    for (const f of roheFolien) {
       if (f?.art === "event") {
         const vorher = alt.get(String(f.event_id));
-        if (!vorher || vorher.art !== "event") return { ok: false, fehler: "Folien können nur entfernt oder umsortiert werden." };
+        if (!vorher) return { ok: false, fehler: "Folien können nur entfernt oder umsortiert werden." };
         const warum = typeof f.warum === "string" ? f.warum.trim().slice(0, 120) : vorher.warum;
-        neu.push({ ...vorher, warum: warum || null });
+        const aufh = textFeld(f.aufhaenger, vorher.aufhaenger, "Aufhänger");
+        if (!aufh.ok) return aufh;
+        const neu: Extract<Folie, { art: "event" }> = { ...vorher, warum: warum || null };
+        if (vorher.layout === "vollbild" || vorher.aufhaenger !== undefined) neu.aufhaenger = aufh.wert;
+        zwischen.push(neu);
       } else {
         const gleich = folienAlt.find((x) => x.art === f?.art);
         if (!gleich) return { ok: false, fehler: "Unbekannte Folie." };
-        neu.push(gleich);
+        zwischen.push(structuredClone(gleich));
+        const z = zwischen[zwischen.length - 1];
+        if (z.art === "collage" && f.titel !== undefined) {
+          const t = textFeld(f.titel, z.titel, "Collage-Titel");
+          if (!t.ok) return t;
+          z.titel = t.wert ?? z.titel;
+        }
+        if ((z.art === "liste" || z.art === "zahl") && f.unter !== undefined) {
+          const t = textFeld(f.unter, z.unter, "Unterzeile");
+          if (!t.ok) return t;
+          if (z.art === "liste") z.unter = t.wert;
+          else z.unter = t.wert ?? z.unter;
+        }
       }
     }
-    if (!neu.some((f) => f.art === "event")) return { ok: false, fehler: "Mindestens eine Event-Folie." };
+    // Titelfolie fest (F4): erste Folie bleibt dieselbe
+    const erstAlt = folienAlt[0];
+    const erstNeu = zwischen[0];
+    if (erstAlt && (erstNeu?.art !== erstAlt.art || (erstAlt.art === "event" && erstNeu.art === "event" && erstNeu.event_id !== erstAlt.event_id))) {
+      return { ok: false, fehler: "Die erste Folie (Titel) lässt sich nicht verschieben oder entfernen." };
+    }
+    // Kopplung an die Event-Folien (F12)
+    const eventsNeu = zwischen.filter((f): f is Extract<Folie, { art: "event" }> => f.art === "event").map((f) => f.event_id);
+    const eventsAlt = folienAlt.filter((f): f is Extract<Folie, { art: "event" }> => f.art === "event").map((f) => f.event_id);
+    const neu: Folie[] = [];
+    for (const f of zwischen) {
+      if (f.art === "liste") {
+        const punkte = eventsNeu.map((id) => f.punkte.find((x) => x.event_id === id)).filter((x): x is (typeof f.punkte)[number] => !!x);
+        if (punkte.length < 3) return { ok: false, fehler: "Die Liste braucht mindestens 3 Punkte – sonst „Neu erzeugen“." };
+        if (f.unter && GRATIS_AUSSAGE.test(f.unter) && !punkte.every((x) => x.gratis)) {
+          return { ok: false, fehler: "„Gratis“ nur, wenn alle Events der Liste kostenlos sind (F9)." };
+        }
+        neu.push({ ...f, punkte });
+      } else if (f.art === "collage") {
+        const bilder = f.bilder.filter((x) => eventsNeu.includes(x.event_id));
+        if (bilder.length < 2) return { ok: false, fehler: "Die Collage braucht mindestens 2 Bilder – sonst „Neu erzeugen“." };
+        neu.push({ ...f, bilder });
+      } else if (f.art === "zeitleiste") {
+        if (eventsNeu.join() !== eventsAlt.join()) return { ok: false, fehler: "Der Stadtteil-Abend lässt sich nur über „Neu erzeugen“ ändern." };
+        neu.push(f);
+      } else neu.push(f);
+    }
+    // Gültig: mindestens eine Inhaltsfolie, oder R6 mit genau einer Zahl- bzw. Plakat-Folie (F12)
+    const r6 = neu.length === 1 && (neu[0].art === "zahl" || neu[0].art === "plakat");
+    if (!neu.some((f) => INHALT_ARTEN.has(f.art)) && !r6) return { ok: false, fehler: "Mindestens eine Inhaltsfolie (Event, Collage, Liste oder Zeitleiste)." };
     werte.folien = neu;
-    werte.event_ids = neu.filter((f): f is Extract<Folie, { art: "event" }> => f.art === "event").map((f) => f.event_id);
+    werte.event_ids = postEvents(neu);
   }
   return { ok: true, werte };
 }
@@ -81,18 +160,73 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
 /**
  * Sperren vor der Freigabe (Cursor-Prüfung 8, Befunde 1 und 2). null = Freigabe erlaubt.
  * - Prüfung rot und seither nicht bearbeitet → „pruefung_rot“ (eine gespeicherte Bearbeitung hebt die Sperre auf).
- * - Reel: Caption und Events stammen aus dem Karussell-Vorschlag; passen sie nicht mehr zu den Events des
- *   freigegebenen Karussells (Reihenfolge eingeschlossen), wäre der Text falsch → „reel_events_anders“ (Neu erzeugen).
+ * - Reel: Caption und Events stammen aus dem Karussell-Vorschlag; passen die gespeicherten event_ids nicht mehr zu
+ *   denen des freigegebenen Karussells (Reihenfolge eingeschlossen, Stufe 2a F14), wäre der Text falsch
+ *   → „reel_events_anders“ (Neu erzeugen).
  */
 export function freigabeSperre(
   p: { typ: string; pruefung?: { ergebnis?: string } | null; bearbeitet_am?: string | null; event_ids?: string[] | null },
-  karussellFolien?: Folie[] | null,
+  karussellEventIds?: string[] | null,
 ): string | null {
   if (p.pruefung?.ergebnis === "rot" && !p.bearbeitet_am) return "pruefung_rot";
-  if (p.typ === "reel" && karussellFolien) {
-    const k = karussellFolien.filter((f): f is Extract<Folie, { art: "event" }> => f.art === "event").map((f) => f.event_id);
+  if (p.typ === "reel" && karussellEventIds) {
     const r = p.event_ids ?? [];
-    if (k.length !== r.length || k.some((id, i) => id !== r[i])) return "reel_events_anders";
+    if (karussellEventIds.length !== r.length || karussellEventIds.some((id, i) => id !== r[i])) return "reel_events_anders";
   }
   return null;
+}
+
+// ── Hinweise auf der Karte (Stufe 2a) ─────────────────────────────────────────────────────────────────
+
+export interface HinweisPost {
+  id: string;
+  slot: string;
+  typ: string;
+  serie?: string | null;
+  tag: string;
+  geplant_fuer: string;
+  status: string;
+  folien: Folie[];
+  event_ids: string[];
+}
+
+const AUS_DEM_RENNEN = new Set(["verworfen", "verfallen", "fehler"]);
+
+/** Titel-Layout = Folienart der ersten Folie + Farbwelt (Serie), bei event zusätzlich layout (F32) */
+export function titelLayout(p: Pick<HinweisPost, "folien" | "serie">): string {
+  const f = p.folien[0];
+  if (!f) return "";
+  return `${f.art}${f.art === "event" ? `:${f.layout ?? "standard"}` : ""}|${p.serie ?? "klassisch"}`;
+}
+
+/** Hinweise je Post-ID; berücksichtigt nur Feed- und Karussell-Posts im Rennen */
+export function hinweiseFuer(posts: HinweisPost[]): Record<string, string[]> {
+  const aus: Record<string, string[]> = {};
+  const dazu = (id: string, text: string) => {
+    const liste = (aus[id] ??= []);
+    if (!liste.includes(text)) liste.push(text);
+  };
+  const feed = posts
+    .filter((p) => (p.typ === "feed" || p.typ === "karussell") && !AUS_DEM_RENNEN.has(p.status))
+    .sort((a, b) => a.geplant_fuer.localeCompare(b.geplant_fuer) || a.slot.localeCompare(b.slot));
+  for (let i = 0; i < feed.length; i++) {
+    const p = feed[i];
+    const vorher = feed[i - 1];
+    // F4a/F32: gleiches Titel-Layout wie der unmittelbar vorige andere Feed-Post
+    if (vorher && titelLayout(vorher) === titelLayout(p)) dazu(p.id, "Gleiches Layout wie der vorige Post.");
+    // F35: gleiche Postzeit
+    if (feed.some((x) => x.id !== p.id && x.geplant_fuer === p.geplant_fuer)) dazu(p.id, "Zwei Posts zur selben Zeit.");
+    // F16: Zahlen kurz vor dem Posttag freigeben
+    if (p.serie === "zahlen" && p.status === "vorschlag") dazu(p.id, "Zahlen möglichst kurz vor dem Posttag freigeben – sie werden täglich neu gezählt.");
+    // F19: zweimal Zahlen hintereinander (Rückfall R4 → R6)
+    if (p.serie === "zahlen" && feed.some((x) => x.slot === "mitte-woche" && x.serie === "zahlen" && x.id !== p.id && Math.abs(Date.parse(x.tag) - Date.parse(p.tag)) <= 8 * 86_400_000)) {
+      dazu(p.id, "Zweimal „Wochenende in Zahlen“ hintereinander.");
+    }
+    // F21/F29: dasselbe Event in einem anderen Feed-Post innerhalb von 7 Tagen
+    for (const x of feed) {
+      if (x.id === p.id || Math.abs(Date.parse(x.tag) - Date.parse(p.tag)) > 7 * 86_400_000) continue;
+      if (p.event_ids.some((id) => x.event_ids.includes(id))) dazu(p.id, `Event auch in „${SLOT_TEXT[x.slot] ?? x.slot}“ (${x.tag.slice(8, 10)}.${x.tag.slice(5, 7)}.).`);
+    }
+  }
+  return aus;
 }

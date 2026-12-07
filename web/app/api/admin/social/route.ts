@@ -1,7 +1,8 @@
 // Admin-Bereich – Social (Plan docs/plan-social-2026-11-25.md, Abschnitt 8, E7, E10, E12, S8).
 // GET                                          → Posts (14 Tage zurück bis 14 Tage voraus), Einstellungen, Bild-Hosts
 // POST { aktion: "freigeben", id }             → Schnappschuss rendern (Dienst-Client) → admin_social_freigeben (Nutzer-Client,
-//                                                 erwarteter Stand bearbeitet_am); scheitert eins, wird die Version gelöscht.
+//                                                 erwarteter Stand bearbeitet_am und geaendert_am, Stufe 2a F24/F28);
+//                                                 scheitert eins, wird die Version gelöscht.
 //                                                 Reel: 9:16-Folien des Karussells, danach Video-Bau anstoßen.
 // POST { aktion: "bearbeiten", id, aenderungen, erwartet }
 // POST { aktion: "verwerfen" | "neu_erzeugen" | "jetzt", id }
@@ -9,7 +10,7 @@
 // POST { aktion: "einstellungen", werte }     → modus, story_auto, facebook
 // POST { aktion: "bild_host", host, nennung, gesperrt, grund?, nachweis? }
 // Alle Statusänderungen laufen über die admin_social_*-Funktionen (admin_pflicht, Protokoll mit admin_id).
-import { aenderungenPruefen, freigabeSperre } from "@/lib/admin/social";
+import { aenderungenPruefen, freigabeSperre, hinweiseFuer, type HinweisPost } from "@/lib/admin/social";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { plusTage, heuteBerlin } from "@/lib/datum";
 import { jobAnstossen } from "@/lib/job-anstoss";
@@ -21,6 +22,7 @@ import { dienstClient } from "@/lib/supabase-server";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GRUENDE: Record<string, string> = {
   inzwischen_geaendert: "Der Post wurde inzwischen geändert – bitte neu laden.",
+  inzwischen_neu_erzeugt: "Der Vorschlag wurde gerade neu erzeugt – bitte neu laden.",
   schnappschuss_unvollstaendig: "Nicht alle Folien konnten erzeugt werden.",
   karussell_nicht_freigegeben: "Erst das Wochenend-Karussell freigeben.",
   gesperrt: "Der Post wird gerade gepostet oder ist schon online.",
@@ -43,7 +45,10 @@ export async function GET(request: Request) {
     ]);
     const fehler = posts.error ?? einst.error ?? hosts.error;
     if (fehler) return adminAntwort(500, { fehler: fehler.message, code: "db" }, setCookies);
-    return adminAntwort(200, { heute, posts: posts.data ?? [], einstellungen: einst.data, bild_hosts: hosts.data ?? [] }, setCookies);
+    // Hinweise auf der Karte (Stufe 2a: Layout-Folge, gleiche Zeit, Zahlen, doppelte Events)
+    const hinweise = hinweiseFuer((posts.data ?? []) as HinweisPost[]);
+    const mitHinweisen = (posts.data ?? []).map((p) => ({ ...p, hinweise: hinweise[p.id as string] ?? [] }));
+    return adminAntwort(200, { heute, posts: mitHinweisen, einstellungen: einst.data, bild_hosts: hosts.data ?? [] }, setCookies);
   });
 }
 
@@ -90,16 +95,20 @@ export async function POST(request: Request) {
       let folien = p.folien as Folie[];
       if (p.typ === "reel") {
         // Eigener 9:16-Schnappschuss aus den Folien des freigegebenen Karussells (E10, Cursor-Prüfung 6/2)
-        const k = await db.from("social_posts").select("folien, status").eq("slot", "wochenende").eq("tag", plusTage(p.tag, -1)).maybeSingle();
+        const k = await db.from("social_posts").select("folien, status, event_ids").eq("slot", "wochenende").eq("tag", plusTage(p.tag, -1)).maybeSingle();
         if (!k.data || !["bereit", "gepostet"].includes(k.data.status)) return antwort(409, { fehler: grundText("karussell_nicht_freigegeben") });
-        const anders = freigabeSperre(p, k.data.folien as Folie[]);
+        // Stufe 2a F14: gespeicherte event_ids vergleichen (eine Collage am Anfang ändert nichts)
+        const anders = freigabeSperre(p, (k.data.event_ids as string[] | null) ?? []);
         if (anders) return antwort(409, { fehler: grundText(anders) });
         folien = k.data.folien as Folie[];
       }
       const version = Number(p.version ?? 0) + 1;
       const s = await schnappschussErstellen(dienst, id, folien, formatFuer(p.typ), version, await bildHostsLaden(dienst), new Set(), p.serie ?? null);
       if (!s.ok) return antwort(409, { fehler: grundText(s.grund.startsWith("upload") ? "schnappschuss_unvollstaendig" : s.grund), folie: s.folie });
-      const r = await db.rpc("admin_social_freigeben", { p_id: id, p_version: version, p_bilder: s.bilder, p_erwartet: p.bearbeitet_am });
+      // Fünf Parameter (Stufe 2a F24, F28): bricht ab, wenn der Job den Vorschlag seit dem Lesen neu erzeugt hat
+      const r = await db.rpc("admin_social_freigeben", {
+        p_id: id, p_version: version, p_bilder: s.bilder, p_erwartet: p.bearbeitet_am, p_erwartet_geaendert: p.geaendert_am,
+      });
       const ok = !r.error && (r.data as { ok?: boolean } | null)?.ok === true;
       if (!ok) {
         await pfadeLoeschen(dienst, s.pfade);

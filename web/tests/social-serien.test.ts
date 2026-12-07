@@ -124,3 +124,15 @@ describe("wochenendZahlen (F27, F31)", () => {
     expect(z.beispiele.length).toBeLessThanOrEqual(3);
   });
 });
+
+describe("Slot-Listen stimmen überein (F6; Python und Workflow folgen in Schritt 4)", () => {
+  it("auswahl.ts, Admin-Texte und SQL-CHECK", async () => {
+    const { SLOTS } = await import("@/lib/social/auswahl");
+    const { SLOT_TEXT } = await import("@/lib/admin/social");
+    const sql = readFileSync(join(__dirname, "..", "..", "database", "social_stufe2a_2026-12-07.sql"), "utf8");
+    const check = sql.match(/ADD CONSTRAINT social_posts_slot_check CHECK \(slot IN \(([^)]*)\)\)/)![1];
+    const imSql = [...check.matchAll(/'([a-z-]+)'/g)].map((m) => m[1]).sort();
+    expect([...SLOTS].sort()).toEqual(imSql);
+    expect(Object.keys(SLOT_TEXT).sort()).toEqual(imSql);
+  });
+});
