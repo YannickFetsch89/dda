@@ -1,0 +1,226 @@
+# App-Hülle bauen und hochladen (Plan docs/plan-app-2026-11-25.md, A9/A10, Schritt 3).
+# Start nur von Hand: Actions → „App bauen“ → Run workflow. iOS auf macos-latest (Standard-Runner, für dieses
+# öffentliche Repository ohne Minutenpreis), Android auf ubuntu-latest. Hochladen per fastlane (app/fastlane/Fastfile).
+# Schlüssel nur als Secrets (Namen in Plan A10). Der Workflow gibt nie einen Schlüssel aus; Datei-Secrets sind Base64.
+# PUSH_TESTGERAETE gehört nicht hierher (Push-Job, Schritt 5).
+
+name: App bauen
+
+on:
+  workflow_dispatch:
+    inputs:
+      plattform:
+        description: "Welche Plattform bauen?"
+        type: choice
+        options: [beide, ios, android]
+        default: beide
+      hochladen:
+        description: "Nach TestFlight bzw. in den internen Play-Test hochladen? (Aus: nur bauen. Android: die allererste Datei lädt der Auftraggeber von Hand hoch.)"
+        type: boolean
+        default: true
+      play_status:
+        description: "Status des Play-Releases (draft, solange die App bei Google ein Entwurf ist; danach completed)"
+        type: choice
+        options: [draft, completed]
+        default: draft
+
+concurrency:
+  group: app-bauen
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FASTLANE_VERSION: "2.242.0"
+  FASTLANE_SKIP_UPDATE_CHECK: "1"
+  FASTLANE_HIDE_CHANGELOG: "1"
+
+jobs:
+  version:
+    name: Version prüfen
+    runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.v.outputs.app_version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Version aus app/package.json, gleich dem User-Agent-Zusatz
+        working-directory: app
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          for P in ios android; do
+            ZUSATZ=$(node -p "require('./capacitor.config.json').$P.appendUserAgent")
+            if [ "$ZUSATZ" != "DiesDasApp/$VERSION ($P)" ]; then
+              echo "::error::appendUserAgent für $P ist „$ZUSATZ“, erwartet „DiesDasApp/$VERSION ($P)“ (Plan A7)"
+              exit 1
+            fi
+          done
+          echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, Build-Nummer ${{ github.run_number }}"
+
+  android:
+    name: Android
+    needs: version
+    if: inputs.plattform != 'ios'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Pakete installieren und Projekt abgleichen
+        working-directory: app
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Firebase-Datei und Upload-Schlüssel aus Secrets schreiben
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          for NAME in GOOGLE_SERVICES_JSON ANDROID_KEYSTORE; do
+            if [ -z "${!NAME}" ]; then echo "::error::Secret $NAME fehlt (Plan A10)"; exit 1; fi
+          done
+          printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/android/app/google-services.json
+          printf '%s' "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          node -e "const j=require('./app/android/app/google-services.json'); const ok=j.client.some(c=>c.client_info.android_client_info.package_name==='events.diesdas.app'); if(!ok){console.error('google-services.json gehört nicht zu events.diesdas.app'); process.exit(1)}"
+
+      - name: AAB bauen und signieren
+        working-directory: app/android
+        env:
+          ANDROID_KEYSTORE_DATEI: ${{ runner.temp }}/upload.jks
+          ANDROID_KEYSTORE_PASSWORT: ${{ secrets.ANDROID_KEYSTORE_PASSWORT }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORT: ${{ secrets.ANDROID_KEY_PASSWORT }}
+        run: |
+          for NAME in ANDROID_KEYSTORE_PASSWORT ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORT; do
+            if [ -z "${!NAME}" ]; then echo "::error::Secret $NAME fehlt (Plan A10)"; exit 1; fi
+          done
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease -PversionCode=${{ github.run_number }} -PversionName=${{ needs.version.outputs.app_version }}
+          ls -l app/build/outputs/bundle/release/
+
+      - name: AAB als Artefakt ablegen (für den ersten Upload von Hand)
+        uses: actions/upload-artifact@v4
+        with:
+          name: diesdas-android-${{ github.run_number }}
+          path: app/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: In den internen Play-Test hochladen
+        if: inputs.hochladen
+        working-directory: app
+        env:
+          PLAY_DIENSTKONTO_JSON: ${{ secrets.PLAY_DIENSTKONTO_JSON }}
+          AAB_PFAD: android/app/build/outputs/bundle/release/app-release.aab
+          PLAY_JSON_PFAD: ${{ runner.temp }}/play.json
+          PLAY_STATUS: ${{ inputs.play_status }}
+        run: |
+          if [ -z "$PLAY_DIENSTKONTO_JSON" ]; then echo "::error::Secret PLAY_DIENSTKONTO_JSON fehlt (Plan A10)"; exit 1; fi
+          printf '%s' "$PLAY_DIENSTKONTO_JSON" | base64 -d > "$PLAY_JSON_PFAD"
+          gem install fastlane -v "$FASTLANE_VERSION" -N > /dev/null
+          fastlane android intern_hochladen
+
+      - name: Schlüsseldateien vom Runner löschen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json" app/android/app/google-services.json
+
+  ios:
+    name: iOS
+    needs: version
+    if: inputs.plattform != 'android'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Xcode 26 oder neuer wählen (Apple-Vorgabe seit 28.04.2026, Plan Abschnitt 5)
+        run: |
+          if ! xcodebuild -version | head -1 | grep -Eq "^Xcode (2[6-9]|[3-9][0-9])"; then
+            NEU=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+            if [ -z "$NEU" ]; then echo "::error::Kein Xcode 26 auf dem Runner"; exit 1; fi
+            sudo xcode-select -s "$NEU/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Pakete installieren und Projekt abgleichen
+        working-directory: app
+        run: |
+          npm ci
+          npx cap sync ios
+
+      - name: Firebase-Datei aus Secret schreiben
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then echo "::error::Secret GOOGLE_SERVICE_INFO_PLIST fehlt (Plan A10)"; exit 1; fi
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" | base64 -D > app/ios/App/App/GoogleService-Info.plist
+          ID=$(/usr/libexec/PlistBuddy -c "Print :BUNDLE_ID" app/ios/App/App/GoogleService-Info.plist)
+          if [ "$ID" != "events.diesdas.app" ]; then echo "::error::GoogleService-Info.plist gehört nicht zu events.diesdas.app"; exit 1; fi
+
+      - name: Zertifikat und Profil in einen eigenen Schlüsselbund
+        env:
+          IOS_ZERTIFIKAT_P12: ${{ secrets.IOS_ZERTIFIKAT_P12 }}
+          IOS_ZERTIFIKAT_PASSWORT: ${{ secrets.IOS_ZERTIFIKAT_PASSWORT }}
+          IOS_PROFIL: ${{ secrets.IOS_PROFIL }}
+        run: |
+          for NAME in IOS_ZERTIFIKAT_P12 IOS_ZERTIFIKAT_PASSWORT IOS_PROFIL; do
+            if [ -z "${!NAME}" ]; then echo "::error::Secret $NAME fehlt (Plan A10)"; exit 1; fi
+          done
+          KC="$RUNNER_TEMP/app-signatur.keychain-db"
+          KC_PW=$(openssl rand -hex 24)
+          printf '%s' "$IOS_ZERTIFIKAT_P12" | base64 -D > "$RUNNER_TEMP/zertifikat.p12"
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+          security import "$RUNNER_TEMP/zertifikat.p12" -P "$IOS_ZERTIFIKAT_PASSWORT" -A -t cert -f pkcs12 -k "$KC" > /dev/null
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PW" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/zertifikat.p12"
+          printf '%s' "$IOS_PROFIL" | base64 -D > "$RUNNER_TEMP/profil.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profil.mobileprovision" > "$RUNNER_TEMP/profil.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$RUNNER_TEMP/profil.plist")
+          NAME_PROFIL=$(/usr/libexec/PlistBuddy -c "Print :Name" "$RUNNER_TEMP/profil.plist")
+          APP_ID=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" "$RUNNER_TEMP/profil.plist")
+          case "$APP_ID" in *.events.diesdas.app) ;; *) echo "::error::Profil gehört nicht zu events.diesdas.app"; exit 1;; esac
+          for ZIEL in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$ZIEL"; cp "$RUNNER_TEMP/profil.mobileprovision" "$ZIEL/$UUID.mobileprovision"
+          done
+          echo "IOS_PROFIL_NAME=$NAME_PROFIL" >> "$GITHUB_ENV"
+          echo "Profil installiert, läuft ab: $(/usr/libexec/PlistBuddy -c 'Print :ExpirationDate' "$RUNNER_TEMP/profil.plist")"
+
+      - name: Bauen und nach TestFlight hochladen
+        working-directory: app
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUILD_NUMMER: ${{ github.run_number }}
+          APP_VERSION: ${{ needs.version.outputs.app_version }}
+          HOCHLADEN: ${{ inputs.hochladen }}
+        run: |
+          gem install fastlane -v "$FASTLANE_VERSION" -N > /dev/null
+          fastlane ios testflight_hochladen
+
+      - name: Abgeleitete Daten und Schlüssel vom Runner löschen
+        if: always()
+        run: |
+          rm -rf "$HOME/Library/Developer/Xcode/DerivedData" app/build app/ios/App/App/GoogleService-Info.plist
+          rm -f "$RUNNER_TEMP/profil.mobileprovision" "$RUNNER_TEMP/profil.plist"
+          security delete-keychain "$RUNNER_TEMP/app-signatur.keychain-db" 2>/dev/null || true

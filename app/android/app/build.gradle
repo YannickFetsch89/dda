@@ -17,8 +17,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Upload-Schlüssel (Plan App A10): Der Workflow app.yml schreibt den Keystore aus einem Secret und setzt die
+    // Umgebungsvariablen. Ohne sie bleibt der Release-Build unsigniert (lokal), es steht nie ein Schlüssel im Repo.
+    signingConfigs {
+        release {
+            if (System.getenv("ANDROID_KEYSTORE_DATEI")) {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_DATEI"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORT")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORT")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("ANDROID_KEYSTORE_DATEI")) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

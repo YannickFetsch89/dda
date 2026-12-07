@@ -11,6 +11,7 @@ Website-Änderungen brauchen kein Store-Release; was eins braucht, steht in Absc
 | `www/` | `fehler.html` (Fehlerseite ohne Plugins) und ein Platzhalter `index.html` |
 | `ios/` | Xcode-Projekt: nur iPhone, Hochformat, `App.entitlements` (Push, Associated Domains), `PrivacyInfo.xcprivacy`, Zweck-Texte in `Info.plist` |
 | `android/` | Gradle-Projekt: Intent-Filter mit Positivliste (`AndroidManifest.xml`), zwei Mitteilungskanäle (`MainActivity.java`), Mitteilungssymbol, Zielversion 36 |
+| `fastlane/Fastfile` | Upload nach TestFlight und in den internen Play-Test, nur im Workflow `.github/workflows/app.yml` |
 | `werkzeuge/bilder_erzeugen.py` | erzeugt Icons, Startbildschirm und Mitteilungssymbol aus `web/public/logo/` |
 
 ## Versionen

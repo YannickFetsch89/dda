@@ -1,0 +1,80 @@
+# fastlane für die App-Hülle (Plan docs/plan-app-2026-11-25.md, A9/A10, Schritt 3).
+# Läuft nur im Workflow .github/workflows/app.yml. Alle Schlüssel kommen dort aus GitHub-Secrets als
+# Umgebungsvariablen bzw. Dateien im Runner; hier steht nie ein Wert.
+
+default_platform(:ios)
+
+# Pflicht-Umgebungsvariable lesen; fehlt sie, mit verständlicher Meldung abbrechen (ohne den Wert zu zeigen)
+def pflicht(name)
+  wert = ENV[name].to_s.strip
+  UI.user_error!("Umgebungsvariable #{name} fehlt (Secret gesetzt? Plan App A10)") if wert.empty?
+  wert
+end
+
+platform :ios do
+  desc "Release-Build signieren und nach TestFlight hochladen"
+  lane :testflight_hochladen do
+    api_key = app_store_connect_api_key(
+      key_id: pflicht("ASC_KEY_ID"),
+      issuer_id: pflicht("ASC_ISSUER_ID"),
+      key_content: pflicht("ASC_KEY_P8"),
+      is_key_content_base64: true,
+      in_house: false
+    )
+
+    # Nur das App-Target manuell signieren; die Swift-Pakete (Capacitor, Firebase) bleiben unsigniert
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: "ios/App/App.xcodeproj",
+      team_id: pflicht("APPLE_TEAM_ID"),
+      targets: ["App"],
+      build_configurations: ["Release"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: pflicht("IOS_PROFIL_NAME"),
+      bundle_identifier: "events.diesdas.app"
+    )
+
+    build_app(
+      project: "ios/App/App.xcodeproj",
+      scheme: "App",
+      configuration: "Release",
+      export_method: "app-store",
+      export_options: {
+        provisioningProfiles: { "events.diesdas.app" => pflicht("IOS_PROFIL_NAME") }
+      },
+      xcargs: "CURRENT_PROJECT_VERSION=#{pflicht('BUILD_NUMMER')} MARKETING_VERSION=#{pflicht('APP_VERSION')}",
+      output_directory: "build",
+      output_name: "diesdas.ipa",
+      clean: true
+    )
+
+    if ENV["HOCHLADEN"] == "true"
+      upload_to_testflight(
+        api_key: api_key,
+        ipa: "build/diesdas.ipa",
+        skip_waiting_for_build_processing: true
+      )
+    else
+      UI.important("Hochladen ausgeschaltet: nur gebaut")
+    end
+  end
+end
+
+platform :android do
+  desc "Fertiges AAB in den internen Test der Play Console hochladen"
+  lane :intern_hochladen do
+    # Solange die App bei Google noch ein Entwurf ist, nimmt die Play-Schnittstelle nur Releases mit Status „draft“ an;
+    # der Auftraggeber gibt sie dann in der Play Console für den internen Test frei.
+    upload_to_play_store(
+      package_name: "events.diesdas.app",
+      track: "internal",
+      aab: pflicht("AAB_PFAD"),
+      json_key: pflicht("PLAY_JSON_PFAD"),
+      release_status: ENV["PLAY_STATUS"].to_s.empty? ? "draft" : ENV["PLAY_STATUS"],
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
