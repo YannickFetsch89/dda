@@ -1,161 +1,185 @@
 # Plan: Eigene Aufmacherbilder für Magazin-Beiträge
 
-Entwurf 02.12.2026 · Auftrag: Jeder Beitrag bekommt ein eigenes, passendes Aufmacherbild statt des Rubrik-Symbolbilds –
-automatisch für kommende Beiträge, mit Bildvorschau im Admin. Ein vorhandenes passendes eigenes Foto geht vor
-(Beispiel: Weihnachtsmarkt-Beitrag). Stil: Collage oder Bildfläche mit Text und grafischen Elementen (Vorbild:
-[Rennbahn-Weihnacht](https://diesdas.events/event/food/rennbahn-weihnacht-wetthalle-neuss-2026-12-05)), alternativ Zeichnungen.
+Zweite Fassung 07.12.2026 (erste Fassung 02.12.2026). Auftrag: Jeder Beitrag bekommt ein eigenes, passendes
+Aufmacherbild statt des Rubrik-Symbolbilds – automatisch für kommende Beiträge, mit Bildvorschau im Admin. Ein
+vorhandenes passendes eigenes Foto geht vor (Beispiel: Weihnachtsmarkt-Beitrag). Stil: illustriertes Plakat oder
+Collage mit Text und grafischen Elementen (Vorbild:
+[Rennbahn-Weihnacht](https://diesdas.events/event/food/rennbahn-weihnacht-wetthalle-neuss-2026-12-05)), alternativ
+Zeichnungen.
 
-Noch nichts gebaut. Entscheidungen offen: E1–E6 (Abschnitt 9).
+**Stand der Entscheidungen (Auftraggeber, 07.12.2026):** E1 OpenAI · E2 Text zuerst direkt im Bild versuchen · E3 Frage
+nach dem Sinn zweier Varianten → beantwortet in 9 · E4 eigenes Foto geht vor, KI nur auf Knopfdruck · E5 Vorschlag
+erbeten, mit der Social-Session abstimmen → Abschnitt 3 · E6 Kennzeichnung nur bei fotorealistischen Bildern.
+Noch nichts gebaut.
 
 ---
 
 ## 1. Ausgangslage
 
 - Ohne eigenes Bild bekommt ein Beitrag das **Rubrik-Ersatzbild** aus `web/public/fallback/` (`RUBRIK_ERSATZ`,
-  `web/lib/magazin-bilder.ts`). Folge: drei Wochenvorschauen mit demselben Theater-Saal nebeneinander, Motiv passt
-  selten zum Inhalt, gekennzeichnet als „Symbolbild (KI)“.
-- Im Admin (`/admin/magazin/[id]`) ist das Aufmacherbild nur ein Textfeld (`hero_bild`), keine Vorschau, keine Auswahl.
-- Vorhandene Bausteine, die wir nutzen:
-  - **Satori über `next/og`** zeichnet schon die Social-Folien im Markenstil (`web/lib/social/folien.tsx`, Schriften
-    DM Serif + Inter, `sharp` für JPEG/WebP).
-  - **Supabase Storage** hält schon die Social-Bilder und -Videos (Bucket `social`, `pipeline/social.py`).
-  - **Claude** schreibt in der Pipeline bereits die Entwürfe (strukturiertes JSON, `pipeline/magazin.py`).
+  `web/lib/magazin-bilder.ts`). Folge: drei Wochenvorschauen mit demselben Theater-Saal nebeneinander, das Motiv
+  passt selten zum Inhalt.
+- Im Admin (`/admin/magazin/[id]`) ist das Aufmacherbild nur ein Textfeld (`hero_bild`), ohne Vorschau und Auswahl.
+- Vorhandene Bausteine:
+  - **Satori über `next/og`** zeichnet die Social-Folien im Markenstil (`web/lib/social/folien.tsx`), `sharp` wandelt um.
+  - **Supabase Storage** hält Social-Bilder und -Videos (Bucket `social`, `pipeline/social.py`).
+  - **Claude** schreibt in der Pipeline die Entwürfe (strukturiertes JSON, `pipeline/magazin.py`) und kann Bilder lesen.
   - Der CHECK `magazin_hero_pfad` erlaubt schon `/magazin-bilder/<ordner>/<datei>.webp`.
-  - Eigene Ortsfotos liegen unter `/ort-bilder/…` (Weihnachtsmärkte, Ortsseiten), Regel `magazinOrtBild`.
+  - Eigene Ortsfotos liegen unter `/ort-bilder/…` (Regel `magazinOrtBild`).
+- **Social Stufe 2** (Konzept `docs/konzept-social-stufe2-2026-12-02.md`, im Worktree DD-social) hat schon:
+  Markenmotiv **„Papierschnitt-Düsseldorf“** (Navy/Creme/Gold-Diorama, 4.1), **fünf getestete Illustrationsstile**
+  mit wörtlichen Stil-Bausteinen (`docs/social-stufe2-entwuerfe/gemini-stilvergleich-familie.md`) und die Absprache
+  **„ein KI-Konto für beide“** (Social 7.2, E6). Dieser Plan übernimmt Stile und Konto.
 
-## 2. Grundidee: Motiv und Gestaltung getrennt
+## 2. Grundidee
 
-Ein Aufmacher besteht aus zwei Ebenen:
+**Reihenfolge der Bildquelle:**
+1. **Eigenes Foto** (E4): eingebettete Orte mit eigenem Bild (mind. 1200 px breit) oder ein vom Auftraggeber
+   hochgeladenes Foto. Dann **keine** KI-Erzeugung – nur auf Knopfdruck im Admin.
+2. **KI-Plakat mit Text im Bild** (E2): OpenAI erzeugt das ganze Bild in einem Zug, also Motiv **und** Schrift – so wie
+   beim Vorbild. Der Text ist kurz und kommt von Claude aus dem Beitrag:
+   - **Bildzeile** (höchstens 4 Wörter, z. B. „Düsseldorf mit Kindern“),
+   - **Unterzeile** (höchstens 6 Wörter, Stichworte mit „·“, z. B. „Musical · Kinderkino · Rodelbahn“).
+3. **Sicherheitsnetz, wenn die Schrift misslingt:** Claude liest das fertige Bild und vergleicht Buchstabe für
+   Buchstabe mit dem gewünschten Text (Umlaute, ß, Trennung). Weicht etwas ab, erzeugt der Job **einmal** neu. Klappt
+   es dann immer noch nicht, nimmt er dasselbe Motiv **ohne Schrift** und setzt Bildzeile und Unterzeile mit unserem
+   Renderer darüber (Satori, DM Serif + Inter – dieselbe Technik wie die Social-Folien). So steht nie ein Tippfehler
+   online, und der Beitrag hat trotzdem immer ein Bild.
 
-1. **Motiv (Hintergrund)**
-   - **a) Eigenes Foto – Vorrang.** Kandidaten: eigene Bilder der eingebetteten Orte (z. B. Weihnachtsmärkte,
-     Ortsseiten), später hochgeladene Redaktionsfotos. Nie Google-Fotos, nie Veranstalterbilder ohne Erlaubnis.
-   - **b) KI-Illustration ohne Schrift.** Ein Bildmodell malt das Motiv nach einem Bildbriefing, das Claude aus dem
-     Beitrag schreibt (Inhalt, Stimmung, Jahreszeit, Düsseldorf-Bezug). Ausdrücklich **ohne** Text, Logos, Marken,
-     erkennbare echte Personen.
-2. **Gestaltung (Text und Grafik)** – zeichnen **wir** mit dem Satori-Renderer darüber:
-   - Rubrik-Band oder Überzeile („Wochenvorschau“, „Familie“ …),
-   - **Bildzeile**: kurzer Titel fürs Bild (2–6 Wörter, z. B. „Düsseldorf mit Kindern“),
-   - Unterzeile (Zeitraum, Ort oder Stichworte wie im Vorbild: „Musical · Kinderkino · Rodelbahn“),
-   - grafische Elemente der Stilfamilie (Goldlinien, Sterne, Schleifen, Rahmen, Kachelraster),
-   - kleine Wortmarke „dies.das.düsseldorf“.
+**Formate:** Das Bild entsteht quer (OpenAI-Format 1536 × 1024). Die Seite zeigt 16:9, Google und Messenger bekommen
+4:3, 1:1 und 1200 × 630 über unsere vorhandene Zuschnitt-Route. Damit beim Zuschnitt keine Schrift abgeschnitten wird,
+verlangt der Prompt eine **Schutzzone**: Schrift nur im mittleren Bereich (zwei Drittel der Breite). Die Prüfung in
+Schritt 3 kontrolliert auch, dass der Text im 1:1-Zuschnitt vollständig ist; sonst gilt das Sicherheitsnetz.
 
-**Warum der Text nicht vom Bildmodell kommt:** Bildmodelle verschreiben sich gerade bei Umlauten und langen Wörtern,
-treffen unsere Schriften nicht, und jede Textänderung kostet ein neues Bild. Mit eigenem Renderer ist der Text immer
-richtig, in Markenschrift, sofort änderbar (kostenlos) und für jedes Format neu gesetzt (16:9 Seite, 4:3 und 1:1 für
-Google, 1200 × 630 für Vorschaubilder in Messengern, 4:5 für Instagram).
+**Erkennbare Orte:** Wahrzeichen (Rheinturm, Altstadt, Kö) gerne, aber nie ein vorgetäuschtes Foto eines bestimmten
+Lokals oder Hauses. Keine erkennbaren echten Personen, keine Marken, keine Logos außer unserer kleinen Wortmarke
+(die setzen wir selbst).
 
-Das Vorbild (Plakat komplett mit Schrift aus dem Modell) bleibt als manuelle Ausnahme möglich (Upload im Admin),
-aber nicht als Automatik (E2).
+## 3. Stile je Rubrik (Vorschlag E5, abgestimmt auf Social)
 
-## 3. Stilfamilien je Rubrik
+Die Social-Session hat fünf Illustrationsstile getestet und freigegeben; der Familien-Monat auf Instagram wechselt sie
+monatlich. Für das Magazin schlage ich **einen festen Stil je Rubrik** vor – so erkennt man die Rubrik schon am Bild,
+und die Übersicht bleibt abwechslungsreich. Die Stil-Bausteine (englische Prompt-Sätze) werden aus der Social-Datei
+**wörtlich** übernommen, damit beide Kanäle gleich aussehen.
 
-Feste Vorlagen sorgen dafür, dass die Bilder zusammenpassen und trotzdem nicht gleich aussehen. Vorschlag (E5):
-
-| Rubrik | Motivstil (KI) | Gestaltung (Renderer) |
+| Rubrik | Stil | Bildidee |
 |---|---|---|
-| Wochenvorschau | Collage: 3–4 illustrierte Kacheln mit Motiven der Woche (Bühne, Konzert, Sport, Markt) | „Kalenderblatt“: Zeitraum groß, Kachelraster, Goldlinie |
-| Monats-Tipps | stimmungsvolles Stadtmotiv der Jahreszeit | Plakat: Monatsname groß, Ornamente der Saison |
-| Saison | Illustration der Saison (Winter, Karneval, Sommer am Rhein) | Schriftband wie im Vorbild, Lichterketten/Sterne |
-| Nachtleben | dunkle Szene, Neon- und Bühnenlicht | große Typo, Leuchtkante |
-| Genuss | Zeichnung: Kaffee, Teller, Markt – warm, Linienstil | Etikett/Stempel-Optik |
-| Familie | verspielte Zeichnung, runde Formen, helle Farben | Wolken-/Sticker-Elemente |
-| Stadtleben | Linienzeichnung Düsseldorf (Rheinturm, Altstadt, Kö) | ruhiger Rahmen, Wortmarke |
+| Wochenvorschau | **Papierschnitt** (Social-Stil 3, Markenmotiv) | Papierschnitt-Diorama von Düsseldorf mit 3–4 kleinen Szenen der Woche (Bühne, Konzert, Sport, Markt) – wöchentliches Erkennungszeichen |
+| Monats-Tipps | **Gouache im Stil der 60er** (Stil 2) | Retro-Reiseplakat mit Stadtmotiv der Jahreszeit, Monatsname groß |
+| Saison | **Illustriertes Stimmungsplakat** wie das Vorbild Rennbahn-Weihnacht | warme Lichter, Saisonmotiv (Weihnachtsmarkt, Karneval, Sommer am Rhein), Schriftband |
+| Nachtleben | **Siebdruck-Konzertplakat** (neu, passt zu Clubs/Konzerten) | dunkler Grund, zwei, drei kräftige Farben, Bühnenlicht |
+| Genuss | **Aquarell-Bilderbuch** (Stil 1) | Café-Tisch, Markt, Teller, Altbier – warm und leicht |
+| Familie | **der Stil des Monats aus Social** (Rotation 1–5) | gleiche Bildwelt wie der Familien-Monat auf Instagram |
+| Stadtleben | **Buntstift und Wachsmalkreide** (Stil 5) | Straßenszene, Stadtteil, Rhein – handgezeichnet |
 
-Für alle: Markenfarben Navy/Gold/Creme, keine fotorealistischen „Fake-Fotos“ echter Orte (bei einem Café-Beitrag
-also eine gezeichnete Café-Szene, kein vorgetäuschtes Foto eines bestimmten Cafés).
+Für alle: Farbwelt mit Navy, Creme und Gold als Akzent; nicht fotorealistisch. Das Weiche-3D/Knete-Motiv (Stil 4)
+bleibt für Social und als Reserve. Die Stile prüfen wir in der Probe (Schritt 0) mit echten Beiträgen.
 
 ## 4. Ablauf (automatisch)
 
-Für Pipeline-Beiträge (Wochenvorschau, Monats-Tipps) im selben Lauf, für Redaktionsbeiträge per Knopf im Admin:
+Für Pipeline-Beiträge (Wochenvorschau, Monats-Tipps) im selben Lauf, für Redaktionsbeiträge per Knopf im Admin
+(der Knopf ruft dieselbe Aufgabe im GitHub-Job auf):
 
-1. **Eigenes Foto suchen.** Eingebettete Orte mit eigenem Bild (Regel `magazinOrtBild`, mind. 1200 px breit). Gibt es
-   eins, wird es Standard-Aufmacher (E4) – mit unserer Gestaltung darüber oder ganz ohne Text (E4).
-2. **Bildbriefing.** Kommt aus dem Entwurf selbst: Das JSON-Schema des Ressort-Agenten bekommt ein Feld
-   `bild: { bildzeile, unterzeile, motiv, stimmung, elemente[] }` – kein zusätzlicher Claude-Aufruf. Für
+1. **Eigenes Foto suchen** (Regel E4). Gefunden → Aufmacher gesetzt, fertig.
+2. **Bildbriefing:** Das JSON-Schema des Ressort-Agenten bekommt ein Feld
+   `bild: { bildzeile, unterzeile, szene, stimmung, elemente[] }` – kein zusätzlicher Claude-Aufruf. Für
    Redaktionsbeiträge erzeugt der Admin-Knopf das Briefing mit einem kleinen Claude-Aufruf.
-3. **Motive erzeugen.** Bildmodell (E1), 2 Varianten (E3) im Stil der Rubrik, quer 1536 × 1024, ohne Schrift.
-   Kostendeckel je Monat wie beim Text (`magazin_ki_kosten`, eigener Posten „bild“).
-4. **Ablegen.** Supabase-Bucket `magazin-bilder` (schreiben nur Pipeline/Admin), Pfad `<beitrag-id>/<variante>.webp`.
-   Metadaten in neuer Spalte `aufmacher jsonb` (Varianten, Art foto/ki, Stil, Briefing, Kosten, gewählte Variante,
-   Bildzeile, Unterzeile).
-5. **Gestaltung beim Ausliefern.** Route `/magazin-bild/<zuschnitt>/aufmacher/<beitrag-id>/<version>` setzt Text und
-   Grafik per Satori über das Motiv und cacht das Ergebnis dauerhaft (Version im Pfad → Änderung = neue Adresse).
-   Die Seite, `og:image`, JSON-LD, Feed und Sitemap nutzen wie heute `heroFuer()` – nur liefert es jetzt diese Adresse.
-6. **Prüfung (i)** wird erweitert: Aufmacher vorhanden, Kennzeichnung gesetzt.
-7. Beitrag geht wie bisher auf „in_pruefung“ – die Redaktion wählt im Admin.
+3. **Bild erzeugen:** Prompt = Szene + Stil-Baustein der Rubrik + Schrift-Vorgaben (exakter Text, Schutzzone,
+   Schriftcharakter passend zum Stil) + Verbote (keine weitere Schrift, keine Logos, keine echten Personen).
+4. **Schrift prüfen** (Claude liest das Bild): Text exakt? Vollständig im 1:1-Zuschnitt? Fotorealistisch ja/nein?
+   Unerwünschte Schrift oder Logos? → bestanden / einmal neu / Sicherheitsnetz (2.3).
+5. **Ablegen:** Supabase-Bucket `magazin-bilder` (schreiben nur Job und Admin), `<beitrag-id>/<variante>.webp`.
+   Metadaten in neuer Spalte `aufmacher jsonb`: Varianten (Art foto/ki, Stil, Prompt, Prüfergebnis, Kosten),
+   gewählte Variante, Bildzeile, Unterzeile, Text im Bild ja/nein, fotorealistisch ja/nein.
+6. **Ausliefern:** die vorhandene Zuschnitt-Route `/magazin-bild/<zuschnitt>/…` liest das Bild aus dem Bucket statt aus
+   `public/` und cacht dauerhaft (neue Variante = neue Adresse). Kein direkter Supabase-Link im Browser.
+   Seite, `og:image`, JSON-LD, Feed und Sitemap nutzen weiter `heroFuer()`.
+7. Beitrag geht wie bisher auf „in_pruefung“; die Redaktion sieht das Bild in der Vorschau und im Admin.
 
-**Kennzeichnung:** KI-Motiv → „Illustration (KI)“ unter dem Bild und auf Karten (Regel E7 bleibt, Wortlaut E6).
-Eigenes Foto → ohne Nachweis (Regel vom 20.11.). Hochgeladene fremde Bilder → Nachweis Pflicht.
+**Kennzeichnung (E6):** Illustrationen und Plakate (alle Stile aus 3) bekommen **keinen** KI-Hinweis – sie täuschen
+nicht und sind klar als Illustration erkennbar (gleiche Linie wie Social S6). Stuft die Prüfung ein Bild als
+**fotorealistisch** ein, wird es verworfen und neu erzeugt; ein fotorealistisches Bild, das die Redaktion trotzdem
+wählt, bekommt automatisch „Symbolbild (KI)“. Die alten Rubrik-Ersatzbilder (fotorealistisch) behalten ihre
+Kennzeichnung. Eigene Fotos ohne Nachweis, fremde hochgeladene Bilder mit Nachweis (Regel 20.11.).
 
 ## 5. Admin: Bildvorschau und Auswahl
 
 Neuer Kasten **„Aufmacher“** auf `/admin/magazin/[id]` (ersetzt das reine Textfeld `hero_bild`):
 
-- **Große Vorschau** der gewählten Variante so, wie sie auf der Beitragsseite erscheint (16:9), daneben klein:
-  Karte in „Frisch aus der Redaktion“ (16:10), Titelgeschichte, Vorschaubild für Messenger (1200 × 630), Instagram (4:5).
-- **Varianten nebeneinander:** Foto-Kandidaten und KI-Varianten, Auswahl per Klick.
-- **Bildzeile und Unterzeile bearbeiten** → Vorschau zeichnet sofort neu (kostet nichts).
-- **„Neue Variante erzeugen“** mit optionalem Hinweis („mehr Winter“, „als Zeichnung“, „ohne Menschen“) und
-  Stilwahl (Plakat / Collage / Zeichnung); vor dem Klick steht der Preis, darunter der Monatsstand.
-- **„Eigenes Bild hochladen“** (mit Pflichtfeld Nachweis bei fremden Bildern) → wird Motiv, Gestaltung darüber optional.
-- **„Ohne Text“** als Schalter, falls ein Foto für sich stehen soll.
+- **Große Vorschau** der gewählten Variante wie auf der Beitragsseite (16:9), daneben klein: Karte in „Frisch aus der
+  Redaktion“, Titelgeschichte, Messenger-Vorschau (1200 × 630) und 1:1 – so sieht man sofort, ob Schrift
+  abgeschnitten wird.
+- **Prüfergebnis** je Variante: „Schrift geprüft ✓“ oder „Schrift vom Renderer“, fotorealistisch ja/nein.
+- **Varianten nebeneinander** (eigene Fotos und KI-Bilder), Auswahl per Klick.
+- **„Neues Bild erzeugen“** mit optionalem Hinweis („mehr Winter“, „ohne Menschen“, „anderer Stil: Aquarell“) und
+  geänderter Bild-/Unterzeile; Preis davor, Monatsstand darunter.
+- **„Schrift selbst setzen“**: Motiv ohne Schrift + Bildzeile/Unterzeile über den Renderer (kostenlos änderbar).
+- **„Eigenes Bild hochladen“** (Pflichtfeld Nachweis bei fremden Bildern).
 - Veröffentlichen geht wie bisher nur mit gewähltem Aufmacher (Pflichtfeld `hero_bild` im Trigger bleibt).
 
 ## 6. Technik im Überblick
 
 | Teil | Ort | Neu/vorhanden |
 |---|---|---|
-| Renderer + Vorlagen je Stilfamilie | `web/lib/magazin/aufmacher.tsx` (Satori wie Social-Folien) | neu |
-| Auslieferung + Cache | Route `web/app/magazin-bild/…` (vorhanden) um Zweig `aufmacher/…` erweitern | erweitern |
-| Motiv-Speicher | Bucket `magazin-bilder`, Lesen nur über unsere Route (kein Supabase-Link im Browser) | neu |
-| Daten | Spalte `aufmacher jsonb`, Kostenposten „bild“ in `magazin_ki_kosten`, Rechte wie bisher | SQL (Auftraggeber) |
-| Erzeugung | `pipeline/magazin.py` (Briefing im Entwurf, Bildmodell per HTTP, Upload) | erweitern |
-| Admin | Kasten „Aufmacher“, API `/api/admin/magazin/[id]/aufmacher` (erzeugen, wählen, hochladen) | neu |
-| Bestand | einmal alle veröffentlichten Beiträge nachziehen (Knopf oder Skript) | neu |
+| Bilderzeugung, Schriftprüfung, Upload | `pipeline/magazin_bild.py` (OpenAI-Bild-API per `httpx`, Prüfung mit Claude) | neu |
+| Briefing | `pipeline/magazin.py`: Feld `bild` im Entwurfs-Schema | erweitern |
+| Auslieferung + Cache | Route `web/app/magazin-bild/…` liest auch aus dem Bucket | erweitern |
+| Schrift-Fallback | `web/lib/magazin/aufmacher.tsx` (Satori, Schriften wie Social) | neu |
+| Daten | Spalte `aufmacher jsonb`, Bucket `magazin-bilder` mit Rechten, Kostenposten „bild“ in `magazin_ki_kosten` | SQL (Auftraggeber) |
+| Admin | Kasten „Aufmacher“, API `/api/admin/magazin/[id]/aufmacher`, Anstoß des Jobs wie beim Social-Admin | neu |
+| Bestand | vorhandene Beiträge einmal nachziehen (Knopf oder Skript) | neu |
+| Gemeinsam mit Social | ein OpenAI-Konto, gemeinsame Stil-Bausteine (eine Datei für beide) | abstimmen |
 
-**Projektregel:** CLAUDE.md sagt bisher „KI Bild: keine automatische Bildgenerierung“. Dieser Plan ändert das für
-Magazin-Aufmacher; mit der Freigabe wird der Abschnitt „Tech Stack“ in CLAUDE.md angepasst (nur Magazin, nur ohne
-Text im Bild, nur mit Kennzeichnung, Kostendeckel). Event-Bilder und Social-Folien bleiben unverändert.
+Keine neuen Bibliotheken: OpenAI wird per HTTP angesprochen (`httpx` ist vorhanden). Ein neues GitHub-Secret
+`OPENAI_API_KEY` legt der Auftraggeber an.
 
-Keine neuen Bibliotheken nötig: Satori/`next/og` und `sharp` sind da, das Bildmodell wird per HTTP angesprochen
-(`httpx` ist vorhanden). Falls ein offizielles SDK sinnvoller ist, fragen wir vorher (CLAUDE.md).
+**Projektregel:** CLAUDE.md sagt „KI Bild: keine automatische Bildgenerierung“. Mit der Freigabe ändern wir das für
+Magazin-Aufmacher (und, sobald Social es baut, für Social-Motive): Modell OpenAI, Kostendeckel, Kennzeichnung nur bei
+Fotorealismus, Schrift immer geprüft.
 
-## 7. Kosten (Größenordnung, vor dem Bau neu prüfen)
+## 7. Kosten (vor der Probe gegen die aktuelle Preisliste prüfen)
 
-- Preise je Bild 1536 × 1024 laut Anbieterangaben grob **0,01 – 0,25 $** je nach Modell und Qualität
-  (z. B. OpenAI GPT Image: low ≈ 0,02 $, medium ≈ 0,05–0,06 $, high ≈ 0,20–0,25 $). Modelle wechseln gerade
-  (GPT Image 1 wurde laut OpenAI im Oktober 2026 abgelöst) → Modell und Preis in Schritt 0 festlegen.
-- Annahme 2 Varianten × ca. 8 Beiträge im Monat + gelegentliches Neu-Erzeugen ≈ **1 – 5 $ im Monat**.
-- Deckel: eigener Monatsdeckel (Vorschlag 10 $), Reservierung wie bei den Texten.
-- Textänderungen und Formate kosten nichts (eigener Renderer).
+- OpenAI-Bildmodelle kosten je Bild 1536 × 1024 grob **0,01 – 0,25 $**, je nach Modell und Qualitätsstufe. Für
+  lesbare Schrift braucht es eher die mittlere oder hohe Stufe (**ca. 0,05 – 0,25 $**). Welches Modell gerade aktuell
+  ist, klären wir in Schritt 0 (GPT Image 1 wurde laut OpenAI im Oktober 2026 abgelöst).
+- Schriftprüfung mit Claude: Bruchteile eines Cents je Bild.
+- Rechnung bei 1 Bild je Beitrag, ca. 8 Beiträge im Monat, einem Neuversuch je dritten Bild und gelegentlichem
+  „Neues Bild“: **etwa 1 – 4 $ im Monat**. Monatsdeckel Vorschlag **10 $** (eigener Posten, Reservierung wie bei Texten).
 
 ## 8. Regeln und Recht
 
-- Kennzeichnung KI-Motiv bleibt (E7, Art. 50 KI-VO). Keine erkennbaren realen Personen, keine Marken/Logos, keine
-  Nachahmung echter Plakate oder Fotos, keine vorgetäuschten Fotos bestimmter Orte.
-- Collagen aus Veranstalterbildern nur mit Erlaubnis (A2 bleibt) – automatisch werden nur eigene Fotos und
-  KI-Motive verwendet.
-- Eigene Fotos haben Vorrang; Google-Fotos nie.
+- Keine erkennbaren echten Personen, keine Marken oder fremden Logos, keine Nachahmung echter Plakate oder Fotos,
+  keine vorgetäuschten Fotos bestimmter Orte.
+- Kennzeichnung nur bei fotorealistischen Bildern (E6; Art. 50 Abs. 4 KI-VO betrifft realitätsnahe Inhalte).
+- Collagen aus Veranstalterbildern nur mit Erlaubnis (A2 bleibt); automatisch nur eigene Fotos und KI-Bilder.
+- Google-Fotos nie.
 
-## 9. Entscheidungen für den Auftraggeber
+## 9. Entscheidungen
 
-| | Frage | Vorschlag |
+| | Frage | Stand |
 |---|---|---|
-| E1 | Bildmodell | Schritt 0: Probe mit zwei Anbietern (OpenAI GPT Image, Google Gemini/Imagen), je Stilfamilie 2 Bilder, Kosten vorher nennen; danach Entscheidung. Neues API-Konto + GitHub-Secret beim Auftraggeber |
-| E2 | Text im Bild | eigener Renderer (Empfehlung); Komplett-Plakate vom Modell nur als manueller Upload |
-| E3 | Varianten je Beitrag | 2 automatisch, weitere per Knopf; Monatsdeckel 10 $ |
-| E4 | Eigenes Foto vorhanden | wird automatisch Aufmacher, KI-Variante nur auf Knopfdruck (spart Kosten); Text darüber: ja, abschaltbar |
-| E5 | Stilfamilien | Tabelle Abschnitt 3; Abnahme anhand gerenderter Muster in Schritt 2 |
-| E6 | Kennzeichnung | „Illustration (KI)“ für KI-Motive (passend zu „Symbolbild (KI)“) |
+| E1 | Bildmodell | **OpenAI** (07.12.). Modellversion und Qualitätsstufe nach der Probe (Schritt 0) |
+| E2 | Text im Bild | **zuerst direkt im Bild** (07.12.), mit Schriftprüfung und Sicherheitsnetz Renderer |
+| E3 | Varianten je Beitrag | offen – siehe unten; Vorschlag **1 automatisch**, weitere per Knopf |
+| E4 | Eigenes Foto vorhanden | **geht vor, KI nur auf Knopfdruck** (07.12.) |
+| E5 | Stile | Vorschlag Abschnitt 3 (abgestimmt auf Social) – Freigabe offen |
+| E6 | Kennzeichnung | **nur bei fotorealistischen Bildern** (07.12.) |
+| E7 | Monatsdeckel | Vorschlag 10 $ |
+
+**Zu E3 – warum zwei Varianten?** In der ersten Fassung hatte ich zwei vorgeschlagen, weil Bildmodelle Zufall sind:
+Mal stimmt der Bildaufbau nicht, mal ist die Stimmung daneben oder ein Wahrzeichen sieht falsch aus. Mit zwei
+Varianten hätte die Redaktion sofort eine Wahl, ohne nachzuerzeugen und zu warten. Der Preis: doppelte Kosten bei
+jedem Beitrag, auch wenn die erste Variante schon gut ist. Mit der Schriftprüfung (automatischer Neuversuch bei
+Fehlern) und dem Knopf „Neues Bild erzeugen“ reicht **eine** Variante, solange die Treffer gut sind. Vorschlag: mit
+einer starten; zeigt die Probe, dass die erste Variante oft nicht passt, auf zwei erhöhen.
 
 ## 10. Schritte
 
-0. **Probe & Entscheidungen:** E1–E6, Probebilder je Stilfamilie (Kosten vorher), Muster der Gestaltung als Bild.
+0. **Probe** (vor dem Bau, Kosten vorher genannt, Deckel 5 $): aktuelles OpenAI-Modell, je Stil aus Abschnitt 3 ein Bild
+   mit Schrift zu einem echten Beitrag (7 Bilder) + Schriftprüfung; Auswertung als Bildtafel. Abgleich mit der
+   Social-Session (ein Konto, gleiche Stil-Bausteine). Danach E3, E5, E7.
 1. **SQL:** Spalte `aufmacher`, Bucket `magazin-bilder` mit Rechten, Kostenposten (Auftraggeber führt aus).
-2. **Renderer + Vorlagen + Route** (Satori), Tests (Text, Umlaute, alle Zuschnitte, Cache, Kennzeichnung).
-3. **Pipeline:** Briefing im Entwurfs-Schema, Erzeugung, Upload, Deckel, Prüfung (i).
-4. **Admin:** Kasten „Aufmacher“ mit Vorschau, Varianten, Bildzeile, Neu erzeugen, Upload.
-5. **Bestand nachziehen**, Cursor-Prüfung, Livegang (Deploy nur mit OK).
-
-Jeder Schritt einzeln mit Freigabe; nach dem Plan eine Cursor-Prüfung wie bei den bisherigen Plänen.
+2. **Pipeline:** Briefing im Entwurf, Erzeugung, Schriftprüfung, Sicherheitsnetz, Upload, Deckel.
+3. **Website:** Route liest aus dem Bucket, Renderer für das Sicherheitsnetz, Kennzeichnung nach E6, Tests.
+4. **Admin:** Kasten „Aufmacher“ mit Vorschau, Prüfergebnis, Varianten, Neu erzeugen, Schrift selbst setzen, Upload.
+5. **Bestand nachziehen**, Cursor-Prüfung, Livegang (Deploy nur mit OK), CLAUDE.md anpassen.
