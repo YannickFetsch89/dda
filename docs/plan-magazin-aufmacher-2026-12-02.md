@@ -181,6 +181,11 @@ Wahl ist dem Auftraggeber die doppelten Kosten wert.
    Social-Session (ein Konto, gleiche Stil-Bausteine). Danach E3, E5, E7.
 1. **SQL:** Spalte `aufmacher`, Bucket `magazin-bilder` (privat, nur service_role), Kostenposten `posten` text|bild – `database/magazin_aufmacher_2026-12-07.sql` (Auftraggeber führt aus).
 2. **Pipeline:** Briefing im Entwurf, Erzeugung, Schriftprüfung, Sicherheitsnetz, Upload, Deckel (Bild-Deckel zählt nur `posten = bild`; der Textdeckel in `pipeline/magazin.py` muss dann auf `posten = text` filtern).
+   **Gebaut 07.12.2026 (lokal):** `pipeline/magazin_bild.py`, Aufgabe `aufmacher` in `pipeline/magazin.py` und
+   `.github/workflows/magazin.yml` (Beitrag-ID, Varianten, Hinweis, eigene Bild-/Unterzeile, KI erzwingen, sofort
+   wählen – Freitext nur über Umgebungsvariablen), Briefing-Feld `bild` im Entwurfs-Schema, Textdeckel nur `posten =
+   text`, Tests `tests/test_magazin_bild.py`. Schalter: GitHub-Variable `MAGAZIN_BILD_AKTIV = 1` (aus bis zum
+   Livegang), Secret `XAI_API_KEY`. Familie: Stil nach Kalendermonat aus der Social-Tabelle (Dez = Gouache).
 3. **Website:** Route liest aus dem Bucket, Renderer für das Sicherheitsnetz, Kennzeichnung nach E6, Tests.
 4. **Admin:** Kasten „Aufmacher“ mit Vorschau, Prüfergebnis, Varianten, Neu erzeugen, Schrift selbst setzen, Upload.
 5. **Bestand nachziehen**, Cursor-Prüfung, Livegang (Deploy nur mit OK), CLAUDE.md anpassen.

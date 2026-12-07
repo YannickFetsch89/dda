@@ -4,7 +4,9 @@ name: Magazin (Entwürfe, IndexNow, Prüflauf)
 # MAGAZIN_AKTIV = 1 (Settings → Secrets and variables → Actions → Variables) – bis zum Livegang (Schritt 7) ist sie aus,
 # so entstehen weder Kosten noch Action-Minuten. Die IndexNow-Meldung folgt zusätzlich dem Website-Schalter: Sie läuft
 # nur, wenn /magazin/feed.xml mit 200 antwortet.
-# Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, ANTHROPIC_API_KEY, MAGAZIN_JOB_SCHLUESSEL (derselbe Wert wie für deploy.yml).
+# Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, ANTHROPIC_API_KEY, MAGAZIN_JOB_SCHLUESSEL (derselbe Wert wie für deploy.yml),
+# XAI_API_KEY (Aufmacherbilder). Aufmacherbilder nur mit der Variable MAGAZIN_BILD_AKTIV = 1 (Plan
+# docs/plan-magazin-aufmacher-2026-12-02.md) – auch im Entwurfslauf; ohne sie bleibt das Rubrik-Ersatzbild.
 on:
   schedule:
     # GitHub rechnet in UTC. Fr 17:00 UTC = 18:00 Uhr (Winterzeit): Entwurf der Wochenvorschau (E6)
@@ -21,7 +23,7 @@ on:
         description: "Aufgabe"
         required: true
         type: choice
-        options: [entwurf-wochenvorschau, entwurf-monats-tipps, melden, pruefen]
+        options: [entwurf-wochenvorschau, entwurf-monats-tipps, melden, pruefen, aufmacher]
       von:
         description: "Erster Tag der Ausgabe (JJJJ-MM-TT, leer = nächste Ausgabe)"
         required: false
@@ -29,6 +31,30 @@ on:
         description: "Nur prüfen, nichts schreiben, kein Modellaufruf"
         type: boolean
         default: true
+      beitrag_id:
+        description: "Aufmacher: Beitrag-ID (UUID)"
+        required: false
+      varianten:
+        description: "Aufmacher: Anzahl neuer Varianten (1–4)"
+        required: false
+        default: "2"
+      hinweis:
+        description: "Aufmacher: Hinweis für das Bild (z. B. „mehr Winter“)"
+        required: false
+      bildzeile:
+        description: "Aufmacher: eigene Bildzeile (leer = aus dem Briefing)"
+        required: false
+      unterzeile:
+        description: "Aufmacher: eigene Unterzeile (leer = aus dem Briefing)"
+        required: false
+      ki_erzwingen:
+        description: "Aufmacher: KI-Bild auch wenn ein eigenes Foto da ist"
+        type: boolean
+        default: false
+      waehlen:
+        description: "Aufmacher: neue Variante sofort als Aufmacher setzen"
+        type: boolean
+        default: false
 
 # Nie zwei Magazin-Läufe gleichzeitig (Kostendeckel, Plan 4.4)
 concurrency:
@@ -39,10 +65,12 @@ jobs:
   magazin:
     if: vars.MAGAZIN_AKTIV == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Aufgabe bestimmen
         id: aufgabe
+        env:
+          BEITRAG: ${{ inputs.beitrag_id }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             A="${{ inputs.aufgabe }}"
@@ -59,6 +87,9 @@ jobs:
             *) ARGS="$A" ;;
           esac
           if [ -n "${{ inputs.von }}" ] && [ "${A#entwurf-}" != "$A" ]; then ARGS="$ARGS --von ${{ inputs.von }}"; fi
+          if [ "$A" = "aufmacher" ] && ! printf '%s' "$BEITRAG" | grep -Eq '^[0-9a-fA-F-]{36}$'; then
+            echo "Aufmacher braucht eine Beitrag-ID (UUID)"; exit 1
+          fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           echo "args=$ARGS" >> "$GITHUB_OUTPUT"
           echo "Aufgabe: $ARGS"
@@ -82,5 +113,15 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MAGAZIN_JOB_SCHLUESSEL: ${{ secrets.MAGAZIN_JOB_SCHLUESSEL }}
           MAGAZIN_AKTIV: ${{ vars.MAGAZIN_AKTIV }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          MAGAZIN_BILD_AKTIV: ${{ vars.MAGAZIN_BILD_AKTIV }}
+          # Freitext nur über Umgebungsvariablen, nie in die Befehlszeile (Einschleusung)
+          AUFMACHER_BEITRAG: ${{ inputs.beitrag_id }}
+          AUFMACHER_VARIANTEN: ${{ inputs.varianten }}
+          AUFMACHER_HINWEIS: ${{ inputs.hinweis }}
+          AUFMACHER_BILDZEILE: ${{ inputs.bildzeile }}
+          AUFMACHER_UNTERZEILE: ${{ inputs.unterzeile }}
+          AUFMACHER_KI_ERZWINGEN: ${{ inputs.ki_erzwingen }}
+          AUFMACHER_WAEHLEN: ${{ inputs.waehlen }}
           TZ: Europe/Berlin
         run: python -m pipeline.magazin ${{ steps.aufgabe.outputs.args }}

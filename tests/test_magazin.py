@@ -2,6 +2,7 @@
 python -m unittest tests.test_magazin
 """
 import unittest
+import unittest.mock
 from datetime import date, datetime, timezone
 
 from pipeline import magazin as m
@@ -164,6 +165,29 @@ class EntwurfTest(unittest.TestCase):
         self.assertEqual(db.kosten[0]["art"], "gemessen")
         self.assertAlmostEqual(db.kosten[0]["kosten_usd"], 0.22, places=4)
         self.assertEqual(db.kosten[0]["beitrag_id"], b["id"])
+
+    def test_aufmacher_bekommt_briefing_und_fehler_kostet_nie_den_entwurf(self):
+        bild = {"bildzeile": "Deine Woche in Düsseldorf", "unterzeile": "30. November – 6. Dezember", "szene": "paper-cut"}
+        db, gerufen = FakeDb(), []
+
+        def aufmacher(beitrag_id, briefing):
+            gerufen.append((beitrag_id, briefing))
+            raise RuntimeError("xAI antwortet 500")
+        url = m.entwurf_erstellen(db, "wochenvorschau", VON, schluessel="g", post=lambda *a, **k: Antwort(200, auswahl()),
+                                  ki=ki_mit(guter_entwurf(bild=bild), []), aufmacher=aufmacher)
+        self.assertIsNotNone(url)
+        b = db.beitraege[0]
+        self.assertEqual(gerufen, [(b["id"], bild)])
+        self.assertEqual(b["ki_entwurf"]["bild"], bild)
+        self.assertEqual(b["hero_bild"], "/fallback/theater-1.webp")
+
+    def test_ohne_schalter_kein_aufmacher(self):
+        db = FakeDb()
+        with unittest.mock.patch.dict("os.environ", {"MAGAZIN_BILD_AKTIV": ""}), \
+                unittest.mock.patch("pipeline.magazin._aufmacher_standard") as standard:
+            m.entwurf_erstellen(db, "wochenvorschau", VON, schluessel="g", post=lambda *a, **k: Antwort(200, auswahl()),
+                                ki=ki_mit(guter_entwurf(), []))
+        standard.assert_not_called()
 
     def test_pipeline_setzt_nie_veroeffentlicht(self):
         db = FakeDb()

@@ -1,0 +1,570 @@
+"""
+magazin_bild.py – DiesDasDüsseldorf
+Eigene Aufmacherbilder für Magazin-Beiträge (Plan docs/plan-magazin-aufmacher-2026-12-02.md, Schritt 2).
+
+Ablauf je Beitrag (Plan Abschnitt 2 und 4):
+  1. Eigenes Foto geht vor (E4): eingebettete Orte mit eigenem Bild (mind. 1200 px breit) → Foto-Variante, keine KI.
+     Nur mit ki_erzwingen (Admin-Knopf „Neues Bild erzeugen“) entsteht trotzdem ein KI-Bild.
+  2. Bildbriefing (Bildzeile, Unterzeile, Szene): aus dem Entwurf des Ressort-Agenten, sonst ein kleiner Claude-Aufruf.
+  3. Je Variante (E3: zwei) ein Plakat MIT Schrift von xAI Grok Imagine (E1) im Stil der Rubrik (E5).
+  4. Claude liest das Bild (E2): Schrift buchstabengenau? Vollständig im 1:1-Zuschnitt? Fremde Schrift/Logos?
+     Fotorealistisch? → bestanden / einmal neu / Sicherheitsnetz: Motiv OHNE Schrift, die Website setzt den Text.
+     Fotorealistische Bilder werden immer verworfen (E6).
+  5. WebP in den privaten Bucket „magazin-bilder“ (<beitrag-id>/<variante>.webp), Metadaten in magazin_beitraege.aufmacher.
+     Ist noch kein eigenes Bild gewählt (Rubrik-Ersatzbild), wird die erste bestandene Variante Aufmacher.
+  6. Monatsdeckel 10 $ nur für Bilder (E7, Posten „bild“), Reservierung vor jedem Aufruf wie bei den Texten.
+
+Schreibt nie den Status eines Beitrags und fasst veröffentlichte Beiträge nicht an (Bestand: Plan Schritt 5).
+Schlüssel: XAI_API_KEY, ANTHROPIC_API_KEY, SUPABASE_* (nie im Log).
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import logging
+import os
+import re
+import secrets
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Callable, Protocol
+
+import httpx
+from PIL import Image
+
+from pipeline.schluessel import bereinigen
+
+logger = logging.getLogger(__name__)
+
+# ── Einstellungen (Plan Abschnitt 7 und 11) ────────────────────────────────────────────────────────
+XAI_URL = "https://api.x.ai/v1/images/generations"
+BILD_MODELL = "grok-imagine-image-2.0"
+SEITENVERHAELTNIS = "3:2"   # Grundbild; Seite 16:9, Google/Messenger 1:1, 4:3, 1200×630 über die Zuschnitt-Route
+AUFLOESUNG = "2k"           # 2496 × 1664
+QUALITAET = "medium"        # höchste Stufe bei grok-imagine-image-2.0
+PREIS_BILD_USD = 0.08       # in der Probe je Bild abgerechnet (2k); gemessen wird aus usage.cost_in_usd_ticks
+TICKS_JE_USD = 10_000_000_000
+PRUEF_MODELL = "claude-opus-5-5"
+PREIS_EIN = 4.0 / 1_000_000
+PREIS_AUS = 20.0 / 1_000_000
+PRUEF_SCHAETZUNG_USD = 0.03
+BRIEFING_SCHAETZUNG_USD = 0.03
+DECKEL_BILD_USD = 10.0      # E7, eigener Posten „bild“
+VARIANTEN_STANDARD = 2      # E3
+VERSUCHE_MIT_TEXT = 2       # ein Neuversuch bei Schriftfehler (Plan 2.3)
+BUCKET = "magazin-bilder"
+ZIEL_BREITE = 1920          # abgelegtes WebP 1920 × 1280
+MIN_FOTO_BREITE = 1200      # E4: eigenes Foto erst ab dieser Breite …
+MIN_FOTO_QUER = 1.3         # … und nur quer (mind. ~4:3) – Hochformat taugt nicht für 16:9 (Probelauf 07.12.)
+NACHWEIS_EIGEN = "dies.das.düsseldorf"   # web/lib/magazin-bilder.ts eigenesFoto(): kein sichtbarer Nachweis
+FREMDFOTO = "/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp"
+WEB_PUBLIC = Path(__file__).resolve().parents[1] / "web" / "public"
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+BEARBEITBAR = ("entwurf", "in_pruefung")
+
+# ── Stile (E5): Bausteine wörtlich aus Social (DD-social docs/social-stufe2-entwuerfe/gemini-stilvergleich-familie.md),
+#    Siebdruck und Lithografie aus der Probe (Plan Abschnitt 3 und 11) ─────────────────────────────────────────
+STIL = {
+    "aquarell": "classic picture-book watercolor illustration, soft wet-on-wet washes, fine ink outlines, visible paper "
+                "texture, gentle and nostalgic",
+    "gouache": "mid-century children's book illustration in opaque gouache, simplified shapes, flat color areas with "
+               "subtle brush texture, charming and graphic, slightly retro",
+    "papierschnitt": "layered paper-cut diorama, several paper layers with soft shadows, tiny warm fairy lights, crafted "
+                     "and magical, matching a navy, cream and gold paper-cut city skyline",
+    "knete": "soft 3D claymation style, rounded friendly shapes, matte clay textures, miniature tilt-shift feeling, "
+             "playful and cozy",
+    "buntstift": "colored pencil and wax crayon illustration on textured paper, visible strokes, hand-drawn warmth, "
+                 "joyful and childlike but refined",
+    "siebdruck": "screen-printed concert poster, two to three bold ink colors on dark paper, visible print texture, "
+                 "halftone accents, graphic and energetic",
+    "litho": "vintage 1950s lithographic travel poster, flat stylized shapes, limited palette of navy, red, gold and "
+             "cream, subtle grain and slightly offset print registration, clearly illustrated and graphic, "
+             "no realistic lighting",
+    "linol": "hand-printed linocut poster, three to four ink colors (deep navy, warm red, gold, cream) on cream paper, "
+             "bold carved lines and visible wood-grain print texture, flat shapes, clearly handmade and illustrated, "
+             "not painterly, no glow effects",
+}
+RUBRIK_STIL = {
+    "wochenvorschau": "papierschnitt",
+    "monats-tipps": "gouache",
+    "saison": "litho",          # 07.12.2026 nach der Probe gewählt (Linolschnitt bleibt Reserve)
+    "nachtleben": "siebdruck",
+    "genuss": "aquarell",
+    "stadtleben": "buntstift",
+}
+# Familie: Stil des Monats wie der Familien-Monat auf Instagram (Social-Konzept 6.5, Tabelle je Kalendermonat)
+FAMILIE_MONAT = {1: "aquarell", 6: "aquarell", 11: "aquarell", 2: "gouache", 7: "gouache", 12: "gouache",
+                 3: "papierschnitt", 8: "papierschnitt", 4: "knete", 9: "knete", 5: "buntstift", 10: "buntstift"}
+
+
+def stil_fuer(rubrik: str, stichtag: date) -> str:
+    if rubrik == "familie":
+        return FAMILIE_MONAT[stichtag.month]
+    return RUBRIK_STIL.get(rubrik, "buntstift")
+
+
+# ── Briefing ───────────────────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class Briefing:
+    bildzeile: str      # deutsch, kurz (Probe: bis 30 Zeichen sicher)
+    unterzeile: str     # deutsch, Stichworte mit „·“
+    szene: str          # englisch, nur für den Bild-Prompt
+
+    def pruefen(self) -> list[str]:
+        """Grenzen, damit die Schrift ins Bild und in den 1:1-Zuschnitt passt."""
+        fehler = []
+        for name, wert, grenze in (("Bildzeile", self.bildzeile, 32), ("Unterzeile", self.unterzeile, 40),
+                                   ("Szene", self.szene, 600)):
+            if not wert.strip():
+                fehler.append(f"{name} fehlt")
+            elif len(wert) > grenze:
+                fehler.append(f"{name} hat {len(wert)} Zeichen (höchstens {grenze})")
+            elif re.search(r"[\"\n\r{}<>]", wert):
+                fehler.append(f"{name} enthält unerlaubte Zeichen")
+        return fehler
+
+
+BRIEFING_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["bildzeile", "unterzeile", "szene"],
+    "properties": {"bildzeile": {"type": "string"}, "unterzeile": {"type": "string"}, "szene": {"type": "string"}},
+}
+
+BRIEFING_REGELN = """Du entwirfst das Aufmacherbild (Illustration mit Schrift) für einen Beitrag im Magazin von
+dies.das.düsseldorf. Liefere:
+- bildzeile: deutsch, 2–4 Wörter, höchstens 30 Zeichen, griffig, ohne Anführungszeichen (z. B. „Düsseldorf mit Kindern“).
+- unterzeile: deutsch, 2–3 Stichworte, getrennt mit „ · “, höchstens 38 Zeichen (z. B. „Musical · Kinderkino · Rodelbahn“).
+- szene: ENGLISCH, 1–2 Sätze, was das Bild zeigt. Düsseldorfer Wahrzeichen (Rheinturm, Altstadt, Rheinufer,
+  Medienhafen, Kö) gern, wenn sie passen. Menschen nur klein, von hinten oder als Silhouette. Keine echten Personen,
+  keine Marken, Logos, Schilder oder Schrift in der Szene, keine Nachbildung eines bestimmten Lokals oder Hauses.
+Keine Fakten erfinden: Bildzeile und Unterzeile fassen nur zusammen, was im Beitrag steht."""
+
+
+def briefing_aus(daten: dict | None) -> Briefing | None:
+    if not isinstance(daten, dict):
+        return None
+    try:
+        return Briefing(str(daten["bildzeile"]).strip(), str(daten["unterzeile"]).strip(), str(daten["szene"]).strip())
+    except KeyError:
+        return None
+
+
+def claude_json(inhalt: list[dict] | str, schema: dict, system: str | None = None, max_tokens: int = 2000) -> tuple[dict, float]:
+    """Ein Claude-Aufruf mit strukturiertem JSON. Rückgabe: Daten und Kosten in $."""
+    import anthropic
+    client = anthropic.Anthropic()
+    argumente = dict(model=PRUEF_MODELL, max_tokens=max_tokens,
+                     output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
+                     messages=[{"role": "user", "content": inhalt}])
+    if system:
+        argumente["system"] = system
+    antwort = client.messages.create(**argumente)
+    if antwort.stop_reason in ("refusal", "max_tokens"):
+        raise RuntimeError(f"Claude-Antwort unbrauchbar (stop_reason {antwort.stop_reason})")
+    roh = next(b.text for b in antwort.content if b.type == "text")
+    kosten = antwort.usage.input_tokens * PREIS_EIN + antwort.usage.output_tokens * PREIS_AUS
+    return json.loads(roh), round(kosten, 4)
+
+
+def briefing_erstellen(beitrag: dict) -> tuple[Briefing, float]:
+    """Briefing für Redaktionsbeiträge (Admin-Knopf): kleiner Claude-Aufruf aus Titel, Teaser und Textanfang."""
+    eingabe = json.dumps({"rubrik": beitrag.get("rubrik"), "titel": beitrag.get("titel"), "teaser": beitrag.get("teaser"),
+                          "text_anfang": (beitrag.get("inhalt_md") or "")[:3000]}, ensure_ascii=False)
+    daten, kosten = claude_json(eingabe, BRIEFING_SCHEMA, system=BRIEFING_REGELN)
+    b = briefing_aus(daten)
+    if b is None:
+        raise RuntimeError("Briefing unvollständig")
+    return b, kosten
+
+
+# ── Prompt ─────────────────────────────────────────────────────────────────────────────────────────
+
+def prompt_bauen(b: Briefing, stil: str, mit_text: bool, hinweis: str | None = None) -> str:
+    teile = [
+        "Create a wide editorial magazine cover illustration (landscape).",
+        f"Style: {STIL[stil]}.",
+        f"Scene: {b.szene}",
+        "Color palette harmonizes with deep navy, warm cream and gold accents.",
+    ]
+    if hinweis:
+        teile.append(f"Additional direction from the editor (may be German): {hinweis.strip()}")
+    if mit_text:
+        teile.append(
+            f'Typography: integrate exactly this German headline, spelled exactly as written, including umlauts: '
+            f'"{b.bildzeile}". Below it, a smaller subline, spelled exactly: "{b.unterzeile}". The lettering must be '
+            "elegant, highly legible, styled to match the illustration (like a premium event poster), set as a compact "
+            "centered block: break the headline onto two centered lines if it has more than two words. All lettering "
+            "must stay inside the middle 55 percent of the image width with generous empty margin left and right, so "
+            "it survives a square center crop. No other text, letters, numbers, signs, logos or brand names anywhere "
+            "in the image.")
+    else:
+        teile.append(
+            "Keep the upper middle of the image calm and uncluttered (a title will be added later). No text, no "
+            "letters, no numbers, no signs, no logos, no brand names anywhere in the image.")
+    teile.append("No recognizable real people; people only small, from behind or in silhouette. Not photorealistic.")
+    return " ".join(teile)
+
+
+# ── Bildmodell (xAI) ───────────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class Rohbild:
+    daten: bytes
+    kosten_usd: float
+
+
+def xai_erzeugen(prompt: str) -> Rohbild:
+    """Ein Bild per xAI Images API (httpx, keine neue Bibliothek). Ein Neuversuch bei 429/5xx."""
+    schluessel = bereinigen(os.getenv("XAI_API_KEY"))
+    if not schluessel:
+        raise RuntimeError("XAI_API_KEY fehlt")
+    koerper = {"model": BILD_MODELL, "prompt": prompt, "aspect_ratio": SEITENVERHAELTNIS, "resolution": AUFLOESUNG,
+               "quality": QUALITAET, "n": 1, "response_format": "b64_json"}
+    for versuch in (1, 2):
+        try:
+            r = httpx.post(XAI_URL, headers={"Authorization": f"Bearer {schluessel}"}, json=koerper, timeout=300)
+        except httpx.HTTPError as e:
+            if versuch == 2:
+                raise RuntimeError(f"xAI nicht erreichbar: {type(e).__name__}") from None
+            continue
+        if r.status_code == 200:
+            d = r.json()
+            ticks = (d.get("usage") or {}).get("cost_in_usd_ticks")
+            kosten = ticks / TICKS_JE_USD if isinstance(ticks, (int, float)) else PREIS_BILD_USD
+            return Rohbild(base64.b64decode(d["data"][0]["b64_json"]), round(kosten, 4))
+        if r.status_code not in (429, 500, 502, 503, 504) or versuch == 2:
+            # Antworttext gekürzt; enthält keinen Schlüssel
+            raise RuntimeError(f"xAI antwortet {r.status_code}: {r.text[:200]}")
+    raise RuntimeError("xAI: kein Bild")
+
+
+# ── Schriftprüfung (Claude liest das Bild) ─────────────────────────────────────────────────────────
+
+PRUEF_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["gelesene_bildzeile", "gelesene_unterzeile", "bildzeile_exakt", "unterzeile_exakt",
+                 "text_im_quadrat_vollstaendig", "weitere_schrift_oder_logos", "fotorealistisch", "alt_text", "anmerkung"],
+    "properties": {
+        "gelesene_bildzeile": {"type": "string"}, "gelesene_unterzeile": {"type": "string"},
+        "bildzeile_exakt": {"type": "boolean"}, "unterzeile_exakt": {"type": "boolean"},
+        "text_im_quadrat_vollstaendig": {"type": "boolean"}, "weitere_schrift_oder_logos": {"type": "boolean"},
+        "fotorealistisch": {"type": "boolean"}, "alt_text": {"type": "string"}, "anmerkung": {"type": "string"},
+    },
+}
+
+
+def _jpeg(im: Image.Image, breite: int = 1200) -> bytes:
+    k = im.convert("RGB")
+    k.thumbnail((breite, breite))
+    out = io.BytesIO()
+    k.save(out, "JPEG", quality=85)
+    return out.getvalue()
+
+
+def quadrat(im: Image.Image) -> Image.Image:
+    s = min(im.size)
+    links, oben = (im.width - s) // 2, (im.height - s) // 2
+    return im.crop((links, oben, links + s, oben + s))
+
+
+def schrift_pruefen(daten: bytes, b: Briefing, mit_text: bool) -> tuple[dict, float]:
+    im = Image.open(io.BytesIO(daten))
+    bilder = [base64.b64encode(_jpeg(im)).decode(), base64.b64encode(_jpeg(quadrat(im))).decode()]
+    if mit_text:
+        auftrag = (
+            "Bild 1 ist ein Magazin-Aufmacher, Bild 2 sein quadratischer Mittelzuschnitt. Lies die Schrift in Bild 1 "
+            "Buchstabe für Buchstabe ab (Umlaute, ß, Satzzeichen, Groß/Klein). Soll-Bildzeile: "
+            f"„{b.bildzeile}“. Soll-Unterzeile: „{b.unterzeile}“. Exakt heißt: jedes Zeichen stimmt, nichts fehlt, "
+            "nichts ist doppelt; ein Zeilenumbruch innerhalb der Bildzeile ist erlaubt. Prüfe in Bild 2, ob Bild- und "
+            "Unterzeile vollständig sichtbar sind. Gibt es weitere Schrift, Zahlen, Schilder oder Logos?")
+    else:
+        auftrag = (
+            "Bild 1 ist ein Magazin-Aufmacher ohne Schrift, Bild 2 sein quadratischer Mittelzuschnitt. Es soll KEINE "
+            "Schrift enthalten. Trage bei gelesene_bildzeile und gelesene_unterzeile einen leeren Text ein, setze "
+            "bildzeile_exakt, unterzeile_exakt und text_im_quadrat_vollstaendig auf true. Gibt es irgendeine Schrift, "
+            "Zahlen, Schilder oder Logos?")
+    auftrag += (" Wirkt das Bild fotorealistisch (wie ein echtes Foto) oder klar als Illustration? alt_text: ein deutscher "
+                "Satz (höchstens 150 Zeichen), der das Bild für Screenreader beschreibt, ohne „Bild von“.")
+    inhalt = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": d}} for d in bilder]
+    inhalt.append({"type": "text", "text": auftrag})
+    return claude_json(inhalt, PRUEF_SCHEMA, max_tokens=1500)
+
+
+def bewerten(pr: dict) -> str | None:
+    """None = bestanden, sonst Grund für den Neuversuch."""
+    if pr.get("fotorealistisch"):
+        return "fotorealistisch"
+    if pr.get("weitere_schrift_oder_logos"):
+        return "fremde Schrift oder Logos"
+    if not (pr.get("bildzeile_exakt") and pr.get("unterzeile_exakt")):
+        return f"Schrift weicht ab („{pr.get('gelesene_bildzeile')}“ / „{pr.get('gelesene_unterzeile')}“)"
+    if not pr.get("text_im_quadrat_vollstaendig"):
+        return "Schrift im 1:1-Zuschnitt angeschnitten"
+    return None
+
+
+def webp(daten: bytes | Image.Image) -> bytes:
+    im = daten if isinstance(daten, Image.Image) else Image.open(io.BytesIO(daten))
+    im = im.convert("RGB")
+    if im.width > ZIEL_BREITE:
+        im = im.resize((ZIEL_BREITE, round(im.height * ZIEL_BREITE / im.width)), Image.LANCZOS)
+    out = io.BytesIO()
+    im.save(out, "WEBP", quality=84, method=6)
+    return out.getvalue()
+
+
+# ── Datenbank und Speicher (austauschbar für Tests) ────────────────────────────────────────────────
+
+class BildDatenbank(Protocol):
+    def beitrag_laden(self, beitrag_id: str) -> dict | None: ...
+    def bildkosten(self, seit_iso: str) -> float: ...
+    def kosten_eintragen(self, eintrag: dict) -> str: ...
+    def kosten_aktualisieren(self, kosten_id: str, werte: dict) -> None: ...
+    def aufmacher_setzen(self, beitrag_id: str, werte: dict) -> None: ...
+    def orte_bilder(self, slugs: list[str]) -> list[dict]: ...
+
+
+class Speicher(Protocol):
+    def hochladen(self, pfad: str, daten: bytes, mime: str) -> None: ...
+
+
+class SupabaseBildDatenbank:
+    SPALTEN = ("id, slug, rubrik, titel, teaser, inhalt_md, status, hero_bild, hero_alt, hero_nachweis, hero_ki, "
+               "aufmacher, ort_slugs, ki_entwurf, gueltig_von")
+
+    def __init__(self, client=None):
+        if client is None:
+            from database.client import get_supabase_client
+            client = get_supabase_client()
+        self.c = client
+
+    def beitrag_laden(self, beitrag_id: str) -> dict | None:
+        r = self.c.table("magazin_beitraege").select(self.SPALTEN).eq("id", beitrag_id).limit(1).execute()
+        return r.data[0] if r.data else None
+
+    def bildkosten(self, seit_iso: str) -> float:
+        r = (self.c.table("magazin_ki_kosten").select("kosten_usd").eq("posten", "bild")
+             .gte("zeitpunkt", seit_iso).execute())
+        return float(sum(float(z["kosten_usd"]) for z in (r.data or [])))
+
+    def kosten_eintragen(self, eintrag: dict) -> str:
+        return self.c.table("magazin_ki_kosten").insert({**eintrag, "posten": "bild"}).execute().data[0]["id"]
+
+    def kosten_aktualisieren(self, kosten_id: str, werte: dict) -> None:
+        self.c.table("magazin_ki_kosten").update(werte).eq("id", kosten_id).execute()
+
+    def aufmacher_setzen(self, beitrag_id: str, werte: dict) -> None:
+        # Nur Entwürfe – veröffentlichte Beiträge ändert erst der Bestands-Schritt (Plan Schritt 5)
+        (self.c.table("magazin_beitraege").update(werte).eq("id", beitrag_id)
+         .in_("status", list(BEARBEITBAR)).execute())
+
+    def orte_bilder(self, slugs: list[str]) -> list[dict]:
+        if not slugs:
+            return []
+        r = (self.c.table("orte").select("slug, name, bild_url, bild_link:extras->bild_link")
+             .in_("slug", slugs).execute())
+        return r.data or []
+
+
+class SupabaseSpeicher:
+    def __init__(self, client=None):
+        if client is None:
+            from database.client import get_supabase_client
+            client = get_supabase_client()
+        self.c = client
+
+    def hochladen(self, pfad: str, daten: bytes, mime: str) -> None:
+        # Jede Variante hat eine neue Adresse – nie überschreiben (dauerhafter Cache der Zuschnitt-Route)
+        self.c.storage.from_(BUCKET).upload(pfad, daten, {"content-type": mime, "x-upsert": "false"})
+
+
+# ── Eigene Fotos (E4) ──────────────────────────────────────────────────────────────────────────────
+
+def eigene_fotos(db: BildDatenbank, beitrag: dict) -> list[dict]:
+    """Eigene Ortsbilder der eingebetteten Orte (lokale Datei, kein Fremdnachweis, mind. 1200 px breit, quer)."""
+    treffer = []
+    for o in db.orte_bilder(list(beitrag.get("ort_slugs") or [])):
+        url = (o.get("bild_url") or "").split("?")[0]
+        link = o.get("bild_link")
+        if not url.startswith("/ort-bilder/") or url == FREMDFOTO or (isinstance(link, str) and link.strip()):
+            continue
+        datei = WEB_PUBLIC / url.lstrip("/")
+        try:
+            with Image.open(datei) as im:
+                if im.width >= MIN_FOTO_BREITE and im.width / im.height >= MIN_FOTO_QUER:
+                    treffer.append({"slug": o["slug"], "name": o.get("name") or o["slug"], "datei": datei})
+        except OSError:
+            continue
+    return treffer
+
+
+# ── Hauptablauf ────────────────────────────────────────────────────────────────────────────────────
+
+class DeckelErreicht(Exception):
+    """Monatsdeckel für Bilder erreicht – keine weiteren Aufrufe."""
+
+
+@dataclass
+class Ergebnis:
+    varianten: list[dict]
+    gewaehlt: str | None
+    kosten_usd: float
+    hinweise: list[str]
+    fehler: bool = False
+
+
+def monatsbeginn_utc(jetzt: datetime | None = None) -> str:
+    from pipeline.magazin import monatsbeginn_utc as mb
+    return mb(jetzt)
+
+
+def _variante_id(art: str) -> str:
+    return f"{art}-{datetime.now(timezone.utc):%Y%m%d%H%M%S}-{secrets.token_hex(2)}"
+
+
+def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *, varianten: int = VARIANTEN_STANDARD,
+                       hinweis: str | None = None, briefing: Briefing | None = None, ki_erzwingen: bool = False,
+                       waehlen: bool = False, dry_run: bool = False,
+                       erzeugen: Callable[[str], Rohbild] | None = None,
+                       pruefen: Callable[[bytes, Briefing, bool], tuple[dict, float]] | None = None,
+                       briefing_ki: Callable[[dict], tuple[Briefing, float]] | None = None,
+                       heute: date | None = None) -> Ergebnis:
+    """Aufmacher für einen Beitrag erzeugen. waehlen=True setzt die erste neue Variante auch dann als Aufmacher,
+    wenn schon ein eigenes Bild gewählt ist (sonst nur, wenn noch das Rubrik-Ersatzbild steht)."""
+    if not UUID.match(beitrag_id or ""):
+        raise ValueError("Beitrag-ID ist keine UUID")
+    b = db.beitrag_laden(beitrag_id)
+    if not b:
+        raise ValueError(f"Beitrag {beitrag_id} nicht gefunden")
+    if b.get("status") not in BEARBEITBAR:
+        raise ValueError(f"Beitrag {b.get('slug')} hat Status {b.get('status')} – nur Entwürfe (Bestand: Plan Schritt 5)")
+    erzeugen = erzeugen or xai_erzeugen
+    pruefen = pruefen or schrift_pruefen
+    aufmacher = dict(b.get("aufmacher") or {})
+    alte = list(aufmacher.get("varianten") or [])
+    neu: list[dict] = []
+    hinweise: list[str] = []
+    summe = 0.0
+    hero_ersetzbar = waehlen or not b.get("hero_bild") or str(b["hero_bild"]).startswith("/fallback/")
+
+    # 1. Eigenes Foto geht vor (E4)
+    if not ki_erzwingen:
+        fotos = eigene_fotos(db, b)
+        if fotos:
+            for f in fotos[:varianten]:
+                vid = _variante_id("foto")
+                pfad = f"{beitrag_id}/{vid}.webp"
+                if not dry_run:
+                    speicher.hochladen(pfad, webp(Image.open(f["datei"])), "image/webp")
+                neu.append({"id": vid, "art": "foto", "pfad": f"/magazin-bilder/{pfad}", "quelle": f"ort:{f['slug']}",
+                            "alt": f["name"], "text_im_bild": False, "fotorealistisch": False, "kosten_usd": 0,
+                            "erstellt_am": datetime.now(timezone.utc).isoformat()})
+            hinweise.append(f"Eigenes Foto vorhanden ({len(neu)}) – keine KI-Erzeugung (E4)")
+            return _speichern(db, b, aufmacher, alte, neu, None, hero_ersetzbar, summe, hinweise, dry_run)
+        if any(v.get("art") == "foto" for v in alte) and not waehlen:
+            hinweise.append("Hochgeladenes Foto vorhanden – keine KI-Erzeugung ohne ausdrücklichen Auftrag (E4)")
+            return Ergebnis([], aufmacher.get("gewaehlt"), 0.0, hinweise)
+
+    # 2. Briefing
+    if briefing is None:
+        briefing = briefing_aus((b.get("ki_entwurf") or {}).get("bild")) or briefing_aus(aufmacher.get("briefing"))
+    stichtag = date.fromisoformat(b["gueltig_von"]) if b.get("gueltig_von") else (heute or date.today())
+    stil = stil_fuer(b["rubrik"], stichtag)
+    if dry_run:
+        text = prompt_bauen(briefing, stil, True, hinweis) if briefing else "(Briefing entsteht per Claude)"
+        hinweise.append(f"[Dry-Run] Stil {stil}, bis zu {varianten * (VERSUCHE_MIT_TEXT + 1)} Bildaufrufe "
+                        f"(je ~{PREIS_BILD_USD:.2f} $), Prompt: {text}")
+        return Ergebnis([], aufmacher.get("gewaehlt"), 0.0, hinweise)
+
+    def reservieren(betrag: float, modell: str) -> str:
+        bisher = db.bildkosten(monatsbeginn_utc())
+        if bisher + betrag > DECKEL_BILD_USD:
+            raise DeckelErreicht(f"Bild-Deckel erreicht ({bisher:.2f} $ + {betrag:.2f} $ > {DECKEL_BILD_USD:.2f} $)")
+        return db.kosten_eintragen({"art": "reserviert", "kosten_usd": betrag, "beitrag_id": beitrag_id, "modell": modell})
+
+    try:
+        if briefing is None:
+            kid = reservieren(BRIEFING_SCHAETZUNG_USD, PRUEF_MODELL)
+            briefing, k = (briefing_ki or briefing_erstellen)(b)
+            db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": k})
+            summe += k
+        fehler = briefing.pruefen()
+        if fehler:
+            raise ValueError("Briefing ungültig: " + "; ".join(fehler))
+        aufmacher["briefing"] = {"bildzeile": briefing.bildzeile, "unterzeile": briefing.unterzeile, "szene": briefing.szene}
+
+        # 3./4. Varianten erzeugen und prüfen
+        for _ in range(max(1, varianten)):
+            for mit_text, versuche in ((True, VERSUCHE_MIT_TEXT), (False, 1)):
+                fertig = False
+                for _v in range(versuche):
+                    prompt = prompt_bauen(briefing, stil, mit_text, hinweis)
+                    kid = reservieren(PREIS_BILD_USD + PRUEF_SCHAETZUNG_USD, BILD_MODELL)
+                    # Bei einem Fehler bleibt die Reservierung stehen (wie bei den Texten) – lieber vorsichtig rechnen
+                    roh = erzeugen(prompt)
+                    pr, k_pruef = pruefen(roh.daten, briefing, mit_text)
+                    kosten = round(roh.kosten_usd + k_pruef, 4)
+                    db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": kosten})
+                    summe += kosten
+                    grund = bewerten(pr)
+                    if grund:
+                        hinweise.append(f"{'Mit' if mit_text else 'Ohne'} Schrift verworfen: {grund}")
+                        logger.info("Aufmacher %s: verworfen (%s)", b.get("slug"), grund)
+                        continue
+                    vid = _variante_id("ki")
+                    pfad = f"{beitrag_id}/{vid}.webp"
+                    speicher.hochladen(pfad, webp(roh.daten), "image/webp")
+                    neu.append({"id": vid, "art": "ki", "stil": stil, "modell": BILD_MODELL, "pfad": f"/magazin-bilder/{pfad}",
+                                "prompt": prompt, "hinweis": hinweis or None, "pruefung": pr,
+                                "alt": (pr.get("alt_text") or "").strip()[:200], "text_im_bild": mit_text,
+                                "fotorealistisch": False, "kosten_usd": kosten,
+                                "erstellt_am": datetime.now(timezone.utc).isoformat()})
+                    logger.info("Aufmacher %s: Variante %s (%s, Schrift %s, %.2f $)", b.get("slug"), vid, stil,
+                                "im Bild" if mit_text else "vom Renderer", kosten)
+                    fertig = True
+                    break
+                if fertig:
+                    break
+            else:
+                hinweise.append("Eine Variante ist auch ohne Schrift nicht gelungen")
+    except DeckelErreicht as e:
+        hinweise.append(str(e))
+        logger.error("Aufmacher %s: %s", b.get("slug"), e)
+    except Exception as e:  # noqa: BLE001 – schon erzeugte Varianten trotzdem speichern
+        logger.exception("Aufmacher %s: Abbruch", b.get("slug"))
+        ergebnis = _speichern(db, b, aufmacher, alte, neu, briefing, hero_ersetzbar, summe,
+                              hinweise + [f"Abbruch: {type(e).__name__}: {str(e)[:200]}"], False)
+        ergebnis.fehler = True
+        return ergebnis
+    return _speichern(db, b, aufmacher, alte, neu, briefing, hero_ersetzbar, summe, hinweise, False)
+
+
+def _speichern(db: BildDatenbank, b: dict, aufmacher: dict, alte: list[dict], neu: list[dict], briefing: Briefing | None,
+               hero_ersetzbar: bool, summe: float, hinweise: list[str], dry_run: bool) -> Ergebnis:
+    gewaehlt = aufmacher.get("gewaehlt")
+    werte: dict = {}
+    if neu:
+        aufmacher["varianten"] = alte + neu
+        if briefing:
+            aufmacher["bildzeile"], aufmacher["unterzeile"] = briefing.bildzeile, briefing.unterzeile
+        if hero_ersetzbar:
+            # Variante mit geprüfter Schrift im Bild bevorzugen, sonst Foto/Motiv ohne Schrift
+            wahl = next((v for v in neu if v.get("text_im_bild") or v["art"] == "foto"), neu[0])
+            gewaehlt = wahl["id"]
+            aufmacher["gewaehlt"] = gewaehlt
+            werte.update({"hero_bild": wahl["pfad"], "hero_alt": wahl.get("alt") or b.get("titel"),
+                          "hero_nachweis": NACHWEIS_EIGEN,
+                          # E6: nur fotorealistische Bilder kennzeichnen – die werden oben schon verworfen
+                          "hero_ki": False})
+        aufmacher["aktualisiert_am"] = datetime.now(timezone.utc).isoformat()
+        werte["aufmacher"] = aufmacher
+        if not dry_run:
+            db.aufmacher_setzen(b["id"], werte)
+    for h in hinweise:
+        logger.info("Aufmacher %s: %s", b.get("slug"), h)
+    return Ergebnis(neu, gewaehlt, round(summe, 4), hinweise)

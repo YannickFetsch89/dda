@@ -21,7 +21,11 @@ Nutzung:
   python -m pipeline.magazin entwurf --rubrik monats-tipps [--von 2026-12-01] [--dry-run]
   python -m pipeline.magazin melden [--dry-run]
   python -m pipeline.magazin pruefen [--dry-run]
+  python -m pipeline.magazin aufmacher --beitrag <uuid> [--varianten 2] [--hinweis …] [--bildzeile … --unterzeile …]
+                                       [--ki-erzwingen] [--waehlen] [--dry-run]
 Entwürfe nur mit MAGAZIN_AKTIV=1 (GitHub-Variable); --dry-run ruft weder das Modell noch schreibt es.
+Aufmacherbilder (pipeline/magazin_bild.py, Plan docs/plan-magazin-aufmacher-2026-12-02.md) zusätzlich nur mit
+MAGAZIN_BILD_AKTIV=1 – auch im Entwurfslauf; ohne den Schalter bleibt das Rubrik-Ersatzbild.
 """
 from __future__ import annotations
 
@@ -145,7 +149,9 @@ class SupabaseDatenbank:
         return bool(r.data)
 
     def monatskosten(self, seit_iso: str) -> float:
-        r = self.c.table("magazin_ki_kosten").select("kosten_usd").gte("zeitpunkt", seit_iso).execute()
+        # Nur der Text-Posten – Bilder haben einen eigenen Deckel (Plan Magazin-Aufmacher E7, posten = 'bild')
+        r = (self.c.table("magazin_ki_kosten").select("kosten_usd").eq("posten", "text")
+             .gte("zeitpunkt", seit_iso).execute())
         return float(sum(float(z["kosten_usd"]) for z in (r.data or [])))
 
     def kosten_eintragen(self, eintrag: dict) -> str:
@@ -364,7 +370,7 @@ def inhalt_bauen(e: Entwurf, ids: set[str]) -> tuple[str, list[str]]:
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["titel_vorschlaege", "teaser", "kurzfassung", "abschnitte", "faq"],
+    "required": ["titel_vorschlaege", "teaser", "kurzfassung", "abschnitte", "faq", "bild"],
     "properties": {
         "titel_vorschlaege": {"type": "array", "items": {"type": "string"}},
         "teaser": {"type": "string"},
@@ -381,6 +387,11 @@ SCHEMA = {
             "type": "array",
             "items": {"type": "object", "additionalProperties": False, "required": ["frage", "antwort"],
                       "properties": {"frage": {"type": "string"}, "antwort": {"type": "string"}}},
+        },
+        # Bildbriefing für den Aufmacher (Plan Magazin-Aufmacher 4.2) – kein zusätzlicher Claude-Aufruf
+        "bild": {
+            "type": "object", "additionalProperties": False, "required": ["bildzeile", "unterzeile", "szene"],
+            "properties": {"bildzeile": {"type": "string"}, "unterzeile": {"type": "string"}, "szene": {"type": "string"}},
         },
     },
 }
@@ -402,6 +413,11 @@ Regeln (verbindlich):
   aus der Liste. Externe Links nur https://.
 - Länge: Titel 40–70 Zeichen (höchstens 90), Teaser 80–160 Zeichen, Kurzfassung 3–5 Punkte, Fließtext
   insgesamt 600–1800 Wörter. Drei Titelvorschläge, der beste zuerst. FAQ 0–3 Fragen.
+- bild (Aufmacher-Illustration mit Schrift): bildzeile deutsch, 2–4 Wörter, höchstens 30 Zeichen (Wochenvorschau:
+  „Deine Woche in Düsseldorf“); unterzeile deutsch, höchstens 38 Zeichen – bei der Wochenvorschau der Zeitraum
+  (z. B. „30. November – 6. Dezember“), sonst 2–3 Stichworte mit „ · “; szene ENGLISCH in 1–2 Sätzen, was die
+  Illustration zeigt (Düsseldorfer Wahrzeichen gern, Menschen nur klein/von hinten, keine echten Personen, Marken,
+  Logos, Schilder oder Schrift in der Szene, kein bestimmtes Lokal).
 """
 
 VORLAGEN = {
@@ -472,7 +488,8 @@ def monatsbeginn_utc(jetzt: datetime | None = None) -> str:
 
 def entwurf_erstellen(db: Datenbank, rubrik: str, von: date | None = None, *, dry_run: bool = False,
                       schluessel: str | None = None, post: Callable | None = None,
-                      ki: Callable[[str, str], KiAntwort] | None = None, heute: date | None = None) -> str | None:
+                      ki: Callable[[str, str], KiAntwort] | None = None, heute: date | None = None,
+                      aufmacher: Callable[[str, dict | None], None] | None = None) -> str | None:
     """Ein Entwurf für eine laufende Rubrik. Rückgabe: Vorschau-URL oder None (nichts angelegt)."""
     start, ende = zeitraum(rubrik, von, heute)
     autor = db.autor_fuer(rubrik)
@@ -530,6 +547,7 @@ def entwurf_erstellen(db: Datenbank, rubrik: str, von: date | None = None, *, dr
         "ki_entwurf": {"modell": antwort.modell, "profil": autor["slug"], "prompt_version": PROMPT_VERSION,
                        "tokens_ein": antwort.tokens_ein, "tokens_aus": antwort.tokens_aus, "kosten_usd": kosten,
                        "titel_vorschlaege": d.get("titel_vorschlaege") or [],
+                       "bild": d.get("bild") if isinstance(d.get("bild"), dict) else None,
                        "eingabe_hash": hashlib.sha256(eingabe.encode()).hexdigest(),
                        "zeitpunkt": datetime.now(timezone.utc).isoformat()},
     }
@@ -542,7 +560,21 @@ def entwurf_erstellen(db: Datenbank, rubrik: str, von: date | None = None, *, dr
                 rubrik, start, pruefung["ergebnis"], kosten, url)
     for p in pruefung["punkte"]:
         logger.info("  Prüfung: %s", p)
+    if aufmacher is not None or os.getenv("MAGAZIN_BILD_AKTIV") == "1":
+        # Aufmacherbild (Plan Magazin-Aufmacher): ein Fehler hier kostet nie den Entwurf – dann bleibt das Ersatzbild
+        try:
+            (aufmacher or _aufmacher_standard)(beitrag_id, d.get("bild"))
+        except Exception:  # noqa: BLE001
+            logger.exception("Magazin %s %s: Aufmacherbild fehlgeschlagen – Rubrik-Ersatzbild bleibt", rubrik, start)
     return url
+
+
+def _aufmacher_standard(beitrag_id: str, bild: dict | None) -> None:
+    from pipeline import magazin_bild as mb
+    ergebnis = mb.aufmacher_erzeugen(mb.SupabaseBildDatenbank(), mb.SupabaseSpeicher(), beitrag_id,
+                                     briefing=mb.briefing_aus(bild))
+    logger.info("Aufmacher: %d Varianten, gewählt %s, %.2f $", len(ergebnis.varianten), ergebnis.gewaehlt,
+                ergebnis.kosten_usd)
 
 
 # ── Lauf: IndexNow (Plan 5.8, T6) ──────────────────────────────────────────────────────────────────
@@ -627,6 +659,36 @@ def pruef_lauf(db: Datenbank, *, dry_run: bool = False, heute: date | None = Non
     return rot
 
 
+# ── Lauf: Aufmacherbild für einen Beitrag (Plan Magazin-Aufmacher, Admin-Knopf und Bestand) ─────────
+
+def aufmacher_lauf(a: argparse.Namespace) -> int:
+    from pipeline import magazin_bild as mb
+    if not a.dry_run and os.getenv("MAGAZIN_BILD_AKTIV") != "1":
+        logger.info("MAGAZIN_BILD_AKTIV ist nicht 1 – keine Aufmacherbilder (nur --dry-run)")
+        return 0
+    if not a.beitrag or not UUID.match(a.beitrag):
+        logger.error("Aufmacher: --beitrag muss eine Beitrag-ID (UUID) sein")
+        return 1
+    briefing = None
+    if a.bildzeile or a.unterzeile:
+        db = mb.SupabaseBildDatenbank()
+        b = db.beitrag_laden(a.beitrag) or {}
+        alt = mb.briefing_aus((b.get("aufmacher") or {}).get("briefing")) or mb.briefing_aus((b.get("ki_entwurf") or {}).get("bild"))
+        if not alt:
+            logger.error("Aufmacher: eigene Bild-/Unterzeile braucht ein vorhandenes Briefing (Szene) – erst ohne erzeugen")
+            return 1
+        briefing = mb.Briefing(a.bildzeile or alt.bildzeile, a.unterzeile or alt.unterzeile, alt.szene)
+    try:
+        e = mb.aufmacher_erzeugen(mb.SupabaseBildDatenbank(), mb.SupabaseSpeicher(), a.beitrag,
+                                  varianten=max(1, min(a.varianten, 4)), hinweis=a.hinweis, briefing=briefing,
+                                  ki_erzwingen=a.ki_erzwingen, waehlen=a.waehlen, dry_run=a.dry_run)
+    except ValueError as e:
+        logger.error("Aufmacher: %s", e)
+        return 1
+    logger.info("Aufmacher: %d neue Varianten, gewählt %s, %.2f $", len(e.varianten), e.gewaehlt, e.kosten_usd)
+    return 1 if e.fehler else 0
+
+
 # ── Kommandozeile ──────────────────────────────────────────────────────────────────────────────────
 
 def main(argv: list[str] | None = None) -> int:
@@ -639,10 +701,22 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--dry-run", action="store_true")
     for name in ("melden", "pruefen"):
         sub.add_parser(name).add_argument("--dry-run", action="store_true")
+    # Freitext kommt im GitHub-Job über Umgebungsvariablen (nie in die Shell-Zeile, Schutz vor Einschleusung)
+    f = sub.add_parser("aufmacher")
+    f.add_argument("--beitrag", default=os.getenv("AUFMACHER_BEITRAG"))
+    f.add_argument("--varianten", type=int, default=int(os.getenv("AUFMACHER_VARIANTEN") or 2))
+    f.add_argument("--hinweis", default=os.getenv("AUFMACHER_HINWEIS") or None)
+    f.add_argument("--bildzeile", default=os.getenv("AUFMACHER_BILDZEILE") or None)
+    f.add_argument("--unterzeile", default=os.getenv("AUFMACHER_UNTERZEILE") or None)
+    f.add_argument("--ki-erzwingen", action="store_true", default=os.getenv("AUFMACHER_KI_ERZWINGEN") == "true")
+    f.add_argument("--waehlen", action="store_true", default=os.getenv("AUFMACHER_WAEHLEN") == "true")
+    f.add_argument("--dry-run", action="store_true")
     a = p.parse_args(argv)
     if a.aufgabe == "entwurf" and not a.dry_run and os.getenv("MAGAZIN_AKTIV") != "1":
         logger.info("MAGAZIN_AKTIV ist nicht 1 – keine Entwürfe (nur --dry-run)")
         return 0
+    if a.aufgabe == "aufmacher":
+        return aufmacher_lauf(a)
     db = SupabaseDatenbank()
     try:
         if a.aufgabe == "entwurf":
