@@ -23,7 +23,7 @@ on:
         description: "Aufgabe"
         required: true
         type: choice
-        options: [entwurf-wochenvorschau, entwurf-monats-tipps, melden, pruefen, aufmacher]
+        options: [entwurf-wochenvorschau, entwurf-monats-tipps, melden, pruefen, aufmacher, aufmacher-ohne-schrift]
       von:
         description: "Erster Tag der Ausgabe (JJJJ-MM-TT, leer = nächste Ausgabe)"
         required: false
@@ -84,10 +84,11 @@ jobs:
           fi
           case "$A" in
             entwurf-*) ARGS="entwurf --rubrik ${A#entwurf-}" ;;
+            aufmacher-ohne-schrift) ARGS="aufmacher --ohne-schrift" ;;
             *) ARGS="$A" ;;
           esac
           if [ -n "${{ inputs.von }}" ] && [ "${A#entwurf-}" != "$A" ]; then ARGS="$ARGS --von ${{ inputs.von }}"; fi
-          if [ "$A" = "aufmacher" ] && ! printf '%s' "$BEITRAG" | grep -Eq '^[0-9a-fA-F-]{36}$'; then
+          if [ "${A#aufmacher}" != "$A" ] && ! printf '%s' "$BEITRAG" | grep -Eq '^[0-9a-fA-F-]{36}$'; then
             echo "Aufmacher braucht eine Beitrag-ID (UUID)"; exit 1
           fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi

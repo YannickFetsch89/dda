@@ -190,11 +190,27 @@ class AblaufTest(unittest.TestCase):
                                   erzeugen=erzeuger([]), pruefen=pruefer([pruefung()]))
         self.assertEqual(db.gesetzt[-1]["hero_bild"], e.varianten[0]["pfad"])
 
-    def test_veroeffentlichte_bleiben_unberuehrt(self):
+    def test_veroeffentlichte_bekommen_nur_varianten(self):
         db = FakeDb({"status": "veroeffentlicht"})
+        e = mb.aufmacher_erzeugen(db, FakeSpeicher(), BID, varianten=1, waehlen=True, erzeugen=erzeuger([]),
+                                  pruefen=pruefer([pruefung()]))
+        self.assertEqual(len(e.varianten), 1)
+        self.assertEqual(set(db.gesetzt[-1]), {"aufmacher"})   # kein hero_* – den Aufmacher wählt der Admin
+        self.assertIsNone(db.gesetzt[-1]["aufmacher"].get("gewaehlt"))
+
+    def test_zurueckgezogene_bleiben_unberuehrt(self):
+        db = FakeDb({"status": "zurueckgezogen"})
         with self.assertRaises(ValueError):
             mb.aufmacher_erzeugen(db, FakeSpeicher(), BID, erzeugen=erzeuger([]), pruefen=pruefer([]))
         self.assertEqual(db.gesetzt, [])
+
+    def test_ohne_schrift_fuer_schrift_selbst_setzen(self):
+        db, aufrufe = FakeDb(), []
+        e = mb.aufmacher_erzeugen(db, FakeSpeicher(), BID, varianten=1, ohne_schrift=True, erzeugen=erzeuger(aufrufe),
+                                  pruefen=pruefer([pruefung()]))
+        self.assertEqual(len(aufrufe), 1)
+        self.assertNotIn("Düsseldorf mit Kindern", aufrufe[0])
+        self.assertFalse(e.varianten[0]["text_im_bild"])
 
     def test_briefing_per_claude_wenn_keins_da(self):
         db, aufrufe = FakeDb({"ki_entwurf": None}), []

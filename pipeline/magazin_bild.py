@@ -63,6 +63,9 @@ FREMDFOTO = "/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp"
 WEB_PUBLIC = Path(__file__).resolve().parents[1] / "web" / "public"
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 BEARBEITBAR = ("entwurf", "in_pruefung")
+# Veröffentlichte Beiträge: nur neue Varianten in aufmacher (Trigger erlaubt das seit Schritt 4), den Aufmacher
+# selbst (hero_*) wählt der Admin
+MIT_VARIANTEN = BEARBEITBAR + ("veroeffentlicht",)
 
 # ── Stile (E5): Bausteine wörtlich aus Social (DD-social docs/social-stufe2-entwuerfe/gemini-stilvergleich-familie.md),
 #    Siebdruck und Lithografie aus der Probe (Plan Abschnitt 3 und 11) ─────────────────────────────────────────
@@ -372,9 +375,9 @@ class SupabaseBildDatenbank:
         self.c.table("magazin_ki_kosten").update(werte).eq("id", kosten_id).execute()
 
     def aufmacher_setzen(self, beitrag_id: str, werte: dict) -> None:
-        # Nur Entwürfe – veröffentlichte Beiträge ändert erst der Bestands-Schritt (Plan Schritt 5)
+        # hero_* nur bei Entwürfen; bei veröffentlichten Beiträgen nur aufmacher (Trigger sperrt den Rest ohnehin)
         (self.c.table("magazin_beitraege").update(werte).eq("id", beitrag_id)
-         .in_("status", list(BEARBEITBAR)).execute())
+         .in_("status", list(BEARBEITBAR if any(k.startswith("hero_") for k in werte) else MIT_VARIANTEN)).execute())
 
     def orte_bilder(self, slugs: list[str]) -> list[dict]:
         if not slugs:
@@ -442,7 +445,7 @@ def _variante_id(art: str) -> str:
 
 def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *, varianten: int = VARIANTEN_STANDARD,
                        hinweis: str | None = None, briefing: Briefing | None = None, ki_erzwingen: bool = False,
-                       waehlen: bool = False, dry_run: bool = False,
+                       waehlen: bool = False, ohne_schrift: bool = False, dry_run: bool = False,
                        erzeugen: Callable[[str], Rohbild] | None = None,
                        pruefen: Callable[[bytes, Briefing, bool], tuple[dict, float]] | None = None,
                        briefing_ki: Callable[[dict], tuple[Briefing, float]] | None = None,
@@ -454,8 +457,8 @@ def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *
     b = db.beitrag_laden(beitrag_id)
     if not b:
         raise ValueError(f"Beitrag {beitrag_id} nicht gefunden")
-    if b.get("status") not in BEARBEITBAR:
-        raise ValueError(f"Beitrag {b.get('slug')} hat Status {b.get('status')} – nur Entwürfe (Bestand: Plan Schritt 5)")
+    if b.get("status") not in MIT_VARIANTEN:
+        raise ValueError(f"Beitrag {b.get('slug')} hat Status {b.get('status')} – keine Aufmacher")
     erzeugen = erzeugen or xai_erzeugen
     pruefen = pruefen or schrift_pruefen
     aufmacher = dict(b.get("aufmacher") or {})
@@ -463,7 +466,8 @@ def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *
     neu: list[dict] = []
     hinweise: list[str] = []
     summe = 0.0
-    hero_ersetzbar = waehlen or not b.get("hero_bild") or str(b["hero_bild"]).startswith("/fallback/")
+    hero_ersetzbar = b.get("status") in BEARBEITBAR and (
+        waehlen or not b.get("hero_bild") or str(b["hero_bild"]).startswith("/fallback/"))
 
     # 1. Eigenes Foto geht vor (E4)
     if not ki_erzwingen:
@@ -513,7 +517,8 @@ def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *
 
         # 3./4. Varianten erzeugen und prüfen
         for _ in range(max(1, varianten)):
-            for mit_text, versuche in ((True, VERSUCHE_MIT_TEXT), (False, 1)):
+            # ohne_schrift: Motiv für „Schrift selbst setzen“ (Admin) – gleich ohne Schrift, zwei Versuche
+            for mit_text, versuche in (((False, 2),) if ohne_schrift else ((True, VERSUCHE_MIT_TEXT), (False, 1))):
                 fertig = False
                 for _v in range(versuche):
                     prompt = prompt_bauen(briefing, stil, mit_text, hinweis)

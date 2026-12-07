@@ -22,7 +22,7 @@ Nutzung:
   python -m pipeline.magazin melden [--dry-run]
   python -m pipeline.magazin pruefen [--dry-run]
   python -m pipeline.magazin aufmacher --beitrag <uuid> [--varianten 2] [--hinweis …] [--bildzeile … --unterzeile …]
-                                       [--ki-erzwingen] [--waehlen] [--dry-run]
+                                       [--ki-erzwingen] [--waehlen] [--ohne-schrift] [--dry-run]
 Entwürfe nur mit MAGAZIN_AKTIV=1 (GitHub-Variable); --dry-run ruft weder das Modell noch schreibt es.
 Aufmacherbilder (pipeline/magazin_bild.py, Plan docs/plan-magazin-aufmacher-2026-12-02.md) zusätzlich nur mit
 MAGAZIN_BILD_AKTIV=1 – auch im Entwurfslauf; ohne den Schalter bleibt das Rubrik-Ersatzbild.
@@ -681,7 +681,8 @@ def aufmacher_lauf(a: argparse.Namespace) -> int:
     try:
         e = mb.aufmacher_erzeugen(mb.SupabaseBildDatenbank(), mb.SupabaseSpeicher(), a.beitrag,
                                   varianten=max(1, min(a.varianten, 4)), hinweis=a.hinweis, briefing=briefing,
-                                  ki_erzwingen=a.ki_erzwingen, waehlen=a.waehlen, dry_run=a.dry_run)
+                                  ki_erzwingen=a.ki_erzwingen or a.ohne_schrift, waehlen=a.waehlen,
+                                  ohne_schrift=a.ohne_schrift, dry_run=a.dry_run)
     except ValueError as e:
         logger.error("Aufmacher: %s", e)
         return 1
@@ -710,6 +711,7 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--unterzeile", default=os.getenv("AUFMACHER_UNTERZEILE") or None)
     f.add_argument("--ki-erzwingen", action="store_true", default=os.getenv("AUFMACHER_KI_ERZWINGEN") == "true")
     f.add_argument("--waehlen", action="store_true", default=os.getenv("AUFMACHER_WAEHLEN") == "true")
+    f.add_argument("--ohne-schrift", action="store_true", help="Motiv ohne Schrift (für „Schrift selbst setzen“)")
     f.add_argument("--dry-run", action="store_true")
     a = p.parse_args(argv)
     if a.aufgabe == "entwurf" and not a.dry_run and os.getenv("MAGAZIN_AKTIV") != "1":

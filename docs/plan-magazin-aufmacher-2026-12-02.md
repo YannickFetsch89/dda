@@ -196,6 +196,14 @@ Wahl ist dem Auftraggeber die doppelten Kosten wert.
    über `hero_ki` (Job setzt false; fotorealistische Bilder verwirft er). Die Schriftprüfung im Job prüft zusätzlich
    den 16:9-Zuschnitt (so zeigt die Seite den Aufmacher).
 4. **Admin:** Kasten „Aufmacher“ mit Vorschau, Prüfergebnis, Varianten, Neu erzeugen, Schrift selbst setzen, Upload.
+   **Gebaut 07.12.2026 (lokal):** Kasten `app/admin/magazin/[id]/aufmacher.tsx` (Vorschau 16:9 + Karte, Messenger,
+   4:3, 1:1; Varianten mit Prüfergebnis; Wählen; „Schrift selbst setzen“ nur auf Motiven ohne Schrift = neue Variante
+   mit `datei`; Upload mit Verkleinern im Browser, Querformat ≥ 1200 px, Nachweis nur bei fremden Bildern; „Neues Bild
+   erzeugen“ startet `magazin.yml` mit Kosten-Rückfrage und Monatsstand). API `/api/admin/magazin/[id]/aufmacher`,
+   Hilfen `lib/admin/aufmacher.ts`, `adminRoute` mit `maxBytes`. SQL `database/magazin_aufmacher_admin_2026-12-07.sql`:
+   `admin_magazin_aufmacher_waehlen`, `admin_magazin_aufmacher_variante`, Trigger lässt Maschinen bei veröffentlichten
+   Beiträgen zusätzlich `aufmacher` schreiben (hero_* bleibt gesperrt). Job: Variante für veröffentlichte Beiträge
+   (ohne hero), Aufgabe `aufmacher-ohne-schrift`.
 5. **Bestand nachziehen**, Cursor-Prüfung, Livegang (Deploy nur mit OK), CLAUDE.md anpassen.
 
 ## 11. Ergebnis der Probe (07.12.2026)

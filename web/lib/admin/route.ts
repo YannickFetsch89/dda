@@ -25,6 +25,8 @@ export interface AdminRouteOptionen {
   anmeldung?: boolean;
   /** Verlangt Zwei-Faktor-Stufe aal2 (Standard: ja) */
   zweiFaktor?: boolean;
+  /** Größere Anfragen erlauben (Standard ADMIN_BODY_MAX_BYTES) – z. B. Bild-Upload im Aufmacher-Kasten */
+  maxBytes?: number;
 }
 
 /** JSON-Antwort mit den Köpfen des Admin-Bereichs */
@@ -44,7 +46,7 @@ export async function adminRoute(
   optionen: AdminRouteOptionen,
   handler: (ctx: AdminKontext) => Promise<Response>,
 ): Promise<Response> {
-  const { anmeldung = true, zweiFaktor = true } = optionen;
+  const { anmeldung = true, zweiFaktor = true, maxBytes = ADMIN_BODY_MAX_BYTES } = optionen;
   // Ohne den Kopf von admin.diesdas.events gibt es den Bereich nicht (proxy.ts prüft das schon, hier die zweite Sicherung)
   if (!istAdminBereich(request.headers)) return new Response("Nicht gefunden", { status: 404 });
 
@@ -62,7 +64,7 @@ export async function adminRoute(
     if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
       return adminAntwort(415, { fehler: "Nur JSON.", code: "format" });
     }
-    if (zuGross(request, ADMIN_BODY_MAX_BYTES)) return adminAntwort(413, { fehler: "Anfrage zu groß.", code: "groesse" });
+    if (zuGross(request, maxBytes)) return adminAntwort(413, { fehler: "Anfrage zu groß.", code: "groesse" });
     try {
       const roh = await request.json();
       if (!roh || typeof roh !== "object" || Array.isArray(roh)) throw new Error("kein Objekt");

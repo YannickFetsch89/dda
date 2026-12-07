@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { RUBRIK_NAME } from "@/lib/magazin";
+import { AufmacherKasten, type AufmacherDaten } from "./aufmacher";
 
 interface Beitrag {
   id: string;
@@ -20,6 +21,7 @@ interface Beitrag {
   hero_bild: string | null;
   hero_alt: string | null;
   hero_nachweis: string | null;
+  aufmacher: AufmacherDaten | null;
   gueltig_von: string | null;
   gueltig_bis: string | null;
   naechste_pruefung: string | null;
@@ -177,6 +179,10 @@ export function MagazinBearbeiten() {
         </div>
       </section>
 
+      {b.status !== "zurueckgezogen" && (
+        <AufmacherKasten beitragId={b.id} heroBild={b.hero_bild} aufmacher={b.aufmacher} veroeffentlicht={b.status === "veroeffentlicht"} onGeaendert={laden} />
+      )}
+
       {entwurf && (
         <form className="admin-karte admin-formular" onSubmit={speichern} key={JSON.stringify(b)}>
           <label className="admin-feld admin-feld--breit">
@@ -203,7 +209,7 @@ export function MagazinBearbeiten() {
             <textarea name="kurzfassung" defaultValue={(b.kurzfassung ?? []).join("\n")} rows={5} />
           </label>
           <label className="admin-feld">
-            Aufmacherbild (Pfad)
+            Aufmacherbild (Pfad – normalerweise über den Kasten „Aufmacher“)
             <input name="hero_bild" defaultValue={b.hero_bild ?? ""} placeholder="/magazin-bilder/… oder /fallback/…" />
           </label>
           <label className="admin-feld">
