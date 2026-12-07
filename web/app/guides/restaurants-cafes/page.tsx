@@ -11,28 +11,28 @@ import { GuideSticky, type StickyLink } from "@/components/guide-sticky";
 import { ScrollReihe } from "@/components/scroll-reihe";
 import { Icon, SkeletonKarten } from "@/components/karten";
 import { GuideKarteLazy } from "@/components/guide-karte-lazy";
-import { OrtKartenGrid, OrtLinkListe } from "@/components/ort-karten";
+import { KINDERCAFE_ICON, OrtKartenGrid, OrtLinkListe } from "@/components/ort-karten";
 import { Fragebogen, type FragebogenDaten } from "@/components/fragebogen";
 import {
-  ALLE_TYPEN, FILTER_TAGS, SEITE, SORTIERUNGEN, STANDARD_TYPEN, filterHref, filterLesen, filtern, kueche,
+  ALLE_TYPEN, FILTER_TAGS, RC_SORTIERUNGEN, RC_STANDARD_SORT, SEITE, STANDARD_TYPEN, filterHref, filterLesen, filterTyp, filtern, kueche,
   PREIS_STUFEN, preisStufeOrt, sortieren, stadtteileText, typUmschalten, typenStandard, umschalten, zaehlen, zahl, type GuideFilter, type OrtTyp,
 } from "@/lib/guide-filter";
 import { slugify } from "@/lib/kueche";
 import { cacheLife, cacheTag } from "next/cache";
 import { orteLaden, ORTE_CACHE_TAG } from "@/lib/orte";
-import { brauhaeuserFuerRestaurants } from "@/lib/kneipen-daten";
 import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/restaurants-cafes";
 const TYPEN = ["restaurant", "imbiss", "cafe"] as const;
-const TYP_NAME: Record<OrtTyp, string> = { restaurant: "Restaurants", imbiss: "Schnellimbiss", cafe: "Cafés" };
+const TYP_NAME: Record<OrtTyp, string> = { restaurant: "Restaurants", imbiss: "Schnellimbisse", cafe: "Cafés", kindercafe: "Kindercafés" };
+const TYP_ICON: Record<OrtTyp, string> = { restaurant: "restaurant", cafe: "local_cafe", imbiss: "lunch_dining", kindercafe: KINDERCAFE_ICON };
 
 /** Kompakte Daten für die Live-Zählwerte im Fragebogen (Nachschlagetabellen + Tupel je Ort). */
 function fragebogenDaten(orte: DddOrt[]): FragebogenDaten {
   const stadtteile = zaehlen(orte, (o) => o.stadtteil).map(({ slug, name }) => ({ slug, name }));
   const kuechen = zaehlen(orte, (o) => kueche(o)?.name).map(({ slug, name }) => ({ slug, name }));
   // Für Cafés sinnvolle Wünsche (Cocktails/Reservierbar gehören eher zu Restaurants und Bars)
-  const tags = ["Frühstück", "Brunch", "Terrasse", "Vegetarisch", "Hunde willkommen", "Kinderfreundlich"].map((t) => ({ slug: slugify(t), name: t }));
+  const tags = ["Frühstück", "Brunch", "Terrasse", "Vegetarische Optionen", "Hunde willkommen", "Kinderfreundlich"].map((t) => ({ slug: slugify(t), name: t }));
   const stIndex = new Map(stadtteile.map((s, i) => [s.name, i]));
   const kIndex = new Map(kuechen.map((k, i) => [k.slug, i]));
   return {
@@ -40,7 +40,7 @@ function fragebogenDaten(orte: DddOrt[]): FragebogenDaten {
     kuechen,
     tags,
     orte: orte.map((o) => {
-      const typ: OrtTyp = o.typ === "kneipe" ? "restaurant" : (o.typ as OrtTyp);
+      const typ: OrtTyp = filterTyp(o);
       const maske = tags.reduce((m, t, i) => (o.tags.includes(t.name) ? m | (1 << i) : m), 0);
       return [ALLE_TYPEN.indexOf(typ), stIndex.get(o.stadtteil ?? "") ?? -1, kIndex.get(kueche(o)?.slug ?? "") ?? -1, preisStufeOrt(o), maske];
     }),
@@ -103,7 +103,11 @@ function Ansicht({ ansichten }: { ansichten: { label: string; icon: string; href
  */
 async function Inhalt({ searchParams }: { searchParams: Promise<SP> }) {
   const f = filterLesen(await searchParams);
-  const abfrage = filterHref(BASIS, f, {}).split("?")[1] ?? "";
+  // filterHref setzt die Seitenzahl zurück – „anzahl“ muss daher ausdrücklich in den Schlüssel, sonst bleibt
+  // „Weitere laden“ wirkungslos (Fehler seit dem Cache vom 23.11.). In der Gridansicht auf volle Seiten gerundet
+  // (weniger Cache-Varianten), in der Kartenansicht spielt sie keine Rolle.
+  const anzahl = f.ansicht === "grid" ? Math.ceil(f.anzahl / SEITE) * SEITE : SEITE;
+  const abfrage = filterHref(BASIS, f, { anzahl }).split("?")[1] ?? "";
   return <InhaltGecacht schluessel={abfrage} />;
 }
 
@@ -112,9 +116,8 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
   "use cache";
   cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   cacheTag(ORTE_CACHE_TAG);
-  // Orte gecacht laden; Brauhäuser aus dem Kneipen-Hub erscheinen zusätzlich hier (E1) – ihr Link bleibt die Kneipen-URL
-  const [eigene, brauhaeuser] = await Promise.all([orteLaden([...TYPEN]), brauhaeuserFuerRestaurants()]);
-  const alle = [...eigene, ...brauhaeuser];
+  // Orte gecacht laden; Brauhäuser stehen seit 30.11.2026 nur im Kneipen-Hub (jeder Ort in genau einem Guide)
+  const alle = await orteLaden([...TYPEN]);
   const f = filterLesen(Object.fromEntries(new URLSearchParams(schluessel)));
   const href = (a: Partial<GuideFilter>) => filterHref(BASIS, f, a);
 
@@ -130,15 +133,15 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
   const stadtteilName = (slug: string) => stadtteile.find((s) => s.slug === slug)?.name ?? slug;
   const kuecheName = (slug: string) => kuechen.find((k) => k.slug === slug)?.name ?? slug;
   const tagName = new Map(FILTER_TAGS.map((t) => [slugify(t), t]));
-  const anzahlTyp = (t: OrtTyp) => fuerTyp.filter((o) => (o.typ === "kneipe" ? "restaurant" : o.typ) === t).length;
+  const anzahlTyp = (t: OrtTyp) => fuerTyp.filter((o) => filterTyp(o) === t).length;
 
-  // Art: Mehrfachauswahl (Standard Restaurants + Cafés), „Alle“ wählt alle drei
+  // Art: Mehrfachauswahl (Standard Restaurants + Cafés), „Alle“ wählt alle Arten; Imbisse und Kindercafés nur auf Wunsch
   const alleGewaehlt = f.typen.length === ALLE_TYPEN.length;
   const typTabs = [
     { label: "Alle", icon: undefined, anzahl: fuerTyp.length, href: href({ typen: [...ALLE_TYPEN] }), aktiv: alleGewaehlt },
-    ...(["restaurant", "cafe", "imbiss"] as OrtTyp[]).map((t) => ({
+    ...ALLE_TYPEN.map((t) => ({
       label: TYP_NAME[t],
-      icon: { restaurant: "restaurant", cafe: "local_cafe", imbiss: "lunch_dining" }[t],
+      icon: TYP_ICON[t],
       anzahl: anzahlTyp(t),
       // Aus „Alle“ heraus wählt ein Klick genau diese Art; sonst schaltet er sie zu oder ab
       href: href({ typen: alleGewaehlt ? [t] : typUmschalten(f.typen, t) }),
@@ -153,21 +156,22 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
     ...f.preise.map((p) => ({ label: PREIS_STUFEN.find((s) => s.wert === p)?.label ?? String(p), href: href({ preise: f.preise.filter((x) => x !== p) }) })),
     ...f.tags.map((t) => ({ label: tagName.get(t) ?? t, href: href({ tags: f.tags.filter((x) => x !== t) }) })),
   ];
-  const hatFilter = !typenStandard(f.typen) || aktiv.length > 0;
+  const hatFilter = !typenStandard(f.typen) || aktiv.length > 0 || f.sort === "empfehlungen";
   const typText = alleGewaehlt ? "Alle Arten" : ALLE_TYPEN.filter((t) => f.typen.includes(t)).map((t) => TYP_NAME[t]).join(" & ");
   const status = [
     `${zahl(ergebnis.length)} ${ergebnis.length === 1 ? "Ergebnis" : "Ergebnisse"}${stadtteileText(f.stadtteile, stadtteilName)}`,
     typText,
+    ...(f.sort === "empfehlungen" ? ["Nur Empfehlungen"] : []),
     ...aktiv.slice(f.stadtteile.length).map((a) => a.label),
   ].join(" · ");
   const kuecheLabel = !f.kuechen.length ? "Küche" : f.kuechen.length === 1 ? kuecheName(f.kuechen[0]) : `${kuecheName(f.kuechen[0])} +${f.kuechen.length - 1}`;
-  const sortLabel = SORTIERUNGEN.find((s) => s.wert === f.sort)?.label ?? "Empfohlen";
-  const sortOptionen = SORTIERUNGEN.map((s) => ({ label: s.label, href: href({ sort: s.wert }), aktiv: s.wert === f.sort }));
+  const sortLabel = RC_SORTIERUNGEN.find((s) => s.wert === f.sort)?.label ?? "Bewertung";
+  const sortOptionen = RC_SORTIERUNGEN.map((s) => ({ label: s.label, href: href({ sort: s.wert }), aktiv: s.wert === f.sort }));
   const ansichten = [
     { label: "Karte", icon: "map", href: href({ ansicht: "karte" }), aktiv: f.ansicht === "karte" },
     { label: "Grid", icon: "grid_view", href: href({ ansicht: "grid" }), aktiv: f.ansicht === "grid" },
   ];
-  const zuruecksetzen = href({ typen: [...STANDARD_TYPEN], stadtteile: [], kuechen: [], preise: [], tags: [] });
+  const zuruecksetzen = href({ typen: [...STANDARD_TYPEN], stadtteile: [], kuechen: [], preise: [], tags: [], sort: RC_STANDARD_SORT });
   // Aktuelle Filter als Query (ohne Basis) für die Kartenpunkte
   const abfrage = href({}).split("?")[1] ?? "";
   return (
@@ -274,7 +278,7 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
             <ul className="gd-legende" aria-label="Farben auf der Karte">
               <li><span className="gd-punkt gd-punkt--restaurant" aria-hidden />Restaurant &amp; Imbiss</li>
               <li><span className="gd-punkt gd-punkt--cafe" aria-hidden />Café</li>
-              <li><span className="gd-punkt gd-punkt--brauhaus" aria-hidden />Brauhaus</li>
+              {f.typen.includes("kindercafe") && <li><span className="gd-punkt gd-punkt--kindercafe" aria-hidden />Kindercafé</li>}
             </ul>
             {/* Kartenpunkte lädt die Karte selbst nach (/api/guide-karte) – hält die erste Antwort klein */}
             <GuideKarteLazy quelle={`/api/guide-karte?hub=restaurants${abfrage ? `&${abfrage}` : ""}`} />
@@ -300,9 +304,7 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
 export default async function RestaurantsCafes(props: { searchParams: Promise<SP> }) {
   // Orte einmal laden ("use cache") – Hero und Empfehlungs-Leiste stehen damit im statischen Teil und sind
   // sofort da; nur Filterleiste und Ergebnisse warten auf die Filter aus der URL.
-  // Brauhäuser aus dem Kneipen-Hub erscheinen zusätzlich hier (E1) – ihr Link bleibt die Kneipen-URL
-  const [eigene, brauhaeuser] = await Promise.all([orteLaden([...TYPEN]), brauhaeuserFuerRestaurants()]);
-  const alle = [...eigene, ...brauhaeuser];
+  const alle = await orteLaden([...TYPEN]);
   return (
     <div className="gd-seite gd-seite--leiste">
       <Hero orte={alle} />

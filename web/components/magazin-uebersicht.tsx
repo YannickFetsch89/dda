@@ -81,7 +81,7 @@ export function Titelgeschichte({ b }: { b: MagazinBeitrag }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- statische, bereits optimierte Datei aus public/ */}
           <img src={hero.pfad} alt={hero.alt} width={1200} height={675} fetchPriority="high" decoding="async" />
           <span className="mzg__marke">Titelgeschichte</span>
-          {hero.ki && <span className="mz-ki-marke">Symbolbild (KI-generiert)</span>}
+          {hero.ki && <span className="mz-ki-marke">Symbolbild (KI)</span>}
         </div>
         <div className="mzg__text">
           <p className="mzg__meta">

@@ -3,7 +3,7 @@
 // Umzug aus dashboard/meldungen.py). Nutzerangaben werden nur als Text gezeigt.
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { MELDUNG_KATEGORIEN } from "@/lib/admin/meldungen";
+import { BESCHREIBUNG_MAX, MELDUNG_KATEGORIEN } from "@/lib/admin/meldungen";
 import { STADTTEILE } from "@/lib/admin/orte";
 
 interface Meldung {
@@ -27,6 +27,7 @@ interface Meldung {
   kontakt_rolle: string;
   anmerkung: string | null;
   stadtteil_vorschlag: string | null;
+  duplikate?: { id: string; titel: string; datum: string; datum_bis: string | null; uhrzeit: string | null; ort: string | null; pfad: string }[];
 }
 
 interface Erledigt {
@@ -47,6 +48,7 @@ function mailText(e: Erledigt): string {
   if (e.mail_status === "offen") return " · Mail ausstehend";
   if (e.mail_status === "fehler") return " · Mail fehlgeschlagen";
   if (e.mail_status === "entfallen") return " · keine Mail (Event vorbei oder ausgeblendet)";
+  if (e.mail_status === null && e.status === "vorhanden") return "";
   return "";
 }
 
@@ -60,13 +62,19 @@ function Karte({ m, nachher }: { m: Meldung; nachher: (text: string, art: "ok" |
   async function senden(body: Record<string, unknown>) {
     setLaeuft(true);
     const r = await fetch("/api/admin/meldungen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const d = (await r.json().catch(() => ({}))) as { fehler?: string; warnung?: string; event_id?: string; mail_job?: boolean };
+    const d = (await r.json().catch(() => ({}))) as { fehler?: string; warnung?: string; event_id?: string; mail_job?: boolean; bild_uebernommen?: boolean; titel?: string };
     setLaeuft(false);
     if (!r.ok) return nachher(d.fehler ?? "Hat nicht geklappt.", "fehler");
     const mail = d.mail_job === false
       ? "die Mail an den Melder kommt mit dem nächsten stündlichen Lauf (sofortiger Start hat nicht geklappt)."
       : "die Mail an den Melder ist unterwegs (sofern der Versand eingeschaltet ist).";
-    nachher(d.warnung ?? (body.aktion === "freigeben" ? `Freigegeben – Event angelegt, ${mail}` : "Meldung abgelehnt."), d.warnung ? "fehler" : "ok");
+    const text =
+      body.aktion === "freigeben"
+        ? `Freigegeben – Event angelegt, ${mail}`
+        : body.aktion === "vorhanden"
+          ? `Als schon vorhanden erledigt („${d.titel ?? "Event"}“)${d.bild_uebernommen ? ", Bild ins Event übernommen" : ""} – ${mail}`
+          : "Meldung abgelehnt.";
+    nachher(d.warnung ?? text, d.warnung ? "fehler" : "ok");
   }
 
   function freigeben(ev: FormEvent<HTMLFormElement>) {
@@ -74,6 +82,18 @@ function Karte({ m, nachher }: { m: Meldung; nachher: (text: string, art: "ok" |
     const f = new FormData(ev.currentTarget);
     const werte = Object.fromEntries(["titel", "kategorie", "datum", "datum_bis", "uhrzeit", "ort", "adresse", "stadtteil", "preis", "link", "beschreibung"].map((k) => [k, String(f.get(k) ?? "")]));
     if (window.confirm("Freigeben und veröffentlichen?")) senden({ aktion: "freigeben", id: m.id, werte });
+  }
+
+  function vorhanden(event: string, titel: string) {
+    const bild = m.bild_pfad && m.bild_rechte ? " Hat es noch kein Bild, wird das eingereichte übernommen." : "";
+    if (window.confirm(`Meldung als „schon vorhanden“ erledigen und dem Einreicher den Link zu „${titel}“ schicken?${bild}`)) {
+      senden({ aktion: "vorhanden", id: m.id, event });
+    }
+  }
+
+  function vorhandenPerAdresse() {
+    const eingabe = window.prompt("Adresse oder ID des bestehenden Events (z. B. https://diesdas.events/event/…):");
+    if (eingabe?.trim()) vorhanden(eingabe.trim(), "dieses Event");
   }
 
   function ablehnen() {
@@ -86,6 +106,27 @@ function Karte({ m, nachher }: { m: Meldung; nachher: (text: string, art: "ok" |
       <summary>
         <strong>{m.datum}</strong> · {m.titel} <small>– eingereicht {zeit(m.erstellt_am)}</small>
       </summary>
+      {m.duplikate && m.duplikate.length > 0 && (
+        <div className="admin-fehler" role="note">
+          <strong>Mögliches Duplikat – dieses Event steht vielleicht schon im Kalender:</strong>
+          <ul className="admin-liste">
+            {m.duplikate.map((d) => (
+              <li key={d.id} className="admin-liste__eintrag">
+                <span>
+                  <a href={`https://diesdas.events${d.pfad}`} target="_blank" rel="noreferrer">
+                    {d.titel}
+                  </a>{" "}
+                  · {d.datum_bis && d.datum_bis !== d.datum ? `${d.datum} bis ${d.datum_bis}` : d.datum}
+                  {d.uhrzeit ? `, ${d.uhrzeit}` : ""} · {d.ort ?? "–"}
+                </span>
+                <button className="admin-knopf admin-knopf--leise" type="button" disabled={laeuft} onClick={() => vorhanden(d.id, d.titel)}>
+                  Schon vorhanden – Link schicken
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="admin-meldung">
         <form className="admin-formular" onSubmit={freigeben}>
           <label className="admin-feld admin-feld--breit">
@@ -135,12 +176,15 @@ function Karte({ m, nachher }: { m: Meldung; nachher: (text: string, art: "ok" |
             <input name="link" defaultValue={m.link ?? ""} maxLength={500} />
           </label>
           <label className="admin-feld admin-feld--breit">
-            Beschreibung (wird auf 300 Zeichen gekürzt)
-            <textarea name="beschreibung" defaultValue={m.beschreibung} rows={6} />
+            Beschreibung (Absätze bleiben erhalten, höchstens 2.000 Zeichen)
+            <textarea name="beschreibung" defaultValue={m.beschreibung} rows={10} maxLength={BESCHREIBUNG_MAX} />
           </label>
           <div className="admin-feld--breit admin-knopfreihe">
             <button className="admin-knopf" type="submit" disabled={laeuft}>
               Freigeben & veröffentlichen
+            </button>
+            <button className="admin-knopf admin-knopf--leise" type="button" disabled={laeuft} onClick={vorhandenPerAdresse}>
+              Schon vorhanden …
             </button>
             <button className="admin-knopf admin-knopf--leise" type="button" disabled={laeuft} onClick={ablehnen}>
               Ablehnen
@@ -189,7 +233,11 @@ export function MeldungenListe() {
   return (
     <>
       <h1>Event-Meldungen</h1>
-      <p className="admin-unterzeile">Über „Event melden“ eingereichte Events. Freigeben legt das Event an (Bild nur mit bestätigten Rechten), ablehnen löscht das Bild.</p>
+      <p className="admin-unterzeile">
+        Über „Event melden“ eingereichte Events. Freigeben legt das Event an (Bild nur mit bestätigten Rechten) und schickt dem
+        Einreicher den Link. „Schon vorhanden“ verknüpft die Meldung mit dem bestehenden Event und schickt dessen Link. Ablehnen
+        löscht das Bild, ohne Mail.
+      </p>
       {meldung && <p className={meldung.art === "ok" ? "admin-karte" : "admin-fehler"} role="status">{meldung.text}</p>}
       <datalist id="admin-stadtteile-meldung">
         {STADTTEILE.map((s) => (
@@ -215,7 +263,7 @@ export function MeldungenListe() {
               <li key={e.id} className="admin-liste__eintrag">
                 <strong>{e.titel}</strong>
                 <span>
-                  {e.datum} · {e.status} · {zeit(e.bearbeitet_am)}
+                  {e.datum} · {e.status === "vorhanden" ? "schon vorhanden" : e.status} · {zeit(e.bearbeitet_am)}
                   {e.ablehngrund ? ` · ${e.ablehngrund}` : ""}
                   {mailText(e)}
                 </span>

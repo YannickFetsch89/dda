@@ -5,13 +5,30 @@
 // POST { aktion: "freigeben", id, werte }     → reservieren → Bild veröffentlichen → Event anlegen → abschließen
 //                                               (mail_status „offen“) → Mail-Job starten (database/meldung_mail_2026-11-24.sql)
 // POST { aktion: "ablehnen", id, grund }      → reservieren → abschließen → privates Bild löschen
+// POST { aktion: "vorhanden", id, event }     → Event steht schon im Kalender (event = ID oder Adresse): Meldung als
+//                                               'vorhanden' mit diesem Event verknüpfen, Bild übernehmen, wenn das Event
+//                                               keins hat (und die Rechte bestätigt sind), Danke-Mail mit Link anstoßen
+//                                               (database/meldung_vorhanden_2026-11-30.sql)
+// GET liefert je offener Meldung mögliche Duplikate (gleicher Zeitraum, ähnlicher Titel/Ort).
 import { revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { workflowStarten } from "@/lib/admin/github";
-import { freigabePruefen, kuerzen, slugErzeugen, slugMitSuffix, stadtteilAusAdresse, type FreigabeWerte } from "@/lib/admin/meldungen";
+import {
+  duplikatKandidaten,
+  eventKennung,
+  freigabePruefen,
+  kuerzen,
+  slugErzeugen,
+  slugMitSuffix,
+  stadtteilAusAdresse,
+  type DuplikatEvent,
+  type FreigabeWerte,
+} from "@/lib/admin/meldungen";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { EVENTS_CACHE_TAG } from "@/lib/daten";
+import { kategorieAusDb } from "@/lib/kategorien";
+import { eventPfad } from "@/lib/pfade";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SPERRE_MINUTEN = 10; // so lange gilt eine angefangene Bearbeitung als „in Arbeit“ (wie im Dashboard)
@@ -129,6 +146,36 @@ async function freigeben(db: SupabaseClient, m: Meldung, w: FreigabeWerte, admin
   return eventId;
 }
 
+/** Bestehende Events im Zeitraum aller offenen Meldungen (seitenweise, höchstens 10.000); Fehler → keine Hinweise */
+async function bestandLaden(db: SupabaseClient, offen: { datum: string; datum_bis: string | null }[]): Promise<DuplikatEvent[]> {
+  if (!offen.length) return [];
+  const von = offen.map((m) => m.datum).sort()[0];
+  const bis = offen.map((m) => m.datum_bis || m.datum).sort().slice(-1)[0];
+  const alle: DuplikatEvent[] = [];
+  for (let seite = 0; seite < 10; seite++) {
+    const { data, error } = await db
+      .from("events")
+      .select("id, titel, datum, datum_bis, uhrzeit, ort, slug, kategorie")
+      .eq("abgelehnt", false)
+      .lte("datum", bis)
+      .or(`datum.gte.${von},datum_bis.gte.${von}`)
+      .order("datum")
+      .order("id")
+      .range(seite * 1000, seite * 1000 + 999);
+    if (error) {
+      console.error(`Meldungen: Bestand für die Duplikat-Hinweise nicht ladbar (${error.message})`);
+      return alle;
+    }
+    alle.push(...((data ?? []) as DuplikatEvent[]));
+    if ((data ?? []).length < 1000) break;
+  }
+  return alle;
+}
+
+function mitPfad(e: DuplikatEvent) {
+  return { ...e, uhrzeit: e.uhrzeit?.slice(0, 5) ?? null, pfad: eventPfad({ id: e.id, slug: e.slug, kategorie: kategorieAusDb(e.kategorie ?? "sonstiges") }) };
+}
+
 export async function GET(request: Request) {
   return adminRoute(request, {}, async ({ admin, setCookies }) => {
     const db = admin!.db;
@@ -137,6 +184,7 @@ export async function GET(request: Request) {
       db.from("event_meldungen").select("id, titel, datum, status, bearbeitet_am, ablehngrund, event_id, mail_status, mail_gesendet_am").neq("status", "neu").order("bearbeitet_am", { ascending: false }).limit(30),
     ]);
     if (offen.error) return adminAntwort(500, { fehler: offen.error.message, code: "db" }, setCookies);
+    const bestand = await bestandLaden(db, (offen.data ?? []) as { datum: string; datum_bis: string | null }[]);
     const liste = await Promise.all(
       (offen.data ?? []).map(async (m) => {
         let bild: string | null = null;
@@ -144,7 +192,8 @@ export async function GET(request: Request) {
           const { data } = await db.storage.from("event-meldungen").createSignedUrl(String(m.bild_pfad), 3600);
           bild = data?.signedUrl ?? null;
         }
-        return { ...m, bild_link: bild, stadtteil_vorschlag: stadtteilAusAdresse(m.adresse as string | null) };
+        const duplikate = duplikatKandidaten(m as { titel: string; datum: string; datum_bis: string | null; ort: string }, bestand).map(mitPfad);
+        return { ...m, bild_link: bild, stadtteil_vorschlag: stadtteilAusAdresse(m.adresse as string | null), duplikate };
       }),
     );
     return adminAntwort(200, { offen: liste, erledigt: erledigt.data ?? [] }, setCookies);
@@ -191,6 +240,51 @@ export async function POST(request: Request) {
         }
         await protokollieren(db, { aktion: "meldung_ablehnen", tabelle: "event_meldungen", ziel_id: id, nachher: { grund } });
         return adminAntwort(200, { ok: true, warnung }, setCookies);
+      }
+      if (body.aktion === "vorhanden") {
+        const kennung = typeof body.event === "string" ? eventKennung(body.event) : null;
+        if (!kennung) return adminAntwort(400, { fehler: "Bitte ein bestehendes Event wählen oder seine Adresse einfügen.", code: "eingabe" }, setCookies);
+        const suche = db.from("events").select("id, titel, slug, kategorie, datum, datum_bis, bild_url, redaktion_felder, abgelehnt");
+        const { data: ziel, error: fz } = await ("id" in kennung ? suche.eq("id", kennung.id) : suche.eq("slug", kennung.slug)).maybeSingle();
+        if (fz) return adminAntwort(500, { fehler: fz.message, code: "db" }, setCookies);
+        if (!ziel || ziel.abgelehnt) return adminAntwort(404, { fehler: "Event nicht gefunden oder ausgeblendet." }, setCookies);
+        const token = await reservieren(db, id, adminId);
+        let bildZiel: string | null = null;
+        let bildGesetzt = false;
+        try {
+          // Bild der Meldung übernehmen, wenn das bestehende Event keins hat und die Rechte bestätigt sind; als
+          // Redaktionsfeld markiert, damit die Pipeline es nicht überschreibt
+          if (!ziel.bild_url && m.bild_pfad && m.bild_rechte) {
+            const [url, pfad] = await bildVeroeffentlichen(db, m as Meldung);
+            bildZiel = pfad;
+            if (url) {
+              const felder = [...new Set([...((ziel.redaktion_felder as string[] | null) ?? []), "bild_url"])].sort();
+              const { data: gesetzt, error: fb } = await db.from("events").update({ bild_url: url, redaktion_felder: felder }).eq("id", ziel.id).is("bild_url", null).select("id");
+              if (fb) throw new Error(`Bild nicht übernommen: ${fb.message}`);
+              bildGesetzt = !!gesetzt?.length;
+            }
+          }
+          const ok = await abschliessen(db, id, token, adminId, { status: "vorhanden", event_id: ziel.id, mail_status: "offen", ablehngrund: null });
+          if (!ok) throw new FreigabeFehler("Die Reservierung ist abgelaufen oder die Meldung wurde inzwischen anders bearbeitet – bitte neu laden.");
+        } catch (e) {
+          // Rückabwicklung: Bild am Event wieder entfernen, kopierte Datei löschen, Reservierung lösen
+          if (bildGesetzt) {
+            await db.from("events").update({ bild_url: null, redaktion_felder: (ziel.redaktion_felder as string[] | null) ?? [] }).eq("id", ziel.id);
+          }
+          if (bildZiel) await db.storage.from("event-bilder").remove([bildZiel]);
+          await reservierungLoesen(db, id, token);
+          throw e;
+        }
+        if (bildZiel && !bildGesetzt) await db.storage.from("event-bilder").remove([bildZiel]);
+        if (m.bild_pfad) await db.storage.from("event-meldungen").remove([String(m.bild_pfad)]);
+        await protokollieren(db, { aktion: "meldung_vorhanden", tabelle: "event_meldungen", ziel_id: id, nachher: { event_id: ziel.id, bild_uebernommen: bildGesetzt } });
+        if (bildGesetzt) {
+          revalidateTag(EVENTS_CACHE_TAG, { expire: 0 });
+          revalidateTag(`event-bild-${ziel.id}`, { expire: 0 });
+        }
+        const start = await workflowStarten("meldung-mail", { aufgabe: "senden" });
+        if (!start.ok) console.error(`Meldung: Mail-Job nicht gestartet (${start.meldung}) – der stündliche Lauf holt sie nach`);
+        return adminAntwort(200, { ok: true, mail_job: start.ok, bild_uebernommen: bildGesetzt, titel: ziel.titel }, setCookies);
       }
       return adminAntwort(400, { fehler: "Unbekannte Aktion." }, setCookies);
     } catch (e) {

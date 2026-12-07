@@ -12,6 +12,7 @@ export const ORT_TYPEN: { wert: OrtTyp; text: string }[] = [
   { wert: "restaurant", text: "Restaurant" },
   { wert: "cafe", text: "Café" },
   { wert: "imbiss", text: "Imbiss" },
+  { wert: "baeckerei", text: "Bäckerei (nicht auf der Website)" },
   { wert: "spielplatz", text: "Spielplatz" },
   { wert: "weihnachtsmarkt", text: "Weihnachtsmarkt" },
   { wert: "ausflug", text: "Ausflug" },
@@ -169,3 +170,45 @@ export function oeffentlicherPfad(slug: string, kopf: OrtKopf): string | null {
   if (kopf.typ === "spielstaette") return kopf.aktiv ? `/orte/${encodeURIComponent(slug)}` : null;
   return guideZiel(kopf, slug);
 }
+
+// ── Liste: Wert und Text je Ortsart wie auf der Website (02.12.2026) ─────────────────────────────
+// Die Liste zeigte pauschal qualitaets_score (ganzzahlig, intern) und „kein Text“ nach `beschreibung`. Die Website
+// nimmt aber je Art andere Felder: die dies.das-Wertung (extras.ddd_wertung, z. B. 7,5; lib/guide-filter.ts), bei
+// Clubs den Club-Score (extras.club_score.gesamt, lib/clubs.ts), bei Spielplätzen Score und Text aus
+// extras.spielplatz (lib/spielplaetze.ts).
+
+export type OrtWertQuelle = "wertung" | "club" | "spielplatz" | "score";
+
+const zahl = (w: unknown): number | null => (typeof w === "number" && Number.isFinite(w) ? w : typeof w === "string" && w.trim() !== "" && Number.isFinite(Number(w)) ? Number(w) : null);
+
+/** Komma, eine Nachkommastelle; ganze Zahlen beim internen Score ohne Nachkommastelle */
+export function wertText(w: number, quelle: OrtWertQuelle): string {
+  return quelle === "score" && Number.isInteger(w) ? String(w) : w.toFixed(1).replace(".", ",");
+}
+
+/** Wert, den die Website für diesen Ort nutzt (Reihenfolge: Wertung, Club-Score, Spielplatz-Score, interner Score). */
+export function ortWert(z: { typ: string; qualitaets_score?: unknown; ddd_wertung?: unknown; club_gesamt?: unknown; sp_score?: unknown }): {
+  wert: number | null;
+  quelle: OrtWertQuelle;
+  text: string;
+} {
+  const kandidaten: [number | null, OrtWertQuelle][] = [
+    [zahl(z.ddd_wertung), "wertung"],
+    [z.typ === "club" ? zahl(z.club_gesamt) : null, "club"],
+    [z.typ === "spielplatz" ? zahl(z.sp_score) : null, "spielplatz"],
+    [zahl(z.qualitaets_score), "score"],
+  ];
+  for (const [w, quelle] of kandidaten) if (w !== null) return { wert: w, quelle, text: wertText(w, quelle) };
+  return { wert: null, quelle: "score", text: "–" };
+}
+
+/** Hat der Ort einen Text, den die Website zeigt? Spielplätze: extras.spielplatz.beschreibung, sonst `beschreibung`. */
+export function ortHatText(typ: string, beschreibung: unknown, spielplatzText: unknown): boolean {
+  const t = typ === "spielplatz" ? spielplatzText : beschreibung;
+  return typeof t === "string" && t.trim().length > 0;
+}
+
+/** PostgREST-Filter „ohne Text“ mit derselben Regel wie ortHatText (live geprüft 02.12.2026) */
+export const OHNE_TEXT_FILTER =
+  "and(typ.neq.spielplatz,or(beschreibung.is.null,beschreibung.eq.)),and(typ.eq.spielplatz,or(extras->spielplatz->>beschreibung.is.null,extras->spielplatz->>beschreibung.eq.))";
+

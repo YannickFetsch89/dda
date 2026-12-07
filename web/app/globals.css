@@ -1132,6 +1132,12 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .gd-karte__ort, .gd-bewertung { display: inline-flex; align-items: center; gap: 4px; }
 .gd-karte__ort .icon { font-size: 17px; color: var(--ddd-text-muted); }
 .gd-bewertung .icon { font-size: 17px; color: var(--ddd-gold); }
+/* Eigene dies.das-Wertung (1–10) als kleine Plakette – bewusst ohne Sterne (keine Verwechslung mit Google) */
+.gd-wertung { display: inline-flex; align-items: baseline; gap: 5px; padding: 1px 8px; border: 1px solid var(--ddd-gold); border-radius: 999px; font-size: 13px; line-height: 1.5; }
+.gd-wertung__marke { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+.gd-wertung b { font-weight: 800; }
+.gd-kompakt__meta .badge--tipp { padding: 2px 7px; font-size: 10px; }
+.gd-gold { color: var(--ddd-gold); font-weight: 700; }
 .gd-karte__tags, .gd-detail__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .gd-tag { padding: 4px 10px; border-radius: var(--r-pill); background: var(--ddd-bg); border: 1px solid var(--ddd-border); font-size: 12px; font-weight: 500; color: var(--ddd-text-body); }
 .gd-tag--gross { padding: 6px 12px; font-size: 13px; }
@@ -1177,6 +1183,28 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .gd-detail__hero .bild__platzhalter { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 64px; color: var(--ddd-text-muted); }
 .gd-detail__credit { position: absolute; right: 16px; bottom: 12px; padding: 3px 8px; border-radius: var(--r-xs); background: rgba(27, 37, 64, 0.45); color: rgba(255, 255, 255, 0.85); font-size: 11px; }
 .gd-detail__credit a, .gd-detail__credit a:hover { color: inherit; text-decoration: underline; }
+/* Zweites Bild (Essen & Getränke) als Kreis halb über dem Foto, mit Parallax (Entwurf cafe-essensbild-final.html,
+   27.11.2026): Das Foto liegt in einer eigenen Hülle mit overflow: hidden (wandert darin langsamer, daher 124 % hoch),
+   der Kreis daneben – er darf nicht abgeschnitten werden. Handy zuerst, ab 768 px größer. */
+.gd-detail__hero--zweit { overflow: visible; background: none; border-radius: 0; }
+.gd-detail__foto { position: absolute; inset: 0; border-radius: var(--r-card); overflow: hidden; background: repeating-linear-gradient(135deg, var(--ddd-gold-tint) 0 14px, var(--ddd-surface) 14px 28px); }
+.gd-detail__hero--zweit .gd-detail__foto > img { position: absolute; left: 0; top: -12%; width: 100%; height: 124%; object-fit: cover; will-change: transform; }
+.gd-detail__essen { position: absolute; z-index: 2; width: 116px; height: 116px; right: 14px; bottom: -58px; border-radius: 50%; overflow: hidden; background: var(--ddd-surface); border: 3px solid var(--ddd-gold); box-shadow: 0 0 0 5px var(--ddd-bg), 0 12px 22px -10px rgba(0, 0, 0, 0.45); will-change: transform; }
+.gd-detail__essen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gd-detail__credit--zwei { right: auto; left: 10px; bottom: 8px; display: flex; flex-direction: column; line-height: 1.45; border-radius: 10px; font-size: 10px; padding: 3px 8px; }
+@media (max-width: 767px) {
+  .gd-detail:has(.gd-detail__essen) .gd-typ--gross { max-width: calc(100% - 130px); }
+  /* Nachweise enden vor dem Kreis (er wandert beim Scrollen hoch) – der Google-Urheber darf nie verdeckt sein */
+  .gd-detail__credit--zwei { max-width: calc(100% - 150px); overflow-wrap: anywhere; }
+}
+@media (min-width: 768px) {
+  /* 250 px (25 % größer als im Entwurf, Auftraggeber 27.11.2026), waagerecht mittig über der Infokarte darunter:
+     rechte Spalte = (Breite − 56 px Abstand) × 2/5, ihre Mitte liegt (Breite − 56 px) / 5 vom rechten Rand */
+  .gd-detail__essen { width: 250px; height: 250px; right: calc((100% - 56px) / 5 - 125px); bottom: -125px; border-width: 4px; box-shadow: 0 0 0 6px var(--ddd-bg), 0 18px 30px -12px rgba(0, 0, 0, 0.45); }
+  .gd-detail__credit--zwei { left: 12px; bottom: 10px; font-size: 11px; padding: 4px 9px; }
+  /* Infokarte rückt unter den Kreis */
+  .gd-detail:has(.gd-detail__essen) .gd-detail__seite { margin-top: 121px; }
+}
 .gd-detail__spalten { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 24px; align-items: start; }
 .gd-detail__haupt { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .gd-detail__haupt h1 { font-size: 32px; line-height: 1.05; margin-top: -6px; color: var(--ddd-text); }
@@ -1844,10 +1872,13 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .gd-pin.gd-pin--art-restaurant, .gd-pin.gd-pin--art-imbiss { --pin-bg: var(--ddd-navy); --pin-fg: var(--ddd-gold); }
 .gd-pin.gd-pin--art-cafe { --pin-bg: #457b9d; --pin-fg: #ffffff; }
 .gd-pin.gd-pin--art-brauhaus { --pin-bg: #c08532; --pin-fg: #1b2540; }
+/* Kindercafé (27.11.2026): Beerenrot, weißes Schaukelpferd */
+.gd-pin.gd-pin--art-kindercafe { --pin-bg: #b84a6f; --pin-fg: #ffffff; }
 .gd-punkt { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(27, 37, 64, 0.2); vertical-align: middle; }
 .gd-punkt--restaurant { background: var(--ddd-navy); }
 .gd-punkt--cafe { background: #457b9d; }
 .gd-punkt--brauhaus { background: #c08532; }
+.gd-punkt--kindercafe { background: #b84a6f; }
 :root[data-theme="dark"] .gd-punkt { border-color: var(--ddd-surface); }
 /* Dunkel: Restaurant-Punkt bleibt Navy wie der Pin, heller Ring wie der weiße Pin-Rand (sonst unsichtbar) */
 :root[data-theme="dark"] .gd-punkt--restaurant { background: var(--ddd-navy); border-color: #f7f8fa; }
@@ -1905,6 +1936,8 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .icon[data-icon="sp:sandkasten"] { --sp-icon: url("/guides/icons/sp-sandkasten.svg"); }
 /* Spielplatz-Piktogramm (Federwippe Pferd, Vorlage des Auftraggebers) statt Material „toys“ (zeigt ein Auto) */
 .icon[data-icon="sp:spielplatz"] { --sp-icon: url("/guides/icons/sp-spielplatz.svg"); }
+/* Kindercafé: Schaukelpferd auf Kufen (27.11.2026) */
+.icon[data-icon="sp:schaukelpferd"] { --sp-icon: url("/guides/icons/sp-schaukelpferd.svg?v=2"); }
 
 /* Heller Hero: Bild rechts auf 46 %, läuft nach links in den Grund aus; mobil Bild oben, Überschrift unten */
 .sp-hero { height: 240px; background: var(--sp-hero-bg); }
@@ -2678,3 +2711,77 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 /* Ortsseiten: eingeklappter Ausblick hinter Tag 60 (Plan Quellen-Ausbau 6.1) */
 .os-ausblick { margin-top: 20px; }
 .os-ausblick > summary { cursor: pointer; list-style: revert; }
+
+/* ---------- Events und Guides gleichwertig (Auftraggeber 27.11.2026) ---------- */
+/* Kopf am Desktop: „Events ▾“ steht ganz links, sein Menü klappt nach rechts auf */
+.kopf__guides--links .kopf__guides-menue { left: 0; right: auto; }
+.kopf__menue-trenner { display: block; height: 1px; margin: 6px 8px; background: var(--ddd-border); }
+/* Umschalter oben auf den Event-Seiten (unter 1200 px, siehe components/events-umschalter.tsx) */
+.ev-umschalter { padding: 12px 0; }
+.ev-umschalter--innen { padding-top: 0; margin: 12px 0 4px; }
+.ev-umschalter__leiste {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--rand)); padding: 0 var(--rand) 2px;
+}
+.ev-umschalter__leiste::-webkit-scrollbar { display: none; }
+.ev-umschalter__leiste .chip { flex: 0 0 auto; white-space: nowrap; }
+/* Guide-Kreise in der Kategorie-Leiste (unter 1200 px): Trennstrich, goldener Rand, „Guide“ statt Anzahl */
+.katleiste__trenner { flex: 0 0 1px; align-self: center; height: 40px; margin: 0 6px; background: var(--ddd-border); }
+.katitem--guide .katitem__kreis { background: var(--ddd-surface); color: var(--ddd-text); box-shadow: inset 0 0 0 2px var(--ddd-gold); }
+/* Guide-Reihe auf der Startseite */
+.st-guide-li { display: flex; min-width: 0; }
+.st-guide {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--ddd-surface); color: inherit;
+  border-radius: var(--r-card-s); overflow: hidden; box-shadow: var(--sh-s); border: 1px solid var(--ddd-border);
+  transition: box-shadow 0.2s ease;
+}
+.st-guide:hover { color: inherit; box-shadow: var(--sh-m); }
+.st-guide__bild { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--ddd-bg); overflow: hidden; }
+.st-guide__bild img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+.st-guide:hover .st-guide__bild img { transform: scale(1.04); }
+.st-guide__icon {
+  position: absolute; left: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--ddd-gold); color: #fff;
+}
+.st-guide__icon .icon { font-size: 19px; }
+.st-guide__text { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
+.st-guide__text b { font-size: 15px; line-height: 1.25; color: var(--ddd-text); }
+.st-guide__text span {
+  font-size: 13px; line-height: 1.4; color: var(--ddd-text-muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Leiste unter dem Kopf nach Mockup-Variante 3 (Auftraggeber 27.11.2026): senkrechtes EVENTS/GUIDES, Namen immer
+   zwei Zeilen hoch (Kreise und Zahlen stehen auf einer Linie), beim Scrollen eingeklappt auf zwei goldene Wörter */
+.katleiste__kompakt { display: none; }
+.katleiste__klappe { display: grid; grid-template-rows: 1fr; }
+.katleiste__innen { min-width: 0; min-height: 0; }
+@media (max-width: 1199px) {
+  .katleiste__kompakt {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    max-height: 0; overflow: hidden; transition: max-height 0.28s ease;
+  }
+  .katleiste.is-zu .katleiste__kompakt { max-height: 44px; }
+  .katleiste__klappe { transition: grid-template-rows 0.28s ease, opacity 0.2s ease; }
+  .katleiste__innen { overflow: hidden; }
+  .katleiste.is-zu:not(.is-offen) .katleiste__klappe { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+  .katleiste.is-zu .katleiste__inner { border-top: 1px solid var(--ddd-border); padding-top: 8px; }
+  .katleiste__wort {
+    position: relative; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px;
+    border: 0; background: none; cursor: pointer; color: var(--ddd-gold);
+    font: 800 12px/1 var(--font-sans); letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .katleiste__wort .icon { font-size: 18px; transition: transform 0.2s; }
+  .katleiste__wort[aria-expanded="true"] .icon { transform: rotate(180deg); }
+  .katleiste__wort.is-im-blick::after { content: ""; position: absolute; left: 6px; right: 24px; bottom: 8px; height: 2px; border-radius: 2px; background: var(--ddd-gold); }
+  .katleiste__punkt { width: 4px; height: 4px; border-radius: 50%; background: var(--ddd-border); }
+  .katleiste__senkrecht { flex: 0 0 22px; align-self: stretch; display: flex; align-items: center; justify-content: center; margin-right: 2px; }
+  .katleiste__senkrecht span {
+    writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap;
+    font-size: 10px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ddd-gold);
+  }
+  .katleiste__trenner { align-self: stretch; height: auto; margin: 4px 8px 14px; }
+  .katleiste__inner { align-items: flex-start; }
+  .katitem__name { height: 2.4em; display: flex; align-items: flex-start; justify-content: center; text-align: center; }
+  .katitem__anzahl { margin-top: -2px; }
+}

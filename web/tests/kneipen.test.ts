@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterHref, filterLesen, filtern, happyHour, hatParameter, raucher, spezialitaeten, unterart, vibes } from "@/lib/kneipen";
+import { filterHref, filterLesen, filtern, happyHour, hatParameter, preisStufeKneipe, raucher, spezialitaeten, unterart, vibes } from "@/lib/kneipen";
 import { barOrPubJsonLd, oeffnungszeitenSpec } from "@/lib/kneipen-json-ld";
 import { ortTypLabel } from "@/components/ort-karten";
 import type { DddOrt } from "@/lib/typen";
@@ -31,6 +31,18 @@ describe("Merkmale aus extras", () => {
     expect(unterart(BAR)).toBe("bar");
     expect(unterart(ort({ id: "x" }))).toBe("kneipe");
   });
+  it("Biergarten nur über das redaktionelle Merkmal, dann vorn und filterbar", () => {
+    const garten = ort({ id: "bg", extras: { biergarten: true, vibes: ["Gemütlich", "Biergarten"] } });
+    expect(vibes(garten)).toEqual(["Biergarten", "Gemütlich"]);
+    expect(vibes(ort({ id: "ki", extras: { vibes: ["Biergarten"] } }))).toEqual([]);
+    expect(filtern([UERIGE, garten], filterLesen({ vibe: "biergarten" })).map((o) => o.id)).toEqual(["bg"]);
+  });
+  it("Preis nur als €-Stufe, ohne Spanne pro Person", () => {
+    const hamtorkrug = ort({ id: "p", preis_niveau: "€", extras: { preis_pp: { von: 20, bis: 30, quelle: "google" } } });
+    expect(preisStufeKneipe(hamtorkrug)).toEqual({ zeile: "€", text: "günstig" });
+    expect(preisStufeKneipe(ort({ id: "q", preis_niveau: "€€€" }))?.text).toBe("hochpreisig");
+    expect(preisStufeKneipe(ort({ id: "r", preis_niveau: null }))).toBeNull();
+  });
   it("Happy Hour und Raucher nur mit Textbeleg", () => {
     expect(happyHour(BAR)).toBe("17–19 Uhr");
     expect(raucher(BAR)).toBe("innen");
@@ -42,12 +54,20 @@ describe("Merkmale aus extras", () => {
 describe("Filter", () => {
   const alle = [UERIGE, BAR, OHNE_BELEG];
   it("liest nur gültige Werte aus der URL", () => {
-    const f = filterLesen({ spez: "altbier,quatsch", vibe: "gemuetlich", hh: "1", sort: "bewertung", anzahl: "18" });
+    const f = filterLesen({ spez: "altbier,quatsch", vibe: "gemuetlich", hh: "1", sort: "empfehlungen", anzahl: "18" });
     expect(f.spez).toEqual(["altbier"]);
     expect(f.vibe).toEqual(["gemuetlich"]);
     expect(f.hh).toBe(true);
-    expect(f.sort).toBe("bewertung");
+    expect(f.sort).toBe("empfehlungen");
     expect(f.anzahl).toBe(18);
+    // Alte Sortierungen (vor 30.11.2026) fallen auf den Standard „Bewertung“ zurück
+    expect(filterLesen({ sort: "bewertung" }).sort).toBe("wertung");
+  });
+  it("„Nur Empfehlungen“ zeigt nur Bars ab dies.das-Wertung 8,9", () => {
+    const top = ort({ id: "e1", extras: { ddd_wertung: 8.9 } });
+    const gut = ort({ id: "e2", extras: { ddd_wertung: 8.2 } });
+    expect(filtern([top, gut], filterLesen({ sort: "empfehlungen" })).map((o) => o.id)).toEqual(["e1"]);
+    expect(filtern([top, gut], filterLesen({})).map((o) => o.id)).toEqual(["e1", "e2"]);
   });
   it("filtert nach Spezialität, Vibe, Stadtteil, Happy Hour, Raucher", () => {
     const leer = filterLesen({});

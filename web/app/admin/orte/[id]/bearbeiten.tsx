@@ -30,6 +30,7 @@ interface Ort extends Omit<GuideOrt, "club"> {
   google_place_id: string | null;
   google_rating: number | null;
   qualitaets_score: number | null;
+  ddd_wertung?: number | null;
   sortierung: number | null;
   aktiv: boolean | null;
   parent_id: string | null;
@@ -354,8 +355,15 @@ export function OrtBearbeiten() {
       {eigenerScore && (
         <form className="admin-karte admin-formular" onSubmit={scoreSpeichern} key={`sc-${o.aktualisiert_am}`}>
           <h2 className="admin-feld--breit">Score</h2>
+          {typeof o.ddd_wertung === "number" && (
+            <p className="admin-feld--breit">
+              <strong>dies.das-Wertung: {o.ddd_wertung.toFixed(1).replace(".", ",")}</strong> – diese Zahl zeigt die Website
+              (Guides, Empfehlung). Sie wird nicht hier, sondern über die Wertungs-Durchsicht gepflegt.
+            </p>
+          )}
           <p className="admin-feld--breit">
-            Sichtbar in den Guides ab 7. Mit Begründung bleibt der Score fest, auch wenn die Orte-Skripte neu rechnen.
+            Interner Qualitäts-Score (ganze Zahl): entscheidet, ob der Ort im Guide erscheint (ab 7). Mit Begründung bleibt
+            der Score fest, auch wenn die Orte-Skripte neu rechnen.
             {o.google_rating !== null && ` Google: ${o.google_rating}.`}
           </p>
           <label className="admin-feld">

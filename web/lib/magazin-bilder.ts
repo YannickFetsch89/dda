@@ -50,7 +50,7 @@ export interface Hero {
   alt: string;
   /** Bildnachweis – leer bei eigenen Fotos (Regel des Auftraggebers vom 20.11.2026: Nachweis nur bei fremden Bildern) */
   nachweis: string;
-  /** „Symbolbild (KI-generiert)“ anzeigen */
+  /** „Symbolbild (KI)“ anzeigen */
   ki: boolean;
   /** Rubrik-Ersatzbild statt des gespeicherten Bilds */
   ersatz: boolean;

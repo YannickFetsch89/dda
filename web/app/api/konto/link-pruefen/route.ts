@@ -17,7 +17,8 @@ import { kontoAntwort, kontoRoute, ZEIT } from "@/lib/konto/route";
  * Der Ersatz-Code steht nicht in unserer Bestätigungsmail (docs/konto-mails/1-confirm-signup.html); der Code-Zweig
  * unten bleibt für den Fall, dass er später ergänzt wird.
  */
-export const BESTAETIGUNG_TYP: EmailOtpType = "email";
+// Nicht exportiert: Route-Dateien dürfen nur die Next-Exporte haben (sonst scheitert der Typecheck von next build)
+const BESTAETIGUNG_TYP: EmailOtpType = "email";
 
 const FEHL = "konto-code-fehl";
 const FALSCH = { fehler: MELDUNG.linkFalsch, code: "link" };

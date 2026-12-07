@@ -32,7 +32,7 @@ export function FrischAusDerRedaktion({ karten, pillen }: { karten: KarteDaten[]
             <div className="mzf-karte__bild">
               {/* eslint-disable-next-line @next/next/no-img-element -- statische, bereits optimierte Dateien aus public/ */}
               <img src={k.bild} alt="" width={1200} height={675} loading={i < 2 ? "eager" : "lazy"} decoding="async" />
-              {k.bildKi && <span className="mz-ki-marke">Symbolbild (KI-generiert)</span>}
+              {k.bildKi && <span className="mz-ki-marke">Symbolbild (KI)</span>}
             </div>
             <div className="mzf-karte__text">
               <span className="mzf-chip">{k.rubrikName}</span>

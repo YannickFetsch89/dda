@@ -1,7 +1,7 @@
 // Datenzugriff: lädt alle relevanten Events einmal aus Supabase und cached sie 10 Minuten.
 // Alle Ansichten leiten ihre Listen aus diesem Pool ab (siehe lib/ableitungen.ts).
 import { cacheLife, cacheTag } from "next/cache";
-import { leseClient } from "./supabase-server";
+import { dienstClient, leseClient } from "./supabase-server";
 import beispiel from "./beispiel-events.json";
 import { kategorieAusDb } from "./kategorien";
 import { heuteBerlin, plusTage, tageZwischen, wochenende } from "./datum";
@@ -17,6 +17,8 @@ const SPALTEN_OHNE_ORT =
 const SPALTEN_BASIS = `${SPALTEN_OHNE_ORT}, ort_id`;
 // Neuere Spalten zuerst; fehlen sie in der DB noch, wird mit der nächsten Variante geladen (siehe spaltenFehlt)
 const SPALTEN_VARIANTEN = [
+  // Zeitfenster statt fester Uhrzeit (database/uhrzeit_hinweis_2026-11-26.sql)
+  `${SPALTEN_BASIS}, abgesagt, unterkategorie, highlight_gesetzt_am, top_gesetzt_am, nicht_empfehlen, ticket_url, uhrzeit_hinweis, reihe:reihen(slug, titel)`,
   // Ticket-Link des Hauses (database/ticket_url_2026-11-24.sql, Plan Quellen-Ausbau 5.5.2, P1; Button erst mit W2)
   `${SPALTEN_BASIS}, abgesagt, unterkategorie, highlight_gesetzt_am, top_gesetzt_am, nicht_empfehlen, ticket_url, reihe:reihen(slug, titel)`,
   // Redaktions-Schalter „nicht empfehlen“ (database/nicht_empfehlen_2026-11-23.sql)
@@ -66,6 +68,7 @@ export function normalisieren(z: Zeile): DddEvent {
     datum: String(z.datum).slice(0, 10),
     datum_bis: text(z.datum_bis)?.slice(0, 10) ?? null,
     uhrzeit: text(z.uhrzeit)?.slice(0, 5) ?? null,
+    uhrzeit_hinweis: text(z.uhrzeit_hinweis)?.slice(0, 60) ?? null,
     ort: (!ortUngueltig && ortRoh) || "Düsseldorf",
     adresse: text(z.adresse),
     kategorie: kategorieAusDb(text(z.kategorie)),
@@ -99,7 +102,7 @@ function reiheAus(wert: unknown): DddEvent["reihe"] {
 
 /** Supabase meldet eine unbekannte Spalte/Beziehung (Migration noch nicht ausgeführt). */
 function spaltenFehlt(meldung: string | undefined): boolean {
-  return !!meldung && /abgesagt|reihe|unterkategorie|gesetzt_am|nicht_empfehlen|ticket_url|ort_id/.test(meldung);
+  return !!meldung && /abgesagt|reihe|unterkategorie|gesetzt_am|nicht_empfehlen|ticket_url|ort_id|uhrzeit_hinweis/.test(meldung);
 }
 
 /** Events laden mit der neuesten Spaltenvariante, die die DB schon kennt. */
@@ -328,4 +331,32 @@ export async function eventLaden(kennung: string): Promise<DddEvent | null> {
     console.error(`Event ${kennung} konnte nicht geladen werden: ${err instanceof Error ? err.message : err}`);
     return null;
   }
+}
+
+/**
+ * IDs der Sensibel-Menge (event_sensibel) für Seiten, die sie abziehen (Wochenend-Satz, Plan Social 2a F31).
+ * Zwischengespeichert wie der Pool. Nicht lesbar → null, nur kurz gespeichert (Cursor-Prüfung 2a): die Seite lässt
+ * den Satz dann weg, statt eine zu hohe Zahl zu zeigen.
+ */
+export async function sensibelIdsLaden(): Promise<string[] | null> {
+  "use cache";
+  cacheTag(EVENTS_CACHE_TAG);
+  const kurz = () => {
+    cacheLife({ stale: 30, revalidate: 60, expire: 120 });
+    return null;
+  };
+  const db = dienstClient();
+  if (!db) return kurz();
+  const ids: string[] = [];
+  for (let von = 0; ; von += 1000) {
+    const { data, error } = await db.from("event_sensibel").select("event_id").range(von, von + 999);
+    if (error) {
+      console.warn(`Sensibel-Menge für Seiten nicht lesbar (${error.code ?? "fehler"})`);
+      return kurz();
+    }
+    for (const z of data ?? []) ids.push(String(z.event_id));
+    if (!data || data.length < 1000) break;
+  }
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  return ids;
 }

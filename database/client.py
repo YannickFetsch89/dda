@@ -4,6 +4,7 @@ Supabase-Datenbankverbindung
 Erstellt: 2026-02-24
 """
 import logging
+import time
 import os
 import re
 from collections import Counter
@@ -121,6 +122,12 @@ _RAUSGEGANGEN_MUSTER = re.compile(r"rausgegangen", re.IGNORECASE)
 def _ist_rausgegangen_bild(bild_url: Optional[str]) -> bool:
     """Erkennt ob eine Bild-URL von Rausgegangen stammt."""
     return bool(bild_url and _RAUSGEGANGEN_MUSTER.search(bild_url))
+
+
+def _verbindung_abgerissen(fehler: Exception) -> bool:
+    """Abgerissene Verbindung zu Supabase (HTTP/2 ConnectionTerminated, Protokoll- oder Lesefehler) – lohnt einen zweiten Versuch."""
+    text = f"{type(fehler).__name__} {fehler}"
+    return any(k in text for k in ("ConnectionTerminated", "RemoteProtocolError", "ReadError", "ConnectError", "Server disconnected"))
 
 
 def _jetzt_iso() -> str:
@@ -280,28 +287,6 @@ def _uhrzeit_hhmm(wert: Optional[str]) -> Optional[str]:
     return str(wert)[:5]
 
 
-def _quell_urls(event: dict) -> set[str]:
-    """quelle_url und alle URLs aus `quellen` (ohne Leerwerte, ohne Schrägstrich am Ende)."""
-    urls = {event.get("quelle_url")}
-    for q in event.get("quellen") or []:
-        if isinstance(q, dict):
-            urls.add(q.get("url"))
-    return {u.strip().rstrip("/") for u in urls if isinstance(u, str) and u.strip()}
-
-
-def gleiche_quell_url(bestand: list[dict], event: dict) -> Optional[dict]:
-    """
-    Schritt 2b: Das Event des Tagesbestands mit derselben Quell-Adresse und derselben Uhrzeit (beide gesetzt).
-    Nur bei genau einem Treffer – teilen sich mehrere Events eine Sammel-URL (Kalenderseite), bleibt es getrennt.
-    """
-    url = (event.get("quelle_url") or "").strip().rstrip("/")
-    zeit = _uhrzeit_hhmm(event.get("uhrzeit"))
-    if not url or not zeit:
-        return None
-    treffer = [k for k in bestand if _uhrzeit_hhmm(k.get("uhrzeit")) == zeit and url in _quell_urls(k)]
-    return treffer[0] if len(treffer) == 1 else None
-
-
 def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str]) -> tuple[Optional[dict], str]:
     """
     Prüft einen neuen Slug gegen bereits gespeicherte Events.
@@ -441,107 +426,108 @@ def events_speichern(events: list[dict]) -> dict:
         datum = event.get("datum", "?")
         ort = event.get("ort", "?")
 
-        try:
-            # Schritt 0: Event, das die Redaktion umbenannt oder verschoben hat (abgleich_* = Werte der Quelle)
-            bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"))
+        # Ein abgerissener HTTP/2-Strom (ConnectionTerminated) trifft je Lauf etwa ein Event; ein zweiter Versuch
+        # geht über eine neue Verbindung. Landete der erste Versuch doch in der Datenbank, findet Schritt 1 ihn.
+        for versuch in (1, 2):
+            try:
+                # Schritt 0: Event, das die Redaktion umbenannt oder verschoben hat (abgleich_* = Werte der Quelle)
+                bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"))
 
-            # Schritt 1: Prüfen ob Event bereits in DB vorhanden – gleicher Titel + Datum + Ort und
-            # gleiche Uhrzeit (oder bei einem fehlt sie). Andere Uhrzeit = weiterer Termin am selben Tag.
-            if bestehendes is None:
-                treffer = (
-                    db.table("events")
-                    .select("id," + _abgleich_spalten())
-                    .eq("titel", titel)
-                    .eq("datum", datum)
-                    .eq("ort", ort)
-                    .execute()
-                )
-                neue_zeit = _uhrzeit_hhmm(event.get("uhrzeit"))
-                bestehendes = next(
-                    (
-                        z for z in (treffer.data or [])
-                        if neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit)
-                    ),
-                    None,
-                )
-
-            if bestehendes is None:
-                # Slug generieren falls nicht vorhanden
-                if not datensatz.get("slug"):
-                    slug = slug_fuer_event(event)
-                    if slug:
-                        datensatz["slug"] = slug
-
-                # Schritt 2: Gleicher Slug schon vergeben? Der Slug normalisiert Groß-/Kleinschreibung,
-                # Umlaute, Satzzeichen und kürzt den Ort – so fallen Duplikate aus anderen Quellen auf
-                # ("DIE MÖWE" vs. "Die Möwe"). Gleiche Uhrzeit = Duplikat, andere Uhrzeit = weitere Vorstellung.
-                if datensatz.get("slug"):
-                    bestehendes, freier_slug = _slug_pruefen(db, datensatz["slug"], datensatz.get("uhrzeit"))
-                    if bestehendes is None:
-                        datensatz["slug"] = freier_slug
-
-            if bestehendes is None:
-                # Schritt 2b: Gleiche Quell-Adresse am selben Tag zur selben Uhrzeit – dasselbe Event, auch wenn das
-                # Haus den Titel geändert hat (Lauf 25.11.2026: „Lichterkinder // Live - Millionen Sterne Tour 2026“
-                # → „Lichterkinder“, beide mit derselben Seite der Mitsubishi Electric Halle)
-                bestehendes = gleiche_quell_url(_tagesbestand(db, datum, tagesbestand), datensatz)
-                if bestehendes is not None:
-                    logger.info("Duplikat über Quell-Adresse erkannt: '%s' = '%s' (%s)",
-                                titel[:40], (bestehendes.get("titel") or "")[:40], datum)
-
-            if bestehendes is None:
-                # Schritt 3: Dasselbe Event in anderer Schreibweise (Titel/Ortsname leicht anders, z.B. „zakk – Studio“
-                # vs. „zakk - Zentrum für …“) – gleiche Uhrzeit, bei anderer Quelle auch Einlass/Beginn (≤ 2 Std.) oder
-                # fehlende Uhrzeit. Der interne Titel-Status („ENTFÄLLT!“ entfernt) fließt in den Abgleich mit ein.
-                abgleich = {**datensatz, TITEL_STATUS_FELD: event.get(TITEL_STATUS_FELD)}
-                bestehendes = bester_treffer(_tagesbestand(db, datum, tagesbestand), abgleich)
-                if bestehendes is not None:
-                    logger.info("Duplikat über Ähnlichkeit erkannt: '%s' ≈ '%s' (%s)",
-                                titel[:40], (bestehendes.get("titel") or "")[:40], datum)
-
-            if bestehendes is None:
-                # Neues Event: direkt einfügen
-                antwort = db.table("events").insert(datensatz).execute()
-                # Für den Ähnlichkeitsabgleich späterer Events dieses Laufs merken
-                if datum in tagesbestand and antwort.data:
-                    from pipeline.ort_zuordnung import annotieren
-                    tagesbestand[datum].append(annotieren(antwort.data[0]))
-                gespeichert += 1
-                neu_pro_quelle[event.get("_scraper") or event.get("quelle_name") or "?"] += 1
-
-            else:
-                # Duplikat: Anreicherung prüfen
-                duplikate += 1
-                alte_quelle = bestehendes.get("quelle_name")
-                # Rang aus dem Anzeigenamen (`_scraper`) – datensatz enthält die „_“-Felder nicht mehr
-                update = _anreicherungs_update_bauen(
-                    bestehendes, datensatz, bool(event.get(KATEGORIE_FEST_FELD)), quellen_rang(event)
-                )
-
-                if update:
-                    db.table("events").update(update).eq("id", bestehendes["id"]).execute()
-                    # Zwischengespeicherten Stand nachziehen (Tagesbestand nutzt dieselben Dicts)
-                    bestehendes.update(update)
-                    angereichert += 1
-                    if "quelle_name" in update:
-                        logger.info("Quelle gewechselt: '%s' → '%s' für '%s' (%s)",
-                                    alte_quelle, update["quelle_name"], titel[:40], datum)
-                    logger.info(
-                        "Duplikat angereichert in DB: '%s' (%s) – Felder: %s",
-                        titel[:40], datum, ", ".join(update.keys()),
+                # Schritt 1: Prüfen ob Event bereits in DB vorhanden – gleicher Titel + Datum + Ort und
+                # gleiche Uhrzeit (oder bei einem fehlt sie). Andere Uhrzeit = weiterer Termin am selben Tag.
+                if bestehendes is None:
+                    treffer = (
+                        db.table("events")
+                        .select("id," + _abgleich_spalten())
+                        .eq("titel", titel)
+                        .eq("datum", datum)
+                        .eq("ort", ort)
+                        .execute()
                     )
+                    neue_zeit = _uhrzeit_hhmm(event.get("uhrzeit"))
+                    bestehendes = next(
+                        (
+                            z for z in (treffer.data or [])
+                            if neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit)
+                        ),
+                        None,
+                    )
+
+                if bestehendes is None:
+                    # Slug generieren falls nicht vorhanden
+                    if not datensatz.get("slug"):
+                        slug = slug_fuer_event(event)
+                        if slug:
+                            datensatz["slug"] = slug
+
+                    # Schritt 2: Gleicher Slug schon vergeben? Der Slug normalisiert Groß-/Kleinschreibung,
+                    # Umlaute, Satzzeichen und kürzt den Ort – so fallen Duplikate aus anderen Quellen auf
+                    # ("DIE MÖWE" vs. "Die Möwe"). Gleiche Uhrzeit = Duplikat, andere Uhrzeit = weitere Vorstellung.
+                    if datensatz.get("slug"):
+                        bestehendes, freier_slug = _slug_pruefen(db, datensatz["slug"], datensatz.get("uhrzeit"))
+                        if bestehendes is None:
+                            datensatz["slug"] = freier_slug
+
+                if bestehendes is None:
+                    # Schritt 3: Dasselbe Event in anderer Schreibweise (Titel/Ortsname leicht anders, z.B. „zakk – Studio“
+                    # vs. „zakk - Zentrum für …“) – gleiche Uhrzeit, bei anderer Quelle auch Einlass/Beginn (≤ 2 Std.) oder
+                    # fehlende Uhrzeit. Der interne Titel-Status („ENTFÄLLT!“ entfernt) fließt in den Abgleich mit ein.
+                    # Vorrang hat dieselbe eigene Quell-Adresse zur selben Uhrzeit, auch bei ganz anderem Titel
+                    # (bester_treffer; 26.11.2026: Bryson Tiller dreimal, Lichterkinder zweimal).
+                    abgleich = {**datensatz, TITEL_STATUS_FELD: event.get(TITEL_STATUS_FELD)}
+                    bestehendes = bester_treffer(_tagesbestand(db, datum, tagesbestand), abgleich)
+                    if bestehendes is not None:
+                        logger.info("Duplikat über Ähnlichkeit erkannt: '%s' ≈ '%s' (%s)",
+                                    titel[:40], (bestehendes.get("titel") or "")[:40], datum)
+
+                if bestehendes is None:
+                    # Neues Event: direkt einfügen
+                    antwort = db.table("events").insert(datensatz).execute()
+                    # Für den Ähnlichkeitsabgleich späterer Events dieses Laufs merken
+                    if datum in tagesbestand and antwort.data:
+                        from pipeline.ort_zuordnung import annotieren
+                        tagesbestand[datum].append(annotieren(antwort.data[0]))
+                    gespeichert += 1
+                    neu_pro_quelle[event.get("_scraper") or event.get("quelle_name") or "?"] += 1
+
                 else:
-                    logger.debug(
-                        "Duplikat ohne neue Daten übersprungen: '%s' (%s)",
-                        titel[:40], datum,
+                    # Duplikat: Anreicherung prüfen
+                    duplikate += 1
+                    alte_quelle = bestehendes.get("quelle_name")
+                    # Rang aus dem Anzeigenamen (`_scraper`) – datensatz enthält die „_“-Felder nicht mehr
+                    update = _anreicherungs_update_bauen(
+                        bestehendes, datensatz, bool(event.get(KATEGORIE_FEST_FELD)), quellen_rang(event)
                     )
 
-        except Exception as e:
-            fehler += 1
-            logger.error(
-                "Fehler beim Speichern von '%s' (%s): %s",
-                titel, datum, str(e),
-            )
+                    if update:
+                        db.table("events").update(update).eq("id", bestehendes["id"]).execute()
+                        # Zwischengespeicherten Stand nachziehen (Tagesbestand nutzt dieselben Dicts)
+                        bestehendes.update(update)
+                        angereichert += 1
+                        if "quelle_name" in update:
+                            logger.info("Quelle gewechselt: '%s' → '%s' für '%s' (%s)",
+                                        alte_quelle, update["quelle_name"], titel[:40], datum)
+                        logger.info(
+                            "Duplikat angereichert in DB: '%s' (%s) – Felder: %s",
+                            titel[:40], datum, ", ".join(update.keys()),
+                        )
+                    else:
+                        logger.debug(
+                            "Duplikat ohne neue Daten übersprungen: '%s' (%s)",
+                            titel[:40], datum,
+                        )
+
+            except Exception as e:
+                if versuch == 1 and _verbindung_abgerissen(e):
+                    logger.warning("Verbindung abgerissen beim Speichern von '%s' (%s) – zweiter Versuch", titel[:40], datum)
+                    time.sleep(2)
+                    continue
+                fehler += 1
+                logger.error(
+                    "Fehler beim Speichern von '%s' (%s): %s",
+                    titel, datum, str(e),
+                )
+            break
 
     logger.info(
         "Speicherung abgeschlossen – Neu: %d | Duplikate: %d | Angereichert: %d | Fehler: %d",

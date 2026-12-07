@@ -47,7 +47,8 @@ describe("Partner-Link bauen", () => {
     expect(u.searchParams.get("awinmid")).toBe("11388");
     expect(u.searchParams.get("awinaffid")).toBe("123456");
     expect(u.searchParams.get("ued")).toBe("https://www.eventim.de/noapp/event/x-21016047/");
-    expect(new URL(partnerLink("https://www.adticket.de/e.html", AN).url).searchParams.get("awinmid")).toBe("18490");
+    // ADticket hat bei Awin (noch) nicht zugesagt → normaler Link
+    expect(partnerLink("https://www.adticket.de/e.html", AN)).toEqual({ url: "https://www.adticket.de/e.html", partner: false });
     expect(new URL(partnerLink("https://www.reservix.de/e/1", AN).url).searchParams.get("awinmid")).toBe("31293");
   });
 
@@ -63,6 +64,14 @@ describe("Partner-Link bauen", () => {
   it("Tiqets und GetYourGuide mit Partner-Parameter", () => {
     expect(partnerLink("https://www.tiqets.com/de/x?partner=fremd", AN).url).toBe("https://www.tiqets.com/de/x?partner=ddd");
     expect(partnerLink("https://www.getyourguide.de/x-t1/", AN).url).toBe("https://www.getyourguide.de/x-t1/?partner_id=ABC123");
+  });
+
+  it("Tiqets-Kennung mit Punkten (Sitebrand-Name) wird angenommen", () => {
+    const k = partnerKonfig({ PARTNERLINKS_AKTIV: "1", TIQETS_PARTNER_ID: "rocktician_e._k.-192179" });
+    expect(k.tiqetsPartner).toBe("rocktician_e._k.-192179");
+    expect(partnerLink("https://www.tiqets.com/de/x-p1142449", k).url).toBe("https://www.tiqets.com/de/x-p1142449?partner=rocktician_e._k.-192179");
+    expect(partnerKonfig({ TIQETS_PARTNER_ID: "a b" }).tiqetsPartner).toBeNull();
+    expect(partnerKonfig({ TIQETS_PARTNER_ID: "x&partner=y" }).tiqetsPartner).toBeNull();
   });
 
   it("unbekannte Anbieter und eigene Shops bleiben normal", () => {

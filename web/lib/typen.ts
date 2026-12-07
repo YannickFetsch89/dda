@@ -20,6 +20,8 @@ export interface DddEvent {
   datum: string; // YYYY-MM-DD
   datum_bis: string | null;
   uhrzeit: string | null; // HH:MM
+  /** Zeitfenster statt fester Uhrzeit, z. B. „zwischen 09:00–23:00 Uhr“ (database/uhrzeit_hinweis_2026-11-26.sql) */
+  uhrzeit_hinweis?: string | null;
   ort: string;
   adresse: string | null;
   kategorie: KategorieSlug;
@@ -58,7 +60,7 @@ export interface DddEvent {
 }
 
 /** Typ eines Ortes in der `orte`-Tabelle. */
-export type OrtTyp = "restaurant" | "imbiss" | "cafe" | "kneipe" | "club" | "spielplatz" | "ausflug" | "wochenendtipp" | "weihnachtsmarkt" | "spielstaette";
+export type OrtTyp = "restaurant" | "imbiss" | "cafe" | "kneipe" | "club" | "spielplatz" | "ausflug" | "wochenendtipp" | "weihnachtsmarkt" | "spielstaette" | "baeckerei"; // baeckerei: nur im Datenbestand, nie auf der Website (27.11.2026)
 
 /** Preisniveau eines Ortes. */
 export type PreisNiveau = "€" | "€€" | "€€€";

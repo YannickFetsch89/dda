@@ -4,18 +4,19 @@ import { hatParameter, seitenMetadaten } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bild, Icon, KatBadge, Leer, eventPfad } from "@/components/karten";
-import { eventPoolLaden } from "@/lib/daten";
-import { filtern, wochenendProgramm } from "@/lib/ableitungen";
+import { eventPoolLaden, sensibelIdsLaden } from "@/lib/daten";
+import { wochenendProgramm, wochenendZahlen } from "@/lib/ableitungen";
 import { jsonLdText } from "@/lib/json-ld";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
 import { wochenendSatz } from "@/lib/tagestext";
 import type { EventPool } from "@/lib/typen";
 
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
-import { kurzDatum, tagMonat, zeitraumAuflösen } from "@/lib/datum";
+import { kurzDatum, tagMonat } from "@/lib/datum";
 import { anzeigeTitel, zeitKurz } from "@/lib/termine";
 import { kurzBeschreibung } from "@/lib/beschreibung";
 import { WochenvorschauKasten } from "@/components/magazin-verweise";
+import { EventsUmschalter } from "@/components/events-umschalter";
 
 export async function generateMetadata(props: PageProps<"/wochenende">): Promise<Metadata> {
   return seitenMetadaten({
@@ -29,31 +30,32 @@ export async function generateMetadata(props: PageProps<"/wochenende">): Promise
 // Standardansicht (ohne ?tag=) im ersten HTML – Daten aus dem Cache. Nur die Tab-Variante wartet in Suspense auf
 // searchParams; ihr Fallback ist genau diese Standardansicht (Muster der Guide-Hubs, SEO-/GEO-Plan Maßnahme 1).
 export default async function Wochenende(props: PageProps<"/wochenende">) {
-  const pool = await eventPoolLaden();
+  const [pool, sensibel] = await Promise.all([eventPoolLaden(), sensibelIdsLaden()]);
   return (
-    <Suspense fallback={<WochenendeAnsicht pool={pool} />}>
-      <MitTab searchParams={props.searchParams} pool={pool} />
+    <Suspense fallback={<WochenendeAnsicht pool={pool} sensibel={sensibel} />}>
+      <MitTab searchParams={props.searchParams} pool={pool} sensibel={sensibel} />
     </Suspense>
   );
 }
 
-async function MitTab({ searchParams, pool }: Pick<PageProps<"/wochenende">, "searchParams"> & { pool: EventPool }) {
+async function MitTab({ searchParams, pool, sensibel }: Pick<PageProps<"/wochenende">, "searchParams"> & { pool: EventPool; sensibel: string[] | null }) {
   const sp = await searchParams;
-  return <WochenendeAnsicht pool={pool} tagWahl={typeof sp.tag === "string" ? sp.tag : undefined} />;
+  return <WochenendeAnsicht pool={pool} sensibel={sensibel} tagWahl={typeof sp.tag === "string" ? sp.tag : undefined} />;
 }
 
-function WochenendeAnsicht({ pool, tagWahl }: { pool: EventPool; tagWahl?: string }) {
+function WochenendeAnsicht({ pool, sensibel, tagWahl }: { pool: EventPool; sensibel: string[] | null; tagWahl?: string }) {
   const tage = wochenendProgramm(pool);
 
   // Standard-Tab: heute, falls gerade Wochenende ist, sonst der erste noch kommende Tag
   const gewaehlt =
     tage.find((t) => t.kurz.toLowerCase() === String(tagWahl ?? "").toLowerCase()) ?? tage.find((t) => t.tag === pool.heute) ?? tage.find((t) => !t.vergangen) ?? tage[0];
   // Satz aus echten Daten – dieselbe Menge wie der Link „Alle Events am Wochenende“ (/entdecken?datum=wochenende:
-  // ab Samstag erst ab heute, Langläufer dabei). Nicht bei Beispieldaten (Ausfall der Datenbank).
-  const z = zeitraumAuflösen("wochenende", pool.heute);
-  const alleAmWochenende = filtern(pool.events, { von: z.von, bis: z.bis, mitLanglaeufern: true });
+  // ab Samstag erst ab heute, Langläufer dabei), ohne Abgesagte und Sensible – dieselbe Zahl wie der Social-Post
+  // „Wochenende in Zahlen“ (Plan Social 2a, F27, F31). Nicht bei Beispieldaten (Ausfall der Datenbank).
+  // Sensibel-Menge nicht lesbar (null): Satz weglassen statt einer zu hohen Zahl (Cursor-Prüfung 2a)
+  const z = wochenendZahlen(pool, pool.heute, new Set(sensibel ?? []));
   const tipps = tage.filter((t) => !t.vergangen).reduce((n, t) => n + t.events.length, 0);
-  const satz = pool.quelle === "supabase" ? wochenendSatz(z.von, z.bis, alleAmWochenende, tipps) : null;
+  const satz = pool.quelle === "supabase" && sensibel ? wochenendSatz(z.von, z.bis, z.alle, tipps) : null;
   const jsonLd = eventListeJsonLd(
     SITE_URL,
     `Wochenend-Tipps für ${gewaehlt.name}`,
@@ -64,6 +66,7 @@ function WochenendeAnsicht({ pool, tagWahl }: { pool: EventPool; tagWahl?: strin
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
+      <EventsUmschalter aktiv="wochenende" />
       <section className="wk-hero">
         <div className="container">
           <span className="overline overline--gold">

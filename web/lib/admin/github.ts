@@ -11,6 +11,7 @@ export const WORKFLOWS = {
   magazin: "magazin.yml",
   "meldung-mail": "meldung-mail.yml",
   newsletter: "newsletter.yml",
+  social: "social.yml", // Plan docs/plan-social-2026-11-25.md, Abschnitt 8 (Workflow kommt mit Schritt 5)
 } as const;
 export type WorkflowName = keyof typeof WORKFLOWS;
 

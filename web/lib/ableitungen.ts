@@ -3,7 +3,7 @@
 // wochenend_slot), werden hier heuristisch berechnet.
 import { KATEGORIEN } from "./kategorien";
 import { BEZIRKE, OHNE_ZUORDNUNG, bezirkVon } from "./stadtteile";
-import { findetStatt, heuteBerlin, istLanglaeufer, plusTage, tageZwischen, wochenende } from "./datum";
+import { findetStatt, heuteBerlin, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
 import { basisTitel, norm } from "./termine";
 import { sucheTrifft } from "./suche";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
@@ -750,10 +750,30 @@ export function startrasterKlasse(tipp: DddEvent | null): string {
 }
 
 /**
+ * Wochentage, an denen ein Kultur-Event automatisch Tipp des Tages werden darf (Auftraggeber 02.12.2026: am
+ * Wochenende nie, unter der Woche höchstens zweimal). 0 = Sonntag … 6 = Samstag; hier Dienstag und Donnerstag.
+ */
+export const KULTUR_TIPP_WOCHENTAGE: ReadonlySet<number> = new Set([2, 4]);
+
+/** Darf im Zeitraum `von`–`bis` ein Kultur-Event automatisch Tipp werden? Nur wenn jeder Tag ein Kultur-Tag ist. */
+export function kulturTippErlaubt(von: string, bis: string = von): boolean {
+  for (let t = von; t <= bis; t = plusTage(t, 1)) {
+    if (!KULTUR_TIPP_WOCHENTAGE.has(wochentag(t))) return false;
+  }
+  return true;
+}
+
+/**
  * Die fünf Plätze der Startseite. `kandidaten` kommen aus filtern(..., { mitLanglaeufern: true });
  * `tag` ist der gezeigte Tag (Tagesansicht) oder null (Zeitraum: Fokustag gilt nicht).
+ * `zeitraum`: gezeigte Tage für die Kultur-Regel beim Tipp; ohne Angabe gilt `tag` (ohne beides keine Regel).
  */
-export function startPlaetze(kandidaten: DddEvent[], k: StufenKontext, tag: string | null): StartPlaetze {
+export function startPlaetze(
+  kandidaten: DddEvent[],
+  k: StufenKontext,
+  tag: string | null,
+  zeitraum: { von: string; bis: string } | null = tag ? { von: tag, bis: tag } : null,
+): StartPlaetze {
   const aktiv = kandidaten.filter((e) => !e.abgesagt);
   const vergleich = nachEmpfehlung(k);
   const stufe = (e: DddEvent) => breite(e, k) ?? 0;
@@ -761,11 +781,17 @@ export function startPlaetze(kandidaten: DddEvent[], k: StufenKontext, tag: stri
   const bester = (liste: DddEvent[]) => (liste.length ? [...liste].sort(vergleich)[0] : null);
 
   // Platz 1: Flagge mit Bild, Heuristik mit Bild; nur wenn überhaupt kein Event ein Bild hat: Flagge, dann Heuristik ohne Bild
+  // Kultur-Regel (Auftraggeber 02.12.2026): Die automatische Wahl (Heuristik) nimmt Kultur nur an Kultur-Tagen
+  // (KULTUR_TIPP_WOCHENTAGE); sonst rückt das nächste Event nach. Die Tipp-Flagge der Redaktion gilt immer.
+  // Gibt es außer Kultur gar keinen Kandidaten, bleibt Kultur erlaubt – lieber ein Tipp als keiner.
   const flaggen = aktiv.filter((e) => tippGilt(e, tag));
   const heuristik = aktiv.filter((e) => stufe(e) >= 1 && fokusOk(e));
+  const kulturGesperrt = !!zeitraum && !kulturTippErlaubt(zeitraum.von, zeitraum.bis);
+  const keineKultur = (e: DddEvent) => e.kategorie !== "kultur";
+  const regel = (liste: DddEvent[]) => (kulturGesperrt && liste.some(keineKultur) ? liste.filter(keineKultur) : liste);
   const tipp = aktiv.some((e) => e.bild_url)
-    ? (bester(flaggen.filter((e) => e.bild_url)) ?? bester(heuristik.filter((e) => e.bild_url)))
-    : (bester(flaggen) ?? bester(heuristik));
+    ? (bester(flaggen.filter((e) => e.bild_url)) ?? bester(regel(heuristik.filter((e) => e.bild_url))))
+    : (bester(flaggen) ?? bester(regel(heuristik)));
 
   const belegt: DddEvent[] = tipp ? [tipp] : [];
   const frei = (e: DddEvent) => stufe(e) >= 1 && belegt.every((b) => b.id !== e.id && !gleicheSerieOderOrt(b, e, k));
@@ -819,4 +845,25 @@ export function beliebtAuswahl(
   if (primaer.length >= n) return primaer.slice(0, n);
   const ids = new Set(primaer.map((e) => e.id));
   return [...primaer, ...reserve.filter((e) => passt(e) && !ids.has(e.id)).sort(vergleich)].slice(0, n);
+}
+
+/**
+ * Zahlen eines Wochenendes – eine Quelle für den Satz auf /wochenende und „Wochenende in Zahlen“ (Plan Social 2a, F27,
+ * F31): alle Events im Zeitraum „wochenende“ ab dem Stichtag (mit Langläufern, wie /entdecken?datum=wochenende), ohne
+ * Abgesagte und ohne die Sensibel-Menge. Beispiele: je Tag (Fr, Sa, So) der erste nicht sensible Wochenend-Tipp.
+ */
+export function wochenendZahlen(pool: EventPool, stichtag: string, sensibel: ReadonlySet<string>) {
+  const z = zeitraumAuflösen("wochenende", stichtag);
+  const alle = filtern(pool.events, { von: z.von, bis: z.bis, mitLanglaeufern: true }).filter((e) => !e.abgesagt && !sensibel.has(e.id));
+  const je = new Map<string, number>();
+  for (const e of alle) je.set(e.kategorie, (je.get(e.kategorie) ?? 0) + 1);
+  const balken = [...je]
+    .map(([kategorie, anzahl]) => ({ kategorie, anzahl }))
+    .sort((a, b) => b.anzahl - a.anzahl || a.kategorie.localeCompare(b.kategorie));
+  const beispiele = wochenendProgramm({ ...pool, heute: stichtag })
+    .filter((t) => !t.vergangen)
+    .map((t) => t.events.find((e) => !e.abgesagt && !sensibel.has(e.id)))
+    .filter((e): e is DddEvent => !!e)
+    .slice(0, 3);
+  return { von: z.von, bis: z.bis, alle, gesamt: alle.length, balken, beispiele };
 }

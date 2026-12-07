@@ -1120,7 +1120,63 @@ Vier Fixes aus der Durchsicht:
 4. **Kategorisierung:** „max. 1500“, aber PostgREST liefert je Abfrage höchstens 1.000 Zeilen. Jetzt seitenweise
    (`range`, sortiert nach Datum und id) und mit **Zeitbudget 30 min** (`max_sekunden=1800`), damit der Lauf nicht
    länger wird als heute.
-Tests: `tests/test_lauf_2026_11_25_fixes.py` (16); Python 929 ok.
+Tests: `tests/test_lauf_2026_11_25_fixes.py` (16); Python 929 ok. LIVE 16131da.
+
+**Nachtrag 26.11.2026 – Bryson Tiller dreimal auf der Startseite:** Zwei alte AllEvents-Einträge („… at Mitsubishi
+Electric Halle“, „…, Majid Jordan in Düsseldorf“) hatten durch N1 dieselbe Hausadresse bekommen wie das richtige
+Event; der Abgleich griff nur bei neuen Events. Im Bestand 18 solche Paare (Broilers, Kehlani, beabadoobee, Selig,
+Lichterkinder, KneipenKultTour …). Der eigene Schritt 2b ist wieder raus; die Regel steckt jetzt in `bester_treffer`
+(`pipeline/deduplication.py`) und gilt damit beim Abgleich im Lauf, beim Speichern, in den Admin-Vorschlägen und in
+`dubletten_sql.py`:
+- gleiche Uhrzeit (beide gesetzt) und eine gemeinsame Adresse aus `quelle_url`/`quellen`, nur bei genau einem Treffer;
+- die Adresse muss die **eigene Seite** sein (`url_ist_eigen`: Kennnummer mit mindestens vier Ziffern, keine
+  Jahreszahl, oder ein markantes Titelwort im Pfad). Sammeladressen wie die Messe-Übersicht oder die Savoy-Startseite
+  zählen nicht – sonst hätte Schritt 2b zwei Savoy-Shows um 20:00 zusammengelegt;
+- verschiedene Hauptadressen beim selben Anbieter = verschiedene Events (zakk-Workshops „Wort“/„Körper“).
+`dubletten_sql.py` lädt dafür `quellen` mit und behält bei gleichem Rang den Eintrag mit mehr Quellen.
+Aufräumen des Bestands: `database/dubletten_2026-11-26.sql` (18 Paare: ausblenden + 301 auf das behaltene Event,
+fehlende Felder ergänzt) – ausgeführt 26.11., 18 ausgeblendet + 18 Umleitungen geprüft. Python 933 ok. LIVE 02403fb.
+
+**Nachtrag 27.11.2026 – zwei Häuser an einer Adresse:** „Max Dax & Max Frintrop – Artist Talk & Musik“ stand
+zweimal auf der Startseite: Rausgegangen listet den Talk unter „Bilker Bunker“ und unter „Schleuse Zwei“ (beide
+Aachener Str. 39, zwei Häuser in `orte`). `_ort_haus_regel` sagte bei verschiedenen Häusern immer „anderer Ort“.
+Jetzt: verschiedene Häuser mit gleicher Straße + Hausnummer (`adresse_passt`) **und** gleicher Uhrzeit = gleicher
+Ort; andere Uhrzeit bleibt getrennt (Talk 19:00 im Bunker, Barabend 20:00 in der S2). Findet zusätzlich
+„Rudelsingen“ (Kunstpalast) = „Das Düsseldorfer Rudelsingen“ (VisitDüsseldorf, Robert-Schumann-Saal, Ehrenhof 4-5).
+Aufräumen: `database/dubletten_2026-11-27.sql` (2 Paare). Tests `GleicheAdresseVerschiedeneHaeuser`; Python 941 ok. LIVE 1fc4617, SQL ausgeführt.
+
+**Warnungen des Laufs vom 30.11.2026** (46463893211, 179 min – unter dem Ziel von 200 min):
+- **W2 NRW-Forum (0 Events):** zwei Bausteine `nrwf-dates` auf der Seite („Highlights“, „Kalender“), gelesen wurde nur
+  der erste. Jetzt der Kalender (ohne Attribut `highlights`), sonst alle. Lokal: 19 Events.
+- **W2 STARTPLATZ (0 Events):** neue Eventseite mit Karten (`div[data-loc]` + `div.event-card`, Datum aus
+  `data-search`). Neuer Leser `_events_aus_karten`, nur `data-loc="duesseldorf"` (zurzeit 3 Termine).
+- **W7 FFT (5):** echter Fehler – der HTML-Leser gab allen 22 Terminen das Datum des Laufs und klebte Künstler*in
+  und Titel zusammen („Elbers/ZhukovWe need you“). Neuer Aufbau mit Tagesüberschriften `div.daydef`: Leser
+  `_events_aus_tagesbloecken` (Titel „Titel – Künstler*in“, Bühne aus dem Ortslink). Lokal: 20 Termine.
+- **W6 (1 Speicherfehler):** HTTP/2 `ConnectionTerminated`, in jedem der letzten drei Läufe genau einmal. Jetzt ein
+  zweiter Versuch je Event (`_verbindung_abgerissen`, 2 s Pause).
+- **W1 Kunstpalast (403):** robots.txt neu von Cloudflare verwaltet; lokal kommt die Seite (301), aus GitHub 403 –
+  Sperre für Rechenzentrums-Adressen. Nicht umgehen. Vorschlag: Quelle im Admin abschalten, beim Kunstpalast um
+  Freigabe oder einen Feed bitten; Termine kommen weiter über VisitDüsseldorf/Kulturportal/Rausgegangen.
+- **W1 Meetup (403 auf `gql2`):** interne Schnittstelle gesperrt; die Suchseite enthält zwar Daten, die robots.txt
+  sperrt aber Such-Adressen mit `source=`/`distance=`. Nicht umgehen. Vorschlag: im Admin abschalten; Alternative
+  später: ausgewählte Düsseldorfer Gruppenseiten wie bei StartupDorf.
+- **W7 Filmmuseum (5):** Black-Box-Programm reicht derzeit bis 11.12., Rausgegangen hat schon spätere Termine – löst
+  sich mit dem nächsten Programm. **W7 K21 (4):** Rausgegangen führt Ausstellungen als Tagestermine; die
+  Ausstellungsliste der Kunstsammlung nennt kein Ende. Kein Fix; Vorschlag: Ausstellungen aus W7 herausnehmen.
+Tests `tests/test_warnungen_2026_12_01.py` (8, Fixtures FFT/STARTPLATZ); Python 949 ok. LIVE 06414cc.
+
+**Warnungen des Laufs vom 06.12.2026** (47659455205, 171 min; NRW-Forum 22, FFT 18, STARTPLATZ 3, 0 Speicherfehler):
+- **W2 Stahlwerk / W2 Stadt Ratingen (0 Events):** beide Seiten lieferten Status 200 ohne Termine; der Test-Workflow
+  am 07.12. in GitHub fand wieder 5 (3 im Fenster) bzw. 76. Kurzer Aussetzer der Websites. Neu: Liefert eine Quelle
+  0 Events ohne Fehler/Absturz und ist nicht saisonal oder abgeschaltet, versucht `LaufReport.scraper_ausfuehren`
+  es nach `LEER_WIEDERHOLEN_S` = 20 s ein zweites Mal (frischer Log-Sammler).
+- **W3 Schloss Benrath (3 statt 58):** die Liste zeigt nur noch einen Tag (`/veranstaltungs-liste/<Datum>`). Jetzt die
+  Seite „Angebote“ (`ANGEBOTE_URL`, sieben Rubriken, `div.event-teaser`): 98 Termine im Fenster; Tagesliste als Rückfall.
+- **W7 Filmmuseum (7):** das Kinoprogramm ist geblättert (`?page=2`, „Weiter“), gelesen wurde nur Seite 1. Jetzt bis
+  `MAX_SEITEN` = 6 Seiten: 23 statt 15 Termine (bis 30.12.).
+- **W1/W4 Kunstpalast, Meetup:** unverändert gesperrt (siehe 30.11.); Abschalten im Admin steht beim Auftraggeber aus.
+Tests `tests/test_warnungen_2026_12_07.py` (Fixture Benrath-Angebote).
 
 ## Prüfhistorie
 

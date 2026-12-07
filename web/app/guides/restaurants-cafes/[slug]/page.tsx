@@ -7,15 +7,18 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { istSichtbarerClub } from "@/lib/clubs";
 import { Suspense } from "react";
-import { BildImg, GoogleKarte, Reihe } from "@/components/client";
+import { GoogleKarte, Reihe } from "@/components/client";
 import { ClubProfilLink } from "@/components/club-karte";
 import { EventKarte, Icon } from "@/components/karten";
-import { OrtKartenGrid, typIcon, typLabel } from "@/components/ort-karten";
+import { OrtKartenGrid, ortTypIcon, ortTypLabel } from "@/components/ort-karten";
 import { InfoZeile, Oeffnungszeiten, domain } from "@/components/ort-detail";
 import { OrtProgramm } from "@/components/ort-programm";
+import { BeschreibungText } from "@/components/beschreibung-text";
+import { kurzBeschreibung } from "@/lib/beschreibung";
 import { eventPoolLaden } from "@/lib/daten";
-import { kueche, preisDetail, preisKurz, sortieren, sterne, zahl } from "@/lib/guide-filter";
-import { ortBildAutorUrl, ortBildUrl, ortLaden, orteLaden, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { dddWertung, istEmpfehlung, kueche, preisDetail, preisKurz, sortieren, wertungText } from "@/lib/guide-filter";
+import { ortBildUrl, ortLaden, orteLaden, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { OrtHero } from "@/components/ort-hero";
 import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/restaurants-cafes";
@@ -27,10 +30,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!ort) return { title: "Nicht gefunden" };
   const bild = ortBildUrl(ort);
   return {
-    title: `${ort.name} – ${typLabel(ort.typ)} in ${ort.stadtteil ?? "Düsseldorf"}`,
+    title: `${ort.name} – ${ortTypLabel(ort)} in ${ort.stadtteil ?? "Düsseldorf"}`,
     description:
-      ort.beschreibung ??
-      `${ort.name}: ${typLabel(ort.typ)} in ${ort.stadtteil ?? "Düsseldorf"}${ort.google_rating ? `, ${sterne(ort.google_rating)} Sterne` : ""}. Empfohlen von dies.das.düsseldorf.`,
+      kurzBeschreibung(ort.beschreibung, 160) ??
+      `${ort.name}: ${ortTypLabel(ort)} in ${ort.stadtteil ?? "Düsseldorf"}. Empfohlen von dies.das.düsseldorf.`,
     alternates: seitenAlternates(`${BASIS}/${encodeURIComponent(ort.slug)}`),
     openGraph: bild ? { images: [{ url: bild }] } : undefined,
   };
@@ -94,8 +97,6 @@ export default async function OrtDetail(props: Props) {
   if (ort?.typ === "club" && istSichtbarerClub(ort)) permanentRedirect(`/guides/clubs/${encodeURIComponent(ort.slug)}`);
   if (!ort || !["restaurant", "imbiss", "cafe"].includes(ort.typ)) notFound();
 
-  const bild = ortBildUrl(ort);
-  const autorUrl = ortBildAutorUrl(ort);
   const kuecheName = kueche(ort)?.name ?? (typeof ort.extras.kueche === "string" ? ort.extras.kueche : null);
   const highlightGericht = typeof ort.extras.highlight_gericht === "string" ? ort.extras.highlight_gericht : null;
   // Links aus der Datenbank nur als http(s) nach außen geben
@@ -107,8 +108,9 @@ export default async function OrtDetail(props: Props) {
     ort.latitude != null && ort.longitude != null ? `${ort.latitude},${ort.longitude}` : kartenAdresse,
   )}`;
   const [strasse, ...ortTeil] = (ort.adresse ?? "").split(", ");
-  const typZeile = [typLabel(ort.typ), preisKurz(ort), ort.stadtteil].filter(Boolean).join(" · ");
+  const typZeile = [ortTypLabel(ort), preisKurz(ort), ort.stadtteil].filter(Boolean).join(" · ");
   const preis = preisDetail(ort);
+  const wertung = dddWertung(ort);
   const details = [
     kuecheName && { label: "Küche", wert: kuecheName },
     highlightGericht && { label: "Highlight-Gericht", wert: highlightGericht },
@@ -122,24 +124,15 @@ export default async function OrtDetail(props: Props) {
         <span aria-current="page">{ort.name}</span>
       </nav>
 
-      {bild && (
-        <div className="gd-detail__hero">
-          <BildImg src={bild} alt={ort.name} icon={typIcon(ort.typ)} eager />
-          {ort.bild_attribution && (
-            <span className="gd-detail__credit">
-              Foto:{" "}
-              {autorUrl ? <a href={autorUrl} target="_blank" rel="noopener noreferrer">{ort.bild_attribution}</a> : ort.bild_attribution}
-            </span>
-          )}
-        </div>
-      )}
+      <OrtHero ort={ort} alt={ort.name} icon={ortTypIcon(ort)} kreisAlt={`${ort.name}: Essen und Getränke`} />
 
       <div className="gd-detail__spalten">
         <div className="gd-detail__haupt">
-          <span className="gd-typ gd-typ--gross"><Icon name={typIcon(ort.typ)} />{typZeile}</span>
+          <span className="gd-typ gd-typ--gross"><Icon name={ortTypIcon(ort)} />{typZeile}</span>
           <h1 className="d">{ort.name}</h1>
           {ort.highlight && <blockquote className="gd-zitat">{ort.highlight}</blockquote>}
-          {ort.beschreibung && <p className="gd-detail__text">{ort.beschreibung}</p>}
+          {/* Eigene redaktionelle Texte: Absätze und „**fett**“ (Textrunde 26.11.2026, wie /orte) */}
+          {ort.beschreibung && <div className="gd-detail__text"><BeschreibungText text={ort.beschreibung} fett /></div>}
           {ort.tags.length > 0 && (
             <div className="gd-detail__tags">{ort.tags.map((t) => <span key={t} className="gd-tag gd-tag--gross">{t}</span>)}</div>
           )}
@@ -163,14 +156,14 @@ export default async function OrtDetail(props: Props) {
               </Suspense>
             )}
             {ort.telefon && <InfoZeile icon="phone" l1={<a href={`tel:${ort.telefon.replace(/[^\d+]/g, "")}`}>{ort.telefon}</a>} />}
-            {ort.google_rating != null && (
-              <InfoZeile
-                icon="star"
-                l1={`${sterne(ort.google_rating)} von 5`}
-                l2={ort.google_bewertungen_anzahl != null ? `${zahl(ort.google_bewertungen_anzahl)} Google-Bewertungen` : undefined}
-              />
-            )}
             {preis && <InfoZeile icon="payments" l1={preis.zeile} l2={preis.herkunft} />}
+            {/* Eigene dies.das-Wertung (Cafés, Kindercafés, Restaurants); ab 8,5 steht „dies.das Empfehlung“ in Gold darüber */}
+            {wertung != null && (istEmpfehlung(ort) ? (
+              <InfoZeile icon="verified" l1={<span className="gd-gold">dies.das Empfehlung</span>}
+                l2={<>dies.das-Wertung {wertungText(wertung)} / 10</>} />
+            ) : (
+              <InfoZeile icon="verified" l1={<>dies.das-Wertung <b>{wertungText(wertung)}</b> / 10</>} />
+            ))}
           </div>
           {webseite && (
             <a href={webseite} target="_blank" rel="noopener" className="gd-knopf gd-knopf--navy">

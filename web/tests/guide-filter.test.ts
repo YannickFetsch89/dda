@@ -28,7 +28,7 @@ describe("Restaurant-Hub: Standard und Mehrfachauswahl", () => {
   });
   it("„alle“, Grid und mehrere Küchen in der URL", () => {
     const f = filterLesen({ typ: "alle", ansicht: "grid", kueche: "italienisch,japanisch" });
-    expect(f.typen).toHaveLength(3);
+    expect(f.typen).toHaveLength(4); // Restaurants, Cafés, Kindercafés, Schnellimbisse (27.11.2026)
     expect(filterHref(B, f, {})).toBe(`${B}?typ=alle&kueche=italienisch,japanisch&ansicht=grid`);
   });
   it("Art umschalten lässt nie eine leere Auswahl", () => {
@@ -88,12 +88,18 @@ describe("Preis pro Person", () => {
     // ohne Spanne: alte €-Stufe
     expect(preisStufeOrt(mitPreis("f", null, undefined, "€€€"))).toBe(3);
   });
-  it("Anzeige kurz und auf der Detailseite", () => {
-    expect(preisKurz(mitPreis("a", { von: 10, bis: 20, quelle: "google" }))).toBe("10–20 €");
-    expect(preisKurz(mitPreis("d", { von: 100, bis: null, quelle: "google" }))).toBe("ab 100 €");
-    expect(preisKurz(mitPreis("g", { von: 169, bis: 199, quelle: "website" }))).toBe("Menü 169–199 €");
-    expect(preisDetail(mitPreis("a", { von: 10, bis: 20, quelle: "google+bewertungen" }))).toEqual({ zeile: "ca. 10–20 € pro Person", herkunft: "laut Google und Gästebewertungen" });
-    expect(preisDetail(mitPreis("g", { von: 189, bis: 189, quelle: "website" }))?.zeile).toBe("Menü 189 € pro Person");
+  it("Anzeige in festen Stufen, genauere Angabe nur wenn sie in die Stufe passt (30.11.2026)", () => {
+    expect(preisKurz(mitPreis("a", { von: 10, bis: 20, quelle: "google" }))).toBe("bis 20 €");
+    expect(preisKurz(mitPreis("d", { von: 100, bis: null, quelle: "google" }))).toBe("Fine Dining");
+    expect(preisKurz(mitPreis("g", { von: 169, bis: 199, quelle: "website" }))).toBe("Fine Dining");
+    expect(preisKurz(mitPreis("n", null, undefined, "€€"))).toBe("20–40 €");
+    expect(preisDetail(mitPreis("a", { von: 10, bis: 20, quelle: "google+bewertungen" })))
+      .toEqual({ zeile: "bis 20 € pro Person", herkunft: "ca. 10–20 € · laut Google und Gästebewertungen" });
+    // 30–70 € reicht über die Stufe 40–100 € hinaus → nur die Stufe, keine widersprüchliche Spanne
+    expect(preisDetail(mitPreis("c", { von: 30, bis: 70, quelle: "google" }))).toEqual({ zeile: "40–100 € pro Person", herkunft: "laut Google" });
+    expect(preisDetail(mitPreis("g", { von: 189, bis: 189, quelle: "website" })))
+      .toEqual({ zeile: "Fine Dining", herkunft: "Menü 189 € · laut Website des Restaurants" });
+    expect(preisDetail(mitPreis("m", null, undefined, "€"))).toEqual({ zeile: "bis 20 € pro Person", herkunft: "Preisstufe laut Google" });
   });
   it("Filter mit Stufe 4", () => {
     const orte = [mitPreis("a", { von: 10, bis: 20 }), mitPreis("d", { von: 100, bis: null })];

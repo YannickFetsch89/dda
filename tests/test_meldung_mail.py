@@ -87,6 +87,25 @@ class Mail(unittest.TestCase):
         self.assertIn("dieses Event", text)
         self.assertNotIn("dein nächstes Event", text)
 
+    def test_schon_vorhanden(self):
+        """30.11.2026: Event stand schon im Kalender – Dank und Link zum bestehenden Event, Bitte um Korrekturen."""
+        m = mm.mail_bauen("person@example.org", {**FALL, "art": "vorhanden"})
+        self.assertEqual(m["Subject"], "Dein Event ist schon bei uns: Japanese Christmas Market in Düsseldorf")
+        text, html = teile(m)
+        self.assertIn("Es stand schon in unserem Kalender", text)
+        self.assertIn("Antworte einfach auf diese Mail", text)
+        self.assertNotIn("jetzt veröffentlicht", text)
+        self.assertIn("https://diesdas.events/event/kultur/japanese-christmas-market-2026-12-05", text)
+        self.assertIn("https://diesdas.events/konto/anmelden?neu=1", text)
+        self.assertIn("schon in unserem Kalender", html)
+        b = mm.mail_bauen("x@example.org", {**FALL, "art": "vorhanden", "kontakt_rolle": "besucher"})
+        self.assertTrue(b["Subject"].startswith("Das von dir gemeldete Event ist schon bei uns: "))
+        self.assertIn("dieses Event geschickt", teile(b)[0])
+
+    def test_ohne_art_wie_bisher(self):
+        self.assertTrue(mm.mail_bauen("x@example.org", FALL)["Subject"].startswith("Dein Event ist online: "))
+        self.assertTrue(mm.mail_bauen("x@example.org", {**FALL, "art": "veroeffentlicht"})["Subject"].startswith("Dein Event ist online: "))
+
     def test_html_wird_maskiert(self):
         _, html = teile(mm.mail_bauen("x@example.org", {**FALL, "titel": "<b>Party</b>", "kontakt_name": "<script>"}))
         self.assertNotIn("<b>Party</b>", html)
@@ -240,6 +259,87 @@ class Verbuchen(unittest.TestCase):
             zahlen = mm.versenden(db, fabrik)
         self.assertEqual(v.gesendet, ["a@example.org"])
         self.assertEqual(zahlen, {"beansprucht": 2, "gesendet": 1, "fehlgeschlagen": 0, "nicht_verbucht": 1})
+
+
+class FakeTabelle:
+    """Kleine Attrappe für db.table("events"): merkt Filter, liefert Zeilen, zeichnet Updates auf."""
+
+    def __init__(self, zeilen):
+        self.zeilen, self.updates, self.filter = zeilen, [], []
+
+    def select(self, *_):
+        return self
+
+    def eq(self, *a):
+        self.filter.append(("eq",) + a)
+        return self
+
+    def is_(self, *a):
+        self.filter.append(("is",) + a)
+        return self
+
+    def or_(self, *a):
+        self.filter.append(("or",) + a)
+        return self
+
+    def limit(self, *_):
+        return self
+
+    def update(self, werte):
+        self.updates.append(werte)
+        return self
+
+    def execute(self):
+        return FakeAntwort(self.zeilen)
+
+
+class FakeDbTabelle:
+    def __init__(self, zeilen):
+        self.t = FakeTabelle(zeilen)
+
+    def table(self, name):
+        assert name == "events"
+        return self.t
+
+
+class OrteNachtragen(unittest.TestCase):
+    """30.11.2026: Events aus Meldungen bekommen ihren Ort wie gescrapte Events (Ausblick, Ortsseite)."""
+
+    def _index(self):
+        from pipeline.ort_zuordnung import OrteIndex
+        return OrteIndex.aus_zeilen([
+            {"id": "r25", "name": "Kulturschlachthof R25", "slug": "kulturschlachthof-r25", "typ": "club", "aktiv": True,
+             "parent_id": None, "adresse": "Ronsdorfer Str. 134",
+             "extras": {"club": {"event_orte": ["KULTURSCHLACHTHOF (R25)", "R25 Kulturschlachthof"]}, "spielstaette": None}},
+        ])
+
+    def test_echte_regel_ordnet_zu_und_schreibt_nur_bei_treffer(self):
+        db = FakeDbTabelle([
+            {"id": "silvester", "ort": "KULTURSCHLACHTHOF (R25)", "adresse": None, "redaktion_felder": []},
+            {"id": "unbekannt", "ort": "Irgendeine Halle", "adresse": None, "redaktion_felder": None},
+        ])
+        z = mm.orte_nachtragen(db, mm.date(2026, 11, 30), index_fabrik=lambda _db: self._index())
+        self.assertEqual(z, {"geprueft": 2, "zugeordnet": 1})
+        self.assertEqual(db.t.updates, [{"ort_id": "r25"}])
+        # nur Meldungs-Events ohne Ort, nicht ausgeblendet, noch nicht vorbei; nie über einen vorhandenen Ort
+        self.assertIn(("eq", "quelle_name", "Event-Meldung"), db.t.filter)
+        self.assertIn(("is", "ort_id", "null"), db.t.filter)
+        self.assertIn(("eq", "abgelehnt", False), db.t.filter)
+        self.assertIn(("or", "datum.gte.2026-11-30,datum_bis.gte.2026-11-30"), db.t.filter)
+
+    def test_redaktion_hat_vorrang(self):
+        db = FakeDbTabelle([{"id": "x", "ort": "KULTURSCHLACHTHOF (R25)", "adresse": None, "redaktion_felder": ["ort_id"]}])
+        geladen = []
+        z = mm.orte_nachtragen(db, mm.date(2026, 11, 30), index_fabrik=lambda _db: geladen.append(1) or self._index())
+        self.assertEqual(z, {"geprueft": 0, "zugeordnet": 0})
+        self.assertEqual(db.t.updates, [])
+        self.assertEqual(geladen, [])  # ohne Kandidaten wird der Index gar nicht geladen
+
+    def test_probelauf_schreibt_nichts(self):
+        db = FakeDbTabelle([{"id": "s", "ort": "R25 Kulturschlachthof", "adresse": None, "redaktion_felder": []}])
+        z = mm.orte_nachtragen(db, mm.date(2026, 11, 30), index_fabrik=lambda _db: self._index(), schreiben=False)
+        self.assertEqual(z["zugeordnet"], 1)
+        self.assertEqual(db.t.updates, [])
 
 
 class Schalter(unittest.TestCase):

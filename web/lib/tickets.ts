@@ -10,6 +10,16 @@ export const AWIN_PROGRAMME = { eventim: "11388", reservix: "31293", adticket: "
 export type Anbieter = keyof typeof AWIN_PROGRAMME | "ticketmaster" | "tiqets" | "getyourguide";
 
 /**
+ * Awin-Programme, die uns zugesagt haben (Stand 07.12.2026: eventim DE und Reservix DE). Nur diese bekommen einen
+ * Partner-Link und werden auf /ueber und in der Datenschutzerklärung genannt; ADticket bleibt ein normaler Link, bis
+ * Awin auch dort zusagt – dann hier ergänzen.
+ */
+export const AWIN_ZUGESAGT: readonly (keyof typeof AWIN_PROGRAMME)[] = ["eventim", "reservix"];
+
+/** Anzeigenamen der Awin-Programme für die Kennzeichnungstexte */
+export const AWIN_NAMEN: Record<keyof typeof AWIN_PROGRAMME, string> = { eventim: "Eventim", reservix: "Reservix", adticket: "ADticket" };
+
+/**
  * Hosts je Anbieter – bewusst nur die Hauptdomains. Weiße Shops auf Subdomains (z. B. pitcher.reservix.de,
  * webshop.operamrhein.de/eventim.webshop) und Eventim Light gehören nicht sicher zum Partnerprogramm und bleiben
  * normale Links.
@@ -39,7 +49,8 @@ export interface PartnerKonfig {
 const an = (wert: string | undefined) => ["1", "true"].includes((wert ?? "").trim().toLowerCase());
 const kennung = (wert: string | undefined) => {
   const w = (wert ?? "").trim();
-  return /^[A-Za-z0-9_-]{1,40}$/.test(w) ? w : null;
+  // Punkte erlaubt: Tiqets-Kennungen sind der Sitebrand-Name, z. B. „rocktician_e._k.-192179“
+  return /^[A-Za-z0-9._-]{1,60}$/.test(w) ? w : null;
 };
 
 /** Konfiguration aus der Umgebung (web/.env.local). */
@@ -94,7 +105,7 @@ export function partnerLink(url: string, konfig: PartnerKonfig = partnerKonfig()
   if (!anbieter) return normal;
   const ziel = ohneFremdeKennung(url);
   if (anbieter === "eventim" || anbieter === "reservix" || anbieter === "adticket") {
-    if (!konfig.awinPublisher) return normal;
+    if (!konfig.awinPublisher || !AWIN_ZUGESAGT.includes(anbieter)) return normal;
     const mid = AWIN_PROGRAMME[anbieter];
     return { url: `https://www.awin1.com/cread.php?awinmid=${mid}&awinaffid=${konfig.awinPublisher}&ued=${encodeURIComponent(ziel)}`, partner: true };
   }

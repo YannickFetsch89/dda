@@ -68,6 +68,29 @@ class _LogSammler(logging.Handler):
             self.saison_meldung = meldung
 
 
+# Pause vor dem zweiten Versuch einer leeren Quelle
+LEER_WIEDERHOLEN_S = 20
+
+
+async def _einmal_ausfuehren(name: str, funktion: Callable) -> tuple[list[dict], Optional[str], "_LogSammler"]:
+    """Ein Aufruf des Scrapers mit eigenem Log-Sammler: (Events, Absturz-Text oder None, Sammler)."""
+    sammler = _LogSammler()
+    wurzel = logging.getLogger()
+    wurzel.addHandler(sammler)
+    try:
+        if inspect.iscoroutinefunction(funktion):
+            events = await funktion()
+        else:
+            events = await asyncio.to_thread(funktion)
+        return list(events or []), None, sammler
+    except Exception as e:
+        absturz = f"{type(e).__name__}: {e}"
+        logger.error("Scraper %s abgestürzt: %s", name, absturz)
+        return [], absturz, sammler
+    finally:
+        wurzel.removeHandler(sammler)
+
+
 def _github_infos() -> tuple[str, Optional[str]]:
     """Ermittelt Auslöser und Link zum GitHub-Actions-Lauf (lokal: 'lokal', kein Link)."""
     ereignis = os.getenv("GITHUB_EVENT_NAME")
@@ -125,25 +148,15 @@ class LaufReport:
             Liste der Events (bei Absturz leer). Jedes Event trägt den Quellnamen
             im Feld SCRAPER_FELD, damit später "neu gespeichert" pro Quelle zählbar ist.
         """
-        sammler = _LogSammler()
-        wurzel = logging.getLogger()
-        wurzel.addHandler(sammler)
         start = time.monotonic()
-        events: list[dict] = []
-        absturz: Optional[str] = None
-
-        try:
-            if inspect.iscoroutinefunction(funktion):
-                events = await funktion()
-            else:
-                events = await asyncio.to_thread(funktion)
-            events = list(events or [])
-        except Exception as e:
-            absturz = f"{type(e).__name__}: {e}"
-            logger.error("Scraper %s abgestürzt: %s", name, absturz)
-            events = []
-        finally:
-            wurzel.removeHandler(sammler)
+        events, absturz, sammler = await _einmal_ausfuehren(name, funktion)
+        # Leer, obwohl die Seite erreichbar war (Lauf 06.12.2026: Stahlwerk und Stadt Ratingen lieferten Status 200
+        # ohne Inhalt, eine Stunde später wieder normal): ein zweiter Versuch nach kurzer Pause. Nicht bei Absturz,
+        # Fehlern, abgeschalteten oder saisonalen Quellen.
+        if not absturz and not events and not (sammler.fehler or sammler.uebersprungen or sammler.saisonal):
+            logger.info("%s: 0 Events – zweiter Versuch in %d s", name, LEER_WIEDERHOLEN_S)
+            await asyncio.sleep(LEER_WIEDERHOLEN_S)
+            events, absturz, sammler = await _einmal_ausfuehren(name, funktion)
 
         dauer = round(time.monotonic() - start, 1)
         anzahl = len(events)

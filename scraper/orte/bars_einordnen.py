@@ -302,7 +302,8 @@ def zusammenfuehren(ort: dict, ki: dict | None) -> tuple[dict, dict, list[str]]:
             else:
                 verworfen.append(f"Raucher {raucher} (kein Beleg)")
 
-        if ki.get("unterart") in ("kneipe", "bar"):
+        # Von Hand gesetzte Unterart (Bild-Auswahlseite, extras.unterart_fest, 30.11.2026) bleibt
+        if ki.get("unterart") in ("kneipe", "bar") and not extras.get("unterart_fest"):
             extras["unterart"] = ki["unterart"]
         beschreibung = (ki.get("beschreibung") or "").strip()
         if 60 <= len(beschreibung) <= 400:
@@ -311,7 +312,7 @@ def zusammenfuehren(ort: dict, ki: dict | None) -> tuple[dict, dict, list[str]]:
         if 10 <= len(highlight) <= 160:
             spalten["highlight"] = highlight
     # Brauhaus ist eine feste Regel (Primärtyp/Name) und hat Vorrang vor der KI
-    if ist_brauhaus((ort.get("extras") or {}).get("google_primaertyp"), ort.get("name")):
+    if ist_brauhaus((ort.get("extras") or {}).get("google_primaertyp"), ort.get("name")) and not extras.get("unterart_fest"):
         extras["unterart"] = "brauhaus"
     # Restaurants, die zusätzlich im Kneipen-Hub stehen, behalten ihre Texte (Restaurant-Guide);
     # KI-Texte nur dort, wo noch keiner steht
@@ -379,7 +380,8 @@ def brauhaeuser_nachziehen(dry_run: bool) -> int:
             if o["typ"] == "kneipe" or (o.get("extras") or {}).get("auch_kneipe")]
     treffer = [o for o in orte
                if ist_brauhaus((o.get("extras") or {}).get("google_primaertyp"), o["name"])
-               and (o.get("extras") or {}).get("unterart") != "brauhaus"]
+               and (o.get("extras") or {}).get("unterart") != "brauhaus"
+               and not (o.get("extras") or {}).get("unterart_fest")]   # von Hand gesetzt (Auswahlseite)
     print(f"Brauhaus ({len(treffer)}):", ", ".join(o["name"][:30] for o in treffer))
     if not dry_run:
         for o in treffer:

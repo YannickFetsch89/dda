@@ -39,14 +39,31 @@ export function stadtteilAusAdresse(adresse: string | null | undefined): string 
   return plz ? ((PLZ_STADTTEIL as Record<string, string>)[plz] ?? null) : null;
 }
 
-/** Beschreibung auf die Event-Höchstlänge kürzen, möglichst am Satzende (wie _kuerzen im Dashboard) */
-export function kuerzen(text: string, laenge = 300): string {
-  const t = (text ?? "").replace(/\s+/g, " ").trim();
+/**
+ * Höchstlänge der Beschreibung bei der Freigabe = Höchstlänge im Meldeformular (event_meldungen: 20–2.000 Zeichen).
+ * Bis 26.11.2026 wurde hier auf 300 Zeichen gekürzt (Altlast aus dem Streamlit-Dashboard); die Grenze in
+ * events.beschreibung ist seit 10.11.2026 aufgehoben, die Pipeline schreibt bis etwa 1.200 Zeichen.
+ */
+export const BESCHREIBUNG_MAX = 2000;
+
+/**
+ * Beschreibung aufräumen und nur bei Überlänge kürzen, möglichst am Satzende. Zeilenumbrüche bleiben erhalten:
+ * Die Event-Seite zeigt Absätze und Listen (lib/beschreibung.ts beschreibungsBloecke). Mehrfache Leerzeichen und
+ * mehr als eine Leerzeile werden zusammengefasst.
+ */
+export function kuerzen(text: string, laenge = BESCHREIBUNG_MAX): string {
+  const t = (text ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((z) => z.replace(/[ \t ]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
   if (t.length <= laenge) return t;
   const stueck = t.slice(0, laenge - 1);
-  const ende = Math.max(stueck.lastIndexOf(". "), stueck.lastIndexOf("! "), stueck.lastIndexOf("? "));
+  const ende = Math.max(...[". ", "! ", "? ", ".\n", "!\n", "?\n"].map((s) => stueck.lastIndexOf(s)));
   if (ende >= Math.floor(laenge / 2)) return stueck.slice(0, ende + 1);
-  return stueck.slice(0, stueck.lastIndexOf(" ")).replace(/[ ,;:–-]+$/, "") + "…";
+  return stueck.slice(0, Math.max(stueck.lastIndexOf(" "), stueck.lastIndexOf("\n"))).replace(/[\s,;:–-]+$/, "") + "…";
 }
 
 export const MELDUNG_KATEGORIEN = ["kultur", "musik", "food", "sport", "outdoor", "stadtfuehrung", "community", "nightlife", "family", "dating", "sonstiges"] as const;
@@ -100,4 +117,70 @@ export function freigabePruefen(roh: Record<string, unknown>): { ok: true; werte
       beschreibung,
     },
   };
+}
+
+// ── Mögliche Duplikate (30.11.2026) ──────────────────────────────────────────────────────────────
+// Eine Meldung kann ein Event betreffen, das schon im Kalender steht (z. B. RAVEMANIA, Kulturschlachthof R25).
+// Kandidaten: Zeitraum überschneidet sich UND der Titel ist ähnlich (oder Titel teils und Ort ähnlich).
+
+export interface DuplikatEvent {
+  id: string;
+  titel: string;
+  datum: string;
+  datum_bis: string | null;
+  uhrzeit: string | null;
+  ort: string | null;
+  slug: string | null;
+  kategorie: string | null;
+}
+
+const FUELLWOERTER = new Set([
+  "der", "die", "das", "und", "mit", "im", "in", "am", "an", "auf", "zum", "zur", "von", "vom", "fuer", "bei", "ein", "eine",
+  "the", "and", "of", "at", "for", "with", "live", "duesseldorf", "dusseldorf",
+]);
+
+/** Wörter für den Vergleich: klein, Umlaute ausgeschrieben, ohne Satzzeichen und Füllwörter, mindestens 3 Zeichen */
+export function vergleichsWoerter(text: string | null | undefined): Set<string> {
+  const t = slugify(text ?? "");
+  return new Set(t.split("-").filter((w) => w.length >= 3 && !FUELLWOERTER.has(w)));
+}
+
+/** Anteil gemeinsamer Wörter, bezogen auf die kürzere Seite (0–1) */
+export function aehnlichkeit(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let gemeinsam = 0;
+  for (const w of a) if (b.has(w)) gemeinsam += 1;
+  return gemeinsam / Math.min(a.size, b.size);
+}
+
+function ueberschneiden(von1: string, bis1: string | null, von2: string, bis2: string | null): boolean {
+  return von1 <= (bis2 || von2) && von2 <= (bis1 || von1);
+}
+
+/** Bis zu `max` bestehende Events, die dieselbe Veranstaltung sein könnten – ähnlichste zuerst. */
+export function duplikatKandidaten(
+  m: { titel: string; datum: string; datum_bis?: string | null; ort?: string | null },
+  events: DuplikatEvent[],
+  max = 3,
+): DuplikatEvent[] {
+  const titel = vergleichsWoerter(m.titel);
+  const ort = vergleichsWoerter(m.ort);
+  const treffer: { e: DuplikatEvent; wert: number }[] = [];
+  for (const e of events) {
+    if (!ueberschneiden(m.datum, m.datum_bis ?? null, e.datum, e.datum_bis)) continue;
+    const t = aehnlichkeit(titel, vergleichsWoerter(e.titel));
+    const o = aehnlichkeit(ort, vergleichsWoerter(e.ort));
+    if (t >= 0.6 || (t >= 0.34 && o >= 0.5)) treffer.push({ e, wert: t * 2 + o });
+  }
+  return treffer.sort((a, b) => b.wert - a.wert).slice(0, max).map((x) => x.e);
+}
+
+/** Event-Kennung aus einer eingefügten Adresse oder ID: { id } bei UUID, sonst { slug } (letzter Pfadteil) */
+export function eventKennung(eingabe: string): { id: string } | { slug: string } | null {
+  const t = (eingabe ?? "").trim();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)) return { id: t.toLowerCase() };
+  const pfad = t.replace(/^https?:\/\/[^/]+/i, "").split(/[?#]/)[0].replace(/\/+$/, "");
+  const letzter = pfad.split("/").pop() ?? "";
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(letzter)) return { id: letzter.toLowerCase() };
+  return /^[a-z0-9-]{3,200}$/.test(letzter) ? { slug: letzter } : null;
 }

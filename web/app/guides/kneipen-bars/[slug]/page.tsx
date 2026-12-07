@@ -9,19 +9,22 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { istSichtbarerClub } from "@/lib/clubs";
 import { Suspense } from "react";
-import { BildImg, GoogleKarte, Reihe } from "@/components/client";
+import { GoogleKarte, Reihe } from "@/components/client";
 import { ClubProfilLink } from "@/components/club-karte";
 import { EventKarte, Icon } from "@/components/karten";
 import { KneipenKarte } from "@/components/kneipen-karte";
 import { InfoZeile, Oeffnungszeiten, domain } from "@/components/ort-detail";
 import { OrtProgramm } from "@/components/ort-programm";
 import { eventPoolLaden } from "@/lib/daten";
-import { preisDetail, sortieren, sterne, zahl } from "@/lib/guide-filter";
-import { RAUCHER_TEXT, artInfo, happyHour, raucher, spezialitaeten, vibes } from "@/lib/kneipen";
+import { dddWertung, istEmpfehlung, sortieren, wertungText } from "@/lib/guide-filter";
+import { RAUCHER_TEXT, artInfo, happyHour, preisStufeKneipe, raucher, spezialitaeten, vibes } from "@/lib/kneipen";
 import { kneipenLaden } from "@/lib/kneipen-daten";
 import { barOrPubJsonLd, brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
 import { jsonLdText } from "@/lib/json-ld";
-import { ortBildAutorUrl, ortBildUrl, ortLaden, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { ortBildUrl, ortLaden, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { OrtHero } from "@/components/ort-hero";
+import { BeschreibungText } from "@/components/beschreibung-text";
+import { kurzBeschreibung } from "@/lib/beschreibung";
 import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/kneipen-bars";
@@ -37,8 +40,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const bild = ortBildUrl(ort);
   const titel = `${ort.name} – ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}`;
   const beschreibung =
-    ort.beschreibung ??
-    `${ort.name}: ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}${ort.google_rating ? `, ${sterne(ort.google_rating)} Sterne` : ""}. Empfohlen von dies.das.düsseldorf.`;
+    kurzBeschreibung(ort.beschreibung, 160) ??
+    `${ort.name}: ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}. Empfohlen von dies.das.düsseldorf.`;
   const pfad = `${BASIS}/${encodeURIComponent(ort.slug)}`;
   return {
     title: titel,
@@ -106,13 +109,11 @@ async function AehnlicheKneipen({ ort }: { ort: DddOrt }) {
 export default async function KneipeDetail(props: Props) {
   const slug = slugDekodieren((await props.params).slug);
   const ort = slug ? await ortLaden(slug) : null;
-  // Eine URL pro Ort: Restaurants (auch Brauhäuser mit auch_kneipe) bleiben unter /guides/restaurants-cafes
+  // Eine URL pro Ort: Restaurants bleiben unter /guides/restaurants-cafes
   // Zum Club umgetypt (früher hier gelistet, extras.vorher_typ): alte URL dauerhaft auf die Club-Seite
   if (ort?.typ === "club" && istSichtbarerClub(ort)) permanentRedirect(`/guides/clubs/${encodeURIComponent(ort.slug)}`);
   if (!ort || ort.typ !== "kneipe") notFound();
 
-  const bild = ortBildUrl(ort);
-  const autorUrl = ortBildAutorUrl(ort);
   const webseite = sichereUrl(ort.webseite);
   // Karte auf der Seite (Google erst nach Zustimmung, Zwei-Klick-Lösung wie bei den Events); „Route“ öffnet Google Maps
   const kartenAdresse = [ort.name, ort.adresse ?? `${ort.stadtteil ?? ""} Düsseldorf`.trim()].join(", ");
@@ -124,6 +125,8 @@ export default async function KneipeDetail(props: Props) {
   const vibe = vibes(ort);
   const hh = happyHour(ort);
   const rauch = raucher(ort);
+  const preis = preisStufeKneipe(ort);
+  const wertung = dddWertung(ort);
   const typZeile = [artName(ort), ort.stadtteil].filter(Boolean).join(" · ");
   const details = [
     spez.length > 0 && { label: "Spezialität", wert: spez.join(", ") },
@@ -148,24 +151,16 @@ export default async function KneipeDetail(props: Props) {
         <span aria-current="page">{ort.name}</span>
       </nav>
 
-      {bild && (
-        <div className="gd-detail__hero">
-          <BildImg src={bild} alt={`${ort.name}, ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}`} icon={artInfo(ort).icon} eager />
-          {ort.bild_attribution && (
-            <span className="gd-detail__credit">
-              Foto:{" "}
-              {autorUrl ? <a href={autorUrl} target="_blank" rel="noopener noreferrer">{ort.bild_attribution}</a> : ort.bild_attribution}
-            </span>
-          )}
-        </div>
-      )}
+      <OrtHero ort={ort} alt={`${ort.name}, ${artName(ort)} in ${ort.stadtteil ?? "Düsseldorf"}`} icon={artInfo(ort).icon}
+        kreisAlt={`${ort.name}: Getränke und Essen`} />
 
       <div className="gd-detail__spalten">
         <div className="gd-detail__haupt">
           <span className="gd-typ gd-typ--gross gd-typ--abend"><Icon name={artInfo(ort).icon} />{typZeile}</span>
           <h1 className="d">{ort.name}</h1>
           {ort.highlight && <blockquote className="gd-zitat">{ort.highlight}</blockquote>}
-          {ort.beschreibung && <p className="gd-detail__text">{ort.beschreibung}</p>}
+          {/* Eigene redaktionelle Texte: Absätze und „**fett**“ wie bei Restaurants (30.11.2026) */}
+          {ort.beschreibung && <div className="gd-detail__text"><BeschreibungText text={ort.beschreibung} fett /></div>}
           {vibe.length > 0 && (
             <div className="gd-detail__tags">{vibe.map((t) => <span key={t} className="gd-tag gd-tag--gross">{t}</span>)}</div>
           )}
@@ -192,14 +187,14 @@ export default async function KneipeDetail(props: Props) {
             {spez.length > 0 && <InfoZeile icon="sports_bar" l1={spez.join(" · ")} l2="Spezialität" />}
             {hh && <InfoZeile icon="schedule" l1={`Happy Hour ${hh}`} l2="laut Gästebewertungen" />}
             {rauch && <InfoZeile icon="smoking_rooms" l1={RAUCHER_TEXT[rauch]} l2="laut Gästebewertungen" />}
-            {ort.google_rating != null && (
-              <InfoZeile
-                icon="star"
-                l1={`${sterne(ort.google_rating)} von 5`}
-                l2={ort.google_bewertungen_anzahl != null ? `${zahl(ort.google_bewertungen_anzahl)} Google-Bewertungen` : undefined}
-              />
-            )}
-            {preisDetail(ort) && <InfoZeile icon="payments" l1={preisDetail(ort)!.zeile} l2={preisDetail(ort)!.herkunft} />}
+            {preis && <InfoZeile icon="payments" l1={preis.zeile} l2={preis.text} />}
+            {/* Eigene dies.das-Wertung wie bei Restaurants & Cafés; ab 8,5 „dies.das Empfehlung“ in Gold darüber (30.11.2026) */}
+            {wertung != null && (istEmpfehlung(ort) ? (
+              <InfoZeile icon="verified" l1={<span className="gd-gold">dies.das Empfehlung</span>}
+                l2={<>dies.das-Wertung {wertungText(wertung)} / 10</>} />
+            ) : (
+              <InfoZeile icon="verified" l1={<>dies.das-Wertung <b>{wertungText(wertung)}</b> / 10</>} />
+            ))}
           </div>
           {webseite && (
             <a href={webseite} target="_blank" rel="noopener" className="gd-knopf gd-knopf--navy">

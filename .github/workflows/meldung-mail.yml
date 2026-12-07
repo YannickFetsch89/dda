@@ -19,6 +19,11 @@ on:
         description: "nur bei test: Empfängeradresse der Beispielmail"
         type: string
         required: false
+      art:
+        description: "nur bei test: welche Mail"
+        type: choice
+        options: [veroeffentlicht, vorhanden]
+        default: veroeffentlicht
 
 concurrency:
   group: meldung-mail
@@ -54,10 +59,11 @@ jobs:
           MELDUNG_MAIL_AKTIV: ${{ vars.MELDUNG_MAIL_AKTIV }}
           AUFGABE: ${{ github.event_name == 'workflow_dispatch' && inputs.aufgabe || 'senden' }}
           TEST_AN: ${{ inputs.an }}
+          TEST_ART: ${{ inputs.art || 'veroeffentlicht' }}
           TZ: Europe/Berlin
         run: |
           if [ "$AUFGABE" = "test" ]; then
-            python -m pipeline.meldung_mail test --an "$TEST_AN"
+            python -m pipeline.meldung_mail test --an "$TEST_AN" --art "$TEST_ART"
           else
             python -m pipeline.meldung_mail "$AUFGABE"
           fi

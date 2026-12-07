@@ -17,7 +17,7 @@ import { GuideKarteLazy } from "@/components/guide-karte-lazy";
 import { GuideEinleitung, GuideSeoText } from "@/components/guide-text";
 import { MagazinLesetipp } from "@/components/magazin-verweise";
 import { OrtLinkListe } from "@/components/ort-karten";
-import { SEITE, SORTIERUNGEN, sortieren, stadtteileText, zaehlen, zahl } from "@/lib/guide-filter";
+import { RC_SORTIERUNGEN, RC_STANDARD_SORT, SEITE, sortieren, stadtteileText, zaehlen, zahl } from "@/lib/guide-filter";
 import {
   ARTEN, MIN_FUER_SCHALTER, SPEZIALITAETEN, VIBES, unterart, filterHref, filterLesen, filtern, happyHour, hatParameter,
   merkmalZaehlen, raucher, spezialitaeten, vibes, type KneipenFilter, type Unterart,
@@ -47,7 +47,7 @@ export async function generateMetadata(props: { searchParams: Promise<SP> }): Pr
   };
 }
 
-const STANDARD: KneipenFilter = { arten: [], stadtteile: [], spez: [], vibe: [], hh: false, raucher: false, sort: "empfohlen", anzahl: SEITE, ansicht: "karte" };
+const STANDARD: KneipenFilter = { arten: [], stadtteile: [], spez: [], vibe: [], hh: false, raucher: false, sort: RC_STANDARD_SORT, anzahl: SEITE, ansicht: "karte" };
 
 /** Hero (dunkler, abendlicher Ton) mit dem eigenen Guide-Bild (wie die Kachel auf /guides). */
 function Hero({ orte }: { orte: DddOrt[] }) {
@@ -119,9 +119,10 @@ function Ansicht({ alle, f }: { alle: DddOrt[]; f: KneipenFilter }) {
     `${zahl(ergebnis.length)} ${ergebnis.length === 1 ? "Ergebnis" : "Ergebnisse"}${stadtteileText(f.stadtteile, stadtteilName)}`,
     ...(f.arten.length ? [ARTEN.filter((a) => f.arten.includes(a.wert)).map((a) => a.mehrzahl).join(" & ")] : []),
     ...aktiv.slice(f.stadtteile.length).map((a) => a.label),
+    ...(f.sort === "empfehlungen" ? ["Nur Empfehlungen"] : []),
   ].join(" · ");
-  const sortLabel = SORTIERUNGEN.find((s) => s.wert === f.sort)?.label ?? "Empfohlen";
-  const sortOptionen = SORTIERUNGEN.map((s) => ({ label: s.label, href: href({ sort: s.wert }), aktiv: s.wert === f.sort }));
+  const sortLabel = RC_SORTIERUNGEN.find((s) => s.wert === f.sort)?.label ?? "Bewertung";
+  const sortOptionen = RC_SORTIERUNGEN.map((s) => ({ label: s.label, href: href({ sort: s.wert }), aktiv: s.wert === f.sort }));
   // Karte ist der Standard; die Ansicht bleibt beim Zurücksetzen der Filter erhalten
   const zuruecksetzen = f.ansicht === "grid" ? `${BASIS}?ansicht=grid` : BASIS;
   // Aktuelle Filter als Query (ohne Basis) für die Kartenpunkte
@@ -265,7 +266,7 @@ async function GefilterteAnsicht({ searchParams, alle }: { searchParams: Promise
 }
 
 export default async function KneipenBars(props: { searchParams: Promise<SP> }) {
-  const alle = sortieren(await kneipenLaden(), "empfohlen");
+  const alle = sortieren(await kneipenLaden(), RC_STANDARD_SORT);
   return (
     <div className="gd-seite gd-seite--abend">
       <script

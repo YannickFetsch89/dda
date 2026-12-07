@@ -2,6 +2,10 @@
 bars_e1.py – DiesDasDüsseldorf
 Entscheidung E1: Brauhäuser (und Gastropubs) erscheinen in BEIDEN Guides, haben aber nur EINE URL.
 
+ÜBERHOLT seit 30.11.2026 (Auftraggeber): Jeder Ort erscheint nur in EINEM Guide. Die Website wertet
+auch_kneipe/auch_restaurant nicht mehr aus (web/lib/kneipen-daten.ts), die Merker wurden per SQL entfernt
+(database/orte_ein_guide_2026-11-30.sql). Das Skript nicht mehr ausführen.
+
   - Orte mit typ='restaurant', die die Bar-Suche als Kneipe erkennt (Gastropub, Brauhaus …):
     extras.auch_kneipe = true (+ unterart) → zusätzlich im Kneipen-Hub, Link bleibt die Restaurant-URL.
   - Neu importierte Kneipen, die Brauhäuser (Brauerei/Brewpub als Primärtyp, „Brauhaus“/„Brauerei“ im Namen)
@@ -72,9 +76,12 @@ def aenderung(o: dict, p: dict | None) -> dict:
     typ = o["typ"]  # bleibt unverändert
     if p and p.get("types"):
         neu["google_typen"] = list(p["types"])
+    fest = bool(neu.get("unterart_fest"))   # von Hand gesetzte Unterart (Bild-Auswahlseite, 30.11.2026) bleibt
     if typ == "restaurant" and p and ist_auch_kneipe(p, o["name"]):
         neu["auch_kneipe"] = True
-        if bars.ist_brauhaus(p.get("primaryType"), o["name"]):
+        if fest:
+            pass
+        elif bars.ist_brauhaus(p.get("primaryType"), o["name"]):
             neu["unterart"] = "brauhaus"  # feste Regel, hat Vorrang
         elif not neu.get("unterart"):
             # Eine von der Einordnung (KI) gesetzte Unterart nicht bei jedem Lauf zurücksetzen
@@ -82,7 +89,7 @@ def aenderung(o: dict, p: dict | None) -> dict:
     elif typ == "kneipe":
         if ist_auch_restaurant(neu, o["name"]):
             neu["auch_restaurant"] = True
-        if bars.ist_brauhaus(neu.get("google_primaertyp"), o["name"]):
+        if bars.ist_brauhaus(neu.get("google_primaertyp"), o["name"]) and not fest:
             neu["unterart"] = "brauhaus"
     return neu
 

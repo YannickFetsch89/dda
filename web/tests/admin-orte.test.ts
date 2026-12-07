@@ -1,6 +1,6 @@
 // Tests zu Stufe 3a (Plan docs/plan-admin-dashboard-2026-11-23.md, 4.7): Stammdaten, Texte, öffentlicher Pfad
 import { describe, expect, it, vi } from "vitest";
-import { aenderungen, oeffentlicherPfad, ortKopf, stammdatenPruefen, STADTTEILE, textPruefen } from "@/lib/admin/orte";
+import { aenderungen, oeffentlicherPfad, ortHatText, ortKopf, ortWert, stammdatenPruefen, STADTTEILE, textPruefen, wertText } from "@/lib/admin/orte";
 
 const QUELLE = "https://de.wikipedia.org/wiki/Capitol_Theater_(Düsseldorf)";
 const TEXT = "Das **Capitol Theater** ist eine Bühne für Musicals und Shows. ".repeat(5);
@@ -115,5 +115,26 @@ describe("Nachträge Cursor-Prüfung Stufe 3a", () => {
       }
       speicherLeeren();
     }
+  });
+});
+
+describe("Orte-Liste: Wert und Text wie auf der Website (02.12.2026)", () => {
+  it("dies.das-Wertung vor dem internen Score, mit Komma", () => {
+    expect(ortWert({ typ: "restaurant", qualitaets_score: 10, ddd_wertung: 7.5 })).toEqual({ wert: 7.5, quelle: "wertung", text: "7,5" });
+    expect(ortWert({ typ: "kneipe", qualitaets_score: 8, ddd_wertung: 8 })).toEqual({ wert: 8, quelle: "wertung", text: "8,0" });
+    expect(ortWert({ typ: "cafe", qualitaets_score: 7, ddd_wertung: "6.7" }).text).toBe("6,7");
+  });
+  it("Club- und Spielplatz-Score je Art, sonst der interne Score", () => {
+    expect(ortWert({ typ: "club", qualitaets_score: 4, club_gesamt: 7.83 })).toMatchObject({ quelle: "club", text: "7,8" });
+    expect(ortWert({ typ: "spielplatz", qualitaets_score: null, sp_score: 6.4 })).toMatchObject({ quelle: "spielplatz", text: "6,4" });
+    expect(ortWert({ typ: "restaurant", qualitaets_score: 9, club_gesamt: 5, sp_score: 3 })).toMatchObject({ quelle: "score", text: "9" });
+    expect(ortWert({ typ: "spielstaette", qualitaets_score: null })).toEqual({ wert: null, quelle: "score", text: "–" });
+    expect(wertText(7, "score")).toBe("7");
+  });
+  it("Text: Spielplätze im Spielplatz-Profil, sonst beschreibung", () => {
+    expect(ortHatText("spielplatz", null, "Großer Abenteuerspielplatz mit Wasserlauf.")).toBe(true);
+    expect(ortHatText("spielplatz", "irgendwas", "  ")).toBe(false);
+    expect(ortHatText("restaurant", "Gemütlich in Heerdt.", null)).toBe(true);
+    expect(ortHatText("restaurant", "", "Text")).toBe(false);
   });
 });
