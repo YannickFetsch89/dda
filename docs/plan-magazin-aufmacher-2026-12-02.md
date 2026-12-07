@@ -179,8 +179,8 @@ Wahl ist dem Auftraggeber die doppelten Kosten wert.
 0. **Probe** (vor dem Bau, Kosten vorher genannt, höchstens 10 Bilder ≈ 0,40 $): `grok-imagine-image-2.0`, je Stil aus Abschnitt 3 ein Bild
    mit Schrift zu einem echten Beitrag (7 Bilder) + Schriftprüfung; Auswertung als Bildtafel. Abgleich mit der
    Social-Session (ein Konto, gleiche Stil-Bausteine). Danach E3, E5, E7.
-1. **SQL:** Spalte `aufmacher`, Bucket `magazin-bilder` mit Rechten, Kostenposten (Auftraggeber führt aus).
-2. **Pipeline:** Briefing im Entwurf, Erzeugung, Schriftprüfung, Sicherheitsnetz, Upload, Deckel.
+1. **SQL:** Spalte `aufmacher`, Bucket `magazin-bilder` (privat, nur service_role), Kostenposten `posten` text|bild – `database/magazin_aufmacher_2026-12-07.sql` (Auftraggeber führt aus).
+2. **Pipeline:** Briefing im Entwurf, Erzeugung, Schriftprüfung, Sicherheitsnetz, Upload, Deckel (Bild-Deckel zählt nur `posten = bild`; der Textdeckel in `pipeline/magazin.py` muss dann auf `posten = text` filtern).
 3. **Website:** Route liest aus dem Bucket, Renderer für das Sicherheitsnetz, Kennzeichnung nach E6, Tests.
 4. **Admin:** Kasten „Aufmacher“ mit Vorschau, Prüfergebnis, Varianten, Neu erzeugen, Schrift selbst setzen, Upload.
 5. **Bestand nachziehen**, Cursor-Prüfung, Livegang (Deploy nur mit OK), CLAUDE.md anpassen.
