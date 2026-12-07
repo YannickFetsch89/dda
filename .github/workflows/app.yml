@@ -40,6 +40,7 @@ jobs:
   version:
     name: Version prüfen
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       app_version: ${{ steps.v.outputs.app_version }}
     steps:
@@ -64,6 +65,7 @@ jobs:
     needs: version
     if: inputs.plattform != 'ios'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -140,6 +142,7 @@ jobs:
     needs: version
     if: inputs.plattform != 'android'
     runs-on: macos-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
