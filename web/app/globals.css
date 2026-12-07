@@ -2803,6 +2803,8 @@ html[data-app] body::before {
   z-index: 1000; pointer-events: none;
 }
 html[data-app] .katleiste, html[data-app] .fb-leiste, html[data-app] .gd-sticky { top: var(--app-oben); }
+/* Unter der goldenen Empfehlungsleiste der Guides (gd-seite--leiste) bleibt deren Höhe dazu (Cursor-Prüfung Schritt 2, Befund 2) */
+html[data-app] .gd-seite--leiste .gd-sticky { top: calc(var(--app-oben) + var(--fb-leiste-h)); }
 html[data-app] .cookie-banner { display: none !important; }
 
 /* Pausenseite der App (Plan App, Abschnitt 6): nur gerendert bei APP_PAUSE=1, nur in der App sichtbar */

@@ -66,7 +66,10 @@ export function linkZiel(
   return "normal";
 }
 
-/** Fremde Adresse im Systembrowser öffnen (AppLauncher, Plan Abschnitt 5). Rückfall: die WebView übergibt fremde Hosts selbst. */
+/**
+ * Fremde Adresse im Systembrowser öffnen (AppLauncher, Plan Abschnitt 5). Rückfall: die WebView übergibt fremde Hosts selbst.
+ * Eigene Seiten nie direkt übergeben: Sie sind App-Links und kämen in der App zurück. Dafür /im-browser?ziel=… nutzen.
+ */
 export async function externOeffnen(adresse: string): Promise<void> {
   try {
     await aufrufen("AppLauncher", "openUrl", { url: adresse });

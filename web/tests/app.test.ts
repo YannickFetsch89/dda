@@ -4,6 +4,8 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { APP_ERKENNUNG, APP_SCRIPT } from "@/lib/app-kopf-skript";
 import { linkZiel } from "@/lib/app";
+import { zielPfad } from "@/lib/im-browser";
+import { GET as imBrowser } from "@/app/im-browser/route";
 import nextConfig from "@/next.config";
 
 const SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
@@ -85,7 +87,7 @@ describe("App-Link-Dateien (Plan Abschnitt 3 Punkt 4)", () => {
 
   it("AASA: Token-Pfade, Admin und API ausgeschlossen, danach alles andere", () => {
     const ausgeschlossen = detail.components.filter((c: { exclude?: boolean }) => c.exclude).map((c: { "/": string }) => c["/"]);
-    for (const pfad of ["/admin*", "/api/*", "/_next/*", "/konto/bestaetigen*", "/konto/passwort-neu*", "/konto/passwort-vergessen*", "/konto/geburtstag-abmelden*", "/newsletter*"]) {
+    for (const pfad of ["/admin*", "/api/*", "/_next/*", "/konto/bestaetigen*", "/konto/passwort-neu*", "/konto/passwort-vergessen*", "/konto/geburtstag-abmelden*", "/newsletter*", "/im-browser*"]) {
       expect(ausgeschlossen).toContain(pfad);
     }
     const letzter = detail.components.at(-1);
@@ -103,5 +105,45 @@ describe("App-Link-Dateien (Plan Abschnitt 3 Punkt 4)", () => {
       const eintrag = koepfe.find((k) => k.source === quelle);
       expect(eintrag?.headers).toContainEqual({ key: "Content-Type", value: "application/json" });
     }
+  });
+});
+
+describe("Weg in den Systembrowser (Cursor-Prüfung Schritt 2, Befund 1)", () => {
+  it("/im-browser leitet nur auf Pfade dieser Website weiter", () => {
+    expect(zielPfad("/konto/datenschutz")).toBe("/konto/datenschutz");
+    expect(zielPfad("/")).toBe("/");
+    expect(zielPfad(null)).toBe("/");
+    expect(zielPfad("https://boese.example")).toBe("/");
+    expect(zielPfad("//boese.example")).toBe("/");
+    expect(zielPfad("/\boese.example")).toBe("/");
+  });
+
+  it("antwortet mit 307, no-store und noindex", () => {
+    const antwort = imBrowser(new Request("https://diesdas.events/im-browser?ziel=/konto/datenschutz"));
+    expect(antwort.status).toBe(307);
+    expect(antwort.headers.get("Location")).toBe("/konto/datenschutz");
+    expect(antwort.headers.get("Cache-Control")).toBe("no-store");
+    expect(antwort.headers.get("X-Robots-Tag")).toContain("noindex");
+  });
+
+  it("/im-browser ist kein App-Link auf Android, /links schon", () => {
+    const manifest = readFileSync(new URL("../../app/android/app/src/main/AndroidManifest.xml", import.meta.url), "utf-8");
+    const pfade = [...manifest.matchAll(/android:path(?:Prefix)?="([^"]+)"/g)].map((m) => m[1]);
+    expect(pfade.some((p) => "/im-browser".startsWith(p) && p !== "/")).toBe(false);
+    expect(pfade).toContain("/links");
+  });
+
+  it("Buttons in den Systembrowser zeigen auf /im-browser, nie direkt auf eine eigene Seite", () => {
+    for (const datei of ["../components/konto-bereich.tsx", "../components/app-bruecke.tsx"]) {
+      const quelle = readFileSync(new URL(datei, import.meta.url), "utf-8");
+      for (const m of quelle.matchAll(/href="([^"]+)"[^>]*data-app-extern/g)) expect(m[1]).toMatch(/^https:\/\/diesdas\.events\/im-browser\?ziel=\//);
+    }
+  });
+});
+
+describe("Gecachte Seite für Browser und App gleich (Plan A7)", () => {
+  it("das Layout liest weder Kopfzeilen noch den User-Agent", () => {
+    const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf-8");
+    expect(layout).not.toMatch(/next\/headers|userAgent|user-agent/i);
   });
 });

@@ -26,8 +26,8 @@
             <!-- App-Links (Plan App, Abschnitt 3 Punkt 4): EIN Filter, http und https, nur diesdas.events,
                  Positivliste. Nicht darin: Token-Pfade (/konto/bestaetigen, /konto/passwort-neu,
                  /konto/geburtstag-abmelden, /newsletter…), /konto/passwort-vergessen, /admin, /api, Bilder,
-                 Schriften, /rss. Kein pathPrefix="/konto" ohne Rest des Pfads. Abgleich mit web/app/ bei
-                 jedem Release (zuletzt 27.11.2026). -->
+                 Schriften, /rss, /im-browser (Weg in den Systembrowser). Kein pathPrefix="/konto" ohne Rest des Pfads.
+                 Abgleich mit web/app/ bei jedem Release (zuletzt 07.12.2026: /links ergänzt). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -55,6 +55,7 @@
                 <data android:pathPrefix="/impressum" />
                 <data android:pathPrefix="/kategorie" />
                 <data android:pathPrefix="/kostenlos" />
+                <data android:pathPrefix="/links" />
                 <data android:pathPrefix="/magazin" />
                 <data android:pathPrefix="/merkliste" />
                 <data android:pathPrefix="/morgen" />

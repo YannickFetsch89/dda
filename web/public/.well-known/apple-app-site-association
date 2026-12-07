@@ -12,6 +12,7 @@
           { "/": "/konto/passwort-vergessen*", "exclude": true, "comment": "Button der Passwort-geändert-Mail" },
           { "/": "/konto/geburtstag-abmelden*", "exclude": true, "comment": "Abmelde-Link der Geburtstagsmail" },
           { "/": "/newsletter*", "exclude": true, "comment": "Newsletter bestätigen und abmelden" },
+          { "/": "/im-browser*", "exclude": true, "comment": "Weg aus der App in den Systembrowser" },
           { "/": "*", "comment": "alle übrigen Seiten öffnen die App" }
         ]
       }

@@ -255,7 +255,7 @@ export function DatenschutzSeite() {
             <a href="/api/konto/export" className="link nur-browser" download>Eine vollständige Auskunft nach Art. 15 DSGVO herunterladen.</a>
             {/* In der App speichert die WebView keine Downloads (Plan App, Abschnitt 5): Hinweis und Website im Systembrowser */}
             <p className="nur-app">Die Auskunft lädst du auf der Website herunter.</p>
-            <a href="https://diesdas.events/konto/datenschutz" className="btn btn--outline btn--klein nur-app" data-app-extern="">
+            <a href="https://diesdas.events/im-browser?ziel=/konto/datenschutz" className="btn btn--outline btn--klein nur-app" data-app-extern="">
               Auf der Website öffnen
             </a>
           </section>
