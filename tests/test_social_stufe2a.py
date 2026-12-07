@@ -209,6 +209,9 @@ class Vergleich(unittest.TestCase):
         andere_zeit = s.folien_bauen(t, [{**ev(1), "bild": None, "uhrzeit": "21:00:00"}], {"folienplan": ["zahl"], "zahlen": ZAHLEN})
         self.assertEqual(s.folien_aenderung(alt, andere_zeit), "text")
         self.assertEqual(s.folien_aenderung(alt, alt), "keine")
+        # Unterzeile der Zahl gehört zu den Grafikfeldern (F22, Cursor-Prüfung 2a)
+        andere_unter = [{**alt[0], "unter": "Events in Düsseldorf · anders"}]
+        self.assertEqual(s.folien_aenderung(alt, andere_unter), "bild")
 
     def test_preis_in_liste_ist_text_layout_ist_bild(self):
         t = s.replace(termin("mitte-woche", date(2026, 12, 16)), serie="unter10")

@@ -335,23 +335,28 @@ export async function eventLaden(kennung: string): Promise<DddEvent | null> {
 
 /**
  * IDs der Sensibel-Menge (event_sensibel) für Seiten, die sie abziehen (Wochenend-Satz, Plan Social 2a F31).
- * Zwischengespeichert wie der Pool; nicht lesbar → leer (die Seite zeigt dann die Zahl ohne Abzug).
+ * Zwischengespeichert wie der Pool. Nicht lesbar → null, nur kurz gespeichert (Cursor-Prüfung 2a): die Seite lässt
+ * den Satz dann weg, statt eine zu hohe Zahl zu zeigen.
  */
-export async function sensibelIdsLaden(): Promise<string[]> {
+export async function sensibelIdsLaden(): Promise<string[] | null> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   cacheTag(EVENTS_CACHE_TAG);
+  const kurz = () => {
+    cacheLife({ stale: 30, revalidate: 60, expire: 120 });
+    return null;
+  };
   const db = dienstClient();
-  if (!db) return [];
+  if (!db) return kurz();
   const ids: string[] = [];
   for (let von = 0; ; von += 1000) {
     const { data, error } = await db.from("event_sensibel").select("event_id").range(von, von + 999);
     if (error) {
       console.warn(`Sensibel-Menge für Seiten nicht lesbar (${error.code ?? "fehler"})`);
-      return [];
+      return kurz();
     }
     for (const z of data ?? []) ids.push(String(z.event_id));
     if (!data || data.length < 1000) break;
   }
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   return ids;
 }

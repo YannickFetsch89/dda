@@ -556,7 +556,7 @@ def rotation_anwenden(k: "Kontext", t: Termin, folien: list[dict], events: list[
 # ── Vergleich mit dem vorhandenen Vorschlag (F22, F30, F38) ──────────────────────────────────────────
 
 TEXT_STAND = ("titel", "datum", "uhrzeit", "ort")
-GRAFIK_FELDER = {"zahl": ("zahl", "balken"), "plakat": ("zeilen",), "liste": ("titel",), "papier": ("titel", "unter"),
+GRAFIK_FELDER = {"zahl": ("zahl", "unter", "balken"), "plakat": ("zeilen",), "liste": ("titel",), "papier": ("titel", "unter"),
                  "titel": ("titel", "unter")}
 
 

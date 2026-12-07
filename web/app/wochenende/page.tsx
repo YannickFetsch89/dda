@@ -38,12 +38,12 @@ export default async function Wochenende(props: PageProps<"/wochenende">) {
   );
 }
 
-async function MitTab({ searchParams, pool, sensibel }: Pick<PageProps<"/wochenende">, "searchParams"> & { pool: EventPool; sensibel: string[] }) {
+async function MitTab({ searchParams, pool, sensibel }: Pick<PageProps<"/wochenende">, "searchParams"> & { pool: EventPool; sensibel: string[] | null }) {
   const sp = await searchParams;
   return <WochenendeAnsicht pool={pool} sensibel={sensibel} tagWahl={typeof sp.tag === "string" ? sp.tag : undefined} />;
 }
 
-function WochenendeAnsicht({ pool, sensibel, tagWahl }: { pool: EventPool; sensibel: string[]; tagWahl?: string }) {
+function WochenendeAnsicht({ pool, sensibel, tagWahl }: { pool: EventPool; sensibel: string[] | null; tagWahl?: string }) {
   const tage = wochenendProgramm(pool);
 
   // Standard-Tab: heute, falls gerade Wochenende ist, sonst der erste noch kommende Tag
@@ -52,9 +52,10 @@ function WochenendeAnsicht({ pool, sensibel, tagWahl }: { pool: EventPool; sensi
   // Satz aus echten Daten – dieselbe Menge wie der Link „Alle Events am Wochenende“ (/entdecken?datum=wochenende:
   // ab Samstag erst ab heute, Langläufer dabei), ohne Abgesagte und Sensible – dieselbe Zahl wie der Social-Post
   // „Wochenende in Zahlen“ (Plan Social 2a, F27, F31). Nicht bei Beispieldaten (Ausfall der Datenbank).
-  const z = wochenendZahlen(pool, pool.heute, new Set(sensibel));
+  // Sensibel-Menge nicht lesbar (null): Satz weglassen statt einer zu hohen Zahl (Cursor-Prüfung 2a)
+  const z = wochenendZahlen(pool, pool.heute, new Set(sensibel ?? []));
   const tipps = tage.filter((t) => !t.vergangen).reduce((n, t) => n + t.events.length, 0);
-  const satz = pool.quelle === "supabase" ? wochenendSatz(z.von, z.bis, z.alle, tipps) : null;
+  const satz = pool.quelle === "supabase" && sensibel ? wochenendSatz(z.von, z.bis, z.alle, tipps) : null;
   const jsonLd = eventListeJsonLd(
     SITE_URL,
     `Wochenend-Tipps für ${gewaehlt.name}`,

@@ -136,3 +136,20 @@ describe("Slot-Listen stimmen überein (F6; Python und Workflow folgen in Schrit
     expect(Object.keys(SLOT_TEXT).sort()).toEqual(imSql);
   });
 });
+
+describe("Randfälle aus der Cursor-Prüfung 2a", () => {
+  it("R5: leerer Stadtteil zählt nicht (F39); Preis nur als Wort ist nicht unter 10 €", async () => {
+    const { stadtteilGruppen } = await import("@/lib/social/auswahl");
+    const abend = (id: string, stadtteil: string | null) =>
+      ev({ id, datum: "2026-12-12", uhrzeit: "19:00:00", stadtteil, tipp_des_tages: true, highlight_der_woche: true });
+    const ohne = ["a", "b", "c", "d", "e"].map((id) => abend(id, null));
+    const zwei = [abend("f1", "Flingern"), abend("f2", "Flingern")];
+    expect(stadtteilGruppen(pool([...ohne, ...zwei], "2026-12-12"))).toEqual([]);
+    // Gegenprobe: mit einem dritten Abend-Event in Flingern gibt es genau diese Gruppe
+    const drei = stadtteilGruppen(pool([...ohne, ...zwei, abend("f3", "Flingern")], "2026-12-12"));
+    expect(drei.map((g) => [g.stadtteil, g.events.length])).toEqual([["Flingern", 3]]);
+    const leer = ["x", "y", "z"].map((id) => abend(id, "  "));
+    expect(stadtteilGruppen(pool(leer, "2026-12-12"))).toEqual([]);
+    expect(unterZehn(ev({ id: "w", preis: "zehn Euro" }))).toBe(false);
+  });
+});
