@@ -99,6 +99,22 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Magazin-Aufmacher (Plan Magazin-Aufmacher, Cursor-Prüfung 07.12.2026): Jede noch nicht gecachte Bildadresse liest
+  // mit dem Service-Schlüssel aus Datenbank und Bucket – dieselbe Bremse wie die Guides, sonst unverändert durch
+  if (pfad.startsWith("/magazin-bilder/") || pfad.startsWith("/magazin-bild/")) {
+    if (gebremst(bremsAdresse(request.headers))) {
+      return new NextResponse("Zu viele Anfragen. Bitte in einer Minute noch einmal versuchen.", {
+        status: 429,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Retry-After": String(Math.ceil(BREMSE_FENSTER_MS / 1000)),
+        },
+      });
+    }
+    return NextResponse.next();
+  }
+
   // Ein einzelner Kategorie- oder Stadtteil-Filter ist die Landingpage → 301 (Filter mit mehr Parametern bleiben noindex)
   if (pfad === "/entdecken") {
     const ziel = entdeckenZiel(request.nextUrl.searchParams);
@@ -150,6 +166,8 @@ export const config = {
     // Guides: alle Pfade (auch die Hub-Seiten selbst) – wegen der Bremse gegen Massenabrufe (23.11.2026)
     "/event/:path*", "/tag/:datum", "/reihe/:slug", "/guides", "/guides/:path*", "/kategorie/:slug",
     "/kategorie/:slug/:unter", "/stadtteil/:slug", "/entdecken", "/magazin/:path*", "/feed.xml", "/ausblick",
+    // Bildrouten der Magazin-Aufmacher: nur die Bremse (Cursor-Prüfung Magazin-Aufmacher 07.12.2026)
+    "/magazin-bilder/:path*", "/magazin-bild/:path*",
     // Ortsseiten (Plan Locations 3.10): aktive Spielstätte 200, Guide-Slug 308 auf die kanonische Guide-URL,
     // alter Slug 308 über ort_weiterleitungen, sonst echte 404. /orte selbst ist die Übersicht (immer 200).
     "/orte/:path+",

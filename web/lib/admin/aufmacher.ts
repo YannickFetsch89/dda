@@ -11,6 +11,8 @@ export const UPLOAD_MIN_BREITE = 1200;
 export const UPLOAD_MIN_QUER = 1.3;
 /** Upload als Base64 im JSON (der Browser verkleinert vorher auf 1920 px WebP) */
 export const UPLOAD_MAX_BYTES = 3 * 1024 * 1024;
+/** Pixelgrenze für sharp (Dekomprimierungsbombe): der Browser liefert höchstens 1920 × ~1480 */
+export const UPLOAD_MAX_PIXEL = 4_000_000;
 /** Je Bildaufruf inkl. Schriftprüfung (Probe 07.12.2026: 0,08 $ + ~0,02 $) – nur für die Anzeige */
 export const PREIS_JE_BILD_USD = 0.1;
 export const DECKEL_BILD_USD = 10;
@@ -83,11 +85,11 @@ export async function uploadAufbereiten(base64: unknown): Promise<{ ok: true; we
   const roh = Buffer.from(base64.replace(/^data:image\/[a-z]+;base64,/, ""), "base64");
   if (!roh.length || roh.length > UPLOAD_MAX_BYTES) return { ok: false, fehler: "Bild zu groß (höchstens 3 MB nach dem Verkleinern)." };
   try {
-    const meta = await sharp(roh).metadata();
+    const meta = await sharp(roh, { limitInputPixels: UPLOAD_MAX_PIXEL }).metadata();
     if (!meta.width || !meta.height || !["jpeg", "png", "webp"].includes(meta.format ?? "")) return { ok: false, fehler: "Nur JPEG, PNG oder WebP." };
     if (meta.width < UPLOAD_MIN_BREITE) return { ok: false, fehler: `Mindestens ${UPLOAD_MIN_BREITE} px breit.` };
     if (meta.width / meta.height < UPLOAD_MIN_QUER) return { ok: false, fehler: "Bitte ein Querformat (mindestens etwa 4:3)." };
-    const webp = await sharp(roh).rotate().resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
+    const webp = await sharp(roh, { limitInputPixels: UPLOAD_MAX_PIXEL }).rotate().resize({ width: 1920, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer();
     return { ok: true, webp };
   } catch {
     return { ok: false, fehler: "Bild lässt sich nicht lesen." };

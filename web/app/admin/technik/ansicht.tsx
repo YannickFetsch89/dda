@@ -19,6 +19,7 @@ interface Antwort {
 const SCHALTER_TEXT: Record<string, string> = {
   KONTEN_AKTIV: "Nutzerkonten",
   MAGAZIN_AKTIV: "Magazin-Job",
+  MAGAZIN_BILD_AKTIV: "Magazin-Aufmacherbilder (Grok, Deckel 10 $/Monat)",
   GEBURTSTAG_AKTIV: "Geburtstagsmail",
   NEWSLETTER_AKTIV: "Newsletter-Bestätigung",
   MELDUNG_MAIL_AKTIV: "Mail an Melder nach Freigabe",

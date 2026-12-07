@@ -134,6 +134,10 @@ export function AufmacherKasten({
     const f = new FormData(form);
     const datei = f.get("datei");
     if (!(datei instanceof File) || !datei.size) return setMeldung({ art: "fehler", text: "Bitte ein Bild wählen." });
+    const fremd = f.get("herkunft") === "fremd";
+    if (fremd && String(f.get("nachweis") ?? "").trim().length < 3) return setMeldung({ art: "fehler", text: "Bei fremden Bildern ist der Bildnachweis Pflicht." });
+    const waehlen = f.get("waehlen") === "on";
+    if (waehlen && veroeffentlicht && !window.confirm("Der Beitrag ist veröffentlicht – das hochgeladene Bild erscheint sofort auf der Seite. Hochladen und wählen?")) return;
     const vorbereitet = await bildVorbereiten(datei);
     if (!vorbereitet.ok) return setMeldung({ art: "fehler", text: vorbereitet.fehler });
     const ok = await senden(
@@ -141,8 +145,9 @@ export function AufmacherKasten({
         aktion: "hochladen",
         bild: vorbereitet.daten,
         alt: String(f.get("alt") ?? ""),
-        nachweis: String(f.get("nachweis") ?? ""),
-        waehlen: f.get("waehlen") === "on",
+        fremd,
+        nachweis: fremd ? String(f.get("nachweis") ?? "") : "",
+        waehlen,
       },
       "Bild hochgeladen.",
     );
@@ -312,13 +317,22 @@ export function AufmacherKasten({
             Alt-Text (Bildbeschreibung)
             <input name="alt" required minLength={5} maxLength={200} />
           </label>
+          <fieldset className="admin-feld">
+            <legend>Herkunft</legend>
+            <label>
+              <input type="radio" name="herkunft" value="eigen" defaultChecked /> eigenes Foto (kein Nachweis)
+            </label>
+            <label>
+              <input type="radio" name="herkunft" value="fremd" /> fremdes Bild (mit Erlaubnis, Nachweis Pflicht)
+            </label>
+          </fieldset>
           <label className="admin-feld">
-            Bildnachweis – nur bei fremden Bildern (eigene Fotos: leer lassen)
+            Bildnachweis – nur bei fremden Bildern
             <input name="nachweis" maxLength={200} placeholder="z. B. Foto: Name / Quelle" />
           </label>
           <label className="admin-feld">
             <span>
-              <input type="checkbox" name="waehlen" defaultChecked /> sofort als Aufmacher wählen
+              <input type="checkbox" name="waehlen" defaultChecked={!veroeffentlicht} /> sofort als Aufmacher wählen
             </span>
           </label>
           <div className="admin-feld--breit">

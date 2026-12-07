@@ -2,7 +2,8 @@
 // GET                                                   → Bild-Kosten des Monats (Posten „bild“) und Deckel
 // POST { aktion: "waehlen", variante }                  → admin_magazin_aufmacher_waehlen
 // POST { aktion: "schrift", variante, bildzeile, unterzeile } → neue Variante auf einem Motiv OHNE Schrift (kostenlos)
-// POST { aktion: "hochladen", bild, alt, nachweis?, waehlen? } → eigenes Bild in den Bucket + Variante „foto“
+// POST { aktion: "hochladen", bild, alt, fremd, nachweis?, waehlen? } → Bild in den Bucket + Variante „foto“
+//      (fremdes Bild: Nachweis Pflicht, Regel 20.11.2026; eigenes Foto: kein Nachweis)
 // POST { aktion: "erzeugen", varianten, hinweis?, bildzeile?, unterzeile?, ohne_schrift? } → GitHub-Job (kostet)
 // Datenbank nur über SECURITY-DEFINER-Funktionen; den Bucket beschreibt nur der Service-Schlüssel (nach Admin-Prüfung).
 import { revalidateTag } from "next/cache";
@@ -16,7 +17,7 @@ import {
   varianteFinden,
   varianteId,
 } from "@/lib/admin/aufmacher";
-import { workflowStarten } from "@/lib/admin/github";
+import { schalterLesen, workflowStarten } from "@/lib/admin/github";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { BUCKET } from "@/lib/magazin-bild-speicher";
 import { MAGAZIN_CACHE_TAG } from "@/lib/magazin-daten";
@@ -77,8 +78,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/magaz
 
     if (body.aktion === "hochladen") {
       const alt = typeof body.alt === "string" ? body.alt.trim().slice(0, 200) : "";
-      const nachweis = typeof body.nachweis === "string" ? body.nachweis.trim().slice(0, 200) : "";
+      const fremd = body.fremd === true;
+      const nachweis = fremd && typeof body.nachweis === "string" ? body.nachweis.trim().slice(0, 200) : "";
       if (alt.length < 5) return fehler("Bitte einen Alt-Text (Bildbeschreibung) eingeben.");
+      if (fremd && nachweis.length < 3) return fehler("Bei fremden Bildern ist der Bildnachweis Pflicht.");
       const bild = await uploadAufbereiten(body.bild);
       if (!bild.ok) return fehler(bild.fehler);
       const dienst = dienstClient();
@@ -98,6 +101,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/magaz
       if (!s.ok) return fehler(s.fehler);
       const b = await beitrag();
       if (b.status === "zurueckgezogen") return fehler("Zurückgezogene Beiträge bekommen keine neuen Bilder.");
+      // Ohne beide Schalter überspringt der Job still – dann lieber gleich sagen (Cursor-Prüfung 07.12.2026)
+      const schalter = await schalterLesen();
+      if (schalter.art === "ok") {
+        const aus = (["MAGAZIN_AKTIV", "MAGAZIN_BILD_AKTIV"] as const).filter((n) => schalter.werte[n] !== "1");
+        if (aus.length) return fehler(`Der Job würde nichts tun: GitHub-Variable ${aus.join(" und ")} steht nicht auf 1.`);
+      }
       const start = await workflowStarten(
         "magazin",
         jobEingaben(id, { varianten: body.varianten, hinweis: body.hinweis, bildzeile: s.bildzeile, unterzeile: s.unterzeile, ohneSchrift: body.ohne_schrift === true }),

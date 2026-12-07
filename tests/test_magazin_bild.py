@@ -233,6 +233,23 @@ class AblaufTest(unittest.TestCase):
         self.assertEqual(len(e.varianten), 1)
         self.assertEqual(len(db.gesetzt[-1]["aufmacher"]["varianten"]), 1)
 
+    def test_reservierung_aufgeloest_bei_ablehnung_und_pruefungsfehler(self):
+        db = FakeDb()
+
+        def abgelehnt(prompt):
+            raise mb.XaiAbgelehnt("xAI antwortet 400")
+        e = mb.aufmacher_erzeugen(db, FakeSpeicher(), BID, varianten=1, erzeugen=abgelehnt, pruefen=pruefer([]))
+        self.assertTrue(e.fehler)
+        self.assertEqual([(k["art"], k["kosten_usd"]) for k in db.kosten], [("gemessen", 0)])
+
+        db = FakeDb()
+
+        def pruef_fehler(daten, briefing, mit_text):
+            raise RuntimeError("Claude nicht erreichbar")
+        e = mb.aufmacher_erzeugen(db, FakeSpeicher(), BID, varianten=1, erzeugen=erzeuger([]), pruefen=pruef_fehler)
+        self.assertTrue(e.fehler)
+        self.assertEqual([(k["art"], k["kosten_usd"]) for k in db.kosten], [("gemessen", 0.08)])
+
     def test_eigenes_ortsfoto_geht_vor(self):
         with tempfile.TemporaryDirectory() as tmp:
             ordner = Path(tmp) / "ort-bilder" / "orte"

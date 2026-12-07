@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase-server", () => ({
   }),
 }));
 
-import { bildzeileGroesse } from "@/lib/magazin-aufmacher-schrift";
+import { aufmacherMitSchrift, bildzeileGroesse } from "@/lib/magazin-aufmacher-schrift";
 import { BildLesefehler, bucketBildBase64, bucketPfadTeilen } from "@/lib/magazin-bild-speicher";
 import { heroErlaubt, zuschnittPruefen } from "@/lib/magazin-bilder";
 
@@ -68,6 +68,27 @@ describe("Pfade", () => {
     expect(bildzeileGroesse("Kaffeeviertel Flingern")).toBe(112);
     expect(bildzeileGroesse("Die schönsten Weihnachtsmärkte")).toBe(96);
   });
+});
+
+describe("Sicherheitsnetz-Schrift im Zuschnitt", () => {
+  it("32-Zeichen-Bildzeile bleibt im 16:9- und 1:1-Fenster (Rand unberührt)", async () => {
+    const grund = await sharp({ create: { width: 1920, height: 1280, channels: 3, background: { r: 200, g: 30, b: 30 } } }).png().toBuffer();
+    const bild = await aufmacherMitSchrift(grund, "Die schönsten Weihnachtsmärkte!!", "Düsseldorf · Advent · Familie · Ok");
+    const { data, info } = await sharp(bild).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const anders = (x: number, y: number) => {
+      const i = (y * info.width + x) * 3;
+      return Math.abs(data[i] - 200) + Math.abs(data[i + 1] - 30) + Math.abs(data[i + 2] - 30) > 24;
+    };
+    // 16:9 schneidet oben und unten je 100 px ab, 1:1 links und rechts je 320 px – dort darf nichts vom Kasten liegen
+    const streifen: [number, number, number, number][] = [[0, 0, 1920, 100], [0, 1180, 1920, 1280], [0, 0, 320, 1280], [1600, 0, 1920, 1280]];
+    for (const [x0, y0, x1, y1] of streifen) {
+      let treffer = 0;
+      for (let y = y0; y < y1; y += 4) for (let x = x0; x < x1; x += 4) if (anders(x, y)) treffer++;
+      expect(treffer, `Streifen ${x0},${y0}–${x1},${y1}`).toBe(0);
+    }
+    // und der Kasten ist wirklich da
+    expect(anders(960, 300)).toBe(true);
+  }, 20_000);
 });
 
 describe("Bucket-Bilder", () => {
@@ -110,7 +131,7 @@ describe("Bucket-Bilder", () => {
     expect(geladen).toEqual([`${ID}/ki-a.webp`]);
   }, 20_000);
 
-  it("Lesefehler werfen (nicht gecacht), fehlende Datei → null", async () => {
+  it("Lesefehler werfen (nicht gecacht), auch eine fehlende Datei einer eingetragenen Variante", async () => {
     zeile = { aufmacher: { varianten: [{ id: "ki-a", art: "ki", pfad: pfad("ki-a"), text_im_bild: true }] } };
     dbFehler = "timeout";
     await expect(bucketBildBase64(pfad("ki-a"))).rejects.toBeInstanceOf(BildLesefehler);
@@ -118,6 +139,15 @@ describe("Bucket-Bilder", () => {
     speicherFehler = "fetch failed";
     await expect(bucketBildBase64(pfad("ki-a"))).rejects.toBeInstanceOf(BildLesefehler);
     speicherFehler = "Object not found";
-    expect(await bucketBildBase64(pfad("ki-a"))).toBeNull();
+    await expect(bucketBildBase64(pfad("ki-a"))).rejects.toBeInstanceOf(BildLesefehler);
+  });
+
+  it("geteiltes Motiv nur aus demselben Beitrag", async () => {
+    const fremd = "11111111-2222-4333-8444-555555555555";
+    zeile = { aufmacher: { varianten: [{ id: "ki-b", art: "ki", pfad: pfad("ki-b"), datei: `${fremd}/ki-a.webp`, text_im_bild: true }] } };
+    expect(await bucketBildBase64(pfad("ki-b"))).toBeNull();
+    zeile = { aufmacher: { varianten: [{ id: "ki-b", art: "ki", pfad: pfad("ki-b"), datei: `${ID}/../x.webp`, text_im_bild: true }] } };
+    expect(await bucketBildBase64(pfad("ki-b"))).toBeNull();
+    expect(geladen).toEqual([]);
   });
 });

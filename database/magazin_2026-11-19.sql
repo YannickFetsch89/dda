@@ -161,6 +161,9 @@ CREATE TABLE IF NOT EXISTS public.magazin_ki_kosten (
 -- ════════════════════════════════════════════════════════════════════════════
 -- SECURITY INVOKER (Standard): current_user ist die schreibende Rolle. Die Pipeline schreibt über PostgREST als
 -- service_role, die Website als anon/authenticated, der Auftraggeber im Table Editor / SQL-Editor als postgres.
+-- ACHTUNG (07.12.2026): Neuere Fassung dieser Funktion in magazin_aufmacher_admin_2026-12-07.sql (Pipeline darf bei
+-- veröffentlichten Beiträgen zusätzlich „aufmacher“ schreiben). Wer diese Datei erneut ausführt, muss danach auch
+-- magazin_aufmacher_admin_2026-12-07.sql erneut ausführen – sonst scheitert „Neues Bild erzeugen“ bei veröffentlichten.
 CREATE OR REPLACE FUNCTION public.magazin_status_pruefen()
 RETURNS TRIGGER
 LANGUAGE plpgsql

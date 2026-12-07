@@ -219,6 +219,10 @@ def prompt_bauen(b: Briefing, stil: str, mit_text: bool, hinweis: str | None = N
 
 # ── Bildmodell (xAI) ───────────────────────────────────────────────────────────────────────────────
 
+class XaiAbgelehnt(RuntimeError):
+    """xAI hat mit einem Fehlerstatus geantwortet – kein Bild, also auch nichts abgerechnet."""
+
+
 @dataclass
 class Rohbild:
     daten: bytes
@@ -246,7 +250,7 @@ def xai_erzeugen(prompt: str) -> Rohbild:
             return Rohbild(base64.b64decode(d["data"][0]["b64_json"]), round(kosten, 4))
         if r.status_code not in (429, 500, 502, 503, 504) or versuch == 2:
             # Antworttext gekürzt; enthält keinen Schlüssel
-            raise RuntimeError(f"xAI antwortet {r.status_code}: {r.text[:200]}")
+            raise XaiAbgelehnt(f"xAI antwortet {r.status_code}: {r.text[:200]}")
     raise RuntimeError("xAI: kein Bild")
 
 
@@ -528,9 +532,18 @@ def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *
                 for _v in range(versuche):
                     prompt = prompt_bauen(briefing, stil, mit_text, hinweis)
                     kid = reservieren(PREIS_BILD_USD + PRUEF_SCHAETZUNG_USD, BILD_MODELL)
-                    # Bei einem Fehler bleibt die Reservierung stehen (wie bei den Texten) – lieber vorsichtig rechnen
-                    roh = erzeugen(prompt)
-                    pr, k_pruef = pruefen(roh.daten, briefing, mit_text)
+                    # Reservierung auflösen, soweit sicher ist, was abgerechnet wurde (Cursor-Prüfung 07.12.2026):
+                    # xAI lehnt ab → 0 $; Bild da, Prüfung scheitert → Bildpreis. Zeitüberschreitung/Netz → bleibt stehen.
+                    try:
+                        roh = erzeugen(prompt)
+                    except XaiAbgelehnt:
+                        db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": 0})
+                        raise
+                    try:
+                        pr, k_pruef = pruefen(roh.daten, briefing, mit_text)
+                    except Exception:
+                        db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": roh.kosten_usd})
+                        raise
                     kosten = round(roh.kosten_usd + k_pruef, 4)
                     db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": kosten})
                     summe += kosten

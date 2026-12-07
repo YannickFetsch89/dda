@@ -92,7 +92,7 @@ export async function letzterLauf(name: WorkflowName): Promise<GithubErgebnis> {
 }
 
 /** Schalter, die das Technik-Panel zeigt (Plan Admin-Dashboard 4.10, E4) – gesetzt werden sie nur auf GitHub. */
-export const SCHALTER = ["KONTEN_AKTIV", "MAGAZIN_AKTIV", "GEBURTSTAG_AKTIV", "NEWSLETTER_AKTIV", "MELDUNG_MAIL_AKTIV", "ORTSSEITEN_MELDEN", "VORSCHAU_NOTAUS", "TICKETMASTER_BILDER_OK", "PARTNERLINKS_AKTIV", "TICKETMASTER_PARTNER_OK"] as const;
+export const SCHALTER = ["KONTEN_AKTIV", "MAGAZIN_AKTIV", "MAGAZIN_BILD_AKTIV", "GEBURTSTAG_AKTIV", "NEWSLETTER_AKTIV", "MELDUNG_MAIL_AKTIV", "ORTSSEITEN_MELDEN", "VORSCHAU_NOTAUS", "TICKETMASTER_BILDER_OK", "PARTNERLINKS_AKTIV", "TICKETMASTER_PARTNER_OK"] as const;
 
 export type VariablenErgebnis =
   | { art: "ok"; werte: Record<string, string | null>; link: string }

@@ -55,12 +55,15 @@ export async function bucketBildBase64(pfad: string): Promise<string | null> {
   const aufmacher = (data?.aufmacher ?? null) as Aufmacher | null;
   const v = aufmacher?.varianten?.find((x) => x?.pfad === pfad);
   if (!v) return null;
-  const datei = v.datei && /^[0-9a-f-]{36}\/[a-z0-9-]+\.webp$/.test(v.datei) ? v.datei : `${teile.beitragId}/${teile.datei}`;
+  // „datei“ (geteiltes Motiv) nur aus demselben Beitrag – wie die SQL-Funktion admin_magazin_aufmacher_variante
+  const eigene = (d: string) => d.startsWith(`${teile.beitragId}/`) && /^[a-z0-9-]+\.webp$/.test(d.slice(teile.beitragId.length + 1));
+  if (v.datei && !eigene(v.datei)) return null;
+  const datei = v.datei ?? `${teile.beitragId}/${teile.datei}`;
   const { data: blob, error: fehler } = await db.storage.from(BUCKET).download(datei);
   if (fehler || !blob) {
-    // „Object not found“ ist endgültig (404), alles andere vorübergehend
-    if (/not.?found/i.test(fehler?.message ?? "")) return null;
-    throw new BildLesefehler(`Bucket lesen: ${fehler?.message ?? "leer"}`);
+    // Auch „Object not found“ wirft (nicht gecacht): Die Variante ist eingetragen, die Datei kann gleich noch kommen
+    // (Upload läuft) – ein gecachtes null würde das Bild bis zu einen Tag auf 404 setzen (Cursor-Prüfung 07.12.2026)
+    throw new BildLesefehler(`Bucket lesen ${datei}: ${fehler?.message ?? "leer"}`);
   }
   let bild: Buffer = Buffer.from(await blob.arrayBuffer());
   const bildzeile = (v.bildzeile ?? aufmacher?.bildzeile ?? "").trim();
