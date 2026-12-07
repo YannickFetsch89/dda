@@ -1,16 +1,15 @@
 # Plan: Eigene Aufmacherbilder für Magazin-Beiträge
 
-Zweite Fassung 07.12.2026 (erste Fassung 02.12.2026). Auftrag: Jeder Beitrag bekommt ein eigenes, passendes
+**FREIGEGEBEN 07.12.2026** (zweite Fassung mit E3 = zwei Varianten; erste Fassung 02.12.2026). Auftrag: Jeder Beitrag bekommt ein eigenes, passendes
 Aufmacherbild statt des Rubrik-Symbolbilds – automatisch für kommende Beiträge, mit Bildvorschau im Admin. Ein
 vorhandenes passendes eigenes Foto geht vor (Beispiel: Weihnachtsmarkt-Beitrag). Stil: illustriertes Plakat oder
 Collage mit Text und grafischen Elementen (Vorbild:
 [Rennbahn-Weihnacht](https://diesdas.events/event/food/rennbahn-weihnacht-wetthalle-neuss-2026-12-05)), alternativ
 Zeichnungen.
 
-**Stand der Entscheidungen (Auftraggeber, 07.12.2026):** E1 OpenAI · E2 Text zuerst direkt im Bild versuchen · E3 Frage
-nach dem Sinn zweier Varianten → beantwortet in 9 · E4 eigenes Foto geht vor, KI nur auf Knopfdruck · E5 Vorschlag
-erbeten, mit der Social-Session abstimmen → Abschnitt 3 · E6 Kennzeichnung nur bei fotorealistischen Bildern.
-Noch nichts gebaut.
+**Entscheidungen (Auftraggeber, 07.12.2026):** E1 OpenAI · E2 Text zuerst direkt im Bild · E3 **zwei Varianten** je
+Beitrag · E4 eigenes Foto geht vor, KI nur auf Knopfdruck · E5 Stile wie Abschnitt 3 · E6 Kennzeichnung nur bei
+fotorealistischen Bildern · E7 Deckel 10 $/Monat. Noch nichts gebaut; nächster Schritt 0 (Probe).
 
 ---
 
@@ -84,7 +83,7 @@ Für Pipeline-Beiträge (Wochenvorschau, Monats-Tipps) im selben Lauf, für Reda
 2. **Bildbriefing:** Das JSON-Schema des Ressort-Agenten bekommt ein Feld
    `bild: { bildzeile, unterzeile, szene, stimmung, elemente[] }` – kein zusätzlicher Claude-Aufruf. Für
    Redaktionsbeiträge erzeugt der Admin-Knopf das Briefing mit einem kleinen Claude-Aufruf.
-3. **Bild erzeugen:** Prompt = Szene + Stil-Baustein der Rubrik + Schrift-Vorgaben (exakter Text, Schutzzone,
+3. **Zwei Bilder erzeugen** (E3), jedes für sich geprüft: Prompt = Szene + Stil-Baustein der Rubrik + Schrift-Vorgaben (exakter Text, Schutzzone,
    Schriftcharakter passend zum Stil) + Verbote (keine weitere Schrift, keine Logos, keine echten Personen).
 4. **Schrift prüfen** (Claude liest das Bild): Text exakt? Vollständig im 1:1-Zuschnitt? Fotorealistisch ja/nein?
    Unerwünschte Schrift oder Logos? → bestanden / einmal neu / Sicherheitsnetz (2.3).
@@ -143,8 +142,8 @@ Fotorealismus, Schrift immer geprüft.
   lesbare Schrift braucht es eher die mittlere oder hohe Stufe (**ca. 0,05 – 0,25 $**). Welches Modell gerade aktuell
   ist, klären wir in Schritt 0 (GPT Image 1 wurde laut OpenAI im Oktober 2026 abgelöst).
 - Schriftprüfung mit Claude: Bruchteile eines Cents je Bild.
-- Rechnung bei 1 Bild je Beitrag, ca. 8 Beiträge im Monat, einem Neuversuch je dritten Bild und gelegentlichem
-  „Neues Bild“: **etwa 1 – 4 $ im Monat**. Monatsdeckel Vorschlag **10 $** (eigener Posten, Reservierung wie bei Texten).
+- Rechnung bei 2 Bildern je Beitrag (E3), ca. 8 Beiträge im Monat, einem Neuversuch je dritten Bild und
+  gelegentlichem „Neues Bild“: **etwa 2 – 8 $ im Monat**. Monatsdeckel Vorschlag **10 $** (eigener Posten, Reservierung wie bei Texten).
 
 ## 8. Regeln und Recht
 
@@ -160,18 +159,18 @@ Fotorealismus, Schrift immer geprüft.
 |---|---|---|
 | E1 | Bildmodell | **OpenAI** (07.12.). Modellversion und Qualitätsstufe nach der Probe (Schritt 0) |
 | E2 | Text im Bild | **zuerst direkt im Bild** (07.12.), mit Schriftprüfung und Sicherheitsnetz Renderer |
-| E3 | Varianten je Beitrag | offen – siehe unten; Vorschlag **1 automatisch**, weitere per Knopf |
+| E3 | Varianten je Beitrag | **zwei automatisch** (07.12.), weitere per Knopf |
 | E4 | Eigenes Foto vorhanden | **geht vor, KI nur auf Knopfdruck** (07.12.) |
-| E5 | Stile | Vorschlag Abschnitt 3 (abgestimmt auf Social) – Freigabe offen |
+| E5 | Stile | **wie Abschnitt 3** (07.12., abgestimmt auf Social) |
 | E6 | Kennzeichnung | **nur bei fotorealistischen Bildern** (07.12.) |
-| E7 | Monatsdeckel | Vorschlag 10 $ |
+| E7 | Monatsdeckel | **10 $** (07.12., mit dem Plan freigegeben) |
 
 **Zu E3 – warum zwei Varianten?** In der ersten Fassung hatte ich zwei vorgeschlagen, weil Bildmodelle Zufall sind:
 Mal stimmt der Bildaufbau nicht, mal ist die Stimmung daneben oder ein Wahrzeichen sieht falsch aus. Mit zwei
-Varianten hätte die Redaktion sofort eine Wahl, ohne nachzuerzeugen und zu warten. Der Preis: doppelte Kosten bei
+Varianten hat die Redaktion sofort eine Wahl, ohne nachzuerzeugen und zu warten. Der Preis: doppelte Kosten bei
 jedem Beitrag, auch wenn die erste Variante schon gut ist. Mit der Schriftprüfung (automatischer Neuversuch bei
-Fehlern) und dem Knopf „Neues Bild erzeugen“ reicht **eine** Variante, solange die Treffer gut sind. Vorschlag: mit
-einer starten; zeigt die Probe, dass die erste Variante oft nicht passt, auf zwei erhöhen.
+Fehlern) und dem Knopf „Neues Bild erzeugen“ würde auch eine Variante reichen. **Entscheidung 07.12.: zwei** – die
+Wahl ist dem Auftraggeber die doppelten Kosten wert.
 
 ## 10. Schritte
 
