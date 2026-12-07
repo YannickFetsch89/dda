@@ -1164,7 +1164,19 @@ Aufräumen: `database/dubletten_2026-11-27.sql` (2 Paare). Tests `GleicheAdresse
 - **W7 Filmmuseum (5):** Black-Box-Programm reicht derzeit bis 11.12., Rausgegangen hat schon spätere Termine – löst
   sich mit dem nächsten Programm. **W7 K21 (4):** Rausgegangen führt Ausstellungen als Tagestermine; die
   Ausstellungsliste der Kunstsammlung nennt kein Ende. Kein Fix; Vorschlag: Ausstellungen aus W7 herausnehmen.
-Tests `tests/test_warnungen_2026_12_01.py` (8, Fixtures FFT/STARTPLATZ); Python 949 ok.
+Tests `tests/test_warnungen_2026_12_01.py` (8, Fixtures FFT/STARTPLATZ); Python 949 ok. LIVE 06414cc.
+
+**Warnungen des Laufs vom 06.12.2026** (47659455205, 171 min; NRW-Forum 22, FFT 18, STARTPLATZ 3, 0 Speicherfehler):
+- **W2 Stahlwerk / W2 Stadt Ratingen (0 Events):** beide Seiten lieferten Status 200 ohne Termine; der Test-Workflow
+  am 07.12. in GitHub fand wieder 5 (3 im Fenster) bzw. 76. Kurzer Aussetzer der Websites. Neu: Liefert eine Quelle
+  0 Events ohne Fehler/Absturz und ist nicht saisonal oder abgeschaltet, versucht `LaufReport.scraper_ausfuehren`
+  es nach `LEER_WIEDERHOLEN_S` = 20 s ein zweites Mal (frischer Log-Sammler).
+- **W3 Schloss Benrath (3 statt 58):** die Liste zeigt nur noch einen Tag (`/veranstaltungs-liste/<Datum>`). Jetzt die
+  Seite „Angebote“ (`ANGEBOTE_URL`, sieben Rubriken, `div.event-teaser`): 98 Termine im Fenster; Tagesliste als Rückfall.
+- **W7 Filmmuseum (7):** das Kinoprogramm ist geblättert (`?page=2`, „Weiter“), gelesen wurde nur Seite 1. Jetzt bis
+  `MAX_SEITEN` = 6 Seiten: 23 statt 15 Termine (bis 30.12.).
+- **W1/W4 Kunstpalast, Meetup:** unverändert gesperrt (siehe 30.11.); Abschalten im Admin steht beim Auftraggeber aus.
+Tests `tests/test_warnungen_2026_12_07.py` (Fixture Benrath-Angebote).
 
 ## Prüfhistorie
 

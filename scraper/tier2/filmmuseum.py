@@ -325,6 +325,17 @@ def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
     return events
 
 
+MAX_SEITEN = 6
+
+
+def _naechste_seite(soup: BeautifulSoup) -> Optional[str]:
+    """URL der nächsten Programmseite (Link „Weiter“ mit ?page=N) oder None."""
+    for a in soup.find_all("a", href=True):
+        if a.get_text(" ", strip=True).lower().startswith("weiter") and "page=" in a["href"]:
+            return urljoin(LISTE_URL, a["href"])
+    return None
+
+
 def scrape() -> list[dict]:
     """
     Scrapt das Kinoprogramm und Events des Filmmuseums Düsseldorf / Black Box Kino.
@@ -356,6 +367,23 @@ def scrape() -> list[dict]:
                 logger.warning("JSON-LD leer – versuche HTML-Parsing")
                 events = _events_aus_html(soup, heute)
                 logger.info("HTML-Fallback (%s): %d Events gefunden", url, len(events))
+
+            # Das Kinoprogramm ist geblättert („Weiter“, ?page=2 …); bisher wurde nur die erste Seite gelesen
+            # (Lauf 06.12.2026: Programm bis 16.12., Rausgegangen schon mit Terminen bis 27.12.).
+            seite, gelesen = soup, {url}
+            while events and url == LISTE_URL and len(gelesen) < MAX_SEITEN:
+                weiter = _naechste_seite(seite)
+                if not weiter or weiter in gelesen:
+                    break
+                gelesen.add(weiter)
+                html_weiter = seite_abrufen(weiter, logger)
+                if not html_weiter:
+                    break
+                seite = BeautifulSoup(html_weiter, "html.parser")
+                neu = _events_aus_json_ld(seite, heute) or _events_aus_html(seite, heute)
+                logger.info("Kinoprogramm %s: %d Events", weiter, len(neu))
+                bekannt = {(e["titel"], e["datum"], e.get("uhrzeit")) for e in events}
+                events += [e for e in neu if (e["titel"], e["datum"], e.get("uhrzeit")) not in bekannt]
 
             if events:
                 events = [e for e in events if date.fromisoformat(e["datum"]) <= enddatum]

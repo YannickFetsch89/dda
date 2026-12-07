@@ -42,6 +42,9 @@ logger = logging.getLogger(__name__)
 
 BASE_URL = "https://www.schloss-benrath.de"
 LISTE_URL = "https://www.schloss-benrath.de/veranstaltungs-liste"
+# Seit Anfang Dezember 2026 zeigt die Liste nur noch einen Tag (/veranstaltungs-liste/<JJJJ-MM-TT>). Die Seite
+# „Angebote“ fasst alle Termine in sieben Rubriken zusammen (Veranstaltungen, Führung, Musikjahr …), als div-Teaser.
+ANGEBOTE_URL = "https://www.schloss-benrath.de/veranstaltungs-liste/angebote"
 QUELLE_NAME = "Schloss Benrath"
 ORT_STANDARD = "Schloss Benrath"
 ADRESSE_STANDARD = "Benrather Schloßallee 100-108, 40597 Düsseldorf"
@@ -151,7 +154,7 @@ def _termin_aus_teaser(teaser) -> Optional[dict]:
 def _rohtermine(html: str) -> list[dict]:
     """Alle Termine der Liste, Datum/Uhrzeit können fehlen (rein, testbar)."""
     soup = BeautifulSoup(html or "", "html.parser")
-    return [e for e in (_termin_aus_teaser(t) for t in soup.select("li.event-teaser")) if e]
+    return [e for e in (_termin_aus_teaser(t) for t in soup.select(".event-teaser")) if e]
 
 
 def _im_fenster(events: list[dict], heute: date, enddatum: date) -> list[dict]:
@@ -189,11 +192,15 @@ def scrape() -> list[dict]:
     enddatum = vorschau_ende(QUELLE_NAME, heute)
     logger.info("Starte Scraper: %s (bis %s)", QUELLE_NAME, enddatum)
     try:
-        html = seite_abrufen(LISTE_URL, logger, wartezeit=PAUSE_S)
-        if html is None:
-            logger.error("%s: Veranstaltungsliste nicht erreichbar", QUELLE_NAME)
-            return []
-        roh = _rohtermine(html)
+        html = seite_abrufen(ANGEBOTE_URL, logger, wartezeit=PAUSE_S)
+        roh = _rohtermine(html) if html else []
+        if not roh:
+            logger.warning("%s: Angebote-Seite ohne Termine – lese die Tagesliste", QUELLE_NAME)
+            html = seite_abrufen(LISTE_URL, logger, wartezeit=PAUSE_S)
+            if html is None:
+                logger.error("%s: Veranstaltungsliste nicht erreichbar", QUELLE_NAME)
+                return []
+            roh = _rohtermine(html)
 
         # Detailseiten nur bei fehlendem Datum oder fehlender Uhrzeit, höchstens MAX_DETAILS
         details = 0
