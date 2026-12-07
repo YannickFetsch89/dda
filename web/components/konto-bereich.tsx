@@ -250,9 +250,14 @@ export function DatenschutzSeite() {
 
           <section className="konto-abschnitt">
             <h2 className="d">Deine Daten</h2>
-            <a href="/api/konto/export" className="btn btn--outline btn--klein" download>Deine Daten herunterladen</a>
+            <a href="/api/konto/export" className="btn btn--outline btn--klein nur-browser" download>Deine Daten herunterladen</a>
             {/* Gleiche Datei: Kontodaten plus die Angaben nach Art. 15 Abs. 1 und 2 DSGVO (17.11.2026) */}
-            <a href="/api/konto/export" className="link" download>Eine vollständige Auskunft nach Art. 15 DSGVO herunterladen.</a>
+            <a href="/api/konto/export" className="link nur-browser" download>Eine vollständige Auskunft nach Art. 15 DSGVO herunterladen.</a>
+            {/* In der App speichert die WebView keine Downloads (Plan App, Abschnitt 5): Hinweis und Website im Systembrowser */}
+            <p className="nur-app">Die Auskunft lädst du auf der Website herunter.</p>
+            <a href="https://diesdas.events/konto/datenschutz" className="btn btn--outline btn--klein nur-app" data-app-extern="">
+              Auf der Website öffnen
+            </a>
           </section>
 
           <section className="konto-abschnitt">

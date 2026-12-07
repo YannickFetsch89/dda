@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MAGAZIN_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { appTeilen } from "@/lib/app";
 import {
   KONTO_EVENT, angemeldetOhneAlter, kontomodus, merkAbonnieren, merkenUmschalten, merkSnapshot, SCHLUESSEL, type KontoZustand,
 } from "@/lib/konto/merk-store";
@@ -640,14 +641,19 @@ export function TeilenLeiste({ titel, pfad }: { titel: string; pfad: string }) {
     <div className="teilen">
       <button
         type="button"
-        onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`${titel} ${url()}`)}`, "_blank", "noopener")}
+        onClick={async () => {
+          // In der App über das Teilen-Menü des Handys (Plan App A3, Abschnitt 5)
+          if (await appTeilen(titel, url())) return;
+          window.open(`https://wa.me/?text=${encodeURIComponent(`${titel} ${url()}`)}`, "_blank", "noopener");
+        }}
       >
         <span className="icon" aria-hidden data-icon="chat" />WhatsApp
       </button>
       <button
         type="button"
         onClick={async () => {
-          // Instagram hat keinen Web-Share-Link, daher Web Share API bzw. Link kopieren
+          // Instagram hat keinen Web-Share-Link, daher Teilen-Menü (App), Web Share API bzw. Link kopieren
+          if (await appTeilen(titel, url())) return;
           if (navigator.share) {
             try {
               await navigator.share({ title: titel, url: url() });
@@ -685,6 +691,7 @@ export function TeilenButton({ titel, pfad }: { titel: string; pfad: string }) {
       aria-label="Teilen"
       onClick={async () => {
         const url = new URL(pfad, window.location.origin).toString();
+        if (await appTeilen(titel, url)) return;
         if (navigator.share) {
           try {
             await navigator.share({ title: titel, url });

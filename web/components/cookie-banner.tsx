@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Script from "next/script";
 import { useEffect, useState } from "react";
+import { istApp } from "@/lib/app";
 
 const CONSENT_KEY = "ddd-cookie-consent";
 const GA_ID = "G-EQWEWLYL35";
@@ -19,11 +20,16 @@ function consentLesen(): Consent {
 export function CookieBanner() {
   const [consent, setConsent] = useState<Consent>(null);
   const [geladen, setGeladen] = useState(false);
+  const [app, setApp] = useState(false);
 
   useEffect(() => {
+    // In der App (Plan App A7, A8): kein Banner und nie Google Analytics, auch wenn „granted“ gespeichert ist
+    setApp(istApp());
     setConsent(consentLesen());
     setGeladen(true);
   }, []);
+
+  if (app) return null;
 
   function speichern(wert: "granted" | "denied") {
     try {

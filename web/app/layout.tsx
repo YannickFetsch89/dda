@@ -10,6 +10,8 @@ import { kontenAktiv } from "@/lib/konto/konfig";
 import { DatenHinweis, Fuss, KategorieLeiste, Kopf } from "@/components/rahmen";
 import { jsonLdText } from "@/lib/json-ld";
 import { KONTO_SCRIPT } from "@/lib/konto/kopf-skript";
+import { APP_SCRIPT } from "@/lib/app-kopf-skript";
+import { AppBruecke, AppPause } from "@/components/app-bruecke";
 import "./globals.css";
 
 const dmSerif = DM_Serif_Display({ variable: "--font-dm-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
@@ -52,6 +54,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="de" className={`${dmSerif.variable} ${inter.variable} ${icons.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* App-Erkennung (Plan App A7): setzt html[data-app] nur in der App-Hülle, im Browser nichts */}
+        <script dangerouslySetInnerHTML={{ __html: APP_SCRIPT }} />
         {kontenAktiv() && <script dangerouslySetInnerHTML={{ __html: KONTO_SCRIPT }} />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(markeJsonLd(process.env.SITE_URL ?? "https://diesdas.events")) }} />
       </head>
@@ -71,6 +75,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </>
         )}
         <CookieBanner />
+        <AppBruecke />
+        {/* Schalter APP_PAUSE beim Build (Plan App, Abschnitt 6); sichtbar nur in der App */}
+        {process.env.APP_PAUSE === "1" && <AppPause />}
       </body>
     </html>
   );

@@ -2785,3 +2785,31 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
   .katitem__name { height: 2.4em; display: flex; align-items: flex-start; justify-content: center; text-align: center; }
   .katitem__anzahl { margin-top: -2px; }
 }
+
+/* ---------- App-Hülle (Plan docs/plan-app-2026-11-25.md, A7, Abschnitt 5) ----------
+   Gilt nur unter html[data-app] (Kopf-Skript lib/app-kopf-skript.ts); im Browser ändert sich nichts.
+   Sichere Ränder: Das Kopf-Skript setzt in der App viewport-fit=cover. Die Seite rückt um den oberen Rand nach unten,
+   ein Navy-Streifen liegt hinter der Statusleiste (helle Symbole, SystemBars DARK), klebende Leisten beginnen darunter.
+   env() statt --safe-area-inset-*: Auf älterem Android-Chromium bettet Capacitor die WebView mit Abstand ein, env() ist
+   dort 0; ab Chromium 140 und auf iOS liefert env() mit viewport-fit=cover die richtigen Werte. */
+.nur-app { display: none !important; }
+html[data-app] .nur-browser { display: none !important; }
+html[data-app] .nur-app { display: revert !important; }
+html[data-app] a.btn.nur-app { display: inline-flex !important; }
+html[data-app] { --app-oben: env(safe-area-inset-top, 0px); }
+html[data-app] body { padding-top: var(--app-oben); }
+html[data-app] body::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--app-oben); background: var(--ddd-navy);
+  z-index: 1000; pointer-events: none;
+}
+html[data-app] .katleiste, html[data-app] .fb-leiste, html[data-app] .gd-sticky { top: var(--app-oben); }
+html[data-app] .cookie-banner { display: none !important; }
+
+/* Pausenseite der App (Plan App, Abschnitt 6): nur gerendert bei APP_PAUSE=1, nur in der App sichtbar */
+.app-pause { display: none; }
+html[data-app] .app-pause {
+  display: flex; position: fixed; inset: 0; z-index: 2000; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; padding: calc(24px + var(--app-oben)) 24px 24px; background: var(--ddd-navy); color: #fff; text-align: center;
+}
+html[data-app] .app-pause p { max-width: 320px; margin: 0; font-size: 17px; line-height: 1.5; }
+html[data-app] .app-pause__marke { color: var(--ddd-gold); font-weight: 700; font-size: 22px; }

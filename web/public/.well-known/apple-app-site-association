@@ -1,0 +1,23 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["V6M28722LB.events.diesdas.app"],
+        "components": [
+          { "/": "/admin*", "exclude": true, "comment": "Admin nie in der App" },
+          { "/": "/api/*", "exclude": true, "comment": "Schnittstellen und One-Click-Adressen" },
+          { "/": "/_next/*", "exclude": true, "comment": "Dateien der Website" },
+          { "/": "/konto/bestaetigen*", "exclude": true, "comment": "Token-Link aus Mails: immer im Browser (Plan App 3.2)" },
+          { "/": "/konto/passwort-neu*", "exclude": true, "comment": "Ziel nach dem Passwort-Reset" },
+          { "/": "/konto/passwort-vergessen*", "exclude": true, "comment": "Button der Passwort-geändert-Mail" },
+          { "/": "/konto/geburtstag-abmelden*", "exclude": true, "comment": "Abmelde-Link der Geburtstagsmail" },
+          { "/": "/newsletter*", "exclude": true, "comment": "Newsletter bestätigen und abmelden" },
+          { "/": "*", "comment": "alle übrigen Seiten öffnen die App" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["V6M28722LB.events.diesdas.app"]
+  }
+}
