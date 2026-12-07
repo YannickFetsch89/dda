@@ -97,7 +97,7 @@ export async function POST(request: Request) {
         folien = k.data.folien as Folie[];
       }
       const version = Number(p.version ?? 0) + 1;
-      const s = await schnappschussErstellen(dienst, id, folien, formatFuer(p.typ), version, await bildHostsLaden(dienst));
+      const s = await schnappschussErstellen(dienst, id, folien, formatFuer(p.typ), version, await bildHostsLaden(dienst), new Set(), p.serie ?? null);
       if (!s.ok) return antwort(409, { fehler: grundText(s.grund.startsWith("upload") ? "schnappschuss_unvollstaendig" : s.grund), folie: s.folie });
       const r = await db.rpc("admin_social_freigeben", { p_id: id, p_version: version, p_bilder: s.bilder, p_erwartet: p.bearbeitet_am });
       const ok = !r.error && (r.data as { ok?: boolean } | null)?.ok === true;

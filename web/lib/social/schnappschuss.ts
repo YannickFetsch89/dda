@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { bildHolenGeprueft } from "../bild-proxy";
 import type { BildHosts } from "./bildpruefung";
 import { bildEinordnen, grossGenug, zielErlaubt } from "./bildquellen";
-import { bildFuerFolie, folieRendern, type Folie, type FolienFormat } from "./folien";
+import { bildBedarf, bildZuschneiden, folieRendern, type Folie, type FolienFormat } from "./folien";
 
 export const BUCKET = "social";
 
@@ -66,6 +66,8 @@ export async function schnappschussErstellen(
   hosts: BildHosts,
   /** Story im Takt: Folien, die die Vorab-Prüfung auslässt, bekommen kein Bild, sondern die Marke „-“ (Cursor-Prüfung 8/3) */
   auslassen: ReadonlySet<number> = new Set(),
+  /** Serie des Posts (Farbwelt, Plan Stufe 2a F32) */
+  serie: string | null = null,
 ): Promise<SchnappschussErgebnis> {
   const pfade: string[] = [];
   const bilder: string[] = [];
@@ -76,16 +78,17 @@ export async function schnappschussErstellen(
         bilder.push(AUSGELASSEN);
         continue;
       }
-      let bildSrc: string | null = null;
-      if (f.art === "event") {
-        const bytes = await folienBildBytes(f.bild.original, hosts);
+      // Jedes Bild der Folie einzeln holen, prüfen und zuschneiden (Plan Stufe 2a F10: nacheinander, nicht verschachtelt)
+      const zugeschnitten: Record<string, string> = {};
+      for (const bedarf of bildBedarf(f, format)) {
+        const bytes = await folienBildBytes(bedarf.original, hosts);
         if (!bytes) {
           await pfadeLoeschen(db, pfade);
           return { ok: false, grund: "bild_nicht_mehr_zulaessig", folie: n };
         }
-        bildSrc = await bildFuerFolie(bytes, format);
+        zugeschnitten[bedarf.schluessel] = await bildZuschneiden(bytes, bedarf.b, bedarf.h);
       }
-      const jpeg = await folieRendern(f, format, bildSrc);
+      const jpeg = await folieRendern(f, format, zugeschnitten, { serie });
       const pfad = `${postId}/${version}/${String(n + 1).padStart(2, "0")}.jpg`;
       const { error } = await db.storage.from(BUCKET).upload(pfad, jpeg, { contentType: "image/jpeg", upsert: false, cacheControl: "31536000" });
       if (error) {

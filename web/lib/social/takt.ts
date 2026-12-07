@@ -10,6 +10,8 @@ export interface SocialPost {
   id: string;
   slot: string;
   typ: "feed" | "karussell" | "story" | "reel";
+  /** Serie (Plan Stufe 2a); fehlt vor der Migration */
+  serie?: string | null;
   kanaele: string[];
   geplant_fuer: string;
   tag: string;
