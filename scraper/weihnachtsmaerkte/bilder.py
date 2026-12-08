@@ -126,8 +126,9 @@ def sql_bauen(zeilen: list[dict], heute: str) -> str:
         if z["fokus"]:
             neu.append(f"'bild_fokus', {_sql_text(z['fokus'])}")
         teile.append(f"-- {z['schluessel']}: Foto: {z['nachweis'] or '(eigenes, ohne Nachweis)'} – Erlaubnis: {z['erlaubnis']}".replace("\n", " "))
+        bild_pfad = f"{WEB_PFAD}/{z['schluessel']}.webp"
         teile.append(
-            f"UPDATE public.orte SET bild_url = {_sql_text(f'{WEB_PFAD}/{z['schluessel']}.webp')}, "
+            f"UPDATE public.orte SET bild_url = {_sql_text(bild_pfad)}, "
             f"bild_attribution = {_sql_text(z['nachweis']) if z['nachweis'] else 'NULL'}, "
             f"extras = (extras - 'bild_link' - 'bild_fokus') || jsonb_build_object({', '.join(neu)}) "
             f"WHERE typ = 'weihnachtsmarkt' AND extras->'weihnachtsmarkt'->>'schluessel' = {_sql_text(z['schluessel'])} "
