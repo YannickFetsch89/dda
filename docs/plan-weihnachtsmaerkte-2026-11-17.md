@@ -1,7 +1,10 @@
 # Plan: Saison-Guide „Weihnachtsmärkte“ (`/guides/weihnachtsmaerkte`)
 
 Stand 17.11.2026 · **vierte Fassung nach Cursor-Prüfung 3 · vom Auftraggeber freigegeben am 17.11.2026** · Produktentscheidungen W1–W7 am 17.11. vom Auftraggeber beantwortet (2.2) ·
-noch nichts umgesetzt.
+noch nichts umgesetzt. **Nachtrag 08.12.2026:** Stufe 1a/1b live seit 18./19.11.2026. Entscheidungen des Auftraggebers
+vom 08.12.: kein Toubiz-Abgleich mehr (eigene, geprüfte Daten gehen vor; Schritt 9 entfällt), Areal Böhler am 12.12. laut
+Veranstalter geöffnet (keine Änderung), Schalter-Commit (Schritt 10) Anfang Januar; Prüfauftrag Google-Bewertungen/Foto-Cache
+(Abschnitt 13) erledigt – aktuelle Umsetzung ist in Ordnung.
 
 **Ziel:** Wer in Düsseldorf, Neuss oder Ratingen auf einen Weihnachtsmarkt will, findet auf einer Seite alle Märkte der Saison:
 wo sie liegen, **ob sie heute (bzw. an einem gewählten Tag) offen haben**, was es dort gibt (Eisbahn, Riesenrad, Kindereisenbahn,
@@ -693,8 +696,9 @@ Hydration im echten Browser (Schritt 5), EEA-Bedingungen (7a), Neuss/Ratingen (n
 - **Auftraggeber liefert:** Neuss/Ratingen-Angaben (W2); `top5_rang` und ggf. `score_manuell` nach dem Score-Bericht; Hero-Bild.
 - **Folgepunkt außerhalb dieses Plans:** Die bestehenden Guides speichern Google-Bewertungen in `orte` (`google_rating`,
   `google_bewertungen_anzahl`, Spielplatz `extras.spielplatz.google`) – nach den Places-Bedingungen nicht erlaubt; eigener Prüfauftrag.
+  **Erledigt 08.12.2026:** vom Auftraggeber geprüft, aktuelle Umsetzung ist in Ordnung.
 - **Folgepunkt außerhalb dieses Plans:** `/ort-foto` merkt sich Google-Bildadressen bei den übrigen Hubs bis 45 Tage
-  (`app/ort-foto/[slug]/route.ts:104`); mit dem Prüfauftrag zu den gespeicherten Bewertungen klären.
+  (`app/ort-foto/[slug]/route.ts:104`); mit dem Prüfauftrag zu den gespeicherten Bewertungen klären. **Erledigt 08.12.2026** (wie oben).
 - Vor dem Livegang zur Freigabe: Texte 6.1–6.4, Top-5-Begründungen.
 
 ## 14. Prüfhistorie

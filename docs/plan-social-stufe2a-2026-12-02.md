@@ -4,6 +4,10 @@
 **Grundlage:** Konzept `docs/konzept-social-stufe2-2026-12-02.md` (Entscheidungen E1–E12, Abschnitt 10.1), Plan Stufe 1
 `docs/plan-social-2026-11-25.md` (live im Modus `vorschau`), Entwürfe `docs/social-stufe2-entwuerfe/`.
 **Regel:** Gebaut wird erst nach Freigabe. SQL führt der Auftraggeber aus. Push nur mit OK.
+**Nachtrag 08.12.2026 (Schritt 6):** Aufräum-SQL `database/social_stufe2a_aufraeumen_2026-12-07.sql` vom Auftraggeber
+ausgeführt; alle offenen Test-Posts (vorschlag/freigegeben/bereit) gelöscht; `story_auto` bleibt aus (Stories einzeln
+freigeben). Noch offen: Neuaufbau-Lauf (`social.yml`, `neu_aufbauen=true`) und eine Woche Abnahme im Admin.
+Anwalt: keine Bedenken zum Vorhaben (Auftraggeber 08.12.) – damit ist Stufe 1, Schritt 9 nicht mehr blockiert.
 
 ---
 

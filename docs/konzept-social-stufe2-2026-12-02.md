@@ -2,6 +2,8 @@
 
 **Stand:** Entwurf 02.12.2026, ergänzt am selben Tag um Familien-Monatstipps (R11) und Party-/Konzert-Videos (R12, R13) · Grundlage: Plan `docs/plan-social-2026-11-25.md` (Stufe 1, live im Modus `vorschau`)
 **Status:** Zur Entscheidung durch den Auftraggeber. Gebaut wird erst nach Freigabe (wie bei allen Plänen).
+**Nachtrag 08.12.2026:** E1–E12 am 02.12. entschieden (Commit `b779531`). Stufe 2a hat einen eigenen Bauplan
+(`docs/plan-social-stufe2a-2026-12-02.md`, freigegeben und gebaut 07.12.2026, Abnahme läuft). Stufen 2b–2h sind weiter Konzept.
 **Entwürfe:** `docs/social-stufe2-entwuerfe/` (6 Bilder, siehe README dort)
 
 ---

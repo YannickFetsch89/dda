@@ -3,6 +3,12 @@
 Stand 13.11.2026 · **konsolidierte Fassung** nach acht Cursor-Prüfungen und acht eigenen Durchsichten · **vom Auftraggeber freigegeben am 13.11.2026**, ergänzt um Tischtennis und `ausstattung.csv` (13.11.) · Schritte 1 bis 6 umgesetzt (13.11.), Runde 2 der Profile freigegeben.
 Diese Fassung ersetzt alle früheren Abschnitte (0, 0.3 usw.); die Prüfhistorie steht in Abschnitt 14.
 
+**Nachtrag 08.12.2026:** Live seit 14.11.2026; danach außerhalb dieses Plans ergänzt: KI-Geräte, Fotos Runde 3, Adressen,
+Cafés in der Nähe (25.11.), lokale Pflegeseite `scraper/spielplaetze/pflege.py` (02.12.), eigene Bilder (04.12.).
+Entscheidung des Auftraggebers 08.12.: Die Typ-Illustrationen (`spielplatz-typ-kinder/-wasser/-wald.webp`) entfallen
+dauerhaft. Die lokalen Daten der Pflegeseite sind mit der alten Festplatte verloren; Neuaufbau siehe
+`docs/handoff/spielplatz-guide.md`. Schritt 10 (Suchanfragen) später.
+
 **Ziel:** Eltern finden den passenden öffentlichen Spielplatz in Düsseldorf – nach Alter, Ausstattung, Stadtteil und Nähe.
 Gleiche Regeln wie bei den anderen Guides: nur belegte Angaben, eine URL pro Ort, Inhalt in der ersten HTML-Antwort,
 SEO-Text mit fünf FAQs, keine öffentliche Score-Zahl, Deploy nur nach OK, Datenbank-Freischaltungen per SQL durch den Auftraggeber.

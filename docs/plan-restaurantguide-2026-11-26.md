@@ -1,5 +1,9 @@
 # Restaurant-Guide: Bilder, eigene Bewertung, Texte (Vorschläge 26.11.2026)
 
+**Nachtrag 08.12.2026:** Bilderlauf, dies.das-Wertung, formatierte Texte, Biergarten-/vegan-Merkmale, gekürzte Namen und
+Floskel-Runden sind live (bis 02.12.2026). Offen sind die Punkte B4–B7 und der Erklärtext zur Wertung (A2) – siehe
+`docs/handoff/orte-guide.md`. Der genannte Branch `claude/restaurantguide` ist gemergt und existiert nicht mehr.
+
 Stand der Daten: 684 sichtbare Orte (aktiv, Score ≥ 7): 472 Restaurants, 136 Cafés, 76 Imbisse.
 Bug „Weitere laden“ und das Ausblenden der Google-Sterne sind gebaut (lokal, `e3246c3`, Branch `claude/restaurantguide`).
 

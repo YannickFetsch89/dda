@@ -1,6 +1,6 @@
 # Plan: Guide-Hub „Kneipen & Bars“
 
-**Stand:** 07.11.2026, Version 2 (Cursor-Review eingearbeitet, siehe Abschnitt 9) · **Status:** Plan, noch nichts umgesetzt
+**Stand:** 07.11.2026, Version 2 (Cursor-Review eingearbeitet, siehe Abschnitt 9) · **Status:** ~~Plan, noch nichts umgesetzt~~ **Nachtrag 08.12.2026: umgesetzt und live** (`/guides/kneipen-bars`, dies.das-Wertung, Empfehlung ab 8,9 seit 02.12.2026)
 
 **Ziel:** Neuer Hub `/guides/kneipen-bars` mit Übersicht (Design-Ansichten 18/19) und Detailseite (20/21) laut Handoff `12_kneipen-bars`. Er baut auf dem Restaurant-Hub (`11_restaurants-cafes`) auf. Die Datengrundlage kommt wie bei den Restaurants aus Google Places (Flächensuche → Vorab-Score → Details → Kuration), ergänzt um eine Einordnung in Kneipe oder Bar, Spezialitäten und Vibes.
 

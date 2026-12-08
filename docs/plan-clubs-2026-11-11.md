@@ -1,6 +1,6 @@
 # Plan: Guide-Hub „Clubs“ (`/guides/clubs`)
 
-Stand 11.11.2026. Design-Vorlage: `design_v2/ddd_handoff_v2/13_clubs` (Ansichten 22 und 24).
+Stand 11.11.2026 · **Nachtrag 08.12.2026: umgesetzt und live** (`/guides/clubs`; Club-Scores im täglichen Lauf, KI-Profile laufen dort nicht automatisch). Design-Vorlage: `design_v2/ddd_handoff_v2/13_clubs` (Ansichten 22 und 24).
 Muster: Hub „Kneipen & Bars“ (`docs/plan-kneipen-bars-2026-11-07.md`).
 
 ## 1. Entscheidungen (Auftraggeber, 11.11.2026)

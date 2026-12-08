@@ -3,22 +3,26 @@
 ## Was dieses Projekt ist
 DiesDasDüsseldorf ist ein vollautomatisiertes Event-Aggregations- und Publishing-System für Düsseldorf. Es sammelt täglich Events und Aktivitäten aus der Stadt, bereitet sie mit KI auf und veröffentlicht sie auf diesdas.events sowie als Posts auf Instagram (@dies.das.duesseldorf) und Facebook (facebook.com/dies.das.duesseldorf). Langfristig wird daraus eine App und ein täglicher Stadtguide.
 
-## Aktueller Entwicklungsstand
-- Scraper und API-Anbindungen für alle Datenquellen, KI-basierte Aufbereitung und Kategorisierung, Speicherung in Supabase
-- Website diesdas.events (Next.js unter `web/`) mit Admin-Bereich admin.diesdas.events
+## Was live ist (Überblick)
+- Scraper und API-Anbindungen (82 Quellen in `main.py` → `QUELLEN`), KI-Kategorisierung und -Beschreibungen, Speicherung in Supabase
+- Website diesdas.events (Next.js 16 unter `web/`) mit Guides (Spielplätze, Restaurants & Cafés, Kneipen & Bars, Clubs,
+  Weihnachtsmärkte), Ortsseiten, Magazin, Nutzerkonten („Mein dies.das“), Newsletter, Geburtstagsmail und Admin-Bereich
+  admin.diesdas.events (`web/app/admin`; das frühere Streamlit-Dashboard gibt es nicht mehr)
 - **Instagram/Facebook:** eigener Plan `docs/plan-social-2026-11-25.md` (freigegeben 26.11.2026). Die alte Phase-1-Idee (Canva-Templates, Pillow-Overlay, DALL-E, Captions im Scraper-Lauf, `pipeline/publisher.py`) ist verworfen; Caption-Generator und Publisher sind entfernt (Plan Schritt 1). Folien rendert die Website im Markenstil, gepostet wird über die Graph API (Feed, Karussell, Story, Reel), Feed-Posts erst nach Freigabe im Admin.
+- **App:** Capacitor-Hülle um die Live-Website in `app/` (Plan `docs/plan-app-2026-11-25.md`)
+- Was gerade offen ist: Abschnitt **„Aktueller Stand“** am Ende dieser Datei und `docs/handoff/`.
 
 ## Tech Stack
-- **Sprache:** Python 3.11
+- **Sprache:** Python 3.11 (lokal wie in den GitHub-Jobs; keine Syntax, die erst ab 3.12 geht, z. B. gleiche Anführungszeichen in verschachtelten f-Strings) · TypeScript/Next.js 16 in `web/` (Node 22)
 - **Datenbank:** Supabase (PostgreSQL)
 - **KI Text:** Claude API für Kategorisierung, Beschreibungen, Magazin und (künftig) Social-Captions
 - **KI Bild:** nur für Magazin-Aufmacher (`docs/plan-magazin-aufmacher-2026-12-02.md`, `pipeline/magazin_bild.py`): xAI Grok Imagine (`XAI_API_KEY`), fester Stil je Rubrik, Schrift im Bild von Claude geprüft (sonst setzt die Website sie), fotorealistische Bilder werden verworfen, eigener Monatsdeckel 10 $ (Posten „bild“), Schalter `MAGAZIN_BILD_AKTIV`; eigenes Foto geht vor. Sonst keine automatische Bildgenerierung; feste KI-Symbolbilder unter `web/public/fallback/` (`docs/fallback-bilder.md`)
 - **Scraping:** Playwright (für dynamische Seiten), httpx + BeautifulSoup (für statische Seiten)
 - **Social-Grafiken und Reels:** Plan `docs/plan-social-2026-11-25.md` (Folien per `next/og` + `sharp` auf der Website, Reels per ffmpeg im GitHub-Job)
-- **Scheduling:** APScheduler oder cron (täglich 06:00 Uhr)
+- **Scheduling:** GitHub Actions (`.github/workflows/`): Scraper täglich 05:00 UTC (lässt nur jeden 3. Tag durch), Magazin, Social, Newsletter-Bestätigung, Meldungs-Mail, Geburtstagsmail, Website-Wächter; Social-Takt zusätzlich über pg_cron in Supabase
 - **Posting:** Instagram- und Facebook-Graph-API (direkt, kein Drittanbieter), siehe Social-Plan
-- **Hosting:** Railway oder Render
-- **Versionskontrolle:** GitHub
+- **Hosting:** Timme Hosting Managed VServer (Website per `next start` auf 127.0.0.1:3847 hinter nginx, kein root, Python über `uv`); Deploy per `.github/workflows/deploy.yml` über SSH
+- **Versionskontrolle:** GitHub, Repo `YannickFetsch89/dda` (öffentlich), Hauptbranch `claude/setup-project-structure-5QNOf`. **Jeder Push auf diesen Branch ist ein Live-Deploy.**
 
 ## Output-Sprache
 Ausschließlich Deutsch. Alle generierten Texte, Captions, Beschreibungen und Logs auf Deutsch.
@@ -73,8 +77,8 @@ Ausschließlich Deutsch. Alle generierten Texte, Captions, Beschreibungen und Lo
 | visitduesseldorf.de | Eventseiten aus sitemap.xml (Toubiz-JSON, alle Kategorien außer Führungen/Schifffahrt) | httpx, gemeinsamer Zwischenspeicher mit dem Führungs-Scraper, höchstens 200 neue Seiten je Lauf |
 | visitduesseldorf.de – Führungen | Event-Seiten aus sitemap.xml (JSON im Attribut data-tb-detail-event), Kategorie stadtfuehrung | httpx, Zwischenspeicher data/visitduesseldorf/ |
 | Kulturportal Düsseldorf | kulturportal-duesseldorf.de | Playwright Scraper |
-| meinestadt.de | veranstaltungen.meinestadt.de/duesseldorf | Playwright Scraper |
-| eventfinder.de | eventfinder.de/veranstaltungen-duesseldorf | Playwright Scraper |
+| ~~meinestadt.de~~ | veranstaltungen.meinestadt.de/duesseldorf | **Deaktiviert** – Akamai-WAF blockiert (HTTP 403) |
+| ~~eventfinder.de~~ | eventfinder.de/veranstaltungen-duesseldorf | **Deaktiviert** – keine zuverlässige Datenquelle |
 | PRINZ.de Düsseldorf | prinz.de/duesseldorf/events | HTML Scraper (täglich) |
 | AllEvents.in | allevents.in/dusseldorf | HTML Scraper (täglich) |
 
@@ -83,8 +87,8 @@ Ausschließlich Deutsch. Alle generierten Texte, Captions, Beschreibungen und Lo
 |---|---|---|
 | Stagedates | stagedates.com/sitemap-events.xml + JSON-LD der Eventseiten, nur Düsseldorf/Neuss/Ratingen, Zwischenspeicher data/stagedates/ | – (robots erlaubt alles) |
 | Ticketmaster | developer.ticketmaster.com (Discovery API, je Monat bis 12 Monate, 25 km um Düsseldorf) | API Key (TICKETMASTER_API_KEY); Bilder nur mit TICKETMASTER_BILDER_OK=1 |
-| Eventbrite | eventbrite.com/platform/api | OAuth Token |
-| Meetup.com | meetup.com/api | API Key |
+| ~~Eventbrite~~ | eventbrite.com/platform/api | **Deaktiviert** – API v3 abgeschaltet, Website mit Bot-Schutz |
+| Meetup.com | meetup.com/api | API Key; liefert seit Ende Nov. 403 auf der internen Schnittstelle – Abschalten im Admin steht aus (Plan Quellen-Ausbau, Warnungen) |
 | Resident Advisor (RA) | ra.co/api (inoffiziell) | Scraping-Fallback |
 | ~~Songkick~~ | songkick.com/developer | **Deaktiviert** (24.11.2026) – API nur noch gegen Lizenz, Nutzungsbedingungen verbieten Scraping |
 | ~~Bandsintown~~ | bandsintown.com | **Deaktiviert** – Cloudflare blockiert jeden Zugriff |
@@ -118,7 +122,7 @@ Ausschließlich Deutsch. Alle generierten Texte, Captions, Beschreibungen und Lo
 | Deutsche Oper am Rhein | operamrhein.de/spielplan |
 | Düsseldorfer Schauspielhaus | dhaus.de/spielplan |
 | FFT Düsseldorf | fft-duesseldorf.de/programm |
-| Kunstpalast | kunstpalast.de/de/programm |
+| Kunstpalast | kunstpalast.de/de/programm – seit Ende Nov. 403 (Cloudflare); Abschalten im Admin steht aus |
 | Kunstsammlung NRW (K20/K21) | kunstsammlung.de/de/exhibitions + /de/calendar (Führungen, Workshops, Aktionen) |
 | NRW-Forum | nrw-forum.de/veranstaltungen |
 | Kunsthalle Düsseldorf | kunsthalle-duesseldorf.de |
@@ -193,39 +197,55 @@ Bausteine: scraper/utils/jsonld_events.py (JSON-LD), wp_tribe.py (The Events Cal
 
 ## Projektstruktur
 ```
-diesdasduesseldorf/
-│
-├── CLAUDE.md                        ← Diese Datei
-│
-├── agents/
-│   ├── architect/CLAUDE.md
-│   ├── developer/CLAUDE.md
-│   ├── qa/CLAUDE.md
-│   ├── refactor/CLAUDE.md
-│   └── orchestrator/CLAUDE.md
-│
+dda/
+├── CLAUDE.md                ← Diese Datei (Regeln + „Aktueller Stand“ am Ende)
+├── HANDOVER.md              ← Kurzer Einstieg für neue Sitzungen, verweist hierher und auf docs/handoff/
+├── main.py                  ← Täglicher Lauf: Quellen (QUELLEN), Dubletten, Kategorisierung, Beschreibungen, Scores
+├── config.py                ← Konfiguration (keine Secrets!)
+├── requirements.txt         ← Python-Pakete (fest gepinnt)
+├── .env.example             ← Vorlage für die lokale .env (Python)
+├── agents/                  ← Rollen-Anweisungen (architect, developer, qa, refactor, orchestrator)
 ├── scraper/
-│   ├── tier1/                       ← Täglich laufende Scraper
-│   ├── tier2/                       ← Venue-eigene Scraper
-│   └── tier3/                       ← Nischen-Quellen
-│
-├── pipeline/
-│   ├── deduplication.py             ← Duplikate entfernen
-│   └── categorizer.py               ← KI-Kategorisierung (Social-Job kommt laut docs/plan-social-2026-11-25.md)
-│
-├── database/
-│   ├── schema.sql                   ← Supabase Tabellenstruktur
-│   └── client.py                    ← Supabase-Verbindung
-│
-├── tests/                           ← QA Agent legt Tests hier ab
-│
-├── logs/                            ← Tägliche Run-Logs
-│
-├── config.py                        ← Konfiguration (keine Secrets!)
-├── .env.example                     ← Vorlage für Umgebungsvariablen
-├── requirements.txt
-└── main.py                          ← Einstiegspunkt, startet Pipeline
+│   ├── tier1/ tier2/ tier3/ ← Event-Quellen (Aggregatoren/APIs, Häuser, Nischen)
+│   ├── utils/               ← Bausteine (JSON-LD, Tribe, iCal, bookingkit, Ticket-Links)
+│   ├── orte/                ← Orte-Guide: Kandidaten, Profile, Bilder, Texte (lokale Werkzeuge)
+│   ├── spielplaetze/        ← Spielplatz-Guide: Import, Abgleich, Score
+│   └── weihnachtsmaerkte/   ← Weihnachtsmarkt-Guide: Toubiz lesen, Import, Bilder
+├── pipeline/                ← Kategorisierung, Dubletten, Stadtteile, Magazin, Social, Mails, Lauf-Report/-Warnungen
+├── database/                ← SQL-Dateien (führt der Auftraggeber im Supabase-SQL-Editor aus) + client.py
+├── data/                    ← Pflege-CSVs (eingecheckt) und lokale Zwischenspeicher (gitignored)
+├── web/                     ← Next.js-Website inkl. Admin (web/app/admin) und API-Routen (web/app/api)
+├── app/                     ← Capacitor-App (iOS/Android, fastlane)
+├── tools/                   ← supabase-cli-Wrapper, meta_pruefen.py, logo_svg.py
+├── secrets/                 ← nur *.env.example eingecheckt; echte *.env sind gitignored
+├── tests/                   ← Python-Tests (unittest)
+├── docs/                    ← Pläne (plan-*.md), Konzepte, Prüfberichte, Anleitungen, docs/handoff/ je Bereich
+└── .github/workflows/       ← Deploy und alle geplanten Jobs
 ```
+
+## Befehle (lokal, Windows/PowerShell, im Projektordner)
+- Python-Umgebung: `.\.venv\Scripts\Activate.ps1` (Python 3.11; neu anlegen: `py -3.11 -m venv .venv`, dann
+  `pip install -r requirements.txt` und `python -m playwright install chromium`)
+- Python-Tests: `.\.venv\Scripts\python.exe -m unittest discover -s tests`
+- Täglicher Lauf lokal (schreibt in die Live-DB, nur bewusst): `python main.py`
+- Website: `cd web; npm ci` (einmalig), `npm run dev` (lokal), `npm test` (vitest), `npm run lint`, `npm run build`
+- Supabase-CLI nur über den Wrapper: `cd tools/supabase-cli; npm ci; npm run sb -- <Argumente>` (siehe unten)
+- Einzelne Quelle auf GitHub testen: Workflow „Quelle testen“ (`quelle-testen.yml`) von Hand starten
+- Lokale Schlüssel: `.env` (Python), `web/.env.local` (Website), `secrets/supabase.env`, `secrets/meta.env` – Vorlagen
+  liegen daneben als `*.example`. Die echten Werte stehen auch als GitHub-Secrets; diese lassen sich nicht auslesen.
+
+## Arbeitsweise und Konventionen
+- **Plan zuerst:** Jedes größere Vorhaben bekommt `docs/plan-<thema>-<datum>.md` mit Entscheidungen (E…/F…/Q…), Schritten,
+  Abnahme und Historie. Gebaut wird erst nach Freigabe durch den Auftraggeber, Schritt für Schritt; Pläne werden nicht still geändert.
+- **Prüfung durch Cursor:** Pläne und Umsetzungen gehen vor dem Livegang in eine Cursor-Prüfung (Prompt im Plan-Anhang,
+  Bericht als `docs/cursor-pruefung-*.md`); Befunde werden eingearbeitet und im Plan vermerkt.
+- **SQL:** Der Auftraggeber führt `database/*.sql` im Supabase-SQL-Editor aus (Projekt `dqckcszxoyaxiwwcgxxk`, nicht
+  Ein.Blick!). SQL-Dateien sind wiederholbar und enden mit einem Kontrollblock („ok“-Zeilen).
+- **Schalter:** Neue Funktionen kommen hinter Schalter (GitHub-Variablen wie `MAGAZIN_AKTIV`, `SOCIAL_AKTIV`, Konstanten in
+  `web/lib/schalter.ts`, Einstellungen in Supabase).
+- **Push = Deploy:** Auf den Hauptbranch nur nach Rückfrage pushen. Jeder Bereich (Magazin, App, Spielplatz-Guide, Scraper,
+  Orte-Guide, Social) arbeitet in einer eigenen Claude-Sitzung auf einem eigenen Branch; gemergt wird erst nach Freigabe.
+- **Sitzungsende:** Abschnitt „Aktueller Stand“ unten und die betroffene `docs/handoff/<bereich>.md` aktualisieren.
 
 ---
 
@@ -275,3 +295,24 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - Bei Unklarheiten **immer fragen**, nie raten
 - Nach jedem abgeschlossenen Task kurze Zusammenfassung ausgeben
 - Fehler vollständig mit Ursache und Lösungsvorschlag dokumentieren
+
+---
+
+## Aktueller Stand (am Ende jeder Sitzung aktualisieren)
+
+**Stand 08.12.2026** – nach dem Neuaufsetzen des Rechners (lokale Daten verloren, Code vollständig aus GitHub).
+
+- **Lokale Umgebung neu eingerichtet:** Python 3.11 + `.venv`, Node 22, Playwright-Chromium. Tests grün (Python 1.085,
+  Web 967). Lokale `.env`-Dateien sind aus den Vorlagen angelegt, echte Werte trägt der Auftraggeber selbst ein.
+- **Verloren mit der alten Platte:** lokale Zwischenspeicher in `data/` (werden bei Bedarf neu erzeugt) und die Daten der
+  lokalen Spielplatz-Pflegeseite (siehe `docs/handoff/spielplatz-guide.md`).
+- **08.12.:** Kategorisierung dauerhaft 600 Events je Lauf (`KATEGORIEN_LIMIT`, Commit 3e03613); Social-Aufräum-SQL 2a
+  und Löschen der Test-Posts durch den Auftraggeber ausgeführt; `story_auto` bleibt aus; Anwalt hat keine Bedenken zum
+  Social-Vorhaben geäußert.
+- **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social).
+- **Termine:** Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
+  Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später.
+- **Bewusst nicht gemacht:** Toubiz-Abgleich der Weihnachtsmärkte (eigene, geprüfte Daten gehen vor);
+  Spielplatz-Typ-Illustrationen (dauerhaft verworfen).
+- **Offene Grundsatzfrage:** Repo öffentlich → privat? Kosten der Actions-Minuten privat ≈ 2.900 min/Monat (davon ~2.200
+  Scraper), also knapp über dem Freikontingent. Später entscheiden.

@@ -1,6 +1,6 @@
 # Plan: Geburtstagsmail (Kontenplan Schritt 9a) – erste Fassung, 20.11.2026
 
-**Status:** FREIGEGEBEN 20.11.2026 (G1–G9 und Vorlage wie vorgeschlagen). Gebaut lokal, nicht committet, nicht deployt.
+**Status:** FREIGEGEBEN 20.11.2026 (G1–G9 und Vorlage wie vorgeschlagen). Gebaut lokal, nicht committet, nicht deployt. **Nachtrag 08.12.2026:** live seit 20.11.2026 (Merge `194556e`), täglicher Job `.github/workflows/geburtstag.yml`, Variable `GEBURTSTAG_AKTIV=1`.
 **Grundlage:** `docs/plan-nutzerkonten-2026-11-16.md`, Abschnitt 13a (Geburtstagsmails) und Schritt 9a („eigener Mini-Plan, eigene Freigabe, Vorlage zur Freigabe“). Dieser Plan ersetzt 13a dort, wo sich seitdem etwas geändert hat (Abschnitt 1).
 **Mailvorlage (Entwurf):** `docs/geburtstagsmail/entwurf-geburtstag.html`
 
