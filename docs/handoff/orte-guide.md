@@ -26,6 +26,21 @@ Merkmale, Namen, Floskel-Runden live (bis 02.12.). Weihnachtsmärkte Stufe 1a/1b
   Änderung), Schalter `WEIHNACHTSMAERKTE_VERLINKT` **Anfang Januar** aus (dann melden).
 - Prüfauftrag „Google-Bewertungen und Foto-Cache vs. Places-Bedingungen“: **erledigt**, aktuelle Umsetzung ist in Ordnung.
 
+## Befund 08.12.2026 (Fragenliste vorgelegt, Antworten des Auftraggebers stehen aus)
+- **Locations §9, Punkte 1–6** sind laut `kandidaten.csv` und Code schon entschieden: Stone geschlossen → Ratinger Hof
+  (`pipeline/ortsnamen.py`), Bunker/Schleuse zwei Orte („Bunker“ per `orte_bunker_zusammen_2026-11-20.sql` in „Bilker
+  Bunker“ – ob ausgeführt, ist ohne DB-Zugang nicht prüfbar), Theater an der Kö eigene Seite (20.11.), Kunstsammlung-Dachseite
+  ja, 22 Säle ja, Arten Rathaus/Alter Bahnhof bestätigt. Offen bleibt nur die 404 für abgeschaltete Spielplätze/Märkte.
+- **Erklärtext zur Wertung fehlt** (bestätigt): Detailseite zeigt „dies.das-Wertung x / 10“ ohne Erklärung, keine
+  Erklärseite, Meta-Text der Restaurant-Übersicht sagt noch „kuratiert nach Bewertung“, Sortierung heißt „Bewertung“.
+- **Admin-Liste „Ambiente prüfen“ fehlt** (bestätigt): ersetzt durch die lokale Auswahlseite
+  `scraper/orte/restaurant_bilder_auswahl.py`; deren Daten (`data/restaurant_bilder/`) sind mit der alten Platte verloren.
+- **B4/B6 de facto erledigt**, B5 und B7 offen; die 11 kurzen Restaurant-Texte (Fall 2, u. a. Phox, Küppers) wurden nie
+  eingespielt.
+- `kandidaten.csv`: alle 153 leeren Zeilen sind Häuser; 142 davon mit Vorschlag „keine Seite“/„Guide-Seite vorhanden“,
+  nur 11 „neue Ortsseite“ (je 2 Events, meist Art Sonstiges/ohne Adresse).
+- Lokale `.env` enthält noch Platzhalter → Live-DB von der Sitzung aus nicht lesbar.
+
 ## Aufgabe für diese Sitzung: offene Fragen listen
 Der Auftraggeber möchte **alle offenen Fragen als Liste** bekommen und beantwortet sie dann. Bitte zuerst die Pläne lesen und
 eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen – nichts bauen, bevor er geantwortet hat:
