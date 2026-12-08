@@ -1,0 +1,63 @@
+# Google-Fotos: Probelauf 08.12.2026 (nur gelesen, nichts geschrieben)
+
+Skript: `python -X utf8 -m scraper.orte.google_fotos_pruefen` (Commit 2d4ac84). Ergebnis mit den neuen Foto-Namen:
+`data/google_fotos/probelauf_2026-12-08.json` (lokal, gitignored). Spielplätze und Spielstätten sind ausgenommen.
+
+## Umfang und Abrufe
+- Geprüft wurden 839 Google-Bilder, die die Website gerade nutzt, an 541 Orten. Das sind aktive Orte; beim Titelbild nur
+  solche ohne eigenes Bild.
+- Nur gezählt, ohne Abruf: 1.461 Bilder inaktiver Orte und 5 Weihnachtsmärkte mit eigenem Bild.
+- Abrufe:
+  - 839 × `/media` (SKU „Place Details Photos“, Enterprise: 1.000 frei im Monat, danach 7 $ je 1.000)
+  - 303 × Place Details mit Feld `photos` (laut Preisliste „Essentials IDs Only“, frei; sonst höchstens ~1,50 $)
+- Kosten: 0 bis ~6 $, je nachdem, wie viel des Freikontingents die Website im Dezember schon verbraucht hat.
+
+## Ergebnis
+
+| Guide | Rolle | gültig | eindeutig | mehrdeutig | nicht gefunden |
+|---|---|---|---|---|---|
+| Restaurants & Cafés | Titel | 87 | 193 | 38 | 13 |
+| Restaurants & Cafés | zweites Bild | 309 | – | – | – |
+| Kneipen & Bars | Titel | 40 | 46 | 11 | 1 |
+| Kneipen & Bars | zweites Bild | 69 | – | – | – |
+| Clubs | Titel | 30 | 1 | – | – |
+| Weihnachtsmärkte | Titel | 1 | – | – | – |
+| **Summe** | | **536** | **240** | **49** | **14** |
+
+- Abgelaufen sind 303 Namen (alle HTTP 400). Betroffen sind **nur Titelbilder ohne `foto_manuell`**, also das erste Foto,
+  das `google_places.py` früher automatisch gesetzt hat.
+- Alle 144 im Admin bzw. auf der Auswahlseite gewählten Titelbilder gelten noch. Die 378 zweiten Bilder gelten ebenfalls.
+  Diese Namen stammen aus Ende November und werden später genauso ablaufen.
+- „eindeutig“ heißt: Fotograf und Maße stimmen mit genau einem der heutigen Fotos überein. Ein Fall „Fotograf hat genau
+  ein Foto, Maße weichen ab“ kam nicht vor.
+- „mehrdeutig“ heißt meist: Der Betrieb hat mehrere Fotos in gleicher Größe hochgeladen. Beispiele sind Las Campanitas (4),
+  Fleckenstein's (5), Trattoria Valentina (3), Boomi, BUDIGO, La Casetta und Mai Sushi (je 2). Bei Pepella hat der
+  Fotograf 2 Fotos, aber keins in 3200×4800.
+- „nicht gefunden“ heißt: Der Fotograf ist nicht mehr unter den 10 Fotos, die Google heute liefert. Beispiele sind Saray,
+  Kochy's, Buni Café, Space Burger, Oberbilker Grill, Tonkatsu GONTA, Jhasvik und HOUTANG Hotpot.
+
+## Vorschlag (erst nach OK)
+1. **240 eindeutige Treffer eintragen.** Das Skript bekommt `--schreiben`. Es ersetzt nur `extras.google_foto.name`
+   (Maße und Fotograf bleiben gleich), liest frisch und führt zusammen.
+   - Vorher werden die 240 Namen noch einmal bei `/media` geprüft (240 Abrufe).
+   - Eine SQL wäre auch möglich, enthielte aber 240 Foto-Namen, die bis zur Ausführung schon wieder altern.
+2. **63 mehrdeutige und fehlende Titelbilder.**
+   - Diese Bilder hat nie jemand ausgewählt; das Skript hatte das erste Foto genommen.
+   - Vorschlag: sofort automatisch ersetzen, damit keine Lücke bleibt. Bei „mehrdeutig“ das erste passende Foto desselben
+     Fotografen, bei „nicht gefunden“ das erste Querformat von heute.
+   - Zusätzlich setzt das Skript eine Markierung `extras.foto_neu_waehlen`. Im Admin gibt es dazu einen Filter
+     „Foto neu wählen“, die Fotoauswahl je Ort existiert dort schon.
+3. **Wöchentlicher Erneuerungs-Job** (GitHub Actions, Schalter `GOOGLE_FOTOS_ERNEUERN`).
+   - Für alle aktiven Orte (ohne Spielplätze und Spielstätten) holt er die Fotoliste, findet das gespeicherte Foto über
+     Fotograf und Maße wieder und trägt den neuen Namen ein. So bleibt jede Auswahl erhalten, auch `foto_manuell`.
+   - Bei Mehrdeutigkeit ändert der Job nichts und setzt die Markierung.
+   - Kosten: ~540 Place-Details-Abrufe je Woche, voraussichtlich frei (IDs Only), ohne `/media`.
+   - Damit Mehrdeutigkeit künftig nicht mehr vorkommt, könnte die Auswahl zusätzlich einen kleinen Bild-Fingerabdruck des
+     gewählten Fotos speichern (Hash eines 200-px-Vorschaubilds, kein Bild). Das wäre noch rechtlich abzuwägen.
+   - `google_places.py --aktualisieren` bekommt eine Sperre gegen das Überschreiben gewählter Fotos, oder der Job ersetzt
+     es ganz.
+4. **Route `/ort-foto`:** Bei HTTP 400 schlägt sie einmal neu nach (Place Details, Abgleich über Fotograf und Maße) und
+   merkt sich die Bildadresse.
+   - Das ist nur ein Sicherheitsnetz; in die DB schreibt die Route nichts.
+   - Empfehlung: erst nach dem Job, und nur wenn Ausfälle weiter auftreten. Die Kosten je Ausfall sind gering, aber nach
+     jedem Deploy würden sich die Abrufe häufen.

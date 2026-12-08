@@ -52,3 +52,9 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
   als Frage aufnehmen; ebenso die Admin-Liste „Ambiente prüfen“.
 - `data/spielstaetten/kandidaten.csv`: 153 von 409 Zeilen ohne `entscheidung` – gewollt?
 - Clubs: KI-Profile laufen nicht im täglichen Lauf (Plan Z. 80) – gewollt?
+
+## Google-Fotos (Auftrag 08.12.2026, Probelauf erledigt, Umsetzung wartet auf OK)
+Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
+`docs/google-fotos-probelauf-2026-12-08.md`: 839 Bilder geprüft, 536 gültig, 240 eindeutig wiederfindbar, 49 mehrdeutig,
+14 nicht gefunden; abgelaufen sind nur automatisch gesetzte Titelbilder (ohne foto_manuell). Vorschlag dort (Eintragen,
+Neuwahl-Liste, wöchentlicher Job, Route-Rückfall). Spielplätze ausdrücklich ausgenommen.
