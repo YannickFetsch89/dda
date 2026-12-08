@@ -119,8 +119,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Bis zu diesem Tag kategorisiert der Lauf 1.500 statt 300 Events (Plan Quellen-Ausbau 5.3, Q13: zwei Wochen nach Z1)
-KATEGORIEN_RUECKSTAND_BIS = date(2026, 12, 9)
+# Höchstens so viele Events kategorisiert ein Lauf. Bis 09.12.2026 galten 1.500 für den Rückstand (Plan Quellen-Ausbau
+# 5.3, Q13); die Läufe am 03.12. und 06.12. brauchten 370 bzw. 404, mit 300 bliebe also je Lauf ein Rest liegen
+# (Auftraggeber 08.12.2026: dauerhaft 600).
+KATEGORIEN_LIMIT = 600
 
 # Alle Quellen in Ausführungsreihenfolge: (Anzeigename, Tier, scrape-Funktion).
 # Der Anzeigename erscheint so im Log und im Scraper-Report des Dashboards –
@@ -376,11 +378,8 @@ async def _schritte_ausfuehren(report: LaufReport):
     # Schritt 3: Kategorisierung
     logger.info("--- Schritt 3: Kategorisierung ---")
     from pipeline import categorizer
-    # 300 pro Lauf: bei 60 Tagen Vorschau und Lauf alle 3 Tage kommen deutlich mehr neue Events. Nach der Umstellung auf
-    # bis zu 365 Tage je Quelle (Plan Quellen-Ausbau 5.3, Q13) zwei Wochen lang 1.500, um den Rückstand abzubauen.
-    limit_kategorien = 1500 if date.today() <= KATEGORIEN_RUECKSTAND_BIS else 300
     # Zeitbudget 30 min (Lauf 25.11.2026: 1.000 Events ≈ 27 min; der ganze Lauf brauchte 234 von 240 min)
-    anzahl_kategorisiert = categorizer.kategorisieren(limit=limit_kategorien, max_sekunden=1800)
+    anzahl_kategorisiert = categorizer.kategorisieren(limit=KATEGORIEN_LIMIT, max_sekunden=1800)
     logger.info("Kategorisierung: %d Events verarbeitet", anzahl_kategorisiert)
     report.kennzahl(kategorisiert=anzahl_kategorisiert)
 

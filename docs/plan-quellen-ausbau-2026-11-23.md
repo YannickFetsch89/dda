@@ -764,7 +764,8 @@ Gebaut wie 4.1/4.2, Punkte 1–3 (Punkt 4 Nachziehen = N1, später):
 - Captions und Publisher: `INSTAGRAM_TAGE = 60` als Obergrenze in beiden Abfragen. Club-Prompt: `kalender_quelle`
   nimmt nur Termine bis heute + 60 (`PROMPT_TAGE`).
 - Kategorisierung: 1.500 statt 300 bis einschließlich 09.12.2026 (`KATEGORIEN_RUECKSTAND_BIS` in `main.py`), danach
-  automatisch wieder 300.
+  automatisch wieder 300. **Geändert 08.12.2026:** Rückstand war abgebaut (Läufe 03.12./06.12.: 370/404 Events), mit 300
+  bliebe je Lauf ein Rest → dauerhaft 600 (`KATEGORIEN_LIMIT` in `main.py`, Auftraggeber).
 - `VORSCHAU_NOTAUS` im `env` von `scrape.yml`, in `SCHALTER` (`web/lib/admin/github.ts`) und mit Text im Technik-Panel.
 - Tests: `tests/test_vorschau.py` (12); Python gesamt 574 ok, Website 708 ok.
 - Sichtbar schon vor W1: Eventseiten ferner Events (einzeln über `eventLaden`) und die Ortsseiten (laden über `ort_id`

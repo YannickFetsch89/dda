@@ -98,9 +98,11 @@ class StrukturTest(unittest.TestCase):
         self.assertNotIn("caption_generator", text)
         self.assertNotIn("publisher.posten", text)
 
-    def test_kategorien_rueckstand_ist_befristet(self):
+    def test_kategorien_limit_ist_fest(self):
+        # Seit 08.12.2026 dauerhaft 600 je Lauf, keine befristete Ausnahme mehr
         text = (WURZEL / "main.py").read_text(encoding="utf-8")
-        self.assertIn("KATEGORIEN_RUECKSTAND_BIS = date(2026, 12, 9)", text)
+        self.assertIn("KATEGORIEN_LIMIT = 600", text)
+        self.assertNotIn("KATEGORIEN_RUECKSTAND_BIS", text)
 
 
 class OperMonateTest(unittest.TestCase):
