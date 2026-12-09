@@ -53,8 +53,21 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
 - `data/spielstaetten/kandidaten.csv`: 153 von 409 Zeilen ohne `entscheidung` – gewollt?
 - Clubs: KI-Profile laufen nicht im täglichen Lauf (Plan Z. 80) – gewollt?
 
-## Google-Fotos (Auftrag 08.12.2026, Probelauf erledigt, Umsetzung wartet auf OK)
+## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
 Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
 `docs/google-fotos-probelauf-2026-12-08.md`: 839 Bilder geprüft, 536 gültig, 240 eindeutig wiederfindbar, 49 mehrdeutig,
 14 nicht gefunden; abgelaufen sind nur automatisch gesetzte Titelbilder (ohne foto_manuell). Vorschlag dort (Eintragen,
 Neuwahl-Liste, wöchentlicher Job, Route-Rückfall). Spielplätze ausdrücklich ausgenommen.
+
+Stand 09.12.2026:
+- 240 eindeutige Namen eingetragen, 55 Titel vom Auftraggeber gewählt (`google_fotos_auswahl.py`, Port 3651).
+  Offen: 7 nicht sichtbare Kneipen/Bars (Score < 7) ohne gültiges Titelbild.
+- Otto's Skybar (8,3), Zum goldenen Fass (7,6), Im Dom (7,0) freigeschaltet, Texte Otto's/Fass neu; Titel Fass und Im Dom
+  von der eigenen Website, Essensbilder aller drei über `bilder_nachwahl.py` (Port 3652, Titel/zweites Bild je Ort,
+  Website-Bilder, eigene Adresse; Google-Adressen gesperrt).
+- Erneuerungs-Job `google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml`: alle 2 Wochen montags ab 14.12.2026,
+  Bildvergleich höchstens 1.000 /media je Monat, läuft erst mit GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1` (nicht gesetzt).
+  Markiert unauflösbare Fälle in `extras.foto_neu_waehlen` – Anzeige im Admin fehlt noch.
+- Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
+  Google Cloud prüfen. `google_places.py --aktualisieren` schützt nur Fotos mit `foto_manuell`; automatisch gesetzte Titel würde es auf das
+  heutige erste Google-Foto setzen (wie bisher) – nur bewusst laufen lassen.
