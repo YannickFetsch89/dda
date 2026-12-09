@@ -841,10 +841,11 @@ export function beliebtAuswahl(
 ): DddEvent[] {
   const passt = (e: DddEvent) => !ohne.has(e.id) && (breite(e, k) ?? 0) >= 1 && (tag === null || amFokustag(e, tag));
   const vergleich = nachEmpfehlung(k);
-  const primaer = menge.filter(passt).sort(vergleich);
+  // Jede Veranstaltung nur einmal (Auftraggeber 09.12.2026): weitere Termine mit gleichem Titel am gleichen Ort fallen weg
+  const primaer = jeEventEinmal(menge.filter(passt).sort(vergleich));
   if (primaer.length >= n) return primaer.slice(0, n);
   const ids = new Set(primaer.map((e) => e.id));
-  return [...primaer, ...reserve.filter((e) => passt(e) && !ids.has(e.id)).sort(vergleich)].slice(0, n);
+  return jeEventEinmal([...primaer, ...reserve.filter((e) => passt(e) && !ids.has(e.id)).sort(vergleich)]).slice(0, n);
 }
 
 /**
