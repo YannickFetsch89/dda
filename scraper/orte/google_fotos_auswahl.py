@@ -3,12 +3,12 @@ google_fotos_auswahl.py – DiesDasDüsseldorf
 Lokale Auswahlseite für Titelbilder, deren Google-Foto-Name abgelaufen ist und sich nicht eindeutig wiederfinden ließ
 (Probelauf 08.12.2026, docs/google-fotos-probelauf-2026-12-08.md; Wunsch des Auftraggebers 09.12.2026):
 
-- **mehrdeutig:** Es werden die infrage kommenden Fotos gezeigt (derselbe Fotograf, gleiche Maße zuerst). „Alle Fotos
+- **mehrdeutig:** Es werden die infrage kommenden Fotos gezeigt (derselbe Fotograf, gleiche Maße zuerst). „Weitere Fotos
   zeigen“ lädt die übrigen der heutigen Liste nach.
 - **nicht gefunden:** Es werden die ersten 10 Fotos gezeigt, die Google heute liefert.
 
 Die Vorschaubilder lädt die Seite erst beim Anzeigen über /bild (je Foto ein /media-Abruf, Adresse nur im Speicher,
-nichts auf der Platte). Speichern schreibt sofort in die Datenbank (live nach dem Website-Cache, etwa 10 Minuten):
+nichts auf der Platte). Je Ort ein Foto anklicken; „Ausgewählte speichern“ schreibt alle gewählten Orte auf einmal sofort in die Datenbank (live nach dem Website-Cache, etwa 10 Minuten):
 extras.google_foto = gewähltes Foto (Name, Maße, Fotograf), foto_manuell = true, foto_version + 1. Geschrieben wird nur,
 wenn der gespeicherte Name noch der alte ist. Vorher/Nachher in data/google_fotos/protokoll.jsonl.
 
@@ -109,53 +109,72 @@ def foto_adresse(name: str) -> str | None:
     return uri
 
 
-def seite(alle_fuer: str | None, meldung: str = "") -> str:
+ART_LABEL = {"restaurant": "Restaurant", "cafe": "Café", "imbiss": "Imbiss", "kindercafe": "Kindercafé",
+             "baeckerei": "Bäckerei", "club": "Club", "weihnachtsmarkt": "Weihnachtsmarkt"}
+UNTERART_LABEL = {"bar": "Bar", "brauhaus": "Brauhaus"}
+
+
+def art_label(x: dict) -> str:
+    """Art wie auf der Website (Kneipen & Bars: Unterart aus extras.unterart, wie web/lib/kneipen.ts)."""
+    if x["typ"] == "kneipe":
+        return UNTERART_LABEL.get((x.get("extras") or {}).get("unterart"), "Kneipe")
+    return ART_LABEL.get(x["typ"], x["typ"])
+
+
+def seite(meldung: str = "") -> str:
+    """Alle offenen Orte in einem Formular: je Ort ein Foto anklicken, unten/oben einmal speichern.
+    Gespeicherte Orte erscheinen nicht mehr."""
     esc = html.escape
     teile = []
     offen = [x for x in ZUSTAND["orte"] if x["slug"] not in ZUSTAND["erledigt"]]
-    for x in ZUSTAND["orte"]:
+    for x in offen:
         g = x["gespeichert"]
-        fertig = ZUSTAND["erledigt"].get(x["slug"])
-        idx = list(range(len(x["heute"]))) if alle_fuer == x["slug"] else x["kandidaten"]
         sicht = {True: '<span class="ok">auf der Website sichtbar</span>',
                  False: '<span class="aus">nicht sichtbar (Score/Wertung)</span>'}.get(x["sichtbar"], "Sichtbarkeit unbekannt")
-        karten = []
-        for i in idx:
+        reihenfolge = x["kandidaten"] + [i for i in range(len(x["heute"])) if i not in x["kandidaten"]]
+        karten, weitere = [], []
+        for i in reihenfolge:
             f = x["heute"][i]
             gleich = f["breite"] == g.get("breite") and f["hoehe"] == g.get("hoehe")
             gleicher_autor = (g.get("autor_url") and f["autor_url"] == g.get("autor_url")) or f["autor"] == g.get("autor")
             hinweis = " · <b>gleicher Fotograf</b>" if gleicher_autor else ""
             hinweis += " · <b>gleiche Maße</b>" if gleich and gleicher_autor else ""
-            karten.append(
-                f'<label class="k"><input type="radio" name="n" value="{i}" required>'
-                f'<img loading="lazy" src="/bild?slug={quote(x["slug"])}&n={i}" alt="">'
-                f'<span>Nr. {i + 1} · {f["breite"]}×{f["hoehe"]} · {esc(f["autor"] or "–")}{hinweis}</span></label>')
-        mehr = "" if alle_fuer == x["slug"] or len(idx) >= len(x["heute"]) else \
-            f'<a href="/?alle={quote(x["slug"])}#{quote(x["slug"])}">Alle {len(x["heute"])} Fotos zeigen</a>'
+            karte = (f'<label class="k"><input type="radio" name="n__{esc(x["slug"])}" value="{i}">'
+                     f'<img loading="lazy" src="/bild?slug={quote(x["slug"])}&n={i}" alt="">'
+                     f'<span>Nr. {i + 1} · {f["breite"]}×{f["hoehe"]} · {esc(f["autor"] or "–")}{hinweis}</span></label>')
+            (karten if i in x["kandidaten"] else weitere).append(karte)
+        mehr = (f'<button type="button" class="mehr" onclick="this.nextElementSibling.hidden=false;this.remove()">'
+                f'Weitere {len(weitere)} Fotos zeigen</button><div class="g" hidden>{"".join(weitere)}</div>') if weitere else ""
         maps = f'https://www.google.com/maps/place/?q=place_id:{quote(x["place_id"] or "")}'
         teile.append(f"""
-<section id="{esc(x['slug'])}" class="{'fertig' if fertig else ''}">
-  <h2>{esc(x['name'])} <small>{esc(x['typ'])} · {'mehrdeutig' if x['klasse'] == 'mehrdeutig' else 'nicht gefunden'} · {sicht}</small></h2>
+<section id="{esc(x['slug'])}">
+  <h2>{esc(x['name'])} <small>{esc(art_label(x))} · {'mehrdeutig' if x['klasse'] == 'mehrdeutig' else 'nicht gefunden'} · {sicht}</small></h2>
   <p class="m">Bisher: {esc(g.get('autor') or '–')}, {g.get('breite')}×{g.get('hoehe')} ·
      <a href="https://diesdas.events/guides/{HUB.get(x['typ'], '')}/{quote(x['slug'])}" target="_blank">Seite</a> ·
-     <a href="{esc(maps)}" target="_blank" rel="noreferrer">Google Maps</a>
-     {f'· <b class="ok">gespeichert: Nr. {fertig + 1}</b>' if fertig is not None else ''}</p>
-  <form method="post" action="/speichern"><input type="hidden" name="slug" value="{esc(x['slug'])}">
-    <div class="g">{''.join(karten) or '<p>Google liefert heute keine Fotos.</p>'}</div>
-    <p>{mehr} <button>Speichern</button></p></form>
+     <a href="{esc(maps)}" target="_blank" rel="noreferrer">Google Maps</a> ·
+     <button type="button" class="leer" onclick="this.closest('section').querySelectorAll('input').forEach(i=>i.checked=false);zaehlen()">Auswahl aufheben</button></p>
+  <div class="g">{''.join(karten) or '<p>Google liefert heute keine Fotos.</p>'}</div>{mehr}
 </section>""")
+    knopf = '<button>Ausgewählte speichern (<span class="anz">0</span>)</button>'
     return f"""<!doctype html><html lang="de"><meta charset="utf-8"><title>Google-Fotos neu wählen</title><style>
 body{{font:15px system-ui;margin:0 auto;max-width:1300px;padding:16px;background:#f6f4ef}}
-section{{background:#fff;border-radius:10px;padding:12px 16px;margin:14px 0}} section.fertig{{opacity:.55}}
+section{{background:#fff;border-radius:10px;padding:12px 16px;margin:14px 0}} section:has(input:checked){{outline:3px solid #1d7a3a55}}
 h2{{margin:4px 0;font-size:18px}} small{{font-weight:400;color:#666;font-size:13px}} .m{{color:#444;margin:4px 0 8px}}
-.g{{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}}
+.g{{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:8px}}
 .k{{display:block;border:2px solid #ddd;border-radius:8px;padding:6px;cursor:pointer;font-size:12px}}
 .k img{{width:100%;height:170px;object-fit:cover;border-radius:5px;background:#eee;display:block;margin:4px 0}}
 .k:has(input:checked){{border-color:#d4462a;background:#fff3ef}} .ok{{color:#1d7a3a}} .aus{{color:#a33}}
 button{{font:inherit;padding:6px 16px;background:#d4462a;color:#fff;border:0;border-radius:6px;cursor:pointer}}
-.top{{position:sticky;top:0;background:#f6f4ef;padding:6px 0;z-index:2}}
-</style><div class="top"><b>Google-Fotos neu wählen</b> · {len(offen)} von {len(ZUSTAND['orte'])} offen ·
-Speichern schreibt sofort in die Datenbank (foto_manuell). {esc(meldung)}</div>{''.join(teile)}</html>"""
+button.mehr,button.leer{{background:#eee;color:#333;padding:4px 10px;font-size:13px;margin-top:8px}}
+.top{{position:sticky;top:0;background:#f6f4ef;padding:8px 0;z-index:2;display:flex;gap:16px;align-items:center}}
+.meldung{{color:#1d7a3a;font-weight:600}} [hidden]{{display:none!important}}
+</style><form method="post" action="/speichern" onchange="zaehlen()">
+<div class="top"><b>Google-Fotos neu wählen</b> <span>{len(offen)} offen · {len(ZUSTAND['erledigt'])} gespeichert</span>
+{knopf}<span class="meldung">{esc(meldung)}</span></div>
+{''.join(teile) or '<p>Alles erledigt.</p>'}
+<p>{knopf}</p></form>
+<script>function zaehlen(){{const n=document.querySelectorAll('input[type=radio]:checked').length;
+document.querySelectorAll('.anz').forEach(s=>s.textContent=n)}}</script></html>"""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -176,7 +195,7 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path == "/":
-            return self.antwort(200, seite(q.get("alle"), q.get("meldung", "")))
+            return self.antwort(200, seite(q.get("meldung", "")))
         if u.path == "/bild":
             x = next((o for o in ZUSTAND["orte"] if o["slug"] == q.get("slug")), None)
             try:
@@ -192,39 +211,56 @@ class Handler(BaseHTTPRequestHandler):
             return self.antwort(404, "nicht gefunden", "text/plain; charset=utf-8")
         laenge = int(self.headers.get("Content-Length") or 0)
         q = {k: v[0] for k, v in parse_qs(self.rfile.read(laenge).decode("utf-8")).items()}
-        with SPERRE:
-            x = next((o for o in ZUSTAND["orte"] if o["slug"] == q.get("slug")), None)
-            try:
-                n = int(q.get("n", "-1"))
-                neu = x["heute"][n] if x and n >= 0 else None
-            except (ValueError, IndexError):
-                neu = None
-            if not neu:
-                return self.antwort(303, ort="/?meldung=Bitte+ein+Foto+anklicken")
-            # Frisch lesen: nur schreiben, wenn der gespeicherte Name noch der alte ist (sonst hat jemand anders gewählt)
-            try:
-                r = httpx.get(f"{ENV['sb_url']}/rest/v1/orte", params={"id": f"eq.{x['id']}", "select": "extras"},
-                              headers={"apikey": ENV["sb_key"], "Authorization": f"Bearer {ENV['sb_key']}"}, timeout=30)
-                r.raise_for_status()
-                ex = r.json()[0]["extras"] or {}
-            except (httpx.HTTPError, IndexError, KeyError) as e:
-                logger.warning("Lesen fehlgeschlagen: %s", e)
-                return self.antwort(303, ort="/?meldung=Datenbank+nicht+erreichbar")
-            alt = (ex.get("google_foto") or {}).get("name") or ""
-            if alt != x["gespeichert"].get("name") and x["slug"] not in ZUSTAND["erledigt"]:
-                return self.antwort(303, ort="/?meldung=Foto+wurde+inzwischen+anderweitig+geändert")
-            with httpx.Client(timeout=30) as c:
-                ok = foto_schreiben(c, ENV["sb_url"], ENV["sb_key"], x["id"], "titel", alt, neu, ex, manuell=True)
-            if not ok:
-                return self.antwort(303, ort="/?meldung=Speichern+fehlgeschlagen")
-            protokoll({"aktion": "neu_gewaehlt", "id": x["id"], "slug": x["slug"], "rolle": "titel",
-                       "alt": ex.get("google_foto"), "neu": neu})
-            x["gespeichert"] = {**(x["gespeichert"] or {}), **neu}
-            ZUSTAND["erledigt"][x["slug"]] = n
+        auswahl = {k[3:]: v for k, v in q.items() if k.startswith("n__")}
+        if not auswahl:
+            return self.antwort(303, ort="/?meldung=" + quote("Kein Foto ausgewählt"))
+        ergebnis = {"gespeichert": 0, "fehler": []}
+        with SPERRE, httpx.Client(timeout=30) as c:
+            for slug, wert in auswahl.items():
+                x = next((o for o in ZUSTAND["orte"] if o["slug"] == slug), None)
+                if not x or slug in ZUSTAND["erledigt"]:
+                    continue
+                if ort_speichern(c, x, wert):
+                    ergebnis["gespeichert"] += 1
+                else:
+                    ergebnis["fehler"].append(x["name"])
             ORDNER.mkdir(parents=True, exist_ok=True)
             STATUS.write_text(json.dumps(ZUSTAND["erledigt"], ensure_ascii=False, indent=1), encoding="utf-8")
-            logger.info("Gespeichert: %s → Foto Nr. %d", x["slug"], n + 1)
-        self.antwort(303, ort=f"/#{quote(x['slug'])}")
+        meldung = f"{ergebnis['gespeichert']} gespeichert"
+        if ergebnis["fehler"]:
+            meldung += " · nicht gespeichert: " + ", ".join(ergebnis["fehler"])
+        self.antwort(303, ort="/?meldung=" + quote(meldung))
+
+
+def ort_speichern(c: httpx.Client, x: dict, wert: str) -> bool:
+    """Gewähltes Foto eines Ortes schreiben (frisch gelesen; nur wenn der Name noch der alte ist)."""
+    try:
+        n = int(wert)
+        neu = x["heute"][n] if n >= 0 else None
+    except (ValueError, IndexError):
+        neu = None
+    if not neu:
+        return False
+    try:
+        r = c.get(f"{ENV['sb_url']}/rest/v1/orte", params={"id": f"eq.{x['id']}", "select": "extras"},
+                  headers={"apikey": ENV["sb_key"], "Authorization": f"Bearer {ENV['sb_key']}"})
+        r.raise_for_status()
+        ex = r.json()[0]["extras"] or {}
+    except (httpx.HTTPError, IndexError, KeyError) as e:
+        logger.warning("Lesen fehlgeschlagen (%s): %s", x["slug"], e)
+        return False
+    alt = (ex.get("google_foto") or {}).get("name") or ""
+    if alt != x["gespeichert"].get("name"):
+        logger.warning("%s: Foto wurde inzwischen anderweitig geändert – nicht überschrieben", x["slug"])
+        return False
+    if not foto_schreiben(c, ENV["sb_url"], ENV["sb_key"], x["id"], "titel", alt, neu, ex, manuell=True):
+        return False
+    protokoll({"aktion": "neu_gewaehlt", "id": x["id"], "slug": x["slug"], "rolle": "titel",
+               "alt": ex.get("google_foto"), "neu": neu})
+    x["gespeichert"] = {**(x["gespeichert"] or {}), **neu}
+    ZUSTAND["erledigt"][x["slug"]] = n
+    logger.info("Gespeichert: %s → Foto Nr. %d", x["slug"], n + 1)
+    return True
 
 
 def main() -> None:
