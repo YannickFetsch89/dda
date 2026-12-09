@@ -23,7 +23,12 @@ gerechnet und berichtet, nichts geschrieben, und ohne --max-vergleiche auch kein
 
 Kosten (Entscheidung Auftraggeber 09.12.2026: höchstens 1.000 Bildvergleich-Abrufe je Monat): ein Place-Details-Abruf
 je Ort (Feld photos, IDs Only) plus /media-Abrufe nur für den Bildvergleich. Der Deckel wird ohne gespeicherten Zähler
-eingehalten: 1.000 geteilt durch die Zahl der Montage im Monat (Job läuft nur montags) = 200 oder 250 je Lauf.
+eingehalten: 1.000 geteilt durch die Zahl der Laufmontage im Monat = 333 oder 500 je Lauf.
+
+Takt (Auftraggeber 09.12.2026): alle 2 Wochen, montags. Der GitHub-Zeitplan startet jeden Montag, der Lauf mit
+--zeitplan endet aber sofort, wenn keine Laufwoche ist (gezählt ab Montag 14.12.2026, nicht nach Kalenderwoche – sonst
+gäbe es um Jahre mit 53 Wochen drei Wochen Abstand). Seltener zu erneuern spart auch Website-Abrufe: /ort-foto merkt
+sich die Bildadresse je Foto-Name, jeder neue Name kostet dort beim nächsten Aufruf einen /media-Abruf.
 Bilder, die über dem Deckel lägen, bleiben unverändert (keine Markierung) und kommen im nächsten Lauf dran; damit nicht
 immer dieselben Orte hinten liegen, beginnt jeder Lauf an einer anderen Stelle (nach Kalenderwoche).
 
@@ -112,15 +117,24 @@ def bester_treffer(alt: list[bool], kandidaten: dict[int, list[bool]]) -> tuple[
     return i, f"Bildvergleich (Abstand {best})"
 
 
+ERSTER_LAUF = date(2026, 12, 14)  # ein Montag; Laufwochen im Abstand von 2 Wochen ab hier
+
+
+def laufwoche(tag: date) -> bool:
+    """Ist die Woche dieses Tages eine Laufwoche (alle 2 Wochen ab ERSTER_LAUF)?"""
+    return ((tag - ERSTER_LAUF).days // 7) % 2 == 0
+
+
 def deckel_je_lauf(tag: date) -> int:
-    """Monatsdeckel auf die Montage des Monats verteilt (der Zeitplan läuft nur montags)."""
-    montage = sum(1 for w in calendar.Calendar().itermonthdays2(tag.year, tag.month) if w[0] and w[1] == 0)
-    return DECKEL_MONAT // montage
+    """Monatsdeckel auf die Laufmontage des Monats verteilt (2 oder 3)."""
+    montage = sum(1 for d, w in calendar.Calendar().itermonthdays2(tag.year, tag.month)
+                  if d and w == 0 and laufwoche(date(tag.year, tag.month, d)))
+    return DECKEL_MONAT // max(montage, 1)
 
 
 def startpunkt(anzahl: int, tag: date) -> int:
-    """Jede Woche an einer anderen Stelle beginnen (vier Viertel im Wechsel)."""
-    return (tag.isocalendar()[1] % 4) * anzahl // 4 if anzahl else 0
+    """Jeder Lauf beginnt an einer anderen Stelle (vier Viertel im Wechsel)."""
+    return (((tag - ERSTER_LAUF).days // 14) % 4) * anzahl // 4 if anzahl else 0
 
 
 # ── Zugriffe ─────────────────────────────────────────────────────────────────────────────────
@@ -305,8 +319,12 @@ def main() -> None:
     p.add_argument("--env", help="optional: .env-Datei (lokal); sonst Umgebungsvariablen (GitHub)")
     p.add_argument("--schreiben", action="store_true", help="schreibt – nur zusammen mit GOOGLE_FOTOS_ERNEUERN=1")
     p.add_argument("--max-vergleiche", type=int, default=None,
-                   help="höchstens so viele /media-Abrufe je Lauf (Standard: Schreiben 1.000/Montage im Monat, Probe 0)")
+                   help="höchstens so viele /media-Abrufe je Lauf (Standard: Laufmontag 1.000/Laufmontage im Monat, sonst 0)")
+    p.add_argument("--zeitplan", action="store_true", help="vom Zeitplan gestartet: außerhalb der Laufwochen sofort enden")
     a = p.parse_args()
+    if a.zeitplan and not laufwoche(date.today()):
+        print("Keine Laufwoche (Takt alle 2 Wochen) – nichts zu tun.")
+        sys.exit(0)
     env = {**os.environ, **(dotenv_values(a.env) if a.env else {})}
     sb_url, sb_key, g_key = (env.get("SUPABASE_URL") or "").rstrip("/"), env.get("SUPABASE_SERVICE_KEY") or "", env.get("GOOGLE_PLACES_API_KEY") or ""
     if not (sb_url.startswith("https://") and sb_key and g_key):
@@ -314,10 +332,11 @@ def main() -> None:
     schreiben = a.schreiben and env.get("GOOGLE_FOTOS_ERNEUERN") == "1"
     if a.schreiben and not schreiben:
         logger.warning("--schreiben ohne GOOGLE_FOTOS_ERNEUERN=1 – es läuft nur die Probe")
-    # Bildvergleich nur im Montagslauf: ein zusätzlicher Start von Hand an einem anderen Tag würde den Monatsdeckel
+    # Bildvergleich nur am Laufmontag: ein zusätzlicher Start von Hand an einem anderen Tag würde den Monatsdeckel
     # sprengen und erneuert deshalb nur über Fotograf + Maße (kostenlos)
-    montag = date.today().weekday() == 0
-    grenze = a.max_vergleiche if a.max_vergleiche is not None else (deckel_je_lauf(date.today()) if schreiben and montag else 0)
+    heute = date.today()
+    laufmontag = heute.weekday() == 0 and laufwoche(heute)
+    grenze = a.max_vergleiche if a.max_vergleiche is not None else (deckel_je_lauf(heute) if schreiben and laufmontag else 0)
     sys.exit(Lauf(sb_url, sb_key, g_key, schreiben, min(grenze, DECKEL_MONAT)).ausfuehren())
 
 

@@ -1,8 +1,9 @@
 # Google-Foto-Namen erneuern, bevor sie ablaufen (scraper/orte/google_fotos_erneuern.py,
-# docs/google-fotos-probelauf-2026-12-08.md). Wöchentlich montags 04:30 UTC.
+# docs/google-fotos-probelauf-2026-12-08.md). Alle 2 Wochen montags 04:30 UTC (ab 14.12.2026):
+# Der Zeitplan startet jeden Montag, das Skript endet mit --zeitplan in den Zwischenwochen sofort.
 # Geschrieben wird nur mit der Variable GOOGLE_FOTOS_ERNEUERN=1; ohne sie läuft der Zeitplan gar nicht und ein manueller
 # Start rechnet nur (Probe). Manuell: „probe“ (nichts schreiben) oder „schreiben“ (nur mit Schalter).
-# Kosten: Bildvergleich höchstens 1.000 /media-Abrufe je Monat (Auftraggeber 09.12.2026), nur im Montagslauf;
+# Kosten: Bildvergleich höchstens 1.000 /media-Abrufe je Monat (Auftraggeber 09.12.2026), nur am Laufmontag;
 # Probe und Starts an anderen Tagen vergleichen keine Bilder.
 # Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY
 name: Google-Fotos erneuern
@@ -49,7 +50,11 @@ jobs:
           AUFGABE: ${{ github.event_name == 'workflow_dispatch' && inputs.aufgabe || 'schreiben' }}
         run: |
           if [ "$AUFGABE" = "schreiben" ]; then
-            python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben
+            if [ "${{ github.event_name }}" = "schedule" ]; then
+              python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben --zeitplan
+            else
+              python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben
+            fi
           else
             python -X utf8 -m scraper.orte.google_fotos_erneuern
           fi

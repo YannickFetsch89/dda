@@ -113,3 +113,7 @@ Foto-Namen – jeder erneuerte Name kostet beim nächsten Aufruf des Bildes eine
 aller ~840 Namen sind das bis zu ~3.400 Website-Abrufe im Monat (statt bisher ~840 alle 20–30 Tage). Befund zur
 Haltbarkeit: alle von Hand gewählten Namen (≤ ~2 Wochen alt) waren am 08.12. gültig, von den älteren automatisch
 gesetzten 303 von 515 abgelaufen. Offen: Takt (wöchentlich vs. alle 2 Wochen) nach Blick in die Google-Cloud-Abrechnung.
+
+**Entscheidung 09.12.2026 (Takt):** alle 2 Wochen montags, erster Lauf 14.12.2026. Der Zeitplan startet jeden Montag,
+`--zeitplan` beendet den Lauf in den Zwischenwochen sofort (gezählt ab 14.12., nicht nach Kalenderwoche – sicher über
+Jahre mit 53 Wochen). Deckel je Lauf: 1.000 / Laufmontage im Monat = 333 oder 500.

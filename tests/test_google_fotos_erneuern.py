@@ -4,10 +4,10 @@ import unittest
 
 from PIL import Image, ImageDraw
 
-from datetime import date
+from datetime import date, timedelta
 
 from scraper.orte.google_fotos_erneuern import (GRENZE, Lauf, abstand, bester_treffer, deckel_je_lauf, fingerabdruck,
-                                                gleiche_masse, startpunkt, vom_fotografen)
+                                                gleiche_masse, laufwoche, startpunkt, vom_fotografen)
 
 
 def _bild(muster: int, groesse=(400, 300)) -> bytes:
@@ -100,13 +100,36 @@ class Wiederfinden(unittest.TestCase):
         self.assertEqual(grund, "Name unverändert")
 
 
-class Deckel(unittest.TestCase):
-    def test_monatsdeckel_auf_montage_verteilt(self):
-        self.assertEqual(deckel_je_lauf(date(2026, 12, 9)), 250)    # Dezember 2026: 4 Montage
-        self.assertEqual(deckel_je_lauf(date(2027, 3, 1)), 200)     # März 2027: 5 Montage
+def _gueltig(j, m, d) -> bool:
+    try:
+        date(j, m, d)
+        return True
+    except ValueError:
+        return False
 
-    def test_startpunkt_wechselt_je_woche(self):
-        punkte = {startpunkt(600, date(2026, 12, 7 + 7 * w)) for w in range(4)}
+
+class Deckel(unittest.TestCase):
+    def test_alle_zwei_wochen_auch_ueber_den_jahreswechsel(self):
+        self.assertTrue(laufwoche(date(2026, 12, 14)))
+        self.assertFalse(laufwoche(date(2026, 12, 21)))
+        self.assertTrue(laufwoche(date(2026, 12, 28)))     # KW 53
+        self.assertFalse(laufwoche(date(2027, 1, 4)))
+        self.assertTrue(laufwoche(date(2027, 1, 11)))
+        self.assertFalse(laufwoche(date(2026, 12, 7)))
+
+    def test_monatsdeckel_auf_laufmontage_verteilt(self):
+        self.assertEqual(deckel_je_lauf(date(2026, 12, 9)), 500)    # Dezember 2026: 14. und 28.
+        self.assertEqual(deckel_je_lauf(date(2027, 5, 1)), 333)     # Mai 2027: 3., 17. und 31.
+        laeufe = [date(2027, 5, d) for d in range(1, 32) if date(2027, 5, d).weekday() == 0 and laufwoche(date(2027, 5, d))]
+        self.assertEqual(len(laeufe), 3)
+        # über ein ganzes Jahr nie mehr als 1.000 je Monat
+        for m in range(1, 13):
+            tage = [date(2027, m, d) for d in range(1, 32) if _gueltig(2027, m, d)]
+            summe = sum(deckel_je_lauf(t) for t in tage if t.weekday() == 0 and laufwoche(t))
+            self.assertLessEqual(summe, 1000)
+
+    def test_startpunkt_wechselt_je_lauf(self):
+        punkte = {startpunkt(600, date(2026, 12, 14) + timedelta(days=14 * w)) for w in range(4)}
         self.assertEqual(punkte, {0, 150, 300, 450})
         self.assertEqual(startpunkt(0, date(2026, 12, 7)), 0)
 
