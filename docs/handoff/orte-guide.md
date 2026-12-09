@@ -72,7 +72,7 @@ Stand 09.12.2026:
   Cursor-Prüfung `docs/cursor-pruefung-google-fotos-2026-12-09.md`: abnahmefähig hinter dem Schalter, Befunde 2, 3, 6
   eingearbeitet (siehe Probelauf-Bericht, Abschnitt „Cursor-Prüfung“). Deploy nur nach OK des Auftraggebers.
   Live seit 09.12. (a9a7d87). Probe auf GitHub sauber, Stichprobe „Fotograf und Maße“ 12/12 gleiches Bild.
-  Offen: Variable `GOOGLE_FOTOS_ERNEUERN=1` setzen (Auftraggeber), ersten Lauf am 14.12.2026 beobachten.
+  Variable `GOOGLE_FOTOS_ERNEUERN=1` gesetzt (09.12.). Offen: ersten Lauf am 14.12.2026 beobachten (Protokoll, Markierungen im Admin).
 - Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
