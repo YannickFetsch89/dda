@@ -8,7 +8,8 @@ from datetime import date, timedelta
 
 from scraper.orte.google_fotos_erneuern import (GRENZE, Lauf, abstand, bester_treffer, bilder_des_orts, deckel_je_lauf,
                                                 fingerabdruck, gleiche_masse, laufwoche, startpunkt,
-                                                veraltete_markierungen, vom_fotografen)
+                                                veraltete_markierungen, vergleiche_erlaubt, vom_fotografen)
+from scraper.orte.google_places import foto_behalten
 
 
 def _bild(muster: int, groesse=(400, 300)) -> bytes:
@@ -134,6 +135,18 @@ class Deckel(unittest.TestCase):
         self.assertEqual(punkte, {0, 150, 300, 450})
         self.assertEqual(startpunkt(0, date(2026, 12, 7)), 0)
 
+    def test_bildvergleich_nur_im_zeitplan_lauf(self):
+        # Cursor-Prüfung 09.12.2026, Befund 2: ein zweiter Start am Laufmontag darf den Monatsdeckel nicht sprengen
+        montag = date(2026, 12, 14)
+        self.assertEqual(vergleiche_erlaubt(montag, True, True), 500)
+        self.assertEqual(vergleiche_erlaubt(montag, True, False), 0)            # von Hand gestartet
+        self.assertEqual(vergleiche_erlaubt(montag, True, True, versuch=2), 0)  # Re-run auf GitHub
+        self.assertEqual(vergleiche_erlaubt(montag, False, True), 0)            # Probe
+        self.assertEqual(vergleiche_erlaubt(date(2026, 12, 21), True, True), 0)  # Zwischenwoche
+        self.assertEqual(vergleiche_erlaubt(date(2026, 12, 15), True, True), 0)  # Dienstag
+        self.assertEqual(vergleiche_erlaubt(montag, False, False, vorgabe=5000), 1000)
+        self.assertEqual(vergleiche_erlaubt(montag, False, False, vorgabe=20), 20)
+
     def test_ohne_kontingent_kein_bildabruf(self):
         l = Lauf("https://x", "k", "g", schreiben=False, max_vergleiche=0)
         l.vorschau = lambda name: self.fail("darf nicht abrufen")
@@ -162,7 +175,7 @@ class Markierungen(unittest.TestCase):
                          ["titel", "zweit"])
         self.assertEqual(veraltete_markierungen(None, {}), [])
 
-    def schreiben(self, ort, aenderungen, alt_namen):
+    def schreiben(self, ort, aenderungen, alt_namen, treffer=1, erwartet=True):
         """schreiben_ort mit einem Ersatz-Client; gibt das geschriebene extras zurück (oder None)."""
         class Antwort:
             def __init__(self, daten): self.daten = daten
@@ -174,10 +187,10 @@ class Markierungen(unittest.TestCase):
             def patch(self, *a, json=None, params=None, **k):
                 geschrieben["extras"] = json["extras"]
                 geschrieben["bedingung"] = params
-                return Antwort([{"id": "1"}])
+                return Antwort([{"id": "1"}] * treffer)
         l = Lauf("https://x", "k", "g", schreiben=True, max_vergleiche=0)
         l.c = Client()
-        self.assertTrue(l.schreiben_ort(ort, aenderungen, alt_namen))
+        self.assertEqual(l.schreiben_ort(ort, aenderungen, alt_namen), erwartet)
         self.bedingung = geschrieben.get("bedingung")
         return geschrieben.get("extras")
 
@@ -201,9 +214,27 @@ class Markierungen(unittest.TestCase):
         self.assertEqual(self.bedingung["extras->google_foto->>name"], "eq.t1")
         self.assertEqual(ex["foto_manuell"], "2026-12-09")
 
+    def test_gleichzeitige_neuwahl_wird_nicht_ueberschrieben(self):
+        # Cursor-Prüfung 09.12.2026, Befund 6: trifft das PATCH (Bedingung alter Name) keine Zeile, gilt „nicht geschrieben“
+        self.schreiben(self.ort(), {"titel": (_foto("t2"), "Fotograf und Maße")}, {"titel": "t1"}, treffer=0, erwartet=False)
+        self.assertEqual(self.bedingung["extras->google_foto->>name"], "eq.t1")
+
     def test_nur_veraltete_markierung_wird_entfernt(self):
         ex = self.schreiben(self.ort(markierung={"zweit": {"name": "alt"}}), {}, {})
         self.assertNotIn("foto_neu_waehlen", ex)
+
+
+class AktualisierenSchuetztFotos(unittest.TestCase):
+    """google_places --aktualisieren ersetzt kein vorhandenes Foto (Cursor-Prüfung 09.12.2026, Befund 3)."""
+
+    def test_vorhandene_fotos_bleiben(self):
+        self.assertTrue(foto_behalten({"extras": {"google_foto": {"name": "places/x/photos/1"}}}))
+        self.assertTrue(foto_behalten({"extras": {"foto_manuell": "2026-11-12"}}))
+        self.assertTrue(foto_behalten({"bild_url": "https://zum-goldenen-fass.de/a.webp", "extras": {}}))
+
+    def test_ohne_bild_oder_mit_schluessel_url_neu(self):
+        self.assertFalse(foto_behalten({"extras": None}))
+        self.assertFalse(foto_behalten({"bild_url": "https://places.googleapis.com/x?key=1", "extras": {}}))
 
 
 if __name__ == "__main__":

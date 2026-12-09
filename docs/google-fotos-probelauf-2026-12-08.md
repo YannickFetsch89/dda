@@ -117,3 +117,28 @@ gesetzten 303 von 515 abgelaufen. Offen: Takt (wöchentlich vs. alle 2 Wochen) n
 **Entscheidung 09.12.2026 (Takt):** alle 2 Wochen montags, erster Lauf 14.12.2026. Der Zeitplan startet jeden Montag,
 `--zeitplan` beendet den Lauf in den Zwischenwochen sofort (gezählt ab 14.12., nicht nach Kalenderwoche – sicher über
 Jahre mit 53 Wochen). Deckel je Lauf: 1.000 / Laufmontage im Monat = 333 oder 500.
+
+## Cursor-Prüfung (09.12.2026)
+
+Bericht `docs/cursor-pruefung-google-fotos-2026-12-09.md`: abnahmefähig für Deploy hinter `GOOGLE_FOTOS_ERNEUERN`, keine
+kritischen Befunde. Eingearbeitet:
+
+- **Befund 2 (Deckel bei zweitem Lauf):** Bildvergleiche gibt es nur noch im Lauf des Zeitplans (`--zeitplan`) am
+  Laufmontag und nur beim ersten Versuch (`GITHUB_RUN_ATTEMPT`). Manuelle Starts („schreiben“) und „Re-run“ erneuern nur
+  über Fotograf + Maße, kosten also kein /media (`vergleiche_erlaubt`). `--max-vergleiche` bleibt für lokale Läufe von
+  Hand, höchstens 1.000.
+- **Befund 3 (`google_places --aktualisieren`):** setzt kein vorhandenes Foto mehr auf Googles erstes zurück – geschützt
+  sind gespeicherte Google-Fotos, `foto_manuell` und eigene Titelbilder (`foto_behalten`); nur Orte ohne Bild bekommen eins.
+- **Befund 6:** Test für „PATCH trifft keine Zeile (gleichzeitige Neuwahl) → nicht geschrieben“.
+
+Bewusst so gelassen:
+
+- **Befund 1 (genau ein Foto gleicher Fotograf + Maße ohne Bildvergleich):** bleibt aus Kostengründen. Betriebsregel: vor
+  dem Scharfschalten einmal „probe“ auf GitHub, die Fälle „Fotograf und Maße“ stichprobenartig im Admin ansehen.
+- **Befund 4:** Der Filter „Foto neu wählen“ zeigt erledigte Markierungen bis zum nächsten Lauf weiter, dann mit der Marke
+  „Foto-Markierung erledigt“ (Seitenweise Liste, PostgREST kann den Namen nicht mit dem gespeicherten vergleichen). Das
+  Cockpit zählt nur offene.
+- **Befund 5:** Cockpit-Grenze 2.000 Zeilen – bei ~620 Orten ohne Belang.
+
+Scharfschalten (Reihenfolge): Deploy nach OK → Workflow einmal als `probe` → Stichprobe → Variable
+`GOOGLE_FOTOS_ERNEUERN=1` → ersten Lauf am 14.12.2026 beobachten.

@@ -3,8 +3,8 @@
 # Der Zeitplan startet jeden Montag, das Skript endet mit --zeitplan in den Zwischenwochen sofort.
 # Geschrieben wird nur mit der Variable GOOGLE_FOTOS_ERNEUERN=1; ohne sie läuft der Zeitplan gar nicht und ein manueller
 # Start rechnet nur (Probe). Manuell: „probe“ (nichts schreiben) oder „schreiben“ (nur mit Schalter).
-# Kosten: Bildvergleich höchstens 1.000 /media-Abrufe je Monat (Auftraggeber 09.12.2026), nur am Laufmontag;
-# Probe und Starts an anderen Tagen vergleichen keine Bilder.
+# Kosten: Bildvergleich höchstens 1.000 /media-Abrufe je Monat (Auftraggeber 09.12.2026), nur im Zeitplan-Lauf am
+# Laufmontag; Probe, manuelle Starts und „Re-run“ (GITHUB_RUN_ATTEMPT > 1) vergleichen keine Bilder.
 # Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY
 name: Google-Fotos erneuern
 

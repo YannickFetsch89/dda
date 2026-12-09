@@ -69,9 +69,11 @@ Stand 09.12.2026:
   Bildvergleich höchstens 1.000 /media je Monat, läuft erst mit GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1` (nicht gesetzt).
   Markiert unauflösbare Fälle in `extras.foto_neu_waehlen` {datum, grund, name}; Admin zeigt sie (Orte-Liste mit
   Filter „Foto neu wählen“, Hinweis im Bild-Abschnitt, Cockpit-Aufgabe), solange das markierte Foto noch gespeichert ist.
-  Prüfauftrag für Cursor: `docs/cursor-auftrag-google-fotos-2026-12-09.md` (Bericht kommt nach
-  `docs/cursor-pruefung-google-fotos-2026-12-09.md`). Deploy erst nach Prüfung und OK.
+  Cursor-Prüfung `docs/cursor-pruefung-google-fotos-2026-12-09.md`: abnahmefähig hinter dem Schalter, Befunde 2, 3, 6
+  eingearbeitet (siehe Probelauf-Bericht, Abschnitt „Cursor-Prüfung“). Deploy nur nach OK des Auftraggebers.
+  Scharfschalten: erst Workflow „Google-Fotos erneuern“ einmal als `probe`, Stichprobe „Fotograf und Maße“ im Admin,
+  dann Variable `GOOGLE_FOTOS_ERNEUERN=1`; ersten Lauf am 14.12.2026 beobachten.
 - Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
-  Google Cloud prüfen. `google_places.py --aktualisieren` schützt nur Fotos mit `foto_manuell`; automatisch gesetzte Titel würde es auf das
-  heutige erste Google-Foto setzen (wie bisher) – nur bewusst laufen lassen.
+  Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
+  `foto_manuell`, eigenes Titelbild) und setzt nur bei Orten ohne Bild Googles erstes Foto (`foto_behalten`).

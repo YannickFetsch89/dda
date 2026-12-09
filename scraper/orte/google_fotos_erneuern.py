@@ -25,7 +25,8 @@ gerechnet und berichtet, nichts geschrieben, und ohne --max-vergleiche auch kein
 
 Kosten (Entscheidung Auftraggeber 09.12.2026: höchstens 1.000 Bildvergleich-Abrufe je Monat): ein Place-Details-Abruf
 je Ort (Feld photos, IDs Only) plus /media-Abrufe nur für den Bildvergleich. Der Deckel wird ohne gespeicherten Zähler
-eingehalten: 1.000 geteilt durch die Zahl der Laufmontage im Monat = 333 oder 500 je Lauf.
+eingehalten: 1.000 geteilt durch die Zahl der Laufmontage im Monat = 333 oder 500 je Lauf. Das gilt nur für den Lauf
+des Zeitplans (--zeitplan, erster Versuch); manuelle Starts und „Re-run“ vergleichen keine Bilder (vergleiche_erlaubt).
 
 Takt (Auftraggeber 09.12.2026): alle 2 Wochen, montags. Der GitHub-Zeitplan startet jeden Montag, der Lauf mit
 --zeitplan endet aber sofort, wenn keine Laufwoche ist (gezählt ab Montag 14.12.2026, nicht nach Kalenderwoche – sonst
@@ -132,6 +133,21 @@ def deckel_je_lauf(tag: date) -> int:
     montage = sum(1 for d, w in calendar.Calendar().itermonthdays2(tag.year, tag.month)
                   if d and w == 0 and laufwoche(date(tag.year, tag.month, d)))
     return DECKEL_MONAT // max(montage, 1)
+
+
+def vergleiche_erlaubt(tag: date, schreiben: bool, zeitplan: bool, versuch: int = 1, vorgabe: int | None = None) -> int:
+    """Bildvergleich-Kontingent dieses Laufs.
+
+    Ohne gespeicherten Zähler hält nur ein Lauf je Laufmontag den Monatsdeckel ein (Cursor-Prüfung 09.12.2026, Befund 2):
+    Bildvergleiche gibt es deshalb nur im Lauf des Zeitplans (--zeitplan), am Laufmontag, beim ersten Versuch
+    (ein „Re-run“ auf GitHub zählt GITHUB_RUN_ATTEMPT hoch). Manuelle Starts erneuern nur über Fotograf + Maße.
+    --max-vergleiche (vorgabe) gilt nur lokal von Hand und ist nach oben durch den Monatsdeckel begrenzt.
+    """
+    if vorgabe is not None:
+        return max(0, min(vorgabe, DECKEL_MONAT))
+    if schreiben and zeitplan and versuch == 1 and tag.weekday() == 0 and laufwoche(tag):
+        return deckel_je_lauf(tag)
+    return 0
 
 
 def startpunkt(anzahl: int, tag: date) -> int:
@@ -379,7 +395,8 @@ def main() -> None:
     p.add_argument("--env", help="optional: .env-Datei (lokal); sonst Umgebungsvariablen (GitHub)")
     p.add_argument("--schreiben", action="store_true", help="schreibt – nur zusammen mit GOOGLE_FOTOS_ERNEUERN=1")
     p.add_argument("--max-vergleiche", type=int, default=None,
-                   help="höchstens so viele /media-Abrufe je Lauf (Standard: Laufmontag 1.000/Laufmontage im Monat, sonst 0)")
+                   help="nur lokal von Hand: höchstens so viele /media-Abrufe (Standard: Zeitplan-Lauf am Laufmontag "
+                        "1.000/Laufmontage im Monat, sonst 0)")
     p.add_argument("--zeitplan", action="store_true", help="vom Zeitplan gestartet: außerhalb der Laufwochen sofort enden")
     a = p.parse_args()
     if a.zeitplan and not laufwoche(date.today()):
@@ -392,12 +409,14 @@ def main() -> None:
     schreiben = a.schreiben and env.get("GOOGLE_FOTOS_ERNEUERN") == "1"
     if a.schreiben and not schreiben:
         logger.warning("--schreiben ohne GOOGLE_FOTOS_ERNEUERN=1 – es läuft nur die Probe")
-    # Bildvergleich nur am Laufmontag: ein zusätzlicher Start von Hand an einem anderen Tag würde den Monatsdeckel
+    # Bildvergleich nur im Zeitplan-Lauf am Laufmontag: jeder weitere Start (von Hand, Re-run) würde den Monatsdeckel
     # sprengen und erneuert deshalb nur über Fotograf + Maße (kostenlos)
-    heute = date.today()
-    laufmontag = heute.weekday() == 0 and laufwoche(heute)
-    grenze = a.max_vergleiche if a.max_vergleiche is not None else (deckel_je_lauf(heute) if schreiben and laufmontag else 0)
-    sys.exit(Lauf(sb_url, sb_key, g_key, schreiben, min(grenze, DECKEL_MONAT)).ausfuehren())
+    try:
+        versuch = int(env.get("GITHUB_RUN_ATTEMPT") or 1)
+    except ValueError:
+        versuch = 1
+    grenze = vergleiche_erlaubt(date.today(), schreiben, a.zeitplan, versuch, a.max_vergleiche)
+    sys.exit(Lauf(sb_url, sb_key, g_key, schreiben, grenze).ausfuehren())
 
 
 if __name__ == "__main__":
