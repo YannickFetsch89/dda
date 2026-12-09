@@ -4,8 +4,10 @@ import unittest
 
 from PIL import Image, ImageDraw
 
-from scraper.orte.google_fotos_erneuern import (Lauf, abstand, bester_treffer, fingerabdruck, gleiche_masse,
-                                                vom_fotografen)
+from datetime import date
+
+from scraper.orte.google_fotos_erneuern import (GRENZE, Lauf, abstand, bester_treffer, deckel_je_lauf, fingerabdruck,
+                                                gleiche_masse, startpunkt, vom_fotografen)
 
 
 def _bild(muster: int, groesse=(400, 300)) -> bytes:
@@ -96,6 +98,23 @@ class Wiederfinden(unittest.TestCase):
     def test_name_unveraendert(self):
         neu, grund = self.lauf({}).wiederfinden(_foto("n1"), [_foto("n1")])
         self.assertEqual(grund, "Name unverändert")
+
+
+class Deckel(unittest.TestCase):
+    def test_monatsdeckel_auf_montage_verteilt(self):
+        self.assertEqual(deckel_je_lauf(date(2026, 12, 9)), 250)    # Dezember 2026: 4 Montage
+        self.assertEqual(deckel_je_lauf(date(2027, 3, 1)), 200)     # März 2027: 5 Montage
+
+    def test_startpunkt_wechselt_je_woche(self):
+        punkte = {startpunkt(600, date(2026, 12, 7 + 7 * w)) for w in range(4)}
+        self.assertEqual(punkte, {0, 150, 300, 450})
+        self.assertEqual(startpunkt(0, date(2026, 12, 7)), 0)
+
+    def test_ohne_kontingent_kein_bildabruf(self):
+        l = Lauf("https://x", "k", "g", schreiben=False, max_vergleiche=0)
+        l.vorschau = lambda name: self.fail("darf nicht abrufen")
+        neu, grund = l.wiederfinden(_foto("alt"), [_foto("n1"), _foto("n2")])
+        self.assertEqual((neu, grund), (None, GRENZE))
 
 
 if __name__ == "__main__":

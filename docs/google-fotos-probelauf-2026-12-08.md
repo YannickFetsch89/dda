@@ -103,3 +103,13 @@ Bild“ (Foto nicht mehr unter Googles 10, neu wählen), 2 doppelte Fotos (inzwi
 **Kosten:** Place Details mit Feld photos ≈ kostenlos (IDs Only). Teuer ist nur der Bildvergleich (/media, 1.000 frei
 je Monat, dann 7 $ je 1.000): geschätzt ~1.000–1.200 Abrufe je Lauf, wöchentlich also ~20–30 $/Monat über dem
 Freikontingent. Entscheidung Auftraggeber offen (Grenze je Lauf, Takt, ggf. Fingerabdruck speichern nach Anwalt).
+
+**Entscheidung 09.12.2026:** Bildvergleich höchstens 1.000 /media-Abrufe je Monat. Umsetzung ohne gespeicherten Zähler:
+1.000 / Montage im Monat je Montagslauf (200 oder 250); Probe und Starts an anderen Tagen vergleichen keine Bilder.
+Bilder über dem Deckel bleiben unverändert und kommen im nächsten Lauf dran (Startpunkt wechselt je Kalenderwoche).
+
+**Achtung, gemeinsames Kontingent:** Die Website (`/ort-foto`) nutzt dieselbe /media-SKU. Ihr Zwischenspeicher hängt am
+Foto-Namen – jeder erneuerte Name kostet beim nächsten Aufruf des Bildes einen Abruf. Bei wöchentlicher Erneuerung
+aller ~840 Namen sind das bis zu ~3.400 Website-Abrufe im Monat (statt bisher ~840 alle 20–30 Tage). Befund zur
+Haltbarkeit: alle von Hand gewählten Namen (≤ ~2 Wochen alt) waren am 08.12. gültig, von den älteren automatisch
+gesetzten 303 von 515 abgelaufen. Offen: Takt (wöchentlich vs. alle 2 Wochen) nach Blick in die Google-Cloud-Abrechnung.

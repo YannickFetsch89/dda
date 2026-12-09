@@ -2,6 +2,8 @@
 # docs/google-fotos-probelauf-2026-12-08.md). Wöchentlich montags 04:30 UTC.
 # Geschrieben wird nur mit der Variable GOOGLE_FOTOS_ERNEUERN=1; ohne sie läuft der Zeitplan gar nicht und ein manueller
 # Start rechnet nur (Probe). Manuell: „probe“ (nichts schreiben) oder „schreiben“ (nur mit Schalter).
+# Kosten: Bildvergleich höchstens 1.000 /media-Abrufe je Monat (Auftraggeber 09.12.2026), nur im Montagslauf;
+# Probe und Starts an anderen Tagen vergleichen keine Bilder.
 # Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY
 name: Google-Fotos erneuern
 

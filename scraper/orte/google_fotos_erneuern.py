@@ -19,8 +19,13 @@ zweites Bild mit art = google):
    Geschrieben wird nur, wenn der gespeicherte Name noch der gelesene ist.
 
 Schalter: geschrieben wird nur mit --schreiben UND GOOGLE_FOTOS_ERNEUERN=1 (GitHub-Variable). Sonst Probe: alles wird
-gerechnet und berichtet, nichts geschrieben. Kosten je Lauf: ein Place-Details-Abruf je Ort (Feld photos) plus
-/media-Abrufe nur für den Bildvergleich (gedeckelt mit --max-vergleiche).
+gerechnet und berichtet, nichts geschrieben, und ohne --max-vergleiche auch kein Bildvergleich (kostet nichts).
+
+Kosten (Entscheidung Auftraggeber 09.12.2026: höchstens 1.000 Bildvergleich-Abrufe je Monat): ein Place-Details-Abruf
+je Ort (Feld photos, IDs Only) plus /media-Abrufe nur für den Bildvergleich. Der Deckel wird ohne gespeicherten Zähler
+eingehalten: 1.000 geteilt durch die Zahl der Montage im Monat (Job läuft nur montags) = 200 oder 250 je Lauf.
+Bilder, die über dem Deckel lägen, bleiben unverändert (keine Markierung) und kommen im nächsten Lauf dran; damit nicht
+immer dieselben Orte hinten liegen, beginnt jeder Lauf an einer anderen Stelle (nach Kalenderwoche).
 
 Nutzung:
   python -X utf8 -m scraper.orte.google_fotos_erneuern --env C:/Claude_DDD/.env            → Probe (lokal)
@@ -35,6 +40,7 @@ import os
 import sys
 import time
 from collections import Counter
+import calendar
 from datetime import date
 
 import httpx
@@ -51,6 +57,8 @@ VORSCHAU_BREITE = 400
 HASH_GROESSE = 16                 # 16×16 = 256 Bit
 MAX_ABSTAND = 24                  # gleiches Bild: Abstand höchstens 24 von 256 Bit
 MIN_VORSPRUNG = 16                # zweitbester Kandidat muss mindestens 16 Bit weiter weg sein
+DECKEL_MONAT = 1000               # höchstens so viele /media-Abrufe für den Bildvergleich je Monat
+GRENZE = "Grenze für Bildvergleiche erreicht"
 
 
 # ── reine Hilfsfunktionen (getestet in tests/test_google_fotos_erneuern.py) ──────────────────────
@@ -102,6 +110,17 @@ def bester_treffer(alt: list[bool], kandidaten: dict[int, list[bool]]) -> tuple[
             return i, f"Bildvergleich, Foto doppelt in der Liste (Abstand {best})"
         return None, f"mehrere ähnliche Bilder (Abstände {best}/{zweit})"
     return i, f"Bildvergleich (Abstand {best})"
+
+
+def deckel_je_lauf(tag: date) -> int:
+    """Monatsdeckel auf die Montage des Monats verteilt (der Zeitplan läuft nur montags)."""
+    montage = sum(1 for w in calendar.Calendar().itermonthdays2(tag.year, tag.month) if w[0] and w[1] == 0)
+    return DECKEL_MONAT // montage
+
+
+def startpunkt(anzahl: int, tag: date) -> int:
+    """Jede Woche an einer anderen Stelle beginnen (vier Viertel im Wechsel)."""
+    return (tag.isocalendar()[1] % 4) * anzahl // 4 if anzahl else 0
 
 
 # ── Zugriffe ─────────────────────────────────────────────────────────────────────────────────
@@ -181,7 +200,7 @@ class Lauf:
             return heute[exakt[0]], "Fotograf und Maße"
         pool = exakt or fotograf or list(range(len(heute)))
         if self.abrufe["media"] + len(pool) + 1 > self.max_vergleiche:
-            return None, "Grenze für Bildvergleiche erreicht"
+            return None, GRENZE
         alt_bild = self.vorschau(alt["name"])
         if not alt_bild:
             return None, "altes Foto lädt nicht mehr – Bildvergleich unmöglich"
@@ -229,7 +248,10 @@ class Lauf:
 
     def ausfuehren(self) -> int:
         orte = self.orte()
-        logger.info("%d aktive Orte mit Place-ID geladen", len(orte))
+        s = startpunkt(len(orte), date.today())
+        orte = orte[s:] + orte[:s]
+        logger.info("%d aktive Orte mit Place-ID geladen (Beginn bei Nr. %d, höchstens %d Bildvergleich-Abrufe)",
+                    len(orte), s + 1, self.max_vergleiche)
         for n, o in enumerate(orte, 1):
             ex = o.get("extras") or {}
             bilder = {}
@@ -250,6 +272,9 @@ class Lauf:
                 neu, grund = self.wiederfinden(alt, heute)
                 if neu and neu["name"] == alt["name"]:
                     self.ergebnis["unverändert"] += 1
+                    continue
+                if not neu and grund == GRENZE:
+                    self.ergebnis["verschoben (Deckel erreicht)"] += 1
                     continue
                 self.ergebnis[f"erneuert: {grund.split(' (')[0]}" if neu else "markiert"] += 1
                 if not neu:
@@ -279,7 +304,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Google-Foto-Namen erneuern (Auswahl bleibt erhalten)")
     p.add_argument("--env", help="optional: .env-Datei (lokal); sonst Umgebungsvariablen (GitHub)")
     p.add_argument("--schreiben", action="store_true", help="schreibt – nur zusammen mit GOOGLE_FOTOS_ERNEUERN=1")
-    p.add_argument("--max-vergleiche", type=int, default=600, help="höchstens so viele /media-Abrufe je Lauf")
+    p.add_argument("--max-vergleiche", type=int, default=None,
+                   help="höchstens so viele /media-Abrufe je Lauf (Standard: Schreiben 1.000/Montage im Monat, Probe 0)")
     a = p.parse_args()
     env = {**os.environ, **(dotenv_values(a.env) if a.env else {})}
     sb_url, sb_key, g_key = (env.get("SUPABASE_URL") or "").rstrip("/"), env.get("SUPABASE_SERVICE_KEY") or "", env.get("GOOGLE_PLACES_API_KEY") or ""
@@ -288,7 +314,11 @@ def main() -> None:
     schreiben = a.schreiben and env.get("GOOGLE_FOTOS_ERNEUERN") == "1"
     if a.schreiben and not schreiben:
         logger.warning("--schreiben ohne GOOGLE_FOTOS_ERNEUERN=1 – es läuft nur die Probe")
-    sys.exit(Lauf(sb_url, sb_key, g_key, schreiben, a.max_vergleiche).ausfuehren())
+    # Bildvergleich nur im Montagslauf: ein zusätzlicher Start von Hand an einem anderen Tag würde den Monatsdeckel
+    # sprengen und erneuert deshalb nur über Fotograf + Maße (kostenlos)
+    montag = date.today().weekday() == 0
+    grenze = a.max_vergleiche if a.max_vergleiche is not None else (deckel_je_lauf(date.today()) if schreiben and montag else 0)
+    sys.exit(Lauf(sb_url, sb_key, g_key, schreiben, min(grenze, DECKEL_MONAT)).ausfuehren())
 
 
 if __name__ == "__main__":
