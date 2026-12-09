@@ -1,0 +1,94 @@
+"""Tests für scraper/orte/google_fotos_erneuern.py (Wiederfinden gespeicherter Google-Fotos, ohne Netz)."""
+import io
+import unittest
+
+from PIL import Image, ImageDraw
+
+from scraper.orte.google_fotos_erneuern import (Lauf, abstand, bester_treffer, fingerabdruck, gleiche_masse,
+                                                vom_fotografen)
+
+
+def _bild(muster: int, groesse=(400, 300)) -> bytes:
+    """Testbild mit eindeutigem Muster (Rechtecke je nach Zahl)."""
+    im = Image.new("RGB", (400, 300), (240, 240, 240))
+    d = ImageDraw.Draw(im)
+    for k in range(6):
+        if muster >> k & 1:
+            d.rectangle((k * 60, 20 + k * 30, k * 60 + 80, 120 + k * 25), fill=(20 * k, 40, 200 - 25 * k))
+    d.ellipse((muster * 13 % 300, 150, muster * 13 % 300 + 90, 260), fill=(200, 60, 30))
+    im = im.resize(groesse)   # dasselbe Bild in anderer Größe (wie Google-Vorschauen verschiedener Breite)
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=90)
+    return b.getvalue()
+
+
+def _foto(name, autor="A", url="https://maps.google.com/maps/contrib/1", b=4032, h=3024):
+    return {"name": name, "autor": autor, "autor_url": url, "breite": b, "hoehe": h}
+
+
+class FotografUndMasse(unittest.TestCase):
+    def test_fotograf_ueber_url_sonst_name(self):
+        heute = [_foto("n1", url="https://x/2"), _foto("n2"), _foto("n3", autor="B", url=None)]
+        self.assertEqual(vom_fotografen(_foto("alt"), heute), [1])
+        self.assertEqual(vom_fotografen({"autor": "B", "autor_url": None}, heute), [2])
+
+    def test_gleiche_masse(self):
+        heute = [_foto("n1"), _foto("n2", b=3024, h=4032), _foto("n3")]
+        self.assertEqual(gleiche_masse(_foto("alt"), heute, [0, 1, 2]), [0, 2])
+        self.assertEqual(gleiche_masse({"breite": None, "hoehe": None}, heute, [0, 1, 2]), [])
+
+
+class Bildvergleich(unittest.TestCase):
+    def test_gleiches_bild_anderer_groesse_ist_nah(self):
+        a = fingerabdruck(_bild(5))
+        b = fingerabdruck(_bild(5, (800, 600)))
+        self.assertLessEqual(abstand(a, b), 10)
+
+    def test_eindeutiger_treffer(self):
+        alt = fingerabdruck(_bild(9))
+        kand = {0: fingerabdruck(_bild(22)), 3: fingerabdruck(_bild(9, (600, 450))), 4: fingerabdruck(_bild(41))}
+        i, grund = bester_treffer(alt, kand)
+        self.assertEqual(i, 3)
+        self.assertIn("Bildvergleich", grund)
+
+    def test_zwei_gleiche_kandidaten_sind_mehrdeutig(self):
+        alt = fingerabdruck(_bild(9))
+        kand = {0: fingerabdruck(_bild(9)), 1: fingerabdruck(_bild(9, (500, 375)))}
+        self.assertIsNone(bester_treffer(alt, kand)[0])
+
+    def test_kein_aehnliches_bild(self):
+        self.assertIsNone(bester_treffer(fingerabdruck(_bild(9)), {0: fingerabdruck(_bild(54))})[0])
+        self.assertIsNone(bester_treffer(fingerabdruck(_bild(9)), {})[0])
+
+
+class Wiederfinden(unittest.TestCase):
+    """wiederfinden ohne Netz: vorschau wird ersetzt."""
+
+    def lauf(self, bilder: dict[str, bytes | None]):
+        l = Lauf("https://x", "k", "g", schreiben=False, max_vergleiche=50)
+        l.vorschau = lambda name: bilder.get(name)
+        return l
+
+    def test_eindeutig_ueber_fotograf_und_masse_ohne_bildabruf(self):
+        l = self.lauf({})
+        neu, grund = l.wiederfinden(_foto("alt"), [_foto("n1", b=10, h=10), _foto("n2"), _foto("n3", autor="B", url="u")])
+        self.assertEqual((neu["name"], grund), ("n2", "Fotograf und Maße"))
+
+    def test_mehrdeutig_wird_per_bildvergleich_geloest(self):
+        l = self.lauf({"alt": _bild(9), "n1": _bild(22), "n2": _bild(9, (600, 450))})
+        neu, grund = l.wiederfinden(_foto("alt"), [_foto("n1"), _foto("n2")])
+        self.assertEqual(neu["name"], "n2")
+
+    def test_altes_foto_laedt_nicht_dann_markieren(self):
+        l = self.lauf({"alt": None, "n1": _bild(22), "n2": _bild(9)})
+        neu, grund = l.wiederfinden(_foto("alt"), [_foto("n1"), _foto("n2")])
+        self.assertIsNone(neu)
+        self.assertIn("lädt nicht", grund)
+
+    def test_name_unveraendert(self):
+        neu, grund = self.lauf({}).wiederfinden(_foto("n1"), [_foto("n1")])
+        self.assertEqual(grund, "Name unverändert")
+
+
+if __name__ == "__main__":
+    unittest.main()
