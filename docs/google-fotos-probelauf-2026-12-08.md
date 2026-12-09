@@ -72,3 +72,11 @@ Skript: `python -X utf8 -m scraper.orte.google_fotos_pruefen` (Commit 2d4ac84). 
   - Speichern schreibt sofort, setzt `foto_manuell` und erhöht `foto_version`.
 - Protokoll aller Änderungen: `data/google_fotos/protokoll.jsonl` (lokal).
 - Schritte 3 (wöchentlicher Job) und 4 (Route) sind offen.
+- **Neuwahl erledigt (09.12.):** 55 von 63 Orten hat der Auftraggeber neu gewählt. Offen bleiben 8 Kneipen, die wegen der
+  Wertung nicht angezeigt werden. Außerdem auf seinen Wunsch: Saray → Imbiss, Name „Saray“; Tonkatsu → Name
+  „Tonkatsu Gonta“, Bildausschnitt unten. Der alte Name steht jeweils in `extras.google_name`.
+- **Live-Prüfung 09.12.:** 1.159 Bilder an 629 aktiven Guide-Orten. 1.123 liefern ein Bild, 34 Fehler betreffen nicht
+  sichtbare Orte. Bei sichtbaren Orten bleibt nur ein Fehler: der Club „Am Blankenwasser“ (Neuss, Club-Score 3).
+  - Sein Foto-Name ist bei Google gültig (200), trotzdem liefert `/ort-foto` 404. Die Ursache ist ungeklärt.
+  - Verdacht: Die Route hält eine abgelaufene Bildadresse im Zwischenspeicher, oder ein Sichtbarkeitsunterschied zwischen
+    der Route und der Club-Seite.
