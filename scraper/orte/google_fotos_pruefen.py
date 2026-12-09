@@ -166,9 +166,87 @@ def zuordnen(foto: dict, heute: list[dict]) -> tuple[str, dict | None, str]:
     return "mehrdeutig", None, f"Fotograf hat {len(vom_autor)} Fotos, keins mit {b}×{h}"
 
 
+def foto_schreiben(c: httpx.Client, sb_url: str, sb_key: str, ort_id: str, rolle: str, alt_name: str, neu: dict,
+                   extras: dict, manuell: bool = False) -> bool:
+    """Neues Google-Foto in extras eintragen – nur wenn der gespeicherte Name noch der alte ist (sonst hat inzwischen
+    jemand anders gewählt). Übrige extras bleiben unverändert. True = geschrieben."""
+    extras = json.loads(json.dumps(extras))
+    foto = {k: neu.get(k) for k in ("name", "breite", "hoehe", "autor", "autor_url")}
+    if foto.get("autor_url") and not str(foto["autor_url"]).startswith("https://"):
+        foto["autor_url"] = None
+    if rolle == "titel":
+        extras["google_foto"] = {**(extras.get("google_foto") or {}), **foto}
+        if manuell:
+            extras["foto_manuell"] = True
+            extras["foto_version"] = max(1, int(extras.get("foto_version") or 0) + 1)
+        pfad = "extras->google_foto->>name"
+    else:
+        zweit = dict(extras.get("bild_zweit") or {})
+        zweit["google_foto"] = {**(zweit.get("google_foto") or {}), **foto}
+        zweit["nachweis"] = (foto.get("autor") or "")[:200]
+        extras["bild_zweit"] = zweit
+        pfad = "extras->bild_zweit->google_foto->>name"
+    try:
+        r = c.patch(f"{sb_url}/rest/v1/orte", params={"id": f"eq.{ort_id}", pfad: f"eq.{alt_name}", "select": "id"},
+                    json={"extras": extras},
+                    headers={"apikey": sb_key, "Authorization": f"Bearer {sb_key}", "Prefer": "return=representation"})
+        r.raise_for_status()
+        return len(r.json()) == 1
+    except httpx.HTTPError as e:
+        logger.warning("Schreiben für %s fehlgeschlagen: %s", ort_id, e)
+        return False
+
+
+def protokoll(eintrag: dict) -> None:
+    """Vorher/Nachher je Schreibvorgang (lokal, gitignored)."""
+    ORDNER.mkdir(parents=True, exist_ok=True)
+    with (ORDNER / "protokoll.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"zeit": date.today().isoformat(), **eintrag}, ensure_ascii=False) + "\n")
+
+
+def eindeutige_eintragen(datei: Path, sb_url: str, sb_key: str, g_key: str) -> None:
+    """Schritt 1 (freigegeben 09.12.2026): eindeutige Treffer aus dem Probelauf eintragen. Je Ort frische Fotoliste
+    holen (Namen von heute), erneut abgleichen und nur bei weiterhin eindeutigem Treffer schreiben."""
+    daten = json.loads(datei.read_text(encoding="utf-8"))
+    ziele = [e for e in daten["ergebnisse"] if e["klasse"] == "eindeutig"]
+    orte = {o["id"]: o for o in orte_laden(sb_url, sb_key)}
+    zaehler, details = Counter(), {}
+    with httpx.Client(timeout=30) as c:
+        for i, e in enumerate(ziele, 1):
+            o = orte.get(e["id"])
+            ex = (o or {}).get("extras") or {}
+            gespeichert = ex.get("google_foto") if e["rolle"] == "titel" else (ex.get("bild_zweit") or {}).get("google_foto")
+            if not o or not gespeichert or gespeichert.get("name") != e["foto_alt"]["name"]:
+                zaehler["inzwischen geändert"] += 1
+                continue
+            pid = o.get("google_place_id")
+            if pid not in details:
+                details[pid] = fotos_heute(c, g_key, pid)
+                time.sleep(PAUSE)
+            heute = details[pid]
+            if heute is None:
+                zaehler["Place Details fehlgeschlagen"] += 1
+                continue
+            klasse, neu, _ = zuordnen(gespeichert, heute)
+            if klasse != "eindeutig":
+                zaehler[f"heute {klasse}"] += 1
+                continue
+            if foto_schreiben(c, sb_url, sb_key, e["id"], e["rolle"], gespeichert["name"], neu, ex):
+                zaehler["geschrieben"] += 1
+                protokoll({"aktion": "eindeutig", "id": e["id"], "slug": e["slug"], "rolle": e["rolle"],
+                           "alt": gespeichert, "neu": neu})
+            else:
+                zaehler["nicht geschrieben"] += 1
+            if i % 50 == 0:
+                logger.info("%d/%d (%s)", i, len(ziele), dict(zaehler))
+    print(f"Eindeutige Treffer: {len(ziele)} · {dict(zaehler)} · Place-Details-Abrufe: {len(details)}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Google-Foto-Namen prüfen (Probelauf, nur lesen)")
     p.add_argument("--nur-zaehlen", action="store_true", help="nur Supabase lesen und Abrufe zählen, kein Google-Abruf")
+    p.add_argument("--eindeutige-eintragen", metavar="JSON",
+                   help="SCHREIBT: eindeutige Treffer aus dieser Probelauf-Datei eintragen (nur nach Freigabe)")
     p.add_argument("--env", default=".env", help="Pfad zur .env mit SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY")
     p.add_argument("--grenze", type=int, default=0, help="höchstens so viele Bilder prüfen (0 = alle)")
     a = p.parse_args()
@@ -177,6 +255,11 @@ def main() -> None:
     sb_url, sb_key, g_key = (env.get("SUPABASE_URL") or "").rstrip("/"), env.get("SUPABASE_SERVICE_KEY") or "", env.get("GOOGLE_PLACES_API_KEY") or ""
     if not (sb_url.startswith("https://") and len(sb_key) > 40):
         sys.exit("SUPABASE_URL/SUPABASE_SERVICE_KEY fehlen in der .env")
+    if a.eindeutige_eintragen:
+        if len(g_key) < 30:
+            sys.exit("GOOGLE_PLACES_API_KEY fehlt in der .env")
+        eindeutige_eintragen(Path(a.eindeutige_eintragen), sb_url, sb_key, g_key)
+        return
 
     orte = orte_laden(sb_url, sb_key)
     pruefen, nur_gezaehlt = bilder_sammeln(orte)

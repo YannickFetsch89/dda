@@ -1,0 +1,248 @@
+"""
+google_fotos_auswahl.py – DiesDasDüsseldorf
+Lokale Auswahlseite für Titelbilder, deren Google-Foto-Name abgelaufen ist und sich nicht eindeutig wiederfinden ließ
+(Probelauf 08.12.2026, docs/google-fotos-probelauf-2026-12-08.md; Wunsch des Auftraggebers 09.12.2026):
+
+- **mehrdeutig:** Es werden die infrage kommenden Fotos gezeigt (derselbe Fotograf, gleiche Maße zuerst). „Alle Fotos
+  zeigen“ lädt die übrigen der heutigen Liste nach.
+- **nicht gefunden:** Es werden die ersten 10 Fotos gezeigt, die Google heute liefert.
+
+Die Vorschaubilder lädt die Seite erst beim Anzeigen über /bild (je Foto ein /media-Abruf, Adresse nur im Speicher,
+nichts auf der Platte). Speichern schreibt sofort in die Datenbank (live nach dem Website-Cache, etwa 10 Minuten):
+extras.google_foto = gewähltes Foto (Name, Maße, Fotograf), foto_manuell = true, foto_version + 1. Geschrieben wird nur,
+wenn der gespeicherte Name noch der alte ist. Vorher/Nachher in data/google_fotos/protokoll.jsonl.
+
+Nutzung (im Repo-Stamm):
+  python -X utf8 -m scraper.orte.google_fotos_auswahl --env C:/Claude_DDD/.env   → http://127.0.0.1:3651
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import logging
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlparse
+
+import httpx
+from dotenv import dotenv_values
+
+from scraper.orte.google_fotos_pruefen import ORDNER, PAUSE, foto_schreiben, fotos_heute, orte_laden, protokoll
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logger = logging.getLogger(__name__)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
+HUB = {"restaurant": "restaurants-cafes", "cafe": "restaurants-cafes", "imbiss": "restaurants-cafes",
+       "kindercafe": "restaurants-cafes", "baeckerei": "restaurants-cafes", "kneipe": "kneipen-bars", "club": "clubs"}
+STATUS = ORDNER / "auswahl_status.json"
+
+ZUSTAND: dict = {"orte": [], "uri": {}, "erledigt": {}}
+SPERRE = threading.Lock()
+ENV: dict = {}
+
+
+def info(f: dict) -> dict:
+    a = (f.get("authorAttributions") or [{}])[0]
+    return {"name": f.get("name"), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
+            "autor": a.get("displayName"), "autor_url": a.get("uri")}
+
+
+def kandidaten(gespeichert: dict, heute: list[dict]) -> list[int]:
+    """Indizes der infrage kommenden Fotos: gleicher Fotograf, gleiche Maße zuerst."""
+    fotos = [info(f) for f in heute]
+    url, autor = gespeichert.get("autor_url"), gespeichert.get("autor")
+    vom = [i for i, k in enumerate(fotos) if (url and k["autor_url"] == url) or (autor and k["autor"] == autor)]
+    b, h = gespeichert.get("breite"), gespeichert.get("hoehe")
+    return sorted(vom, key=lambda i: not (fotos[i]["breite"] == b and fotos[i]["hoehe"] == h))
+
+
+def laden(probelauf: Path) -> None:
+    """Betroffene Orte, heutige Fotolisten und Sichtbarkeit auf der Website laden."""
+    daten = json.loads(probelauf.read_text(encoding="utf-8"))
+    ziele = [e for e in daten["ergebnisse"] if e["klasse"] in ("mehrdeutig", "nicht_gefunden") and e["rolle"] == "titel"]
+    alle = {o["id"]: o for o in orte_laden(ENV["sb_url"], ENV["sb_key"])}
+    erledigt = json.loads(STATUS.read_text(encoding="utf-8")) if STATUS.exists() else {}
+    with httpx.Client(timeout=30, follow_redirects=False) as c:
+        for e in ziele:
+            o = alle.get(e["id"])
+            if not o:
+                continue
+            ex = o.get("extras") or {}
+            gesp = ex.get("google_foto") or {}
+            heute = fotos_heute(c, ENV["g_key"], o["google_place_id"]) or []
+            time.sleep(PAUSE)
+            sichtbar = None
+            if HUB.get(o["typ"]):
+                try:
+                    sichtbar = c.get(f"https://diesdas.events/guides/{HUB[o['typ']]}/{quote(o['slug'])}").status_code == 200
+                except httpx.HTTPError:
+                    pass
+            ZUSTAND["orte"].append({
+                "id": o["id"], "slug": o["slug"], "name": o["name"], "typ": o["typ"], "klasse": e["klasse"],
+                "place_id": o["google_place_id"], "gespeichert": gesp, "heute": [info(f) for f in heute],
+                "kandidaten": kandidaten(gesp, heute) if e["klasse"] == "mehrdeutig" else list(range(min(10, len(heute)))),
+                "sichtbar": sichtbar, "extras": ex})
+    ZUSTAND["erledigt"] = erledigt
+    ZUSTAND["orte"].sort(key=lambda x: (x["sichtbar"] is not True, x["klasse"] != "mehrdeutig", x["name"].lower()))
+    logger.info("%d Orte geladen (%d sichtbar)", len(ZUSTAND["orte"]), sum(1 for x in ZUSTAND["orte"] if x["sichtbar"]))
+
+
+def foto_adresse(name: str) -> str | None:
+    """Vorschau-Adresse bei Google holen (nur im Speicher)."""
+    if name in ZUSTAND["uri"]:
+        return ZUSTAND["uri"][name]
+    try:
+        r = httpx.get(f"https://places.googleapis.com/v1/{name}/media",
+                      params={"maxWidthPx": 480, "skipHttpRedirect": "true"}, headers={"X-Goog-Api-Key": ENV["g_key"]},
+                      timeout=20)
+        r.raise_for_status()
+        uri = r.json().get("photoUri")
+    except (httpx.HTTPError, ValueError) as e:
+        logger.warning("Vorschau nicht geladen: %s", e)
+        return None
+    ZUSTAND["uri"][name] = uri
+    return uri
+
+
+def seite(alle_fuer: str | None, meldung: str = "") -> str:
+    esc = html.escape
+    teile = []
+    offen = [x for x in ZUSTAND["orte"] if x["slug"] not in ZUSTAND["erledigt"]]
+    for x in ZUSTAND["orte"]:
+        g = x["gespeichert"]
+        fertig = ZUSTAND["erledigt"].get(x["slug"])
+        idx = list(range(len(x["heute"]))) if alle_fuer == x["slug"] else x["kandidaten"]
+        sicht = {True: '<span class="ok">auf der Website sichtbar</span>',
+                 False: '<span class="aus">nicht sichtbar (Score/Wertung)</span>'}.get(x["sichtbar"], "Sichtbarkeit unbekannt")
+        karten = []
+        for i in idx:
+            f = x["heute"][i]
+            gleich = f["breite"] == g.get("breite") and f["hoehe"] == g.get("hoehe")
+            gleicher_autor = (g.get("autor_url") and f["autor_url"] == g.get("autor_url")) or f["autor"] == g.get("autor")
+            hinweis = " · <b>gleicher Fotograf</b>" if gleicher_autor else ""
+            hinweis += " · <b>gleiche Maße</b>" if gleich and gleicher_autor else ""
+            karten.append(
+                f'<label class="k"><input type="radio" name="n" value="{i}" required>'
+                f'<img loading="lazy" src="/bild?slug={quote(x["slug"])}&n={i}" alt="">'
+                f'<span>Nr. {i + 1} · {f["breite"]}×{f["hoehe"]} · {esc(f["autor"] or "–")}{hinweis}</span></label>')
+        mehr = "" if alle_fuer == x["slug"] or len(idx) >= len(x["heute"]) else \
+            f'<a href="/?alle={quote(x["slug"])}#{quote(x["slug"])}">Alle {len(x["heute"])} Fotos zeigen</a>'
+        maps = f'https://www.google.com/maps/place/?q=place_id:{quote(x["place_id"] or "")}'
+        teile.append(f"""
+<section id="{esc(x['slug'])}" class="{'fertig' if fertig else ''}">
+  <h2>{esc(x['name'])} <small>{esc(x['typ'])} · {'mehrdeutig' if x['klasse'] == 'mehrdeutig' else 'nicht gefunden'} · {sicht}</small></h2>
+  <p class="m">Bisher: {esc(g.get('autor') or '–')}, {g.get('breite')}×{g.get('hoehe')} ·
+     <a href="https://diesdas.events/guides/{HUB.get(x['typ'], '')}/{quote(x['slug'])}" target="_blank">Seite</a> ·
+     <a href="{esc(maps)}" target="_blank" rel="noreferrer">Google Maps</a>
+     {f'· <b class="ok">gespeichert: Nr. {fertig + 1}</b>' if fertig is not None else ''}</p>
+  <form method="post" action="/speichern"><input type="hidden" name="slug" value="{esc(x['slug'])}">
+    <div class="g">{''.join(karten) or '<p>Google liefert heute keine Fotos.</p>'}</div>
+    <p>{mehr} <button>Speichern</button></p></form>
+</section>""")
+    return f"""<!doctype html><html lang="de"><meta charset="utf-8"><title>Google-Fotos neu wählen</title><style>
+body{{font:15px system-ui;margin:0 auto;max-width:1300px;padding:16px;background:#f6f4ef}}
+section{{background:#fff;border-radius:10px;padding:12px 16px;margin:14px 0}} section.fertig{{opacity:.55}}
+h2{{margin:4px 0;font-size:18px}} small{{font-weight:400;color:#666;font-size:13px}} .m{{color:#444;margin:4px 0 8px}}
+.g{{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}}
+.k{{display:block;border:2px solid #ddd;border-radius:8px;padding:6px;cursor:pointer;font-size:12px}}
+.k img{{width:100%;height:170px;object-fit:cover;border-radius:5px;background:#eee;display:block;margin:4px 0}}
+.k:has(input:checked){{border-color:#d4462a;background:#fff3ef}} .ok{{color:#1d7a3a}} .aus{{color:#a33}}
+button{{font:inherit;padding:6px 16px;background:#d4462a;color:#fff;border:0;border-radius:6px;cursor:pointer}}
+.top{{position:sticky;top:0;background:#f6f4ef;padding:6px 0;z-index:2}}
+</style><div class="top"><b>Google-Fotos neu wählen</b> · {len(offen)} von {len(ZUSTAND['orte'])} offen ·
+Speichern schreibt sofort in die Datenbank (foto_manuell). {esc(meldung)}</div>{''.join(teile)}</html>"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):  # noqa: D102
+        pass
+
+    def antwort(self, code: int, text: str = "", typ: str = "text/html; charset=utf-8", ort: str | None = None):
+        self.send_response(code)
+        if ort:
+            self.send_header("Location", ort)
+        body = text.encode("utf-8")
+        self.send_header("Content-Type", typ)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):  # noqa: N802
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if u.path == "/":
+            return self.antwort(200, seite(q.get("alle"), q.get("meldung", "")))
+        if u.path == "/bild":
+            x = next((o for o in ZUSTAND["orte"] if o["slug"] == q.get("slug")), None)
+            try:
+                f = x["heute"][int(q.get("n", "-1"))] if x else None
+            except (ValueError, IndexError):
+                f = None
+            uri = foto_adresse(f["name"]) if f else None
+            return self.antwort(302, ort=uri) if uri else self.antwort(404, "kein Bild", "text/plain; charset=utf-8")
+        self.antwort(404, "nicht gefunden", "text/plain; charset=utf-8")
+
+    def do_POST(self):  # noqa: N802
+        if self.path != "/speichern":
+            return self.antwort(404, "nicht gefunden", "text/plain; charset=utf-8")
+        laenge = int(self.headers.get("Content-Length") or 0)
+        q = {k: v[0] for k, v in parse_qs(self.rfile.read(laenge).decode("utf-8")).items()}
+        with SPERRE:
+            x = next((o for o in ZUSTAND["orte"] if o["slug"] == q.get("slug")), None)
+            try:
+                n = int(q.get("n", "-1"))
+                neu = x["heute"][n] if x and n >= 0 else None
+            except (ValueError, IndexError):
+                neu = None
+            if not neu:
+                return self.antwort(303, ort="/?meldung=Bitte+ein+Foto+anklicken")
+            # Frisch lesen: nur schreiben, wenn der gespeicherte Name noch der alte ist (sonst hat jemand anders gewählt)
+            try:
+                r = httpx.get(f"{ENV['sb_url']}/rest/v1/orte", params={"id": f"eq.{x['id']}", "select": "extras"},
+                              headers={"apikey": ENV["sb_key"], "Authorization": f"Bearer {ENV['sb_key']}"}, timeout=30)
+                r.raise_for_status()
+                ex = r.json()[0]["extras"] or {}
+            except (httpx.HTTPError, IndexError, KeyError) as e:
+                logger.warning("Lesen fehlgeschlagen: %s", e)
+                return self.antwort(303, ort="/?meldung=Datenbank+nicht+erreichbar")
+            alt = (ex.get("google_foto") or {}).get("name") or ""
+            if alt != x["gespeichert"].get("name") and x["slug"] not in ZUSTAND["erledigt"]:
+                return self.antwort(303, ort="/?meldung=Foto+wurde+inzwischen+anderweitig+geändert")
+            with httpx.Client(timeout=30) as c:
+                ok = foto_schreiben(c, ENV["sb_url"], ENV["sb_key"], x["id"], "titel", alt, neu, ex, manuell=True)
+            if not ok:
+                return self.antwort(303, ort="/?meldung=Speichern+fehlgeschlagen")
+            protokoll({"aktion": "neu_gewaehlt", "id": x["id"], "slug": x["slug"], "rolle": "titel",
+                       "alt": ex.get("google_foto"), "neu": neu})
+            x["gespeichert"] = {**(x["gespeichert"] or {}), **neu}
+            ZUSTAND["erledigt"][x["slug"]] = n
+            ORDNER.mkdir(parents=True, exist_ok=True)
+            STATUS.write_text(json.dumps(ZUSTAND["erledigt"], ensure_ascii=False, indent=1), encoding="utf-8")
+            logger.info("Gespeichert: %s → Foto Nr. %d", x["slug"], n + 1)
+        self.antwort(303, ort=f"/#{quote(x['slug'])}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Google-Fotos neu wählen (lokale Auswahlseite)")
+    p.add_argument("--env", default=".env")
+    p.add_argument("--probelauf", default="data/google_fotos/probelauf_2026-12-08.json")
+    p.add_argument("--port", type=int, default=3651)
+    a = p.parse_args()
+    env = dotenv_values(a.env)
+    ENV.update(sb_url=(env.get("SUPABASE_URL") or "").rstrip("/"), sb_key=env.get("SUPABASE_SERVICE_KEY") or "",
+               g_key=env.get("GOOGLE_PLACES_API_KEY") or "")
+    if not (ENV["sb_url"].startswith("https://") and len(ENV["sb_key"]) > 40 and len(ENV["g_key"]) > 30):
+        sys.exit("Schlüssel fehlen in der .env (SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY)")
+    laden(Path(a.probelauf))
+    server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    logger.info("Auswahlseite: http://127.0.0.1:%d", a.port)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

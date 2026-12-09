@@ -61,3 +61,14 @@ Skript: `python -X utf8 -m scraper.orte.google_fotos_pruefen` (Commit 2d4ac84). 
    - Das ist nur ein Sicherheitsnetz; in die DB schreibt die Route nichts.
    - Empfehlung: erst nach dem Job, und nur wenn Ausfälle weiter auftreten. Die Kosten je Ausfall sind gering, aber nach
      jedem Deploy würden sich die Abrufe häufen.
+
+## Umsetzung 09.12.2026
+- **Schritt 1 erledigt** (Freigabe Auftraggeber 09.12.): `--eindeutige-eintragen` hat alle 240 eindeutigen Treffer mit frisch
+  geholten Namen eingetragen (240 Place-Details-Abrufe, kein `/media`). Live-Stichprobe: sichtbare Orte liefern wieder
+  Bilder. Ein 404 bleibt bei aktiven Kneipen mit Score unter 7, die auf der Website ohnehin nicht erscheinen.
+- **Neuwahl der 63 übrigen Titelbilder** (49 mehrdeutig, 14 nicht gefunden; 55 davon auf der Website sichtbar):
+  - lokale Seite `python -X utf8 -m scraper.orte.google_fotos_auswahl --env C:/Claude_DDD/.env` → http://127.0.0.1:3651
+  - mehrdeutig: die infrage kommenden Fotos, „Alle Fotos zeigen“ lädt den Rest; nicht gefunden: die ersten 10 Google-Fotos.
+  - Speichern schreibt sofort, setzt `foto_manuell` und erhöht `foto_version`.
+- Protokoll aller Änderungen: `data/google_fotos/protokoll.jsonl` (lokal).
+- Schritte 3 (wöchentlicher Job) und 4 (Route) sind offen.
