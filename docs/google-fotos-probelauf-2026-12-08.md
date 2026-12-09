@@ -80,3 +80,10 @@ Skript: `python -X utf8 -m scraper.orte.google_fotos_pruefen` (Commit 2d4ac84). 
   - Sein Foto-Name ist bei Google gültig (200), trotzdem liefert `/ort-foto` 404. Die Ursache ist ungeklärt.
   - Verdacht: Die Route hält eine abgelaufene Bildadresse im Zwischenspeicher, oder ein Sichtbarkeitsunterschied zwischen
     der Route und der Club-Seite.
+- **Ursache „Am Blankenwasser“ (09.12.):** Der alte Foto-Name (Format „AV-0GL…“) wird von `/media` noch angenommen (200),
+  aber die gelieferte Bildadresse bei lh3.googleusercontent.com antwortet mit **403**. Dieselben Fotos laden über die
+  heutigen Namen einwandfrei.
+  - Folge: Ein Name gilt erst als gültig, wenn auch das Bild selbst lädt. Das müssen Probelauf, Job und Route
+    berücksichtigen.
+  - Die Route kann sich davon heute nicht erholen. Sie verwirft die Adresse, holt über `/media` aber wieder dieselbe tote.
+  - Der Ort steht über `--zusatz am-blankenwasser-neuss` auf der Auswahlseite.

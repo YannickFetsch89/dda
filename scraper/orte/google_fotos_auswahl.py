@@ -61,11 +61,14 @@ def kandidaten(gespeichert: dict, heute: list[dict]) -> list[int]:
     return sorted(vom, key=lambda i: not (fotos[i]["breite"] == b and fotos[i]["hoehe"] == h))
 
 
-def laden(probelauf: Path) -> None:
+def laden(probelauf: Path, zusatz: list[str] | None = None) -> None:
     """Betroffene Orte, heutige Fotolisten und Sichtbarkeit auf der Website laden."""
     daten = json.loads(probelauf.read_text(encoding="utf-8"))
     ziele = [e for e in daten["ergebnisse"] if e["klasse"] in ("mehrdeutig", "nicht_gefunden") and e["rolle"] == "titel"]
     alle = {o["id"]: o for o in orte_laden(ENV["sb_url"], ENV["sb_key"])}
+    # --zusatz: Orte, deren Foto-Name zwar gilt, deren Bildadresse aber nicht mehr lädt (z. B. 403 bei lh3, 09.12.2026)
+    nach_slug = {o["slug"]: o for o in alle.values()}
+    ziele += [{"id": nach_slug[s]["id"], "klasse": "bild_defekt"} for s in (zusatz or []) if s in nach_slug]
     erledigt = json.loads(STATUS.read_text(encoding="utf-8")) if STATUS.exists() else {}
     with httpx.Client(timeout=30, follow_redirects=False) as c:
         for e in ziele:
@@ -85,7 +88,7 @@ def laden(probelauf: Path) -> None:
             ZUSTAND["orte"].append({
                 "id": o["id"], "slug": o["slug"], "name": o["name"], "typ": o["typ"], "klasse": e["klasse"],
                 "place_id": o["google_place_id"], "gespeichert": gesp, "heute": [info(f) for f in heute],
-                "kandidaten": kandidaten(gesp, heute) if e["klasse"] == "mehrdeutig" else list(range(min(10, len(heute)))),
+                "kandidaten": kandidaten(gesp, heute) if e["klasse"] in ("mehrdeutig", "bild_defekt") else list(range(min(10, len(heute)))),
                 "sichtbar": sichtbar, "extras": ex})
     ZUSTAND["erledigt"] = erledigt
     ZUSTAND["orte"].sort(key=lambda x: (x["sichtbar"] is not True, x["klasse"] != "mehrdeutig", x["name"].lower()))
@@ -111,6 +114,7 @@ def foto_adresse(name: str) -> str | None:
 
 ART_LABEL = {"restaurant": "Restaurant", "cafe": "Café", "imbiss": "Imbiss", "kindercafe": "Kindercafé",
              "baeckerei": "Bäckerei", "club": "Club", "weihnachtsmarkt": "Weihnachtsmarkt"}
+KLASSE_LABEL = {"mehrdeutig": "mehrdeutig", "nicht_gefunden": "nicht gefunden", "bild_defekt": "Bild lädt nicht mehr"}
 UNTERART_LABEL = {"bar": "Bar", "brauhaus": "Brauhaus"}
 
 
@@ -148,7 +152,7 @@ def seite(meldung: str = "") -> str:
         maps = f'https://www.google.com/maps/place/?q=place_id:{quote(x["place_id"] or "")}'
         teile.append(f"""
 <section id="{esc(x['slug'])}">
-  <h2>{esc(x['name'])} <small>{esc(art_label(x))} · {'mehrdeutig' if x['klasse'] == 'mehrdeutig' else 'nicht gefunden'} · {sicht}</small></h2>
+  <h2>{esc(x['name'])} <small>{esc(art_label(x))} · {KLASSE_LABEL.get(x['klasse'], x['klasse'])} · {sicht}</small></h2>
   <p class="m">Bisher: {esc(g.get('autor') or '–')}, {g.get('breite')}×{g.get('hoehe')} ·
      <a href="https://diesdas.events/guides/{HUB.get(x['typ'], '')}/{quote(x['slug'])}" target="_blank">Seite</a> ·
      <a href="{esc(maps)}" target="_blank" rel="noreferrer">Google Maps</a> ·
@@ -268,13 +272,14 @@ def main() -> None:
     p.add_argument("--env", default=".env")
     p.add_argument("--probelauf", default="data/google_fotos/probelauf_2026-12-08.json")
     p.add_argument("--port", type=int, default=3651)
+    p.add_argument("--zusatz", nargs="*", default=[], help="weitere Orte (Slugs), z. B. Bild lädt trotz gültigem Namen nicht")
     a = p.parse_args()
     env = dotenv_values(a.env)
     ENV.update(sb_url=(env.get("SUPABASE_URL") or "").rstrip("/"), sb_key=env.get("SUPABASE_SERVICE_KEY") or "",
                g_key=env.get("GOOGLE_PLACES_API_KEY") or "")
     if not (ENV["sb_url"].startswith("https://") and len(ENV["sb_key"]) > 40 and len(ENV["g_key"]) > 30):
         sys.exit("Schlüssel fehlen in der .env (SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY)")
-    laden(Path(a.probelauf))
+    laden(Path(a.probelauf), a.zusatz)
     server = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     logger.info("Auswahlseite: http://127.0.0.1:%d", a.port)
     server.serve_forever()
