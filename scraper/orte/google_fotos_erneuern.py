@@ -97,6 +97,9 @@ def bester_treffer(alt: list[bool], kandidaten: dict[int, list[bool]]) -> tuple[
     if best > MAX_ABSTAND:
         return None, f"kein ähnliches Bild (bester Abstand {best})"
     if zweit - best < MIN_VORSPRUNG:
+        # Google liefert dasselbe Foto manchmal doppelt: sind die beiden Besten untereinander gleich, ist es egal
+        if abstand(kandidaten[i], kandidaten[reihe[1][1]]) <= MAX_ABSTAND // 3:
+            return i, f"Bildvergleich, Foto doppelt in der Liste (Abstand {best})"
         return None, f"mehrere ähnliche Bilder (Abstände {best}/{zweit})"
     return i, f"Bildvergleich (Abstand {best})"
 

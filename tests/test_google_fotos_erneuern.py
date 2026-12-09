@@ -51,10 +51,18 @@ class Bildvergleich(unittest.TestCase):
         self.assertEqual(i, 3)
         self.assertIn("Bildvergleich", grund)
 
-    def test_zwei_gleiche_kandidaten_sind_mehrdeutig(self):
+    def test_doppeltes_foto_ist_kein_problem(self):
         alt = fingerabdruck(_bild(9))
-        kand = {0: fingerabdruck(_bild(9)), 1: fingerabdruck(_bild(9, (500, 375)))}
-        self.assertIsNone(bester_treffer(alt, kand)[0])
+        kand = {0: fingerabdruck(_bild(9)), 1: fingerabdruck(_bild(9, (500, 375))), 2: fingerabdruck(_bild(22))}
+        i, grund = bester_treffer(alt, kand)
+        self.assertIn(i, (0, 1))
+        self.assertIn("doppelt", grund)
+
+    def test_zwei_aehnliche_aber_verschiedene_sind_mehrdeutig(self):
+        alt = [True] * 128 + [False] * 128
+        a = [True] * 118 + [False] * 138          # Abstand 10 zum alten
+        b = [True] * 138 + [False] * 118          # Abstand 10 zum alten, 20 zu a
+        self.assertIsNone(bester_treffer(alt, {0: a, 1: b})[0])
 
     def test_kein_aehnliches_bild(self):
         self.assertIsNone(bester_treffer(fingerabdruck(_bild(9)), {0: fingerabdruck(_bild(54))})[0])
