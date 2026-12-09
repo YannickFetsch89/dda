@@ -174,7 +174,7 @@ button.mehr,button.leer{{background:#eee;color:#333;padding:4px 10px;font-size:1
 {''.join(teile) or '<p>Alles erledigt.</p>'}
 <p>{knopf}</p></form>
 <script>function zaehlen(){{const n=document.querySelectorAll('input[type=radio]:checked').length;
-document.querySelectorAll('.anz').forEach(s=>s.textContent=n)}}</script></html>"""
+document.querySelectorAll('.anz').forEach(s=>s.textContent=n)}};zaehlen();addEventListener('pageshow',zaehlen)</script></html>"""
 
 
 class Handler(BaseHTTPRequestHandler):
