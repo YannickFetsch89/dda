@@ -87,3 +87,19 @@ Skript: `python -X utf8 -m scraper.orte.google_fotos_pruefen` (Commit 2d4ac84). 
     berücksichtigen.
   - Die Route kann sich davon heute nicht erholen. Sie verwirft die Adresse, holt über `/media` aber wieder dieselbe tote.
   - Der Ort steht über `--zusatz am-blankenwasser-neuss` auf der Auswahlseite.
+
+## Erneuerungs-Job gebaut (09.12.2026, nicht live)
+
+`scraper/orte/google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml` (montags 04:30 UTC, läuft nur mit
+GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1`; manuell „probe“ schreibt nichts). Reihenfolge je Bild: Name unverändert →
+genau ein Foto gleicher Fotograf + gleiche Maße → Bildvergleich im Speicher (dHash, nichts gespeichert; doppelt
+gelieferte Fotos zählen als eindeutig) → sonst Markierung `extras.foto_neu_waehlen`. Geschrieben wird nur, wenn der
+gespeicherte Name noch der gelesene ist.
+
+**Lokale Probe 09.12. (nichts geschrieben, Grenze 400 × /media):** 619 Orte, 541 × Place Details, 839 Bilder:
+624 über Fotograf + Maße, 63 über Bildvergleich, 152 markiert – davon ~130 nur wegen der Grenze, ~15 „kein ähnliches
+Bild“ (Foto nicht mehr unter Googles 10, neu wählen), 2 doppelte Fotos (inzwischen behoben), 3 „altes Foto lädt nicht“.
+
+**Kosten:** Place Details mit Feld photos ≈ kostenlos (IDs Only). Teuer ist nur der Bildvergleich (/media, 1.000 frei
+je Monat, dann 7 $ je 1.000): geschätzt ~1.000–1.200 Abrufe je Lauf, wöchentlich also ~20–30 $/Monat über dem
+Freikontingent. Entscheidung Auftraggeber offen (Grenze je Lauf, Takt, ggf. Fingerabdruck speichern nach Anwalt).
