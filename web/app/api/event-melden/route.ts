@@ -6,42 +6,15 @@ import { heuteBerlin, plusTage } from "@/lib/datum";
 import {
   absenderIp, antwort, emailGueltig, kalenderdatum, schreibClient, text, zeile, zuGross, zuVieleAnfragen,
 } from "@/lib/formulare";
+import { bildNeuKodieren, bildTyp, MELDUNG_BILD_MAX_BYTES } from "@/lib/meldung-bild";
 
 const KATEGORIEN = new Set([
   "kultur", "musik", "food", "sport", "outdoor", "stadtfuehrung", "community", "nightlife", "family", "dating", "sonstiges",
 ]);
-const MAX_BILD = 2 * 1024 * 1024; // = Grenze des Buckets (der Browser schickt ein verkleinertes JPEG)
+const MAX_BILD = MELDUNG_BILD_MAX_BYTES; // = Grenze des Buckets (der Browser schickt ein verkleinertes JPEG)
 const MAX_ANFRAGE = 3 * 1024 * 1024; // Bild + Textfelder; größere Anfragen werden gar nicht erst eingelesen
-const MAX_KANTE = 1600;
 const MAX_GLEICHZEITIG = 2; // gleichzeitige sharp-Neukodierungen im Prozess
 let bildInArbeit = 0;
-
-/** Dateityp an den ersten Bytes erkennen (nicht der Angabe des Browsers vertrauen). */
-function bildTyp(b: Uint8Array): string | null {
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
-  if (String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP") return "image/webp";
-  return null;
-}
-
-/**
- * Bild neu kodieren: Ausrichtung übernehmen, auf max. 1600 px verkleinern, als JPEG ohne Metadaten
- * speichern. Gibt null zurück, wenn sharp fehlt oder das Bild kaputt ist.
- */
-async function bildNeuKodieren(bytes: Uint8Array): Promise<Buffer | null> {
-  try {
-    const { default: sharp } = await import("sharp");
-    return await sharp(bytes, { limitInputPixels: 50_000_000, failOn: "error" })
-      .rotate()
-      .resize({ width: MAX_KANTE, height: MAX_KANTE, fit: "inside", withoutEnlargement: true })
-      .flatten({ background: "#ffffff" })
-      .jpeg({ quality: 82, mozjpeg: true })
-      .toBuffer();
-  } catch (err) {
-    console.error(`Event-Meldung: Bild nicht verarbeitbar: ${err instanceof Error ? err.message : err}`);
-    return null;
-  }
-}
 
 const UHRZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
 

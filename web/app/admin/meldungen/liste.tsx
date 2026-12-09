@@ -56,8 +56,65 @@ function zeit(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" }) : "–";
 }
 
+// Eigenes Bild: im Browser auf höchstens 1600 px verkleinern und als JPEG unter der Bucket-Grenze (2 MB) schicken;
+// der Server prüft und kodiert es noch einmal neu (lib/meldung-bild.ts)
+const BILD_MAX_KANTE = 1600;
+const BILD_ZIEL_BYTES = 1.8 * 1024 * 1024;
+
+async function bildFuerUpload(datei: File): Promise<string> {
+  const bitmap = await createImageBitmap(datei).catch(() => {
+    throw new Error("Bild lässt sich nicht lesen – bitte JPG, PNG oder WebP.");
+  });
+  const faktor = Math.min(1, BILD_MAX_KANTE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * faktor));
+  canvas.height = Math.max(1, Math.round(bitmap.height * faktor));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Bild konnte nicht verarbeitet werden.");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  for (const qualitaet of [0.86, 0.75, 0.6]) {
+    const daten = canvas.toDataURL("image/jpeg", qualitaet);
+    if ((daten.length * 3) / 4 <= BILD_ZIEL_BYTES) return daten;
+  }
+  throw new Error("Bild ist auch verkleinert zu groß.");
+}
+
 function Karte({ m, nachher }: { m: Meldung; nachher: (text: string, art: "ok" | "fehler") => void }) {
   const [laeuft, setLaeuft] = useState(false);
+  // Bild der Meldung (nach eigenem Upload ohne Neuladen der Liste, damit Änderungen im Formular bleiben)
+  const [bild, setBild] = useState({ link: m.bild_link, rechte: m.bild_rechte, vorhanden: !!m.bild_pfad });
+  const [bildMeldung, setBildMeldung] = useState<{ text: string; art: "ok" | "fehler" } | null>(null);
+
+  async function bildHochladen(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const formular = ev.currentTarget;
+    const f = new FormData(formular);
+    const datei = f.get("datei");
+    if (!(datei instanceof File) || !datei.size) return setBildMeldung({ text: "Bitte ein Bild wählen.", art: "fehler" });
+    if (bild.vorhanden && !window.confirm("Das bisherige Bild der Meldung wird ersetzt und gelöscht. Weiter?")) return;
+    setLaeuft(true);
+    setBildMeldung(null);
+    try {
+      const daten = await bildFuerUpload(datei);
+      const r = await fetch("/api/admin/meldungen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ aktion: "bild", id: m.id, bild: daten, rechte: f.get("rechte") === "ja" }),
+      });
+      const d = (await r.json().catch(() => ({}))) as { fehler?: string; warnung?: string | null; bild_link?: string | null };
+      if (!r.ok) return setBildMeldung({ text: d.fehler ?? "Hochladen hat nicht geklappt.", art: "fehler" });
+      setBild({ link: d.bild_link ?? null, rechte: true, vorhanden: true });
+      formular.reset();
+      setBildMeldung(d.warnung ? { text: d.warnung, art: "fehler" } : { text: bild.vorhanden ? "Bild ersetzt." : "Bild hochgeladen.", art: "ok" });
+    } catch (e) {
+      setBildMeldung({ text: e instanceof Error ? e.message : "Hochladen hat nicht geklappt.", art: "fehler" });
+    } finally {
+      setLaeuft(false);
+    }
+  }
 
   async function senden(body: Record<string, unknown>) {
     setLaeuft(true);
@@ -85,8 +142,8 @@ function Karte({ m, nachher }: { m: Meldung; nachher: (text: string, art: "ok" |
   }
 
   function vorhanden(event: string, titel: string) {
-    const bild = m.bild_pfad && m.bild_rechte ? " Hat es noch kein Bild, wird das eingereichte übernommen." : "";
-    if (window.confirm(`Meldung als „schon vorhanden“ erledigen und dem Einreicher den Link zu „${titel}“ schicken?${bild}`)) {
+    const bildText = bild.vorhanden && bild.rechte ? " Hat es noch kein Bild, wird das der Meldung übernommen." : "";
+    if (window.confirm(`Meldung als „schon vorhanden“ erledigen und dem Einreicher den Link zu „${titel}“ schicken?${bildText}`)) {
       senden({ aktion: "vorhanden", id: m.id, event });
     }
   }
@@ -192,15 +249,35 @@ function Karte({ m, nachher }: { m: Meldung; nachher: (text: string, art: "ok" |
           </div>
         </form>
         <aside>
-          {m.bild_link ? (
+          {bild.link ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element -- signierter Link, nur Vorschau */}
-              <img src={m.bild_link} alt="Eingereichtes Bild" className="admin-bild-vorschau" />
-              <p className="admin-unterzeile">{m.bild_rechte ? "Bildrechte bestätigt" : "Bildrechte NICHT bestätigt – Bild wird nicht übernommen"}</p>
+              <img src={bild.link} alt="Bild der Meldung" className="admin-bild-vorschau" />
+              <p className="admin-unterzeile">{bild.rechte ? "Bildrechte bestätigt" : "Bildrechte NICHT bestätigt – Bild wird nicht übernommen"}</p>
             </>
           ) : (
-            <p className="admin-unterzeile">Kein Bild.</p>
+            <p className="admin-unterzeile">{bild.vorhanden ? "Bild vorhanden, Vorschau nicht ladbar." : "Kein Bild."}</p>
           )}
+          <form className="admin-formular" onSubmit={bildHochladen}>
+            <label className="admin-feld admin-feld--breit">
+              {bild.vorhanden ? "Bild ersetzen" : "Eigenes Bild hochladen"} (JPG, PNG oder WebP)
+              <input type="file" name="datei" accept="image/jpeg,image/png,image/webp" required />
+            </label>
+            <label className="admin-feld--breit">
+              <input type="checkbox" name="rechte" value="ja" required /> Wir dürfen das Bild verwenden (eigenes Foto oder
+              Erlaubnis des Veranstalters)
+            </label>
+            <div className="admin-feld--breit admin-knopfreihe">
+              <button className="admin-knopf admin-knopf--leise" type="submit" disabled={laeuft}>
+                {bild.vorhanden ? "Bild ersetzen" : "Bild hochladen"}
+              </button>
+            </div>
+            {bildMeldung && (
+              <p className={`admin-feld--breit ${bildMeldung.art === "ok" ? "admin-unterzeile" : "admin-fehler"}`} role="status">
+                {bildMeldung.text}
+              </p>
+            )}
+          </form>
           <p>
             Kontakt: {m.kontakt_name || "–"} · {m.kontakt_email} · {m.kontakt_rolle === "veranstalter" ? "Veranstalter" : "Tipp von Besucher"}
           </p>
@@ -235,7 +312,7 @@ export function MeldungenListe() {
       <h1>Event-Meldungen</h1>
       <p className="admin-unterzeile">
         Über „Event melden“ eingereichte Events. Freigeben legt das Event an (Bild nur mit bestätigten Rechten) und schickt dem
-        Einreicher den Link. „Schon vorhanden“ verknüpft die Meldung mit dem bestehenden Event und schickt dessen Link. Ablehnen
+        Einreicher den Link. Rechts in der Karte lässt sich ein eigenes Bild hochladen oder das eingereichte ersetzen. „Schon vorhanden“ verknüpft die Meldung mit dem bestehenden Event und schickt dessen Link. Ablehnen
         löscht das Bild, ohne Mail.
       </p>
       {meldung && <p className={meldung.art === "ok" ? "admin-karte" : "admin-fehler"} role="status">{meldung.text}</p>}
