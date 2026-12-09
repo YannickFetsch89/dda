@@ -142,3 +142,14 @@ Bewusst so gelassen:
 
 Scharfschalten (Reihenfolge): Deploy nach OK → Workflow einmal als `probe` → Stichprobe → Variable
 `GOOGLE_FOTOS_ERNEUERN=1` → ersten Lauf am 14.12.2026 beobachten.
+
+## Probe auf GitHub und Stichprobe (09.12.2026, nach Deploy a9a7d87)
+
+Workflow „Google-Fotos erneuern“ als `probe` (Lauf 48338089549): 619 Orte, 541 × Place Details, 0 × /media,
+624 Bilder „erneuert: Fotograf und Maße“, 216 „verschoben (Deckel erreicht)“ (Probe ohne Bildvergleich), nichts
+geschrieben. Kein Bild „unverändert“ – Google vergibt bei jedem Abruf neue Namen, der Weg über Fotograf + Maße ist der
+Normalfall.
+
+Stichprobe Befund 1 (lokal, nur gelesen): 12 zufällige Titelbilder mit Zuordnung „Fotograf und Maße“, altes und neues
+Foto per Bildvergleich gegengeprüft – alle 12 Abstand 0 (gleiches Bild). Kosten 24 × /media.
+Damit frei zum Scharfschalten: GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1`, erster Lauf 14.12.2026.
