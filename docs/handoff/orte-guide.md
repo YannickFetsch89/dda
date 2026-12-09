@@ -67,7 +67,11 @@ Stand 09.12.2026:
   Website-Bilder, eigene Adresse; Google-Adressen gesperrt).
 - Erneuerungs-Job `google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml`: alle 2 Wochen montags ab 14.12.2026,
   Bildvergleich höchstens 1.000 /media je Monat, läuft erst mit GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1` (nicht gesetzt).
-  Markiert unauflösbare Fälle in `extras.foto_neu_waehlen` – Anzeige im Admin fehlt noch.
+  Markiert unauflösbare Fälle in `extras.foto_neu_waehlen` {datum, grund, name}; Admin zeigt sie (Orte-Liste mit
+  Filter „Foto neu wählen“, Hinweis im Bild-Abschnitt, Cockpit-Aufgabe), solange das markierte Foto noch gespeichert ist.
+  Prüfauftrag für Cursor: `docs/cursor-auftrag-google-fotos-2026-12-09.md` (Bericht kommt nach
+  `docs/cursor-pruefung-google-fotos-2026-12-09.md`). Deploy erst nach Prüfung und OK.
+- Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` schützt nur Fotos mit `foto_manuell`; automatisch gesetzte Titel würde es auf das
   heutige erste Google-Foto setzen (wie bisher) – nur bewusst laufen lassen.

@@ -23,7 +23,7 @@ export function istOrtTyp(w: unknown): w is OrtTyp {
   return typeof w === "string" && ORT_TYPEN.some((t) => t.wert === w);
 }
 
-export const ORT_FILTER = ["inaktiv", "ohne_text", "ohne_bild", "ohne_geo", "ohne_adresse", "text_entwurf"] as const;
+export const ORT_FILTER = ["inaktiv", "ohne_text", "ohne_bild", "ohne_geo", "ohne_adresse", "text_entwurf", "foto_neu"] as const;
 export type OrtFilter = (typeof ORT_FILTER)[number];
 
 /** Alle Stadtteile der Bezirke (Vorschlagsliste im Formular; Neuss/Ratingen u. a. bleiben als freier Text möglich) */
@@ -212,3 +212,51 @@ export function ortHatText(typ: string, beschreibung: unknown, spielplatzText: u
 export const OHNE_TEXT_FILTER =
   "and(typ.neq.spielplatz,or(beschreibung.is.null,beschreibung.eq.)),and(typ.eq.spielplatz,or(extras->spielplatz->>beschreibung.is.null,extras->spielplatz->>beschreibung.eq.))";
 
+
+/**
+ * Markierungen des Foto-Erneuerungs-Jobs (scraper/orte/google_fotos_erneuern.py, extras.foto_neu_waehlen): Er setzt sie,
+ * wenn er ein gewähltes Google-Foto in Googles heutiger Liste nicht sicher wiederfindet – das Bild bleibt dann, bis sein
+ * Name abläuft. Eine Markierung gilt nur, solange das markierte Foto noch das gespeicherte ist (Feld `name`); nach einer
+ * Neuwahl ist sie erledigt, und der nächste Lauf entfernt sie.
+ */
+export type FotoRolle = "titel" | "zweit";
+export interface FotoMarkierung {
+  rolle: FotoRolle;
+  datum: string | null;
+  grund: string;
+}
+
+export const FOTO_ROLLE_TEXT: Record<FotoRolle, string> = { titel: "Titelbild", zweit: "Essens-/Getränkebild" };
+
+export function fotoMarkierungen(z: {
+  markierung: unknown;
+  titel_name: unknown;
+  zweit_name: unknown;
+  bild_url: unknown;
+}): { offen: FotoMarkierung[]; erledigt: number } {
+  const m = z.markierung && typeof z.markierung === "object" && !Array.isArray(z.markierung) ? (z.markierung as Record<string, unknown>) : {};
+  // Titel: ein eigenes Bild (bild_url ohne „key=“) geht auf der Website vor – dann zählt das Google-Foto nicht
+  const eigenesTitelbild = typeof z.bild_url === "string" && z.bild_url !== "" && !z.bild_url.includes("key=");
+  const aktuell: Record<FotoRolle, string | null> = {
+    titel: !eigenesTitelbild && typeof z.titel_name === "string" ? z.titel_name : null,
+    zweit: typeof z.zweit_name === "string" ? z.zweit_name : null,
+  };
+  const offen: FotoMarkierung[] = [];
+  let erledigt = 0;
+  for (const rolle of ["titel", "zweit"] as const) {
+    const e = m[rolle];
+    if (!e || typeof e !== "object") continue;
+    const { name, datum, grund } = e as Record<string, unknown>;
+    const gilt = aktuell[rolle] !== null && (typeof name !== "string" || name === aktuell[rolle]);
+    if (!gilt) {
+      erledigt++;
+      continue;
+    }
+    offen.push({
+      rolle,
+      datum: typeof datum === "string" && /^\d{4}-\d{2}-\d{2}$/.test(datum) ? datum : null,
+      grund: typeof grund === "string" && grund.trim() ? grund.trim().slice(0, 200) : "ohne Angabe",
+    });
+  }
+  return { offen, erledigt };
+}

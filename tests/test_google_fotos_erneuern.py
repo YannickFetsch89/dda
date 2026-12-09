@@ -6,8 +6,9 @@ from PIL import Image, ImageDraw
 
 from datetime import date, timedelta
 
-from scraper.orte.google_fotos_erneuern import (GRENZE, Lauf, abstand, bester_treffer, deckel_je_lauf, fingerabdruck,
-                                                gleiche_masse, laufwoche, startpunkt, vom_fotografen)
+from scraper.orte.google_fotos_erneuern import (GRENZE, Lauf, abstand, bester_treffer, bilder_des_orts, deckel_je_lauf,
+                                                fingerabdruck, gleiche_masse, laufwoche, startpunkt,
+                                                veraltete_markierungen, vom_fotografen)
 
 
 def _bild(muster: int, groesse=(400, 300)) -> bytes:
@@ -138,6 +139,71 @@ class Deckel(unittest.TestCase):
         l.vorschau = lambda name: self.fail("darf nicht abrufen")
         neu, grund = l.wiederfinden(_foto("alt"), [_foto("n1"), _foto("n2")])
         self.assertEqual((neu, grund), (None, GRENZE))
+
+
+class Markierungen(unittest.TestCase):
+    def ort(self, bild_url=None, titel="t1", zweit="z1", markierung=None):
+        ex = {"google_foto": {"name": titel}} if titel else {}
+        if zweit:
+            ex["bild_zweit"] = {"art": "google", "google_foto": {"name": zweit}}
+        if markierung is not None:
+            ex["foto_neu_waehlen"] = markierung
+        return {"id": "1", "slug": "s", "bild_url": bild_url, "extras": ex}
+
+    def test_bilder_des_orts(self):
+        self.assertEqual(set(bilder_des_orts(self.ort())), {"titel", "zweit"})
+        self.assertEqual(set(bilder_des_orts(self.ort(bild_url="https://x.de/a.jpg"))), {"zweit"})
+        self.assertEqual(set(bilder_des_orts(self.ort(bild_url="https://g/x?key=1"))), {"titel", "zweit"})
+
+    def test_veraltet_nach_neuwahl_oder_eigenem_bild(self):
+        m = {"titel": {"name": "t1"}, "zweit": {"name": "alt"}}
+        self.assertEqual(veraltete_markierungen(m, bilder_des_orts(self.ort())), ["zweit"])
+        self.assertEqual(veraltete_markierungen(m, bilder_des_orts(self.ort(bild_url="https://x.de/a.jpg", zweit=None))),
+                         ["titel", "zweit"])
+        self.assertEqual(veraltete_markierungen(None, {}), [])
+
+    def schreiben(self, ort, aenderungen, alt_namen):
+        """schreiben_ort mit einem Ersatz-Client; gibt das geschriebene extras zurück (oder None)."""
+        class Antwort:
+            def __init__(self, daten): self.daten = daten
+            def raise_for_status(self): pass
+            def json(self): return self.daten
+        geschrieben = {}
+        class Client:
+            def get(self, *a, **k): return Antwort([{"bild_url": ort["bild_url"], "extras": ort["extras"]}])
+            def patch(self, *a, json=None, params=None, **k):
+                geschrieben["extras"] = json["extras"]
+                geschrieben["bedingung"] = params
+                return Antwort([{"id": "1"}])
+        l = Lauf("https://x", "k", "g", schreiben=True, max_vergleiche=0)
+        l.c = Client()
+        self.assertTrue(l.schreiben_ort(ort, aenderungen, alt_namen))
+        self.bedingung = geschrieben.get("bedingung")
+        return geschrieben.get("extras")
+
+    def test_markierung_mit_name_und_erstem_datum(self):
+        ex = self.schreiben(self.ort(), {"titel": (None, "kein ähnliches Bild")}, {"titel": "t1"})
+        m = ex["foto_neu_waehlen"]["titel"]
+        self.assertEqual((m["name"], m["grund"]), ("t1", "kein ähnliches Bild"))
+        alt = {"titel": {"name": "t1", "datum": "2026-12-14", "grund": "kein ähnliches Bild"}}
+        self.assertIsNone(self.schreiben(self.ort(markierung=alt), {"titel": (None, "kein ähnliches Bild")}, {"titel": "t1"}))
+        ex = self.schreiben(self.ort(markierung=alt), {"titel": (None, "anderer Grund")}, {"titel": "t1"})
+        self.assertEqual(ex["foto_neu_waehlen"]["titel"]["datum"], "2026-12-14")
+
+    def test_erneuern_entfernt_markierung_und_behaelt_auswahl(self):
+        ort = self.ort(markierung={"titel": {"name": "t1"}})
+        ort["extras"]["google_foto"].update(foto_fokus="x")
+        ort["extras"]["foto_manuell"] = "2026-12-09"
+        neu = _foto("t2")
+        ex = self.schreiben(ort, {"titel": (neu, "Fotograf und Maße")}, {"titel": "t1"})
+        self.assertNotIn("foto_neu_waehlen", ex)
+        self.assertEqual(ex["google_foto"]["name"], "t2")
+        self.assertEqual(self.bedingung["extras->google_foto->>name"], "eq.t1")
+        self.assertEqual(ex["foto_manuell"], "2026-12-09")
+
+    def test_nur_veraltete_markierung_wird_entfernt(self):
+        ex = self.schreiben(self.ort(markierung={"zweit": {"name": "alt"}}), {}, {})
+        self.assertNotIn("foto_neu_waehlen", ex)
 
 
 if __name__ == "__main__":

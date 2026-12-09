@@ -14,7 +14,9 @@ zweites Bild mit art = google):
    b) sonst Bildvergleich im Arbeitsspeicher: altes Foto über den noch gültigen Namen laden, Kandidaten laden,
       Fingerabdruck (dHash 16×16) vergleichen; eindeutig nur bei kleinem Abstand und klarem Vorsprung.
       Die Bilder werden nirgends gespeichert und gleich wieder verworfen.
-   c) klappt beides nicht → Markierung extras.foto_neu_waehlen[<rolle>] = {datum, grund}, Bild bleibt unverändert.
+   c) klappt beides nicht → Markierung extras.foto_neu_waehlen[<rolle>] = {datum, grund, name}, Bild bleibt unverändert.
+      Der Admin zeigt sie (Orte-Liste, Filter „Foto neu wählen“, Cockpit, Ortsseite; web/lib/admin/orte.ts
+      fotoMarkierungen), solange `name` noch das gespeicherte Foto ist. Nach einer Neuwahl entfernt der nächste Lauf sie.
 3. neuen Namen eintragen (nur Name, Maße, Fotograf; Auswahl, foto_manuell, Fokus usw. bleiben).
    Geschrieben wird nur, wenn der gespeicherte Name noch der gelesene ist.
 
@@ -137,6 +139,31 @@ def startpunkt(anzahl: int, tag: date) -> int:
     return (((tag - ERSTER_LAUF).days // 14) % 4) * anzahl // 4 if anzahl else 0
 
 
+def bilder_des_orts(o: dict) -> dict:
+    """Genutzte Google-Bilder eines Orts je Rolle (Titel nur ohne eigenes bild_url, wie die Website)."""
+    ex = o.get("extras") or {}
+    bilder = {}
+    gf = ex.get("google_foto") or {}
+    if gf.get("name") and not (o.get("bild_url") and "key=" not in o["bild_url"]):
+        bilder["titel"] = gf
+    z = ex.get("bild_zweit") or {}
+    if z.get("art") == "google" and (z.get("google_foto") or {}).get("name"):
+        bilder["zweit"] = z["google_foto"]
+    return bilder
+
+
+def veraltete_markierungen(markierung, bilder: dict) -> list[str]:
+    """Rollen, deren Markierung nicht mehr zum gespeicherten Foto passt (neu gewählt, eigenes Bild, entfernt)."""
+    if not isinstance(markierung, dict):
+        return []
+    veraltet = []
+    for rolle, m in markierung.items():
+        name = m.get("name") if isinstance(m, dict) else None
+        if rolle not in bilder or (name is not None and name != bilder[rolle].get("name")):
+            veraltet.append(rolle)
+    return veraltet
+
+
 # ── Zugriffe ─────────────────────────────────────────────────────────────────────────────────
 
 class Lauf:
@@ -232,9 +259,11 @@ class Lauf:
 
     def schreiben_ort(self, o: dict, aenderungen: dict, alt_namen: dict) -> bool:
         """extras frisch lesen, nur ändern, wenn die gespeicherten Namen noch die gelesenen sind."""
-        r = self.c.get(f"{self.sb_url}/rest/v1/orte", params={"select": "extras", "id": f"eq.{o['id']}"}, headers=self.sb())
+        r = self.c.get(f"{self.sb_url}/rest/v1/orte", params={"select": "bild_url,extras", "id": f"eq.{o['id']}"},
+                       headers=self.sb())
         r.raise_for_status()
-        ex = dict(r.json()[0]["extras"] or {})
+        frisch = r.json()[0]
+        ex = dict(frisch["extras"] or {})
         markierung = dict(ex.get("foto_neu_waehlen") or {})
         for rolle, (neu, grund) in aenderungen.items():
             ziel = ex.get("google_foto") if rolle == "titel" else (ex.get("bild_zweit") or {}).get("google_foto")
@@ -250,15 +279,47 @@ class Lauf:
                     ex["bild_zweit"] = {**ex["bild_zweit"], "google_foto": foto}
                 markierung.pop(rolle, None)
             else:
-                markierung[rolle] = {"datum": date.today().isoformat(), "grund": grund}
+                bisher = markierung.get(rolle) if isinstance(markierung.get(rolle), dict) else {}
+                # erstes Datum behalten, solange es um dasselbe Foto geht
+                datum = bisher.get("datum") if bisher.get("name") == alt_namen[rolle] else None
+                markierung[rolle] = {"datum": datum or date.today().isoformat(), "grund": grund, "name": alt_namen[rolle]}
+        for rolle in veraltete_markierungen(markierung, bilder_des_orts({"bild_url": frisch.get("bild_url"), "extras": ex})):
+            markierung.pop(rolle, None)
+        if markierung == (ex.get("foto_neu_waehlen") or {}) and not any(neu for neu, _ in aenderungen.values()):
+            return True   # nichts zu ändern (z. B. Markierung schon gesetzt)
         if markierung:
             ex["foto_neu_waehlen"] = markierung
         else:
             ex.pop("foto_neu_waehlen", None)
-        r = self.c.patch(f"{self.sb_url}/rest/v1/orte", params={"id": f"eq.{o['id']}", "select": "id"},
+        # Schutz gegen gleichzeitige Neuwahl (Admin, Auswahlseiten): nur schreiben, wenn die Namen in der Datenbank
+        # noch die gelesenen sind – sonst trifft das PATCH keine Zeile
+        bedingung = {"id": f"eq.{o['id']}", "select": "id"}
+        for rolle in aenderungen:
+            spalte = "extras->google_foto->>name" if rolle == "titel" else "extras->bild_zweit->google_foto->>name"
+            bedingung[spalte] = f"eq.{alt_namen[rolle]}"
+        r = self.c.patch(f"{self.sb_url}/rest/v1/orte", params=bedingung,
                          json={"extras": ex}, headers={**self.sb(), "Prefer": "return=representation"})
         r.raise_for_status()
-        return len(r.json()) == 1
+        if len(r.json()) != 1:
+            logger.info("%s: Foto inzwischen neu gewählt – nicht geschrieben", o["slug"])
+            return False
+        return True
+
+    def markierung_entfernen(self, o: dict) -> None:
+        """Ort ohne Google-Bild: Markierungen sind alle erledigt."""
+        try:
+            r = self.c.get(f"{self.sb_url}/rest/v1/orte", params={"select": "bild_url,extras", "id": f"eq.{o['id']}"},
+                           headers=self.sb())
+            r.raise_for_status()
+            frisch = r.json()[0]
+            ex = dict(frisch["extras"] or {})
+            if bilder_des_orts(frisch) or "foto_neu_waehlen" not in ex:
+                return
+            ex.pop("foto_neu_waehlen")
+            self.c.patch(f"{self.sb_url}/rest/v1/orte", params={"id": f"eq.{o['id']}"}, json={"extras": ex},
+                         headers=self.sb()).raise_for_status()
+        except (httpx.HTTPError, IndexError) as e:
+            logger.warning("Markierung für %s nicht entfernt: %s", o["slug"], e)
 
     def ausfuehren(self) -> int:
         orte = self.orte()
@@ -268,14 +329,13 @@ class Lauf:
                     len(orte), s + 1, self.max_vergleiche)
         for n, o in enumerate(orte, 1):
             ex = o.get("extras") or {}
-            bilder = {}
-            gf = ex.get("google_foto") or {}
-            if gf.get("name") and not (o.get("bild_url") and "key=" not in o["bild_url"]):
-                bilder["titel"] = gf
-            z = ex.get("bild_zweit") or {}
-            if z.get("art") == "google" and (z.get("google_foto") or {}).get("name"):
-                bilder["zweit"] = z["google_foto"]
+            bilder = bilder_des_orts(o)
+            veraltet = veraltete_markierungen(ex.get("foto_neu_waehlen"), bilder)
+            if veraltet:
+                self.ergebnis["Markierung erledigt (entfernt)"] += len(veraltet)
             if not bilder:
+                if veraltet and self.schreiben:
+                    self.markierung_entfernen(o)
                 continue
             heute = self.fotos_heute(o["google_place_id"])
             if heute is None:
@@ -294,7 +354,7 @@ class Lauf:
                 if not neu:
                     self.markiert.append(f"{o['name']} ({rolle}): {grund}")
                 aenderungen[rolle] = (neu, grund)
-            if aenderungen and self.schreiben:
+            if (aenderungen or veraltet) and self.schreiben:
                 try:
                     ok = self.schreiben_ort(o, aenderungen, {r: bilder[r]["name"] for r in aenderungen})
                     self.ergebnis["geschrieben" if ok else "nicht geschrieben"] += 1
