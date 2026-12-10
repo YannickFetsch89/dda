@@ -1,8 +1,8 @@
 # Plan: Laufende Ausstellungen – einmal gespeichert, mit Beginn und Ende, auf der Website auffindbar – erste Fassung
 
 Status: **Entwurf vom 10.12.2026, nicht freigegeben.** Cursor-Prüfung Runde 1 und 2 erledigt und von Claude geprüft
-(Anhang B). Q1–Q7 entschieden (10.12.2026). Offen: Rückfrage Nr. 16 (Fokustag und Wochenend-Tipps), danach Runde 3
-(Prüfpunkt 10, rollierendes Ende 4.8). Gebaut wird danach Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK.
+(Anhang B). Q1–Q7 entschieden (10.12.2026). Nr. 16 entschieden. Offen: Cursor-Runde 3
+(Prüfpunkte 10 und 11: rollierendes Ende 4.8, Wochenend-Tipps 4.7). Gebaut wird danach Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK.
 Jeder Push ist ein Live-Deploy; SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -273,11 +273,12 @@ Vorschlag (Runde 2):
   (keine künstliche Uhrzeit speichern). Höchstens **einer** je Tag. `nachZeit` sortiert fehlende Uhrzeiten nach hinten
   (`:104`, Vergleich mit „99“). `beliebtheitOhneFlaggen` gibt für eine Uhrzeit +3 (`:57`); ganztägig bekommt diese
   Punkte nicht.
-- **Fokustag (Rückfrage Nr. 16):** `amFokustag` (`ableitungen.ts:687–688`) lässt ein mehrtägiges Event nur an
-  `fokustag` zu (`:680–684`: `datum` plus Hash der Id über die Laufzeit). Franz Marc (12.9.2026–24.1.2027) hat damit
-  **einen** Tag in der gesamten Spanne. Ein Samstag der Tipps zeigt die Ausstellung nur, wenn dieser Hash-Tag genau
-  dieser Samstag ist. Ob die Tipps das so wollen oder ganztägige Langläufer an jedem Wochenendtag (weiter höchstens
-  einer je Tag), entscheidet der Auftraggeber.
+- **Fokustag (Nr. 16, entschieden 10.12.2026):** `amFokustag` (`ableitungen.ts:687–688`) lässt ein mehrtägiges Event
+  heute nur an `fokustag` zu (`:680–684`: `datum` plus Hash der Id über die Laufzeit) – Franz Marc hätte einen Tag in der
+  ganzen Spanne, und bei rollierendem Ende (4.8) spränge dieser Tag mit jedem Lauf (Nr. 17). **Entscheidung:** In den
+  Wochenend-Tipps gilt `amFokustag` für ganztägige Langläufer nicht; sie dürfen an jedem Wochenendtag hinein, aber
+  höchstens **einer** je Tag, hinter den Terminen mit Uhrzeit, und dieselbe Ausstellung nicht zweimal am selben Wochenende
+  (über die vorhandene Menge `benutzt` in `vielfaeltig`). Für alle anderen mehrtägigen Events bleibt `amFokustag`.
 - **Tageslisten:** unverändert (Langläufer nur am Starttag, `datum.ts:212–215`). Eintägige Events, die die Redaktion
   auf ganztägig setzt, stehen dort mit „ganztägig“.
 
@@ -394,6 +395,9 @@ Prüfe den Plan docs/plan-ausstellungen-2026-12-10.md kritisch gegen den Code. M
 10. Runde 2 – Abschnitt 4.8 „rollierendes Ende“ (Q2 b, entschieden): Trägt die Speicherlogik (Nachziehen von
    `datum_bis`, Wechsel zu echtem Ende, Feldschutz, fehlende Spalte)? Wo liest die Website `datum_bis` und müsste
    `ende_offen` beachten (Meta-Zeile, Karten, JSON-LD, Sitemap, abgelaufen, Social/Newsletter)? Reicht `ROLL_TAGE = 10`?
+11. Runde 3 – Abschnitt 4.7 Wochenend-Tipps (Nr. 16, entschieden): Lässt sich „ganztägige Langläufer ohne `amFokustag`,
+   höchstens einer je Tag, nicht zweimal je Wochenende“ in `wochenendTipps` (`ableitungen.ts`) sauber bauen, ohne andere
+   Nutzer von `amFokustag`/`fokustag` (Startseite, Social, Magazin, Für dich) zu verändern?
 ```
 
 ## Anhang B: Prüfschleife Cursor ↔ Claude
@@ -433,7 +437,7 @@ Regeln für beide Seiten:
 | 2 | Cursor | 13 | gering | 1.5, 4.4 | Nach Commit `0a82f0a` (Uhrzeit-Fix, Merge in diesen Branch): `_tagesbestand` bleibt `client.py:264–280`. Der Gleichheitsabgleich ist `client.py:541–559` (der Plan zitierte `:379`, das ist jetzt die Titelprüfung in `_verlegter_termin`). `bester_treffer`-Aufruf `:592`, Anreicherung `:610–616`. Schritt 1b trifft eine Tageskopie mit anderem Datum nicht. | Belege in 1.5 und 4.4 auf diese Zeilen gestellt | angenommen (Claude: Belege geprüft – `main.py:218–220`, `deduplication.py:239`, `kleine_maerkte.csv` Z. 5, `page.tsx:213`) |
 | 2 | Cursor | 14 | mittel | 4.4 | Der Spannen-Abgleich trägt so nicht, wenn man `aehnliches_event`/`bester_treffer` nimmt: die verlangen dasselbe Datum (`deduplication.py:239`). Der Index muss an der Rausgegangen-Zeile laufen, und die steht in `QUELLEN` zuletzt (`main.py:218–220`); käme sie vorher, wäre die Haus-Spanne noch nicht im Index. Mehrere passende Spannen dürfen nicht in eine beliebige Ausstellung gemischt werden. Ohne `_haus_id` (Zuordnung „kein“/„mehrdeutig“, `ort_zuordnung.py:169–171`) braucht es `_ort_passt`. Anker nur Haus-Rang, ohne Uhrzeit, `datum_bis > datum`. Mischen über `_events_mergen`: Haus bleibt Basis (Rang 1 gegen 5), `datum`/`datum_bis` bleiben, `quellen` vereinigt, nicht `nur_rausgegangen`. | 4.4 entsprechend festgezogen; Tests ergänzt | angenommen (Claude: Belege geprüft – `main.py:218–220`, `deduplication.py:239`, `kleine_maerkte.csv` Z. 5, `page.tsx:213`) |
 | 2 | Cursor | 15 | mittel | 4.7 | „Mehrtägig und keine Uhrzeit, nicht nightlife/food“ trifft den Handmade-Adventsmarkt (28.–29.11., `community`, ohne Uhrzeit, `kleine_maerkte.csv`). `uhrzeit_hinweis` gibt es schon und muss vor „ganztägig“ stehen (`page.tsx:213`). Die Anzeige fehlt in `metaZeile` (`datum.ts:89–93`), auf der Eventseite, in `wannText` (`folien.tsx:166–169`) und in `termin_text` (`meldung_mail.py:85–92`). Die Spalte muss in den Event-Pool (`daten.ts:21`) und nach `BEARBEITBAR` (`admin/events.ts:9`). JSON-LD bleibt ohne Uhrzeit (`json-ld.ts:34–36`). | Automatik an `istLanglaeufer` plus fehlende Uhrzeit gebunden; Vorrang `uhrzeit_hinweis`; Stellenliste in 4.7; Test gegen den Markt | angenommen (Claude: Belege geprüft – `main.py:218–220`, `deduplication.py:239`, `kleine_maerkte.csv` Z. 5, `page.tsx:213`) |
-| 2 | Cursor | 16 | Rückfrage Auftraggeber | 4.7, Q7 | `amFokustag` (`ableitungen.ts:687–688`) lässt Franz Marc nur an einem Hash-Tag der gesamten Spanne in die Wochenend-Tipps (`fokustag`, `:680–684`), nicht an jedem Samstag. Q7 will Ausstellungen über „ganztägig“ in den Tipps. Beides zugleich zeigt eine laufende Ausstellung an fast keinem Wochenende. | Fakt in 4.7 festgehalten; Vorschlag unverändert, bis der Auftraggeber wählt | Rückfrage Auftraggeber |
+| 2 | Cursor | 16 | Rückfrage Auftraggeber | 4.7, Q7 | `amFokustag` (`ableitungen.ts:687–688`) lässt Franz Marc nur an einem Hash-Tag der gesamten Spanne in die Wochenend-Tipps (`fokustag`, `:680–684`), nicht an jedem Samstag. Q7 will Ausstellungen über „ganztägig“ in den Tipps. Beides zugleich zeigt eine laufende Ausstellung an fast keinem Wochenende. | Fakt in 4.7 festgehalten; Vorschlag unverändert, bis der Auftraggeber wählt | entschieden (Auftraggeber 10.12.: ganztägige Langläufer an jedem Wochenendtag, höchstens einer je Tag, nicht zweimal je Wochenende; 4.7) |
 | 2 | Claude | 17 | mittel | 4.7, 4.8, Nr. 16 | Mit dem rollierenden Ende (Q2 b, 4.8) wächst `datum_bis` bei jedem Lauf. `fokustag` rechnet `hash(id) % Laufzeit` (`ableitungen.ts:680–684`) – der Fokustag einer Ausstellung mit offenem Ende springt damit alle 3 Tage. Spricht zusätzlich dafür, ganztägige Langläufer in den Tipps nicht über `amFokustag` zu steuern. | Hinweis bei Nr. 16; Entscheidung beim Auftraggeber | angenommen |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
@@ -453,3 +457,4 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
 - 10.12.2026: Auftraggeber entscheidet Q1, Q3–Q7 wie vorgeschlagen. Q2 offen (Rückfrage zur Folge ohne Ende); Variante (b) „rollierendes Ende“ ergänzt, Entscheidung nach der Messung in Schritt 0.
 - 10.12.2026: Q2 entschieden: Variante (b) rollierendes Ende. Neu Abschnitt 4.8, Schritte 0/1/6 und Tests angepasst, Prüfpunkt 10 für Cursor.
 - 10.12.2026: Claude prüft Runde 2: Nr. 13–15 angenommen, Nr. 17 ergänzt (Fokustag springt bei rollierendem Ende); Nr. 16 an den Auftraggeber.
+- 10.12.2026: Auftraggeber entscheidet Nr. 16 wie vorgeschlagen (ganztägige Langläufer an jedem Wochenendtag, höchstens einer je Tag). Prüfpunkt 11 für Runde 3.
