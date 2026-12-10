@@ -37,11 +37,14 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   für P2)? **T2/T3 (Reservix-API, Eventim-Feed, Tiqets- und GetYourGuide-API, Tabelle
   `partner_angebote`) sind noch nicht gebaut** – warten auf Zugänge. Secret `TIQETS_API_TOKEN` existiert auf GitHub (07.12.),
   wird aber noch von keinem Code genutzt.
-- Kleinere Punkte: W7-Ausnahme für Ausstellungen (K21) entscheiden; Monatsseiten `/ausblick/…` (Q18, später);
-  Rausgegangen-Abschaltung (Q5, eigener späterer Plan).
+- Kleinere Punkte: Monatsseiten `/ausblick/…` (Q18, später); Rausgegangen-Abschaltung (Q5, eigener späterer Plan).
+- **Laufende Ausstellungen fehlen fast überall** (Befund 10.12. zur Frage W7/K21): Kunstsammlung speichert sie nur
+  am Tag des Laufs, das Kulturportal und die JSON-LD-Häuser verwerfen sie, die Pipeline-Schritte sehen nur Beginn ab
+  heute. Auftraggeber wählt Plan statt Direktreparatur: **`docs/plan-ausstellungen-2026-12-10.md`** (Entwurf, wartet auf
+  Cursor-Prüfung, dann Q1–Q6). Die W7-Ausnahme für Ausstellungen entfällt damit (W7 wird spannenbewusst, Plan 4.3).
 
 ## Nächste Schritte
-1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)? W7-Ausnahme
-   für Ausstellungen?
+0. Plan Ausstellungen: Cursor-Prüfung (Anhang A/B des Plans), Befunde einarbeiten, dann Q1–Q6 mit dem Auftraggeber.
+1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)?
 2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.
 3. Nach dem nächsten Lauf (alle 3 Tage) Warnungen prüfen.
