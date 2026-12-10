@@ -288,7 +288,8 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
       }
     }
 
-    await d.db.statusSetzen(p.id, ["wird_gepostet"], "gepostet", { gepostet_am: new Date(d.jetzt()).toISOString() }, "gepostet");
+    // Alte Meldung (z. B. „Aufruf abgebrochen“ aus unklar) löschen: der Post ist jetzt vollständig online
+    await d.db.statusSetzen(p.id, ["wird_gepostet"], "gepostet", { gepostet_am: new Date(d.jetzt()).toISOString(), fehler: null }, "gepostet");
     return "gepostet";
   } catch (f) {
     if (f instanceof ContainerWartet) {
