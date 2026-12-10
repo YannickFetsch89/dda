@@ -280,6 +280,147 @@ def _tagesbestand(db: Client, datum: str, cache: dict[str, list[dict]]) -> list[
     return cache[datum]
 
 
+# ── Geänderte Uhrzeit der Quelle (10.12.2026) ───────────────────────────────────────────────────────────────────
+# Ändert eine Quelle die Uhrzeit eines Termins (d.live: Promi-Tischtennis-WM 20:15 → 20:00, Manifest Girls 20:30 → 21:00,
+# Broilers 19:00 → 20:00), hielten Schritt 1 und die Slug-Prüfung die neue Uhrzeit für eine weitere Vorstellung: Es
+# entstand eine zweite Zeile, die alte blieb, und die Website zeigte „div. Zeiten“. Erkennungsmerkmal: Die Quelle liefert
+# für ihre eigene Event-Seite an diesem Tag nur noch EINE Uhrzeit, gespeichert ist dieselbe Seite mit einer anderen.
+
+# Höchstens so viele Altzeilen blendet ein Lauf aus – mehr deutet auf einen Fehler (z. B. Quelle liefert nur einen Teil)
+VERALTETE_TERMINE_MAX = 40
+
+_TERMIN_SPALTEN = "id,slug,kategorie,datum,uhrzeit,quelle_name,quelle_url,redaktion_felder,erstellt_am"
+
+
+def _termin_schluessel(event: dict) -> Optional[tuple[str, str, str]]:
+    """(Quelle, eigene Event-Seite, Datum) – None, wenn die Adresse keine eigene Seite des Events ist."""
+    from pipeline.deduplication import url_ist_eigen
+    name = (event.get("quelle_name") or "").strip()
+    url = (event.get("quelle_url") or "").strip().rstrip("/")
+    datum = str(event.get("datum") or "")[:10]
+    if not (name and url and datum) or not url_ist_eigen(url, event.get("titel") or ""):
+        return None
+    return name, url, datum
+
+
+def _lauf_zeiten(events: list[dict]) -> dict[tuple[str, str, str], set[Optional[str]]]:
+    """Je (Quelle, eigene Seite, Datum) die Uhrzeiten, die dieser Lauf liefert (None = ohne Uhrzeit)."""
+    zeiten: dict[tuple[str, str, str], set[Optional[str]]] = {}
+    for event in events:
+        schluessel = _termin_schluessel(event)
+        if schluessel:
+            zeiten.setdefault(schluessel, set()).add(_uhrzeit_hhmm(event.get("uhrzeit")))
+    return zeiten
+
+
+def _termin_index_laden(db: Client, ab: str, schluessel: set[tuple[str, str, str]]) -> dict[tuple[str, str, str], list[dict]]:
+    """
+    Gespeicherte, sichtbare Termine ab `ab`, gruppiert nach (Quelle, eigene Seite, Datum) – nur für die Schlüssel dieses
+    Laufs. Seitenweise, schmale Spalten (ohne Beschreibung). Fehler → leerer Index (dann gilt die alte Logik).
+    """
+    index: dict[tuple[str, str, str], list[dict]] = {}
+    if not schluessel:
+        return index
+    spalten = _TERMIN_SPALTEN + (",quellen" if _QUELLEN_SPALTE["da"] else "")
+    start = 0
+    try:
+        while True:
+            antwort = (
+                db.table("events").select(spalten).eq("abgelehnt", False).gte("datum", ab)
+                .order("id").range(start, start + 999).execute()
+            )
+            seite = antwort.data or []
+            for zeile in seite:
+                # Ob die Adresse eine eigene Seite ist, hat schon der Schlüssel des Laufs geprüft – hier reicht sie selbst
+                k = ((zeile.get("quelle_name") or "").strip(), (zeile.get("quelle_url") or "").strip().rstrip("/"),
+                     str(zeile.get("datum") or "")[:10])
+                if k in schluessel:
+                    index.setdefault(k, []).append(zeile)
+            if len(seite) < 1000:
+                return index
+            start += 1000
+    except Exception as e:
+        logger.warning("Termine für den Uhrzeit-Abgleich nicht ladbar – geänderte Uhrzeiten bleiben unerkannt: %s", e)
+        return {}
+
+
+def _zuletzt_gesehen(zeile: dict, quelle: str) -> str:
+    """Letzte Bestätigung der Zeile durch `quelle` (aus `quellen`), sonst erstellt_am."""
+    stempel = [str(q.get("zuletzt") or "") for q in (zeile.get("quellen") or [])
+               if isinstance(q, dict) and q.get("name") == quelle and q.get("zuletzt")]
+    return max(stempel) if stempel else str(zeile.get("erstellt_am") or "")
+
+
+def _nur_von(zeile: dict, quelle: str) -> bool:
+    """Bestätigt nur diese eine Quelle die Zeile? (Eine zweite Quelle mit derselben Uhrzeit spricht für einen echten Termin.)"""
+    namen = {q.get("name") for q in (zeile.get("quellen") or []) if isinstance(q, dict)}
+    return namen <= {quelle}
+
+
+def _verlegter_termin(db: Client, index: dict, schluessel: Optional[tuple], neue_zeit: Optional[str]) -> Optional[dict]:
+    """
+    Schritt 1b: Die einzige gespeicherte Zeile derselben Quelle und eigenen Seite am selben Tag, wenn sie eine andere
+    Uhrzeit hat und die Quelle in diesem Lauf nur noch `neue_zeit` liefert (nur dann steht `schluessel` im Index).
+    Gibt es schon eine Zeile mit `neue_zeit`, ist es keine Verlegung. Liefert die vollständige Zeile (Abgleich-Spalten).
+    """
+    if not neue_zeit or schluessel not in index:
+        return None
+    zeilen = index[schluessel]
+    if any(_uhrzeit_hhmm(z.get("uhrzeit")) == neue_zeit for z in zeilen):
+        return None
+    andere = [z for z in zeilen if _uhrzeit_hhmm(z.get("uhrzeit"))]
+    if len(andere) != 1 or len(zeilen) != 1:
+        return None
+    antwort = db.table("events").select("id," + _abgleich_spalten()).eq("id", andere[0]["id"]).execute()
+    return (antwort.data or [None])[0]
+
+
+def _veraltete_ausblenden(db: Client, index: dict, schluessel: Optional[tuple], behalten_id: Optional[str],
+                          zaehler: dict) -> None:
+    """
+    Blendet Zeilen aus, deren Uhrzeit die Quelle nicht mehr liefert (Altlast einer geänderten Uhrzeit): gleiche Quelle,
+    gleiche eigene Seite, gleicher Tag, andere Uhrzeit als die behaltene Zeile. Nur wenn
+    - die Quelle in diesem Lauf genau eine Uhrzeit liefert (sonst steht `schluessel` nicht im Index),
+    - nur diese Quelle die Zeile bestätigt und die Redaktion sie nicht bearbeitet hat,
+    - die Quelle sie zuletzt VOR dem Anlegen der behaltenen Zeile gesehen hat (bei zwei echten Vorstellungen, von
+      denen eine ausverkauft aus der Liste fällt, ist die behaltene Zeile älter – dann bleibt alles, wie es ist).
+    Ausgeblendet wie in pipeline/dubletten_sql.py: abgelehnt = true und 301 auf die behaltene Seite.
+    """
+    if schluessel not in index or not behalten_id:
+        return
+    zeilen = index[schluessel]
+    behalten = next((z for z in zeilen if z.get("id") == behalten_id), None)
+    if behalten is None or not behalten.get("slug"):
+        return
+    from pipeline.indexnow import kategorie_web
+    quelle, zeit = schluessel[0], _uhrzeit_hhmm(behalten.get("uhrzeit"))
+    angelegt = str(behalten.get("erstellt_am") or "")[:19]
+    for alt in [z for z in zeilen if z is not behalten]:
+        alt_zeit = _uhrzeit_hhmm(alt.get("uhrzeit"))
+        if (not alt_zeit or alt_zeit == zeit or alt.get("redaktion_felder") or not _nur_von(alt, quelle)
+                or not angelegt or _zuletzt_gesehen(alt, quelle)[:19] >= angelegt):
+            continue
+        if zaehler["ausgeblendet"] >= VERALTETE_TERMINE_MAX:
+            logger.warning("Uhrzeit-Abgleich: mehr als %d veraltete Termine – Rest bleibt (bitte prüfen): '%s' %s %s",
+                           VERALTETE_TERMINE_MAX, alt.get("slug"), schluessel[2], alt_zeit)
+            continue
+        try:
+            db.table("events").update({"abgelehnt": True}).eq("id", alt["id"]).execute()
+            if alt.get("slug"):
+                db.table("event_seo_entscheidungen").upsert(
+                    {"event_id": alt["id"], "slug": alt["slug"], "aktion": "weiterleiten",
+                     "ziel": f"/event/{kategorie_web(behalten.get('kategorie'))}/{behalten['slug']}",
+                     "entschieden_am": _jetzt_iso()},
+                    on_conflict="event_id",
+                ).execute()
+            zeilen.remove(alt)
+            zaehler["ausgeblendet"] += 1
+            logger.info("Veralteter Termin ausgeblendet (Quelle %s nennt jetzt %s statt %s): '%s' → '%s'",
+                        quelle, zeit, alt_zeit, alt.get("slug"), behalten["slug"])
+        except Exception as e:
+            logger.warning("Veralteter Termin '%s' nicht ausblendbar: %s", alt.get("slug"), e)
+
+
 def _uhrzeit_hhmm(wert: Optional[str]) -> Optional[str]:
     """Normalisiert Uhrzeiten auf HH:MM ("20:00:00" → "20:00"), leer → None."""
     if not wert:
@@ -405,6 +546,11 @@ def events_speichern(events: list[dict]) -> dict:
     angereichert = 0
     fehler = 0
     tagesbestand: dict[str, list[dict]] = {}  # Datum → gespeicherte Events (für den Ähnlichkeitsabgleich)
+    # Geänderte Uhrzeiten (10.12.2026): nur Seiten, für die die Quelle in diesem Lauf genau eine Uhrzeit liefert
+    einzel = {k for k, zeiten in _lauf_zeiten(events).items() if len(zeiten) == 1 and None not in zeiten}
+    from datetime import date as _date
+    termin_index = _termin_index_laden(db, _date.today().isoformat(), einzel)
+    uhrzeit_zaehler = {"verlegt": 0, "ausgeblendet": 0}
 
     for event in events:
         # Server-seitige Felder, noch nicht existierende DB-Spalten und interne Felder ("_scraper") entfernen
@@ -453,6 +599,14 @@ def events_speichern(events: list[dict]) -> dict:
                         None,
                     )
 
+                # Schritt 1b (10.12.2026): Dieselbe Quelle nennt für ihre Seite an diesem Tag nur noch eine andere
+                # Uhrzeit – der Termin wurde verlegt, keine weitere Vorstellung. Die bestehende Zeile bekommt die neue.
+                schluessel = _termin_schluessel(event)
+                uhrzeit_verlegt = False
+                if bestehendes is None:
+                    bestehendes = _verlegter_termin(db, termin_index, schluessel, _uhrzeit_hhmm(event.get("uhrzeit")))
+                    uhrzeit_verlegt = bestehendes is not None
+
                 if bestehendes is None:
                     # Slug generieren falls nicht vorhanden
                     if not datensatz.get("slug"):
@@ -489,6 +643,9 @@ def events_speichern(events: list[dict]) -> dict:
                         tagesbestand[datum].append(annotieren(antwort.data[0]))
                     gespeichert += 1
                     neu_pro_quelle[event.get("_scraper") or event.get("quelle_name") or "?"] += 1
+                    if schluessel in termin_index and antwort.data:
+                        termin_index[schluessel].append(antwort.data[0])
+                        _veraltete_ausblenden(db, termin_index, schluessel, antwort.data[0].get("id"), uhrzeit_zaehler)
 
                 else:
                     # Duplikat: Anreicherung prüfen
@@ -498,6 +655,14 @@ def events_speichern(events: list[dict]) -> dict:
                     update = _anreicherungs_update_bauen(
                         bestehendes, datensatz, bool(event.get(KATEGORIE_FEST_FELD)), quellen_rang(event)
                     )
+                    if uhrzeit_verlegt and "uhrzeit" not in (bestehendes.get("redaktion_felder") or []):
+                        update["uhrzeit"] = event["uhrzeit"]
+                        uhrzeit_zaehler["verlegt"] += 1
+                        logger.info("Uhrzeit von der Quelle geändert: '%s' (%s) %s → %s", titel[:40], datum,
+                                    _uhrzeit_hhmm(bestehendes.get("uhrzeit")), _uhrzeit_hhmm(event["uhrzeit"]))
+                        for zeile in termin_index.get(schluessel, []):
+                            if zeile.get("id") == bestehendes.get("id"):
+                                zeile["uhrzeit"] = event["uhrzeit"]
 
                     if update:
                         db.table("events").update(update).eq("id", bestehendes["id"]).execute()
@@ -516,6 +681,7 @@ def events_speichern(events: list[dict]) -> dict:
                             "Duplikat ohne neue Daten übersprungen: '%s' (%s)",
                             titel[:40], datum,
                         )
+                    _veraltete_ausblenden(db, termin_index, schluessel, bestehendes.get("id"), uhrzeit_zaehler)
 
             except Exception as e:
                 if versuch == 1 and _verbindung_abgerissen(e):
@@ -533,7 +699,11 @@ def events_speichern(events: list[dict]) -> dict:
         "Speicherung abgeschlossen – Neu: %d | Duplikate: %d | Angereichert: %d | Fehler: %d",
         gespeichert, duplikate, angereichert, fehler,
     )
+    if uhrzeit_zaehler["verlegt"] or uhrzeit_zaehler["ausgeblendet"]:
+        logger.info("Geänderte Uhrzeiten: %d Termine umgestellt, %d veraltete Termine ausgeblendet",
+                    uhrzeit_zaehler["verlegt"], uhrzeit_zaehler["ausgeblendet"])
     return {
         "gespeichert": gespeichert, "duplikate": duplikate, "angereichert": angereichert,
         "fehler": fehler, "neu_pro_quelle": neu_pro_quelle,
+        "uhrzeit_verlegt": uhrzeit_zaehler["verlegt"], "veraltet_ausgeblendet": uhrzeit_zaehler["ausgeblendet"],
     }

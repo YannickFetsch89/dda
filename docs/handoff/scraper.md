@@ -46,12 +46,15 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 ## Nächste Schritte
 0. Plan Ausstellungen: Cursor-Runde 1 eingearbeitet und geprüft; Nr. 10 entschieden („ganztägig“, Q7/4.7). Als
    Nächstes Cursor-Runde 2 (Prüfpunkte 8–9), dann Q1–Q7 mit dem Auftraggeber.
-0b. Fehler „geänderte Uhrzeit wird zweiter Termin“ (gefunden 10.12.): Ändert die Hausquelle die Uhrzeit eines Termins,
-   legt `events_speichern` eine zweite Zeile an (Schritt 1 und `_slug_pruefen` werten andere Uhrzeit als weitere
-   Vorstellung, `bester_treffer` verlangt bei gleicher URL gleiche Uhrzeit). Die alte Zeile bleibt, die Website bündelt
-   beide zu „div. Zeiten“. Belegt bei d.live: Promi-Tischtennis-WM 12.12. (20:15 alt / 20:00), Manifest Girls 12.12.
-   (20:30 / 21:00), Broilers 25.12. (19:00 / 20:00), vermutlich Frieren 10.7.2027. Andere Quellen ungeprüft (lokal keine
-   DB-Schlüssel); Sitemap hat 242 Gruppen mit mehreren Uhrzeiten, die meisten echte Vorstellungen. Reparatur wartet auf OK.
+0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., Branch, **noch nicht live**): Ändert eine Quelle die Uhrzeit
+   eines Termins, legte `events_speichern` eine zweite Zeile an (Website: „div. Zeiten“; d.live: Promi-Tischtennis-WM,
+   Manifest Girls, Broilers). Jetzt in `database/client.py`: Liefert die Quelle für ihre eigene Event-Seite an einem Tag
+   genau eine Uhrzeit und ist dieselbe Seite mit genau einer anderen Uhrzeit gespeichert, wird diese Zeile umgestellt
+   (Schritt 1b, Feldschutz der Redaktion gilt). Vorhandene Altzeilen blendet der Lauf aus (abgelehnt + 301 wie
+   `dubletten_sql.py`), aber nur, wenn nur diese Quelle sie bestätigt, die Redaktion sie nicht bearbeitet hat und sie
+   zuletzt vor dem Anlegen der neuen Zeile gesehen wurde; höchstens 40 je Lauf. Tests `tests/test_uhrzeit_verlegt_2026_12_10.py`.
+   SQL `database/uhrzeit_verlegt_2026-12-10.sql`: Teil 1 zeigt Verdachtsfälle, Teil 2 blendet die drei d.live-Fälle aus.
+   Offen: Push (OK des Auftraggebers), SQL ausführen, Log des nächsten Laufs („Geänderte Uhrzeiten: …“) prüfen.
 1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)?
 2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.
 3. Nach dem nächsten Lauf (alle 3 Tage) Warnungen prüfen.

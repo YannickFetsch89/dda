@@ -1,0 +1,174 @@
+"""
+Tests: Geänderte Uhrzeit einer Quelle wird kein zweiter Termin (10.12.2026).
+
+Anlass: d.live verlegte die Promi-Tischtennis-WM von 20:15 auf 20:00, Manifest Girls von 20:30 auf 21:00 und Broilers von
+19:00 auf 20:00. events_speichern legte jeweils eine zweite Zeile an, die Website zeigte „div. Zeiten“.
+"""
+import unittest
+from datetime import date, timedelta
+from unittest import mock
+
+import database.client as client
+
+TAG = (date.today() + timedelta(days=5)).isoformat()
+URL = "https://www.castello-duesseldorf.de/event/die-prosieben-promi-tischtennis-wm-12-12-2026"
+FRUEHER = "2026-11-01T05:00:00+00:00"
+SPAETER = "2026-11-20T05:00:00+00:00"
+
+
+class FakeDb:
+    """Kleine In-Memory-Nachbildung der Supabase-Abfragen, die events_speichern nutzt."""
+
+    def __init__(self, zeilen: list[dict]):
+        self.tabellen = {"events": [dict(z) for z in zeilen], "event_seo_entscheidungen": []}
+        self._neu = 0
+
+    def table(self, name):
+        return _Abfrage(self, name)
+
+
+class _Abfrage:
+    def __init__(self, db: FakeDb, name: str):
+        self.db, self.name = db, name
+        self.filter, self.aktion, self.daten = [], "select", None
+
+    def select(self, *_a, **_k):
+        return self
+
+    def eq(self, spalte, wert):
+        self.filter.append(lambda z: z.get(spalte) == wert)
+        return self
+
+    def gte(self, spalte, wert):
+        self.filter.append(lambda z: str(z.get(spalte) or "") >= wert)
+        return self
+
+    def like(self, spalte, muster):
+        anfang = muster.rstrip("*")
+        self.filter.append(lambda z: str(z.get(spalte) or "").startswith(anfang))
+        return self
+
+    def insert(self, daten):
+        self.aktion, self.daten = "insert", daten
+        return self
+
+    def update(self, daten):
+        self.aktion, self.daten = "update", daten
+        return self
+
+    def upsert(self, daten, **_):
+        self.aktion, self.daten = "upsert", daten
+        return self
+
+    def __getattr__(self, _):  # order, range, limit …
+        return lambda *a, **k: self
+
+    def execute(self):
+        tabelle = self.db.tabellen[self.name]
+        if self.aktion == "insert":
+            self.db._neu += 1
+            zeile = {"id": f"neu-{self.db._neu}", "abgelehnt": False, "erstellt_am": "2026-12-10T05:00:00+00:00",
+                     "redaktion_felder": None, **self.daten}
+            tabelle.append(zeile)
+            return type("A", (), {"data": [dict(zeile)]})()
+        if self.aktion == "upsert":
+            tabelle.append(dict(self.daten))
+            return type("A", (), {"data": [self.daten]})()
+        treffer = [z for z in tabelle if all(f(z) for f in self.filter)]
+        if self.aktion == "update":
+            for z in treffer:
+                z.update(self.daten)
+        return type("A", (), {"data": [dict(z) for z in treffer]})()
+
+
+def zeile(id_, uhrzeit, slug, zuletzt=FRUEHER, erstellt=FRUEHER, **extra):
+    return {
+        "id": id_, "titel": "Die ProSieben Promi Tischtennis WM", "datum": TAG, "uhrzeit": uhrzeit,
+        "ort": "CASTELLO Düsseldorf", "slug": slug, "kategorie": "sport", "quelle_name": "d-live", "quelle_url": URL,
+        "abgelehnt": False, "erstellt_am": erstellt, "redaktion_felder": None,
+        "quellen": [{"name": "d-live", "url": URL, "rang": 1, "zuletzt": zuletzt}], **extra,
+    }
+
+
+def event(uhrzeit, **extra):
+    return {
+        "titel": "Die ProSieben Promi Tischtennis WM", "datum": TAG, "uhrzeit": uhrzeit, "ort": "CASTELLO Düsseldorf",
+        "kategorie": "sport", "quelle_name": "d-live", "quelle_url": URL, **extra,
+    }
+
+
+def speichern(db: FakeDb, events: list[dict]) -> dict:
+    with mock.patch.object(client, "get_supabase_client", return_value=db), \
+            mock.patch.object(client, "_tagesbestand", return_value=[]), \
+            mock.patch.object(client.time, "sleep"):
+        return client.events_speichern(events)
+
+
+def sichtbar(db: FakeDb) -> list[dict]:
+    return [z for z in db.tabellen["events"] if not z.get("abgelehnt")]
+
+
+class UhrzeitVerlegtTest(unittest.TestCase):
+    def test_neue_uhrzeit_stellt_bestehende_zeile_um(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])
+        ergebnis = speichern(db, [event("20:00")])
+        self.assertEqual(ergebnis["gespeichert"], 0, ergebnis)
+        self.assertEqual(ergebnis["uhrzeit_verlegt"], 1)
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:00")])
+
+    def test_zwei_vorstellungen_im_lauf_bleiben_zwei(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])
+        ergebnis = speichern(db, [event("15:00"), event("20:15")])
+        self.assertEqual(ergebnis["uhrzeit_verlegt"], 0)
+        self.assertEqual(sorted(z["uhrzeit"] for z in sichtbar(db)), ["15:00", "20:15"])
+
+    def test_redaktion_hat_uhrzeit_gesetzt(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm", redaktion_felder=["uhrzeit"])])
+        speichern(db, [event("20:00")])
+        # Dieselbe Zeile (kein zweiter Termin), aber die Uhrzeit der Redaktion bleibt
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:15")])
+
+    def test_uebersichtsseite_zaehlt_nicht(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm", quelle_url="https://www.d-live.de/events/eventkalender")])
+        speichern(db, [event("20:00", quelle_url="https://www.d-live.de/events/eventkalender")])
+        self.assertEqual(len(sichtbar(db)), 2)
+
+    def test_altlast_wird_ausgeblendet_und_umgeleitet(self):
+        db = FakeDb([
+            zeile("alt", "20:15", "promi-tt-wm", zuletzt=FRUEHER),
+            zeile("neu", "20:00", "promi-tt-wm-b", zuletzt=SPAETER, erstellt=SPAETER),
+        ])
+        ergebnis = speichern(db, [event("20:00")])
+        self.assertEqual(ergebnis["veraltet_ausgeblendet"], 1)
+        self.assertEqual([z["id"] for z in sichtbar(db)], ["neu"])
+        seo = db.tabellen["event_seo_entscheidungen"]
+        self.assertEqual(seo, [{"event_id": "alt", "slug": "promi-tt-wm", "aktion": "weiterleiten",
+                                "ziel": "/event/sport/promi-tt-wm-b", "entschieden_am": seo[0]["entschieden_am"]}])
+
+    def test_ausverkaufte_vorstellung_faellt_raus_bleibt(self):
+        # Zwei echte Vorstellungen, die 15-Uhr-Vorstellung fehlt plötzlich in der Quelle (ausverkauft). Die behaltene
+        # 20-Uhr-Zeile ist älter als die letzte Bestätigung der anderen → nichts ausblenden.
+        db = FakeDb([
+            zeile("frueh", "15:00", "promi-tt-wm-b", zuletzt=SPAETER),
+            zeile("abend", "20:00", "promi-tt-wm", erstellt=FRUEHER, zuletzt=SPAETER),
+        ])
+        ergebnis = speichern(db, [event("20:00")])
+        self.assertEqual(ergebnis["veraltet_ausgeblendet"], 0)
+        self.assertEqual(len(sichtbar(db)), 2)
+
+    def test_zweite_quelle_bestaetigt_altzeile(self):
+        alt = zeile("alt", "20:15", "promi-tt-wm")
+        alt["quellen"].append({"name": "Ticketmaster", "url": "https://ticketmaster.de/x", "rang": 3, "zuletzt": SPAETER})
+        db = FakeDb([alt, zeile("neu", "20:00", "promi-tt-wm-b", zuletzt=SPAETER, erstellt=SPAETER)])
+        speichern(db, [event("20:00")])
+        self.assertEqual(len(sichtbar(db)), 2)
+
+    def test_index_fehler_alte_logik(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])
+        with mock.patch.object(client, "_termin_index_laden", return_value={}):
+            ergebnis = speichern(db, [event("20:00")])
+        self.assertEqual(ergebnis["gespeichert"], 1)  # wie bisher: weitere Vorstellung
+
+
+if __name__ == "__main__":
+    unittest.main()
