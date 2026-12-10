@@ -53,7 +53,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    anderer Uhrzeit gespeichert, wird diese umgestellt (Feldschutz der Redaktion gilt). Altzeilen blendet der Lauf nicht
    aus (Cursor Befund 1). Tests `tests/test_uhrzeit_verlegt_2026_12_10.py`, Bericht
    `docs/cursor-pruefung-uhrzeit-verlegt-2026-12-10.md`. SQL `database/uhrzeit_verlegt_2026-12-10.sql`: Teil 1
-   Verdachtsfälle ansehen, Teil 2 blendet die drei d.live-Fälle aus (+301). Offen: Push (OK), SQL ausführen, Log des
+   Verdachtsfälle ansehen, Teil 2 blendet die drei d.live-Fälle aus (+301) – **am 10.12. ausgeführt, 3× ok, 301 live
+   geprüft**. Offen: Push (OK), Log des
    nächsten Laufs („Geänderte Uhrzeiten: …“) prüfen; Frieren 10.7.2027 (ohne Uhrzeit) ggf. im Admin ausblenden.
 1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)?
 2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.
