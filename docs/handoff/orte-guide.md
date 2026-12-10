@@ -26,6 +26,21 @@ Merkmale, Namen, Floskel-Runden live (bis 02.12.). Weihnachtsmärkte Stufe 1a/1b
   Änderung), Schalter `WEIHNACHTSMAERKTE_VERLINKT` **Anfang Januar** aus (dann melden).
 - Prüfauftrag „Google-Bewertungen und Foto-Cache vs. Places-Bedingungen“: **erledigt**, aktuelle Umsetzung ist in Ordnung.
 
+## Befund 08.12.2026 (Fragenliste vorgelegt, Antworten des Auftraggebers stehen aus)
+- **Locations §9, Punkte 1–6** sind laut `kandidaten.csv` und Code schon entschieden: Stone geschlossen → Ratinger Hof
+  (`pipeline/ortsnamen.py`), Bunker/Schleuse zwei Orte („Bunker“ per `orte_bunker_zusammen_2026-11-20.sql` in „Bilker
+  Bunker“ – ob ausgeführt, ist ohne DB-Zugang nicht prüfbar), Theater an der Kö eigene Seite (20.11.), Kunstsammlung-Dachseite
+  ja, 22 Säle ja, Arten Rathaus/Alter Bahnhof bestätigt. Offen bleibt nur die 404 für abgeschaltete Spielplätze/Märkte.
+- **Erklärtext zur Wertung fehlt** (bestätigt): Detailseite zeigt „dies.das-Wertung x / 10“ ohne Erklärung, keine
+  Erklärseite, Meta-Text der Restaurant-Übersicht sagt noch „kuratiert nach Bewertung“, Sortierung heißt „Bewertung“.
+- **Admin-Liste „Ambiente prüfen“ fehlt** (bestätigt): ersetzt durch die lokale Auswahlseite
+  `scraper/orte/restaurant_bilder_auswahl.py`; deren Daten (`data/restaurant_bilder/`) sind mit der alten Platte verloren.
+- **B4/B6 de facto erledigt**, B5 und B7 offen; die 11 kurzen Restaurant-Texte (Fall 2, u. a. Phox, Küppers) wurden nie
+  eingespielt.
+- `kandidaten.csv`: alle 153 leeren Zeilen sind Häuser; 142 davon mit Vorschlag „keine Seite“/„Guide-Seite vorhanden“,
+  nur 11 „neue Ortsseite“ (je 2 Events, meist Art Sonstiges/ohne Adresse).
+- Lokale `.env` enthält noch Platzhalter → Live-DB von der Sitzung aus nicht lesbar.
+
 ## Aufgabe für diese Sitzung: offene Fragen listen
 Der Auftraggeber möchte **alle offenen Fragen als Liste** bekommen und beantwortet sie dann. Bitte zuerst die Pläne lesen und
 eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen – nichts bauen, bevor er geantwortet hat:
@@ -37,3 +52,28 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
   als Frage aufnehmen; ebenso die Admin-Liste „Ambiente prüfen“.
 - `data/spielstaetten/kandidaten.csv`: 153 von 409 Zeilen ohne `entscheidung` – gewollt?
 - Clubs: KI-Profile laufen nicht im täglichen Lauf (Plan Z. 80) – gewollt?
+
+## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
+Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
+`docs/google-fotos-probelauf-2026-12-08.md`: 839 Bilder geprüft, 536 gültig, 240 eindeutig wiederfindbar, 49 mehrdeutig,
+14 nicht gefunden; abgelaufen sind nur automatisch gesetzte Titelbilder (ohne foto_manuell). Vorschlag dort (Eintragen,
+Neuwahl-Liste, wöchentlicher Job, Route-Rückfall). Spielplätze ausdrücklich ausgenommen.
+
+Stand 09.12.2026:
+- 240 eindeutige Namen eingetragen, 55 Titel vom Auftraggeber gewählt (`google_fotos_auswahl.py`, Port 3651).
+  Offen: 7 nicht sichtbare Kneipen/Bars (Score < 7) ohne gültiges Titelbild.
+- Otto's Skybar (8,3), Zum goldenen Fass (7,6), Im Dom (7,0) freigeschaltet, Texte Otto's/Fass neu; Titel Fass und Im Dom
+  von der eigenen Website, Essensbilder aller drei über `bilder_nachwahl.py` (Port 3652, Titel/zweites Bild je Ort,
+  Website-Bilder, eigene Adresse; Google-Adressen gesperrt).
+- Erneuerungs-Job `google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml`: alle 2 Wochen montags ab 14.12.2026,
+  Bildvergleich höchstens 1.000 /media je Monat, läuft erst mit GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1` (nicht gesetzt).
+  Markiert unauflösbare Fälle in `extras.foto_neu_waehlen` {datum, grund, name}; Admin zeigt sie (Orte-Liste mit
+  Filter „Foto neu wählen“, Hinweis im Bild-Abschnitt, Cockpit-Aufgabe), solange das markierte Foto noch gespeichert ist.
+  Cursor-Prüfung `docs/cursor-pruefung-google-fotos-2026-12-09.md`: abnahmefähig hinter dem Schalter, Befunde 2, 3, 6
+  eingearbeitet (siehe Probelauf-Bericht, Abschnitt „Cursor-Prüfung“). Deploy nur nach OK des Auftraggebers.
+  Scharfschalten: erst Workflow „Google-Fotos erneuern“ einmal als `probe`, Stichprobe „Fotograf und Maße“ im Admin,
+  dann Variable `GOOGLE_FOTOS_ERNEUERN=1`; ersten Lauf am 14.12.2026 beobachten.
+- Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
+- Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
+  Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
+  `foto_manuell`, eigenes Titelbild) und setzt nur bei Orten ohne Bild Googles erstes Foto (`foto_behalten`).

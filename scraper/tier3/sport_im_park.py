@@ -23,6 +23,8 @@ URL: https://www.ssbduesseldorf.de/unsere-themen/sport-im-park
 Erstellt: 2026-03-06
 Überarbeitet: 2026-11-04 – Quelle auf SSB umgestellt (robots.txt), Saison-Erkennung,
                             Wochenplan-Parser statt JSON-LD/Karten-Parser
+             2026-12-10 – Pausen-Text erkennen, zweiter Abruf bei Timeout, in der Winterpause
+                            kein Fehler bei nicht erreichbarer Seite (Lauf 09.12.2026, W1)
 """
 import asyncio
 import logging
@@ -60,6 +62,16 @@ SAISON_REGEX = re.compile(
     r"bis\s+(?:zum\s+|einschließlich\s+)?(\d{1,2})\.\s*([a-zäöü]+)\s+(\d{4})",
     re.IGNORECASE,
 )
+
+# Nach Saisonende (Stand 10.12.2026): „„Sport im Park“ macht eine Pause. … mit euch in der nächsten Saison wieder …“
+PAUSE_REGEX = re.compile(r"macht\s+(?:eine\s+)?(?:winter)?pause|in\s+der\s+nächsten\s+saison", re.IGNORECASE)
+
+# Monate, in denen sicher keine Kurse laufen (Saison etwa Mai–Oktober). Ist die Seite dann nicht erreichbar (Lauf
+# 09.12.2026: Timeout aus GitHub), ist das kein Fehler – es werden ohnehin keine Termine erwartet.
+WINTERPAUSE_MONATE = {11, 12, 1, 2, 3}
+
+# Pause vor dem zweiten Abruf, wenn die Seite beim ersten Mal nicht kam (Timeout)
+NEUER_VERSUCH_S = 30
 
 # "18 Uhr", "17.30 Uhr", "17:30 Uhr"
 UHRZEIT_REGEX = re.compile(r"^(\d{1,2})(?:[.:](\d{2}))?\s*Uhr", re.IGNORECASE)
@@ -140,6 +152,11 @@ def _saison_ermitteln(soup: BeautifulSoup) -> Optional[tuple[date, date]]:
     except ValueError:
         return None
     return beginn, ende
+
+
+def _pause_angekuendigt(soup: BeautifulSoup) -> bool:
+    """True, wenn die Seite die Pause bis zur nächsten Saison ankündigt (statt eines Saisonzeitraums)."""
+    return bool(PAUSE_REGEX.search(_text_normalisieren(soup.get_text(" "))))
 
 
 def _kurse_parsen(soup: BeautifulSoup) -> list[dict]:
@@ -249,24 +266,42 @@ async def scrape() -> list[dict]:
     enddatum = vorschau_ende(QUELLE_NAME, heute)
     logger.info("Starte Scraper: %s", QUELLE_NAME)
 
-    try:
-        html = await asyncio.to_thread(seite_abrufen, LISTE_URL, logger)
-    except Exception as fehler:
-        logger.error("Scraper %s: Abruf von %s fehlgeschlagen: %s", QUELLE_NAME, LISTE_URL, str(fehler))
-        return []
+    html = None
+    for versuch in range(2):
+        if versuch:
+            logger.info("Scraper %s: Seite nicht geladen – zweiter Versuch in %d s", QUELLE_NAME, NEUER_VERSUCH_S)
+            await asyncio.sleep(NEUER_VERSUCH_S)
+        try:
+            html = await asyncio.to_thread(seite_abrufen, LISTE_URL, logger)
+        except Exception as fehler:
+            logger.error("Scraper %s: Abruf von %s fehlgeschlagen: %s", QUELLE_NAME, LISTE_URL, str(fehler))
+            html = None
+        if html:
+            break
 
     if not html:
-        logger.warning("Scraper %s: Kein HTML geladen – leere Liste wird zurückgegeben", QUELLE_NAME)
+        if heute.month in WINTERPAUSE_MONATE:
+            # Muster „saison“ → pipeline/lauf_report.py wertet die Quelle als saisonal (keine W1/W4)
+            logger.info(
+                "Scraper %s: Seite nicht erreichbar, aber Winterpause (Saison etwa Mai bis Oktober) – keine Termine erwartet",
+                QUELLE_NAME,
+            )
+        else:
+            logger.warning("Scraper %s: Kein HTML geladen – leere Liste wird zurückgegeben", QUELLE_NAME)
         return []
 
     soup = BeautifulSoup(html, "html.parser")
 
     saison = _saison_ermitteln(soup)
     if not saison:
-        logger.warning(
-            "Scraper %s: Saisonzeitraum nicht gefunden – Seitenstruktur prüfen (%s)",
-            QUELLE_NAME, LISTE_URL,
-        )
+        if _pause_angekuendigt(soup):
+            logger.info("Scraper %s: Außerhalb der Saison – Pause bis zur nächsten Saison angekündigt", QUELLE_NAME)
+        else:
+            # Bewusst ohne das Wort „Saison“: sonst hielte der Lauf-Report die Quelle für saisonal leer
+            logger.warning(
+                "Scraper %s: Zeitraum des Sommerangebots nicht gefunden – Seitenstruktur prüfen (%s)",
+                QUELLE_NAME, LISTE_URL,
+            )
         return []
 
     saison_beginn, saison_ende = saison
@@ -286,8 +321,9 @@ async def scrape() -> list[dict]:
 
     kurse = _kurse_parsen(soup)
     if not kurse:
+        # Bewusst ohne das Wort „Saison“ (siehe oben), damit ein kaputter Kursplan im Sommer gewarnt wird
         logger.warning(
-            "Scraper %s: Saison läuft (%s bis %s), aber kein Kursplan gefunden – Seitenstruktur prüfen",
+            "Scraper %s: Sommerangebot läuft (%s bis %s), aber kein Kursplan gefunden – Seitenstruktur prüfen",
             QUELLE_NAME, saison_beginn.isoformat(), saison_ende.isoformat(),
         )
         return []

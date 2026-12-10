@@ -16,6 +16,7 @@ import {
   type SpielplatzStand,
   type WmStand,
 } from "@/lib/admin/guides";
+import { FOTO_ROLLE_TEXT, fotoMarkierungen } from "@/lib/admin/orte";
 
 export interface GuideOrt {
   id: string;
@@ -38,6 +39,8 @@ export interface GuideOrt {
   vorher_typ: string | null;
   weihnachtsmarkt: WmStand | null;
   spielplatz: (SpielplatzStand & { redaktion?: string[] | null }) | null;
+  foto_neu_waehlen?: unknown;
+  zweit_name?: string | null;
 }
 
 export type Ausfuehren = (body: Record<string, unknown>, okText: string) => Promise<boolean>;
@@ -63,6 +66,7 @@ export function BildAbschnitt({ o, ausfuehren, laeuft }: { o: GuideOrt; ausfuehr
   const [hinweis, setHinweis] = useState<string | null>(null);
   const bild = aktuellesBild(o);
   const googleErlaubt = o.typ !== "spielstaette" && !!o.google_place_id;
+  const markierungen = fotoMarkierungen({ markierung: o.foto_neu_waehlen, titel_name: o.google_foto?.name, zweit_name: o.zweit_name, bild_url: o.bild_url }).offen;
   const personenHinweis =
     o.typ === "spielplatz" ? "Nur Fotos ohne erkennbare Personen (Kinder!)." : o.typ === "weihnachtsmarkt" ? "Nur Fotos ohne erkennbare Gesichter (W4)." : null;
 
@@ -125,6 +129,13 @@ export function BildAbschnitt({ o, ausfuehren, laeuft }: { o: GuideOrt; ausfuehr
           </p>
         </>
       )}
+      {markierungen.map((m) => (
+        <p key={m.rolle} className="admin-hinweis-gelb" role="status">
+          {FOTO_ROLLE_TEXT[m.rolle]} neu wählen: Der Foto-Job hat es{m.datum ? ` am ${m.datum.split("-").reverse().join(".")}` : ""} nicht sicher
+          wiedergefunden ({m.grund}). Es bleibt, bis Google den Namen ablaufen lässt.{" "}
+          {m.rolle === "titel" ? "Neues Foto unten über „Google-Fotos laden“ wählen." : "Neu wählen mit scraper/orte/bilder_nachwahl.py --zweit <slug> (lokal)."}
+        </p>
+      ))}
       {personenHinweis && <p className="admin-unterzeile">{personenHinweis}</p>}
       {hinweis && <p className="admin-fehler">{hinweis}</p>}
 
