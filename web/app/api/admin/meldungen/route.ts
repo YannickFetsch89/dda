@@ -9,6 +9,10 @@
 //                                               'vorhanden' mit diesem Event verknüpfen, Bild übernehmen, wenn das Event
 //                                               keins hat (und die Rechte bestätigt sind), Danke-Mail mit Link anstoßen
 //                                               (database/meldung_vorhanden_2026-11-30.sql)
+// POST { aktion: "bild", id, bild, rechte }   → eigenes Bild hochladen oder das eingereichte ersetzen (Base64, im Browser
+//                                               verkleinert; neu kodiert wie beim Formular). Landet im privaten Bucket,
+//                                               bild_rechte = true (der Admin bestätigt die Rechte), altes Bild wird gelöscht.
+//                                               Den Bucket beschreibt nur der Service-Schlüssel (nach Admin-Prüfung).
 // GET liefert je offener Meldung mögliche Duplikate (gleicher Zeitraum, ähnlicher Titel/Ort).
 import { revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,9 +32,13 @@ import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { EVENTS_CACHE_TAG } from "@/lib/daten";
 import { kategorieAusDb } from "@/lib/kategorien";
+import { bildAusBase64, bildNeuKodieren, MELDUNG_BILD_MAX_BYTES } from "@/lib/meldung-bild";
 import { eventPfad } from "@/lib/pfade";
+import { dienstClient } from "@/lib/supabase-server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Bild-Upload kommt als Base64 im JSON (≤ 2 MB → ≈ 2,7 MB); die übrigen Aktionen bleiben klein
+const MAX_ANFRAGE = 3 * 1024 * 1024;
 const SPERRE_MINUTEN = 10; // so lange gilt eine angefangene Bearbeitung als „in Arbeit“ (wie im Dashboard)
 const QUELLE_NAME = "Event-Meldung";
 const QUELLE_STANDARD_URL = "https://diesdas.events/event-melden";
@@ -63,6 +71,44 @@ async function abschliessen(db: SupabaseClient, id: string, token: string, admin
     .select("id");
   if (error) throw new Error(error.message);
   return !!data?.length;
+}
+
+/**
+ * Eigenes Bild des Admins an die Meldung hängen (neu oder als Ersatz). Nur bei offener Meldung, die gerade niemand
+ * freigibt, und nur, wenn das Bild seit dem Laden nicht schon ersetzt wurde. Gibt einen signierten Vorschau-Link zurück.
+ */
+async function bildErsetzen(db: SupabaseClient, m: Meldung, bild: Uint8Array): Promise<{ link: string | null; warnung: string | null }> {
+  const jpeg = await bildNeuKodieren(bild, "Meldung (Admin-Bild)");
+  if (!jpeg) throw new FreigabeFehler("Das Bild lässt sich nicht verarbeiten – bitte ein anderes versuchen.");
+  if (jpeg.length > MELDUNG_BILD_MAX_BYTES) throw new FreigabeFehler("Das Bild ist auch neu kodiert größer als 2 MB.");
+  const dienst = dienstClient();
+  if (!dienst) throw new Error("Speicher nicht erreichbar (SUPABASE_SERVICE_KEY fehlt).");
+  const pfad = `meldungen/admin-${crypto.randomUUID()}.jpg`;
+  const { error: fHoch } = await dienst.storage.from("event-meldungen").upload(pfad, jpeg, { contentType: "image/jpeg", upsert: false });
+  if (fHoch) throw new Error(`Bild nicht hochgeladen: ${fHoch.message}`);
+
+  const grenze = new Date(Date.now() - SPERRE_MINUTEN * 60_000).toISOString();
+  let abfrage = db
+    .from("event_meldungen")
+    .update({ bild_pfad: pfad, bild_rechte: true })
+    .eq("id", m.id)
+    .eq("status", "neu")
+    .or(`bearbeitet_am.is.null,bearbeitet_am.lt.${grenze}`);
+  abfrage = m.bild_pfad ? abfrage.eq("bild_pfad", m.bild_pfad) : abfrage.is("bild_pfad", null);
+  const { data, error } = await abfrage.select("id");
+  if (error || !data?.length) {
+    await dienst.storage.from("event-meldungen").remove([pfad]);
+    if (error) throw new Error(error.message);
+    throw new FreigabeFehler("Die Meldung wird gerade bearbeitet oder wurde inzwischen geändert – bitte neu laden.");
+  }
+
+  let warnung: string | null = null;
+  if (m.bild_pfad) {
+    const { error: fAlt } = await db.storage.from("event-meldungen").remove([m.bild_pfad]);
+    if (fAlt) warnung = `Bild ersetzt, aber das alte (${m.bild_pfad}) konnte nicht gelöscht werden – bitte im Supabase-Storage entfernen.`;
+  }
+  const { data: signiert } = await db.storage.from("event-meldungen").createSignedUrl(pfad, 3600);
+  return { link: signiert?.signedUrl ?? null, warnung };
 }
 
 async function reservierungLoesen(db: SupabaseClient, id: string, token: string) {
@@ -201,7 +247,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  return adminRoute(request, {}, async ({ admin, body, setCookies }) => {
+  return adminRoute(request, { maxBytes: MAX_ANFRAGE }, async ({ admin, body, setCookies }) => {
     const id = typeof body.id === "string" ? body.id : "";
     if (!UUID.test(id)) return adminAntwort(400, { fehler: "Ungültige Meldung." }, setCookies);
     const db = admin!.db;
@@ -210,6 +256,15 @@ export async function POST(request: Request) {
     if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
     if (!m) return adminAntwort(404, { fehler: "Meldung nicht gefunden." }, setCookies);
     try {
+      if (body.aktion === "bild") {
+        if (body.rechte !== true) return adminAntwort(400, { fehler: "Bitte bestätige, dass wir das Bild verwenden dürfen.", code: "eingabe" }, setCookies);
+        const bild = bildAusBase64(body.bild);
+        if (!bild.ok) return adminAntwort(400, { fehler: bild.fehler, code: "eingabe" }, setCookies);
+        const vorher = (m as Meldung).bild_pfad;
+        const { link, warnung } = await bildErsetzen(db, m as Meldung, bild.bytes);
+        await protokollieren(db, { aktion: "meldung_bild", tabelle: "event_meldungen", ziel_id: id, vorher: { bild_pfad: vorher }, nachher: { bild_ersetzt: !!vorher } });
+        return adminAntwort(200, { ok: true, bild_link: link, warnung }, setCookies);
+      }
       if (body.aktion === "freigeben") {
         const p = freigabePruefen(body.werte && typeof body.werte === "object" ? (body.werte as Record<string, unknown>) : {});
         if (!p.ok) return adminAntwort(400, { fehler: p.fehler, code: "eingabe" }, setCookies);

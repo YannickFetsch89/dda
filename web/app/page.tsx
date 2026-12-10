@@ -97,7 +97,7 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
   });
 
   // Infoboxen
-  const abend = imZeitraum.filter((e) => uhrzeitenVon(e).some((z) => z >= "17:00")).sort(nachZeit).slice(0, 8);
+  const abend = jeEventEinmal(imZeitraum.filter((e) => uhrzeitenVon(e).some((z) => z >= "17:00")).sort(nachZeit)).slice(0, 8);
   // Jedes Event nur einmal – mehrere Termine derselben Reihe/desselben Titels am Ort zählen als ein Eintrag
   const frisch = jeEventEinmal(neu.length ? neu : [...pool.events].sort(nachNeu)).slice(0, 6);
   const stadtteile = stadtteileZaehlen(imZeitraum.length >= 10 ? imZeitraum : woche).slice(0, 10);
@@ -273,8 +273,8 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
                 <Link href={`/entdecken?kategorie=${r.slug}&datum=${datumKey}`}>Alle {bereich.length}</Link>
               </div>
               <Reihe breite={190} raster5 label={r.titel}>
-                {[...bereich]
-                  .sort(nachBeliebtheit)
+                {/* Jede Veranstaltung nur einmal (Auftraggeber 09.12.2026): gleicher Titel am gleichen Ort an mehreren Tagen = eine Karte */}
+                {jeEventEinmal([...bereich].sort(nachBeliebtheit))
                   .slice(0, 5)
                   .map((e) => (
                     <EventKarte key={e.id} e={e} heute={heute} variante="reihe" />
@@ -292,8 +292,7 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
             </div>
             {gratisWoche.length ? (
               <div className="gratis-liste" role="list">
-                {[...gratisWoche]
-                  .sort(nachBeliebtheit)
+                {jeEventEinmal([...gratisWoche].sort(nachBeliebtheit))
                   .slice(0, 6)
                   .map((e) => (
                     <GratisZeile key={e.id} e={e} heute={heute} />
