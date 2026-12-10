@@ -27,6 +27,7 @@ interface Post {
   bilder: string[];
   video_url: string | null;
   ig_permalink: string | null;
+  fb_post_id?: string | null;
   fehler: string | null;
   bearbeitet_am: string | null;
   verlauf: { am: string; von?: string; nach: string; grund?: string }[];
@@ -290,10 +291,20 @@ function PostKarte({ p, nachher, befehl, einst }: { p: Post; nachher: (text: str
             {p.folien[0] ? ` · Layout ${p.folien[0].art}${p.folien[0].art === "event" && p.folien[0].layout === "vollbild" ? " (Vollbild)" : ""}` : ""}
           </small>
         </div>
-        {p.ig_permalink ? (
-          <a href={p.ig_permalink} target="_blank" rel="noopener noreferrer">
-            auf Instagram ansehen
-          </a>
+        {p.ig_permalink || p.fb_post_id ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+            {p.ig_permalink ? (
+              <a href={p.ig_permalink} target="_blank" rel="noopener noreferrer">
+                auf Instagram ansehen
+              </a>
+            ) : null}
+            {/* Beitrags-ID „Seite_Beitrag“ (Feed) bzw. Video-ID (Reel) – facebook.com/<id> öffnet beides */}
+            {p.fb_post_id ? (
+              <a href={`https://www.facebook.com/${encodeURIComponent(p.fb_post_id)}`} target="_blank" rel="noopener noreferrer">
+                auf Facebook ansehen
+              </a>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {p.fehler ? <div className="admin-fehler" style={{ marginTop: 10 }}>{p.fehler}</div> : null}
