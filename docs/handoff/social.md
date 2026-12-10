@@ -32,7 +32,8 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 - **10.12.:** Folienkorrektur vom Auftraggeber getestet („grundsätzlich gut, erstmal so lassen“). Titelfolie der Story
   „Last Minute“ (R3) neu formuliert: „HEUTE / ABEND / NOCH / NICHTS / VOR?“ (fünf Zeilen, damit die Schrift groß
   bleibt), darunter „X Tipps, falls du heute noch raus willst.“ – `pipeline/social.py` und Muster; gilt für neu
-  erzeugte Posts, bestehende Vorschläge behalten den alten Text bis „Neu erzeugen“.
+  erzeugte Posts; „HEUTE ABEND“ dunkel, „NOCH NICHTS VOR?“ hell (Plakat-Feld `hell_ab`). Unbearbeitete Vorschläge
+  frischt der tägliche Lauf auf (Plakat-Zeilen zählen als Bildänderung), bearbeitete behalten den alten Text.
 
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.

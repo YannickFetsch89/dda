@@ -73,7 +73,7 @@ export const MUSTER: Muster[] = [
     name: "l3-lastminute",
     titel: "L3 Typo-Plakat · R3 Last Minute",
     serie: "lastminute",
-    folie: { art: "plakat", pille: "Last Minute", zeilen: ["Heute", "Abend", "noch", "nichts", "vor?"], unter: "4 Tipps, falls du heute noch raus willst." },
+    folie: { art: "plakat", pille: "Last Minute", zeilen: ["Heute", "Abend", "noch", "nichts", "vor?"], hell_ab: 2, unter: "4 Tipps, falls du heute noch raus willst." },
   },
   {
     name: "l3-heute",
