@@ -499,7 +499,7 @@ function PostKarte({ p, nachher, befehl, einst }: { p: Post; nachher: (text: str
               type="button"
               className="admin-knopf--leise"
               disabled={laeuft}
-              onClick={() => aktion({ aktion: "unklar", ist_online: false }, "Wird erneut gepostet (nur Fehlendes).", "Bitte zuerst in der Instagram-App prüfen. Wirklich erneut posten?")}
+              onClick={() => aktion({ aktion: "unklar", ist_online: false }, "Wird erneut gepostet (nur Fehlendes).", "Bitte zuerst in der Instagram-App prüfen. Erneut posten holt nur nach, was fehlt (z. B. Facebook) – was schon online ist, wird nicht noch einmal gepostet. Wirklich erneut posten?")}
             >
               Erneut posten
             </button>

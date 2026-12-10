@@ -41,6 +41,13 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
   **Wichtig für `modus = an`:** Was vorher freigegeben wurde („bereit“), geht beim Umschalten zur geplanten Zeit raus,
   wenn diese noch kommt oder höchstens 6 Stunden zurückliegt (älter → verfallen) – vorher prüfen.
 
+- **10.12., erster echter Post (Karussell „Wochenende“):** Instagram raus, Facebook fehlte – ein Deploy der
+  Scraper-Sitzung (0a82f0a, 13:45–13:46) hat die Website mitten im Takt neu gestartet; Status blieb „wird gepostet“
+  (nach 15 min „unklar“, „Erneut posten“ holt nur Facebook nach). Abgesichert: Der Takt legt `logs/social-takt.lauf`
+  an (`web/lib/social/takt-marke.ts`), `website.sh neustart` wartet bis zu 120 s darauf (ältere Marke = liegengeblieben).
+  Upload-Fehler beim Freigeben zeigt der Admin jetzt mit der Meldung des Speichers (Ursache des Story-Fehlers vom
+  10.12. mittags noch offen – trat beim nächsten Versuch nicht mehr auf?).
+
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
    Befund 10.12.: Collage-Titel (R2, Reel 11.12.) schneidet das erste Foto ab (Zuschnitt `attention` trifft Bild mit
