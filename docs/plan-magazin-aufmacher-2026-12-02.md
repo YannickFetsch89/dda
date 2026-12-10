@@ -223,3 +223,49 @@ Bildtafeln in `docs/magazin-aufmacher-probe/bilder*/` (nicht im Repo).
   ersetzt durch Vintage-Lithografie (Wahl des Auftraggebers 07.12.; Linolschnitt als Reserve, beide Schrift beim ersten Versuch richtig).
 - Alle anderen Stile vom Auftraggeber angenommen.
 - Kosten der Probe: 16 Bilder ≈ 1,28 $ plus Claude-Prüfungen.
+
+## 12. Nachtrag 10.12.2026: Schrift genau mittig (Schritt 6, freigegeben vom Auftraggeber 10.12.)
+
+**Befund (Auftraggeber, 10.12.):** Bei allen KI-Aufmachern mit Schrift sitzt der Schriftblock nach rechts versetzt.
+Nachgemessen an acht Bildern (Wochenvorschauen 23.11. und 30.11.): +0,7 bis +3,3 % der Bildbreite, im Mittel ≈ +2,3 %.
+Die Website schneidet mittig zu (`sharp … position: "centre"`), der Versatz kommt aus dem Bildmodell; der Prompt verlangt
+schon „centered block“. Bereits veröffentlichte Bilder werden nicht nachträglich korrigiert (Auftraggeber).
+
+**Lösung (gilt für alle künftigen Bilder mit Schrift im Bild):**
+1. **Prompt:** zusätzlich „Schriftblock genau auf der senkrechten Mittelachse, links und rechts gleich viel Rand“.
+2. **Messen (ohne Modell, nur Pillow):** Schriftmaske = Pixel der Minderheitsfarbe im Mittelfeld (Otsu-Schwelle) minus
+   „geöffnete“ Maske (große Flächen wie Papierwolken fallen heraus, dünne Buchstabenstriche bleiben). Überschriftzeilen =
+   oberste große Zeilen in der oberen Bildhälfte. Je Zeile Ausdehnung von der Bildmitte nach außen; Türme (Formen, die
+   über und unter der Zeile weiterlaufen) und einzelne Sterne zählen nicht. Weil Wortabstände und Abstände zu Wolken/Türmen
+   ähnlich groß sein können, werden je Zeile mehrere Lückenweiten probiert und die Kombination gewählt, bei der die
+   Zeilen dieselbe Mitte haben (das Modell setzt die Zeilen zueinander mittig, Störungen liegen immer einseitig).
+   Ergebnis: Mitte des Schriftblocks und „sicher“ (Zeilenmitten weichen höchstens 1,5 % voneinander ab).
+3. **Gerade schneiden:** Bei mehr als 0,5 % Versatz schneidet der Job auf der Gegenseite einen Streifen von 2 × Versatz ab
+   und unten denselben Anteil der Höhe – das Bild bleibt 3:2 und hat bei 5 % Versatz noch ≈ 2 250 px Breite (abgelegt werden
+   1 920 px). Oben wird nichts abgeschnitten, damit die Schrift im 16:9-Zuschnitt vollständig bleibt. Danach wird
+   nachgemessen.
+4. **Erst dann** liest Claude das (geschnittene) Bild wie bisher (Rechtschreibung, 1:1- und 16:9-Zuschnitt).
+5. **Zu weit daneben** (über 5 % Versatz) → Bild verwerfen, Neuversuch wie bei Schriftfehlern.
+   **Nicht sicher messbar** → Bild bleibt ungeschnitten, im Admin steht „Mitte nicht gemessen“ (kein Neuversuch, damit
+   keine Zusatzkosten entstehen; der Auftraggeber kann eine andere Variante wählen).
+6. **Admin:** im Prüfergebnis „Mitte: +2,3 % → korrigiert“ bzw. „Mitte nicht gemessen“. Gespeichert in der Variante
+   unter `mitte` (gemessen, danach, korrigiert, sicher).
+
+**Kosten:** keine zusätzlichen Bild- oder Modellkosten. **Test:** an den acht vorhandenen Bildern (alle Kästen sitzen auf
+der Überschrift), Unit-Tests mit zwei verkleinerten echten Bildern und mit synthetischen Bildern; danach je zwei neue
+Varianten für die Wochenvorschauen 23.11. und 30.11. (Auftraggeber, Kosten ≈ 0,45 $ freigegeben).
+
+**Umsetzung 10.12.2026:** Commit `71e8b6a` (Branch `claude/fork-magazin-90fed4`); Test vom Branch aus mit je zwei neuen
+Varianten für 23.11. und 30.11.: vorher +0,9 bis +3,0 %, danach ≤ 0,1 %. **Cursor-Prüfung vor dem Livegang**
+(Auftraggeber 10.12.): Auftrag `docs/cursor-auftrag-magazin-mitte-2026-12-10.md`, Bericht
+`docs/cursor-pruefung-magazin-mitte-2026-12-10.md`. Bis zum Merge laufen die automatischen Entwürfe noch ohne Korrektur.
+
+**Cursor-Prüfung 10.12.2026** (`docs/cursor-pruefung-magazin-mitte-2026-12-10.md`): **Livegang möglich: ja**, keine
+kritischen oder mittleren Befunde. Eingearbeitet:
+- Befund 1 (gering, Testabdeckung): Tests für dunkle Schrift auf Creme und für Versatz nach links mit Turm links
+  (`test_dunkle_schrift_auf_hellem_grund`, `test_versatz_links_mit_turm_links`).
+- Befund 2 (gering, Einzeiler „sicher, aber falsch“): bleibt wie gebaut (Empfehlung der Prüfung); einzeilige, stark
+  korrigierte Fälle im Admin stichprobenartig ansehen. Falls je eine Fehlkorrektur auftritt: Einzeiler nie als „sicher“
+  werten (ungeschnitten + Hinweis).
+- Befund 3 (gering, Prompt): kein Widerspruch – „obere Bildhälfte“ (senkrecht) und „mittlere 55 %“ (waagerecht) gelten
+  bewusst nebeneinander.
