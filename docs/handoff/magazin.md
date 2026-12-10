@@ -23,20 +23,20 @@ geht vor).
 - Redaktion nach Deploy erledigt (10.12.): Sitemap + Feed in der Search Console „Erfolgreich“; Anwaltsfragen A1–A3 geklärt
   und genehmigt (§ 20 MStV trifft laut Auftraggeber nicht zu); Feed und JSON-LD per Abruf geprüft.
 - Aufmacher: Schritte 0–4 gebaut, Cursor-Befunde behoben. Secret heißt **`X_API_KEY_MAGAZIN`** (nur Grok Imagine 2.0),
-  `magazin.yml` reicht es als `XAI_API_KEY` weiter – **diese Änderung ist nur auf dem Branch `claude/fork-magazin-90fed4`,
-  noch nicht live**. Ebenfalls nur dort: Der Job loggt jetzt die Hinweise (Stil, Bildaufrufe, Prompt) auch im Dry-Run.
-- 10.12.: Dry-Run `aufmacher` für die Wochenvorschauen 23.–29.11. (`82e1e392-6afd-4ef8-8584-343ca716dc9c`) und
-  30.11.–6.12. (`fac17d1b-6417-44d6-a4f2-a59a08ec894f`) auf GitHub fehlerfrei; beide haben schon ein Briefing, Stil
-  Papierschnitt, kein eigenes Foto. Bildkosten Dezember bisher 1,26 $ (Probe). Erwartet je Beitrag ≈ 0,20 $, höchstens ≈ 0,55 $.
+  `magazin.yml` reicht es als `XAI_API_KEY` weiter; live seit 10.12. (ffb5d7a). Daneben gibt es noch ein Secret
+  `XAI_API_KEY` (vermutlich der Voll-Schlüssel) – vom Magazin nicht mehr benutzt. Der Job loggt jetzt auch die Hinweise.
+- `MAGAZIN_BILD_AKTIV=1` seit 10.12. (vom Auftraggeber gesetzt) → auch automatische Entwürfe bekommen Bilder.
+- 10.12.: echter Lauf `aufmacher` (2 Varianten) für die Wochenvorschauen 23.–29.11. (`82e1e392-…`) und 30.11.–6.12.
+  (`fac17d1b-…`): je 2 Varianten, Schrift beim ersten Versuch richtig, je 0,11 $/Bild. Beide hatten schon 2 Varianten vom
+  07.12. → je 4 zur Auswahl. Bildkosten Dezember 1,70 $ von 10 $. Veröffentlichte Beiträge: Job setzt kein Hero, Auswahl im Admin.
 
 ## Offen
-1. **Auftraggeber:** OK zum Push/Merge des Branches (Secret-Name), danach Variable `MAGAZIN_BILD_AKTIV=1` setzen (ohne sie
-   bricht der echte Lauf ab). Achtung: Mit dem Schalter bekommen auch die automatischen Entwürfe (Fr. Wochenvorschau,
-   28. Monats-Tipps) Bilder.
-2. Aufmacher Schritt 5: echter Lauf für die zwei Beiträge oben (Varianten 2), Varianten im Admin wählen; dann übrigen Bestand
-   prüfen; Schritt 5 im Plan abhaken.
-3. nginx-Logs: Zugriff auf dem Timme-Server klären (für Weiterklicks und KI-Suchen-Referrer, Plan §9).
-4. Schritt 8 (Messung nach 4/8 Wochen) ab etwa Ende Dezember; Ziele Plan §9.
+1. **Auftraggeber:** Varianten der zwei Wochenvorschauen im Admin wählen (Magazin → Beitrag → Kasten „Aufmacher“).
+2. Aufmacher Schritt 5 abschließen: übrigen Bestand prüfen (Cafés-Beitrag `in_pruefung` hat `/fallback/sprachcafe-1.webp`;
+   andere haben eigene Fotos oder KI-Aufmacher), dann Schritt 5 im Plan abhaken.
+3. Erste automatische Wochenvorschau mit Bild (Fr. 11.12., 18 Uhr) im Admin ansehen.
+4. nginx-Logs: Zugriff auf dem Timme-Server klären (für Weiterklicks und KI-Suchen-Referrer, Plan §9).
+5. Schritt 8 (Messung nach 4/8 Wochen) ab etwa Ende Dezember; Ziele Plan §9.
 
 ## Nächste Schritte
-Push-OK einholen, dann Punkt 1 und 2. Nichts pushen ohne sein OK.
+Punkt 1–3 mit dem Auftraggeber. Nichts pushen ohne sein OK.
