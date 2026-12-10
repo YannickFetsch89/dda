@@ -259,3 +259,13 @@ Varianten für die Wochenvorschauen 23.11. und 30.11. (Auftraggeber, Kosten ≈ 
 Varianten für 23.11. und 30.11.: vorher +0,9 bis +3,0 %, danach ≤ 0,1 %. **Cursor-Prüfung vor dem Livegang**
 (Auftraggeber 10.12.): Auftrag `docs/cursor-auftrag-magazin-mitte-2026-12-10.md`, Bericht
 `docs/cursor-pruefung-magazin-mitte-2026-12-10.md`. Bis zum Merge laufen die automatischen Entwürfe noch ohne Korrektur.
+
+**Cursor-Prüfung 10.12.2026** (`docs/cursor-pruefung-magazin-mitte-2026-12-10.md`): **Livegang möglich: ja**, keine
+kritischen oder mittleren Befunde. Eingearbeitet:
+- Befund 1 (gering, Testabdeckung): Tests für dunkle Schrift auf Creme und für Versatz nach links mit Turm links
+  (`test_dunkle_schrift_auf_hellem_grund`, `test_versatz_links_mit_turm_links`).
+- Befund 2 (gering, Einzeiler „sicher, aber falsch“): bleibt wie gebaut (Empfehlung der Prüfung); einzeilige, stark
+  korrigierte Fälle im Admin stichprobenartig ansehen. Falls je eine Fehlkorrektur auftritt: Einzeiler nie als „sicher“
+  werten (ungeschnitten + Hinweis).
+- Befund 3 (gering, Prompt): kein Widerspruch – „obere Bildhälfte“ (senkrecht) und „mittlere 55 %“ (waagerecht) gelten
+  bewusst nebeneinander.
