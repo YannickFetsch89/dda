@@ -45,7 +45,10 @@ geht vor).
 4. Erste automatische Wochenvorschau mit Bild (Fr. 11.12., 18 Uhr) im Admin ansehen.
 5. nginx-Logs: Zugriff auf dem Timme-Server klären (für Weiterklicks und KI-Suchen-Referrer, Plan §9).
 6. Schritt 8 (Messung nach 4/8 Wochen) ab etwa Ende Dezember; Ziele Plan §9.
-7. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
+7. **Auftraggeber:** Silvester-Beitrag „Das geht an Silvester“ (Dan Suttner, `silvester-in-duesseldorf-2026`, 23 Events,
+   Prüfung grün) liegt seit 10.12. als `in_pruefung` vor – durchsehen, ggf. KI-Aufmacher (≈ 0,11 $/Bild, Job `aufmacher`),
+   dann freigeben (Admin oder `database/magazin_silvester_2026-12-10_freigabe.sql`). Text: `docs/magazin-startbeitraege/beitraege_2026_12_10.py`.
+8. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
 
 ## Nächste Schritte
 Punkt 2 und 4 mit dem Auftraggeber. Nichts auf den Hauptbranch pushen ohne sein OK.
