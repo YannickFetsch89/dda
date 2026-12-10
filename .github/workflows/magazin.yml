@@ -5,7 +5,8 @@ name: Magazin (Entwürfe, IndexNow, Prüflauf)
 # so entstehen weder Kosten noch Action-Minuten. Die IndexNow-Meldung folgt zusätzlich dem Website-Schalter: Sie läuft
 # nur, wenn /magazin/feed.xml mit 200 antwortet.
 # Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, ANTHROPIC_API_KEY, MAGAZIN_JOB_SCHLUESSEL (derselbe Wert wie für deploy.yml),
-# XAI_API_KEY (Aufmacherbilder). Aufmacherbilder nur mit der Variable MAGAZIN_BILD_AKTIV = 1 (Plan
+# X_API_KEY_MAGAZIN (eigener xAI-Schlüssel nur für Grok Imagine 2.0, nicht der Voll-Schlüssel X_API_KEY; im Job heißt er
+# XAI_API_KEY). Aufmacherbilder nur mit der Variable MAGAZIN_BILD_AKTIV = 1 (Plan
 # docs/plan-magazin-aufmacher-2026-12-02.md) – auch im Entwurfslauf; ohne sie bleibt das Rubrik-Ersatzbild.
 on:
   schedule:
@@ -119,7 +120,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MAGAZIN_JOB_SCHLUESSEL: ${{ secrets.MAGAZIN_JOB_SCHLUESSEL }}
           MAGAZIN_AKTIV: ${{ vars.MAGAZIN_AKTIV }}
-          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          XAI_API_KEY: ${{ secrets.X_API_KEY_MAGAZIN }}
           MAGAZIN_BILD_AKTIV: ${{ vars.MAGAZIN_BILD_AKTIV }}
           # Freitext nur über Umgebungsvariablen, nie in die Befehlszeile (Einschleusung)
           AUFMACHER_BEITRAG: ${{ inputs.beitrag_id }}

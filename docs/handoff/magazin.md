@@ -1,6 +1,6 @@
 # Handoff: Magazin (Redaktion + Aufmacherbilder)
 
-**Stand:** 08.12.2026 · Bereichs-Sitzung „Magazin“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 10.12.2026 · Bereichs-Sitzung „Magazin“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Online-Magazin auf diesdas.events (Discover, Suche, KI-Suchen) mit Pseudonym-Autoren, KI-Entwürfen und Freigabe durch den
@@ -8,7 +8,7 @@ Auftraggeber. Dazu eigene KI-Aufmacherbilder (xAI Grok Imagine, zwei Varianten j
 geht vor).
 
 ## Wichtige Dateien
-- `docs/plan-redaktion-2026-11-19.md` – Hauptplan (Status Z. 13–17, Schritte §8, offene Punkte §12)
+- `docs/plan-redaktion-2026-11-19.md` – Hauptplan (Status Z. 13–22, Schritte §8, Messung §9, offene Punkte §12)
 - `docs/plan-magazin-aufmacher-2026-12-02.md` – Aufmacher-Plan (Schritte §10, Probe §11, Kosten §7)
 - `docs/cursor-pruefung-magazin-aufmacher-2026-12-07.md`, `docs/cursor-nachpruefung-magazin-aufmacher-2026-12-07.md` – „Livegang möglich: ja“
 - `pipeline/magazin.py` – Entwürfe, IndexNow, Prüflauf, Textdeckel
@@ -20,17 +20,31 @@ geht vor).
 
 ## Aktueller Stand
 - Redaktion Stufe 1: Schritte 1–7 live, `MAGAZIN_VERLINKT = true`, `MAGAZIN_AKTIV=1`; Job läuft fehlerfrei.
-- Aufmacher: Plan freigegeben 07.12.; Schritte 0–4 gebaut (`ba40221` … `4f85478`), Cursor-Befunde behoben (`89389bb`, `4aac9ac`).
-  Schritt 5 nur teilweise (CLAUDE.md und Briefing angepasst, `a37987c`).
+- Redaktion nach Deploy erledigt (10.12.): Sitemap + Feed in der Search Console „Erfolgreich“; Anwaltsfragen A1–A3 geklärt
+  und genehmigt (§ 20 MStV trifft laut Auftraggeber nicht zu); Feed und JSON-LD per Abruf geprüft.
+- Aufmacher: Schritte 0–4 gebaut, Cursor-Befunde behoben. Secret heißt **`X_API_KEY_MAGAZIN`** (nur Grok Imagine 2.0),
+  `magazin.yml` reicht es als `XAI_API_KEY` weiter; live seit 10.12. (ffb5d7a). Daneben gibt es noch ein Secret
+  `XAI_API_KEY` (vermutlich der Voll-Schlüssel) – vom Magazin nicht mehr benutzt. Der Job loggt jetzt auch die Hinweise.
+- `MAGAZIN_BILD_AKTIV=1` seit 10.12. (vom Auftraggeber gesetzt) → auch automatische Entwürfe bekommen Bilder.
+- 10.12.: echter Lauf `aufmacher` (2 Varianten) für die Wochenvorschauen 23.–29.11. (`82e1e392-…`) und 30.11.–6.12.
+  (`fac17d1b-…`): je 2 Varianten, Schrift beim ersten Versuch richtig, je 0,11 $/Bild. Beide hatten schon 2 Varianten vom
+  07.12. → je 4 zur Auswahl. Bildkosten Dezember 1,70 $ von 10 $. Veröffentlichte Beiträge: Job setzt kein Hero, Auswahl im Admin.
+
+- 10.12.: **Schrift genau mittig** (Plan Aufmacher Abschnitt 12, Commit 71e8b6a, nur auf dem Branch
+  `claude/fork-magazin-90fed4`, **noch nicht live**): Job misst den Schriftblock (nur Pillow), schneidet ab 0,5 % Versatz
+  gerade (bleibt 3:2), verwirft über 5 %; Admin zeigt „Mitte … (korrigiert)“. Test vom Branch aus: je 2 neue Varianten
+  für 23.11. (`…6ba4`, `…6e80`) und 30.11. (`…e5ca`, `…fa7b`), vorher +0,9 bis +3,0 %, danach ≤ 0,1 %. Bildkosten
+  Dezember jetzt ≈ 2,14 $. Der Auftraggeber hatte vorher `…d0a5` (23.11.) und `…6f4b` (30.11.) gewählt (noch nicht im Admin gesetzt).
 
 ## Offen
-1. **Auftraggeber:** GitHub-Secret `XAI_API_KEY` anlegen (Anleitung bekam er am 08.12.; nur Endpunkt Image generation und
-   Modell `grok-imagine-image-2.0` erlauben). Variable `MAGAZIN_BILD_AKTIV=1` erst nach erfolgreichem Probelauf.
-2. Aufmacher Schritt 5: Bestand nachziehen – Job `aufmacher` für veröffentlichte Beiträge erst mit `dry_run`, Kosten vorher
-   nennen (Probe: ≈ 0,08 $ je Bild), dann echt; Varianten im Admin wählen; Schritt 5 im Plan abhaken.
-3. Redaktion nach Deploy: Search Console (Sitemap, URL-Prüfung), Rich Results, Feed-Validator.
-4. Redaktion §12: Anwaltsfragen A1–A3 (Pseudonyme/KI-Kennzeichnung, Veranstalterbilder, Impressum) – beim Auftraggeber
-   nachfragen, ob beantwortet; nginx-Log-Zugriff ungeklärt; Schritt 8 (Messung nach 4/8 Wochen) ab etwa Ende Dezember.
+1. **Auftraggeber:** OK zum Merge/Push der Mitte-Korrektur. Cursor-Prüfung 10.12.: „Livegang möglich: ja“, drei geringe
+   Befunde eingearbeitet bzw. im Plan Abschnitt 12 vermerkt (`docs/cursor-pruefung-magazin-mitte-2026-12-10.md`).
+2. **Auftraggeber:** je Wochenvorschau eine Variante im Admin wählen (neu und mittig: `…6ba4`/`…6e80` bzw. `…e5ca`/`…fa7b`).
+3. Aufmacher Schritt 5 abschließen: Cafés-Beitrag (`in_pruefung`, `/fallback/sprachcafe-1.webp`) prüfen, Schritt 5 im Plan abhaken.
+4. Erste automatische Wochenvorschau mit Bild (Fr. 11.12., 18 Uhr) im Admin ansehen.
+5. nginx-Logs: Zugriff auf dem Timme-Server klären (für Weiterklicks und KI-Suchen-Referrer, Plan §9).
+6. Schritt 8 (Messung nach 4/8 Wochen) ab etwa Ende Dezember; Ziele Plan §9.
+7. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
 
 ## Nächste Schritte
-Erst mit dem Auftraggeber klären, ob `XAI_API_KEY` angelegt ist; dann Punkt 2. Nichts pushen ohne sein OK.
+Punkt 1 und 2 mit dem Auftraggeber. Nichts auf den Hauptbranch pushen ohne sein OK.

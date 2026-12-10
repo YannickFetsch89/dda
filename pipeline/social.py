@@ -437,8 +437,10 @@ def folien_bauen(t: Termin, events: list[dict], auswahl: dict | None = None) -> 
                            "schritte": [{**_stand(e), "text": _kurz(f"{e['titel']} · {e['ort']}", 60)} for e in events]})
         elif teil == "plakat":
             if t.slot == "story-abend":
-                folien.append({"art": "plakat", "pille": "Last Minute", "zeilen": ["Heute", "Abend", "noch", "was vor?"],
-                               "unter": f"{tipps}, die heute noch klappen"})
+                # Wortlaut vom Auftraggeber 10.12.2026; fünf Zeilen halten die Schrift so groß wie vorher,
+                # „noch nichts vor?“ hell (hell_ab = 2)
+                folien.append({"art": "plakat", "pille": "Last Minute", "zeilen": ["Heute", "Abend", "noch", "nichts", "vor?"],
+                               "hell_ab": 2, "unter": f"{tipps}, falls du heute noch raus willst."})
             else:
                 folien.append({"art": "plakat", "pille": "Heute", "zeilen": ["Heute in", "Düsseldorf"], "unter": tag_text(t.tag)})
         elif teil == "zahl":
@@ -556,7 +558,7 @@ def rotation_anwenden(k: "Kontext", t: Termin, folien: list[dict], events: list[
 # ── Vergleich mit dem vorhandenen Vorschlag (F22, F30, F38) ──────────────────────────────────────────
 
 TEXT_STAND = ("titel", "datum", "uhrzeit", "ort")
-GRAFIK_FELDER = {"zahl": ("zahl", "unter", "balken"), "plakat": ("zeilen",), "liste": ("titel",), "papier": ("titel", "unter"),
+GRAFIK_FELDER = {"zahl": ("zahl", "unter", "balken"), "plakat": ("zeilen", "hell_ab"), "liste": ("titel",), "papier": ("titel", "unter"),
                  "titel": ("titel", "unter")}
 
 
