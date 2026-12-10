@@ -44,7 +44,14 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Cursor-Prüfung, dann Q1–Q6). Die W7-Ausnahme für Ausstellungen entfällt damit (W7 wird spannenbewusst, Plan 4.3).
 
 ## Nächste Schritte
-0. Plan Ausstellungen: Cursor-Prüfung (Anhang A/B des Plans), Befunde einarbeiten, dann Q1–Q6 mit dem Auftraggeber.
+0. Plan Ausstellungen: Cursor-Runde 1 eingearbeitet und geprüft; Nr. 10 entschieden („ganztägig“, Q7/4.7). Als
+   Nächstes Cursor-Runde 2 (Prüfpunkte 8–9), dann Q1–Q7 mit dem Auftraggeber.
+0b. Fehler „geänderte Uhrzeit wird zweiter Termin“ (gefunden 10.12.): Ändert die Hausquelle die Uhrzeit eines Termins,
+   legt `events_speichern` eine zweite Zeile an (Schritt 1 und `_slug_pruefen` werten andere Uhrzeit als weitere
+   Vorstellung, `bester_treffer` verlangt bei gleicher URL gleiche Uhrzeit). Die alte Zeile bleibt, die Website bündelt
+   beide zu „div. Zeiten“. Belegt bei d.live: Promi-Tischtennis-WM 12.12. (20:15 alt / 20:00), Manifest Girls 12.12.
+   (20:30 / 21:00), Broilers 25.12. (19:00 / 20:00), vermutlich Frieren 10.7.2027. Andere Quellen ungeprüft (lokal keine
+   DB-Schlüssel); Sitemap hat 242 Gruppen mit mehreren Uhrzeiten, die meisten echte Vorstellungen. Reparatur wartet auf OK.
 1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)?
 2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.
 3. Nach dem nächsten Lauf (alle 3 Tage) Warnungen prüfen.
