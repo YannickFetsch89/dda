@@ -40,6 +40,9 @@ interface Erledigt {
   event_id: string | null;
   mail_status: "offen" | "gesendet" | "fehler" | "entfallen" | null;
   mail_gesendet_am: string | null;
+  kontakt_name: string | null;
+  kontakt_email: string | null;
+  kontakt_rolle: string | null;
 }
 
 /** Stand der Bestätigungsmail an den Melder (pipeline/meldung_mail.py); ältere Freigaben haben keinen */
@@ -344,6 +347,14 @@ export function MeldungenListe() {
                   {e.ablehngrund ? ` · ${e.ablehngrund}` : ""}
                   {mailText(e)}
                 </span>
+                {/* Einreicher auch nach der Bearbeitung sichtbar (Auftraggeber 10.12.2026), nur als Text bzw. mailto */}
+                {e.kontakt_email && (
+                  <span>
+                    Eingereicht von {e.kontakt_name || "–"} · <a href={`mailto:${e.kontakt_email}`}>{e.kontakt_email}</a>
+                    {" · "}
+                    {e.kontakt_rolle === "veranstalter" ? "Veranstalter" : "Tipp von Besucher"}
+                  </span>
+                )}
                 {e.event_id && <Link href={`/admin/events/${e.event_id}`}>Event</Link>}
               </li>
             ))}
