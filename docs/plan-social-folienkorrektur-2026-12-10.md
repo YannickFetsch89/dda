@@ -215,6 +215,20 @@ Admin und Darstellung, kein Einfluss auf Auswahl und Takt).
 - 10.12.2026 – erste Fassung (Wunsch des Auftraggebers aus der Abnahme-Woche: Filter und Galerie sind gebaut,
   Commit 5d243a3; Einzelkorrektur als „A und B planen“ beauftragt).
 - 10.12.2026 – zweite Fassung: vom Auftraggeber freigegeben, Q1–Q6 wie vorgeschlagen, Monatsdeckel 15 $ statt 5 $.
+- 10.12.2026 – **Schritte 1 und 2 gebaut** (Commit fbe0e2e): `lib/social/ausschnitt.ts`, `bildZuschneiden(…, ausschnitt)`
+  („ganz“: Foto mit `fit: inside` über einer verkleinerten, weichgezeichneten und abgedunkelten Kopie), `bildBedarf`
+  reicht den Ausschnitt durch (Schnappschuss, Admin-Vorschau, Muster), `aenderungenPruefen` mit Ausschnitt und
+  Collage-Tausch, gemeinsame Bearbeitungen in `lib/admin/social-operationen.ts` (Knöpfe und Befehlsfeld),
+  POST-Vorschau in `app/api/admin/social/[id]/folie/[n]/route.ts`, Auswahlfelder im Admin. Lokal geprüft: Muster-Collage
+  im Story-Format mit auto/ganz/links gerendert; die Admin-Seite selbst nicht (braucht Anmeldung).
+- 10.12.2026 – **Schritte 5 (SQL-Datei) und 6 gebaut:** `database/social_befehle_2026-12-10.sql` (führt der
+  Auftraggeber aus), `lib/admin/social-befehl.ts` (Schema, Beschreibung, Antwort lesen, Kosten, Rate-Grenze im Speicher
+  des Website-Prozesses), `lib/social/befehl-ki.ts` (`@anthropic-ai/sdk` 1.19.0 gepinnt, Claude Sonnet 5.5, Aufwand
+  `low`, strukturierte Ausgabe, Ausweich `fallbacks: "default"` wie `pipeline/social.py`, 30 s Zeitlimit),
+  Route `app/api/admin/social/[id]/befehl/route.ts`, Feld „Ändern per Befehl“ im Admin, `deploy.yml` schreibt
+  `ANTHROPIC_API_KEY` (Secret) und `SOCIAL_BEFEHL_AKTIV` (GitHub-Variable) nach `web/.env.local`. Tests mit ersetztem
+  Modellaufruf. **Vor dem Einschalten:** SQL ausführen, GitHub-Variable `SOCIAL_BEFEHL_AKTIV = 1` setzen, Deploy.
+  Nächster Schritt: Cursor-Prüfung (Anhang A) für A und B.
 
 ---
 

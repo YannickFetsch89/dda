@@ -80,7 +80,67 @@ function AusschnittWahl({ wert, setzen, label }: { wert: Ausschnitt | undefined;
   );
 }
 
-function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" | "fehler") => void }) {
+interface BefehlStand {
+  aktiv: boolean;
+  grund?: string;
+}
+
+/** KI-Befehlsfeld (Plan Folienkorrektur, Stufe B): Ergebnis wird nur als ungespeicherte Änderung übernommen */
+function BefehlFeld({ postId, folien, uebernehmen, stand }: { postId: string; folien: Folie[]; uebernehmen: (f: Folie[]) => void; stand: BefehlStand }) {
+  const [befehl, setBefehl] = useState("");
+  const [laeuft, setLaeuft] = useState(false);
+  const [rueck, setRueck] = useState<{ text: string; art: "ok" | "fehler" } | null>(null);
+  const senden = async () => {
+    setLaeuft(true);
+    setRueck(null);
+    try {
+      const r = await fetch(`/api/admin/social/${postId}/befehl`, { method: "POST", headers: KOPF, body: JSON.stringify({ befehl, folien }) });
+      const j = (await r.json().catch(() => ({}))) as { fehler?: string; folien?: Folie[]; geaendert?: boolean; erklaerung?: string; rueckfrage?: string | null; verworfen?: string[]; kosten_usd?: number };
+      if (!r.ok) setRueck({ text: j.fehler ?? `Fehler ${r.status}`, art: "fehler" });
+      else {
+        if (j.geaendert && j.folien) uebernehmen(j.folien);
+        const teile = [j.erklaerung, j.rueckfrage ? `Rückfrage: ${j.rueckfrage}` : null, j.verworfen?.length ? `Nicht umgesetzt: ${j.verworfen.join(" · ")}` : null];
+        teile.push(j.geaendert ? "Noch nicht gespeichert – Vorschau prüfen, dann „Speichern“." : "Keine Änderung.");
+        setRueck({ text: teile.filter(Boolean).join(" "), art: j.geaendert ? "ok" : "fehler" });
+        if (j.geaendert) setBefehl("");
+      }
+    } catch {
+      setRueck({ text: "Befehl nicht gesendet (Netz).", art: "fehler" });
+    }
+    setLaeuft(false);
+  };
+  return (
+    <div style={{ margin: "0 0 12px" }}>
+      <form
+        style={{ display: "flex", gap: 8, alignItems: "center" }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (befehl.trim() && !laeuft) void senden();
+        }}
+      >
+        <input
+          value={befehl}
+          onChange={(e) => setBefehl(e.target.value)}
+          maxLength={300}
+          disabled={!stand.aktiv || laeuft}
+          placeholder={stand.aktiv ? "Ändern per Befehl, z. B. „erstes Collagebild ganz zeigen“" : stand.grund ?? "Befehlsfeld aus"}
+          aria-label="Ändern per Befehl"
+          style={{ flex: 1 }}
+        />
+        <button type="submit" className="admin-knopf--leise" disabled={!stand.aktiv || laeuft || !befehl.trim()}>
+          {laeuft ? "Denkt nach …" : "Vorschlagen"}
+        </button>
+      </form>
+      {rueck ? (
+        <div className={rueck.art === "fehler" ? "admin-fehler" : undefined} style={{ marginTop: 6, fontSize: 14, ...(rueck.art === "ok" ? { padding: "8px 12px", borderRadius: 6, background: "var(--ddd-subtle)" } : {}) }}>
+          {rueck.text}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, art: "ok" | "fehler") => void; befehl: BefehlStand }) {
   const [captionIg, setCaptionIg] = useState(p.caption_ig ?? "");
   const [captionFb, setCaptionFb] = useState(p.caption_fb ?? "");
   const [folien, setFolien] = useState<Folie[]>(p.folien);
@@ -155,6 +215,11 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
     const r = operationAnwenden(folien, o);
     if (r.ok) setFolien(r.folien);
     else setVorschauFehler(r.fehler);
+  };
+  /** Ergebnis des Befehlsfelds: unveränderte Folien behalten ihr Objekt (keine unnötige Neu-Vorschau) */
+  const befehlUebernehmen = (neu: Folie[]) => {
+    const bekannt = new Map([...folien, ...p.folien].map((x) => [JSON.stringify(x), x]));
+    setFolien(neu.map((f) => bekannt.get(JSON.stringify(f)) ?? f));
   };
   const eventTitel = (id: string) => folien.find((x): x is Extract<Folie, { art: "event" }> => x.art === "event" && x.event_id === id)?.titel ?? id;
   const pruefRot = p.pruefung?.ergebnis === "rot";
@@ -286,6 +351,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
         ))}
       </div>
       <Galerie bilder={folien.map((f, i) => ({ src: vorschau(i), titel: folienTitel(f, i) }))} index={gross} setIndex={setGross} />
+      {bearbeitbar ? <BefehlFeld postId={p.id} folien={folien} uebernehmen={befehlUebernehmen} stand={befehl} /> : null}
 
       {p.typ === "reel" && p.video_url ? (
         <div style={{ display: "flex", gap: 12, alignItems: "flex-end", margin: "0 0 12px" }}>
@@ -366,7 +432,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
 }
 
 export function SocialListe() {
-  const [daten, setDaten] = useState<{ heute: string; posts: Post[]; einstellungen: Einstellungen | null; bild_hosts: BildHost[] } | null>(null);
+  const [daten, setDaten] = useState<{ heute: string; posts: Post[]; einstellungen: Einstellungen | null; bild_hosts: BildHost[]; befehl?: BefehlStand } | null>(null);
   const [meldung, setMeldung] = useState<{ text: string; art: "ok" | "fehler" } | null>(null);
   const [neuHost, setNeuHost] = useState({ host: "", nennung: "", gesperrt: false, grund: "" });
   // Filter oben: alle Arten an; verworfen und verfallen beim Öffnen aus
@@ -469,7 +535,7 @@ export function SocialListe() {
           {sichtbar
             .filter((p) => p.tag === t)
             .map((p) => (
-              <PostKarte key={`${p.id}-${p.bearbeitet_am ?? ""}-${p.status}`} p={p} nachher={nachher} />
+              <PostKarte key={`${p.id}-${p.bearbeitet_am ?? ""}-${p.status}`} p={p} nachher={nachher} befehl={daten.befehl ?? { aktiv: false, grund: "Befehlsfeld aus" }} />
             ))}
         </section>
       ))}

@@ -1,5 +1,6 @@
 // Admin-Bereich – Social (Plan docs/plan-social-2026-11-25.md, Abschnitt 8, E7, E10, E12, S8).
-// GET                                          → Posts (14 Tage zurück bis 14 Tage voraus), Einstellungen, Bild-Hosts
+// GET                                          → Posts (14 Tage zurück bis 14 Tage voraus), Einstellungen, Bild-Hosts,
+//                                                 befehl: ob das KI-Befehlsfeld bereit ist (Plan Folienkorrektur B)
 // POST { aktion: "freigeben", id }             → Schnappschuss rendern (Dienst-Client) → admin_social_freigeben (Nutzer-Client,
 //                                                 erwarteter Stand bearbeitet_am und geaendert_am, Stufe 2a F24/F28);
 //                                                 scheitert eins, wird die Version gelöscht.
@@ -14,6 +15,7 @@ import { aenderungenPruefen, freigabeSperre, hinweiseFuer, type HinweisPost } fr
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { plusTage, heuteBerlin } from "@/lib/datum";
 import { jobAnstossen } from "@/lib/job-anstoss";
+import { befehlBereit } from "@/lib/social/befehl-ki";
 import { bildHostsLaden } from "@/lib/social/bildpruefung";
 import type { Folie } from "@/lib/social/folien";
 import { formatFuer, pfadeAusUrls, pfadeLoeschen, schnappschussErstellen } from "@/lib/social/schnappschuss";
@@ -48,7 +50,8 @@ export async function GET(request: Request) {
     // Hinweise auf der Karte (Stufe 2a: Layout-Folge, gleiche Zeit, Zahlen, doppelte Events)
     const hinweise = hinweiseFuer((posts.data ?? []) as HinweisPost[]);
     const mitHinweisen = (posts.data ?? []).map((p) => ({ ...p, hinweise: hinweise[p.id as string] ?? [] }));
-    return adminAntwort(200, { heute, posts: mitHinweisen, einstellungen: einst.data, bild_hosts: hosts.data ?? [] }, setCookies);
+    const befehl = befehlBereit();
+    return adminAntwort(200, { heute, posts: mitHinweisen, einstellungen: einst.data, bild_hosts: hosts.data ?? [], befehl: befehl.ok ? { aktiv: true } : { aktiv: false, grund: befehl.grund } }, setCookies);
   });
 }
 
