@@ -1,6 +1,6 @@
 # Handoff: Social (Instagram/Facebook)
 
-**Stand:** 08.12.2026 · Bereichs-Sitzung „Social“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 10.12.2026 · Bereichs-Sitzung „Social“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Automatische Posts auf Instagram (@dies.das.duesseldorf) und Facebook – Karussell, Story, Einzeltipp, Reel. Folien rendert
@@ -10,6 +10,8 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 ## Wichtige Dateien
 - `docs/plan-social-2026-11-25.md` (Stufe 1, Schritte §11), `docs/plan-social-stufe2a-2026-12-02.md` (Schritte §8, F1–F39,
   Nachtrag 08.12. im Kopf), `docs/konzept-social-stufe2-2026-12-02.md`, `docs/social-schritt8-anleitung-2026-11-30.md`
+- `docs/plan-social-folienkorrektur-2026-12-10.md` (live 10.12.: Folien einzeln korrigieren, A Bildausschnitt und
+  Collage-Tausch, B KI-Befehlsfeld mit Deckel 15 $), Prüfbericht `docs/cursor-pruefung-social-folienkorrektur-2026-12-10.md`
 - `docs/cursor-pruefung-social-stufe2a-2026-12-07.md` – „abnahmefähig für Deploy im Modus vorschau: ja“
 - `pipeline/social.py`, `pipeline/social_hashtags.py`; `.github/workflows/social.yml` (täglich 04:00 UTC, Eingabe `neu_aufbauen`)
 - `web/lib/social/` (`auswahl.ts`, `folien.tsx`, `meta.ts`, `takt.ts`, …), `web/app/api/intern/social-*`, `web/app/admin/social/`
@@ -22,13 +24,40 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
   (Status vorschlag/freigegeben/bereit); **`story_auto` bleibt aus** (Stories einzeln freigeben).
 - **Anwalt hat keine Bedenken** zum Vorhaben geäußert (Auftraggeber 08.12.) → Stufe 1, Schritt 9 nicht mehr blockiert.
 
+- **Neuaufbau-Lauf (F17) ist erledigt:** lief schon am 07.12. um 17:00 (Lauf 47860736664, `vorschlaege --neu-aufbauen`,
+  4 angelegt, 10 aufgefrischt, 5 Modellaufrufe ≈ 0,05 $). Die gelöschten Test-Posts hat der tägliche Lauf neu angelegt.
+- **10.12. (live mit 6afd5fb):** Admin Social mit Filter oben (Art: Story/Einzelpost/
+  Karussell/Reel; Status: zu prüfen/freigegeben/gepostet/Fehler-unklar/verworfen/verfallen – verworfen und verfallen
+  beim Öffnen aus) und Bildergalerie (Klick auf Folie → groß, Pfeile und ←/→, Esc schließt).
+- **10.12.:** Folienkorrektur vom Auftraggeber getestet („grundsätzlich gut, erstmal so lassen“). Titelfolie der Story
+  „Last Minute“ (R3) neu formuliert: „HEUTE / ABEND / NOCH / NICHTS / VOR?“ (fünf Zeilen, damit die Schrift groß
+  bleibt), darunter „X Tipps, falls du heute noch raus willst.“ – `pipeline/social.py` und Muster; gilt für neu
+  erzeugte Posts; „HEUTE ABEND“ dunkel, „NOCH NICHTS VOR?“ hell (Plakat-Feld `hell_ab`). Unbearbeitete Vorschläge
+  frischt der tägliche Lauf auf (Plakat-Zeilen zählen als Bildänderung), bearbeitete behalten den alten Text.
+
+- **10.12.:** „Jetzt posten“ im Admin auch für Vorschläge (freigeben und sofort posten, nicht beim Reel ohne Video)
+  und für bereite Posts; nur im Modus „an“ (Server prüft mit), immer mit eigenem Fenster „Wirklich jetzt posten?“
+  Ja/Nein (nennt Instagram bzw. Instagram und Facebook). Alle Rückfragen der Karte nutzen jetzt dieses Fenster.
+  **Wichtig für `modus = an`:** Was vorher freigegeben wurde („bereit“), geht beim Umschalten zur geplanten Zeit raus,
+  wenn diese noch kommt oder höchstens 6 Stunden zurückliegt (älter → verfallen) – vorher prüfen.
+
 ## Offen
-1. Neuaufbau-Lauf: `social.yml` mit `aktion=vorschlaege` und `neu_aufbauen=true` (vor der ersten Freigabe, F17/F24),
-   Kosten vorher nennen (≈ 6 Modellaufrufe). Danach eine Woche Abnahme der Serien im Admin, Ergebnis im Plan vermerken.
+1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
+   Befund 10.12.: Collage-Titel (R2, Reel 11.12.) schneidet das erste Foto ab (Zuschnitt `attention` trifft Bild mit
+   Schrift). Auftraggeber wünscht Einzelkorrektur ohne „Neu erzeugen“ → Plan
+   `docs/plan-social-folienkorrektur-2026-12-10.md` (Stufe A Bildausschnitt + Collage-Tausch, Stufe B KI-Befehlsfeld),
+   **freigegeben 10.12.** (Q1–Q6 wie vorgeschlagen, Monatsdeckel 15 $). **A und B live seit 10.12.2026**
+   (Push 6afd5fb, Deploy-Lauf 48527222782 erfolgreich). Cursor-Prüfung: abnahmefähig, Befunde 1–3, 5, 6
+   eingearbeitet (4 bewusst belassen). SQL `social_befehle` inkl. `social_befehl_beginnen` vom Auftraggeber
+   ausgeführt (alle Zeilen „ok“), GitHub-Variable `SOCIAL_BEFEHL_AKTIV = 1`, Schlüssel auf dem Server (Log: Länge 106).
+   Offen: am echten Fall ausprobieren (Collage „AI Friday“: Kachel „ganz zeigen“ bzw. per Befehl), Kosten in
+   `social_befehle` im Blick behalten.
 2. Stufe 1, Schritt 9 (nach der Abnahme-Woche): neuer Datenschutztext (Anhang B) live, `modus = an`, Facebook, danach
-   `sameAs` und Footer-Links. Klären, ob `ads_read` zum Veröffentlichen nötig ist (Plan Z. 454).
+   `sameAs` und Footer-Links. **Datenschutztext live seit 10.12.** (7318d50, Abschnitt 8 nach Anhang B, Stand
+   Dezember 2026). Schalter `SOCIAL_PROFILE_VERLINKT` in `web/lib/schalter.ts` (Footer-Links und `sameAs`)
+   **an seit 10.12.** auf Wunsch des Auftraggebers (schon vor `modus = an`). Offen: `modus = an` (danach prüfen, ob Meta `ads_read` verlangt), `facebook` an. Klären, ob `ads_read` zum Veröffentlichen nötig ist (Plan Z. 454).
 3. Kleinere Punkte: Cockpit-Anzeige „letzter Takt“ fehlt (Abweichung 2); O9 „Folienstil zu langweilig“ nach 2a neu bewerten.
 4. Danach laut Konzept E11: 2c (KI-Probe, 20 $, zusammen mit Magazin-Aufmacher) → 2b + 2f → 2g → 2h → 2d.
 
 ## Nächste Schritte
-Mit dem Auftraggeber den Neuaufbau-Lauf abstimmen (Punkt 1), dann Abnahme begleiten. Nichts pushen ohne sein OK.
+Abnahme-Woche 2a zu Ende begleiten (Punkt 1), dann Stufe 1 Schritt 9 vorbereiten (Punkt 2). Nichts pushen ohne sein OK.

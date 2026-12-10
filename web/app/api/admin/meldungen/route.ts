@@ -227,7 +227,7 @@ export async function GET(request: Request) {
     const db = admin!.db;
     const [offen, erledigt] = await Promise.all([
       db.from("event_meldungen").select("*").eq("status", "neu").order("erstellt_am").limit(100),
-      db.from("event_meldungen").select("id, titel, datum, status, bearbeitet_am, ablehngrund, event_id, mail_status, mail_gesendet_am").neq("status", "neu").order("bearbeitet_am", { ascending: false }).limit(30),
+      db.from("event_meldungen").select("id, titel, datum, status, bearbeitet_am, ablehngrund, event_id, mail_status, mail_gesendet_am, kontakt_name, kontakt_email, kontakt_rolle").neq("status", "neu").order("bearbeitet_am", { ascending: false }).limit(30),
     ]);
     if (offen.error) return adminAntwort(500, { fehler: offen.error.message, code: "db" }, setCookies);
     const bestand = await bestandLaden(db, (offen.data ?? []) as { datum: string; datum_bis: string | null }[]);
