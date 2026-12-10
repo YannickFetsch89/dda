@@ -1,6 +1,6 @@
 # Plan Social: Folien einzeln korrigieren (Stufe A: Bildausschnitt und Bildtausch · Stufe B: KI-Befehlsfeld)
 
-**Stand:** 10.12.2026, erste Fassung · **ENTWURF – nicht freigegeben** · Fragen Q1–Q7 offen (Abschnitt 8)
+**Stand:** 10.12.2026, zweite Fassung · **FREIGEGEBEN vom Auftraggeber am 10.12.2026** · Q1–Q6 wie vorgeschlagen, Q7: Monatsdeckel **15 $** (Abschnitt 8)
 **Grundlage:** Wunsch des Auftraggebers vom 10.12.2026 während der Abnahme-Woche von Stufe 2a; Plan Stufe 1
 `docs/plan-social-2026-11-25.md`, Plan Stufe 2a `docs/plan-social-stufe2a-2026-12-02.md` (F4, F8, F10, F12, F14, F20).
 **Regel:** Gebaut wird erst nach Freigabe, Schritt für Schritt. SQL führt der Auftraggeber aus. Push nur mit OK.
@@ -20,7 +20,7 @@ das Foto von „AI Friday“ ab), bleibt nur Neu erzeugen. Der Plan bringt zwei 
 - **Stufe B – Befehlsfeld mit KI:** ein Textfeld je Post („erstes Collagebild gegen Gospel Night tauschen und ganz
   zeigen“). Claude übersetzt den Satz in **genau die Bearbeitungen aus Stufe A** (plus die heutigen Textfelder) und
   zeigt das Ergebnis als ungespeicherte Änderung. Gespeichert und freigegeben wird weiter nur von Hand.
-  Kosten: etwa 0,01–0,03 $ je Befehl (Q4), mit Monatsdeckel.
+  Kosten: etwa 0,01–0,03 $ je Befehl (Q4), Monatsdeckel 15 $ (Q7).
 
 Stufe B baut auf A auf: Die KI kann nichts, was die Knöpfe nicht auch können.
 
@@ -124,7 +124,7 @@ im aktuellen Stand angesprochen.
 - Grobe Kosten je Befehl (etwa 4.000 Token Eingabe, 500 Ausgabe): Claude Sonnet 5.5 ($2 / $10 je 1 Mio.) ≈ 0,013 $;
   Claude Haiku 5.5 ($0,10 / $0,50) ≈ 0,001 $. Mit Denken je nach Aufwand etwas mehr; gemessen wird je Aufruf.
 - **Protokoll und Deckel:** neue Tabelle `social_befehle` (Zeitpunkt, Post, Befehl, Operationen, Modell, Token,
-  Kosten, Admin). Vor jedem Aufruf Summe des laufenden Monats; ab **5 $/Monat** (Q7) lehnt die Route ab. SQL-Datei
+  Kosten, Admin). Vor jedem Aufruf Summe des laufenden Monats; ab **15 $/Monat** (Q7) lehnt die Route ab. SQL-Datei
   `database/social_befehle_2026-12-xx.sql` (führt der Auftraggeber aus, mit Kontrollblock).
 - **Schalter:** `SOCIAL_BEFEHL_AKTIV` (Umgebungsvariable der Website, Standard aus). Ohne Schalter, ohne Schlüssel
   oder über dem Deckel ist das Feld ausgegraut mit Hinweis.
@@ -182,7 +182,7 @@ im aktuellen Stand angesprochen.
 Stufe A kann unabhängig von B live gehen. Die laufende Abnahme-Woche von Stufe 2a wird durch A nicht gestört (nur
 Admin und Darstellung, kein Einfluss auf Auswahl und Takt).
 
-## 8. Fragen an den Auftraggeber
+## 8. Fragen an den Auftraggeber (entschieden 10.12.2026: Q1–Q6 wie vorgeschlagen, Q7 mit 15 $)
 
 - **Q1 – Reel:** Korrekturen am Karussell auch ins Reel übernehmen? Vorschlag: **nein**, getrennt wie heute (das Reel
   hat Story-Format und andere Kachelgrößen); ein Knopf „auch im Reel“ kann später kommen.
@@ -199,6 +199,7 @@ Admin und Darstellung, kein Einfluss auf Auswahl und Takt).
   Uhrzeiten, Preise, Clickbait, `pipeline/social.py`) gibt es nur im Job. Vorschlag: **nicht in B**; dafür bleibt
   „Neu erzeugen“ bzw. Bearbeiten von Hand.
 - **Q7 – Monatsdeckel:** 5 $ für Befehle (eigener Posten, unabhängig von Magazin und Captions). Vorschlag: so.
+  **Entschieden: 15 $/Monat.**
 
 ## 9. Risiken
 
@@ -213,6 +214,7 @@ Admin und Darstellung, kein Einfluss auf Auswahl und Takt).
 
 - 10.12.2026 – erste Fassung (Wunsch des Auftraggebers aus der Abnahme-Woche: Filter und Galerie sind gebaut,
   Commit 5d243a3; Einzelkorrektur als „A und B planen“ beauftragt).
+- 10.12.2026 – zweite Fassung: vom Auftraggeber freigegeben, Q1–Q6 wie vorgeschlagen, Monatsdeckel 15 $ statt 5 $.
 
 ---
 

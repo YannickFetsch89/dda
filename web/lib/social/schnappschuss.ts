@@ -86,7 +86,7 @@ export async function schnappschussErstellen(
           await pfadeLoeschen(db, pfade);
           return { ok: false, grund: "bild_nicht_mehr_zulaessig", folie: n };
         }
-        zugeschnitten[bedarf.schluessel] = await bildZuschneiden(bytes, bedarf.b, bedarf.h);
+        zugeschnitten[bedarf.schluessel] = await bildZuschneiden(bytes, bedarf.b, bedarf.h, bedarf.ausschnitt);
       }
       const jpeg = await folieRendern(f, format, zugeschnitten, { serie });
       const pfad = `${postId}/${version}/${String(n + 1).padStart(2, "0")}.jpg`;

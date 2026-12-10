@@ -3,6 +3,8 @@
 // Abschnitt 8, E7, E10, E12, S8). Statusänderungen nur über /api/admin/social (admin_social_*-Funktionen).
 import { useCallback, useEffect, useState } from "react";
 import { AUFHAENGER_MAX, BEARBEITBAR, postSichtbar, SERIE_TEXT, SLOT_TEXT, SOCIAL_STATUS_TEXT, STATUS_GRUPPEN, statusGruppe, TYP_TEXT } from "@/lib/admin/social";
+import { operationAnwenden, tauschKandidaten, type Operation } from "@/lib/admin/social-operationen";
+import { AUSSCHNITT_TEXT, AUSSCHNITTE, type Ausschnitt } from "@/lib/social/ausschnitt";
 import type { Folie } from "@/lib/social/folien";
 import { Galerie } from "./galerie";
 
@@ -60,6 +62,24 @@ function lokal(iso: string): string {
   return teile.replace(" ", "T");
 }
 
+/** Platzhalter, solange die Vorschau einer geänderten Folie lädt */
+const LAEDT =
+  "data:image/svg+xml;charset=utf-8," +
+  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="188"><rect width="100%" height="100%" fill="#ddd"/><text x="50%" y="50%" font-family="sans-serif" font-size="13" text-anchor="middle" fill="#555">Vorschau lädt …</text></svg>');
+
+/** Auswahl des Bildausschnitts (Plan Folienkorrektur 2.1) */
+function AusschnittWahl({ wert, setzen, label }: { wert: Ausschnitt | undefined; setzen: (w: Ausschnitt) => void; label: string }) {
+  return (
+    <select value={wert ?? "auto"} onChange={(e) => setzen(e.target.value as Ausschnitt)} aria-label={label} title={label} style={{ fontSize: 12, width: "100%" }}>
+      {AUSSCHNITTE.map((a) => (
+        <option key={a} value={a}>
+          Ausschnitt: {AUSSCHNITT_TEXT[a]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" | "fehler") => void }) {
   const [captionIg, setCaptionIg] = useState(p.caption_ig ?? "");
   const [captionFb, setCaptionFb] = useState(p.caption_fb ?? "");
@@ -67,6 +87,9 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
   const [geplant, setGeplant] = useState(lokal(p.geplant_fuer));
   const [laeuft, setLaeuft] = useState(false);
   const [gross, setGross] = useState<number | null>(null);
+  // Vorschau ungespeicherter Folien (Plan Folienkorrektur 2.3): JSON der Folie → Blob-URL
+  const [neuBilder, setNeuBilder] = useState<Record<string, string>>({});
+  const [vorschauFehler, setVorschauFehler] = useState<string | null>(null);
   const bearbeitbar = BEARBEITBAR.has(p.status);
   const geaendert =
     captionIg !== (p.caption_ig ?? "") || captionFb !== (p.caption_fb ?? "") || JSON.stringify(folien) !== JSON.stringify(p.folien) || geplant !== lokal(p.geplant_fuer);
@@ -98,7 +121,42 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
     setFolien(neu);
   };
 
-  const vorschau = (i: number) => (p.bilder[i] && !geaendert ? p.bilder[i] : `/api/admin/social/${p.id}/folie/${p.folien.indexOf(folien[i])}`);
+  // Geänderte Folien (nicht mehr dasselbe Objekt wie gespeichert) rendert die POST-Vorschau, mit kurzer Verzögerung
+  useEffect(() => {
+    const offen = folien.map((f, i) => ({ f, i, schluessel: JSON.stringify(f) })).filter((x) => !p.folien.includes(x.f) && !neuBilder[x.schluessel]);
+    if (!offen.length) return;
+    const zeit = setTimeout(async () => {
+      for (const x of offen) {
+        try {
+          const r = await fetch(`/api/admin/social/${p.id}/folie/${x.i}`, { method: "POST", headers: KOPF, body: JSON.stringify({ folien }) });
+          if (r.ok) {
+            const url = URL.createObjectURL(await r.blob());
+            setNeuBilder((m) => ({ ...m, [x.schluessel]: url }));
+            setVorschauFehler(null);
+          } else {
+            const j = (await r.json().catch(() => ({}))) as { fehler?: string };
+            setVorschauFehler(j.fehler ?? `Vorschau fehlgeschlagen (${r.status})`);
+          }
+        } catch {
+          setVorschauFehler("Vorschau nicht erreichbar.");
+        }
+      }
+    }, 500);
+    return () => clearTimeout(zeit);
+  }, [folien, p.folien, p.id, neuBilder]);
+
+  const vorschau = (i: number) => {
+    const gespeichert = p.folien.indexOf(folien[i]);
+    if (gespeichert < 0) return neuBilder[JSON.stringify(folien[i])] ?? LAEDT;
+    return p.bilder[i] && !geaendert ? p.bilder[i] : `/api/admin/social/${p.id}/folie/${gespeichert}`;
+  };
+  /** Eine Bearbeitung aus den Knöpfen anwenden (dieselben Funktionen wie das Befehlsfeld) */
+  const bearbeite = (o: Operation) => {
+    const r = operationAnwenden(folien, o);
+    if (r.ok) setFolien(r.folien);
+    else setVorschauFehler(r.fehler);
+  };
+  const eventTitel = (id: string) => folien.find((x): x is Extract<Folie, { art: "event" }> => x.art === "event" && x.event_id === id)?.titel ?? id;
   const pruefRot = p.pruefung?.ergebnis === "rot";
   // Rot sperrt die Freigabe nur, bis jemand den Post bearbeitet und gespeichert hat (Cursor-Prüfung 8/1)
   const rotGesperrt = pruefRot && !p.bearbeitet_am;
@@ -127,6 +185,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
           {p.hinweise.join(" · ")}
         </div>
       ) : null}
+      {vorschauFehler ? <div className="admin-fehler" style={{ marginTop: 10 }}>{vorschauFehler}</div> : null}
       {pruefRot ? <div className="admin-fehler" style={{ marginTop: 10 }}>Prüfung: {(p.pruefung?.meldungen ?? []).join(" · ") || "auffällig"} {rotGesperrt ? "– vor der Freigabe bearbeiten." : "– bearbeitet, Freigabe möglich."}</div> : null}
 
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "12px 0" }}>
@@ -157,15 +216,39 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
                       onChange={(e) => setFolien(folien.map((x, j) => (j === i && x.art === "event" ? { ...x, warum: e.target.value } : x)))}
                       aria-label="Warum hin?"
                     />
+                    <AusschnittWahl wert={f.bild.ausschnitt} label="Bildausschnitt" setzen={(w) => bearbeite({ op: "ausschnitt", folie: i + 1, wert: w })} />
                   </>
                 ) : null}
                 {f.art === "collage" ? (
-                  <input
-                    value={f.titel}
-                    maxLength={AUFHAENGER_MAX}
-                    onChange={(e) => setFolien(folien.map((x, j) => (j === i && x.art === "collage" ? { ...x, titel: e.target.value } : x)))}
-                    aria-label="Titel der Collage"
-                  />
+                  <>
+                    <input
+                      value={f.titel}
+                      maxLength={AUFHAENGER_MAX}
+                      onChange={(e) => setFolien(folien.map((x, j) => (j === i && x.art === "collage" ? { ...x, titel: e.target.value } : x)))}
+                      aria-label="Titel der Collage"
+                    />
+                    {f.bilder.map((k, kNr) => (
+                      <div key={`${k.event_id}-${kNr}`} style={{ display: "flex", flexDirection: "column", gap: 2, borderTop: "1px solid var(--ddd-border)", paddingTop: 4 }}>
+                        <select
+                          value={k.event_id}
+                          onChange={(e) => bearbeite({ op: "collage_tauschen", folie: i + 1, kachel: kNr + 1, event_id: e.target.value })}
+                          aria-label={`Bild ${kNr + 1} der Collage`}
+                          title={`Bild ${kNr + 1}`}
+                          style={{ fontSize: 12, width: "100%" }}
+                        >
+                          <option value={k.event_id}>Bild {kNr + 1}: {eventTitel(k.event_id)}</option>
+                          {tauschKandidaten(folien, i, kNr + 1)
+                            .filter((x) => x.event_id !== k.event_id)
+                            .map((x) => (
+                              <option key={x.event_id} value={x.event_id}>
+                                → {x.titel}
+                              </option>
+                            ))}
+                        </select>
+                        <AusschnittWahl wert={k.bild.ausschnitt} label={`Ausschnitt Bild ${kNr + 1}`} setzen={(w) => bearbeite({ op: "ausschnitt", folie: i + 1, kachel: kNr + 1, wert: w })} />
+                      </div>
+                    ))}
+                  </>
                 ) : null}
                 {f.art === "liste" || f.art === "zahl" ? (
                   <input
@@ -176,7 +259,12 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
                     placeholder="Unterzeile"
                   />
                 ) : null}
-                {f.art === "zeitleiste" ? <span>Ändern nur über „Neu erzeugen“</span> : null}
+                {f.art === "zeitleiste" ? (
+                  <>
+                    <span>Events nur über „Neu erzeugen“</span>
+                    <AusschnittWahl wert={f.bild.ausschnitt} label="Ausschnitt Kopfbild" setzen={(w) => bearbeite({ op: "ausschnitt", folie: i + 1, wert: w })} />
+                  </>
+                ) : null}
                 <span>
                   {i > 0 ? (
                     <>
