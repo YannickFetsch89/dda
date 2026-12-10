@@ -38,7 +38,9 @@ geht vor).
 
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
-2. **Auftraggeber:** je Wochenvorschau eine Variante im Admin wählen (neu und mittig: `…6ba4`/`…6e80` bzw. `…e5ca`/`…fa7b`).
+2. **Auftraggeber:** `database/magazin_aufmacher_wochenvorschau_2026-12-10.sql` im SQL-Editor ausführen (setzt `…6ba4`
+   für 23.11. und `…e5ca` für 30.11. als Aufmacher; der Job darf hero_* veröffentlichter Beiträge nicht schreiben).
+   Hinweis: Die Admin-Übersicht zeigt standardmäßig nur „offen“ – veröffentlichte Beiträge über den Filter „veröffentlicht“/„alle“.
 3. Aufmacher Schritt 5 abschließen: Cafés-Beitrag (`in_pruefung`, `/fallback/sprachcafe-1.webp`) prüfen, Schritt 5 im Plan abhaken.
 4. Erste automatische Wochenvorschau mit Bild (Fr. 11.12., 18 Uhr) im Admin ansehen.
 5. nginx-Logs: Zugriff auf dem Timme-Server klären (für Weiterklicks und KI-Suchen-Referrer, Plan §9).
