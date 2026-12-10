@@ -1,7 +1,7 @@
 # Plan: Laufende Ausstellungen – einmal gespeichert, mit Beginn und Ende, auf der Website auffindbar – erste Fassung
 
-Status: **Entwurf vom 10.12.2026, nicht freigegeben.** Cursor-Prüfung Runde 1 erledigt und von Claude geprüft (Anhang B; offen nur
-Rückfrage Nr. 10). Dann entscheidet der Auftraggeber die Fragen in Abschnitt 3. Gebaut wird danach Schritt für Schritt
+Status: **Entwurf vom 10.12.2026, nicht freigegeben.** Cursor-Prüfung Runde 1 erledigt und von Claude geprüft (Anhang B); Rückfrage
+Nr. 10 entschieden (Q7, 4.7). Runde 2 prüft Nr. 11 und 4.7. Dann entscheidet der Auftraggeber die Fragen in Abschnitt 3. Gebaut wird danach Schritt für Schritt
 (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy; SQL führt der Auftraggeber im
 Supabase-SQL-Editor aus.
 
@@ -137,9 +137,10 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
 | Q1 | Welche Quellen in diesem Plan? | Kunstsammlung, Kunsthalle, Stadtbüchereien und Filmmuseum (gemeinsames JSON-LD-Muster), NRW-Forum (falls Schritt 0 Ausstellungen findet), Kulturportal, VisitDüsseldorf (Tageszeilen einer Ausstellung zusammenfassen). Kunstpalast bleibt abgeschaltet. Die bewusst ausgelassenen Häuser (Goethe-Museum, Insel Hombroich, Oberschlesisches Landesmuseum …) später in einem zweiten Schritt | 1.2, 4.1 |
 | Q2 | Ausstellung ohne erkennbares Ende? | nicht als laufend speichern. Liegt der Beginn in der Zukunft, als Eröffnungstermin (ein Tag) wie bisher; sonst weglassen und im Lauf-Report zählen | 4.1 |
 | Q3 | Dauerausstellungen und Sammlungen („K21 Sammlung“, „Ständige Sammlung“)? | nicht als Event. Sie gehören auf die Ortsseite (Orte-Guide), nicht in den Kalender | 4.1 |
-| Q4 | Wie sichtbar auf der Website? | (a) wie heute: Langläufer in Wochen-/Monats-Highlights und Zeiträumen, auf der Ortsseite, in der Suche und in der Unterkategorie „Ausstellungen“ (Wochenend-**Tipps** ohne Uhrzeit weiter ohne Ausstellungen, siehe 1.4); **plus** (b) eine eigene Seite `/ausstellungen` („Ausstellungen in Düsseldorf – jetzt laufend“, sortiert nach Ende, mit „läuft bis …“). Wird oft gesucht. Keine Box auf der Startseite | 1.4, 4.5 |
+| Q4 | Wie sichtbar auf der Website? | (a) wie heute: Langläufer in Wochen-/Monats-Highlights und Zeiträumen, auf der Ortsseite, in der Suche und in der Unterkategorie „Ausstellungen“ (Wochenend-Tipps: siehe Q7); **plus** (b) eine eigene Seite `/ausstellungen` („Ausstellungen in Düsseldorf – jetzt laufend“, sortiert nach Ende, mit „läuft bis …“). Wird oft gesucht. Keine Box auf der Startseite | 1.4, 4.5 |
 | Q5 | Alte Tageszeilen (Kunstsammlung-Ausstellungen mit dem Datum eines Laufs, alle vergangen)? | per SQL ausblenden (`abgelehnt = true`), damit keine Seite „bereits stattgefunden“ zu einer laufenden Ausstellung im Index bleibt. Genaue Auswahl in Schritt 0 | 4.6 |
 | Q6 | KI-Kontingent | laufende Ausstellungen zählen in die 600 je Lauf (`main.py:125`). Laufende werden nach den Events der nächsten Tage kategorisiert. Schritt 0 misst die Menge | 4.2 |
+| Q7 | „Ganztägig“ (Antwort des Auftraggebers auf Rückfrage Nr. 10, 10.12.2026: **ja**, als eigene Angabe, nicht nur für Ausstellungen, auch für Stadtführungen zum Selbermachen und andere Angebote, die den ganzen Tag offen sind)? | Wie wird ein Event ganztägig, und wo wirkt das? Vorschlag: siehe 4.7 | 4.7 |
 
 ---
 
@@ -213,10 +214,33 @@ Rausgegangen-Termine **mit** Uhrzeit bleiben in beiden Fällen eigene Events.
   Canonical, Sitemap-Eintrag (wie andere Listenseiten in `web/app/sitemap.ts`), Link bei den Event-Links
   (`web/components/rahmen.tsx`). In `web/proxy.ts` die Route analog zu `/ausblick` bzw. Listenpfaden in Matcher und
   ggf. Bremse aufnehmen (`proxy.ts:67–68`, `:168`).
-- Tageslisten bleiben wie heute (Langläufer nur am Starttag). Wochenend-Tipps ohne Uhrzeit weiterhin ohne laufende
-  Ausstellungen (siehe 1.4) – Absicht, solange Q4 keine Änderung verlangt.
+- Tageslisten bleiben wie heute (Langläufer nur am Starttag). Wochenend-Tipps: siehe 4.7 („ganztägig“).
 - Hinweis „Ausstellung, läuft bis …“ auf der Eventseite, falls noch nicht vorhanden (prüfen; Meta-Zeile kann „läuft bis“
   schon, `datum.ts:90`).
+
+### 4.7 „Ganztägig“ (nach Q7)
+
+Heute hat ein Event entweder eine Uhrzeit oder keine. „Keine Uhrzeit“ heißt aber zweierlei: unbekannt (die Quelle nennt
+sie nicht) oder den ganzen Tag offen (Ausstellung, Stadtführung zum Selbermachen, Rätselrallye, Lichtinstallation).
+Nur das zweite soll „ganztägig“ heißen. Eine solche Angabe gibt es im Code noch nicht (grep „ganztägig“ ohne Treffer).
+
+Vorschlag (Cursor prüft die Belege):
+- **Datenbank:** neue Spalte `events.ganztaegig` (boolean, `null` = automatisch). SQL-Datei `ganztaegig_<datum>.sql`,
+  wiederholbar, mit Kontrollblock. Die Pipeline schreibt die Spalte nie; sie ist nur für die Redaktion (Feldschutz wie
+  `redaktion_felder`).
+- **Automatisch ganztägig** (eine Funktion in `web/lib/datum.ts`, dieselbe Regel in Python für Tests und Social): keine
+  Uhrzeit **und** mehrtägig (`datum_bis > datum`) **und** nicht `nightlife`/`food` (wie bei den Langläufern). Das trifft
+  laufende Ausstellungen aus diesem Plan. Eintägige Angebote ohne Uhrzeit (etwa eine Stadtführung zum Selbermachen an
+  einem Tag) bleiben „ohne Uhrzeit“, bis die Redaktion sie markiert. Scraper, die „ganztägig“ ausdrücklich lesen können
+  (Toubiz-Feld, Text „ganztägig“), sind ein späterer Schritt, kein Teil dieses Plans.
+- **Admin:** in der Event-Bearbeitung ein Schalter „ganztägig“ (automatisch / ja / nein).
+- **Anzeige:** In der Zeitspalte steht „ganztägig“ statt nichts (`zeitKurz`/`zeitLang`, `web/lib/termine.ts:143–150`),
+  in der Meta-Zeile „ganztägig · läuft bis …“. JSON-LD bleibt beim Datum ohne Uhrzeit.
+- **Wochenend-Tipps** (`web/lib/ableitungen.ts:343–345`): ganztägige Events zählen wie Events mit Uhrzeit, aber
+  höchstens **einer** je Tag, sortiert hinter die Termine mit Uhrzeit, damit die Tipps Termine bleiben. Bei Langläufern
+  gilt weiter `amFokustag`; zu prüfen ist, ob das eine laufende Ausstellung am Samstag zulässt (Cursor, Anhang A).
+- **Tageslisten:** unverändert (Langläufer nur am Starttag, siehe 1.4); eintägige ganztägige Events stehen dort mit
+  „ganztägig“.
 
 ### 4.6 Alte Daten (nach Q5)
 
@@ -236,7 +260,7 @@ Kontrollblock. Ausführen erst nach dem Deploy von Schritt 2.
 | **3** | Kunsthalle, Stadtbüchereien, Filmmuseum, NRW-Forum (4.1) | – | je Quelle laufende Ausstellungen mit Ende, keine Dubletten |
 | **4** | Kulturportal (4.1) | – | Anzahl wie in Schritt 0, KI-Kontingent hält |
 | **5** | VisitDüsseldorf zusammenfassen (4.1) und Rausgegangen-Tageskopien (4.4) | – | Ausstellung eine Zeile; W7 für K21 ohne Scheinlücken |
-| **6** | Website `/ausstellungen` (Q4 b) | – | Seite zeigt Franz Marc bis 24.1.2027; Sitemap |
+| **6** | Website `/ausstellungen` (Q4 b) und „ganztägig“ (Q7, 4.7) | `ganztaegig_<datum>.sql` | Seite zeigt Franz Marc bis 24.1.2027; Sitemap; Zeitspalte „ganztägig“; Wochenend-Tipps mit höchstens einem ganztägigen Event je Tag; Schalter im Admin |
 | **7** | Altlasten (Q5) | `ausstellungen_aufraeumen_<datum>.sql` | alte Tageszeilen ausgeblendet |
 
 Cursor-Prüfungen: dieser Plan vor der Freigabe (Anhang A/B); die Umsetzung nach Schritt 1 + 2 und nach Schritt 5.
@@ -292,6 +316,11 @@ Prüfe den Plan docs/plan-ausstellungen-2026-12-10.md kritisch gegen den Code. M
 6. Abschnitt 4.1 VisitDüsseldorf: Ist „aufeinanderfolgende Termine ohne Uhrzeit + Ausstellungs-Kategorie“ aus dem
    Toubiz-JSON (datesCache, Kategorien) sicher erkennbar? Risiko für Märkte und Festivals?
 7. Widersprüche, fehlende Tests, Reihenfolge der Schritte, Rückweg je Schritt, SQL (wiederholbar, Kontrollblock).
+8. Runde 2 – Abschnitt 4.4 (Befund Nr. 11): Trägt der Abgleich in `deduplizieren` (Spannen-Index je Haus, `_haus_id`
+   aus der Ortszuordnung vor dem Abgleich, main.py:285/295)? Reihenfolge der Events im Lauf, Rang, `quellen`.
+9. Runde 2 – Abschnitt 4.7 „ganztägig“: Wo muss die Angabe überall ankommen (Zeitspalten, Meta-Zeile, Wochenend-Tipps
+   mit `amFokustag`, Admin-Bearbeitung, Feldschutz, Social/Newsletter, JSON-LD)? Passt die Regel „ohne Uhrzeit und
+   mehrtägig, nicht nightlife/food“, oder trifft sie Falsches (Märkte, Festivals, Messen)?
 ```
 
 ## Anhang B: Prüfschleife Cursor ↔ Claude
@@ -325,7 +354,7 @@ Regeln für beide Seiten:
 | 1 | Cursor | 7 | gering | 1.3 / 4.2 | Liste der `datum >= heute`-Abfragen in pipeline/ ist vollständig (grep). Bewusst auslassen: Fernpool, Social/Magazin über Website-Pool. Categorizer Signal 1 setzt bei `datum_bis` immer `ist_wiederkehrend` (`categorizer.py:247–251`). | Abschnitt 1.3 um Vollständigkeit, Ausnahmen und Signal-1 ergänzt | angenommen (Claude: Belege geprüft) |
 | 1 | Cursor | 8 | gering | 4.3 | `warnregeln.ts:81–85` rechnet W7 nicht neu, zeigt nur `luecken` aus dem Lauf. | 4.3: keine Änderung an warnregeln nötig | angenommen (Claude: Belege geprüft) |
 | 1 | Cursor | 9 | gering | 4.5 | Neue Seite braucht Sitemap/Proxy-Anschluss; Cache über `eventPoolLaden`/`EVENTS_CACHE_TAG`. Meta „läuft bis“ existiert schon (`datum.ts:90`). | 4.5 um Cache, Proxy, Meta-Hinweis ergänzt | angenommen (Claude: Belege geprüft) |
-| 1 | Cursor | 10 | Rückfrage Auftraggeber | Q4 / 1.4 | Sollen laufende Ausstellungen (ohne Uhrzeit) irgendwann in den Wochenend-Tipps erscheinen, oder reichen Zeiträume + `/ausstellungen` (Q4 b)? Technisch wären Tipps mit Pflicht-`uhrzeit` heute ausgeschlossen. | – | Rückfrage Auftraggeber |
+| 1 | Cursor | 10 | Rückfrage Auftraggeber | Q4 / 1.4 | Sollen laufende Ausstellungen (ohne Uhrzeit) irgendwann in den Wochenend-Tipps erscheinen, oder reichen Zeiträume + `/ausstellungen` (Q4 b)? Technisch wären Tipps mit Pflicht-`uhrzeit` heute ausgeschlossen. | – | Q7 und 4.7 neu | entschieden (Auftraggeber 10.12.: ja, „ganztägig“ als eigene Angabe, auch für Stadtführungen zum Selbermachen u. a.) |
 | 1 | Claude | 11 | mittel | 4.4 | Die Hausquelle läuft in jedem Lauf mit; die Rausgegangen-Kopien kommen im selben Lauf. `deduplizieren` vergleicht nur innerhalb eines Datums (`deduplication.py:549`), deshalb landen beide bis zum Speichern als getrennte Events. Ein Spannen-Bestand nur aus der Datenbank sähe die Ausstellung desselben Laufs nicht, solange sie noch nicht gespeichert ist. Ortszuordnung mit `_haus_id` läuft vorher (`main.py:285`, `ort_zuordnung.py:216–220`). | 4.4: Hauptweg im Lauf (`deduplizieren` mit Spannen-Index je Haus), Datenbank-Bestand nur als Rückfall bei Ausfall der Hausquelle; Tests für beide Wege | angenommen |
 | 1 | Claude | 12 | gering | 1.3 | Zu Nr. 7: `ist_wiederkehrend` wird auf der Website nicht gelesen (grep in `web/lib`, `web/app`, `web/components`). „Hinnehmen“ ist damit unschädlich. | – | angenommen |
 
@@ -339,3 +368,4 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
 - 10.12.2026: Cursor-Prüfung Runde 1 (gegen Code im Worktree `fork-scraper-6874a2` @ `d542b5a`). Plan-Datei angepasst;
   Runden-Tabelle Anhang B. Kein Commit durch Cursor.
 - 10.12.2026: Claude prüft Runde 1: Nr. 1, 3–9 angenommen, Nr. 2 angepasst (Abgleich im Lauf, Nr. 11), Nr. 12 ergänzt; Nr. 10 an den Auftraggeber. Keine kritischen Befunde; nächste Cursor-Runde prüft Nr. 11.
+- 10.12.2026: Auftraggeber zu Nr. 10: „ganztägig“ als eigene Angabe (auch Stadtführungen zum Selbermachen). Neu: Q7, Abschnitt 4.7, Schritt 6 erweitert.
