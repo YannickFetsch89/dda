@@ -1,6 +1,6 @@
 # Handoff: Social (Instagram/Facebook)
 
-**Stand:** 08.12.2026 · Bereichs-Sitzung „Social“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 10.12.2026 · Bereichs-Sitzung „Social“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Automatische Posts auf Instagram (@dies.das.duesseldorf) und Facebook – Karussell, Story, Einzeltipp, Reel. Folien rendert
@@ -22,9 +22,17 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
   (Status vorschlag/freigegeben/bereit); **`story_auto` bleibt aus** (Stories einzeln freigeben).
 - **Anwalt hat keine Bedenken** zum Vorhaben geäußert (Auftraggeber 08.12.) → Stufe 1, Schritt 9 nicht mehr blockiert.
 
+- **Neuaufbau-Lauf (F17) ist erledigt:** lief schon am 07.12. um 17:00 (Lauf 47860736664, `vorschlaege --neu-aufbauen`,
+  4 angelegt, 10 aufgefrischt, 5 Modellaufrufe ≈ 0,05 $). Die gelöschten Test-Posts hat der tägliche Lauf neu angelegt.
+- **10.12. (Branch `claude/fork-social-c49f76`, nicht gepusht):** Admin Social mit Filter oben (Art: Story/Einzelpost/
+  Karussell/Reel; Status: zu prüfen/freigegeben/gepostet/Fehler-unklar/verworfen/verfallen – verworfen und verfallen
+  beim Öffnen aus) und Bildergalerie (Klick auf Folie → groß, Pfeile und ←/→, Esc schließt).
+
 ## Offen
-1. Neuaufbau-Lauf: `social.yml` mit `aktion=vorschlaege` und `neu_aufbauen=true` (vor der ersten Freigabe, F17/F24),
-   Kosten vorher nennen (≈ 6 Modellaufrufe). Danach eine Woche Abnahme der Serien im Admin, Ergebnis im Plan vermerken.
+1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
+   Befund 10.12.: Collage-Titel (R2, Reel 11.12.) schneidet das erste Foto ab (Zuschnitt `attention` trifft Bild mit
+   Schrift). Auftraggeber wünscht Einzelkorrektur ohne „Neu erzeugen“ – Vorschlag liegt ihm vor (Bildausschnitt je
+   Bild, Collage-Bild tauschen; KI-Befehlsfeld optional später), Entscheidung offen.
 2. Stufe 1, Schritt 9 (nach der Abnahme-Woche): neuer Datenschutztext (Anhang B) live, `modus = an`, Facebook, danach
    `sameAs` und Footer-Links. Klären, ob `ads_read` zum Veröffentlichen nötig ist (Plan Z. 454).
 3. Kleinere Punkte: Cockpit-Anzeige „letzter Takt“ fehlt (Abweichung 2); O9 „Folienstil zu langweilig“ nach 2a neu bewerten.

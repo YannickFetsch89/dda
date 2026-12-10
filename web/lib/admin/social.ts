@@ -42,6 +42,37 @@ export const SERIE_TEXT: Record<string, string> = {
   magazin: "Magazin",
 };
 
+/** Post-Arten für den Filter oben in der Liste */
+export const TYP_TEXT: Record<string, string> = {
+  story: "Story",
+  feed: "Einzelpost",
+  karussell: "Karussell",
+  reel: "Reel",
+};
+
+/**
+ * Status-Gruppen für den Filter oben in der Liste. „verworfen“ und „verfallen“ sind beim Öffnen aus (Wunsch des
+ * Auftraggebers 10.12.2026), alle anderen an.
+ */
+export const STATUS_GRUPPEN: { wert: string; text: string; status: string[]; standard: boolean }[] = [
+  { wert: "pruefen", text: "zu prüfen", status: ["vorschlag"], standard: true },
+  { wert: "freigegeben", text: "freigegeben", status: ["freigegeben", "bereit", "wird_gepostet", "container_wartet"], standard: true },
+  { wert: "gepostet", text: "gepostet", status: ["gepostet", "teilweise"], standard: true },
+  { wert: "problem", text: "Fehler / unklar", status: ["fehler", "unklar"], standard: true },
+  { wert: "verworfen", text: "verworfen", status: ["verworfen"], standard: false },
+  { wert: "verfallen", text: "verfallen", status: ["verfallen"], standard: false },
+];
+
+/** Gruppe eines Status; unbekannte Status zählen zu „Fehler / unklar“, damit nichts unsichtbar wird */
+export function statusGruppe(status: string): string {
+  return STATUS_GRUPPEN.find((g) => g.status.includes(status))?.wert ?? "problem";
+}
+
+/** Filter für die Liste: leere Mengen heißen „nichts anzeigen“ (wie abgewählte Chips) */
+export function postSichtbar(p: { typ: string; status: string }, arten: ReadonlySet<string>, gruppen: ReadonlySet<string>): boolean {
+  return arten.has(p.typ) && gruppen.has(statusGruppe(p.status));
+}
+
 /** Status, in denen ein Post bearbeitet, freigegeben oder verworfen werden darf (E7) */
 export const BEARBEITBAR = new Set(["vorschlag", "freigegeben", "bereit"]);
 

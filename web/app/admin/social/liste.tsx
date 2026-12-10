@@ -2,8 +2,9 @@
 // Social: Wochenansicht, Vorschau, Bearbeiten, Freigeben, Schalter und Bild-Hosts (Plan docs/plan-social-2026-11-25.md,
 // Abschnitt 8, E7, E10, E12, S8). Statusänderungen nur über /api/admin/social (admin_social_*-Funktionen).
 import { useCallback, useEffect, useState } from "react";
-import { AUFHAENGER_MAX, BEARBEITBAR, SERIE_TEXT, SLOT_TEXT, SOCIAL_STATUS_TEXT } from "@/lib/admin/social";
+import { AUFHAENGER_MAX, BEARBEITBAR, postSichtbar, SERIE_TEXT, SLOT_TEXT, SOCIAL_STATUS_TEXT, STATUS_GRUPPEN, statusGruppe, TYP_TEXT } from "@/lib/admin/social";
 import type { Folie } from "@/lib/social/folien";
+import { Galerie } from "./galerie";
 
 interface Post {
   id: string;
@@ -65,6 +66,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
   const [folien, setFolien] = useState<Folie[]>(p.folien);
   const [geplant, setGeplant] = useState(lokal(p.geplant_fuer));
   const [laeuft, setLaeuft] = useState(false);
+  const [gross, setGross] = useState<number | null>(null);
   const bearbeitbar = BEARBEITBAR.has(p.status);
   const geaendert =
     captionIg !== (p.caption_ig ?? "") || captionFb !== (p.caption_fb ?? "") || JSON.stringify(folien) !== JSON.stringify(p.folien) || geplant !== lokal(p.geplant_fuer);
@@ -100,6 +102,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
   const pruefRot = p.pruefung?.ergebnis === "rot";
   // Rot sperrt die Freigabe nur, bis jemand den Post bearbeitet und gespeichert hat (Cursor-Prüfung 8/1)
   const rotGesperrt = pruefRot && !p.bearbeitet_am;
+  const folienTitel = (f: Folie, i: number) => (i === 0 ? "Titel" : f.art === "event" ? f.titel : f.art === "schluss" ? "Schluss" : f.art);
 
   return (
     <div className="admin-karte" style={{ marginBottom: 14 }}>
@@ -129,8 +132,10 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "12px 0" }}>
         {folien.map((f, i) => (
           <figure key={`${f.art}-${i}-${f.art === "event" ? f.event_id : ""}`} style={{ margin: 0, flex: "0 0 auto", width: 150 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau aus der Admin-Route bzw. dem Schnappschuss */}
-            <img src={vorschau(i)} alt={`Folie ${i + 1}`} loading="lazy" style={{ width: 150, borderRadius: 6, background: "var(--ddd-subtle)" }} />
+            <button type="button" onClick={() => setGross(i)} aria-label={`Folie ${i + 1} groß ansehen`} title="Groß ansehen" style={{ display: "block", padding: 0, border: "none", background: "none", cursor: "zoom-in" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- Vorschau aus der Admin-Route bzw. dem Schnappschuss */}
+              <img src={vorschau(i)} alt={`Folie ${i + 1}`} loading="lazy" style={{ display: "block", width: 150, borderRadius: 6, background: "var(--ddd-subtle)" }} />
+            </button>
             {bearbeitbar ? (
               <figcaption style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
                 {f.art === "event" ? (
@@ -192,6 +197,7 @@ function PostKarte({ p, nachher }: { p: Post; nachher: (text: string, art: "ok" 
           </figure>
         ))}
       </div>
+      <Galerie bilder={folien.map((f, i) => ({ src: vorschau(i), titel: folienTitel(f, i) }))} index={gross} setIndex={setGross} />
 
       {p.typ === "reel" && p.video_url ? (
         <div style={{ display: "flex", gap: 12, alignItems: "flex-end", margin: "0 0 12px" }}>
@@ -275,6 +281,15 @@ export function SocialListe() {
   const [daten, setDaten] = useState<{ heute: string; posts: Post[]; einstellungen: Einstellungen | null; bild_hosts: BildHost[] } | null>(null);
   const [meldung, setMeldung] = useState<{ text: string; art: "ok" | "fehler" } | null>(null);
   const [neuHost, setNeuHost] = useState({ host: "", nennung: "", gesperrt: false, grund: "" });
+  // Filter oben: alle Arten an; verworfen und verfallen beim Öffnen aus
+  const [arten, setArten] = useState<Set<string>>(() => new Set(Object.keys(TYP_TEXT)));
+  const [gruppen, setGruppen] = useState<Set<string>>(() => new Set(STATUS_GRUPPEN.filter((g) => g.standard).map((g) => g.wert)));
+  const umschalten = (menge: Set<string>, setzen: (m: Set<string>) => void, wert: string) => {
+    const neu = new Set(menge);
+    if (neu.has(wert)) neu.delete(wert);
+    else neu.add(wert);
+    setzen(neu);
+  };
 
   const laden = useCallback(async () => {
     const r = await fetch("/api/admin/social", { cache: "no-store" });
@@ -293,7 +308,10 @@ export function SocialListe() {
 
   if (!daten) return <p>Lade …</p>;
   const e = daten.einstellungen;
-  const tage = [...new Set(daten.posts.map((p) => p.tag))].sort();
+  const sichtbar = daten.posts.filter((p) => postSichtbar(p, arten, gruppen));
+  const tage = [...new Set(sichtbar.map((p) => p.tag))].sort();
+  const anzahlArt = (t: string) => daten.posts.filter((p) => p.typ === t && gruppen.has(statusGruppe(p.status))).length;
+  const anzahlGruppe = (g: string) => daten.posts.filter((p) => arten.has(p.typ) && statusGruppe(p.status) === g).length;
   const offen = daten.posts.filter((p) => p.status === "vorschlag" && p.tag >= daten.heute).length;
 
   const schalter = async (werte: Partial<Einstellungen>, rueckfrage?: string) => {
@@ -334,14 +352,33 @@ export function SocialListe() {
         </div>
       </div>
 
-      {tage.length === 0 ? <p>Noch keine Posts. Der Social-Job legt Vorschläge für die nächsten Tage an.</p> : null}
+      <div className="admin-karte" style={{ position: "sticky", top: 0, zIndex: 5 }}>
+        <div className="admin-chips" role="group" aria-label="Filter Art" style={{ alignItems: "center", margin: "0 0 8px" }}>
+          <strong style={{ fontSize: 13, minWidth: 52 }}>Art</strong>
+          {Object.entries(TYP_TEXT).map(([wert, text]) => (
+            <button key={wert} type="button" className="admin-chip" aria-pressed={arten.has(wert)} onClick={() => umschalten(arten, setArten, wert)}>
+              {text} ({anzahlArt(wert)})
+            </button>
+          ))}
+        </div>
+        <div className="admin-chips" role="group" aria-label="Filter Status" style={{ alignItems: "center", margin: 0 }}>
+          <strong style={{ fontSize: 13, minWidth: 52 }}>Status</strong>
+          {STATUS_GRUPPEN.map((g) => (
+            <button key={g.wert} type="button" className="admin-chip" aria-pressed={gruppen.has(g.wert)} onClick={() => umschalten(gruppen, setGruppen, g.wert)}>
+              {g.text} ({anzahlGruppe(g.wert)})
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {daten.posts.length === 0 ? <p>Noch keine Posts. Der Social-Job legt Vorschläge für die nächsten Tage an.</p> : tage.length === 0 ? <p>Keine Posts für diesen Filter.</p> : null}
       {tage.map((t) => (
         <section key={t}>
           <h3 className="admin-abschnitt">
             {new Date(`${t}T12:00:00Z`).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}
             {t === daten.heute ? " · heute" : ""}
           </h3>
-          {daten.posts
+          {sichtbar
             .filter((p) => p.tag === t)
             .map((p) => (
               <PostKarte key={`${p.id}-${p.bearbeitet_am ?? ""}-${p.status}`} p={p} nachher={nachher} />
