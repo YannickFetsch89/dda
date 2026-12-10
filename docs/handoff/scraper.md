@@ -46,15 +46,15 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 ## Nächste Schritte
 0. Plan Ausstellungen: Cursor-Runde 1 eingearbeitet und geprüft; Nr. 10 entschieden („ganztägig“, Q7/4.7). Als
    Nächstes Cursor-Runde 2 (Prüfpunkte 8–9), dann Q1–Q7 mit dem Auftraggeber.
-0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., Branch, **noch nicht live**): Ändert eine Quelle die Uhrzeit
-   eines Termins, legte `events_speichern` eine zweite Zeile an (Website: „div. Zeiten“; d.live: Promi-Tischtennis-WM,
-   Manifest Girls, Broilers). Jetzt in `database/client.py`: Liefert die Quelle für ihre eigene Event-Seite an einem Tag
-   genau eine Uhrzeit und ist dieselbe Seite mit genau einer anderen Uhrzeit gespeichert, wird diese Zeile umgestellt
-   (Schritt 1b, Feldschutz der Redaktion gilt). Vorhandene Altzeilen blendet der Lauf aus (abgelehnt + 301 wie
-   `dubletten_sql.py`), aber nur, wenn nur diese Quelle sie bestätigt, die Redaktion sie nicht bearbeitet hat und sie
-   zuletzt vor dem Anlegen der neuen Zeile gesehen wurde; höchstens 40 je Lauf. Tests `tests/test_uhrzeit_verlegt_2026_12_10.py`.
-   SQL `database/uhrzeit_verlegt_2026-12-10.sql`: Teil 1 zeigt Verdachtsfälle, Teil 2 blendet die drei d.live-Fälle aus.
-   Offen: Push (OK des Auftraggebers), SQL ausführen, Log des nächsten Laufs („Geänderte Uhrzeiten: …“) prüfen.
+0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., Branch, **noch nicht live**, Cursor-geprüft): Ändert eine
+   Quelle die Uhrzeit eines Termins, legte `events_speichern` eine zweite Zeile an (Website: „div. Zeiten“; d.live:
+   Promi-Tischtennis-WM, Manifest Girls, Broilers). Jetzt in `database/client.py` Schritt 1b: Liefert die Quelle für ihre
+   eigene Event-Seite an einem Tag genau eine Uhrzeit und ist dieselbe Seite mit genau einer Zeile gleichen Titels und
+   anderer Uhrzeit gespeichert, wird diese umgestellt (Feldschutz der Redaktion gilt). Altzeilen blendet der Lauf nicht
+   aus (Cursor Befund 1). Tests `tests/test_uhrzeit_verlegt_2026_12_10.py`, Bericht
+   `docs/cursor-pruefung-uhrzeit-verlegt-2026-12-10.md`. SQL `database/uhrzeit_verlegt_2026-12-10.sql`: Teil 1
+   Verdachtsfälle ansehen, Teil 2 blendet die drei d.live-Fälle aus (+301). Offen: Push (OK), SQL ausführen, Log des
+   nächsten Laufs („Geänderte Uhrzeiten: …“) prüfen; Frieren 10.7.2027 (ohne Uhrzeit) ggf. im Admin ausblenden.
 1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)?
 2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.
 3. Nach dem nächsten Lauf (alle 3 Tage) Warnungen prüfen.

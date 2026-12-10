@@ -4,6 +4,7 @@ Tests: Geänderte Uhrzeit einer Quelle wird kein zweiter Termin (10.12.2026).
 Anlass: d.live verlegte die Promi-Tischtennis-WM von 20:15 auf 20:00, Manifest Girls von 20:30 auf 21:00 und Broilers von
 19:00 auf 20:00. events_speichern legte jeweils eine zweite Zeile an, die Website zeigte „div. Zeiten“.
 """
+# Cursor-Prüfung 10.12.2026 eingearbeitet: kein Ausblenden im Lauf, gleicher Titel, Index erst nach dem Schreiben.
 import unittest
 from datetime import date, timedelta
 from unittest import mock
@@ -133,35 +134,72 @@ class UhrzeitVerlegtTest(unittest.TestCase):
         speichern(db, [event("20:00", quelle_url="https://www.d-live.de/events/eventkalender")])
         self.assertEqual(len(sichtbar(db)), 2)
 
-    def test_altlast_wird_ausgeblendet_und_umgeleitet(self):
-        db = FakeDb([
-            zeile("alt", "20:15", "promi-tt-wm", zuletzt=FRUEHER),
-            zeile("neu", "20:00", "promi-tt-wm-b", zuletzt=SPAETER, erstellt=SPAETER),
-        ])
-        ergebnis = speichern(db, [event("20:00")])
-        self.assertEqual(ergebnis["veraltet_ausgeblendet"], 1)
-        self.assertEqual([z["id"] for z in sichtbar(db)], ["neu"])
-        seo = db.tabellen["event_seo_entscheidungen"]
-        self.assertEqual(seo, [{"event_id": "alt", "slug": "promi-tt-wm", "aktion": "weiterleiten",
-                                "ziel": "/event/sport/promi-tt-wm-b", "entschieden_am": seo[0]["entschieden_am"]}])
+    def test_anderer_titel_unter_derselben_adresse_bleibt_eigene_vorstellung(self):
+        # Cursor-Prüfung, Befund 2: „Promi Tischtennis Matinee“ 15:00 darf die WM-Zeile nicht umstellen
+        db = FakeDb([zeile("alt", "20:00", "promi-tt-wm")])
+        ergebnis = speichern(db, [event("15:00", titel="Promi Tischtennis Matinee")])
+        self.assertEqual(ergebnis["uhrzeit_verlegt"], 0)
+        self.assertEqual(sorted((z["titel"], z["uhrzeit"]) for z in sichtbar(db)),
+                         [("Die ProSieben Promi Tischtennis WM", "20:00"), ("Promi Tischtennis Matinee", "15:00")])
 
-    def test_ausverkaufte_vorstellung_faellt_raus_bleibt(self):
-        # Zwei echte Vorstellungen, die 15-Uhr-Vorstellung fehlt plötzlich in der Quelle (ausverkauft). Die behaltene
-        # 20-Uhr-Zeile ist älter als die letzte Bestätigung der anderen → nichts ausblenden.
+    def test_titel_schreibweise_egal(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])
+        speichern(db, [event("20:00", titel="DIE PROSIEBEN PROMI-TISCHTENNIS-WM")])
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:00")])
+
+    def test_adresse_mit_www_und_schraegstrich(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm", quelle_url=URL.replace("www.", "") + "/")])
+        speichern(db, [event("20:00", quelle_url=URL.replace("https://www.castello", "https://WWW.Castello") + "#tickets")])
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:00")])
+
+    def test_altzeilen_werden_nicht_ausgeblendet(self):
+        # Cursor-Prüfung, Befund 1: Liefert die Quelle nur eine von zwei gespeicherten Uhrzeiten, bleibt alles stehen
         db = FakeDb([
-            zeile("frueh", "15:00", "promi-tt-wm-b", zuletzt=SPAETER),
-            zeile("abend", "20:00", "promi-tt-wm", erstellt=FRUEHER, zuletzt=SPAETER),
+            zeile("frueh", "15:00", "promi-tt-wm-b"),
+            zeile("abend", "20:00", "promi-tt-wm", erstellt=SPAETER),
         ])
         ergebnis = speichern(db, [event("20:00")])
-        self.assertEqual(ergebnis["veraltet_ausgeblendet"], 0)
+        self.assertEqual(ergebnis["uhrzeit_verlegt"], 0)
         self.assertEqual(len(sichtbar(db)), 2)
+        self.assertEqual(db.tabellen["event_seo_entscheidungen"], [])
 
-    def test_zweite_quelle_bestaetigt_altzeile(self):
+    def test_zweiter_lauf_nach_umstellung(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])
+        speichern(db, [event("20:00")])
+        ergebnis = speichern(db, [event("20:00")])
+        self.assertEqual((ergebnis["gespeichert"], ergebnis["uhrzeit_verlegt"]), (0, 0))
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:00")])
+
+    def test_ohne_uhrzeit_kein_neuer_pfad(self):
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])
+        ergebnis = speichern(db, [event(None)])
+        self.assertEqual((ergebnis["gespeichert"], ergebnis["uhrzeit_verlegt"]), (0, 0))
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:15")])
+
+    def test_abgerissene_verbindung_beim_umstellen(self):
+        # Cursor-Prüfung, Befund 3: Das erste Update kommt nicht an; der zweite Versuch muss wieder umstellen
+        db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])
+        echt = _Abfrage.execute
+        fehler = {"offen": True}
+
+        def execute(abfrage):
+            if abfrage.aktion == "update" and fehler["offen"]:
+                fehler["offen"] = False
+                raise RuntimeError("ConnectionTerminated")
+            return echt(abfrage)
+
+        with mock.patch.object(_Abfrage, "execute", execute):
+            ergebnis = speichern(db, [event("20:00")])
+        self.assertEqual(ergebnis["gespeichert"], 0, ergebnis)
+        self.assertEqual(ergebnis["uhrzeit_verlegt"], 1)
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:00")])
+
+    def test_zweite_quelle_haelt_umstellung_nicht_auf(self):
         alt = zeile("alt", "20:15", "promi-tt-wm")
         alt["quellen"].append({"name": "Ticketmaster", "url": "https://ticketmaster.de/x", "rang": 3, "zuletzt": SPAETER})
-        db = FakeDb([alt, zeile("neu", "20:00", "promi-tt-wm-b", zuletzt=SPAETER, erstellt=SPAETER)])
+        db = FakeDb([alt])
         speichern(db, [event("20:00")])
-        self.assertEqual(len(sichtbar(db)), 2)
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("alt", "20:00")])
 
     def test_index_fehler_alte_logik(self):
         db = FakeDb([zeile("alt", "20:15", "promi-tt-wm")])

@@ -3,13 +3,16 @@
 --
 -- Hintergrund: d.live hat Uhrzeiten geändert (Promi-Tischtennis-WM 20:15 → 20:00, Manifest Girls 20:30 → 21:00,
 -- Broilers 19:00 → 20:00). Der Lauf legte die neue Uhrzeit als weitere Vorstellung an, die alte Zeile blieb, die Website
--- zeigte „div. Zeiten“. Ab dem nächsten Lauf (mit dem Fix in database/client.py) stellt der Lauf die Zeile um bzw. blendet
--- Altzeilen selbst aus. Diese Datei räumt die drei bekannten Fälle sofort auf und zeigt weitere Verdachtsfälle.
+-- zeigte „div. Zeiten“. Mit dem Fix in database/client.py stellt der Lauf künftig die bestehende Zeile um. Schon
+-- vorhandene Altzeilen blendet er bewusst NICHT aus (Cursor-Prüfung 10.12., Befund 1). Diese Datei räumt die drei
+-- bekannten Fälle auf (Teil 2) und zeigt weitere Verdachtsfälle zum Ansehen (Teil 1) – ausblenden dann im Admin.
 
 -- ── Teil 1: Verdachtsfälle ansehen (nur lesen) ───────────────────────────────────────────────────────────────────
--- Gleiche Quelle, gleiche Seite, gleicher Tag, verschiedene Uhrzeiten; die ältere Zeile hat die Quelle zuletzt gesehen,
--- BEVOR die neuere angelegt wurde, und keine zweite Quelle bestätigt sie. Echte Doppelvorstellungen (Disney on Ice,
--- Holiday on Ice …) werden in jedem Lauf beide bestätigt und tauchen hier deshalb normalerweise nicht auf.
+-- Gleiche Quelle, gleiche Seite, gleicher Tag, verschiedene Uhrzeiten. Die Quelle bestätigt die alte Zeile seit über
+-- 12 Tagen nicht mehr, die andere aber schon (`zuletzt` wird höchstens alle 7 Tage geschrieben, gelaufen wird alle
+-- 3 Tage – eine Zeile, die die Quelle noch liefert, ist also nie älter als etwa 10 Tage). Keine zweite Quelle, keine
+-- Redaktion. Nur ansehen: Fällt ein Lauf aus oder liefert eine Quelle Vorstellungen nur zeitweise, steht hier auch
+-- Echtes.
 WITH sichtbar AS (
     SELECT e.id, e.slug, e.datum, e.uhrzeit, e.quelle_name, e.quelle_url, e.erstellt_am, e.quellen, e.redaktion_felder,
            (SELECT max((q->>'zuletzt')::timestamptz) FROM jsonb_array_elements(COALESCE(e.quellen, '[]'::jsonb)) q
@@ -23,8 +26,9 @@ FROM sichtbar alt
 JOIN sichtbar neu
   ON neu.quelle_name = alt.quelle_name AND neu.quelle_url = alt.quelle_url AND neu.datum = alt.datum
  AND neu.uhrzeit <> alt.uhrzeit AND neu.id <> alt.id
-WHERE COALESCE(alt.zuletzt, alt.erstellt_am) < neu.erstellt_am
-  AND (SELECT count(DISTINCT q->>'name') FROM jsonb_array_elements(COALESCE(alt.quellen, '[]'::jsonb)) q) <= 1
+WHERE alt.zuletzt < now() - interval '12 days'
+  AND neu.zuletzt >= now() - interval '12 days'
+  AND (SELECT count(DISTINCT q->>'name') FROM jsonb_array_elements(alt.quellen) q) = 1
   AND COALESCE(array_length(alt.redaktion_felder, 1), 0) = 0
 ORDER BY alt.datum, alt.quelle_name, alt.slug;
 
