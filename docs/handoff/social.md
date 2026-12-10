@@ -47,7 +47,8 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
    Offen: am echten Fall ausprobieren (Collage „AI Friday“: Kachel „ganz zeigen“ bzw. per Befehl), Kosten in
    `social_befehle` im Blick behalten.
 2. Stufe 1, Schritt 9 (nach der Abnahme-Woche): neuer Datenschutztext (Anhang B) live, `modus = an`, Facebook, danach
-   `sameAs` und Footer-Links. Klären, ob `ads_read` zum Veröffentlichen nötig ist (Plan Z. 454).
+   `sameAs` und Footer-Links. **Vorbereitet 10.12. (nicht gepusht):** Datenschutz Abschnitt 8 nach Anhang B (Stand
+   Dezember 2026), Schalter `SOCIAL_PROFILE_VERLINKT` (aus) in `web/lib/schalter.ts` für Footer-Links und `sameAs`. Klären, ob `ads_read` zum Veröffentlichen nötig ist (Plan Z. 454).
 3. Kleinere Punkte: Cockpit-Anzeige „letzter Takt“ fehlt (Abweichung 2); O9 „Folienstil zu langweilig“ nach 2a neu bewerten.
 4. Danach laut Konzept E11: 2c (KI-Probe, 20 $, zusammen mit Magazin-Aufmacher) → 2b + 2f → 2g → 2h → 2d.
 
