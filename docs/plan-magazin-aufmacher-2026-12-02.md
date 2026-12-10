@@ -269,3 +269,6 @@ kritischen oder mittleren Befunde. Eingearbeitet:
   werten (ungeschnitten + Hinweis).
 - Befund 3 (gering, Prompt): kein Widerspruch – „obere Bildhälfte“ (senkrecht) und „mittlere 55 %“ (waagerecht) gelten
   bewusst nebeneinander.
+
+**Livegang 10.12.2026** mit OK des Auftraggebers (Merge `92dd59a` auf den Hauptbranch, Deploy erfolgreich). Ab jetzt laufen
+alle Aufmacher mit Schrift – auch die automatischen Entwürfe – mit der Mitte-Korrektur.
