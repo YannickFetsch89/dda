@@ -254,3 +254,8 @@ schon „centered block“. Bereits veröffentlichte Bilder werden nicht nachtr�
 **Kosten:** keine zusätzlichen Bild- oder Modellkosten. **Test:** an den acht vorhandenen Bildern (alle Kästen sitzen auf
 der Überschrift), Unit-Tests mit zwei verkleinerten echten Bildern und mit synthetischen Bildern; danach je zwei neue
 Varianten für die Wochenvorschauen 23.11. und 30.11. (Auftraggeber, Kosten ≈ 0,45 $ freigegeben).
+
+**Umsetzung 10.12.2026:** Commit `71e8b6a` (Branch `claude/fork-magazin-90fed4`); Test vom Branch aus mit je zwei neuen
+Varianten für 23.11. und 30.11.: vorher +0,9 bis +3,0 %, danach ≤ 0,1 %. **Cursor-Prüfung vor dem Livegang**
+(Auftraggeber 10.12.): Auftrag `docs/cursor-auftrag-magazin-mitte-2026-12-10.md`, Bericht
+`docs/cursor-pruefung-magazin-mitte-2026-12-10.md`. Bis zum Merge laufen die automatischen Entwürfe noch ohne Korrektur.

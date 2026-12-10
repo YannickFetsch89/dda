@@ -37,7 +37,8 @@ geht vor).
   Dezember jetzt ≈ 2,14 $. Der Auftraggeber hatte vorher `…d0a5` (23.11.) und `…6f4b` (30.11.) gewählt (noch nicht im Admin gesetzt).
 
 ## Offen
-1. **Auftraggeber:** Merge/Push der Mitte-Korrektur freigeben (oder erst Cursor-Prüfung). Wichtig: Die automatische
+1. **Auftraggeber:** Cursor-Prüfung der Mitte-Korrektur (Auftrag `docs/cursor-auftrag-magazin-mitte-2026-12-10.md`,
+   Bericht nach `docs/cursor-pruefung-magazin-mitte-2026-12-10.md`), dann Befunde einarbeiten und Merge/Push mit OK. Wichtig: Die automatische
    Wochenvorschau Fr. 11.12., 17:00 UTC läuft vom Hauptbranch – ohne Merge noch mit Versatz.
 2. **Auftraggeber:** je Wochenvorschau eine Variante im Admin wählen (neu und mittig: `…6ba4`/`…6e80` bzw. `…e5ca`/`…fa7b`).
 3. Aufmacher Schritt 5 abschließen: Cafés-Beitrag (`in_pruefung`, `/fallback/sprachcafe-1.webp`) prüfen, Schritt 5 im Plan abhaken.
