@@ -243,6 +243,8 @@ Admin und Darstellung, kein Einfluss auf Auswahl und Takt).
   6 (gering) eigener Test für die POST-Vorschau-Route (`web/tests/social-folie-vorschau.test.ts`).
   Bewusst belassen: 4 (Rate-Grenze im Speicher des Prozesses) – die Website läuft als ein `next start`-Prozess, Deckel,
   Admin-Anmeldung und Whitelist greifen ohnehin.
+- 10.12.2026 – **live:** SQL vom Auftraggeber ausgeführt (alle Zeilen „ok“), `SOCIAL_BEFEHL_AKTIV = 1`, Push 6afd5fb auf
+  den Hauptbranch, Deploy-Lauf 48527222782 erfolgreich (Schlüssel und Schalter auf dem Server).
 
 ---
 

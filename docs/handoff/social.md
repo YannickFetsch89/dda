@@ -34,10 +34,12 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
    Befund 10.12.: Collage-Titel (R2, Reel 11.12.) schneidet das erste Foto ab (Zuschnitt `attention` trifft Bild mit
    Schrift). Auftraggeber wünscht Einzelkorrektur ohne „Neu erzeugen“ → Plan
    `docs/plan-social-folienkorrektur-2026-12-10.md` (Stufe A Bildausschnitt + Collage-Tausch, Stufe B KI-Befehlsfeld),
-   **freigegeben 10.12.** (Q1–Q6 wie vorgeschlagen, Monatsdeckel 15 $). **A und B gebaut** auf dem Branch, Tests grün,
-   nicht gepusht. Cursor-Prüfung 10.12.: abnahmefähig, Befunde 1–3, 5, 6 eingearbeitet (4 bewusst belassen).
-   Offen: SQL `database/social_befehle_2026-12-10.sql` (Auftraggeber; enthält jetzt auch `social_befehl_beginnen`),
-   GitHub-Variable `SOCIAL_BEFEHL_AKTIV = 1`, Deploy mit OK; danach am echten Fall (Collage „AI Friday“) ausprobieren.
+   **freigegeben 10.12.** (Q1–Q6 wie vorgeschlagen, Monatsdeckel 15 $). **A und B live seit 10.12.2026**
+   (Push 6afd5fb, Deploy-Lauf 48527222782 erfolgreich). Cursor-Prüfung: abnahmefähig, Befunde 1–3, 5, 6
+   eingearbeitet (4 bewusst belassen). SQL `social_befehle` inkl. `social_befehl_beginnen` vom Auftraggeber
+   ausgeführt (alle Zeilen „ok“), GitHub-Variable `SOCIAL_BEFEHL_AKTIV = 1`, Schlüssel auf dem Server (Log: Länge 106).
+   Offen: am echten Fall ausprobieren (Collage „AI Friday“: Kachel „ganz zeigen“ bzw. per Befehl), Kosten in
+   `social_befehle` im Blick behalten.
 2. Stufe 1, Schritt 9 (nach der Abnahme-Woche): neuer Datenschutztext (Anhang B) live, `modus = an`, Facebook, danach
    `sameAs` und Footer-Links. Klären, ob `ads_read` zum Veröffentlichen nötig ist (Plan Z. 454).
 3. Kleinere Punkte: Cockpit-Anzeige „letzter Takt“ fehlt (Abweichung 2); O9 „Folienstil zu langweilig“ nach 2a neu bewerten.
