@@ -23,8 +23,13 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 - Kategorisierung: Rückstand abgebaut (Läufe 03./06.12.: 370/404 Events); seit 08.12. dauerhaft 600 je Lauf (`3e03613`).
 
 ## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
-- **Kunstpalast (403 von Cloudflare) und Meetup (403 auf der internen Schnittstelle) im Admin abschalten** – laut Plan
-  „steht beim Auftraggeber aus“; beide stehen noch in `QUELLEN` (`main.py`). Für Kunstpalast ggf. um Freigabe/Feed bitten.
+- **Kunstpalast und Meetup:** am 10.12. vom Auftraggeber im Admin abgeschaltet (stehen weiter in `QUELLEN`, laufen als
+  „übersprungen“). Für Kunstpalast ggf. später um Freigabe/Feed bitten.
+- **Tiqets zugesagt** (Auftraggeber 10.12.). Bildnutzung freigeschaltet; die Bedingungen hat der Auftraggeber gegenüber
+  Tiqets bestätigt (Affiliate-AGB 9.1): Bilder, Texte und Videos nur, wenn Tiqets sie über die API ausdrücklich für Partner
+  freigibt; jedes Bild direkt auf das Tiqets-Angebot verlinkt; Vorgaben der API einhalten, insbesondere die Bildnachweise
+  (Credits) aus der API anzeigen. Gilt für T3 (Plan 5.5.4): `bild_url` nur mit Credit und Link zum Angebot, nichts
+  unter `web/public` kopieren.
 - **Partnerlinks:** Auf GitHub gesetzt (geprüft 08.12.): `AWIN_PUBLISHER_ID` und `PARTNERLINKS_AKTIV=1` (07.12.),
   `TIQETS_PARTNER_ID` (07.12.), `GYG_PARTNER_ID` (25.11.), Secret `TIQETS_API_TOKEN`; es fehlen `TICKETMASTER_PARTNER_OK`
   und `GYG_API_TOKEN`. Laut `a3ecc97` hat Awin eventim und Reservix zugesagt, ADticket nicht. Offen beim Auftraggeber:
@@ -36,6 +41,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Rausgegangen-Abschaltung (Q5, eigener späterer Plan).
 
 ## Nächste Schritte
-1. Mit dem Auftraggeber Kunstpalast/Meetup klären (Admin-Schalter oder aus `QUELLEN` nehmen).
-2. Stand der Partner-Zusagen abfragen; erst dann T2/T3 planen.
+1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)? W7-Ausnahme
+   für Ausstellungen?
+2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.
 3. Nach dem nächsten Lauf (alle 3 Tage) Warnungen prüfen.
