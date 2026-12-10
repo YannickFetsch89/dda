@@ -278,6 +278,9 @@ class Laeufe(unittest.TestCase):
         self.assertEqual(s.vorschlag_erstellen(k, termin("story-abend", date(2026, 12, 4), "17:00"), db.einst), "angelegt")
         p = db.posts[("story-abend", "2026-12-04")]
         self.assertEqual((p["status"], p["folien"][0]["art"], len(k.ki.aufrufe)), ("vorschlag", "plakat", 0))
+        # Wortlaut der Titelfolie (Auftraggeber 10.12.2026)
+        self.assertEqual((p["folien"][0]["zeilen"], p["folien"][0]["unter"]),
+                         (["Heute", "Abend", "noch", "nichts", "vor?"], "2 Tipps, falls du heute noch raus willst."))
 
     def test_geheimtipp_mit_aufhaenger(self):
         db = self.db()

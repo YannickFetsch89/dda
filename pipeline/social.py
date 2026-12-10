@@ -437,8 +437,9 @@ def folien_bauen(t: Termin, events: list[dict], auswahl: dict | None = None) -> 
                            "schritte": [{**_stand(e), "text": _kurz(f"{e['titel']} · {e['ort']}", 60)} for e in events]})
         elif teil == "plakat":
             if t.slot == "story-abend":
-                folien.append({"art": "plakat", "pille": "Last Minute", "zeilen": ["Heute", "Abend", "noch", "was vor?"],
-                               "unter": f"{tipps}, die heute noch klappen"})
+                # Wortlaut vom Auftraggeber 10.12.2026; fünf Zeilen halten die Schrift so groß wie vorher
+                folien.append({"art": "plakat", "pille": "Last Minute", "zeilen": ["Heute", "Abend", "noch", "nichts", "vor?"],
+                               "unter": f"{tipps}, falls du heute noch raus willst."})
             else:
                 folien.append({"art": "plakat", "pille": "Heute", "zeilen": ["Heute in", "Düsseldorf"], "unter": tag_text(t.tag)})
         elif teil == "zahl":

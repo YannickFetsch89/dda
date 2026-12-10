@@ -10,7 +10,8 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 ## Wichtige Dateien
 - `docs/plan-social-2026-11-25.md` (Stufe 1, Schritte §11), `docs/plan-social-stufe2a-2026-12-02.md` (Schritte §8, F1–F39,
   Nachtrag 08.12. im Kopf), `docs/konzept-social-stufe2-2026-12-02.md`, `docs/social-schritt8-anleitung-2026-11-30.md`
-- `docs/plan-social-folienkorrektur-2026-12-10.md` (Entwurf: Folien einzeln korrigieren, A ohne KI, B KI-Befehlsfeld)
+- `docs/plan-social-folienkorrektur-2026-12-10.md` (live 10.12.: Folien einzeln korrigieren, A Bildausschnitt und
+  Collage-Tausch, B KI-Befehlsfeld mit Deckel 15 $), Prüfbericht `docs/cursor-pruefung-social-folienkorrektur-2026-12-10.md`
 - `docs/cursor-pruefung-social-stufe2a-2026-12-07.md` – „abnahmefähig für Deploy im Modus vorschau: ja“
 - `pipeline/social.py`, `pipeline/social_hashtags.py`; `.github/workflows/social.yml` (täglich 04:00 UTC, Eingabe `neu_aufbauen`)
 - `web/lib/social/` (`auswahl.ts`, `folien.tsx`, `meta.ts`, `takt.ts`, …), `web/app/api/intern/social-*`, `web/app/admin/social/`
@@ -25,9 +26,13 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 
 - **Neuaufbau-Lauf (F17) ist erledigt:** lief schon am 07.12. um 17:00 (Lauf 47860736664, `vorschlaege --neu-aufbauen`,
   4 angelegt, 10 aufgefrischt, 5 Modellaufrufe ≈ 0,05 $). Die gelöschten Test-Posts hat der tägliche Lauf neu angelegt.
-- **10.12. (Branch `claude/fork-social-c49f76`, nicht gepusht):** Admin Social mit Filter oben (Art: Story/Einzelpost/
+- **10.12. (live mit 6afd5fb):** Admin Social mit Filter oben (Art: Story/Einzelpost/
   Karussell/Reel; Status: zu prüfen/freigegeben/gepostet/Fehler-unklar/verworfen/verfallen – verworfen und verfallen
   beim Öffnen aus) und Bildergalerie (Klick auf Folie → groß, Pfeile und ←/→, Esc schließt).
+- **10.12.:** Folienkorrektur vom Auftraggeber getestet („grundsätzlich gut, erstmal so lassen“). Titelfolie der Story
+  „Last Minute“ (R3) neu formuliert: „HEUTE / ABEND / NOCH / NICHTS / VOR?“ (fünf Zeilen, damit die Schrift groß
+  bleibt), darunter „X Tipps, falls du heute noch raus willst.“ – `pipeline/social.py` und Muster; gilt für neu
+  erzeugte Posts, bestehende Vorschläge behalten den alten Text bis „Neu erzeugen“.
 
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
@@ -46,4 +51,4 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 4. Danach laut Konzept E11: 2c (KI-Probe, 20 $, zusammen mit Magazin-Aufmacher) → 2b + 2f → 2g → 2h → 2d.
 
 ## Nächste Schritte
-Mit dem Auftraggeber den Neuaufbau-Lauf abstimmen (Punkt 1), dann Abnahme begleiten. Nichts pushen ohne sein OK.
+Abnahme-Woche 2a zu Ende begleiten (Punkt 1), dann Stufe 1 Schritt 9 vorbereiten (Punkt 2). Nichts pushen ohne sein OK.
