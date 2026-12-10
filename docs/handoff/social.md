@@ -10,6 +10,7 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 ## Wichtige Dateien
 - `docs/plan-social-2026-11-25.md` (Stufe 1, Schritte §11), `docs/plan-social-stufe2a-2026-12-02.md` (Schritte §8, F1–F39,
   Nachtrag 08.12. im Kopf), `docs/konzept-social-stufe2-2026-12-02.md`, `docs/social-schritt8-anleitung-2026-11-30.md`
+- `docs/plan-social-folienkorrektur-2026-12-10.md` (Entwurf: Folien einzeln korrigieren, A ohne KI, B KI-Befehlsfeld)
 - `docs/cursor-pruefung-social-stufe2a-2026-12-07.md` – „abnahmefähig für Deploy im Modus vorschau: ja“
 - `pipeline/social.py`, `pipeline/social_hashtags.py`; `.github/workflows/social.yml` (täglich 04:00 UTC, Eingabe `neu_aufbauen`)
 - `web/lib/social/` (`auswahl.ts`, `folien.tsx`, `meta.ts`, `takt.ts`, …), `web/app/api/intern/social-*`, `web/app/admin/social/`
@@ -31,8 +32,9 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
    Befund 10.12.: Collage-Titel (R2, Reel 11.12.) schneidet das erste Foto ab (Zuschnitt `attention` trifft Bild mit
-   Schrift). Auftraggeber wünscht Einzelkorrektur ohne „Neu erzeugen“ – Vorschlag liegt ihm vor (Bildausschnitt je
-   Bild, Collage-Bild tauschen; KI-Befehlsfeld optional später), Entscheidung offen.
+   Schrift). Auftraggeber wünscht Einzelkorrektur ohne „Neu erzeugen“ → Plan
+   `docs/plan-social-folienkorrektur-2026-12-10.md` (Stufe A Bildausschnitt + Collage-Tausch, Stufe B KI-Befehlsfeld),
+   **Entwurf, Q1–Q7 offen, nicht freigegeben**.
 2. Stufe 1, Schritt 9 (nach der Abnahme-Woche): neuer Datenschutztext (Anhang B) live, `modus = an`, Facebook, danach
    `sameAs` und Footer-Links. Klären, ob `ads_read` zum Veröffentlichen nötig ist (Plan Z. 454).
 3. Kleinere Punkte: Cockpit-Anzeige „letzter Takt“ fehlt (Abweichung 2); O9 „Folienstil zu langweilig“ nach 2a neu bewerten.
