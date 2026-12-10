@@ -35,6 +35,12 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
   erzeugte Posts; „HEUTE ABEND“ dunkel, „NOCH NICHTS VOR?“ hell (Plakat-Feld `hell_ab`). Unbearbeitete Vorschläge
   frischt der tägliche Lauf auf (Plakat-Zeilen zählen als Bildänderung), bearbeitete behalten den alten Text.
 
+- **10.12.:** „Jetzt posten“ im Admin auch für Vorschläge (freigeben und sofort posten, nicht beim Reel ohne Video)
+  und für bereite Posts; nur im Modus „an“ (Server prüft mit), immer mit eigenem Fenster „Wirklich jetzt posten?“
+  Ja/Nein (nennt Instagram bzw. Instagram und Facebook). Alle Rückfragen der Karte nutzen jetzt dieses Fenster.
+  **Wichtig für `modus = an`:** Was vorher freigegeben wurde („bereit“), geht beim Umschalten zur geplanten Zeit raus,
+  wenn diese noch kommt oder höchstens 6 Stunden zurückliegt (älter → verfallen) – vorher prüfen.
+
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
    Befund 10.12.: Collage-Titel (R2, Reel 11.12.) schneidet das erste Foto ab (Zuschnitt `attention` trifft Bild mit

@@ -7,6 +7,8 @@
 //                                                 Reel: 9:16-Folien des Karussells, danach Video-Bau anstoßen.
 // POST { aktion: "bearbeiten", id, aenderungen, erwartet }
 // POST { aktion: "verwerfen" | "neu_erzeugen" | "jetzt", id }
+//                                                 „jetzt“ und „freigeben“ mit jetzt: true (Freigeben und sofort posten,
+//                                                 nicht beim Reel) nur im Modus „an“ (Auftraggeber 10.12.2026)
 // POST { aktion: "unklar", id, ist_online, permalink? }
 // POST { aktion: "einstellungen", werte }     → modus, story_auto, facebook
 // POST { aktion: "bild_host", host, nennung, gesperrt, grund?, nachweis? }
@@ -88,11 +90,21 @@ export async function POST(request: Request) {
 
     if (!id) return antwort(400, { fehler: "Ungültige ID." });
 
+    // Sofort posten nur, wenn wirklich gepostet wird: im Modus „vorschau“ bliebe der Post liegen und ginge beim
+    // Umschalten unerwartet raus
+    const sofort = body.aktion === "jetzt" || (body.aktion === "freigeben" && body.jetzt === true);
+    if (sofort) {
+      const m = await db.from("social_einstellungen").select("modus").eq("id", 1).maybeSingle();
+      if (m.error) return antwort(500, { fehler: m.error.message });
+      if (m.data?.modus !== "an") return antwort(409, { fehler: "„Jetzt posten“ geht nur im Modus „an“." });
+    }
+
     if (body.aktion === "freigeben") {
       if (!dienst) return antwort(503, { fehler: "Speicher nicht verfügbar." });
       const { data: p, error } = await db.from("social_posts").select("*").eq("id", id).maybeSingle();
       if (error || !p) return antwort(404, { fehler: grundText("fehlt") });
       if (p.status !== "vorschlag") return antwort(409, { fehler: grundText("inzwischen_geaendert") });
+      if (sofort && p.typ === "reel") return antwort(409, { fehler: "Ein Reel braucht erst sein Video – freigeben, dann „Jetzt posten“, sobald es bereit ist." });
       const rot = freigabeSperre(p);
       if (rot) return antwort(409, { fehler: grundText(rot) });
       let folien = p.folien as Folie[];
@@ -118,6 +130,10 @@ export async function POST(request: Request) {
         return antwort(409, { fehler: r.error ? r.error.message : grundText((r.data as { grund?: string }).grund) });
       }
       if (p.typ === "reel") jobAnstossen("social", { aktion: "reel", post: id, slot: "", dry_run: "false" });
+      if (sofort) {
+        const j = await db.rpc("admin_social_jetzt", { p_id: id });
+        if (j.error || j.data !== true) return antwort(409, { fehler: "Freigegeben, aber „Jetzt posten“ ging nicht – Postzeit bleibt wie geplant." });
+      }
       return antwort(200, { ok: true, ergebnis: r.data });
     }
 
