@@ -686,6 +686,9 @@ def aufmacher_lauf(a: argparse.Namespace) -> int:
     except ValueError as e:
         logger.error("Aufmacher: %s", e)
         return 1
+    # Hinweise (Stil, Zahl der Bildaufrufe, Prompt, eigenes Foto …) ins Log – sonst zeigt der Dry-Run auf GitHub nichts
+    for h in e.hinweise:
+        logger.info("Aufmacher: %s", h)
     logger.info("Aufmacher: %d neue Varianten, gewählt %s, %.2f $", len(e.varianten), e.gewaehlt, e.kosten_usd)
     return 1 if e.fehler else 0
 

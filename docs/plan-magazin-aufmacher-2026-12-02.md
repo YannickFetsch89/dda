@@ -131,7 +131,9 @@ Neuer Kasten **„Aufmacher“** auf `/admin/magazin/[id]` (ersetzt das reine Te
 
 Keine neuen Bibliotheken: xAI wird per HTTP angesprochen (`httpx` ist vorhanden, `POST https://api.x.ai/v1/images/generations`).
 Ein neues GitHub-Secret `XAI_API_KEY` legt der Auftraggeber an (das schon angelegte `OPENAI_API_KEY` wird nicht
-gebraucht und kann gelöscht werden).
+gebraucht und kann gelöscht werden). **Nachtrag 10.12.2026:** angelegt unter dem Namen **`X_API_KEY_MAGAZIN`** (nur
+Grok Imagine 2.0: Bild, Video, Stimme); `magazin.yml` reicht es als `XAI_API_KEY` an den Job weiter. Das Secret
+`X_API_KEY` ist ein Schlüssel mit vollen Rechten und wird vom Magazin nicht benutzt.
 
 **Projektregel:** CLAUDE.md sagt „KI Bild: keine automatische Bildgenerierung“. Mit der Freigabe ändern wir das für
 Magazin-Aufmacher (und, sobald Social es baut, für Social-Motive): Modell xAI Grok Imagine, Kostendeckel, Kennzeichnung nur bei

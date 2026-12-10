@@ -14,7 +14,12 @@ Stand 19.11.2026 · **siebte Fassung nach sechs Cursor-Prüfungen vom 19.11. · 
 - **Umsetzungsstand (19.11.2026):** Schritte 1–4 live (772b756, cc95cf2, b0b2567, 9b4887b), Schalter aus. E15 und E16 entschieden (2.2): fünf Pseudonyme, sieben Rubriken. Cursor-Gesamtprüfung der Schritte 1–4: bereit für Schritt 5; Befunde eingearbeitet.
 - **Stand 20.11.2026:** Profilbilder live (c71da52), Secret + `MAGAZIN_AKTIV=1`, Dry-Run ok. **Schritt 5:** Impressum auf § 18 Abs. 2 MStV, Pseudonym-Hinweis mit Link „Unsere Redaktion“ hinter `MAGAZIN_VERLINKT`; „Unsere Redaktion“ im Wortlaut des Auftraggebers; `llms.txt` (Abschnitt „## Magazin“) kommt mit dem Livegang in Schritt 7, weil die Datei nicht schaltbar ist. **Schritt 6 geändert (Auftraggeber, 20.11.):** zwei Startbeiträge statt drei – „Neu bei dies.das.düsseldorf: unser Magazin für die Stadt“ (Stadtleben, auf den 19.11. datiert) und „Die schönsten Weihnachtsmärkte in Düsseldorf“ (Saison, ersetzt Gliederung 1). Geschrieben in der Claude-Code-Session (`docs/magazin-startbeitraege/`), geprüft mit `pipeline.magazin.pruefen` (beide grün), SQL `database/magazin_startbeitraege_2026-11-20.sql` + `…_freigabe_…sql`. Wochenvorschau und Monats-Tipps laufen über die Pipeline.
 - **Schritt 7 gebaut (20.11.2026):** `MAGAZIN_VERLINKT = true`; Menü (Desktop hinter „Wochenende“, Mobilmenü), Footer-Spalte „Magazin“ (Beiträge, Redaktion, RSS-Feed), Startseiten-Box „Aus dem Magazin“ (drei neueste aktuelle Beiträge, vor dem Newsletter), „Lesetipp aus dem Magazin“ auf allen Guide-Hubs (Beitrag mit `{{guide:…}}`, meiste Orte zuerst), „Die ganze Woche“ auf /wochenende, „Erwähnt im Magazin“ auf Event-Seiten, Absatz auf /ueber, Impressum-Hinweis, `llms.txt`. Bausteine in `components/magazin-verweise.tsx`. Mobile Tab-Leiste bewusst ohne Magazin.
-- **Nach dem Deploy offen:** Search Console (Sitemap einreichen, URL-Prüfung), Prüfungen 7.3 (Rich Results, Feed-Validator), Anwalt A3.
+- **Nach dem Deploy offen:** ~~Search Console (Sitemap einreichen, URL-Prüfung), Prüfungen 7.3 (Rich Results, Feed-Validator), Anwalt A3.~~
+  **Nachtrag 10.12.2026 (Auftraggeber):** Sitemap und Magazin-Feed am 20.11. in der Search Console eingereicht, beide
+  „Erfolgreich“ (Feed: 8 Seiten erkannt). Anwaltsfragen A1–A3 geklärt und genehmigt; § 20 MStV (Gegendarstellung)
+  trifft nach Einschätzung des Auftraggebers nicht zu, weil dies.das keine klassisch journalistische Arbeit macht.
+  Abruf-Prüfung 10.12.: Feed gültiges RSS (7 Einträge, atom:self); Beitragsseiten mit JSON-LD Article (headline, image,
+  Daten, author, publisher), BreadcrumbList, FAQPage. Googles Rich-Results-Test selbst ist optional.
 
 **Ziel:** dies.das.düsseldorf bekommt ein Online-Magazin für Düsseldorf. Die Beiträge sollen Google in **Discover**, in der
 **normalen Suche** und in **KI-Suchen** ausspielen können (Google AI Overviews/AI Mode, ChatGPT, Perplexity …).
@@ -927,7 +932,7 @@ Weitere Seiten:
 ## 12. Offene Punkte
 - **Profilbilder** der fünf Pseudonyme (E15 entschieden 19.11., Kurzbeschreibungen in der Datenbank; `bild` bis dahin NULL).
 - **E3, E6, E8, E9, E10, E13, E14:** gelten mit der Empfehlung, solange nichts anderes gesagt.
-- **Anwalt:**
+- **Anwalt:** ✅ **alle drei geklärt und genehmigt (Auftraggeber, 10.12.2026);** § 20 MStV trifft nach seiner Einschätzung nicht zu (keine klassisch journalistische Arbeit).
   - **A1:** Pseudonyme mit offengelegter Verantwortung; KI-Kennzeichnung von Texten und Bildern (Art. 50 KI-VO), auch für die KI-Symbolbilder auf der übrigen Website; KI-Profilbilder.
   - **A2:** Veranstalterbilder als Aufmacher.
   - **A3:** § 20 MStV und weitere Impressumsangaben.
