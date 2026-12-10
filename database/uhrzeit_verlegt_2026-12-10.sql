@@ -1,5 +1,6 @@
 -- Geänderte Uhrzeit wurde zweiter Termin – Altzeilen ausblenden (DiesDasDüsseldorf, 10.12.2026)
--- Projekt dqckcszxoyaxiwwcgxxk. Wiederholbar. Im Supabase-SQL-Editor ausführen: erst Teil 1 (nur lesen), dann Teil 2.
+-- Projekt dqckcszxoyaxiwwcgxxk. Wiederholbar. Im Supabase-SQL-Editor: Teil 1 (nur lesen) markieren und allein ausführen,
+-- danach Teil 2 samt Kontrolle (der Editor zeigt nur das Ergebnis der letzten Anweisung).
 --
 -- Hintergrund: d.live hat Uhrzeiten geändert (Promi-Tischtennis-WM 20:15 → 20:00, Manifest Girls 20:30 → 21:00,
 -- Broilers 19:00 → 20:00). Der Lauf legte die neue Uhrzeit als weitere Vorstellung an, die alte Zeile blieb, die Website
@@ -33,41 +34,51 @@ WHERE alt.zuletzt < now() - interval '12 days'
 ORDER BY alt.datum, alt.quelle_name, alt.slug;
 
 -- ── Teil 2: die drei bekannten Fälle ausblenden und umleiten ────────────────────────────────────────────────────
+-- Eine einzige Anweisung (atomar, ohne temporäre Tabelle – die verträgt der SQL-Editor nicht, Fehler 42P01 am 10.12.).
 -- Nur wenn die alte Zeile noch die alte Uhrzeit hat und die neue Zeile mit der neuen Uhrzeit sichtbar ist.
-BEGIN;
-
-CREATE TEMP TABLE _verlegt (alt_slug text, alt_zeit text, neu_slug text, neu_zeit text, ziel text) ON COMMIT DROP;
-INSERT INTO _verlegt VALUES
-  ('die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12', '20:15',
-   'die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12-b', '20:00',
-   '/event/sport/die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12-b'),
-  ('manifest-girls-mitsubishi-electric-halle-2026-12-12', '20:30',
-   'manifest-girls-mitsubishi-electric-halle-2026-12-12-b', '21:00',
-   '/event/musik/manifest-girls-mitsubishi-electric-halle-2026-12-12-b'),
-  ('broilers-mitsubishi-electric-halle-2026-12-25', '19:00',
-   'broilers-mitsubishi-electric-halle-2026-12-25-b', '20:00',
-   '/event/musik/broilers-mitsubishi-electric-halle-2026-12-25-b');
-
-CREATE TEMP TABLE _treffer ON COMMIT DROP AS
-SELECT alt.id AS alt_id, alt.slug AS alt_slug, v.ziel
-FROM _verlegt v
-JOIN public.events alt ON alt.slug = v.alt_slug AND left(alt.uhrzeit::text, 5) = v.alt_zeit
-JOIN public.events neu ON neu.slug = v.neu_slug AND left(neu.uhrzeit::text, 5) = v.neu_zeit AND neu.abgelehnt = false;
-
-UPDATE public.events SET abgelehnt = true WHERE id IN (SELECT alt_id FROM _treffer);
-
+WITH verlegt (alt_slug, alt_zeit, neu_slug, neu_zeit, ziel) AS (
+  VALUES
+    ('die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12', '20:15',
+     'die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12-b', '20:00',
+     '/event/sport/die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12-b'),
+    ('manifest-girls-mitsubishi-electric-halle-2026-12-12', '20:30',
+     'manifest-girls-mitsubishi-electric-halle-2026-12-12-b', '21:00',
+     '/event/musik/manifest-girls-mitsubishi-electric-halle-2026-12-12-b'),
+    ('broilers-mitsubishi-electric-halle-2026-12-25', '19:00',
+     'broilers-mitsubishi-electric-halle-2026-12-25-b', '20:00',
+     '/event/musik/broilers-mitsubishi-electric-halle-2026-12-25-b')
+),
+treffer AS (
+  SELECT alt.id AS alt_id, alt.slug AS alt_slug, v.ziel
+  FROM verlegt v
+  JOIN public.events alt ON alt.slug = v.alt_slug AND left(alt.uhrzeit::text, 5) = v.alt_zeit
+  JOIN public.events neu ON neu.slug = v.neu_slug AND left(neu.uhrzeit::text, 5) = v.neu_zeit AND neu.abgelehnt = false
+),
+ausgeblendet AS (
+  UPDATE public.events e SET abgelehnt = true FROM treffer t WHERE e.id = t.alt_id RETURNING e.id
+)
 INSERT INTO public.event_seo_entscheidungen (event_id, slug, aktion, ziel)
-SELECT alt_id, alt_slug, 'weiterleiten', ziel FROM _treffer
+SELECT t.alt_id, t.alt_slug, 'weiterleiten', t.ziel FROM treffer t JOIN ausgeblendet a ON a.id = t.alt_id
 ON CONFLICT (event_id) DO UPDATE SET aktion = 'weiterleiten', ziel = EXCLUDED.ziel, entschieden_am = now();
 
--- ── Kontrolle (innerhalb der Transaktion, „ok“ je Fall) ──────────────────────────────────────────────────────────
+-- ── Kontrolle („ok“ je Fall) ────────────────────────────────────────────────────────────────────────────────────
+WITH verlegt (alt_slug, alt_zeit, neu_slug, neu_zeit, ziel) AS (
+  VALUES
+    ('die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12', '20:15',
+     'die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12-b', '20:00',
+     '/event/sport/die-prosieben-promi-tischtennis-wm-castello-duesseldorf-2026-12-12-b'),
+    ('manifest-girls-mitsubishi-electric-halle-2026-12-12', '20:30',
+     'manifest-girls-mitsubishi-electric-halle-2026-12-12-b', '21:00',
+     '/event/musik/manifest-girls-mitsubishi-electric-halle-2026-12-12-b'),
+    ('broilers-mitsubishi-electric-halle-2026-12-25', '19:00',
+     'broilers-mitsubishi-electric-halle-2026-12-25-b', '20:00',
+     '/event/musik/broilers-mitsubishi-electric-halle-2026-12-25-b')
+)
 SELECT v.alt_slug,
        CASE WHEN e.abgelehnt AND s.aktion = 'weiterleiten' AND s.ziel = v.ziel THEN 'ok'
             WHEN e.id IS NULL THEN 'alte Zeile nicht gefunden (schon gelöscht?)'
             ELSE 'nicht geändert – Uhrzeit oder neue Zeile passt nicht, bitte ansehen' END AS ergebnis
-FROM _verlegt v
+FROM verlegt v
 LEFT JOIN public.events e ON e.slug = v.alt_slug
 LEFT JOIN public.event_seo_entscheidungen s ON s.event_id = e.id
 ORDER BY v.alt_slug;
-
-COMMIT;
