@@ -276,5 +276,110 @@ class AblaufTest(unittest.TestCase):
         self.assertIn("gouache", e.hinweise[0])
 
 
+# ── Schrift genau mittig (Plan Abschnitt 12, Nachtrag 10.12.2026) ─────────────────────────────────
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+SCHRIFT = Path(__file__).resolve().parents[1] / "web" / "lib" / "social" / "schriften" / "DMSerifDisplay-Regular.ttf"
+
+
+def plakat(versatz: float, breite=1500, hoehe=1000, wolke=True, turm=True) -> bytes:
+    """Papierschnitt-ähnliches Testbild: helle zweizeilige Überschrift auf Nachtblau, Schriftblock um `versatz`
+    (Anteil der Breite) verschoben, dazu eine helle Wolkenfläche und ein Turm neben der Schrift."""
+    from PIL import ImageDraw, ImageFont
+    im = Image.new("RGB", (breite, hoehe), (22, 32, 64))
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype(str(SCHRIFT), round(hoehe * 0.09))
+    mitte = breite * (0.5 + versatz)
+    zeilen = [("Deine Woche", round(hoehe * 0.14)), ("in Düsseldorf", round(hoehe * 0.25))]
+    rechts_max = 0
+    for text, y in zeilen:
+        x0, y0, x1, y1 = d.textbbox((0, 0), text, font=f)
+        x = mitte - (x1 + x0) / 2
+        d.text((x, y), text, font=f, fill=(232, 214, 170))
+        rechts_max = max(rechts_max, x + x1)
+    d.text((mitte, round(hoehe * 0.38)), "23. – 29. November", font=ImageFont.truetype(str(SCHRIFT), round(hoehe * 0.035)),
+           fill=(232, 214, 170), anchor="mt")
+    if wolke:   # große helle Fläche dicht links neben der Schrift
+        d.ellipse((-breite * 0.15, hoehe * 0.1, breite * 0.22, hoehe * 0.45), fill=(240, 228, 200))
+    if turm:    # schmaler Turm dicht rechts, läuft über und unter den Zeilen weiter
+        x = rechts_max + breite * 0.02
+        d.rectangle((x, hoehe * 0.05, x + breite * 0.012, hoehe * 0.75), fill=(200, 190, 160))
+    d.rectangle((0, hoehe * 0.6, breite, hoehe), fill=(200, 170, 90))   # Skyline-Block unten
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
+
+
+class MitteTest(unittest.TestCase):
+    def test_echte_bilder_turm_und_wolke(self):
+        # Verkleinerte Aufmacher vom 07.12.2026 (Wochenvorschau 23.11. mit Rheinturm dicht an der Schrift, 30.11. mit
+        # Wolkenspitze neben der Schrift); von Hand nachgemessen ≈ +2 %
+        for datei in ("magazin_aufmacher_turm.webp", "magazin_aufmacher_wolke.webp"):
+            with self.subTest(datei=datei):
+                m = mb.schrift_mitte((FIXTURES / datei).read_bytes())
+                self.assertTrue(m.sicher)
+                self.assertEqual(m.zeilen, 2)
+                self.assertAlmostEqual(m.versatz, 0.02, delta=0.006)
+
+    def test_synthetisch_versatz_wird_gemessen(self):
+        for v in (-0.03, 0.0, 0.015, 0.035):
+            with self.subTest(versatz=v):
+                m = mb.schrift_mitte(plakat(v))
+                self.assertTrue(m.sicher)
+                self.assertAlmostEqual(m.versatz, v, delta=0.004)
+
+    def test_schneiden_bringt_die_schrift_in_die_mitte(self):
+        for v in (0.03, -0.025):
+            with self.subTest(versatz=v):
+                daten, eintrag, grund = mb.mitte_ausrichten(plakat(v))
+                self.assertIsNone(grund)
+                self.assertTrue(eintrag["korrigiert"])
+                self.assertAlmostEqual(eintrag["gemessen"], v * 100, delta=0.4)
+                self.assertLessEqual(abs(eintrag["danach"]), 0.4)
+                im = Image.open(io.BytesIO(daten))
+                self.assertAlmostEqual(im.width / im.height, 1.5, delta=0.01)   # bleibt 3:2
+                self.assertAlmostEqual(im.width, 1500 * (1 - 2 * abs(v)), delta=15)
+
+    def test_kleiner_versatz_bleibt_ungeschnitten(self):
+        roh = plakat(0.002)
+        daten, eintrag, grund = mb.mitte_ausrichten(roh)
+        self.assertIs(daten, roh)
+        self.assertEqual((eintrag["sicher"], eintrag["korrigiert"], grund), (True, False, None))
+
+    def test_zu_weit_daneben_wird_verworfen(self):
+        daten, eintrag, grund = mb.mitte_ausrichten(plakat(0.07, turm=False))
+        self.assertIn("neben der Mitte", grund)
+
+    def test_ohne_schrift_nicht_gemessen(self):
+        daten, eintrag, grund = mb.mitte_ausrichten(png(600, 400))
+        self.assertEqual((eintrag, grund), ({"sicher": False}, None))
+
+    def test_ablauf_schneidet_vor_der_pruefung(self):
+        db, sp, gepruefte = FakeDb(), FakeSpeicher(), []
+
+        def pruefen(daten, briefing, mit_text):
+            gepruefte.append(Image.open(io.BytesIO(daten)).size)
+            return pruefung(), 0.01
+        e = mb.aufmacher_erzeugen(db, sp, BID, varianten=1, erzeugen=lambda p: mb.Rohbild(plakat(0.03), 0.08),
+                                  pruefen=pruefen)
+        self.assertLess(gepruefte[0][0], 1500)                 # Claude prüft schon das geschnittene Bild
+        self.assertTrue(e.varianten[0]["mitte"]["korrigiert"])
+        self.assertIn("prompt", e.varianten[0])
+        self.assertIn("vertical center axis", e.varianten[0]["prompt"])
+
+    def test_ablauf_verwirft_und_versucht_neu(self):
+        db, aufrufe = FakeDb(), []
+
+        def erzeugen(prompt):
+            aufrufe.append(prompt)
+            return mb.Rohbild(plakat(0.07 if len(aufrufe) == 1 else 0.0, turm=False), 0.08)
+        e = mb.aufmacher_erzeugen(db, FakeSpeicher(), BID, varianten=1, erzeugen=erzeugen, pruefen=pruefer([pruefung()]))
+        self.assertEqual(len(aufrufe), 2)
+        self.assertTrue(e.varianten[0]["text_im_bild"])
+        self.assertTrue(any("neben der Mitte" in h for h in e.hinweise))
+        self.assertAlmostEqual(e.kosten_usd, 0.17)            # verworfenes Bild 0,08 + Bild 0,08 + Prüfung 0,01
+        self.assertTrue(all(k["art"] == "gemessen" for k in db.kosten))
+
+
 if __name__ == "__main__":
     unittest.main()
