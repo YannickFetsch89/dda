@@ -10,6 +10,8 @@ export const BEFEHL_MODELL = "claude-sonnet-5-5";
 /** Monatsdeckel nach Q7 (Auftraggeber 10.12.2026) */
 export const BEFEHL_DECKEL_USD = 15;
 export const BEFEHL_MAX_ZEICHEN = 300;
+/** Höchstzahl Ausgabe-Token je Aufruf (lib/social/befehl-ki.ts); Grundlage des Vorbehalts für den Deckel */
+export const BEFEHL_MAX_TOKENS = 4000;
 /** Preise je Token (USD); unbekanntes Modell (z. B. nach Ausweich) wird wie Sonnet 5.5 gerechnet */
 const PREISE: Record<string, { ein: number; aus: number }> = {
   "claude-sonnet-5-5": { ein: 2 / 1e6, aus: 10 / 1e6 },
@@ -20,6 +22,12 @@ const PREISE: Record<string, { ein: number; aus: number }> = {
 export function befehlKosten(modell: string, tokensEin: number, tokensAus: number): number {
   const p = PREISE[modell] ?? PREISE[BEFEHL_MODELL];
   return Math.round((tokensEin * p.ein + tokensAus * p.aus) * 10000) / 10000;
+}
+
+/** Vorbehalt vor dem Aufruf (Höchstbetrag): Eingabe großzügig mit 2 Zeichen je Token geschätzt, Ausgabe voll.
+ *  So bleibt die Monatssumme auch bei parallelen Befehlen unter dem Deckel (Cursor-Prüfung 2). */
+export function befehlVorbehalt(eingabeZeichen: number): number {
+  return befehlKosten(BEFEHL_MODELL, Math.ceil(eingabeZeichen / 2), BEFEHL_MAX_TOKENS);
 }
 
 const TEXT_FELDER: TextFeld[] = ["aufhaenger", "warum", "titel", "unter"];

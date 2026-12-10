@@ -229,6 +229,20 @@ Admin und Darstellung, kein Einfluss auf Auswahl und Takt).
   `ANTHROPIC_API_KEY` (Secret) und `SOCIAL_BEFEHL_AKTIV` (GitHub-Variable) nach `web/.env.local`. Tests mit ersetztem
   Modellaufruf. **Vor dem Einschalten:** SQL ausführen, GitHub-Variable `SOCIAL_BEFEHL_AKTIV = 1` setzen, Deploy.
   Nächster Schritt: Cursor-Prüfung (Anhang A) für A und B.
+- 10.12.2026 – **Cursor-Prüfung** (`docs/cursor-pruefung-social-folienkorrektur-2026-12-10.md`): abnahmefähig für
+  Deploy: ja; keine schweren Befunde. Eingearbeitet:
+  1 (mittel) Collage-Tausch verlangt jetzt die gleiche Kachelzahl wie gespeichert (`f.bilder.length !==`), Wegfall
+  einer Kachel nur noch über eine entfernte Event-Folie (F12).
+  2 (mittel) Monatsdeckel atomar: SQL-Funktion `social_befehl_beginnen` (in derselben SQL-Datei) prüft unter
+  `pg_advisory_xact_lock` die Monatssumme und legt die Protokollzeile mit dem Höchstbetrag als Vorbehalt an
+  (Eingabe ~2 Zeichen je Token, Ausgabe volle 4000 Token, rund 0,05 $); nach der Antwort trägt die Route die echten
+  Kosten ein, bei einem Modellfehler bleibt der Vorbehalt stehen (lieber zu hoch gezählt).
+  3 (gering) Blob-URLs der Vorschau werden freigegeben, sobald sie zu keiner aktuellen Folie gehören, und beim Schließen.
+  5 (gering) F9 auch am geänderten Collage-Titel („gratis“ nur, wenn alle Events der Collage kostenlos sind); Titel des
+  Jobs bleiben unberührt.
+  6 (gering) eigener Test für die POST-Vorschau-Route (`web/tests/social-folie-vorschau.test.ts`).
+  Bewusst belassen: 4 (Rate-Grenze im Speicher des Prozesses) – die Website läuft als ein `next start`-Prozess, Deckel,
+  Admin-Anmeldung und Whitelist greifen ohnehin.
 
 ---
 

@@ -88,13 +88,30 @@ describe("Speichern mit Ausschnitt und Collage-Tausch (2.2, 2.4)", () => {
     expect(r.werte.event_ids).toEqual(["m2", "m3", "m4", "z"]);
   });
 
-  it("Collage: fremdes Event, Doppelte oder mehr Kacheln als vorher werden abgelehnt", () => {
+  it("Collage: fremdes Event, Doppelte, mehr oder weniger Kacheln als vorher werden abgelehnt", () => {
     const alt = r2();
     const c = alt[0] as CollageF;
     const mit = (bilder: unknown[]) => aenderungenPruefen({ folien: [{ ...c, bilder }, ...alt.slice(1)] }, alt);
     expect(mit([{ event_id: "fremd" }, { event_id: "m3" }, { event_id: "m4" }])).toMatchObject({ ok: false });
     expect(mit([{ event_id: "m3" }, { event_id: "m3" }, { event_id: "m4" }])).toMatchObject({ ok: false });
     expect(mit([{ event_id: "m2" }, { event_id: "m3" }, { event_id: "m4" }, { event_id: "z" }])).toMatchObject({ ok: false });
+    // gleiche Anzahl (Cursor-Prüfung 1): aus 3 Kacheln werden nicht 2
+    expect(mit([{ event_id: "m2" }, { event_id: "m3" }])).toMatchObject({ ok: false });
+  });
+
+  it("F9 am Collage-Titel: „gratis“ nur, wenn alle Events der Collage kostenlos sind; unveränderter Titel bleibt", () => {
+    const alt = r2();
+    (alt[2] as EventF).gratis = false; // m3 kostet
+    const c = alt[0] as CollageF;
+    const mit = (titel: string) => aenderungenPruefen({ folien: [{ ...c, titel }, ...alt.slice(1)] }, alt);
+    expect(mit("Alles gratis am Wochenende")).toMatchObject({ ok: false });
+    expect(mit("Dein Wochenende").ok).toBe(true);
+    // Titel des Jobs mit „gratis“ blockiert andere Bearbeitungen nicht
+    const altGratis = structuredClone(alt);
+    (altGratis[0] as CollageF).titel = "Gratis-Wochenende";
+    expect(aenderungenPruefen({ folien: altGratis }, altGratis).ok).toBe(true);
+    // getauscht gegen lauter kostenlose Events → erlaubt
+    expect(aenderungenPruefen({ folien: [{ ...c, titel: "Gratis-Wochenende", bilder: [{ event_id: "m2" }, { event_id: "z" }, { event_id: "m4" }] }, ...alt.slice(1)] }, alt).ok).toBe(true);
   });
 
   it("Collage: Ausschnitt einer Kachel bleibt beim Tausch einer anderen erhalten; entfernte Event-Folie fällt weiter heraus (F12)", () => {

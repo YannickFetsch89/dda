@@ -3,7 +3,7 @@
 // Ein Aufruf je Befehl, strukturierte Ausgabe, Ausweich auf ein anderes Modell bei Ablehnung (wie pipeline/social.py).
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { BEFEHL_MODELL, BEFEHL_SCHEMA, BEFEHL_SYSTEM } from "@/lib/admin/social-befehl";
+import { BEFEHL_MAX_TOKENS, BEFEHL_MODELL, BEFEHL_SCHEMA, BEFEHL_SYSTEM } from "@/lib/admin/social-befehl";
 
 export interface BefehlAntwort {
   roh: unknown;
@@ -23,7 +23,7 @@ export async function befehlAufrufen(beschreibung: string, befehl: string): Prom
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 30_000, maxRetries: 1 });
   const antwort = await client.beta.messages.create({
     model: BEFEHL_MODELL,
-    max_tokens: 4000,
+    max_tokens: BEFEHL_MAX_TOKENS,
     system: BEFEHL_SYSTEM,
     output_config: { effort: "low", format: { type: "json_schema", schema: BEFEHL_SCHEMA as unknown as Record<string, unknown> } },
     betas: ["server-side-fallback-2026-07-01"],

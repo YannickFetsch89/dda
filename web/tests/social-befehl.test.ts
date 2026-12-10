@@ -66,7 +66,8 @@ describe("reine Teile", () => {
 // ── Route mit ersetztem Admin-Rahmen, Datenbank und Modell ─────────────────────────────────────────────
 const stand = vi.hoisted(() => ({
   post: null as Record<string, unknown> | null,
-  kostenMonat: [] as { kosten_usd: number }[],
+  deckelErreicht: false,
+  rpc: [] as Record<string, unknown>[],
   protokoll: [] as Record<string, unknown>[],
   ki: null as unknown,
   kiFehler: null as Error | null,
@@ -89,12 +90,17 @@ vi.mock("@/lib/admin/route", async (orig) => {
 });
 vi.mock("@/lib/supabase-server", () => ({
   dienstClient: () => ({
+    rpc: async (_name: string, args: Record<string, unknown>) => {
+      stand.rpc.push(args);
+      return { data: stand.deckelErreicht ? null : "zeile-1", error: null };
+    },
     from: () => ({
-      select: () => ({ gte: async () => ({ data: stand.kostenMonat, error: null }) }),
-      insert: async (z: Record<string, unknown>) => {
-        stand.protokoll.push(z);
-        return { error: null };
-      },
+      update: (z: Record<string, unknown>) => ({
+        eq: async (_s: string, id: string) => {
+          stand.protokoll.push({ ...z, id });
+          return { error: null };
+        },
+      }),
     }),
   }),
 }));
@@ -120,7 +126,8 @@ const op = (o: Record<string, unknown>) => ({ kachel: null, nach: null, wert: nu
 describe("Route /api/admin/social/[id]/befehl", () => {
   beforeEach(() => {
     stand.post = { id: ID, slot: "reel-wochenende", typ: "reel", serie: "gratis", status: "vorschlag", folien: r2() };
-    stand.kostenMonat = [];
+    stand.deckelErreicht = false;
+    stand.rpc = [];
     stand.protokoll = [];
     stand.ki = null;
     stand.kiFehler = null;
@@ -134,7 +141,10 @@ describe("Route /api/admin/social/[id]/befehl", () => {
     expect(j.geaendert).toBe(true);
     expect((j.folien as Folie[])[0]).toMatchObject({ art: "collage", bilder: [{ event_id: "z", bild: { ausschnitt: "ganz" } }, { event_id: "m3" }, { event_id: "m4" }] });
     expect(stand.protokoll).toHaveLength(1);
-    expect(stand.protokoll[0]).toMatchObject({ post_id: ID, nutzer_id: "admin-1", kosten_usd: 0.013, modell: "claude-sonnet-5-5" });
+    // Vorbehalt unter Sperre (SQL-Funktion), danach echte Kosten in dieselbe Zeile
+    expect(stand.rpc[0]).toMatchObject({ p_post_id: ID, p_nutzer_id: "admin-1", p_deckel: 15 });
+    expect(stand.rpc[0].p_vorbehalt as number).toBeGreaterThan(0.04);
+    expect(stand.protokoll[0]).toMatchObject({ id: "zeile-1", kosten_usd: 0.013, modell: "claude-sonnet-5-5" });
   });
 
   it("ungültige Bearbeitungen werden gemeldet, der Rest bleibt", async () => {
@@ -156,19 +166,20 @@ describe("Route /api/admin/social/[id]/befehl", () => {
     stand.bereit = false;
     expect((await rufe({ befehl: "x" })).status).toBe(403);
     stand.bereit = true;
-    stand.kostenMonat = [{ kosten_usd: 9 }, { kosten_usd: 6 }];
+    stand.deckelErreicht = true;
     expect((await rufe({ befehl: "x" })).status).toBe(429);
-    stand.kostenMonat = [];
+    stand.deckelErreicht = false;
     stand.post = { ...stand.post!, status: "gepostet" };
     expect((await rufe({ befehl: "x" })).status).toBe(409);
     expect((await rufe({ befehl: "x".repeat(301) })).status).toBe(400);
     expect(stand.protokoll).toHaveLength(0);
   });
 
-  it("Modellfehler → 502 und Protokoll ohne Kosten", async () => {
+  it("Modellfehler → 502, Protokoll mit Fehler, Vorbehalt bleibt stehen", async () => {
     stand.kiFehler = new Error("Modell nicht erreichbar.");
     const { status, j } = await rufe({ befehl: "x" });
     expect([status, j.fehler]).toEqual([502, "Modell nicht erreichbar."]);
-    expect(stand.protokoll[0]).toMatchObject({ fehler: "Modell nicht erreichbar." });
+    expect(stand.protokoll[0]).toMatchObject({ id: "zeile-1", fehler: "Modell nicht erreichbar." });
+    expect(stand.protokoll[0].kosten_usd).toBeUndefined();
   });
 });

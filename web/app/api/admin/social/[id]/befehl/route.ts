@@ -4,7 +4,7 @@
 // Ablauf: Schalter/Schlüssel → Rate-Grenze → Post lesen (bearbeitbar) → Ausgangsstand prüfen wie beim Speichern →
 // Monatsdeckel → Modell → Operationen anwenden (dieselben Funktionen wie die Knöpfe) → Ergebnis prüfen → Protokoll.
 import { BEARBEITBAR, aenderungenPruefen, SERIE_TEXT, SLOT_TEXT } from "@/lib/admin/social";
-import { BEFEHL_DECKEL_USD, BEFEHL_MAX_ZEICHEN, befehlAntwortLesen, befehlBeschreibung, befehlErlaubt, befehlKosten } from "@/lib/admin/social-befehl";
+import { BEFEHL_DECKEL_USD, BEFEHL_MAX_ZEICHEN, BEFEHL_SYSTEM, befehlAntwortLesen, befehlBeschreibung, befehlErlaubt, befehlKosten, befehlVorbehalt } from "@/lib/admin/social-befehl";
 import { operationenAnwenden } from "@/lib/admin/social-operationen";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { befehlAufrufen, befehlBereit, befehlFehlerText } from "@/lib/social/befehl-ki";
@@ -12,10 +12,6 @@ import type { Folie } from "@/lib/social/folien";
 import { dienstClient } from "@/lib/supabase-server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function monatsBeginn(jetzt = new Date()): string {
-  return new Date(Date.UTC(jetzt.getUTCFullYear(), jetzt.getUTCMonth(), 1)).toISOString();
-}
 
 export async function POST(request: Request, ctx: RouteContext<"/api/admin/social/[id]/befehl">) {
   return adminRoute(request, { maxBytes: 64 * 1024 }, async ({ admin, body, setCookies }) => {
@@ -42,27 +38,30 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/socia
     if (!start.ok) return antwort(400, { fehler: start.fehler });
     const folien = start.werte.folien ?? gespeichert;
 
-    const dienst = dienstClient();
-    if (!dienst) return antwort(500, { fehler: "Datenbank-Dienst fehlt." });
-    const summe = await dienst.from("social_befehle").select("kosten_usd").gte("zeitpunkt", monatsBeginn());
-    if (summe.error) return antwort(500, { fehler: "Kostenprotokoll nicht lesbar (SQL social_befehle ausgeführt?)." });
-    const bisher = (summe.data ?? []).reduce((s, z) => s + Number(z.kosten_usd ?? 0), 0);
-    if (bisher >= BEFEHL_DECKEL_USD) return antwort(429, { fehler: `Monatsdeckel von ${BEFEHL_DECKEL_USD} $ erreicht – Befehle wieder ab dem 1.` });
-
-    const protokoll = async (zeile: Record<string, unknown>) => {
-      const r = await dienst.from("social_befehle").insert({ post_id: id, nutzer_id: nutzer, befehl, ...zeile });
-      if (r.error) console.error(`Social-Befehl: Protokoll nicht geschrieben: ${r.error.message}`);
-    };
-
     const beschreibung = befehlBeschreibung(
       { slot_text: SLOT_TEXT[p.slot] ?? p.slot, typ: p.typ, serie_text: p.serie ? SERIE_TEXT[p.serie] ?? p.serie : null },
       folien,
     );
+
+    // Monatsdeckel atomar (SQL-Funktion mit Sperre): Zeile mit dem Höchstbetrag als Vorbehalt, danach echte Kosten
+    const dienst = dienstClient();
+    if (!dienst) return antwort(500, { fehler: "Datenbank-Dienst fehlt." });
+    const vorbehalt = befehlVorbehalt(BEFEHL_SYSTEM.length + beschreibung.length + befehl.length);
+    const beginn = await dienst.rpc("social_befehl_beginnen", { p_post_id: id, p_nutzer_id: nutzer, p_befehl: befehl, p_vorbehalt: vorbehalt, p_deckel: BEFEHL_DECKEL_USD });
+    if (beginn.error) return antwort(500, { fehler: "Kostenprotokoll nicht erreichbar (SQL social_befehle ausgeführt?)." });
+    if (!beginn.data) return antwort(429, { fehler: `Monatsdeckel von ${BEFEHL_DECKEL_USD} $ erreicht – Befehle wieder ab dem 1.` });
+    const zeileId = beginn.data as string;
+
+    const protokoll = async (zeile: Record<string, unknown>) => {
+      const r = await dienst.from("social_befehle").update(zeile).eq("id", zeileId);
+      if (r.error) console.error(`Social-Befehl: Protokoll nicht geschrieben: ${r.error.message}`);
+    };
     let ki;
     try {
       ki = await befehlAufrufen(beschreibung, befehl);
     } catch (e) {
       const text = befehlFehlerText(e);
+      // Kosten unbekannt (z. B. Zeitüberschreitung nach Abrechnung): der Vorbehalt bleibt stehen, lieber zu hoch gezählt
       await protokoll({ fehler: text.slice(0, 2000) });
       return antwort(502, { fehler: text });
     }

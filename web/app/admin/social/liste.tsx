@@ -1,7 +1,7 @@
 "use client";
 // Social: Wochenansicht, Vorschau, Bearbeiten, Freigeben, Schalter und Bild-Hosts (Plan docs/plan-social-2026-11-25.md,
 // Abschnitt 8, E7, E10, E12, S8). Statusänderungen nur über /api/admin/social (admin_social_*-Funktionen).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AUFHAENGER_MAX, BEARBEITBAR, postSichtbar, SERIE_TEXT, SLOT_TEXT, SOCIAL_STATUS_TEXT, STATUS_GRUPPEN, statusGruppe, TYP_TEXT } from "@/lib/admin/social";
 import { operationAnwenden, tauschKandidaten, type Operation } from "@/lib/admin/social-operationen";
 import { AUSSCHNITT_TEXT, AUSSCHNITTE, type Ausschnitt } from "@/lib/social/ausschnitt";
@@ -204,6 +204,21 @@ function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, ar
     }, 500);
     return () => clearTimeout(zeit);
   }, [folien, p.folien, p.id, neuBilder]);
+
+  // Blob-URLs freigeben, die zu keiner aktuellen Folie mehr gehören, und alle beim Schließen der Karte (Cursor-Prüfung 3)
+  const blobs = useRef<Record<string, string>>({});
+  useEffect(() => {
+    blobs.current = neuBilder;
+    const aktuell = new Set(folien.map((f) => JSON.stringify(f)));
+    const weg = Object.keys(neuBilder).filter((k) => !aktuell.has(k));
+    if (!weg.length) return;
+    const zeit = setTimeout(() => {
+      for (const k of weg) URL.revokeObjectURL(neuBilder[k]);
+      setNeuBilder((m) => Object.fromEntries(Object.entries(m).filter(([k]) => !weg.includes(k))));
+    }, 0);
+    return () => clearTimeout(zeit);
+  }, [folien, neuBilder]);
+  useEffect(() => () => Object.values(blobs.current).forEach((u) => URL.revokeObjectURL(u)), []);
 
   const vorschau = (i: number) => {
     const gespeichert = p.folien.indexOf(folien[i]);

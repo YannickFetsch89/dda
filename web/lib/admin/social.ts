@@ -125,6 +125,7 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
   const werte: Aenderungen = {};
   // Gewünschte Collage-Kacheln (event_id + Ausschnitt); aufgelöst wird erst, wenn die Event-Folien feststehen
   let collageWunsch: { event_id: string; roh: unknown }[] | null = null;
+  let collageTitelNeu = false;
   if ("caption_ig" in a) {
     if (typeof a.caption_ig !== "string" || a.caption_ig.length > 2200) return { ok: false, fehler: "Instagram-Text: höchstens 2200 Zeichen." };
     if (/https?:\/\//i.test(a.caption_ig)) return { ok: false, fehler: "Instagram-Text ohne Links („Link in Bio“)." };
@@ -168,10 +169,12 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
         if (z.art === "collage" && f.titel !== undefined) {
           const t = textFeld(f.titel, z.titel, "Collage-Titel");
           if (!t.ok) return t;
+          collageTitelNeu = (t.wert ?? z.titel) !== z.titel;
           z.titel = t.wert ?? z.titel;
         }
         if (z.art === "collage" && f.bilder !== undefined) {
-          if (!Array.isArray(f.bilder) || f.bilder.length > z.bilder.length) return { ok: false, fehler: "Ungültige Collage-Bilder." };
+          // Gleiche Kachelzahl wie gespeichert (Plan Folienkorrektur 2.2, Cursor-Prüfung 1); Wegfall nur über F12 unten
+          if (!Array.isArray(f.bilder) || f.bilder.length !== z.bilder.length) return { ok: false, fehler: "Ungültige Collage-Bilder." };
           collageWunsch = (f.bilder as Record<string, unknown>[]).map((x) => ({ event_id: String(x?.event_id ?? ""), roh: x?.bild }));
         }
         if (z.art === "zeitleiste" && f.bild !== undefined) {
@@ -225,6 +228,10 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
         }
         const bilder = quelle.filter((x) => eventsNeu.includes(x.event_id));
         if (bilder.length < 2) return { ok: false, fehler: "Die Collage braucht mindestens 2 Bilder – sonst „Neu erzeugen“." };
+        // F9 auch am geänderten Collage-Titel (Cursor-Prüfung 5); Titel des Jobs bleiben unberührt
+        if (collageTitelNeu && GRATIS_AUSSAGE.test(f.titel) && !bilder.every((x) => alt.get(x.event_id)?.gratis === true)) {
+          return { ok: false, fehler: "„Gratis“ nur, wenn alle Events der Collage kostenlos sind (F9)." };
+        }
         neu.push({ ...f, bilder });
       } else if (f.art === "zeitleiste") {
         if (eventsNeu.join() !== eventsAlt.join()) return { ok: false, fehler: "Der Stadtteil-Abend lässt sich nur über „Neu erzeugen“ ändern." };
