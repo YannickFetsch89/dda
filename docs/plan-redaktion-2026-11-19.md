@@ -1105,3 +1105,38 @@ Bericht: `docs/cursor-pruefung-magazin-2026-12-11.md` (Livegang zunächst „nei
 | 5 „1 Musical“ ohne Punkt → `<ol>` | gering | belassen (bewusst streng) |
 | 6 TOC ohne Beschriftung | gering | `aria-label="Inhalt"` an beiden Listen |
 
+**Nachprüfung (Prompt für Cursor, Bericht als `docs/cursor-pruefung-magazin-2026-12-11-nachpruefung.md`):**
+
+```
+Nachprüfung der Einarbeitung deines Berichts docs/cursor-pruefung-magazin-2026-12-11.md.
+Branch claude/fork-magazin-90fed4, Diff: git diff 300ca78..745c61d (nur die Einarbeitung); Gesamtstand weiter
+git diff 92dd59a..claude/fork-magazin-90fed4. Regeln: CLAUDE.md, docs/plan-redaktion-2026-11-19.md Anhang G und G.1.
+Nichts ändern, nur berichten.
+
+1. Befund 1 (hoch): database/magazin_wochenvorschau_korrektur_2026-12-11.sql und Generator
+   docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py.
+   - Byte-Analyse der Datei im Arbeitsordner UND im Commit (git show 745c61d:database/...): kein \r\r, sonst
+     sinnvolle Zeilenenden? Achtung: core.autocrlf=true – kann ein späterer Checkout oder das Einfügen in den
+     Supabase-SQL-Editor (Browser normalisiert Zeilenenden) wieder Schaden anrichten (doppelte Leerzeilen,
+     md5-Schutz greift nicht/falsch)? Der md5 vergleicht den Text in der DB, nicht den neuen Text.
+   - Ist die Gegenprobe „nur Überschriften und ** anders“ im Generator (pruefen) belastbar?
+   - Kontrollblock: erkennt er jetzt doppelte CR (strpos(inhalt_md, chr(13)||chr(13)) = 0)? Liefert er für alle
+     drei Slugs „ok“, wenn das UPDATE gegriffen hat, und „FEHLER“, wenn nicht?
+   - Fettungen: keine in Überschriften, keine in Linktexten/URLs, keine halben Wörter, Paare vollständig?
+2. Befund 3 (mittel): pipeline/magazin.py UHRZEIT/PREIS und tests/test_magazin.py.
+   - Regex jetzt mit re.I – neue Fehlalarme? (z. B. „uhr“ in Wörtern, „Start ab 2027“, „Beginn um 1920“, „ab 18 Jahren“,
+     „Einlass ab 16 Jahre“, „Start um 5 nach“). Fehlende Fälle („Einlass: 18“, „Einlass 18 Uhr“ ist schon „Uhr“)?
+   - Laufen die bestehenden veröffentlichten Texte und die Entwürfe Silvester/Darts weiter grün durch pruefen()?
+     (Wochenvorschau-Texte aus der DB nur, wenn lesbar; sonst die Startbeiträge unter docs/magazin-startbeitraege/.)
+   - Silvester-Text docs/magazin-startbeitraege/beitraege_2026_12_10.py: noch andere Uhrzeit-, Preis- oder
+     Datumsangaben im Fließtext/FAQ, die pruefen() nicht erkennt?
+3. Befund 4/6 (gering): web/components/magazin.tsx (Bild nur mit Nachweis bei /ort-foto/), page.tsx (aria-label),
+   web/tests/magazin.test.ts. Korrekt und ohne Nebenwirkung (eigene lokale Bilder weiter ohne Nachweis)?
+4. Befund 2 (Anker): Plan G.1 akzeptiert die neuen Anker. Gibt es im Code (Newsletter, Social, Sitemap, Admin,
+   llms.txt) feste Verweise auf Tages-Anker der Wochenvorschau?
+5. Sonst neu eingeführte Fehler in diesem Diff?
+
+Bericht: je Befund Datei:Zeile, Schwere (hoch/mittel/gering), Begründung, Vorschlag. Am Ende je Teil (Code-Push,
+Korrektur-SQL, Silvester-Freigabe, Darts-Freigabe): Livegang ja/nein.
+```
+
