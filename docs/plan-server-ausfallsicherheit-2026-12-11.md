@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Freigegeben 11.12.2026 · A1 gebaut (`database/waechter_anstoss_2026-12-11.sql`), Cursor-Prüfung der SQL-Datei (Anhang H) steht aus ·
+**Stand:** 11.12.2026 · **Status:** Freigegeben 11.12.2026 · A1 gebaut und von Cursor ohne Befund geprüft · A2 ausgeführt (11.12.) · nächster Schritt A3 (Token) ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -226,6 +226,7 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   sechste Tabelle).
 - **Fünfte Prüfung** 11.12.2026: `docs/cursor-pruefung5-server-ausfallsicherheit-2026-12-11.md` – Q1–Q7 bestätigt,
   komplette Neuprüfung ohne Befund (hoch/mittel/niedrig): „Plan umsetzungsreif: ja“.
+- **SQL-Prüfung** 11.12.2026: `docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md` – keine Befunde, „SQL ausführbereit: ja“.
 - **Umsetzungsprüfung:** Nach A1 prüft Cursor die SQL-Datei (Prompt kommt mit der Umsetzung) – Zuordnung über
   request_id, Prüfungen ohne Antwort, Lock-Reihenfolge, Rechte der Funktionen, keine Token-Ausgabe; nach B2 die
   Änderung an `deploy.yml`. Erst danach Ausführen bzw. Push.
@@ -254,6 +255,10 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   10 Minuten mit `meldung = 'keine Antwort'` abgeschlossen (macht den Fall „pg_net hängt“ sichtbar, Risiken);
   das Aufräumen von `cron.job_run_details` steht in einem eigenen Fehlerblock, damit ein fehlendes Recht nie die
   Prüfung selbst verhindert; Indizes auf `zeit`/offene `request_id`. Prüfauftrag für die SQL-Datei: Anhang H.
+- 11.12.2026: Cursor-Prüfung der SQL-Datei (`docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md`): keine Befunde,
+  „SQL ausführbereit: ja“. **A2:** Auftraggeber hat die Datei ausgeführt; Kontrollblock acht Mal „ok“, Token „noch nicht
+  angelegt (A3)“.
+  Erste Prüfung 13:20 UTC (request_id 3153), um 13:22 vom Anstoß-Job nachgetragen: HTTP 200, abgeschlossen; kein Anstoß.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
