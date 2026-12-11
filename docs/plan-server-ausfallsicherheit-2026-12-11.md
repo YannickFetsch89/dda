@@ -88,9 +88,45 @@ Am Code der Website und an `waechter.yml` ändert sich in Teil A nichts außer K
 
 ## 7. Cursor-Prüfung
 
-Nach Freigabe und Umsetzung von Teil A geht die SQL-Datei in eine Cursor-Prüfung (Prompt folgt mit der Umsetzung),
-Schwerpunkt: Vault-Zugriff, Bedingung „zwei Fehlschläge“, Sperre 15 Minuten, keine Token-Ausgabe in Logs/Tabellen.
+- **Planprüfung** vor der Freigabe: Prompt in Anhang A, Bericht als `docs/cursor-pruefung-server-ausfallsicherheit-2026-12-11.md`.
+- Nach der Umsetzung von Teil A zusätzlich Prüfung der SQL-Datei (Prompt folgt mit der Umsetzung), Schwerpunkt:
+  Vault-Zugriff, Bedingung „zwei Fehlschläge“, Sperre 15 Minuten, keine Token-Ausgabe in Logs/Tabellen.
 
 ## 8. Historie
 
-- 11.12.2026: Entwurf nach dem Ausfall am Morgen (Hauptsitzung).
+- 11.12.2026: Entwurf nach dem Ausfall am Morgen (Hauptsitzung). Auftraggeber: erst Cursor-Prüfung des Plans, dann Freigabe.
+
+## Anhang A – Prüfauftrag für Cursor (Plan)
+
+```text
+Du prüfst einen Plan im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD). Lies zuerst CLAUDE.md (Regeln,
+Hosting, Arbeitsweise) und dann docs/plan-server-ausfallsicherheit-2026-12-11.md. Ändere keinen Code und keine
+Datei außer deinem Bericht.
+
+Belege jede Aussage mit Datei und Zeile (oder mit einer offiziellen Doku-Quelle samt Abrufdatum). Prüfe vor allem:
+
+1. Stimmt der Befund in Abschnitt 1 mit web/deploy/website.sh, .github/workflows/waechter.yml, diagnose.yml und
+   deploy.yml überein (Selbstheilungs-Schleife, Herzschlag, node-pfad, Node-Version)?
+2. Teil A: Ist pg_cron + pg_net in Supabase dafür geeignet? Vergleiche mit database/social_takt_2026-11-30.sql
+   (Vault-Zugriff, Schutz, wenn das Geheimnis fehlt). Insbesondere:
+   - Lässt sich aus net._http_response zuverlässig erkennen, welche Antwort zu welcher Prüfung gehört (pg_net arbeitet
+     asynchron; Request-IDs, Zeitüberschreitung → status_code NULL/timed_out, Aufbewahrungsdauer der Antworten)?
+   - Ist die Regel „zwei Fehlschläge hintereinander, höchstens ein Anstoß je 15 Minuten“ ohne Rennbedingungen umsetzbar?
+   - GitHub-API workflow_dispatch: richtiger Endpunkt, nötige Kopfzeilen (User-Agent!), Antwort 204, nötige
+     Berechtigung eines fine-grained Tokens (Actions: Read and write) – reicht das, oder braucht es mehr?
+   - Kann das Token irgendwo sichtbar werden (net._http_request_queue, net._http_response, cron.job_run_details,
+     die neue Tabelle)? Wenn ja: wie verhindern?
+   - Kollidiert ein Anstoß mit dem Deploy (concurrency group website-server) oder mit laufenden Wächter-Läufen?
+3. E2: Ist die Begründung (Actions-Minuten bei privatem Repo) richtig? Gibt es eine einfachere, ebenso zuverlässige
+   Lösung, die ohne GitHub-Zeitpläne auskommt und unter den Hosting-Bedingungen (Managed VServer, kein root,
+   ISPConfig-Cron läuft nicht, SSH-Jail mit jail-shim.cjs) machbar ist?
+4. Teil B: Ist Node 22 die richtige Wahl (Lebensdauer laut nodejs.org, Next.js 16 und die Pakete in web/package.json)?
+   Ist die Installation im Home-Verzeichnis im Jail realistisch, und ist der beschriebene Rückweg vollständig?
+   Was muss außer deploy.yml und website.sh noch angepasst werden (z. B. node-pfad, PATH beim Build, npm-Version)?
+5. Fehlen Schritte, Risiken oder Abnahmekriterien? Ist der Plan mit den Projektregeln vereinbar (Schalter, SQL
+   wiederholbar mit Kontrollblock, Push = Deploy)?
+
+Schreibe deinen Bericht nach docs/cursor-pruefung-server-ausfallsicherheit-2026-12-11.md: nummerierte Befunde mit
+Schwere (hoch/mittel/niedrig), Beleg und konkretem Änderungsvorschlag für den Plan, am Ende ein Fazit
+„Plan freigabefähig: ja/nein (mit Bedingungen)“.
+```
