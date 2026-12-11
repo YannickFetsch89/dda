@@ -47,7 +47,7 @@ geht vor).
   `docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py`, md5-Schutz).
 - 11.12.: **Google-Fotos in Ortskarten** (Plan Redaktion Anhang G, Entscheidung des Auftraggebers): Bild wie im Guide
   (`magazinOrtFoto`), immer mit „Foto: …“-Nachweis, nur bei Orten mit sichtbarer Ortsseite; keine Bewertungen, kein
-  Google-Foto als Aufmacher. Cursor-Prüfung der Umsetzung steht aus (Prompt im Anhang G). Erst nach Push live.
+  Google-Foto als Aufmacher. Cursor-Prüfung aller Änderungen seit 92dd59a steht aus (Prompt im Anhang G, Bericht als `docs/cursor-pruefung-magazin-2026-12-11.md`); Push erst danach.
 
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).

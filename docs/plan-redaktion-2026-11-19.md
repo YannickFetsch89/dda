@@ -1055,6 +1055,39 @@ Karten leer (z. B. Kneipen im Darts-Beitrag), nur Orte mit eigenem Foto hatten e
 Das Magazin nutzt die Fotos nur als Illustration der Ortskarte mit Nachweis, nicht als Grundlage des Textes. Bei einer
 Beanstandung lässt sich die Änderung mit einer Zeile in `magazinOrtFoto` zurücknehmen.
 
-**Prüfung:** Cursor-Prüfung der Umsetzung steht aus (Prompt: „Prüfe `magazinOrtFoto`/`orteFuerSlugs` in
-web/lib/magazin-daten.ts und `MagazinOrtKarte` in web/components/magazin.tsx gegen Anhang G: Nachweis immer bei Fremd-
-und Google-Bild, nie Bewertung, kein direkter Google-Abruf im Browser, kein kaputtes Bild bei unsichtbaren Orten.“).
+**Prüfung:** Cursor-Prüfung steht aus. Sie umfasst alle Magazin-Änderungen seit dem letzten Deploy (92dd59a), weil
+sie mit einem Push gemeinsam live gehen. Bericht als `docs/cursor-pruefung-magazin-2026-12-11.md`.
+
+**Prompt für Cursor:**
+
+```
+Du prüfst Änderungen im Magazin von diesdas.events (Next.js 16 unter web/, Python-Pipeline unter pipeline/).
+Diff: git diff 92dd59a..claude/fork-magazin-90fed4 (Branch claude/fork-magazin-90fed4). Regeln: CLAUDE.md,
+docs/plan-redaktion-2026-11-19.md (Abschnitt 1.4 und Anhang G), docs/handoff/magazin.md. Nichts ändern, nur berichten.
+
+1. Google-Fotos in Ortskarten (Anhang G): magazinOrtFoto und orteFuerSlugs in web/lib/magazin-daten.ts,
+   MagazinOrtKarte in web/components/magazin.tsx, Route web/app/ort-foto/[slug]/route.ts.
+   - Erscheint ein Google- oder Fremdbild jemals ohne „Foto: …“-Nachweis?
+   - Kann eine Google-Bewertung oder eine direkte Google-Adresse (lh3.googleusercontent.com, places.googleapis.com,
+     key=) im Magazin-HTML landen?
+   - Gibt es Orte, für die die Karte eine /ort-foto-Adresse zeigt, die Route aber nichts liefert (kaputtes Bild)?
+     Vergleiche ortZiel/ortEntscheidung mit der Sichtbarkeitslogik der Route (Clubs, Spielplätze, Weihnachtsmärkte,
+     umgetypte Orte, Weiterleitungen).
+   - Stimmt der Cache (foto_version → ?v=) mit dem Guide überein?
+   - Ist die Aufmacher-Regel (E7: kein Google-Foto als Hero) unberührt?
+2. Inhaltsverzeichnis ohne doppelte Nummern: eigeneNummern in web/lib/magazin-markdown.ts, Verwendung in
+   web/app/magazin/[slug]/page.tsx, CSS .mz-toc-eigen. Falsch-positive (Überschrift „2026 in Düsseldorf“, „3 Tipps“)
+   oder falsch-negative Fälle? Barrierefreiheit der ungeordneten Liste?
+3. Prompt-Regeln in pipeline/magazin.py (REGELN, VORLAGEN["wochenvorschau"], PROMPT_VERSION 2026-12-11.2):
+   Widersprechen die neuen Tagesüberschriften („Mi, 9.12. in Düsseldorf: Schlagwort, …“) einer Prüfung in pruefen()
+   (Daten nur im erlaubten Zeitraum, Längen, Ankerlinks, Inhaltsverzeichnis, JSON-LD/FAQ)? Werden die Fettungen
+   irgendwo im Text-Check, in der Wortzählung, in llms.txt, im RSS-Feed oder in Social-Auszügen als „**“ sichtbar?
+4. Korrektur-SQL database/magazin_wochenvorschau_korrektur_2026-12-11.sql (erzeugt von
+   docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py): Ist es wiederholbar und sicher (md5-Schutz,
+   nur status = 'veroeffentlicht', Trigger der Tabelle magazin_beitraege, CRLF-Zeilenenden erhalten)? Ist der
+   Kontrollblock korrekt? Ändern sich Anker im Inhaltsverzeichnis so, dass externe Links auf #montag-… brechen?
+5. Neue Beiträge (in_pruefung, nicht live): docs/magazin-startbeitraege/beitraege_2026_12_10.py (Silvester) und
+   beitraege_2026_12_11.py (Darts) mit den Freigabe-SQL-Dateien – nur Auffälligkeiten gegen Plan 1.4 und pruefen().
+
+Bericht: je Befund Datei:Zeile, Schwere (hoch/mittel/gering), Begründung, Vorschlag. Am Ende: Livegang ja/nein.
+```
