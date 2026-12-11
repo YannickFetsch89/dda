@@ -59,7 +59,7 @@ geht vor).
 
 - 11.12. (2): Weiß bis an den Rand, Ort-Karten als Kachel neben ihrem Absatz, Selbst-Nachweis entfällt; Regel „jede
   Karte mit eigenem Absatz“ (Plan Redaktion Anhang H, Pipeline `events: [{event_id, text_md}]`). Darts-Korrektur-SQL
-  `database/magazin_darts_korrektur_2026-12-11.sql` beim Auftraggeber; Silvester neu angelegt (in Prüfung).
+  `database/magazin_darts_korrektur_2026-12-11.sql` ausgeführt (kam mit CRLF an → `magazin_darts_zeilenenden_2026-12-11.sql`; Generatoren künftig mit `replace(…, chr(13), '')`); Silvester neu angelegt (in Prüfung).
 
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).

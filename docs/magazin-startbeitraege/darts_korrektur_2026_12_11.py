@@ -56,7 +56,8 @@ def main() -> int:
         "-- Nur im SQL-Editor (postgres). Greift nur, wenn der Text seit dem Erzeugen unverändert ist (md5); ein zweiter Lauf\n"
         "-- ändert nichts. Die Website zeigt die neue Fassung nach spätestens 10 Minuten.\n\n"
         "BEGIN;\n\n"
-        f"UPDATE public.magazin_beitraege\nSET inhalt_md = $dda${neu}$dda$,\n    aktualisiert_am = now()\n"
+        # replace(…, chr(13)): kopiert jemand die Datei mit Windows-Zeilenenden, landet trotzdem nur LF in der DB
+        f"UPDATE public.magazin_beitraege\nSET inhalt_md = replace($dda${neu}$dda$, chr(13), ''),\n    aktualisiert_am = now()\n"
         f"WHERE slug = '{b['slug']}' AND status = 'veroeffentlicht' AND md5(inhalt_md) = '{md5}';\n\n"
         "COMMIT;\n\n"
         "-- Kontrolle – erwartet eine Zeile mit „ok“\n"
