@@ -119,7 +119,13 @@ export async function POST(request: Request) {
       }
       const version = Number(p.version ?? 0) + 1;
       const s = await schnappschussErstellen(dienst, id, folien, formatFuer(p.typ), version, await bildHostsLaden(dienst), new Set(), p.serie ?? null);
-      if (!s.ok) return antwort(409, { fehler: grundText(s.grund.startsWith("upload") ? "schnappschuss_unvollstaendig" : s.grund), folie: s.folie });
+      if (!s.ok) {
+        // Genaue Ursache mitgeben und loggen (Fehlersuche 10.12.2026: Upload-Fehler war im Admin nicht zu sehen)
+        const nr = typeof s.folie === "number" ? ` (Folie ${s.folie + 1})` : "";
+        console.error(`Social-Freigabe ${id}: Schnappschuss fehlgeschlagen${nr}: ${s.grund}`);
+        const fehler = s.grund.startsWith("upload") ? `${grundText("schnappschuss_unvollstaendig")}${nr} Speicher meldet: ${s.grund.slice(7).trim()}` : grundText(s.grund);
+        return antwort(409, { fehler, folie: s.folie });
+      }
       // Fünf Parameter (Stufe 2a F24, F28): bricht ab, wenn der Job den Vorschlag seit dem Lesen neu erzeugt hat
       const r = await db.rpc("admin_social_freigeben", {
         p_id: id, p_version: version, p_bilder: s.bilder, p_erwartet: p.bearbeitet_am, p_erwartet_geaendert: p.geaendert_am,

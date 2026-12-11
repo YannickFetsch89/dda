@@ -23,8 +23,13 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 - Kategorisierung: Rückstand abgebaut (Läufe 03./06.12.: 370/404 Events); seit 08.12. dauerhaft 600 je Lauf (`3e03613`).
 
 ## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
-- **Kunstpalast (403 von Cloudflare) und Meetup (403 auf der internen Schnittstelle) im Admin abschalten** – laut Plan
-  „steht beim Auftraggeber aus“; beide stehen noch in `QUELLEN` (`main.py`). Für Kunstpalast ggf. um Freigabe/Feed bitten.
+- **Kunstpalast und Meetup:** am 10.12. vom Auftraggeber im Admin abgeschaltet (stehen weiter in `QUELLEN`, laufen als
+  „übersprungen“). Für Kunstpalast ggf. später um Freigabe/Feed bitten.
+- **Tiqets zugesagt** (Auftraggeber 10.12.). Bildnutzung freigeschaltet; die Bedingungen hat der Auftraggeber gegenüber
+  Tiqets bestätigt (Affiliate-AGB 9.1): Bilder, Texte und Videos nur, wenn Tiqets sie über die API ausdrücklich für Partner
+  freigibt; jedes Bild direkt auf das Tiqets-Angebot verlinkt; Vorgaben der API einhalten, insbesondere die Bildnachweise
+  (Credits) aus der API anzeigen. Gilt für T3 (Plan 5.5.4): `bild_url` nur mit Credit und Link zum Angebot, nichts
+  unter `web/public` kopieren.
 - **Partnerlinks:** Auf GitHub gesetzt (geprüft 08.12.): `AWIN_PUBLISHER_ID` und `PARTNERLINKS_AKTIV=1` (07.12.),
   `TIQETS_PARTNER_ID` (07.12.), `GYG_PARTNER_ID` (25.11.), Secret `TIQETS_API_TOKEN`; es fehlen `TICKETMASTER_PARTNER_OK`
   und `GYG_API_TOKEN`. Laut `a3ecc97` hat Awin eventim und Reservix zugesagt, ADticket nicht. Offen beim Auftraggeber:
@@ -32,10 +37,25 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   für P2)? **T2/T3 (Reservix-API, Eventim-Feed, Tiqets- und GetYourGuide-API, Tabelle
   `partner_angebote`) sind noch nicht gebaut** – warten auf Zugänge. Secret `TIQETS_API_TOKEN` existiert auf GitHub (07.12.),
   wird aber noch von keinem Code genutzt.
-- Kleinere Punkte: W7-Ausnahme für Ausstellungen (K21) entscheiden; Monatsseiten `/ausblick/…` (Q18, später);
-  Rausgegangen-Abschaltung (Q5, eigener späterer Plan).
+- Kleinere Punkte: Monatsseiten `/ausblick/…` (Q18, später); Rausgegangen-Abschaltung (Q5, eigener späterer Plan).
+- **Laufende Ausstellungen fehlen fast überall** (Befund 10.12. zur Frage W7/K21): Kunstsammlung speichert sie nur
+  am Tag des Laufs, das Kulturportal und die JSON-LD-Häuser verwerfen sie, die Pipeline-Schritte sehen nur Beginn ab
+  heute. Auftraggeber wählt Plan statt Direktreparatur: **`docs/plan-ausstellungen-2026-12-10.md`** (Entwurf, wartet auf
+  Cursor-Prüfung, dann Q1–Q6). Die W7-Ausnahme für Ausstellungen entfällt damit (W7 wird spannenbewusst, Plan 4.3).
 
 ## Nächste Schritte
-1. Mit dem Auftraggeber Kunstpalast/Meetup klären (Admin-Schalter oder aus `QUELLEN` nehmen).
-2. Stand der Partner-Zusagen abfragen; erst dann T2/T3 planen.
+0. Plan Ausstellungen: Cursor-Runde 1 eingearbeitet und geprüft; Nr. 10 entschieden („ganztägig“, Q7/4.7). Als
+   Nächstes Cursor-Runde 2 (Prüfpunkte 8–9), dann Q1–Q7 mit dem Auftraggeber.
+0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., Branch, **noch nicht live**, Cursor-geprüft): Ändert eine
+   Quelle die Uhrzeit eines Termins, legte `events_speichern` eine zweite Zeile an (Website: „div. Zeiten“; d.live:
+   Promi-Tischtennis-WM, Manifest Girls, Broilers). Jetzt in `database/client.py` Schritt 1b: Liefert die Quelle für ihre
+   eigene Event-Seite an einem Tag genau eine Uhrzeit und ist dieselbe Seite mit genau einer Zeile gleichen Titels und
+   anderer Uhrzeit gespeichert, wird diese umgestellt (Feldschutz der Redaktion gilt). Altzeilen blendet der Lauf nicht
+   aus (Cursor Befund 1). Tests `tests/test_uhrzeit_verlegt_2026_12_10.py`, Bericht
+   `docs/cursor-pruefung-uhrzeit-verlegt-2026-12-10.md`. SQL `database/uhrzeit_verlegt_2026-12-10.sql`: Teil 1
+   Verdachtsfälle ansehen, Teil 2 blendet die drei d.live-Fälle aus (+301) – **am 10.12. ausgeführt, 3× ok, 301 live
+   geprüft**. Offen: Push (OK), Log des
+   nächsten Laufs („Geänderte Uhrzeiten: …“) prüfen; Frieren 10.7.2027 (ohne Uhrzeit) ggf. im Admin ausblenden.
+1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)?
+2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.
 3. Nach dem nächsten Lauf (alle 3 Tage) Warnungen prüfen.
