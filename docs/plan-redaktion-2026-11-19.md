@@ -1140,3 +1140,9 @@ Bericht: je Befund Datei:Zeile, Schwere (hoch/mittel/gering), Begründung, Vorsc
 Korrektur-SQL, Silvester-Freigabe, Darts-Freigabe): Livegang ja/nein.
 ```
 
+**Nachprüfung 11.12.2026** (`docs/cursor-nachpruefung-magazin-2026-12-11.md`): Einarbeitung hält, Livegang ja für
+Code, Korrektur-SQL, Silvester und Darts. Zwei geringe Restpunkte, eingearbeitet:
+- Fehlalarm „Start/Beginn um 5 nach …“: `UHRZEIT` lässt „… nach/vor“ durch, erkennt zusätzlich „Einlass: 18“; Tests.
+- Gemischte Zeilenenden in der Arbeitskopie des Korrektur-SQL: Generator schreibt den neuen Text nur mit LF
+  (md5-Schutz weiter auf den alten DB-Text); Datei jetzt identisch mit der Commit-Fassung (0× CR).
+

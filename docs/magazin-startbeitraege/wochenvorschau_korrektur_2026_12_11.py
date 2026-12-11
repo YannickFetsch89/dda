@@ -157,8 +157,10 @@ def main() -> int:
     teile, slugs = [], []
     for slug, k in KORREKTUREN.items():
         b = db.table("magazin_beitraege").select("slug,status,inhalt_md").eq("slug", slug).single().execute().data
-        neu = korrigieren(b["inhalt_md"], k)
-        fehler = pruefen(b["inhalt_md"], neu, k)
+        # Nachprüfung 11.12., Befund 2: neuer Text nur mit LF (Parser normalisiert CRLF ohnehin); md5 unten bleibt der
+        # des unveränderten DB-Textes
+        neu = korrigieren(b["inhalt_md"].replace("\r\n", "\n"), k)
+        fehler = pruefen(b["inhalt_md"].replace("\r\n", "\n"), neu, k)
         if fehler:
             print(slug, "FEHLER:", fehler)
             return 1
