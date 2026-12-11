@@ -66,7 +66,7 @@ import {
   magazinBeitragEntscheidung, pfadPruefen, routeVon, sha256Hex, speicherLeeren, vorschauPruefen,
 } from "@/lib/pfad-pruefung";
 import { seitenAlternates, seitenMetadaten } from "@/lib/seo";
-import { AutorZeile, eventsGruppieren, MagazinOrtKarte, MagazinText } from "@/components/magazin";
+import { abschnitteBilden, AutorZeile, eventsGruppieren, kartenNebenText, MagazinOrtKarte, MagazinText } from "@/components/magazin";
 import { erwaehntIn, lesetippFuer, startAuswahl, wochenvorschauFuer } from "@/components/magazin-verweise";
 import { filterRubriken, karteDaten, themenZaehlen, titelgeschichte } from "@/lib/magazin-uebersicht";
 import { sammlungJsonLd } from "@/lib/magazin-json-ld";
@@ -664,6 +664,35 @@ describe("Event-Einbettungen gruppieren", () => {
       { art: "einbettung", typ: "guide", id: "weihnachtsmaerkte" }, e("d"), e("e"), e("f"),
     ]);
     expect(teile.map((t) => (t.art === "events" ? t.ids.join("") : t.art))).toEqual(["ab", "absatz", "c", "einbettung", "def"]);
+  });
+});
+
+// ---------- Gliederung: Abschnitte und Karte neben Text (11.12.2026) ----------
+describe("Abschnitte und Karte neben Text", () => {
+  const absatz = (t: string) => ({ art: "absatz" as const, inhalt: [{ art: "text" as const, text: t }] });
+  const e = (id: string) => ({ art: "einbettung" as const, typ: "event" as const, id });
+  const h2 = (t: string) => ({ art: "h2" as const, id: t, text: t });
+
+  it("Text vor 1–2 Karten wird ein Paar, ab drei Karten bleibt das Raster", () => {
+    const teile = kartenNebenText(eventsGruppieren([absatz("a"), absatz("b"), e("1"), absatz("c"), e("2"), e("3"), absatz("d"), e("4"), e("5"), e("6"), h2("x"), e("7")]));
+    expect(teile.map((t) => t.art === "paar" ? `paar(${t.text.length}:${t.ids.join("")})` : t.art === "events" ? `events(${t.ids.join("")})` : t.art))
+      .toEqual(["paar(2:1)", "paar(1:23)", "absatz", "events(456)", "h2", "events(7)"]);
+  });
+
+  it("Abschnitte je Überschrift, Einleitung ohne Überschrift", () => {
+    const ab = abschnitteBilden([absatz("intro"), h2("a"), absatz("x"), h2("b")]);
+    expect(ab.map((a) => a.map((t) => t.art).join(","))).toEqual(["absatz", "h2,absatz", "h2"]);
+    expect(abschnitteBilden([h2("a")]).length).toBe(1);
+  });
+
+  it("weiß/grau abwechselnd ab der ersten Überschrift, Karte im Paar", () => {
+    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: [absatz("intro"), h2("a"), absatz("x"), h2("b"), absatz("y"), h2("c")], events: [], orte: [], heute: "2026-12-11" }));
+    expect(html.match(/mz-abschnitt--hell/g)?.length).toBe(2);
+    expect(html.indexOf("mz-abschnitt--hell")).toBeGreaterThan(html.indexOf("intro"));
+    // Ohne geladene Events bleibt nur der Text (kein leeres Paar)
+    const ohne = renderToStaticMarkup(createElement(MagazinText, { bloecke: [absatz("t"), e("00000000-0000-4000-8000-000000000001")], events: [], orte: [], heute: "2026-12-11" }));
+    expect(ohne).toContain("<p><span>t</span></p>");
+    expect(ohne).not.toContain("mz-paar");
   });
 });
 

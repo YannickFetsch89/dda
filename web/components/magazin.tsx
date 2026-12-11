@@ -1,6 +1,7 @@
 // Darstellung des Magazins (Plan docs/plan-redaktion-2026-11-19.md, 5.2): Text mit Einbettungen, schmale Ort-Karte
-// (ohne Google-Foto und -Bewertung), Guide- und Tag-Kasten, Beitragskarten, Autorenzeile. Alles Server-Komponenten.
+// (Google-Foto nur mit Nachweis, nie Bewertung), Guide- und Tag-Kasten, Beitragskarten, Autorenzeile. Alles Server-Komponenten.
 import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 import { EventKarte, Icon } from "./karten";
 import { typIcon, typLabel } from "./ort-karten";
 import { tagLang } from "@/lib/datum";
@@ -97,7 +98,11 @@ function TagKasten({ tag }: { tag: string }) {
 }
 
 /** Aufeinanderfolgende Event-Einbettungen als eine Gruppe – sie stehen im Raster nebeneinander (Auftraggeber, 23.11.2026). */
-export type TextTeil = Block | { art: "events"; ids: string[] };
+export type TextTeil =
+  | Block
+  | { art: "events"; ids: string[] }
+  /** Text mit seinen 1–2 Event-Karten: am Desktop Karte links, Text rechts (Auftraggeber 11.12.2026) */
+  | { art: "paar"; text: Block[]; ids: string[] };
 
 export function eventsGruppieren(bloecke: Block[]): TextTeil[] {
   const teile: TextTeil[] = [];
@@ -113,51 +118,113 @@ export function eventsGruppieren(bloecke: Block[]): TextTeil[] {
   return teile;
 }
 
-/** Beitragstext mit Einbettungen. Events und Orte kommen live aus der Datenbank (Plan T3). */
+const istText = (t: TextTeil | undefined) => t?.art === "absatz" || t?.art === "liste";
+
+/**
+ * Text direkt vor einer Gruppe aus 1–2 Event-Karten wird mit ihr ein „Paar“ (Desktop: Karte links, Text rechts).
+ * Gruppen ab drei Karten bleiben ein Raster unter dem Text (z. B. Wochenvorschau-Tage), Karten ohne Text davor auch.
+ */
+export function kartenNebenText(teile: TextTeil[]): TextTeil[] {
+  const aus: TextTeil[] = [];
+  for (const t of teile) {
+    if (t.art === "events" && t.ids.length <= 2) {
+      let n = 0;
+      while (istText(aus[aus.length - 1 - n])) n++;
+      if (n) {
+        aus.push({ art: "paar", text: aus.splice(aus.length - n, n) as Block[], ids: t.ids });
+        continue;
+      }
+    }
+    aus.push(t);
+  }
+  return aus;
+}
+
+/** Abschnitte: neuer Abschnitt an jeder ##-Überschrift; was davor steht (Einleitung), ist ein Abschnitt ohne Überschrift. */
+export function abschnitteBilden(teile: TextTeil[]): TextTeil[][] {
+  const abschnitte: TextTeil[][] = [[]];
+  for (const t of teile) {
+    if (t.art === "h2") abschnitte.push([t]);
+    else abschnitte[abschnitte.length - 1].push(t);
+  }
+  return abschnitte.filter((a) => a.length > 0);
+}
+
+/**
+ * Beitragstext mit Einbettungen. Events und Orte kommen live aus der Datenbank (Plan T3).
+ * Seit 11.12.2026 gegliedert: Abschnitte je ##-Überschrift mit abwechselndem Hintergrund (grau/weiß), Text und
+ * 1–2 Event-Karten am Desktop nebeneinander.
+ */
 export function MagazinText({ bloecke, events, orte, heute, beitragId }: { bloecke: Block[]; events: DddEvent[]; orte: MagazinOrt[]; heute: string; beitragId?: string }) {
   const eventNach = new Map(events.map((e) => [e.id, e]));
   const ortNach = new Map(orte.map((o) => [o.slug, o]));
+  const karten = (ids: string[]) => ids.map((id) => eventNach.get(id)).filter((e): e is DddEvent => !!e);
+
+  const teil = (b: TextTeil, i: number): ReactNode => {
+    switch (b.art) {
+      case "paar": {
+        // Gelöschte Events fallen still heraus; ohne Karte bleibt nur der Text
+        const k = karten(b.ids);
+        const text = b.text.map((t, j) => teil(t, j));
+        return k.length ? (
+          <div key={i} className="mz-paar">
+            <div className="mz-paar__text">{text}</div>
+            <div className="mz-paar__karten" role="list">
+              {k.map((e) => <EventKarte key={e.id} e={e} heute={heute} />)}
+            </div>
+          </div>
+        ) : <Fragment key={i}>{text}</Fragment>;
+      }
+      case "events": {
+        // Gelöschte oder nicht mehr geladene Events fallen still heraus (wie bisher die einzelne Karte)
+        const k = karten(b.ids);
+        return k.length ? (
+          <div key={i} className="mz-einbettungen" role="list">
+            {k.map((e) => <EventKarte key={e.id} e={e} heute={heute} />)}
+          </div>
+        ) : null;
+      }
+      case "bild":
+        // Zwischenbild aus dem Bucket des Beitrags; ohne Beitrag-ID (z. B. Tests ohne Kontext) entfällt es
+        return beitragId ? (
+          <figure key={i} className="mz-bild">
+            {/* eslint-disable-next-line @next/next/no-img-element -- eigenes, bereits verkleinertes WebP aus dem Bucket */}
+            <img src={`/magazin-bilder/${beitragId}/${b.variante}.webp`} alt={b.alt} width={1600} height={900} loading="lazy" decoding="async" />
+            {b.nachweis && <figcaption>{b.nachweis}</figcaption>}
+          </figure>
+        ) : null;
+      case "h2":
+        return <h2 key={i} id={b.id} className="d">{b.text}</h2>;
+      case "h3":
+        return <h3 key={i}>{b.text}</h3>;
+      case "absatz":
+        return <p key={i}><InlineText teile={b.inhalt} /></p>;
+      case "liste": {
+        const punkte = b.punkte.map((p, j) => <li key={j}><InlineText teile={p} /></li>);
+        return b.nummeriert ? <ol key={i}>{punkte}</ol> : <ul key={i}>{punkte}</ul>;
+      }
+      case "einbettung": {
+        if (b.typ === "ort") {
+          const o = ortNach.get(b.id);
+          return o ? <MagazinOrtKarte key={i} ort={o} /> : null;
+        }
+        if (b.typ === "guide") return <GuideKasten key={i} slug={b.id} />;
+        return <TagKasten key={i} tag={b.id} />;
+      }
+    }
+  };
+
+  let mitUeberschrift = 0;
   return (
     <div className="mz-text">
-      {eventsGruppieren(bloecke).map((b, i) => {
-        switch (b.art) {
-          case "events": {
-            // Gelöschte oder nicht mehr geladene Events fallen still heraus (wie bisher die einzelne Karte)
-            const karten = b.ids.map((id) => eventNach.get(id)).filter((e): e is DddEvent => !!e);
-            return karten.length ? (
-              <div key={i} className="mz-einbettungen" role="list">
-                {karten.map((e) => <EventKarte key={e.id} e={e} heute={heute} />)}
-              </div>
-            ) : null;
-          }
-          case "bild":
-            // Zwischenbild aus dem Bucket des Beitrags; ohne Beitrag-ID (z. B. Tests ohne Kontext) entfällt es
-            return beitragId ? (
-              <figure key={i} className="mz-bild">
-                {/* eslint-disable-next-line @next/next/no-img-element -- eigenes, bereits verkleinertes WebP aus dem Bucket */}
-                <img src={`/magazin-bilder/${beitragId}/${b.variante}.webp`} alt={b.alt} width={1600} height={900} loading="lazy" decoding="async" />
-                {b.nachweis && <figcaption>{b.nachweis}</figcaption>}
-              </figure>
-            ) : null;
-          case "h2":
-            return <h2 key={i} id={b.id} className="d">{b.text}</h2>;
-          case "h3":
-            return <h3 key={i}>{b.text}</h3>;
-          case "absatz":
-            return <p key={i}><InlineText teile={b.inhalt} /></p>;
-          case "liste": {
-            const punkte = b.punkte.map((p, j) => <li key={j}><InlineText teile={p} /></li>);
-            return b.nummeriert ? <ol key={i}>{punkte}</ol> : <ul key={i}>{punkte}</ul>;
-          }
-          case "einbettung": {
-            if (b.typ === "ort") {
-              const o = ortNach.get(b.id);
-              return o ? <MagazinOrtKarte key={i} ort={o} /> : null;
-            }
-            if (b.typ === "guide") return <GuideKasten key={i} slug={b.id} />;
-            return <TagKasten key={i} tag={b.id} />;
-          }
-        }
+      {abschnitteBilden(kartenNebenText(eventsGruppieren(bloecke))).map((abschnitt, i) => {
+        // Abwechselnd weiß/grau ab der ersten Überschrift; die Einleitung bleibt grau wie die Seite
+        const hell = abschnitt[0].art === "h2" && mitUeberschrift++ % 2 === 0;
+        return (
+          <section key={i} className={hell ? "mz-abschnitt mz-abschnitt--hell" : "mz-abschnitt"}>
+            {abschnitt.map((t, j) => teil(t, j))}
+          </section>
+        );
       })}
     </div>
   );

@@ -49,6 +49,14 @@ geht vor).
   (`magazinOrtFoto`), immer mit „Foto: …“-Nachweis, nur bei Orten mit sichtbarer Ortsseite; keine Bewertungen, kein
   Google-Foto als Aufmacher. Cursor-Prüfung und Nachprüfung 11.12. eingearbeitet (Anhang G.1): SQL neu erzeugt (nur LF), Silvester-Text ohne „Einlass ab 18“, Prüfung (b) schärfer. **Live seit 11.12.** (Merge 22c7a8c, Deploy 48773358450): Inhaltsverzeichnis ohne Doppelnummern, Google-Fotos mit Nachweis in den Ortskarten (Darts-Vorschau geprüft), neue Prompt-Regeln.
 
+- 11.12.: **Zwischenbilder im Text** live (`{{bild:<variante> | Alt | Nachweis}}`, Variante mit `im_text: true`, Plan
+  Aufmacher Nachtrag 11.12.). Darts: KI-Wurfbild `…bd70` vor „Selbst werfen“ (0,11 $). Silvester: Pexels-Aufmacher
+  `foto-…0974` und Zwischenbild `foto-…242c` (Karolina Grabowska), 77 Fettungen.
+- 11.12.: **Layout (nur Branch, NICHT live, Auftraggeber prüft):** Beitrag am Desktop breiter (1120 px), Abschnitte je
+  ##-Überschrift abwechselnd weiß/grau, Text + 1–2 Event-Karten am Desktop nebeneinander (Karte links); ab 3 Karten
+  Raster wie bisher. Gilt nach dem Push für alle Beiträge (`kartenNebenText`, `abschnitteBilden` in components/magazin.tsx).
+  Lokal ansehen: `.claude/launch.json` „web-magazin“ (Port 3123, `web/.env.local` aus der Python-.env).
+
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
 2. **Auftraggeber:** `database/magazin_aufmacher_wochenvorschau_2026-12-10.sql` im SQL-Editor ausführen (setzt `…6ba4`
