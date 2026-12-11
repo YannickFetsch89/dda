@@ -52,7 +52,7 @@ geht vor).
 - 11.12.: **Zwischenbilder im Text** live (`{{bild:<variante> | Alt | Nachweis}}`, Variante mit `im_text: true`, Plan
   Aufmacher Nachtrag 11.12.). Darts: KI-Wurfbild `…bd70` vor „Selbst werfen“ (0,11 $). Silvester: Pexels-Aufmacher
   `foto-…0974` und Zwischenbild `foto-…242c` (Karolina Grabowska), 77 Fettungen.
-- 11.12.: **Layout (nur Branch, NICHT live, Auftraggeber prüft):** Beitrag am Desktop breiter (1120 px), Abschnitte je
+- 11.12.: **Layout (live seit 11.12., vom Auftraggeber freigegeben):** Beitrag am Desktop breiter (1120 px), Abschnitte je
   ##-Überschrift abwechselnd weiß/grau, Text + 1–2 Event-Karten am Desktop nebeneinander (Karte links); ab 3 Karten
   Raster wie bisher. Gilt nach dem Push für alle Beiträge (`kartenNebenText`, `abschnitteBilden` in components/magazin.tsx).
   Lokal ansehen: `.claude/launch.json` „web-magazin“ (Port 3123, `web/.env.local` aus der Python-.env).
