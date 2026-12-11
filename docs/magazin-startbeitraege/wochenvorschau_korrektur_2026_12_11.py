@@ -135,6 +135,8 @@ def pruefen(alt: str, neu: str, k: dict) -> list[str]:
                     fehler.append(f"Datum {d} in „{z}“ außerhalb {von}–{bis}")
     if any(z.startswith("## ") and "**" in z for z in neu.splitlines()):
         fehler.append("Fettung in einer Überschrift")
+    if "\r\r" in neu:
+        fehler.append("doppeltes \\r im Text")
     if neu.count("**") % 2:
         fehler.append("ungerade Zahl von **")
     return fehler
@@ -168,7 +170,10 @@ def main() -> int:
                      f"WHERE slug = '{slug}' AND status = 'veroeffentlicht' AND md5(inhalt_md) = '{md5}';\n")
         slugs.append(slug)
     liste = ", ".join(f"'{s}'" for s in slugs)
-    (STAMM / "database" / "magazin_wochenvorschau_korrektur_2026-12-11.sql").write_text(
+    ziel = STAMM / "database" / "magazin_wochenvorschau_korrektur_2026-12-11.sql"
+    # Cursor-Prüfung 11.12., Befund 1: write_text übersetzt unter Windows jedes \n in \r\n – aus den CRLF der DB
+    # würde \r\r\n (doppelte Leerzeilen). Deshalb ohne Übersetzung schreiben: Zeilenenden bleiben wie in der DB.
+    ziel.write_text(
         "-- Magazin: Wochenvorschauen 23.11., 30.11. und 7.12.2026 – Tagesüberschriften mit Schlagwörtern\n"
         "-- („Mi, 9.12. in Düsseldorf: Künstlergespräch, Rudelsingen, Rea Garvey“) und fette Schlagwörter (Auftraggeber 11.12.2026).\n"
         "-- Erzeugt von docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py. Nur im SQL-Editor (postgres):\n"
@@ -179,8 +184,12 @@ def main() -> int:
         "SELECT slug,\n"
         "       (length(inhalt_md) - length(replace(inhalt_md, ' in Düsseldorf: ', ''))) / length(' in Düsseldorf: ') AS tage,\n"
         "       CASE WHEN (length(inhalt_md) - length(replace(inhalt_md, ' in Düsseldorf: ', ''))) / length(' in Düsseldorf: ') >= 7\n"
-        "                 AND inhalt_md NOT LIKE '%## Montag, %' THEN 'ok' ELSE 'FEHLER' END AS kontrolle\n"
-        f"FROM public.magazin_beitraege WHERE slug IN ({liste}) ORDER BY slug;\n", encoding="utf-8")
+        "                 AND inhalt_md NOT LIKE '%## Montag, %'\n"
+        "                 AND strpos(inhalt_md, chr(13) || chr(13)) = 0 THEN 'ok' ELSE 'FEHLER' END AS kontrolle\n"
+        f"FROM public.magazin_beitraege WHERE slug IN ({liste}) ORDER BY slug;\n", encoding="utf-8", newline="")
+    if b"\r\r" in ziel.read_bytes():
+        print("FEHLER: doppeltes \\r in der SQL-Datei")
+        return 1
     print("SQL geschrieben: database/magazin_wochenvorschau_korrektur_2026-12-11.sql")
     return 0
 

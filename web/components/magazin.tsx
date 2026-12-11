@@ -42,11 +42,13 @@ function InlineText({ teile }: { teile: Inline[] }) {
  * (Nachtrag 11.12.2026 zu Plan Redaktion 1.4). Bewertungen nie.
  */
 export function MagazinOrtKarte({ ort }: { ort: MagazinOrt }) {
+  // Proxy-Bild (Google/Fremdbild) nie ohne Nachweis – auch wenn ein Aufrufer MagazinOrt falsch baut (Cursor 11.12., Befund 4)
+  const bild = ort.bild && (ort.nachweis || !ort.bild.startsWith("/ort-foto/")) ? ort.bild : null;
   const inhalt = (
     <>
-      {ort.bild ? (
+      {bild ? (
         // eslint-disable-next-line @next/next/no-img-element -- kleines Vorschaubild (eigene Datei oder /ort-foto-Proxy)
-        <img className="mz-ort__bild" src={ort.bild} alt="" width={96} height={72} loading="lazy" decoding="async" />
+        <img className="mz-ort__bild" src={bild} alt="" width={96} height={72} loading="lazy" decoding="async" />
       ) : (
         <span className="mz-ort__icon"><Icon name={typIcon(ort.typ)} /></span>
       )}
@@ -56,7 +58,7 @@ export function MagazinOrtKarte({ ort }: { ort: MagazinOrt }) {
           {typLabel(ort.typ)}
           {ort.stadtteil ? ` · ${stadtteilName(ort.stadtteil)}` : ""}
         </span>
-        {ort.bild && ort.nachweis && <span className="mz-ort__credit">Foto: {ort.nachweis}</span>}
+        {bild && ort.nachweis && <span className="mz-ort__credit">Foto: {ort.nachweis}</span>}
       </span>
       {ort.pfad && <span className="mz-ort__pfeil" aria-hidden>→</span>}
     </>

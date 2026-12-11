@@ -1091,3 +1091,17 @@ docs/plan-redaktion-2026-11-19.md (Abschnitt 1.4 und Anhang G), docs/handoff/mag
 
 Bericht: je Befund Datei:Zeile, Schwere (hoch/mittel/gering), Begründung, Vorschlag. Am Ende: Livegang ja/nein.
 ```
+
+### G.1 Cursor-Prüfung vom 11.12.2026 – Einarbeitung
+
+Bericht: `docs/cursor-pruefung-magazin-2026-12-11.md` (Livegang zunächst „nein“ für das Gesamtpaket; Code freigabefähig).
+
+| Befund | Schwere | Eingearbeitet |
+|---|---|---|
+| 1 Korrektur-SQL: `\r\r\n` im ersten Beitrag (Windows-`write_text` × CRLF aus der DB) | hoch | Generator schreibt ohne Zeilenend-Übersetzung (`newline=""`), bricht bei `\r\r` ab; SQL neu erzeugt, Gegenprobe bytegenau gegen die DB (nur Überschriften und `**` anders); Kontrollblock prüft zusätzlich `chr(13)‖chr(13)` |
+| 2 Anker `#montag-…` → `#mo-23-11-…` | mittel | akzeptiert (vom Auftraggeber gewollt); kein interner Link auf alte Anker (DB geprüft); Stichprobe der TOC-Links nach dem SQL im Handoff |
+| 3 Silvester „Einlass ab 18“ umgeht (b), „Mindestverzehr“ | mittel | Text: „Zutritt erst ab 18 Jahren“, Mindestverzehr gestrichen, Entwurf neu angelegt (grün). `UHRZEIT` erkennt jetzt „Einlass/Beginn/Start/Türöffnung ab/um <Zahl>“ (nicht „ab 18 Jahren“), `PREIS` „Mindestverzehr“; Tests |
+| 4 Karte könnte Proxy-Bild ohne Nachweis zeigen | gering | `MagazinOrtKarte` zeigt `/ort-foto/…` nur mit Nachweis; Test |
+| 5 „1 Musical“ ohne Punkt → `<ol>` | gering | belassen (bewusst streng) |
+| 6 TOC ohne Beschriftung | gering | `aria-label="Inhalt"` an beiden Listen |
+

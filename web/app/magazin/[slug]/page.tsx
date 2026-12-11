@@ -120,9 +120,9 @@ async function BeitragInhalt({ params }: Props) {
         <details className="mz-toc" open>
           <summary>Inhalt</summary>
           {eigeneNummern(toc) ? (
-            <ul className="mz-toc-eigen">{toc.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.text}</a></li>)}</ul>
+            <ul className="mz-toc-eigen" aria-label="Inhalt">{toc.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.text}</a></li>)}</ul>
           ) : (
-            <ol>{toc.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.text}</a></li>)}</ol>
+            <ol aria-label="Inhalt">{toc.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.text}</a></li>)}</ol>
           )}
         </details>
       )}

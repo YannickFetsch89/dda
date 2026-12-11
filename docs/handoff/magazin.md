@@ -47,7 +47,7 @@ geht vor).
   `docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py`, md5-Schutz).
 - 11.12.: **Google-Fotos in Ortskarten** (Plan Redaktion Anhang G, Entscheidung des Auftraggebers): Bild wie im Guide
   (`magazinOrtFoto`), immer mit „Foto: …“-Nachweis, nur bei Orten mit sichtbarer Ortsseite; keine Bewertungen, kein
-  Google-Foto als Aufmacher. Cursor-Prüfung aller Änderungen seit 92dd59a steht aus (Prompt im Anhang G, Bericht als `docs/cursor-pruefung-magazin-2026-12-11.md`); Push erst danach.
+  Google-Foto als Aufmacher. Cursor-Prüfung 11.12. (`docs/cursor-pruefung-magazin-2026-12-11.md`) eingearbeitet (Anhang G.1): SQL neu erzeugt (kein `\r\r\n` mehr), Silvester-Text ohne „Einlass ab 18“, Prüfung (b) schärfer. Erst nach Push live.
 
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
@@ -68,7 +68,7 @@ geht vor).
    gesetzt, `…e3c6` als Alternative; 0,55 $ (drei Versuche verworfen – vermutlich Zahlen der Dartscheibe als „fremde
    Schrift“). Bildkosten Dezember ≈ 2,69 $. Ortskarten zeigen nach dem Push die Google-Fotos mit Nachweis (Anhang G).
 9. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
-10. **Auftraggeber:** `database/magazin_wochenvorschau_korrektur_2026-12-11.sql` ausführen (Kontrolle: drei Zeilen „ok“).
+10. **Auftraggeber:** `database/magazin_wochenvorschau_korrektur_2026-12-11.sql` ausführen (Kontrolle: drei Zeilen „ok“); danach in den drei Beiträgen die Links im Inhaltsverzeichnis anklicken (Anker heißen jetzt `#mo-23-11-in-duesseldorf-…`).
 
 ## Nächste Schritte
 Punkt 2 und 4 mit dem Auftraggeber. Nichts auf den Hauptbranch pushen ohne sein OK.

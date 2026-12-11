@@ -258,9 +258,14 @@ class PruefungenTest(unittest.TestCase):
 
     def test_b_uhrzeit_preis_ausverkauft(self):
         for text in ("Einlass 19:30 am Rhein.", "Beginn um 20 Uhr.", "Karten ab 12 €.", "Für 5 Euro dabei.",
-                     "Der Eintritt ist kostenlos.", "Leider ausverkauft."):
+                     "Der Eintritt ist kostenlos.", "Leider ausverkauft.", "Einlass ab 18.", "Beginn um 21, danach Party.",
+                     "Ein Mindestverzehr gilt nicht."):
             abschnitte = [{"ueberschrift": "Montag, 30. November", "text_md": fliesstext() + " " + text, "event_ids": [E1]}]
             self.assertTrue(any(p.startswith("(b)") for p in self.punkte(self.entwurf(abschnitte=abschnitte))), text)
+
+    def test_b_alter_ist_keine_uhrzeit(self):
+        abschnitte = [{"ueberschrift": "Montag, 30. November", "text_md": fliesstext() + " Zutritt erst ab 18 Jahren. Einlass ab 16 Jahre.", "event_ids": [E1]}]
+        self.assertEqual(self.punkte(self.entwurf(abschnitte=abschnitte)), [])
 
     def test_b_europa_und_uhrwerk_schlagen_nicht_an(self):
         abschnitte = [{"ueberschrift": "Montag, 30. November", "text_md": fliesstext() + " Europa tanzt, das Uhrwerk tickt.", "event_ids": [E1]}]

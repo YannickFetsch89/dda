@@ -222,8 +222,9 @@ def auswahl_holen(rubrik: str, von: date, bis: date, schluessel: str | None, pos
 
 # ── Prüfungen (Plan 4.2 Schritt 3) ─────────────────────────────────────────────────────────────────
 
-UHRZEIT = re.compile(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b(?!\.)|\bUhr\b")
-PREIS = re.compile(r"€|\bEuro\b|\bEUR\b|\bkostenlos\b|\beintritt frei\b", re.I)
+# „Einlass ab 18“ ohne „Uhr“ ist auch eine Uhrzeit (Cursor-Prüfung 11.12., Befund 3); „ab 18 Jahren“ (Alter) bleibt erlaubt
+UHRZEIT = re.compile(r"\b([01]?\d|2[0-3])[:.]([0-5]\d)\b(?!\.)|\bUhr\b|\b(?:Einlass|Beginn|Start|Türöffnung)\s+(?:ab|um)\s+\d{1,2}\b(?![.,]?\d|\s*Jahr)", re.I)
+PREIS = re.compile(r"€|\bEuro\b|\bEUR\b|\bkostenlos\b|\beintritt frei\b|\bMindestverzehr\b", re.I)
 AUSVERKAUFT = re.compile(r"ausverkauft|restlos", re.I)
 DATUM_MONAT = re.compile(r"\b(\d{1,2})\.\s*(" + "|".join(MONATE) + r")\b")
 DATUM_ZAHL = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})?")

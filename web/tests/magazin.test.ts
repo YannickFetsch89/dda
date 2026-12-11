@@ -754,4 +754,10 @@ describe("Ortskarte mit Google-Foto", () => {
     expect(html).toContain('src="/ort-foto/fattys"');
     expect(html).toContain("Foto: Max M.");
   });
+
+  it("Karte zeigt kein Proxy-Bild ohne Nachweis (Cursor 11.12., Befund 4)", () => {
+    const html = renderToStaticMarkup(createElement(MagazinOrtKarte, { ort: { slug: "fattys", name: "Fatty's", typ: "kneipe", stadtteil: "Altstadt", pfad: null, bild: "/ort-foto/fattys", nachweis: null } }));
+    expect(html).not.toContain("<img");
+    expect(html).toContain("mz-ort__icon");
+  });
 });
