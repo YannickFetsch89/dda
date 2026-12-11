@@ -40,7 +40,14 @@ geht vor).
   Überschriften im Inhaltsverzeichnis nicht noch einmal nummerieren. Umgesetzt: `REGELN` + `PROMPT_VERSION 2026-12-11.1`
   (pipeline/magazin.py), Inhaltsverzeichnis als Liste ohne Nummern, wenn die Überschriften schon Zahlen tragen
   (`eigeneNummern`, web/lib/magazin-markdown.ts) – behebt „1. 1. …“ im Familien-Beitrag ohne SQL. Erst nach Push live.
-- Google-Fotos im Magazin: bewusst aus (Plan Redaktion 1.4, Google-Bedingungen EWR); Änderung nur per Plan-Nachtrag.
+- 11.12.: **Tagesüberschriften** der Wochenvorschau jetzt „Mi, 9.12. in Düsseldorf: Künstlergespräch, Rudelsingen,
+  Rea Garvey“ (je Event ein Schlagwort, nie volle Titel) – `VORLAGEN["wochenvorschau"]`, `PROMPT_VERSION 2026-12-11.2`.
+  Die drei veröffentlichten Wochenvorschauen (23.11., 30.11., 7.12.) bekommen neue Überschriften und Fettungen per
+  `database/magazin_wochenvorschau_korrektur_2026-12-11.sql` (erzeugt von
+  `docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py`, md5-Schutz).
+- 11.12.: **Google-Fotos in Ortskarten** (Plan Redaktion Anhang G, Entscheidung des Auftraggebers): Bild wie im Guide
+  (`magazinOrtFoto`), immer mit „Foto: …“-Nachweis, nur bei Orten mit sichtbarer Ortsseite; keine Bewertungen, kein
+  Google-Foto als Aufmacher. Cursor-Prüfung der Umsetzung steht aus (Prompt im Anhang G). Erst nach Push live.
 
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
@@ -59,8 +66,9 @@ geht vor).
    `database/magazin_darts_2026-12-11_freigabe.sql`. Gültig bis 3.1.; taucht ein Public Viewing auf, ergänzen.
    Aufmacher 11.12. per Job (`ki_erzwingen`, sonst nimmt E4 das Sutton's-Foto): `…6e49` (Siebdruck, Mitte +3,7 → 0,0 %)
    gesetzt, `…e3c6` als Alternative; 0,55 $ (drei Versuche verworfen – vermutlich Zahlen der Dartscheibe als „fremde
-   Schrift“). Bildkosten Dezember ≈ 2,69 $. Ortskarten zeigen nur eigene Fotos (`magazinOrtBild`), die meisten Kneipen haben keins.
+   Schrift“). Bildkosten Dezember ≈ 2,69 $. Ortskarten zeigen nach dem Push die Google-Fotos mit Nachweis (Anhang G).
 9. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
+10. **Auftraggeber:** `database/magazin_wochenvorschau_korrektur_2026-12-11.sql` ausführen (Kontrolle: drei Zeilen „ok“).
 
 ## Nächste Schritte
 Punkt 2 und 4 mit dem Auftraggeber. Nichts auf den Hauptbranch pushen ohne sein OK.

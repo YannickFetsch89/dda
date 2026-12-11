@@ -59,7 +59,7 @@ PREIS_EIN = 4.0 / 1_000_000
 PREIS_AUS = 20.0 / 1_000_000
 DECKEL_USD = 10.0
 SCHAETZUNG_USD = {"wochenvorschau": 0.22, "monats-tipps": 0.29}
-PROMPT_VERSION = "2026-12-11.1"  # Fettungen, keine doppelte Nummerierung
+PROMPT_VERSION = "2026-12-11.2"  # Fettungen, keine doppelte Nummerierung, Tagesüberschriften mit Schlagwörtern
 AUSWAHL_TIMEOUT = 30
 PROFIL_ORDNER = Path(__file__).with_name("magazin_profile")
 
@@ -425,8 +425,10 @@ Regeln (verbindlich):
 
 VORLAGEN = {
     "wochenvorschau": "Rubrik Wochenvorschau „Was ist los in Düsseldorf?“: Highlight der Woche zuerst, dann die Tage "
-                      "Montag bis Sonntag mit je 2–3 Events (Überschrift je Tag, z. B. „Montag, 30. November“), "
-                      "zum Schluss ein Hinweis auf [das Wochenende](/wochenende).",
+                      "Montag bis Sonntag mit je 2–3 Events. Überschrift je Tag im Format „Mi, 9.12. in Düsseldorf: "
+                      "Schlagwort, Schlagwort, Schlagwort“ – je Event ein kurzes Schlagwort (Name des Künstlers, "
+                      "Stichwort aus dem Titel oder allgemein wie „Kunst & Kultur“), nie die vollen Eventtitel, nie "
+                      "nur der Wochentag. Zum Schluss ein Hinweis auf [das Wochenende](/wochenende).",
     "monats-tipps": "Rubrik Monats-Tipps „Top-Events im <Monat>“: Top-Event des Monats zuerst, dann Abschnitte nach "
                     "Stimmung (Konzerte, Bühne, Familie, Ausgehen …) mit 10–15 Events insgesamt.",
 }

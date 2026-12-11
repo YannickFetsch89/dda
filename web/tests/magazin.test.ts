@@ -58,7 +58,7 @@ import {
 import { auswahlRechnen, schluesselOk, zeitraumPassend } from "@/lib/magazin-auswahl";
 import { imErlaubtenOrdner } from "@/lib/magazin-bild-pfad";
 import { ERLAUBTE_FALLBACK_HEROS, heroErlaubt, heroFuer, RUBRIK_ERSATZ, zuschnittPruefen } from "@/lib/magazin-bilder";
-import { magazinOrtBild, ortZiel } from "@/lib/magazin-daten";
+import { magazinOrtBild, magazinOrtFoto, ortZiel } from "@/lib/magazin-daten";
 import { feedXml, FEED_MAX, rfc822, xml } from "@/lib/magazin-feed";
 import { artikelJsonLd, autorJsonLd } from "@/lib/magazin-json-ld";
 import { eigeneNummern, einbettungPruefen, inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
@@ -725,5 +725,33 @@ describe("Ortskarte mit eigenem Bild", () => {
     const html = renderToStaticMarkup(createElement(MagazinOrtKarte, { ort: { slug: "jaenner", name: "Jaenner", typ: "cafe", stadtteil: "Flingern", pfad: "/guides/restaurants-cafes/jaenner", bild: "/ort-bilder/restaurants-cafes/jaenner.webp" } }));
     expect(html).toContain('src="/ort-bilder/restaurants-cafes/jaenner.webp"');
     expect(html).not.toContain("mz-ort__icon");
+  });
+});
+
+// ---------- Ortskarte mit Google-Foto wie im Guide (Nachtrag 11.12.2026) ----------
+describe("Ortskarte mit Google-Foto", () => {
+  const google = { name: "places/abc/photos/xyz", autor: "Max M.", autor_url: "https://maps.google.com/contrib/1" };
+  it("Google-Foto über /ort-foto, nur mit Nachweis", () => {
+    expect(magazinOrtFoto({ slug: "fattys", bild_url: null, bild_attribution: "Max M.", extras: { google_foto: google, foto_version: 2 } }))
+      .toEqual({ bild: "/ort-foto/fattys?v=2", nachweis: "Max M." });
+    expect(magazinOrtFoto({ slug: "fattys", bild_url: null, bild_attribution: null, extras: { google_foto: google } }))
+      .toEqual({ bild: null, nachweis: null });
+    expect(magazinOrtFoto({ slug: "leer", bild_url: null, bild_attribution: "x", extras: {} })).toEqual({ bild: null, nachweis: null });
+  });
+
+  it("eigenes Bild geht vor und braucht keinen Nachweis", () => {
+    expect(magazinOrtFoto({ slug: "jaenner", bild_url: "/ort-bilder/restaurants-cafes/jaenner.webp", bild_attribution: "Google", extras: { google_foto: google } }))
+      .toEqual({ bild: "/ort-bilder/restaurants-cafes/jaenner.webp", nachweis: null });
+  });
+
+  it("Fremdbild mit Nachweispflicht erscheint mit Nachweis", () => {
+    expect(magazinOrtFoto({ slug: "koe-on-ice", bild_url: "/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp", bild_attribution: "DEG", extras: {} }))
+      .toEqual({ bild: "/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp", nachweis: "DEG" });
+  });
+
+  it("Karte zeigt den Fotonachweis", () => {
+    const html = renderToStaticMarkup(createElement(MagazinOrtKarte, { ort: { slug: "fattys", name: "Fatty's", typ: "kneipe", stadtteil: "Altstadt", pfad: null, bild: "/ort-foto/fattys", nachweis: "Max M." } }));
+    expect(html).toContain('src="/ort-foto/fattys"');
+    expect(html).toContain("Foto: Max M.");
   });
 });

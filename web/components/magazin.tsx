@@ -38,13 +38,14 @@ function InlineText({ teile }: { teile: Inline[] }) {
 
 /**
  * Schmale Ort-Karte (Plan 5.2 Punkt 7, Cursor-Prüfung 1 Befund 7): Name, Typ, Stadtteil, Link, keine Bewertung.
- * Seit 25.11.2026 mit kleinem Bild, aber nur aus eigenem Bestand (MagazinOrt.bild) – nie Google-Foto.
+ * Mit kleinem Bild wie im Guide: eigenes Bild oder Google-Foto über /ort-foto, dann immer mit Fotonachweis
+ * (Nachtrag 11.12.2026 zu Plan Redaktion 1.4). Bewertungen nie.
  */
 export function MagazinOrtKarte({ ort }: { ort: MagazinOrt }) {
   const inhalt = (
     <>
       {ort.bild ? (
-        // eslint-disable-next-line @next/next/no-img-element -- statische, eigene Datei aus public/ort-bilder
+        // eslint-disable-next-line @next/next/no-img-element -- kleines Vorschaubild (eigene Datei oder /ort-foto-Proxy)
         <img className="mz-ort__bild" src={ort.bild} alt="" width={96} height={72} loading="lazy" decoding="async" />
       ) : (
         <span className="mz-ort__icon"><Icon name={typIcon(ort.typ)} /></span>
@@ -55,6 +56,7 @@ export function MagazinOrtKarte({ ort }: { ort: MagazinOrt }) {
           {typLabel(ort.typ)}
           {ort.stadtteil ? ` · ${stadtteilName(ort.stadtteil)}` : ""}
         </span>
+        {ort.bild && ort.nachweis && <span className="mz-ort__credit">Foto: {ort.nachweis}</span>}
       </span>
       {ort.pfad && <span className="mz-ort__pfeil" aria-hidden>→</span>}
     </>

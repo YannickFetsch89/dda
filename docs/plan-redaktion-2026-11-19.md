@@ -178,7 +178,7 @@ Ist bis So 29.11. nicht alles geprüft, startet das Magazin später. Ein halbfer
   - **Texte:** Art. 50 Abs. 4 verlangt die Offenlegung von KI-Texten zu Angelegenheiten von öffentlichem Interesse. Ausgenommen sind menschlich geprüfte Texte mit redaktioneller Verantwortung. Wir kennzeichnen trotzdem (E4).
   - **Bilder:** Die Symbolbilder und die Profilbilder sind KI-generiert. Für realistisch wirkende Bilder, die echte Orte oder Szenen zeigen, kann die Offenlegungspflicht für Deepfakes (Art. 50 Abs. 4) greifen. Art. 50 Abs. 2 betrifft die Anbieter des Modells (maschinenlesbare Markierung). → Kennzeichnung „KI-generiert“ an jedem solchen Bild im Magazin (E7, 2.3). A1 umfasst Texte und Bilder.
 - **Bilder, sonstige:**
-  - **Google-Places-Fotos:** EEA-Bedingungen (Notiz `google-eea-bedingungen.md`) → **im Magazin keine Google-Fotos und keine Google-Bewertungen**.
+  - **Google-Places-Fotos:** EEA-Bedingungen (Notiz `google-eea-bedingungen.md`) → ~~im Magazin keine Google-Fotos~~ **keine Google-Bewertungen**. **Geändert am 11.12.2026 (Nachtrag G):** Google-Fotos erscheinen in den Ortskarten wie im Guide, immer mit Fotonachweis; als Aufmacher (E7) weiterhin nicht.
   - **Veranstalterbilder:** als Hero nur nach Klärung (A2). In Event-Karten bleiben sie wie heute.
   - **Erkennbare Personen (KUG §§ 22, 23):** im Hero nur ohne erkennbare Einzelpersonen oder mit Einwilligung.
 - **Werbung:** Keine bezahlten Beiträge in Stufe 1. Später gilt die Kennzeichnung nach § 22 MStV (eigener Plan).
@@ -1035,3 +1035,26 @@ eingearbeitet.
 |---|---|---|
 | 1 Aufrufe von `waehleEvent` passen nicht zur Signatur; Flagge braucht den Tag (`flagge(e, k.heute)`), Vergleich ist `nachEmpfehlung(k)` | gering | 4.2 Punkt 1 (Signatur `waehleEvent(liste, flagge, k, ohne?)`, Aufrufe `waehleEvent(woche, highlightGilt, k)` / `waehleEvent(monat, topGilt, k, highlight?.id)`) |
 | 2 `magazinPoolLaden` ohne `buendeln`; Fehlerfall und Beispieldaten | gering | 4.2 Punkt 1 (gleiche Schleife, `SPALTEN_VARIANTEN`, `normalisieren`, `buendeln`; wirft bei Fehler, nie Beispieldaten; kein `"use cache"`) |
+
+## Anhang G: Nachtrag vom 11.12.2026 – Google-Fotos in den Magazin-Ortskarten
+
+**Entscheidung des Auftraggebers (11.12.2026):** Die Ortskarten im Magazin (`{{ort:slug}}`) zeigen dasselbe Bild wie der
+Guide, also auch Google-Places-Fotos. Begründung: Die Guides zeigen diese Fotos bereits; ohne sie bleiben die meisten
+Karten leer (z. B. Kneipen im Darts-Beitrag), nur Orte mit eigenem Foto hatten ein Bild.
+
+**Was gilt jetzt:**
+- Bildquelle wie im Guide (`ortBildUrl`): eigenes Bild vor Google-Foto. Google-Fotos kommen immer über den eigenen Server
+  (`/ort-foto/[slug]`), nie direkt von Google im Browser; nichts wird bei uns dauerhaft gespeichert (wie im Guide).
+- **Fotonachweis ist Pflicht:** „Foto: <Urheber>“ unter Name und Stadtteil. Fehlt der Nachweis, bleibt es beim Icon.
+  Ein eigenes Bild ohne Nachweispflicht erscheint wie bisher ohne Nachweis (`magazinOrtFoto` in `web/lib/magazin-daten.ts`).
+- Proxy-Bilder nur bei Orten mit sichtbarer Ortsseite (die Route liefert sonst nichts) – sonst Icon.
+- **Unverändert:** keine Google-Bewertungen im Magazin; kein Google-Foto als Aufmacher (E7); Hero-Regeln bleiben.
+
+**Risiko (bekannt, vom Auftraggeber in Kauf genommen):** Die Google-Maps-Platform-Bedingungen für den EWR (Notiz
+`google-eea-bedingungen.md`, auch Plan Restaurantguide) sind für redaktionelle Seiten enger auszulegen als für den Guide.
+Das Magazin nutzt die Fotos nur als Illustration der Ortskarte mit Nachweis, nicht als Grundlage des Textes. Bei einer
+Beanstandung lässt sich die Änderung mit einer Zeile in `magazinOrtFoto` zurücknehmen.
+
+**Prüfung:** Cursor-Prüfung der Umsetzung steht aus (Prompt: „Prüfe `magazinOrtFoto`/`orteFuerSlugs` in
+web/lib/magazin-daten.ts und `MagazinOrtKarte` in web/components/magazin.tsx gegen Anhang G: Nachweis immer bei Fremd-
+und Google-Bild, nie Bewertung, kein direkter Google-Abruf im Browser, kein kaputtes Bild bei unsichtbaren Orten.“).
