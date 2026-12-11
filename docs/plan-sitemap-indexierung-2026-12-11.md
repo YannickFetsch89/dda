@@ -1,0 +1,399 @@
+# Plan: Sitemap aufteilen und auf die dauerhaften Seiten ausrichten (schnelleres Indexieren)
+
+**Stand:** 11.12.2026 · **Status:** Entwurf – wartet auf Cursor-Prüfung (Anhang A) und Freigabe durch den Auftraggeber ·
+Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
+
+## 1. Anlass
+
+Die Search Console meldet Magazin-Beiträge und den Weihnachtsmarkt-Guide als **„Gefunden – zurzeit nicht indexiert“**:
+Google kennt die Adressen, hat sie aber noch nie abgerufen. Technisch ist an den Seiten nichts falsch (robots.txt erlaubt,
+kein noindex, Canonical stimmt, HTTP 200, schnell). Eingereicht sind:
+
+| Eingereicht | Stand in der Search Console |
+|---|---|
+| `https://www.diesdas.events/sitemap.xml` | wird gelesen, 7.002 Seiten (leitet per 301 auf die Fassung ohne www um) |
+| `https://diesdas.events/sitemap.xml` | seit 11.12. eingereicht, „Konnte nicht abgerufen werden“ |
+| Magazin-RSS-Feed | 9 Seiten |
+
+**Vermutung (Auftraggeber und diese Analyse):** Die Domain ist jung (online seit November 2026), und die Sitemap besteht zu
+über drei Vierteln aus kurzlebigen Event-Seiten. Google verteilt sein Abruf-Budget auf rund 6.800 Adressen; die wenigen
+dauerhaften, wertvollen Seiten gehen darin unter. Dazu kommen die Ausfälle der Website (06.11., 23.11., 11.12.2026, siehe
+`docs/plan-server-ausfallsicherheit-2026-12-11.md`): Nach Serverfehlern senkt Google die Abrufrate für eine Weile.
+Der Status „Konnte nicht abgerufen werden“ der Fassung ohne www fällt sehr wahrscheinlich in den Ausfall vom 11.12.
+(heute 12:40 Uhr live geprüft: HTTP 200, `application/xml`, 0,7 s, 1,5 MB).
+
+## 2. Ziel
+
+Google soll die **wertvollen, dauerhaften Seiten** schneller abrufen und indexieren: Guides (inkl. Weihnachtsmärkte),
+Ortsseiten, Magazin, Stadtteile und die großen Events aus dem Ausblick. Dafür:
+
+1. Die Sitemap wird ein **Sitemap-Index mit Teil-Sitemaps je Gruppe**, damit die Search Console je Gruppe zeigt, wie viel
+   indexiert ist.
+2. **Kurzlebige Event-Seiten** stehen nur noch für die nächsten Tage in der Sitemap – **mit der Ausnahme des
+   Auftraggebers:** Alle Events, die unser Ausblick auswählt, bleiben bis zu ihrem Termin drin, egal wie weit weg.
+3. Dünne Seiten (die meisten Reihen) fliegen aus der Sitemap; `lastmod` wird nur noch bei echten Änderungen gesetzt.
+4. Ein paar kleine Lücken in der internen Verlinkung werden geschlossen.
+
+Nicht Ziel: Seiten auf noindex setzen oder löschen. Was aus der Sitemap fällt, bleibt erreichbar und indexierbar und wird
+über interne Links gefunden.
+
+## 3. Bestandsaufnahme (live, 11.12.2026)
+
+### 3.1 Wie die Sitemap heute entsteht
+
+`web/app/sitemap.ts` (Next.js-Metadatei) liefert **eine** Datei `/sitemap.xml` mit allen Gruppen. `robots.ts` verweist
+auf sie. Die Datei wird aus dem gecachten Event-Pool (Tag 0–60, `eventPoolLaden`) und dem Fernpool (Tag 61–365,
+`fernPoolLaden`) sowie den Guide-, Orte- und Magazin-Daten gebaut. Alle Einträge haben `changefreq` und `priority`.
+
+### 3.2 Inhalt nach Gruppen
+
+Abgerufen am 11.12.2026, 12:39 Uhr, von `https://diesdas.events/sitemap.xml`: **6.817 Adressen**, 26 Bild-Einträge.
+
+| Gruppe | Adressen | Anteil | Bemerkung |
+|---|---:|---:|---|
+| Event-Seiten `/event/…` | **5.234** | 77 % | 2.962 aus dem Pool (Tag 0–60), 2.272 aus dem Fernpool (Tag 61–365) |
+| Reihen `/reihe/…` | 512 | 7,5 % | jede Reihe mit mindestens einem kommenden Termin in den nächsten 60 Tagen |
+| Guides ohne Weihnachtsmärkte | 737 | 10,8 % | `/guides`, 4 Hubs, 58 Guide-Stadtteilseiten, 674 Detailseiten (451 Restaurants/Cafés, 93 Kneipen/Bars, 114 Spielplätze, 16 Clubs) |
+| Weihnachtsmärkte | 18 | 0,3 % | Hub + 17 Märkte |
+| Ortsseiten `/orte…` | 239 | 3,5 % | Übersicht + 238 Spielstätten |
+| Stadtteile | 22 | 0,3 % | `/stadtteile` + 21 Stadtteilseiten |
+| Magazin | 20 | 0,3 % | Hub, Redaktion, 6 Rubriken, 4 Autoren, **8 Beiträge** |
+| Feste Seiten, Kategorien | 21 | 0,3 % | Start, heute, morgen, entdecken, wochenende, ausblick, kostenlos, event-melden, über, 12 Kategorie-/Unterkategorieseiten |
+| Tagesseiten `/tag/…` | 14 | 0,2 % | die nächsten 14 Tage |
+| **Summe** | **6.817** | | |
+
+Die dauerhaften Seiten, um die es geht (Guides, Weihnachtsmärkte, Orte, Magazin, Stadtteile), machen zusammen nur
+**1.036 Adressen (15 %)** aus.
+
+**Event-Seiten nach Abstand zum Termin** (Datum aus dem Slug, Stand 11.12.):
+
+| Tag ab heute | Event-Seiten | davon Stadtführungen |
+|---|---:|---:|
+| Start vor heute (laufend, `datum_bis`) | 10 | |
+| 0–13 | 1.169 | 153 |
+| 14–27 | 481 | 88 |
+| 28–60 | 1.302 | 307 |
+| 61–120 | 1.711 | } 555 |
+| 121–365 | 561 | |
+
+Kategorien gesamt: Kultur 2.520, Stadtführung 1.103, Musik 691, Community 257, Familie 221, Nightlife 212, Sport 105,
+Rest 125. Die 1.103 Stadtführungen (visitduesseldorf, viele gleiche Touren an vielen Tagen) sind allein schon mehr als
+alle dauerhaften Seiten zusammen.
+
+**`lastmod`** ist überall gesetzt außer bei `/ausblick`, `/orte`, `/event-melden`, `/ueber` und 5 Magazin-Adressen
+(Rubriken/Autoren/Redaktion). Event-Seiten: `erstellt_am` (Anlage des Events), Hubs: jüngstes `erstellt_am` der gezeigten
+Events, Guide- und Ortsseiten: `orte.aktualisiert_am`, Magazin: `aktualisiert_am` bzw. `veroeffentlicht_am`.
+
+### 3.3 Wie der Ausblick bestimmt wird
+
+`web/lib/ausblick.ts`, `ausblickAuswahl()` (Plan Quellen-Ausbau 6.1/6.4, Schritt W2). Ein Event gehört zum Ausblick, wenn
+
+1. es **nicht abgesagt** ist,
+2. seine Quelle **Rang 1–2** hat (Haus selbst oder Ticketverkauf, `rangGespeichert(e) <= TICKETVERKAUF`),
+3. sein Ort eine **eigene Ortsseite** hat (`e.ort_id` unter den aktiven Spielstätten aus `spielstaettenLaden()`),
+4. es ein **großes Event** ist: `grundstufe(e) === 3` (Zugpferd-Haus, Zugpferd-Titel oder Heimspiel; Kleinformate an
+   Zugpferd-Orten zählen nicht) und **kein Stammformat** (`!istStamm(e)`).
+
+Die Seite `/ausblick` wendet das nur auf den **Fernpool (Tag 61–365)** an und bündelt gleiche Titel am gleichen Ort zu
+einem Eintrag (Karte mit dem ersten Termin, „6 Termine bis 14.03.“). Live am 11.12.: **290 Einträge mit zusammen etwa
+420 Terminen** (Musik 154, Kultur 65, Sport 47, Sonstiges 21, Familie 2, Nightlife 1; Februar bis Dezember 2027).
+Alle 290 Karten-Ziele stehen heute in der Sitemap.
+
+Wichtig für die Regel unten: Rückt ein Ausblick-Event näher als 61 Tage, fällt es aus der Seite `/ausblick` heraus
+(dann zeigen es Startseite, Kategorien und Tagesseiten). Die Auswahl nach Punkt 1–4 bleibt aber dieselbe.
+
+### 3.4 Wie abgelaufene Event-Seiten behandelt werden
+
+Schon heute geregelt, bleibt so:
+
+- **Bis 30 Tage nach dem letzten Event-Tag:** HTTP 200, indexierbar, Hinweis „vorbei“ und kommende Empfehlungen
+  (`web/lib/abgelaufen.ts`, Eventseite `web/app/event/[kategorie]/[slug]/page.tsx`).
+- **Ab Tag 31:** HTTP 200 mit `noindex, follow` (SEO-/GEO-Maßnahme 13).
+- **Im Admin je Adresse wählbar:** 301 auf eine interne Seite oder 410 Gone (`web/proxy.ts`, `seo_entscheidungen`).
+- **Unbekannte Slugs:** echte 404 aus dem Proxy.
+- In der Sitemap stehen abgelaufene Events schon heute nicht (`istAbgelaufen`).
+
+Das ist sauber: Google entfernt die Seiten über noindex von selbst, Besucher alter Links landen nicht im Leeren. Kein
+Handlungsbedarf in diesem Plan (siehe E7).
+
+### 3.5 Reihen-Seiten
+
+`/reihe/<slug>` zeigt Titel, Ort, den nächsten Termin und alle weiteren kommenden Termine – **ohne eigenen Text**.
+Stichprobe von 24 zufälligen Reihen aus der Sitemap (11.12.): **15 von 24 haben nur 1–2 kommende Termine** und
+200–400 Zeichen Inhalt; dann ist die Reihen-Seite fast eine Kopie der Event-Seite. Wertvoll sind Reihen mit vielen
+Terminen (z. B. „Comedy Open Mic“ 23, „Düsseldorf kompakt: Altstadt-Geschichten“ 14 Termine, 1.800 Zeichen).
+Vollzählung aller 512 Reihen: siehe 3.7.
+
+### 3.6 Interne Verlinkung (live geprüft)
+
+| Seite | Befund |
+|---|---|
+| Kopf/Fuß jeder Seite | Links auf `/guides`, `/magazin`, `/ausblick`, `/orte` (3–4 je Seite) – gut |
+| Startseite | Weihnachtsmarkt-Hub (7 Links) und **10 der 17 Märkte**, Magazin-Hub und **3 Beiträge**, Ausblick-Box mit 6 Events – gut |
+| `/guides` | alle Hubs inkl. Weihnachtsmärkte, einige Guide-Stadtteilseiten |
+| Weihnachtsmarkt-Hub | alle 17 Märkte und 1 Magazin-Beitrag |
+| Weihnachtsmarkt-Detail | 6 andere Märkte, **kein Link auf den Magazin-Beitrag** „Die schönsten Weihnachtsmärkte“ |
+| Magazin-Beitrag Weihnachtsmärkte | 11 Märkte, 3 andere Beiträge |
+| `/magazin` | alle 8 Beiträge, Rubriken, Autoren |
+| Event- und Guide-Detailseiten | verlinken **keine** Magazin-Beiträge |
+| `/ausblick` | 290 Event-Karten, aber **2,6 MB HTML** (Standardansicht plus Filter-Variante plus RSC-Daten) |
+| Ausblick-Events | außer `/ausblick` nur über die Startseiten-Box (6), die eingeklappte „Ausblick“-Liste der Ortsseiten und die Suche erreichbar; weitere Termine eines gebündelten Eintrags nur über die Event-Seite |
+| `/orte` | alle 241 Ortsseiten (698 KB) |
+
+Fazit: Weihnachtsmärkte und Magazin sind von Startseite und Hubs gut erreichbar. Lücken: keine Rückverweise von Guides
+auf passende Magazin-Beiträge, und der Weg zu den Ausblick-Events führt fast nur über eine sehr schwere Seite.
+
+### 3.7 Reihen – Vollzählung
+
+*(wird nach Abschluss des laufenden Abrufs eingetragen, siehe Historie)*
+
+## 4. Entscheidungen (Vorschlag – Auftraggeber bestätigt oder ändert)
+
+**E1 – Sitemap-Index unter der bisherigen Adresse.** `/sitemap.xml` wird ein Sitemap-Index (`<sitemapindex>`), die
+Gruppen liegen in Teil-Sitemaps. Die Adresse bleibt, damit `robots.txt` und die Einreichung in der Search Console stimmen.
+
+**E2 – Zehn Teil-Sitemaps**, jede Adresse steht in genau einer:
+
+| Teil-Sitemap | Inhalt |
+|---|---|
+| `seiten` | Startseite, heute, morgen, entdecken, wochenende, ausblick, kostenlos, event-melden, über, Kategorien und Unterkategorien (wie heute nur ab `MIN_EINTRAEGE`) |
+| `tage` | Tagesseiten der nächsten 14 Tage |
+| `stadtteile` | `/stadtteile` und die Stadtteilseiten (wie heute nur ab `MIN_EINTRAEGE`) |
+| `guides` | `/guides`, Hubs Restaurants & Cafés, Kneipen & Bars, Clubs, Spielplätze, die Guide-Stadtteilseiten und alle indexierbaren Detailseiten dieser Hubs |
+| `weihnachtsmaerkte` | Hub und indexierbare Märkte (eigene Gruppe, weil der Auftraggeber genau diese Zahl sehen will; nach der Saison bleibt sie bestehen, E10 des Weihnachtsmarkt-Plans gilt weiter) |
+| `orte` | `/orte` und die indexierbaren Ortsseiten |
+| `magazin` | wie heute `magazinEintraege()` |
+| `reihen` | Reihen nach E5 |
+| `events` | nahe Events nach E3, ohne die Ausblick-Events |
+| `ausblick` | alle Ausblick-Events nach E4 |
+
+`seiten` und `tage` sind getrennt, weil die Tagesseiten genauso kurzlebig sind wie Events.
+
+**E3 – Nahe Events: 14 Tage.** In `events` stehen Events, die in den nächsten **14 Tagen** (heute bis heute + 13)
+stattfinden, laufende Events mit `datum_bis` eingeschlossen (`findetStatt(e, heute, heute+13, true)`), nicht abgelaufen,
+**nicht abgesagt**, nicht im Ausblick (die stehen in `ausblick`). Begründung: Eine neue Event-Seite wird bei einer jungen
+Domain erst nach Tagen bis Wochen abgerufen; Events 3–8 Wochen voraus sind über Tages-, Kategorie- und Stadtteilseiten
+erreichbar. 14 Tage passt zu den 14 Tagesseiten. Alternative: 28 Tage (rund 480 Adressen mehr) – siehe F1.
+
+**E4 – Ausblick-Events unabhängig vom Datum (Vorgabe des Auftraggebers).** In `ausblick` steht **jedes kommende Event,
+das die Ausblick-Bedingungen aus 3.3 (Punkt 1–4) erfüllt** – über den ganzen Zeitraum von heute bis Tag 365, also auch
+dann noch, wenn es näher als 61 Tage rückt und von der Seite `/ausblick` verschwindet. Es fliegt erst raus, wenn es
+abgelaufen oder abgesagt ist. Gebündelte Einträge: **alle Termine** eines Eintrags kommen hinein, nicht nur die Karte
+mit dem ersten Termin (jeder Termin hat eine eigene Seite und wird später selbst zur Karte).
+Umsetzung ohne zweite Regel: Die Filterbedingung aus `ausblickAuswahl()` wird als `istAusblickEvent(e, ortIds)` in
+`web/lib/ausblick.ts` herausgezogen; die Seite `/ausblick`, die Startseiten-Box und die Sitemap nutzen dieselbe Funktion.
+Ändert jemand später die Ausblick-Regel, ändert sich die Sitemap mit.
+
+**E5 – Reihen: nur mit mindestens 3 kommenden Terminen.** Eine Reihen-Seite mit ein oder zwei Terminen ist kaum mehr als
+die Event-Seite. Gezählt werden kommende, nicht abgesagte Termine im Pool und Fernpool (wie die Reihen-Seite sie zeigt,
+gebündelt nach `buendeln`). Reihen mit weniger Terminen bleiben erreichbar und indexierbar, stehen nur nicht in der
+Sitemap. Kein noindex in diesem Plan (F3).
+
+**E6 – `changefreq` und `priority` fallen weg.** Google ignoriert beide Angaben (Google-Doku zu Sitemaps). Heute sind sie
+zudem widersprüchlich (Reihen 0.6 über Ortsseiten 0.5 und Guide-Details 0.4). Die Datei wird dadurch auch kleiner.
+
+**E7 – Abgelaufene Event-Seiten bleiben wie in 3.4.** Kein automatisches 410: Die Seiten sind 30 Tage lang nützlich
+(Nachberichte, „wann ist das nächste Mal?“) und danach per noindex aus dem Index; 301/410 bleibt Einzelfall im Admin.
+
+**E8 – `lastmod` ehrlich.**
+- Event-Seiten: weiter `erstellt_am` (die Tabelle `events` hat kein Änderungsdatum; `erstellt_am` ist nie zu neu, nur
+  manchmal zu alt – das ist unschädlich). Optionaler Ausbau F4.
+- Hubs, Tages-, Kategorie-, Stadtteil- und Reihen-Seiten: wie heute jüngstes `erstellt_am` der gezeigten Events.
+- **Guide-Detail- und Ortsseiten:** Heute `orte.aktualisiert_am`. Das setzt der Trigger `trg_orte_aktualisiert`
+  (`database/schema_orte.sql`) bei **jedem** UPDATE – auch bei Score-Neuberechnung, Foto-Job-Markierungen und
+  Admin-Kennzeichen. Folge: 242 Restaurants tragen `lastmod` 09.12.2026, ohne dass sich auf der Seite etwas geändert hat.
+  Google wertet `lastmod` nur, solange es verlässlich ist. Vorschlag: neue Spalte `orte.inhalt_geaendert_am`, gesetzt von
+  einem Trigger nur dann, wenn sich ein **sichtbares** Feld ändert (`IS DISTINCT FROM`; Feldliste in Schritt 4). Die
+  Sitemap nimmt diese Spalte; fehlt sie (SQL noch nicht gelaufen), lässt sie `lastmod` bei diesen Seiten weg statt ein
+  falsches Datum zu senden. SQL führt der Auftraggeber aus (F5).
+- Statische Seiten (`/ueber`, `/event-melden`, Magazin-Redaktion, Rubriken/Autoren ohne Beitrag): kein `lastmod`.
+- Im Index bekommt jede Teil-Sitemap das jüngste `lastmod` ihrer Einträge (fehlt es überall: keins).
+
+**E9 – Ladefehler liefern einen Fehler statt einer leeren Liste.** Heute liefert die Sitemap bei einem Ladefehler einzelne
+Gruppen leer aus (z. B. Ortsseiten, Fernpool). Google behält bei einem Abruffehler die zuletzt gelesene Fassung, eine
+leere Teil-Sitemap dagegen wertet es als „diese Seiten sind weg“. Neue Regel: Kann eine Teil-Sitemap ihre Daten nicht
+laden (Supabase-Fehler, Beispieldaten statt Supabase, Spielstätten nicht ladbar), antwortet sie mit **HTTP 503** und
+`Retry-After`. Der Index selbst lädt keine Daten außer für `lastmod` (bei Fehler ohne `lastmod`, aber immer HTTP 200).
+
+**E10 – Schalter.** `SITEMAP_AUFGETEILT` in `web/lib/schalter.ts`. Aus: `/sitemap.xml` liefert die heutige Sitemap
+unverändert (bisheriger Code bleibt bis zur Abnahme stehen). An: Index plus Teil-Sitemaps mit den Regeln E3–E9.
+Rückweg = Schalter aus + Deploy. Nach zwei Wochen ohne Befund wird der alte Code entfernt (Schritt 7).
+
+**E11 – Technik.** Der Index ist ein eigener Route-Handler `web/app/sitemap.xml/route.ts` (Next.js 16 baut keinen
+Sitemap-Index von selbst; `web/app/sitemap.ts` entfällt dafür). Die Teil-Sitemaps entstehen über einen Route-Handler
+`web/app/sitemaps/[datei]/route.ts` unter **`/sitemaps/<gruppe>.xml`**, mit einem kleinen eigenen XML-Schreiber
+(Escaping, Bild-Erweiterung wie heute für Magazin und Weihnachtsmärkte). Gegen `generateSitemaps()` spricht: es erzeugt
+nur Adressen der Form `/sitemaps/sitemap/<id>.xml`, kann keinen Statuscode 503 setzen (E9) und ist ohne Index-Datei
+unvollständig. Die Auswahl je Gruppe steckt in reinen Funktionen in `web/lib/sitemap.ts` (testbar ohne Next). Daten
+weiter aus den gecachten Ladefunktionen; jede Teil-Sitemap lädt nur, was sie braucht.
+`/sitemaps/…` liegt außerhalb des Proxy-Matchers (keine Bremse) und wird von `ROBOTS_GESPERRT` nicht gesperrt.
+
+## 5. Zahlen vorher / nachher
+
+| Teil-Sitemap | vorher | nachher | Quelle der Zahl |
+|---|---:|---:|---|
+| `seiten` | 21 | 21 | Live-Zählung |
+| `tage` | 14 | 14 | Live-Zählung |
+| `stadtteile` | 22 | 22 | Live-Zählung |
+| `guides` | 737 | 737 | Live-Zählung |
+| `weihnachtsmaerkte` | 18 | 18 | Live-Zählung |
+| `orte` | 239 | 239 | Live-Zählung |
+| `magazin` | 20 | 20 | Live-Zählung |
+| **dauerhafte Seiten zusammen** | **1.036** | **1.036** | |
+| `reihen` | 512 | *siehe 3.7* | Vollzählung der Reihen-Seiten |
+| `events` (nahe, ohne Ausblick) | 5.234 (alle Events) | ≈ 1.000–1.100 | 1.179 Events in Tag 0–13 inkl. laufender, abzüglich Ausblick-Events und abgesagter |
+| `ausblick` | (in den 5.234 enthalten) | ≈ 550–700 | ≈ 420 Termine in Tag 61–365 (live gezählt) plus die Ausblick-Events in Tag 0–60 (Schätzung 130–280, gemessen in Schritt 2) |
+| **Summe** | **6.817** | **≈ 2.800–3.100** | |
+
+Anteil der dauerhaften Seiten: vorher **15 %**, nachher **≈ 35 %**; mit Ausblick-Events vorher 21 %, nachher ≈ 55 %.
+Mit 28 Tagen statt 14 (F1) kämen etwa 450 Event-Adressen dazu.
+
+Die Schätzungen für `events` und `ausblick` werden in Schritt 2 durch exakte Zahlen ersetzt: Ein Test-Skript zählt mit
+denselben Funktionen gegen die Live-Daten (nur lesend), die Zahlen gehen in die Historie.
+
+## 6. Schritte
+
+Jeder Schritt einzeln, Tests grün (`npm test`, `npm run lint`, `npm run build`), kein Push ohne Rückfrage.
+
+**Schritt 1 – Gerüst hinter Schalter (E1, E2, E10, E11).**
+`web/lib/sitemap.ts` mit den Gruppen-Funktionen (aus dem heutigen `sitemap.ts` herausgezogen, zunächst mit den heutigen
+Regeln), XML-Schreiber für `<urlset>` und `<sitemapindex>`, Route-Handler für Index und Teil-Sitemaps, Schalter
+`SITEMAP_AUFGETEILT = false`. Tests: Schalter aus → `/sitemap.xml` liefert dieselben Adressen wie vorher (Vergleich mit
+dem bisherigen Ergebnis); Schalter an → jede Adresse steht in genau einer Teil-Sitemap, Summe = alte Liste; XML gültig
+(Escaping von `&` in Slugs/Bildadressen); unbekannte Gruppe → 404.
+
+**Schritt 2 – Event-Regeln (E3, E4).**
+`istAusblickEvent()` aus `ausblickAuswahl()` herausziehen (Seite und Box unverändert, bestehende Tests grün).
+`events` = Tag 0–13 ohne Ausblick und ohne Abgesagte, `ausblick` = alle kommenden Ausblick-Events bis Tag 365. Tests:
+Ausblick-Event an Tag 30 steht in `ausblick`, normales Event an Tag 30 in keiner Gruppe, laufende Ausstellung (`datum`
+gestern, `datum_bis` in 3 Wochen) in `events`, abgesagtes Ausblick-Event nirgends, abgelaufenes nirgends, jedes Event
+höchstens einmal. Danach exakte Zahlen messen (Abschnitt 5) und eintragen.
+
+**Schritt 3 – Reihen (E5).** Zählung der kommenden Termine je Reihe über Pool und Fernpool, Schwelle als Konstante
+`REIHE_MIN_TERMINE = 3`. Tests für 2 und 3 Termine, gebündelte Uhrzeiten zählen einmal.
+
+**Schritt 4 – `lastmod`, `changefreq`, `priority` (E6, E8).** `changefreq`/`priority` weg. SQL-Datei
+`database/orte_inhalt_geaendert_2026-12-xx.sql` (wiederholbar, mit Kontrollblock): Spalte `inhalt_geaendert_am`,
+Erstbefüllung mit `aktualisiert_am`, Trigger nur bei Änderung sichtbarer Felder (Name, Beschreibung/Texte, Adresse,
+Stadtteil, Öffnungszeiten, Bild/Fotos, Webseite, Telefon, Instagram, Extras, die auf der Seite erscheinen – genaue Liste
+gegen die Detailseiten-Komponenten abgleichen; **nicht** Scores, Sortierung, Admin-Kennzeichen, Foto-Job-Markierungen).
+Sitemap liest die Spalte, ohne Spalte kein `lastmod` für Orte (Spalten-Fallback wie `SPALTEN_VARIANTEN`). Index-`lastmod`
+je Teil-Sitemap.
+
+**Schritt 5 – Fehlerverhalten (E9).** 503 mit `Retry-After: 600` bei Ladefehlern je Teil-Sitemap; Tests mit gestörter
+Ladefunktion.
+
+**Schritt 6 – Interne Verlinkung (klein).**
+- V1: Weihnachtsmarkt-Detailseiten verlinken die veröffentlichten Magazin-Beiträge, die diesen Markt oder den
+  Weihnachtsmarkt-Hub verlinken („Mehr im Magazin“, höchstens 2). Gleiches Muster optional für Guide-Hubs (F6).
+- V2: `/ausblick` wiegt 2,6 MB HTML. Ursache prüfen (Standardansicht und Filter-Variante werden beide ausgeliefert?) und,
+  wenn ohne Risiko möglich, die doppelte Liste vermeiden. Nur prüfen und berichten, Umbau erst nach Rückfrage.
+
+**Schritt 7 – Cursor-Prüfung der Umsetzung, Deploy, Search Console, Aufräumen.**
+Prüfauftrag wie Anhang A für den Code. Nach Freigabe Push, Schalter an (eigener Commit), Live-Check (Abschnitt 7),
+Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Code und Schalter entfernen.
+
+## 7. Abnahme
+
+- `https://diesdas.events/sitemap.xml` liefert einen `<sitemapindex>` mit den Teil-Sitemaps, HTTP 200, `application/xml`.
+- Jede Teil-Sitemap HTTP 200, gültiges XML, jede Adresse genau einmal über alle Teil-Sitemaps.
+- `events` enthält kein Event jenseits von Tag 13 (außer laufenden), `ausblick` enthält alle 290 Karten-Ziele der Seite
+  `/ausblick` und deren weitere Termine sowie die nahen Ausblick-Events.
+- Stichprobe: 5 Adressen je Teil-Sitemap liefern HTTP 200 und sind indexierbar (kein noindex, Canonical = Adresse).
+- Kein `changefreq`/`priority`; `lastmod` bei Orten nur aus `inhalt_geaendert_am`.
+- Zahlen je Gruppe in die Historie eintragen (vorher/nachher).
+- Nach 2–4 Wochen in der Search Console: Anteil „Indexiert“ je Teil-Sitemap notieren (Erfolgsmessung, kein Abnahmekriterium).
+
+## 8. Search Console (nach dem Deploy, Auftraggeber)
+
+1. **Entfernen:** `https://www.diesdas.events/sitemap.xml` (die www-Fassung leitet nur um; doppelt eingereicht bringt
+   nichts und vermischt die Zahlen).
+2. **Behalten und neu senden:** `https://diesdas.events/sitemap.xml` – „Sitemap hinzufügen“ mit derselben Adresse noch
+   einmal absenden, damit Google den Index sofort neu liest. Die Teil-Sitemaps erscheinen darunter.
+3. **Zusätzlich einzeln einreichen** (für die Filter im Bericht „Seitenindexierung“ je Gruppe):
+   `https://diesdas.events/sitemaps/guides.xml`, `…/weihnachtsmaerkte.xml`, `…/orte.xml`, `…/magazin.xml`,
+   `…/ausblick.xml`, `…/stadtteile.xml`. Die übrigen (`seiten`, `tage`, `reihen`, `events`) reichen über den Index.
+4. **Behalten:** Magazin-RSS-Feed (Google liest Feeds häufiger als Sitemaps – gut für neue Beiträge).
+5. **URL-Prüfung → „Indexierung beantragen“** (Kontingent etwa 10 am Tag): zuerst Weihnachtsmarkt-Hub, dann die
+   meistgesuchten Märkte, dann die Magazin-Beiträge. Das macht der Auftraggeber schon – weiter so.
+6. **Crawling-Statistiken prüfen** (Einstellungen → Crawling-Statistiken): Hoststatus und Anteil 5xx/429 an den Tagen
+   06.11., 23.11. und 11.12. Liegt der Anteil hoch, erklärt das die gedrosselte Abrufrate besser als jede Sitemap; dann hat
+   der Plan Ausfallsicherheit Vorrang.
+7. Nach 2–4 Wochen je Teil-Sitemap „Indexiert / Nicht indexiert“ notieren (Abnahme, letzter Punkt).
+
+## 9. Risiken
+
+- **Event-Seiten 14–60 Tage voraus werden später gefunden.** Gewollt; sie bleiben über Tages-, Kategorie-, Stadtteil- und
+  Ortsseiten verlinkt. Wenn Event-Seiten Besucher aus der Suche bringen sollen, zeigt die Search Console das nach einigen
+  Wochen (Leistung, Filter `/event/`); dann F1 neu entscheiden.
+- **Ausblick-Regel ändert sich** → Sitemap ändert sich mit (gewollt, E4).
+- **Trigger auf `orte`** (Schritt 4): Fehler im Trigger würden Admin-Speichern blockieren. Deshalb wiederholbar, mit
+  Kontrollblock, und Trigger nur setzend (keine Prüfungen, kein RAISE).
+- **503 bei Ladefehlern** könnte bei Dauerfehlern Google die Teil-Sitemap länger nicht lesen lassen – dann ist die
+  Website ohnehin gestört; die Lauf-Warnungen melden Supabase-Fehler schon heute.
+- **Cache:** Teil-Sitemaps nutzen die gecachten Pools (10–15 min). Ein Event, das gerade aus dem Ausblick fällt (z. B.
+  abgesagt), steht höchstens so lange noch drin.
+
+## 10. Offene Fragen an den Auftraggeber
+
+- **F1:** Nahe Events 14 Tage (Vorschlag) oder 28 Tage?
+- **F2:** Stadtführungen (1.103 Seiten, viele gleiche Touren) in `events` wie alle anderen behandeln (Vorschlag), oder nur
+  über ihre Reihen-Seiten in die Sitemap?
+- **F3:** Reihen mit nur einem kommenden Termin zusätzlich auf noindex setzen? Vorschlag: nein, erst Search-Console-Daten
+  abwarten.
+- **F4:** Später Spalte `events.inhalt_geaendert_am` (Trigger wie bei Orten, gesetzt bei Änderung von Titel, Datum,
+  Uhrzeit, Ort, Beschreibung, Preis, Bild, Ticket-Link, abgesagt) für ehrliches `lastmod` auf Event-Seiten? Vorschlag:
+  erst nach diesem Plan, eigener kleiner Schritt.
+- **F5:** SQL für `orte.inhalt_geaendert_am` (Schritt 4) ausführen – einverstanden?
+- **F6:** Rückverweise „Mehr im Magazin“ nur auf Weihnachtsmarkt-Seiten (Vorschlag) oder auch auf allen Guide-Hubs?
+
+## 11. Historie
+
+- 11.12.2026: Analyse (Live-Sitemap, Stichproben, Code) und Entwurf. Nicht gebaut.
+
+---
+
+## Anhang A – Prüfauftrag für Cursor (Plan)
+
+```
+Du prüfst einen Plan für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4 unter web/).
+Lies zuerst CLAUDE.md und dann docs/plan-sitemap-indexierung-2026-12-11.md. Antworte auf Deutsch.
+
+Ziel des Plans: Die Sitemap wird ein Sitemap-Index mit Teil-Sitemaps je Gruppe; kurzlebige Event-Seiten stehen nur noch
+14 Tage im Voraus drin, Ausblick-Events dagegen bis zu ihrem Termin; dünne Reihen fliegen raus; lastmod wird ehrlich.
+
+Prüfe gegen den Code (nicht gegen Annahmen):
+- web/app/sitemap.ts (heutige Sitemap), web/app/robots.ts, web/lib/seo.ts (ROBOTS_GESPERRT)
+- web/lib/ausblick.ts (ausblickAuswahl, ausblickBuendeln), web/lib/ableitungen.ts (grundstufe, istStamm),
+  web/lib/quellen-rang.ts, web/app/ausblick/page.tsx, web/components/ausblick-box.tsx
+- web/lib/daten.ts (eventPoolLaden, fernPoolLaden, FERN_AB_TAG, Fehler- und Beispieldaten-Verhalten)
+- web/lib/abgelaufen.ts, web/app/event/[kategorie]/[slug]/page.tsx (noindex nach 30 Tagen), web/proxy.ts (301/410/404,
+  Matcher, Bremse), web/lib/seo-entscheidungen.ts
+- web/app/reihe/[slug]/page.tsx, web/lib/reihen.ts
+- database/schema_orte.sql (Trigger trg_orte_aktualisiert) und die Orte-Detailseiten (welche Felder sind sichtbar?)
+- web/tests/sitemap.test.ts
+- node_modules/next/dist/docs/01-app/03-api-reference/04-functions/generate-sitemaps.md und
+  .../03-file-conventions/01-metadata/sitemap.md (Next.js 16: Sitemap-Index, Route-Handler unter einem Pfad mit .xml)
+
+Fragen:
+1. Trifft E4 genau die Auswahl des Ausblicks (gleiche Bedingungen, gleiche Datenquelle), auch für Events, die schon
+   näher als 61 Tage sind? Fehlen im Nah-Pool Felder, die ausblickAuswahl braucht (ort_id, Quellen-Rang, …)?
+   Gibt es Ausblick-Events, die durch die Regel E3/E4 in keiner oder in zwei Teil-Sitemaps landen?
+2. Ist E11 in Next.js 16.4 so umsetzbar: web/app/sitemap.xml/route.ts als Index (Konflikt mit web/app/sitemap.ts?),
+   web/app/sitemaps/[datei]/route.ts für /sitemaps/<gruppe>.xml, Caching mit cacheComponents/"use cache",
+   Statuscode 503 (E9)? Greift der Proxy-Matcher oder robots.txt irgendwo ungewollt?
+3. Stimmen die Zahlen in Abschnitt 3 und 5 mit der Logik überein (z. B. 14-Tage-Regel mit findetStatt und laufenden
+   Events; Reihen-Zählung über Pool und Fernpool wie reiheLaden)?
+4. E8: Ist der Trigger-Vorschlag für orte.inhalt_geaendert_am sicher (Admin-Speichern, orte_schutz-Trigger, RLS,
+   Reihenfolge der Trigger)? Welche Felder fehlen in der Liste „sichtbar“ oder gehören nicht hinein?
+5. E9: Ist 503 für eine Teil-Sitemap bei Ladefehlern die richtige Wahl, oder gibt es einen Fall, in dem das schadet
+   (z. B. dauerhaft leere, aber korrekte Gruppe wie Weihnachtsmärkte nach der Saison oder Magazin ohne Beiträge)?
+6. Abschnitt 8: Ist die Anleitung für die Search Console richtig (Index plus einzelne Teil-Sitemaps, www-Fassung
+   entfernen, Feed behalten)?
+7. Fehlt etwas, das das Ziel (schneller indexierte Guides, Weihnachtsmärkte, Orte, Magazin, Ausblick-Events) stärker
+   beeinflusst als die Sitemap – im Code sichtbar (z. B. Canonical, interne Links, Seitengröße, Bremse/429 für Googlebot)?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-sitemap-plan-2026-12-11.md: Befunde nummeriert (S1, S2, …) mit
+Schwere (hoch/mittel/niedrig), Fundstelle (Datei:Zeile), Begründung und Vorschlag. Am Ende eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan.
+```
