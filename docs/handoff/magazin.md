@@ -48,7 +48,10 @@ geht vor).
 7. **Auftraggeber:** Silvester-Beitrag „Das geht an Silvester“ (Dan Suttner, `silvester-in-duesseldorf-2026`, 23 Events,
    Prüfung grün) liegt seit 10.12. als `in_pruefung` vor – durchsehen, ggf. KI-Aufmacher (≈ 0,11 $/Bild, Job `aufmacher`),
    dann freigeben (Admin oder `database/magazin_silvester_2026-12-10_freigabe.sql`). Text: `docs/magazin-startbeitraege/beitraege_2026_12_10.py`.
-8. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
+8. **Auftraggeber:** Darts-Beitrag „Darts-WM in Düsseldorf“ (Dan Suttner, `darts-wm-schauen-in-duesseldorf`, 9 Orte,
+   kein Event – es gibt kein Public Viewing) liegt seit 11.12. als `in_pruefung` vor; freigeben im Admin oder mit
+   `database/magazin_darts_2026-12-11_freigabe.sql`. Gültig bis 3.1.; taucht ein Public Viewing auf, ergänzen.
+9. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
 
 ## Nächste Schritte
 Punkt 2 und 4 mit dem Auftraggeber. Nichts auf den Hauptbranch pushen ohne sein OK.
