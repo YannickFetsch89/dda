@@ -494,3 +494,43 @@ T1–T4 (bestätigt/teilweise/falsch + Beleg), dann nummerierte neue Befunde mit
 und konkretem Änderungsvorschlag (wörtlicher Ersatztext, wo möglich), am Ende „Plan umsetzungsreif: ja/nein“ –
 „ja“ nur, wenn kein Befund mit Schwere hoch oder mittel offen ist.
 ```
+
+## Anhang G – Fünfte Prüfung für Cursor (Umsetzung Q1–Q7 und komplette Neuprüfung)
+
+```text
+Du prüfst einen Plan im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) zum fünften Mal, bevor er umgesetzt wird.
+Maßstab: lückenlos – keine Fehler, keine Widersprüche, keine Unklarheiten, keine offenen Fragen, keine Stelle, an der
+der Umsetzende raten müsste. Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und Zeile
+oder offizielle Doku mit Abrufdatum).
+
+Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md (ganz) und deinen letzten Bericht
+docs/cursor-pruefung4-server-ausfallsicherheit-2026-12-11.md.
+
+TEIL 1 – Claudes letzte Änderungen
+git diff f5cbd47 cdd1c04 -- docs/plan-server-ausfallsicherheit-2026-12-11.md
+Prüfe jede Zeile der sechsten Tabelle in Anhang B (Q1–Q7): Ist sie wörtlich und vollständig so umgesetzt, wie du es
+vorgeschlagen hast (Abschnitt/Zeile nennen)? Hat eine Änderung an anderer Stelle etwas verschlechtert, einen
+Widerspruch erzeugt oder einen früheren Befund (1–9, N1–N6, S1–S10, P1–P9, T1–T4) wieder geöffnet?
+
+TEIL 2 – Den kompletten Plan noch einmal von vorn, ohne dich auf frühere Prüfungen zu verlassen
+Lies den Plan so, als sähest du ihn zum ersten Mal, und setze ihn gedanklich vollständig um:
+1. Schreib dir die SQL-Datei aus A1 Zeile für Zeile im Kopf: Tabellen, Rechte, alle drei Funktionen, Jobs, Aufräumen,
+   Kontrollblock, Kopf mit Notaus/Token-Wechsel. Fehlt irgendeine Angabe (Spaltentyp, Standardwert, Index,
+   Sortierung, Zeitzone, Rückgabewert), die du für eine eindeutige Umsetzung brauchst? Ist jede Anweisung in
+   Supabase/Postgres (pg_cron, pg_net, Vault) gültig?
+2. Spiel A2–A5 als Auftraggeber durch: Ist jeder Schritt ohne Rückfrage ausführbar? Liefern die Testvorlagen A4.2
+   in jedem Fall das angegebene Ergebnis?
+3. Schreib dir die deploy.yml-Änderung aus B2 im Kopf (beide Wege) und spiel B0, B1, F2, B3 und den Rückweg durch.
+   Was passiert bei jedem möglichen Abbruchpunkt mit der laufenden Website?
+4. Zeitabläufe, Sicherheit (Token, Rechte, /rpc), Fehlerfälle, Dauerausfall, Deploy während eines Ausfalls,
+   Kaltstart: Gibt es einen Fall, der nicht beschrieben ist oder falsch behandelt wird?
+5. Stimmen Ziel, Entscheidungen, Schritte, Abnahme, Risiken, Termine, Anhang D und Historie miteinander überein
+   (Zahlen, Namen, Schrittnummern, Pfade, Zeitangaben)?
+6. Projektregeln (CLAUDE.md): SQL wiederholbar mit Kontrollblock, Schalter/Notaus, Push = Deploy, keine Secrets,
+   Deutsch.
+
+Schreibe den Bericht nach docs/cursor-pruefung5-server-ausfallsicherheit-2026-12-11.md: zuerst Tabelle Q1–Q7
+(bestätigt/teilweise/falsch + Beleg), dann nummerierte neue Befunde mit Schwere (hoch/mittel/niedrig), Beleg und
+wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein Befund mit Schwere hoch oder
+mittel offen ist. Wenn du nichts findest, schreib das ausdrücklich und nenne, was du geprüft hast.
+```
