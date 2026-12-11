@@ -272,3 +272,21 @@ kritischen oder mittleren Befunde. Eingearbeitet:
 
 **Livegang 10.12.2026** mit OK des Auftraggebers (Merge `92dd59a` auf den Hauptbranch, Deploy erfolgreich). Ab jetzt laufen
 alle Aufmacher mit Schrift – auch die automatischen Entwürfe – mit der Mitte-Korrektur.
+
+## Nachtrag vom 11.12.2026: Zwischenbilder im Text
+
+**Auftrag des Auftraggebers:** Darts-Beitrag bekommt ein zweites KI-Bild im Text (Wurf aus der Ich-Perspektive),
+Silvester-Beitrag zwei Pexels-Fotos (Aufmacher und Zwischenbild).
+
+- **Baustein:** `{{bild:<variante> | Alt-Text | Nachweis}}` als eigene Zeile (`web/lib/magazin-markdown.ts`, Block „bild“).
+  Variante im Format der Aufmacher-Varianten (`ki|foto-<14 Ziffern>-<4 hex>`), Alt-Text Pflicht (3–240 Zeichen, keine
+  `<>{}|`), Nachweis optional (Bildunterschrift). Ausgeliefert über `/magazin-bilder/<beitrag-id>/<variante>.webp` –
+  die Route liefert weiterhin nur in `aufmacher.varianten` eingetragene Varianten (kein neuer Weg in den Bucket).
+- **Kennzeichen `im_text: true`** an der Variante: die Route setzt dort nie Bild-/Unterzeile auf (sonst bekäme ein
+  KI-Motiv ohne Schrift die Aufmacher-Schrift); im Admin als „Zwischenbild im Text“ markiert.
+- **KI-Zwischenbild:** Job `aufmacher-ohne-schrift` mit `ki_erzwingen`, ohne `waehlen` (Aufmacher bleibt); Szene für den
+  Lauf vorübergehend im Briefing (`ki_entwurf.bild.szene`), danach zurückgesetzt. Kosten wie ein Aufmacher-Bild.
+- **Fotos von Pexels:** Pexels-Lizenz (freie Nutzung, Nennung freiwillig); wir nennen „Pexels“ bzw. Fotograf/in aus den
+  EXIF-Daten. EXIF wird beim Umwandeln in WebP entfernt. Als Aufmacher zulässig (E7 verbietet nur Google- und
+  Veranstalterfotos).
+

@@ -12,6 +12,7 @@ export interface AufmacherVariante {
   alt?: string;
   nachweis?: string;
   text_im_bild?: boolean;
+  im_text?: boolean;
   bildzeile?: string;
   unterzeile?: string;
   fotorealistisch?: boolean;
@@ -222,6 +223,7 @@ export function AufmacherKasten({
                 })()}
                 {v.fotorealistisch && <span className="am-warn">fotorealistisch → „Symbolbild (KI)“</span>}
                 {v.art === "foto" && v.nachweis && <span>Nachweis: {v.nachweis}</span>}
+                {v.im_text && <span className="am-warn">Zwischenbild im Text – nicht als Aufmacher gedacht</span>}
                 {typeof v.kosten_usd === "number" && v.kosten_usd > 0 && <span>{usd(v.kosten_usd)}</span>}
                 {gewaehlt && <span className="am-ok">gewählt</span>}
               </p>

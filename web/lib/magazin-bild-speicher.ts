@@ -25,6 +25,8 @@ export interface AufmacherVariante {
   /** Andere Datei im Bucket (z. B. „Schrift selbst setzen“ auf ein vorhandenes Motiv) – sonst die Datei aus pfad */
   datei?: string;
   text_im_bild?: boolean;
+  /** Zwischenbild im Text ({{bild:…}}): nie Bild-/Unterzeile aufsetzen (11.12.2026) */
+  im_text?: boolean;
   /** Eigene Schrift dieser Variante (sonst die des Aufmachers) – nur ohne Schrift im Bild */
   bildzeile?: string;
   unterzeile?: string;
@@ -68,7 +70,7 @@ export async function bucketBildBase64(pfad: string): Promise<string | null> {
   let bild: Buffer = Buffer.from(await blob.arrayBuffer());
   const bildzeile = (v.bildzeile ?? aufmacher?.bildzeile ?? "").trim();
   const unterzeile = (v.unterzeile ?? aufmacher?.unterzeile ?? "").trim();
-  if (v.art === "ki" && v.text_im_bild === false && bildzeile) {
+  if (v.art === "ki" && v.text_im_bild === false && !v.im_text && bildzeile) {
     bild = await aufmacherMitSchrift(bild, bildzeile, unterzeile);
   }
   return bild.toString("base64");

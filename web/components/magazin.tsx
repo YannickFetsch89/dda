@@ -114,7 +114,7 @@ export function eventsGruppieren(bloecke: Block[]): TextTeil[] {
 }
 
 /** Beitragstext mit Einbettungen. Events und Orte kommen live aus der Datenbank (Plan T3). */
-export function MagazinText({ bloecke, events, orte, heute }: { bloecke: Block[]; events: DddEvent[]; orte: MagazinOrt[]; heute: string }) {
+export function MagazinText({ bloecke, events, orte, heute, beitragId }: { bloecke: Block[]; events: DddEvent[]; orte: MagazinOrt[]; heute: string; beitragId?: string }) {
   const eventNach = new Map(events.map((e) => [e.id, e]));
   const ortNach = new Map(orte.map((o) => [o.slug, o]));
   return (
@@ -130,6 +130,15 @@ export function MagazinText({ bloecke, events, orte, heute }: { bloecke: Block[]
               </div>
             ) : null;
           }
+          case "bild":
+            // Zwischenbild aus dem Bucket des Beitrags; ohne Beitrag-ID (z. B. Tests ohne Kontext) entfällt es
+            return beitragId ? (
+              <figure key={i} className="mz-bild">
+                {/* eslint-disable-next-line @next/next/no-img-element -- eigenes, bereits verkleinertes WebP aus dem Bucket */}
+                <img src={`/magazin-bilder/${beitragId}/${b.variante}.webp`} alt={b.alt} width={1600} height={900} loading="lazy" decoding="async" />
+                {b.nachweis && <figcaption>{b.nachweis}</figcaption>}
+              </figure>
+            ) : null;
           case "h2":
             return <h2 key={i} id={b.id} className="d">{b.text}</h2>;
           case "h3":

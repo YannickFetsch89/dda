@@ -728,6 +728,28 @@ describe("Ortskarte mit eigenem Bild", () => {
   });
 });
 
+// ---------- Zwischenbild {{bild:…}} (11.12.2026) ----------
+describe("Zwischenbild im Text", () => {
+  it("Variante, Alt-Text und Nachweis; falsche Formen bleiben Text", () => {
+    expect(parsen("{{bild:ki-20261211101648-6e49 | Dartpfeil im Flug | dies.das.düsseldorf}}")).toEqual([
+      { art: "bild", variante: "ki-20261211101648-6e49", alt: "Dartpfeil im Flug", nachweis: "dies.das.düsseldorf" },
+    ]);
+    expect(parsen("{{bild:foto-20261211101648-6e49 | Feuerwerk am Rhein}}")).toEqual([
+      { art: "bild", variante: "foto-20261211101648-6e49", alt: "Feuerwerk am Rhein", nachweis: null },
+    ]);
+    for (const falsch of ["{{bild:../x | Alt}}", "{{bild:ki-20261211101648-6e49}}", "{{bild:ki-1-6e49 | Alt}}", "{{bild:ki-20261211101648-6e49 | <b>x</b>}}"]) {
+      expect(parsen(falsch).some((b) => b.art === "bild")).toBe(false);
+    }
+  });
+
+  it("Bild aus dem Bucket des Beitrags mit Bildunterschrift", () => {
+    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: parsen("{{bild:ki-20261211101648-6e49 | Dartpfeil | dies.das}}"), events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
+    expect(html).toContain('src="/magazin-bilder/8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58/ki-20261211101648-6e49.webp"');
+    expect(html).toContain('alt="Dartpfeil"');
+    expect(html).toContain("<figcaption>dies.das</figcaption>");
+  });
+});
+
 // ---------- Ortskarte mit Google-Foto wie im Guide (Nachtrag 11.12.2026) ----------
 describe("Ortskarte mit Google-Foto", () => {
   const google = { name: "places/abc/photos/xyz", autor: "Max M.", autor_url: "https://maps.google.com/contrib/1" };

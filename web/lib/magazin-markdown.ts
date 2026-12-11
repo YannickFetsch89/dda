@@ -3,6 +3,8 @@
 //
 // Erlaubt: ## / ### Überschriften, Absätze, Listen (- oder 1.), **fett**, Links [Text](Ziel), Einbettungen
 // {{event:<uuid>}}, {{ort:<slug>}}, {{guide:<slug>}}, {{tag:YYYY-MM-DD}} als eigene Zeile. Alles andere ist Text.
+// Zwischenbild (11.12.2026): {{bild:<variante> | Alt-Text | Nachweis}} – nur Varianten aus dem eigenen Bucket des
+// Beitrags (/magazin-bilder/<beitrag-id>/<variante>.webp); die Route liefert nur eingetragene Varianten aus.
 import { istGueltigerTag } from "./datum";
 
 export type Inline =
@@ -17,7 +19,8 @@ export type Block =
   | { art: "h3"; text: string }
   | { art: "absatz"; inhalt: Inline[] }
   | { art: "liste"; nummeriert: boolean; punkte: Inline[][] }
-  | { art: "einbettung"; typ: EinbettungsArt; id: string };
+  | { art: "einbettung"; typ: EinbettungsArt; id: string }
+  | { art: "bild"; variante: string; alt: string; nachweis: string | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -109,6 +112,8 @@ export function nurText(teile: Inline[]): string {
 }
 
 const EINBETTUNG = /^\{\{\s*([a-z]+)\s*:\s*([^}\s]*)\s*\}\}$/;
+/** {{bild:<variante> | Alt-Text | Nachweis}} – Variante wie im Aufmacher (ki|foto-<14 Ziffern>-<4 hex>), Alt-Text Pflicht */
+const BILD = /^\{\{\s*bild\s*:\s*((?:ki|foto)-\d{14}-[0-9a-f]{4})\s*\|\s*([^|{}<>]{3,240}?)\s*(?:\|\s*([^|{}<>]{1,120}?)\s*)?\}\}$/;
 
 /** Markdown → Blöcke. */
 export function parsen(md: string): Block[] {
@@ -132,6 +137,13 @@ export function parsen(md: string): Block[] {
     if (!zeile) {
       absatzSchliessen();
       listeSchliessen();
+      continue;
+    }
+    const bild = zeile.match(BILD);
+    if (bild) {
+      absatzSchliessen();
+      listeSchliessen();
+      bloecke.push({ art: "bild", variante: bild[1], alt: bild[2], nachweis: bild[3] ?? null });
       continue;
     }
     const einbettung = zeile.match(EINBETTUNG);

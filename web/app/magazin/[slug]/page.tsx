@@ -127,7 +127,7 @@ async function BeitragInhalt({ params }: Props) {
         </details>
       )}
 
-      <MagazinText bloecke={bloecke} events={events} orte={orte} heute={heute} />
+      <MagazinText bloecke={bloecke} events={events} orte={orte} heute={heute} beitragId={b.id} />
 
       {b.faq?.length ? (
         <section className="mz-faq" aria-labelledby="mz-faq">
