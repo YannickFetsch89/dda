@@ -46,6 +46,11 @@ DARTS = {
         {"titel": "dies.das.düsseldorf: Kneipen & Bars", "url": "https://diesdas.events/guides/kneipen-bars",
          "abgerufen_am": "2026-12-11"},
     ],
+    # Briefing für den KI-Aufmacher (Plan Magazin-Aufmacher): steht in ki_entwurf.bild
+    "bild": {"bildzeile": "Darts-WM in Düsseldorf", "unterzeile": "Schauen · Werfen · Mitfiebern",
+             "szene": "A cozy Düsseldorf pub at night: a classic dartboard on a red brick wall with three darts near the "
+                      "bullseye, a large screen glowing in the background, small silhouettes of guests seen from behind "
+                      "raising their glasses; through the window the Rheinturm is lit up against the night sky."},
     "datenbasis": "Orte-Guide (Kneipen/Spielstätten mit Darts), Recherche Übertragung und Turnier, Stand 11.12.2026",
     "abschnitte": [
         {"ueberschrift": "", "text_md": (
@@ -116,12 +121,12 @@ DARTS = {
             "{{ort:deja-vu-bar-sky-ratingen}}"
         )},
         {"ueberschrift": "Finale am 3. Januar: zusammen schauen", "text_md": (
-            "Spätestens beim Endspiel macht Darts in der Gruppe am meisten Spaß. Wer dafür eine Kneipe sucht, sollte sich "
-            "früh kümmern: An Finalabenden sind die Plätze vor der Leinwand schnell weg. Ein paar Tipps für einen "
-            "guten Abend: Wer mag, kommt verkleidet wie die Fans im Ally Pally, ein Schild mit „180“ schadet nie, und wer "
-            "zwischendurch selbst werfen will, sucht sich eine Kneipe mit freier Scheibe – nicht jede Sportbar hat "
+            "Spätestens beim Endspiel macht Darts in der **Gruppe** am meisten Spaß. Wer dafür eine Kneipe sucht, sollte sich "
+            "**früh kümmern**: An Finalabenden sind die Plätze vor der Leinwand schnell weg. Ein paar Tipps für einen "
+            "guten Abend: Wer mag, kommt **verkleidet** wie die Fans im Ally Pally, ein **Schild mit „180“** schadet nie, und wer "
+            "zwischendurch selbst werfen will, sucht sich eine Kneipe mit **freier Scheibe** – nicht jede Sportbar hat "
             "beides.\n\n"
-            "Sollte in Düsseldorf doch noch ein Public Viewing zum Finale angekündigt werden, nehmen wir es in den "
+            "Sollte in Düsseldorf doch noch ein **Public Viewing** zum Finale angekündigt werden, nehmen wir es in den "
             "Kalender auf. Alles, was in den nächsten Tagen los ist, findet ihr unter [Entdecken](/entdecken), und noch "
             "mehr Kneipen mit Darts, Billard und Fußball im Guide [Kneipen & Bars](" + KB + ")."
         )},

@@ -51,6 +51,9 @@ geht vor).
 8. **Auftraggeber:** Darts-Beitrag „Darts-WM in Düsseldorf“ (Dan Suttner, `darts-wm-schauen-in-duesseldorf`, 9 Orte,
    kein Event – es gibt kein Public Viewing) liegt seit 11.12. als `in_pruefung` vor; freigeben im Admin oder mit
    `database/magazin_darts_2026-12-11_freigabe.sql`. Gültig bis 3.1.; taucht ein Public Viewing auf, ergänzen.
+   Aufmacher 11.12. per Job (`ki_erzwingen`, sonst nimmt E4 das Sutton's-Foto): `…6e49` (Siebdruck, Mitte +3,7 → 0,0 %)
+   gesetzt, `…e3c6` als Alternative; 0,55 $ (drei Versuche verworfen – vermutlich Zahlen der Dartscheibe als „fremde
+   Schrift“). Bildkosten Dezember ≈ 2,69 $. Ortskarten zeigen nur eigene Fotos (`magazinOrtBild`), die meisten Kneipen haben keins.
 9. Lokaler `ANTHROPIC_API_KEY` in `C:\Claude_DDD\.env` ist ungültig (401) – nur für lokale Tests nötig.
 
 ## Nächste Schritte
