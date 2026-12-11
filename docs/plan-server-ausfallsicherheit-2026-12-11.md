@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Cursor: „umsetzungsreif: ja“ (fünfte Prüfung, keine Befunde) – wartet auf Freigabe durch den Auftraggeber ·
+**Stand:** 11.12.2026 · **Status:** Freigegeben 11.12.2026 · A1 gebaut (`database/waechter_anstoss_2026-12-11.sql`), Cursor-Prüfung der SQL-Datei (Anhang H) steht aus ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -248,6 +248,12 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   außerhalb des EXCEPTION-Blocks, Ausführbarkeits-Test mit `/usr/bin/true`, Queue-Rücknahme ausdrücklich,
   Sperrfrist-Test im selben Block, Token-Laufzeit präzisiert, Node-Pfad einheitlich, Entpacken mit innerem Ordner.
 - 11.12.2026: Fünfte Cursor-Prüfung: keine Befunde, „umsetzungsreif: ja“. Plan wartet auf Freigabe.
+- 11.12.2026: **Freigabe durch den Auftraggeber.** A1 gebaut: `database/waechter_anstoss_2026-12-11.sql`.
+  Umsetzungsnotizen (Ergänzungen, keine Abweichung von den Entscheidungen): `waechter_anstoesse` hat zusätzlich die
+  Spalte `abgeschlossen`, damit nur offene Anstöße nachgetragen werden; Anstöße ohne GitHub-Antwort werden nach
+  10 Minuten mit `meldung = 'keine Antwort'` abgeschlossen (macht den Fall „pg_net hängt“ sichtbar, Risiken);
+  das Aufräumen von `cron.job_run_details` steht in einem eigenen Fehlerblock, damit ein fehlendes Recht nie die
+  Prüfung selbst verhindert; Indizes auf `zeit`/offene `request_id`. Prüfauftrag für die SQL-Datei: Anhang H.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
@@ -536,4 +542,39 @@ Schreibe den Bericht nach docs/cursor-pruefung5-server-ausfallsicherheit-2026-12
 (bestätigt/teilweise/falsch + Beleg), dann nummerierte neue Befunde mit Schwere (hoch/mittel/niedrig), Beleg und
 wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein Befund mit Schwere hoch oder
 mittel offen ist. Wenn du nichts findest, schreib das ausdrücklich und nenne, was du geprüft hast.
+```
+
+## Anhang H – Prüfauftrag für Cursor (Umsetzung A1, SQL-Datei)
+
+```text
+Du prüfst die Umsetzung von Schritt A1 im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD), bevor der Auftraggeber
+die Datei im Supabase-SQL-Editor ausführt. Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg
+(Zeile in der SQL-Datei, Plan-Abschnitt oder offizielle Doku mit Abrufdatum).
+
+Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md (vor allem Abschnitt 3, A1–A4, Risiken, Historie mit
+den Umsetzungsnotizen) und database/waechter_anstoss_2026-12-11.sql. Vergleiche mit database/social_takt_2026-11-30.sql
+und database/social_befehle_2026-12-10.sql (Stil, Vault, Sperre).
+
+Prüfe:
+1. Plantreue: Setzt die Datei A1 vollständig und genau um (Tabellen, Rechte, drei Funktionen, Rückgabewörter,
+   Reihenfolge Token-Prüfung → Sperre → INSERT → http_post, Fehlerpfad, Sperrfrist nur für 'ausfall', Kaltstart,
+   2-Minuten-Regel, Aufräumen, Jobs, Kontrollblock, Kopf mit Anleitung/Notaus/Token-Wechsel, Testvorlagen A4)?
+   Sind die Umsetzungsnotizen in der Historie sinnvoll und vollständig genannt?
+2. Gültigkeit: Läuft jede Anweisung in Supabase (Postgres 15/17, aktuelle pg_cron-, pg_net- und Vault-Versionen)
+   fehlerfrei? Besonders: Signaturen und Parameternamen von net.http_get/net.http_post; Spalten von
+   net._http_response; Funktionen aus pg_catalog bei SET search_path = ''; pg_try_advisory_xact_lock mit hashtext;
+   RETURN innerhalb des BEGIN … EXCEPTION-Blocks; INSERT … SELECT … WHERE NOT EXISTS … RETURNING INTO;
+   has_table_privilege mit 'INSERT,UPDATE,DELETE'; has_function_privilege mit den Signaturen; Cron-Ausdruck
+   '2-57/5 * * * *'; DELETE auf cron.job_run_details als postgres; wiederholtes Ausführen der ganzen Datei.
+3. Verhalten: Spiel jeden Rückgabewert durch (ok, kein-token, gesperrt, sperrfrist, angestossen, fehler). Liefern die
+   Testvorlagen a–d genau das angegebene Ergebnis, und bleibt nach ROLLBACK nichts übrig (auch nicht in
+   net.http_request_queue)? Was passiert, wenn während einer Testvorlage gerade ein Job läuft?
+4. Sicherheit: Kann das Token irgendwo landen (Tabellen, meldung, cron.job_run_details.return_message, Fehlertexte,
+   Logs)? Sind die Funktionen wirklich nur für postgres ausführbar, die Tabellen für anon/authenticated gesperrt und
+   für service_role nur lesbar – auch nach erneutem Ausführen der Datei?
+5. Projektregeln: wiederholbar, Kontrollblock mit „ok“-Zeilen, deutsche Kommentare, keine Secrets.
+
+Schreibe den Bericht nach docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext (SQL), am Ende „SQL ausführbereit: ja/nein“ – „ja“ nur, wenn
+kein Befund mit Schwere hoch oder mittel offen ist.
 ```
