@@ -99,7 +99,10 @@ DARTS = {
             "{{ort:sutton-s-irish-pub-altstadt}}\n\n"
             "{{ort:sutton-s-irish-pub-derendorf}}\n\n"
             "Wichtig: Dass die WM bei Sport-Abenden in der Kneipe läuft, ist naheliegend, aber nicht garantiert. Wer für "
-            "ein bestimmtes Match mit einer größeren Runde kommen will, **fragt am besten kurz vorher nach**."
+            "ein bestimmtes Match mit einer größeren Runde kommen will, **fragt am besten kurz vorher nach**.\n\n"
+            # Zwischenbild vor „Selbst werfen“ (Auftraggeber 11.12.2026): KI-Variante im Stil des Aufmachers
+            "{{bild:ki-20261211114731-bd70 | Illustration in Gold und Dunkelblau: Eine Hand wirft einen Dartpfeil auf eine "
+            "beleuchtete Dartscheibe an einer Backsteinwand. | Illustration: dies.das.düsseldorf}}"
         )},
         {"ueberschrift": "Selbst werfen: Kneipen für Darter", "text_md": (
             "Wer nach dem dritten Leg im Fernsehen selbst Lust auf Pfeile bekommt, hat in Düsseldorf viele "
