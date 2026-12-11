@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Entwurf nach Cursor-Prüfung, Nachprüfung und Eigenprüfung (Anhang B), wartet auf Freigabe ·
+**Stand:** 11.12.2026 · **Status:** Entwurf nach drei Cursor-Prüfungen und zwei Eigenprüfungen (Anhang B), wartet auf Freigabe ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -40,9 +40,9 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
 |---|---|---|
 | E1 | Wer stößt den Wächter zuverlässig an? | **pg_cron in Supabase** (läuft dort bereits zuverlässig für `social-takt`) ruft über `pg_net` die GitHub-API `workflow_dispatch` für `waechter.yml` auf. Der GitHub-Zeitplan des Wächters bleibt unverändert zusätzlich bestehen. Ganz ohne GitHub Actions geht es unter den Hosting-Grenzen nicht (kein root, kein Cron, Jail) – der Neustart braucht den SSH-Zugang des Wächters. |
 | E2 | Immer anstoßen oder nur bei Ausfall? | **Nur bei Ausfall.** pg_cron prüft alle 5 Minuten `https://diesdas.events/robots.txt` (dieselbe Adresse, die der Wächter selbst von außen prüft; sie wird von Next über nginx ausgeliefert – `web/app/robots.ts`) und merkt sich jede Prüfung in einer **eigenen Tabelle** (Anfrage-ID). Sind die zwei neuesten **abgeschlossenen** Prüfungen fehlgeschlagen, wird angestoßen – höchstens einmal je 15 Minuten. Grund: „immer“ hieße rund 2.900 zusätzliche Actions-Minuten im Monat – bei öffentlichem Repo kostenlos, bei privatem nicht (offene Grundsatzfrage in CLAUDE.md); außerdem weniger SSH-Last. Dass Supabase die Website erreicht, ist belegt: `social-takt` ruft sie seit 30.11. alle 5 Minuten per pg_net auf. Alternative, falls A1 scheitert: externer Uptime-Dienst mit Webhook (Drittanbieter mit Token). |
-| E3 | Zugang für den Anstoß | **Fine-grained Personal Access Token**: Resource owner `YannickFetsch89`, „Only select repositories“ → nur `dda`, Repository-Berechtigung nur **Actions: Read and write** (Metadata: Read kommt automatisch), Laufzeit **1 Jahr**. Liegt ausschließlich im Supabase Vault (Name `github_waechter_token`), wird nur zur Laufzeit aus `vault.decrypted_secrets` gelesen, nie als Text im SQL. Wechsel ohne neues SQL: `vault.update_secret(...)` (Befehl steht im Kopf der SQL-Datei). Bekannte Grenze: Solange eine Anfrage in `net.http_request_queue` wartet (Sekunden), sind ihre Kopfzeilen für Datenbank-Rollen mit pg_net-Zugriff lesbar – gilt heute schon für den Takt-Schlüssel; siehe Risiken. |
+| E3 | Zugang für den Anstoß | **Fine-grained Personal Access Token**: Resource owner `YannickFetsch89`, „Only select repositories“ → nur `dda`, Repository-Berechtigung nur **Actions: Read and write** (Metadata: Read kommt automatisch), Laufzeit **366 Tage** (Höchstwert bei GitHub). Liegt ausschließlich im Supabase Vault (Name `github_waechter_token`), wird nur zur Laufzeit aus `vault.decrypted_secrets` gelesen, nie als Text im SQL. Wechsel ohne neues SQL: `SELECT vault.update_secret((SELECT id FROM vault.secrets WHERE name = 'github_waechter_token'), '<neu>');` (wie beim Takt-Schlüssel, steht im Kopf der SQL-Datei). Bekannte Grenze: Solange eine Anfrage in `net.http_request_queue` wartet (Sekunden), sind ihre Kopfzeilen für Datenbank-Rollen mit pg_net-Zugriff lesbar – gilt heute schon für den Takt-Schlüssel; siehe Risiken. |
 | E4 | Benachrichtigung | Wie heute: Schlägt ein Wächter-Lauf fehl (Website danach von außen nicht erreichbar), schickt GitHub eine Mail – solange der Ausfall dauert, höchstens alle 15 Minuten (wie heute der Zeitplan). Ein **erfolgreicher** Neustart schickt keine Mail; er steht in `waechter_anstoesse` (Grund „ausfall“, HTTP 204) und im Herzschlag auf dem Server (`ergebnis=gestartet`). Anzeige im Admin-Cockpit ist ein späterer eigener Schritt, nicht Teil dieses Plans. |
-| E5 | Notaus | `SELECT vault.delete_secret(...)` bzw. Löschen des Vault-Eintrags stoppt nur die Anstöße (Prüfungen laufen weiter); `cron.unschedule` beider Jobs stoppt alles. Beide Befehle stehen im Kopf der SQL-Datei. |
+| E5 | Notaus | `DELETE FROM vault.secrets WHERE name = 'github_waechter_token';` stoppt nur die Anstöße (Prüfungen laufen weiter); `SELECT cron.unschedule('waechter-pruefen'); SELECT cron.unschedule('waechter-anstossen');` stoppt alles. Beide Befehle stehen wörtlich im Kopf der SQL-Datei. |
 | F1 | Node-Version auf dem Server | **Node 22** (wie lokal und CI, alles ist darauf getestet). LTS mit Sicherheitsupdates bis 30.04.2027. Node 24 ist bereits LTS; der gemeinsame Wechsel (Server, CI, lokal) auf 24 kommt bewusst später als eigener Plan (Termin: März 2027, steht dann in CLAUDE.md unter „Termine“). |
 | F2 | Wie kommt Node 22 auf den Server (kein root)? | **Entscheidungsregel:** (1) Bietet Timme Node 22 an (Antwort auf B1 binnen einer Woche), wird dessen Pfad genutzt – Updates kommen dann vom Hoster. (2) Sonst eigene Kopie im Home, **wenn** B0 zeigt: Programme aus dem Home sind ausführbar und glibc ≥ 2.28 (Mindestanforderung der offiziellen Node-22-Linux-Pakete). (3) Trifft beides nicht zu, ruht Teil B, und Claude legt dem Auftraggeber die Lage vor (kein Bauen auf Verdacht). |
 | F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `~/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = Versionsnummer ändern + Push. Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
@@ -54,56 +54,74 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
 - **A1 (Claude):** `database/waechter_anstoss_2026-12-11.sql`, wiederholbar, Kopf mit Rückweg/Notaus
   (`cron.unschedule` beider Jobs, Vault-Eintrag löschen, Token wechseln), Kontrollblock am Ende.
   - **Tabellen** (beide `CREATE TABLE IF NOT EXISTS`, RLS an, keine Policies, zusätzlich `REVOKE ALL … FROM anon,
-    authenticated`; beide persistent, weil `net._http_response` UNLOGGED ist und nach 6 Stunden geleert wird):
+    authenticated, service_role` und `GRANT SELECT … TO service_role` – lesen darf der Service-Schlüssel, z. B. für ein
+    späteres Cockpit, schreiben nur `postgres`; beide persistent, weil `net._http_response` UNLOGGED ist und nach 6 Stunden geleert wird):
     - `public.waechter_pruefungen` (id, zeit, request_id, status_code, timed_out, fehler, abgeschlossen boolean).
-    - `public.waechter_anstoesse` (id, zeit, grund – `ausfall` oder `test`, request_id, http_status, meldung –
-      höchstens 300 Zeichen aus der GitHub-Antwort, nie Kopfzeilen).
-    - Aufräumen: Prüfungen nach 7 Tagen, Anstöße nach 90 Tagen löschen (im Prüf-Job).
+    - `public.waechter_anstoesse` (id, zeit, grund – `ausfall`, `test` oder `fehler`, request_id, http_status,
+      meldung – höchstens 300 Zeichen aus der GitHub-Antwort bzw. nur der SQLSTATE-Code bei `fehler`, nie Kopfzeilen
+      oder Fehlertexte, die Kopfzeilen enthalten könnten).
+    - Aufräumen (im Prüf-Job): Prüfungen nach 7 Tagen, Anstöße nach 90 Tagen, die eigenen Zeilen in
+      `cron.job_run_details` (nur `jobid` der beiden Wächter-Jobs) nach 7 Tagen – sonst wachsen dort ~580 Zeilen am Tag.
   - **Funktionen** (`LANGUAGE plpgsql`, SECURITY INVOKER, `SET search_path = ''`, alle Namen voll qualifiziert;
-    `REVOKE EXECUTE … FROM PUBLIC, anon, authenticated` – sonst wären sie über die Supabase-API `/rpc` für jeden
-    aufrufbar):
+    `REVOKE EXECUTE … FROM PUBLIC, anon, authenticated, service_role` – Supabase vergibt `EXECUTE` für neue Funktionen
+    in `public` per Vorgabe an alle drei API-Rollen; sonst wären sie über `/rpc` aufrufbar, mit dem Service-Schlüssel
+    sogar der erzwungene Anstoß. Ausführen dürfen danach nur `postgres` (pg_cron, SQL-Editor)):
     - `public.waechter_nachtragen()`: trägt für eigene, noch nicht abgeschlossene Prüfungen und Anstöße das Ergebnis
       aus `net._http_response` **nur über die eigene request_id** nach (status_code, timed_out, error_msg; bei Anstößen
       zusätzlich `left(content, 300)`). Fremde Antworten (z. B. `social-takt`) werden nie gelesen. Eigene Prüfungen
       ohne Antwort, die älter als **2 Minuten** sind, werden als Fehlschlag abgeschlossen (`timed_out = true`,
-      `fehler = 'keine Antwort'`).
+      `fehler = 'keine Antwort'`). Abgeschlossene Zeilen werden nie wieder geändert (eine verspätete Antwort ändert
+      nichts). „Abgeschlossen“ heißt also: Ergebnis da oder als „keine Antwort“ gewertet.
     - `public.waechter_pruefen()`: ruft `waechter_nachtragen()`, schickt
       `net.http_get(url := 'https://diesdas.events/robots.txt', timeout_milliseconds := 15000)` und speichert die
       request_id als neue, offene Prüfung; räumt alte Zeilen auf. **Kein Geheimnis nötig – läuft immer.**
     - `public.waechter_anstossen(p_test boolean DEFAULT false) RETURNS text`: ruft `waechter_nachtragen()`, nimmt die
-      **zwei neuesten abgeschlossenen** eigenen Prüfungen. Ausfall = beide fehlgeschlagen
-      (`status_code IS DISTINCT FROM 200 OR timed_out OR fehler IS NOT NULL`). Liegt kein Ausfall vor und
+      **zwei neuesten abgeschlossenen** eigenen Prüfungen (sortiert nach zeit, dann id). Ausfall = beide fehlgeschlagen
+      (`status_code IS DISTINCT FROM 200 OR timed_out OR fehler IS NOT NULL`). Gibt es noch keine zwei abgeschlossenen
+      Prüfungen (die ersten ~10 Minuten nach A2), zählt das als kein Ausfall (Kaltstart). Liegt kein Ausfall vor und
       `p_test` ist false → Rückgabe `ok`. Sonst **verbindlich diese Reihenfolge**: (1) fehlt
       `github_waechter_token` im Vault → `kein-token`; (2) `pg_try_advisory_xact_lock(<feste Zahl>)` – ohne Sperre →
-      `gesperrt`; (3) `INSERT INTO public.waechter_anstoesse … WHERE NOT EXISTS (Anstoß in den letzten 15 Minuten)
-      RETURNING id` – keine Zeile → `sperrfrist`; (4) nur dann `net.http_post` an
+      `gesperrt`; (3) `INSERT INTO public.waechter_anstoesse (grund = 'ausfall' bzw. 'test') … RETURNING id` – bei
+      `ausfall` nur `WHERE NOT EXISTS (Eintrag mit grund = 'ausfall' in den letzten 15 Minuten)`, keine Zeile →
+      `sperrfrist`; Test-Anstöße werden weder gesperrt noch sperren sie (nur `postgres` kann sie auslösen, S1);
+      (4) nur dann `net.http_post` an
       `https://api.github.com/repos/YannickFetsch89/dda/actions/workflows/waechter.yml/dispatches`, Body
       `{"ref":"claude/setup-project-structure-5QNOf"}`, Kopfzeilen `Authorization: Bearer <aus Vault>`,
       `Accept: application/vnd.github+json`, `Content-Type: application/json` (eigene Kopfzeilen ersetzen die
       Vorgabe von pg_net), `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: dda-waechter`, Zeitlimit 10 s;
       request_id in den Anstoß-Eintrag; Rückgabe `angestossen`. Der GitHub-Status (erwartet 204) wird beim nächsten
       Lauf nachgetragen.
+      **Fehlerpfad:** Schritte (3) und (4) stehen in einem eigenen `BEGIN … EXCEPTION WHEN OTHERS` – wirft
+      `http_post` oder das Lesen aus dem Vault einen Fehler, rollt Postgres den INSERT aus (3) automatisch zurück. Im
+      EXCEPTION-Zweig wird stattdessen ein Eintrag mit `grund = 'fehler'` und `meldung = SQLSTATE` geschrieben (nie
+      `SQLERRM`, der Teile der Anfrage enthalten könnte); Rückgabe `fehler`. Ein solcher Eintrag zählt nicht zur
+      Sperrfrist – der nächste Lauf 5 Minuten später versucht es erneut.
     - Kein `RAISE`/`NOTICE` mit Kopfzeilen; die Rückgabewerte sind nur die genannten Wörter – `cron.job_run_details`
       sieht also nie das Token.
   - **Jobs:** `waechter-pruefen` (`*/5 * * * *`) → `SELECT public.waechter_pruefen();` und `waechter-anstossen`
     (`2-57/5 * * * *`, 2 Minuten nach jeder Prüfung) → `SELECT public.waechter_anstossen();`. Vorher werden
     gleichnamige Jobs entfernt (wiederholbar).
   - **Kontrollblock („ok“-Zeilen):** pg_cron und pg_net an; beide Tabellen mit RLS; beide Jobs aktiv mit richtigem
-    Zeitplan; Funktionen für `anon`/`authenticated` nicht ausführbar; Vault-Eintrag vorhanden (Zeile zeigt
+    Zeitplan; Funktionen für `anon`, `authenticated` und `service_role` nicht ausführbar (`has_function_privilege`);
+    Tabellen für `anon`/`authenticated` nicht lesbar, für `service_role` nur lesbar; Vault-Eintrag vorhanden (Zeile zeigt
     „noch nicht angelegt (A3)“ statt FEHLER, solange A3 aussteht).
 - **A2 (Auftraggeber):** SQL ausführen (Projekt `dqckcszxoyaxiwwcgxxk`!), Kontrollblock prüfen. Ab jetzt laufen die
   Prüfungen, Anstöße noch nicht.
 - **A3 (Auftraggeber):** Token anlegen (E3, Anleitung mit Klickpfad in der SQL-Datei), Ablaufdatum notieren, im
   SQL-Editor einmal `SELECT vault.create_secret('<token>', 'github_waechter_token');`. Den Wert nie in den Chat.
 - **A4 (Claude + Auftraggeber), Probe:**
-  1. **Prüfungen:** Nach 30 Minuten zeigt `waechter_pruefungen` sechs abgeschlossene Zeilen mit HTTP 200.
-  2. **Entscheidung ohne Senden** (im SQL-Editor, Vorlage in der Datei): `BEGIN;` zwei erfundene abgeschlossene
-     Prüfungen mit HTTP 502 einfügen, `SELECT public.waechter_anstossen();` → `angestossen`; `ROLLBACK;`. Weil pg_net
-     erst nach dem Commit sendet, geht dabei nichts an GitHub. Zweite Variante: eine offene Prüfung, 3 Minuten alt,
-     ohne Antwort + eine mit 502 → ebenfalls `angestossen`. Dritte: eine 502 + eine 200 → `ok`.
+  1. **Prüfungen:** Nach 30 Minuten zeigt `waechter_pruefungen` mindestens fünf abgeschlossene Zeilen mit HTTP 200
+     (die jüngste kann noch offen sein).
+  2. **Entscheidung ohne Senden** (im SQL-Editor, fertige Vorlagen in der Datei; jede Variante ist ein eigener Block
+     `BEGIN; … ROLLBACK;`, der zuerst alle echten Prüfungen löscht, damit nur die erfundenen zählen – durch das
+     ROLLBACK ist danach alles wie vorher). Weil pg_net erst nach dem Commit sendet, geht dabei nichts an GitHub.
+     Die Vorlagen brauchen das Token im Vault (sonst `kein-token`).
+     - zwei erfundene Prüfungen mit HTTP 502 → `angestossen`; derselbe Aufruf direkt noch einmal → `sperrfrist`;
+     - eine offene Prüfung ohne Antwort (3 Minuten alt, request_id `-1`) + eine mit 502 → `angestossen`;
+     - eine 502 + eine 200 → `ok`; nur eine Prüfung (502) → `ok` (Kaltstart).
   3. **Echter Anstoß:** `SELECT public.waechter_anstossen(p_test := true);` → auf GitHub erscheint ein
      `workflow_dispatch`-Lauf des Wächters (findet die Website laufend, Herzschlag `ok`); nach 1 Minute steht im
-     Eintrag HTTP 204. Zweiter Aufruf direkt danach → `sperrfrist`. Bei 401/403: Token-Rechte und Vault-Name prüfen.
+     Eintrag HTTP 204. Bei 401/403: Token-Rechte und Vault-Name prüfen; bei 404/422: Workflow-Datei und Branch.
   4. **Queue:** `SELECT count(*) FROM net.http_request_queue;` → 0.
   5. **24 Stunden** laufen lassen: kein Eintrag mit Grund `ausfall`.
   Ein echter Ausfall wird bewusst **nicht** herbeigeführt: Es gibt keinen Workflow, der die Website stoppt, und den
@@ -122,17 +140,24 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
 ### Teil B – Node 22 auf dem Server
 
 - **B0 (Claude; Workflow-Änderung = Push = Deploy, nach OK):** `diagnose.yml` um rein lesende Zeilen ergänzen:
-  `node -v`, `npm -v`, `uname -m`, `ldd --version | head -1`, `ls /usr/local/bin /opt 2>/dev/null`, `df -h ~`,
-  `quota 2>/dev/null`, ob `curl` und `tar` (mit xz) vorhanden sind, und ein Ausführbarkeits-Test: eine kleine Datei
-  nach `~/tmp-test.sh` schreiben, ausführbar machen, ausführen, löschen. Einmal laufen lassen.
+  `node -v`, `npm -v`, `uname -m`, `ldd --version | head -1` (falls `ldd` im Jail fehlt: `getconf GNU_LIBC_VERSION`), `ls /usr/local/bin /opt 2>/dev/null`, `df -h ~`,
+  `quota 2>/dev/null`, ob `curl`, `tar`, `gzip` und `sha256sum` vorhanden sind, und ein Ausführbarkeits-Test mit einem echten
+  Programm (ein Skript würde ein `noexec`-Home nicht erkennen): `cp "$(command -v true)" ~/dda-exec-test`, ausführbar
+  machen, ausführen, Ergebnis ausgeben, löschen; dazu `mount | grep -E ' /home| / '` (Hinweis auf `noexec`).
+  Einmal laufen lassen. Letzte Gewissheit, dass Node 22 im Jail startet (Bibliotheken), gibt erst `node -v` in B2 –
+  scheitert es dort, bricht der Deploy sicher ab (Website bleibt auf Node 20) und es gilt F2 (3).
 - **B1 (Auftraggeber):** Anfrage an Timme mit dem Text aus Anhang D.
 - **B2 (Claude):** nach Regel F2.
   - **Weg Hoster:** in `deploy.yml` direkt nach dem `uv`-PATH (Z. 233) `export PATH="<Hoster-Pfad>:$PATH"`.
   - **Weg eigene Kopie:** neuer Abschnitt in `deploy.yml` direkt nach Z. 233: `NODE_VERSION=22.x.y` (aktuelle
-    22er-Version am Bautag); fehlt `~/node/v$NODE_VERSION/bin/node`, dann `node-v$NODE_VERSION-linux-<arch>.tar.xz`
-    und `SHASUMS256.txt` von `https://nodejs.org/dist/v$NODE_VERSION/` laden, Prüfsumme vergleichen (bei Abweichung
-    Abbruch, nichts entpacken), in einen Zwischenordner entpacken und erst dann umbenennen (kein halber Ordner bei
-    Abbruch). Danach `export PATH="$HOME/node/v$NODE_VERSION/bin:$PATH"`.
+    22er-Version am Bautag) und Architektur aus `uname -m`: `x86_64` → `x64`, `aarch64`/`arm64` → `arm64`, alles
+    andere → Abbruch mit Meldung (dann Regel F2 (3)). Fehlt `/home/dies_das_duesseldorfadmin/node/v$NODE_VERSION/bin/node`,
+    dann `node-v$NODE_VERSION-linux-$ARCH.tar.gz` (gzip statt xz – keine Abhängigkeit von xz) und `SHASUMS256.txt` von
+    `https://nodejs.org/dist/v$NODE_VERSION/` laden, die Zeile mit genau diesem Dateinamen per `sha256sum -c` prüfen
+    (bei Abweichung oder fehlender Zeile Abbruch, nichts entpacken), in einen Zwischenordner entpacken und erst dann
+    umbenennen (kein halber Ordner bei Abbruch; ein liegengebliebener Zwischenordner wird beim nächsten Lauf
+    gelöscht). Danach `export PATH="/home/dies_das_duesseldorfadmin/node/v$NODE_VERSION/bin:$PATH"` (fester Pfad wie im
+    übrigen Skript, nicht `$HOME`).
   - **In beiden Wegen:** direkt danach Prüfung `node -v` beginnt mit `v22.` **und** `command -v npm` liegt im selben
     Ordner wie `command -v node`, sonst `exit 1`. Weil das vor `git pull`, `npm ci` und Build geschieht, läuft bei einem
     Abbruch die bisherige Website auf Node 20 unverändert weiter.
@@ -165,6 +190,11 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   neu, wenn die Website auch lokal auf dem Server nicht antwortet.
 - **pg_net-Worker hängt:** Prüfungen ohne Antwort zählen nach 2 Minuten als Fehlschlag; dann kann aber auch der Anstoß
   nicht rausgehen – es bleibt der GitHub-Zeitplan (wie heute). Ein Anstoß-Eintrag ohne HTTP-Status macht das sichtbar.
+  Wirft `net.http_get` selbst einen Fehler (pg_net nicht verfügbar), schlägt der Prüf-Job sichtbar fehl
+  (`cron.job_run_details`), es entsteht keine neue Prüfung und kein Anstoß – auch hier bleibt der GitHub-Zeitplan.
+- **GitHub antwortet mit Fehler** (5xx, 401): Der Anstoß-Eintrag hat eine request_id und zählt zur Sperrfrist; der
+  nächste Versuch kommt nach 15 Minuten. Wirft dagegen schon `http_post` einen Fehler, gibt es einen `fehler`-Eintrag
+  ohne Sperre und einen neuen Versuch nach 5 Minuten (A1, Fehlerpfad).
 - **Token läuft ab:** Anstöße bekommen 401 (steht in `waechter_anstoesse`). Gegenmittel: Termin 14 Tage vor Ablauf in
   CLAUDE.md, Wechsel per `vault.update_secret` ohne neues SQL.
 - **Supabase fällt aus:** kein Anstoß; es bleibt der GitHub-Zeitplan (wie heute).
@@ -181,6 +211,9 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   (mit Bedingungen)“; Befunde N1–N6 eingearbeitet (Anhang B, zweite Tabelle).
 - **Eigenprüfung** 11.12.2026 (Claude, gegen `waechter.yml`, `website.sh`, `deploy.yml`, `jail-shim.cjs`,
   `diagnose.yml`): Befunde S1–S10 eingearbeitet (Anhang B, dritte Tabelle).
+- **Dritte Prüfung** 11.12.2026: `docs/cursor-pruefung3-server-ausfallsicherheit-2026-12-11.md` – „umsetzungsreif: ja
+  (mit Bedingungen)“; S1–S10 bestätigt, Befunde P1–P9 eingearbeitet (Anhang B, vierte Tabelle), dazu zweite
+  Eigenprüfung T1–T4.
 - **Umsetzungsprüfung:** Nach A1 prüft Cursor die SQL-Datei (Prompt kommt mit der Umsetzung) – Zuordnung über
   request_id, Prüfungen ohne Antwort, Lock-Reihenfolge, Rechte der Funktionen, keine Token-Ausgabe; nach B2 die
   Änderung an `deploy.yml`. Erst danach Ausführen bzw. Push.
@@ -195,6 +228,10 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
 - 11.12.2026: Eigenprüfung S1–S10 auf Wunsch des Auftraggebers („bulletproof“): Funktionen gegen `/rpc` gesperrt,
   Probe ohne echten Ausfall neu gefasst, Content-Type, Node-Updates (F3), Entscheidungsregel F2, glibc, Deploy-Zeitfenster,
   Reihenfolge A vor B, Timme-Text (Anhang D).
+- 11.12.2026: Dritte Cursor-Prüfung P1–P9 und zweite Eigenprüfung T1–T4 eingearbeitet: `service_role` entzogen,
+  Architektur-Abbildung für den Node-Download, Fehlerpfad nach dem INSERT, exakte Vault-Befehle, Kaltstart,
+  Sperrfrist nur für echte Ausfälle, Token 366 Tage, Testvorlagen ohne Wackeln, Aufräumen `cron.job_run_details`,
+  tar.gz statt tar.xz, Ausführbarkeits-Test mit echtem Programm, glibc-Abfrage ohne `ldd`.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
@@ -238,6 +275,29 @@ Eigenprüfung (Claude, 11.12.2026):
 | S8 | niedrig | Deploy-Zeitfenster vage; Wechselwirkung Deploy ↔ Anstoß (`npm ci` bei laufender Website) nicht beschrieben | B3 konkret; Absatz „Zusammenspiel mit dem Deploy“ |
 | S9 | niedrig | Reihenfolge A/B, Notaus, Token-Wechsel, Aufbewahrung der Anstöße, Push hinter 31 fremden Commits offen | Abschnitt 2, E5, E3, A1, A5 |
 | S10 | niedrig | „etwa 15 Minuten“ ohne Rechnung | Abschnitt 2: 12–17 Minuten mit Rechnung |
+
+Dritte Prüfung (`docs/cursor-pruefung3-server-ausfallsicherheit-2026-12-11.md`):
+
+| Nr. | Schwere | Befund (kurz) | Umgang |
+|---|---|---|---|
+| P1 | mittel | `EXECUTE` auch für `service_role` per Vorgabe → Anstoß mit Service-Schlüssel möglich | angenommen → REVOKE auch von `service_role`, Tabellen nur lesbar, Kontrollzeilen (A1) |
+| P2 | mittel | `uname -m` ≠ Node-Dateinamen | angenommen → Abbildung `x86_64`→`x64`, `aarch64`→`arm64`, sonst Abbruch (B2) |
+| P3 | mittel | Fehler in `http_post` nach dem INSERT sperrt 15 Minuten ohne Anfrage | angenommen → eigener EXCEPTION-Block, INSERT rollt zurück, `fehler`-Eintrag ohne Sperre (A1, Risiken) |
+| P4 | niedrig | Vault-Befehle ohne genaue Form | angenommen → wörtlich wie in der Social-Anleitung (E3, E5); Löschen über `DELETE FROM vault.secrets` |
+| P5 | niedrig | Kaltstart mit weniger als zwei Prüfungen | angenommen → ausdrücklich „kein Ausfall“ (A1), Testvariante (A4.2) |
+| P6 | niedrig | Test-Anstoß blockiert echte Anstöße 15 Minuten | angenommen → Sperrfrist nur für `grund = 'ausfall'`; Sperrfrist-Test in die zurückgerollte Probe verlegt |
+| P7 | niedrig | Token-Laufzeit höchstens 366 Tage | angenommen → E3 |
+| P8 | niedrig | Teil B / Rückweg vollständig | keine Änderung |
+| P9 | niedrig | Projektregeln eingehalten; Verweis „A3.4“ veraltet | Hinweis über den Tabellen erklärt die alte Nummerierung |
+
+Zweite Eigenprüfung (Claude, 11.12.2026):
+
+| Nr. | Schwere | Befund | Umgang |
+|---|---|---|---|
+| T1 | mittel | Testvorlagen A4.2 hätten wackeln können: echte, gerade beantwortete Prüfungen sind „neuer“ als die erfundenen | jede Testvariante löscht im zurückgerollten Block zuerst die echten Prüfungen (A4.2) |
+| T2 | niedrig | `SQLERRM` im Fehlerpfad könnte Teile der Anfrage enthalten | nur `SQLSTATE` speichern (A1) |
+| T3 | niedrig | `cron.job_run_details` wächst um ~580 Zeilen am Tag | eigene Zeilen nach 7 Tagen löschen (A1) |
+| T4 | niedrig | `tar.xz` braucht xz auf dem Server; `$HOME` im Jail nicht sicher | `tar.gz`, fester Pfad, B0 prüft `gzip`/`sha256sum` (B2) |
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
