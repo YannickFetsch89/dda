@@ -122,7 +122,7 @@ Handlungsbedarf in diesem Plan (siehe E7).
 Stichprobe von 24 zufälligen Reihen aus der Sitemap (11.12.): **15 von 24 haben nur 1–2 kommende Termine** und
 200–400 Zeichen Inhalt; dann ist die Reihen-Seite fast eine Kopie der Event-Seite. Wertvoll sind Reihen mit vielen
 Terminen (z. B. „Comedy Open Mic“ 23, „Düsseldorf kompakt: Altstadt-Geschichten“ 14 Termine, 1.800 Zeichen).
-Vollzählung aller 512 Reihen: siehe 3.7.
+Vollzählung aller 512 Reihen in 3.7.
 
 ### 3.6 Interne Verlinkung (live geprüft)
 
@@ -145,7 +145,21 @@ auf passende Magazin-Beiträge, und der Weg zu den Ausblick-Events führt fast n
 
 ### 3.7 Reihen – Vollzählung
 
-*(wird nach Abschluss des laufenden Abrufs eingetragen, siehe Historie)*
+Alle 512 Reihen-Seiten der Sitemap abgerufen (11.12.2026, 2 s Abstand), gezählt die verlinkten Termine je Seite:
+
+| Kommende Termine | Reihen |
+|---|---:|
+| 1 | 181 |
+| 2 | 115 |
+| 3–4 | 101 |
+| 5–9 | 64 |
+| 10 und mehr | 55 |
+| **mindestens 3** | **216** |
+
+Seiteninhalt ohne Kopf und Fuß (Median): 284 Zeichen bei 1–2 Terminen, 584 Zeichen ab 3 Terminen.
+
+**296 von 512 Reihen (58 %) haben nur ein oder zwei Termine** – dünn und nah an einer Kopie der Event-Seite.
+Mit der Schwelle „mindestens 3“ (E5) bleiben 216, mit „mindestens 5“ wären es 119.
 
 ## 4. Entscheidungen (Vorschlag – Auftraggeber bestätigt oder ändert)
 
@@ -240,10 +254,10 @@ weiter aus den gecachten Ladefunktionen; jede Teil-Sitemap lädt nur, was sie br
 | `orte` | 239 | 239 | Live-Zählung |
 | `magazin` | 20 | 20 | Live-Zählung |
 | **dauerhafte Seiten zusammen** | **1.036** | **1.036** | |
-| `reihen` | 512 | *siehe 3.7* | Vollzählung der Reihen-Seiten |
+| `reihen` | 512 | 216 | Vollzählung der Reihen-Seiten (3.7) |
 | `events` (nahe, ohne Ausblick) | 5.234 (alle Events) | ≈ 1.000–1.100 | 1.179 Events in Tag 0–13 inkl. laufender, abzüglich Ausblick-Events und abgesagter |
 | `ausblick` | (in den 5.234 enthalten) | ≈ 550–700 | ≈ 420 Termine in Tag 61–365 (live gezählt) plus die Ausblick-Events in Tag 0–60 (Schätzung 130–280, gemessen in Schritt 2) |
-| **Summe** | **6.817** | **≈ 2.800–3.100** | |
+| **Summe** | **6.817** | **≈ 2.800–3.050** | |
 
 Anteil der dauerhaften Seiten: vorher **15 %**, nachher **≈ 35 %**; mit Ausblick-Events vorher 21 %, nachher ≈ 55 %.
 Mit 28 Tagen statt 14 (F1) kämen etwa 450 Event-Adressen dazu.
@@ -297,8 +311,8 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 
 - `https://diesdas.events/sitemap.xml` liefert einen `<sitemapindex>` mit den Teil-Sitemaps, HTTP 200, `application/xml`.
 - Jede Teil-Sitemap HTTP 200, gültiges XML, jede Adresse genau einmal über alle Teil-Sitemaps.
-- `events` enthält kein Event jenseits von Tag 13 (außer laufenden), `ausblick` enthält alle 290 Karten-Ziele der Seite
-  `/ausblick` und deren weitere Termine sowie die nahen Ausblick-Events.
+- `events` enthält kein Event jenseits von Tag 13 (außer laufenden), `ausblick` enthält alle Karten-Ziele der Seite
+  `/ausblick` (am 11.12.: 290) und deren weitere Termine sowie die nahen Ausblick-Events.
 - Stichprobe: 5 Adressen je Teil-Sitemap liefern HTTP 200 und sind indexierbar (kein noindex, Canonical = Adresse).
 - Kein `changefreq`/`priority`; `lastmod` bei Orten nur aus `inhalt_geaendert_am`.
 - Zahlen je Gruppe in die Historie eintragen (vorher/nachher).
@@ -349,7 +363,9 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 
 ## 11. Historie
 
-- 11.12.2026: Analyse (Live-Sitemap, Stichproben, Code) und Entwurf. Nicht gebaut.
+- 11.12.2026: Analyse (Live-Sitemap, Vollzählung der Reihen, Stichproben der Verlinkung, Code) und Entwurf. Nicht gebaut.
+  Exakte Zahlen für `events` und `ausblick` fehlen noch: Die lokale `web/.env.local` hat keinen gültigen Supabase-Schlüssel
+  („Invalid API key“), deshalb Schätzung aus der Live-Sitemap und der Seite `/ausblick`; Messung in Schritt 2.
 
 ---
 
