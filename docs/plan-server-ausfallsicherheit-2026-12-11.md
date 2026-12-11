@@ -426,3 +426,46 @@ Schreibe den Bericht nach docs/cursor-pruefung3-server-ausfallsicherheit-2026-12
 (bestätigt/teilweise/falsch + Beleg), dann nummerierte neue Befunde mit Schwere (hoch/mittel/niedrig), Beleg und
 konkretem Änderungsvorschlag, am Ende „Plan umsetzungsreif: ja/nein (mit Bedingungen)“.
 ```
+
+## Anhang F – Finale Prüfung für Cursor
+
+```text
+Du machst die finale, kritische Prüfung eines Plans im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD), bevor er
+umgesetzt wird. Maßstab: Der Plan muss lückenlos sein – keine Fehler, keine Widersprüche, keine Unklarheiten, keine
+offenen Fragen. Ändere nichts außer deinem Bericht. Sei streng: Lieber ein Befund zu viel als einer zu wenig, aber
+jeder Befund braucht einen Beleg.
+
+Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md (ganz) und deine drei bisherigen Berichte
+(docs/cursor-pruefung-, docs/cursor-nachpruefung-, docs/cursor-pruefung3-server-ausfallsicherheit-2026-12-11.md).
+
+TEIL 1 – Was seit deiner dritten Prüfung geändert wurde
+git diff 741e20d abefed6 -- docs/plan-server-ausfallsicherheit-2026-12-11.md
+Prüfe die vierte und fünfte Tabelle in Anhang B (P1–P9, T1–T4): Ist jede Lösung richtig und vollständig umgesetzt
+(Abschnitt/Zeile nennen)? Hat eine Änderung etwas anderes verschlechtert oder einen früheren Befund wieder geöffnet?
+
+TEIL 2 – Gesamtprüfung, als würdest du den Plan morgen selbst umsetzen
+Schreib dir für A1 gedanklich die komplette SQL-Datei und für B2 die deploy.yml-Änderung, und prüfe dabei:
+1. Postgres/Supabase: Geht jede Anweisung in A1 genau so? Besonders: der innere BEGIN … EXCEPTION-Block (rollt er
+   den INSERT wirklich zurück, und ist der net.http_post-Aufruf darin – Warteschlangen-Eintrag – ebenfalls
+   zurückgenommen?); pg_try_advisory_xact_lock innerhalb eines Unterblocks; mehrfacher Aufruf in derselben
+   Transaktion (Testvorlage „direkt noch einmal → sperrfrist“); REVOKE/GRANT-Kombination inkl. service_role und
+   Default Privileges; Löschen aus cron.job_run_details als postgres; DELETE FROM vault.secrets als Notaus.
+2. Die Testvorlagen A4.2 (BEGIN … ROLLBACK, echte Prüfungen vorher löschen): liefern sie in jedem Fall das
+   angegebene Ergebnis? Bleibt nach dem ROLLBACK wirklich nichts übrig (auch nichts in net.http_request_queue)?
+3. Zeitabläufe: Rechne die Zusage „12–17 Minuten“ nach, auch für Ausfälle, die zwischen Prüfung und Anstoß beginnen,
+   während eines Deploys, beim Kaltstart und bei langsamen Antworten (knapp unter/über 15 s).
+4. Sicherheit: Kann das Token irgendwo sichtbar werden (eigene Tabellen, cron.job_run_details, Fehlermeldungen,
+   Rückgabewerte, Supabase-Logs)? Kann jemand ohne postgres-Rechte einen Anstoß auslösen?
+5. Teil B: Ablauf B0 → B1 → F2 → B2 → B3 ohne Lücke? Download, Prüfsumme, Entpacken, PATH, Abbruchbedingungen,
+   node-pfad, Rückweg, Updates (F3). Trifft der Ausführbarkeits-Test in B0 wirklich die Frage „darf der Server
+   Programme aus dem Home starten“?
+6. Vollständigkeit: Sind Abnahme, Risiken, Notaus, Termine, Doku (A5), Reihenfolge A vor B und Anhang D stimmig und
+   vollständig? Gibt es irgendeine Stelle, an der der Umsetzende raten oder nachfragen müsste?
+7. Projektregeln (CLAUDE.md): SQL wiederholbar mit Kontrollblock, Schalter/Notaus, Push = Deploy, keine Secrets,
+   Deutsch.
+
+Schreibe den Bericht nach docs/cursor-pruefung4-server-ausfallsicherheit-2026-12-11.md: zuerst Tabelle P1–P9 und
+T1–T4 (bestätigt/teilweise/falsch + Beleg), dann nummerierte neue Befunde mit Schwere (hoch/mittel/niedrig), Beleg
+und konkretem Änderungsvorschlag (wörtlicher Ersatztext, wo möglich), am Ende „Plan umsetzungsreif: ja/nein“ –
+„ja“ nur, wenn kein Befund mit Schwere hoch oder mittel offen ist.
+```
