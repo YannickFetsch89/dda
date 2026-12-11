@@ -289,4 +289,8 @@ Silvester-Beitrag zwei Pexels-Fotos (Aufmacher und Zwischenbild).
 - **Fotos von Pexels:** Pexels-Lizenz (freie Nutzung, Nennung freiwillig); wir nennen „Pexels“ bzw. Fotograf/in aus den
   EXIF-Daten. EXIF wird beim Umwandeln in WebP entfernt. Als Aufmacher zulässig (E7 verbietet nur Google- und
   Veranstalterfotos).
+- **Designvariante `{{bild-breit:…}}`** (Auftraggeber 11.12.2026, Nachtrag): Gleicher Baustein, aber als Band über die
+  ganze Bildschirmbreite (Höhe 240–560 px, beschnitten, ohne Rundung; Seite mit `overflow-x: clip` gegen Querscrollen).
+  Kein Standard, gelegentlich einsetzen, höchstens eins je Beitrag. Erstes Beispiel: Darts-Wurf vor „Selbst werfen“
+  (`database/magazin_darts_bild_breit_2026-12-11.sql`). Selbst-Nachweise („dies.das“) blendet die Website aus.
 

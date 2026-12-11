@@ -103,7 +103,8 @@ DARTS = {
             "ein bestimmtes Match mit einer größeren Runde kommen will, **fragt am besten kurz vorher nach**.\n\n"
             # Zwischenbild vor „Selbst werfen“ (Auftraggeber 11.12.2026): KI-Variante im Stil des Aufmachers, ohne
             # Selbst-Nachweis (Regel 11.12.: Hinweise auf uns selbst entfallen)
-            "{{bild:ki-20261211114731-bd70 | Illustration in Gold und Dunkelblau: Eine Hand wirft einen Dartpfeil auf eine "
+            # Designvariante bild-breit: Band über die ganze Bildschirmbreite (Auftraggeber 11.12.2026)
+            "{{bild-breit:ki-20261211114731-bd70 | Illustration in Gold und Dunkelblau: Eine Hand wirft einen Dartpfeil auf eine "
             "beleuchtete Dartscheibe an einer Backsteinwand.}}"
         )},
         {"ueberschrift": "Selbst werfen: Kneipen für Darter", "text_md": (

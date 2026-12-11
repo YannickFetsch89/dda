@@ -20,7 +20,8 @@ export type Block =
   | { art: "absatz"; inhalt: Inline[] }
   | { art: "liste"; nummeriert: boolean; punkte: Inline[][] }
   | { art: "einbettung"; typ: EinbettungsArt; id: string }
-  | { art: "bild"; variante: string; alt: string; nachweis: string | null };
+  /** breit: Designvariante über die ganze Bildschirmbreite ({{bild-breit:…}}, Auftraggeber 11.12.2026) – kein Standard */
+  | { art: "bild"; variante: string; alt: string; nachweis: string | null; breit?: true };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -113,7 +114,7 @@ export function nurText(teile: Inline[]): string {
 
 const EINBETTUNG = /^\{\{\s*([a-z]+)\s*:\s*([^}\s]*)\s*\}\}$/;
 /** {{bild:<variante> | Alt-Text | Nachweis}} – Variante wie im Aufmacher (ki|foto-<14 Ziffern>-<4 hex>), Alt-Text Pflicht */
-const BILD = /^\{\{\s*bild\s*:\s*((?:ki|foto)-\d{14}-[0-9a-f]{4})\s*\|\s*([^|{}<>]{3,240}?)\s*(?:\|\s*([^|{}<>]{1,120}?)\s*)?\}\}$/;
+const BILD = /^\{\{\s*bild(-breit)?\s*:\s*((?:ki|foto)-\d{14}-[0-9a-f]{4})\s*\|\s*([^|{}<>]{3,240}?)\s*(?:\|\s*([^|{}<>]{1,120}?)\s*)?\}\}$/;
 
 /** Markdown → Blöcke. */
 export function parsen(md: string): Block[] {
@@ -143,7 +144,7 @@ export function parsen(md: string): Block[] {
     if (bild) {
       absatzSchliessen();
       listeSchliessen();
-      bloecke.push({ art: "bild", variante: bild[1], alt: bild[2], nachweis: bild[3] ?? null });
+      bloecke.push({ art: "bild", variante: bild[2], alt: bild[3], nachweis: bild[4] ?? null, ...(bild[1] ? { breit: true as const } : {}) });
       continue;
     }
     const einbettung = zeile.match(EINBETTUNG);

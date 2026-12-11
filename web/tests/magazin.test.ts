@@ -783,6 +783,15 @@ describe("Zwischenbild im Text", () => {
     }
   });
 
+  it("Designvariante bild-breit: eigener Block-Schalter und Klasse", () => {
+    const b = parsen("{{bild-breit:ki-20261211114731-bd70 | Dartwurf}}");
+    expect(b).toEqual([{ art: "bild", variante: "ki-20261211114731-bd70", alt: "Dartwurf", nachweis: null, breit: true }]);
+    expect(parsen("{{bild:ki-20261211114731-bd70 | Dartwurf}}")[0]).not.toHaveProperty("breit");
+    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: b, events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
+    expect(html).toContain('class="mz-bild mz-bild--breit"');
+    expect(parsen("{{bild-schmal:ki-20261211114731-bd70 | Dartwurf}}")[0].art).not.toBe("bild");
+  });
+
   it("Bild aus dem Bucket des Beitrags mit Bildunterschrift", () => {
     const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: parsen("{{bild:ki-20261211101648-6e49 | Dartpfeil | Foto: Pexels}}"), events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
     expect(html).toContain('src="/magazin-bilder/8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58/ki-20261211101648-6e49.webp"');

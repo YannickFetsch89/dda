@@ -203,7 +203,7 @@ export function MagazinText({ bloecke, events, orte, heute, beitragId }: { bloec
       case "bild":
         // Zwischenbild aus dem Bucket des Beitrags; ohne Beitrag-ID (z. B. Tests ohne Kontext) entfällt es
         return beitragId ? (
-          <figure key={i} className="mz-bild">
+          <figure key={i} className={b.breit ? "mz-bild mz-bild--breit" : "mz-bild"}>
             {/* eslint-disable-next-line @next/next/no-img-element -- eigenes, bereits verkleinertes WebP aus dem Bucket */}
             <img src={`/magazin-bilder/${beitragId}/${b.variante}.webp`} alt={b.alt} width={1600} height={900} loading="lazy" decoding="async" />
             {b.nachweis && !selbstNachweis(b.nachweis) && <figcaption>{b.nachweis}</figcaption>}

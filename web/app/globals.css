@@ -2515,6 +2515,11 @@ a.mz-ort:hover { border-color: var(--ddd-gold); }
 .mz-bild { margin: 20px 0 24px; }
 .mz-bild img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-card-s); background: var(--ddd-subtle); }
 .mz-bild figcaption { margin-top: 6px; font-size: 12px; color: var(--ddd-text-muted); }
+/* Designvariante {{bild-breit:…}}: Zwischenbild als Band über die ganze Bildschirmbreite (Auftraggeber 11.12.2026) */
+.mz-bild--breit { width: 100vw; margin: 32px calc(50% - 50vw) 36px; }
+.mz-bild--breit img { aspect-ratio: auto; height: clamp(240px, 40vw, 560px); border-radius: 0; }
+.mz-bild--breit figcaption { max-width: 1120px; margin: 6px auto 0; padding: 0 var(--rand); }
+body:has(.mz-bild--breit) { overflow-x: clip; }
 .mz-ort__credit { font-size: 11px; color: var(--ddd-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mz-ort__bild { width: 96px; height: 72px; flex: none; border-radius: 10px; object-fit: cover; background: var(--ddd-subtle); }
 .mz-kasten { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin: 12px 0 16px; border-radius: var(--r-card-s); background: var(--ddd-navy); color: var(--ddd-on-navy); }
