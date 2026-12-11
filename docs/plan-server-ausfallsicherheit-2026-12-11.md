@@ -1,100 +1,154 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Entwurf, wartet auf Freigabe · Hauptsitzung
+**Stand:** 11.12.2026 · **Status:** Entwurf nach Cursor-Prüfung (Befunde eingearbeitet, Anhang B), wartet auf Freigabe ·
+Hauptsitzung
 
 ## 1. Anlass
 
 Am 11.12.2026 war diesdas.events mehrere Stunden nicht erreichbar (erst Zeitüberschreitung auf Port 443, dann 502).
-Befund aus dem Diagnose-Lauf (`diagnose.yml`, Run 48760335407):
+Befund:
 
-- Next-Prozess **und** Selbstheilungs-Schleife (`web/deploy/website.sh`) wurden zwischen 02:59 und 10:56 von außen beendet –
-  kein Absturz (dann stünde „Website beendet (Code …)“ im Log). Wahrscheinlich Neustart/Wartung beim Hoster.
-- Der Website-Wächter (`waechter.yml`, Zeitplan alle 15 Minuten) lief in dieser Zeit **kein einziges Mal**: GitHub hat
-  rund 30 geplante Läufe ausgelassen. Erst der Handstart um 10:56 hat die Website gestartet.
-- Ein Server-Cron scheidet aus (wird unter ISPConfig nicht ausgeführt, siehe Kopf von `waechter.yml`).
+- Diagnose-Lauf `diagnose.yml` (Run 48760335407, Zustand **nach** dem Neustart): Next-Prozess **und**
+  Selbstheilungs-Schleife (`web/deploy/website.sh`) wurden zwischen 02:59 und 10:56 von außen beendet – kein Absturz
+  (dann stünde „Website beendet (Code …)“ im Log), stattdessen „Wächter: keine Schleife aktiv – starte“.
+  Ursache **vermutlich** Neustart/Wartung beim Hoster (nicht bestätigt).
+- Der Website-Wächter (`waechter.yml`, Zeitplan alle 15 Minuten) lief in dieser Zeit **kein einziges Mal**: letzter
+  geplanter Lauf 01:58 UTC, danach rund 30 ausgelassene Läufe. Erst der Handstart (Run 48758753429, 09:55 UTC) hat die
+  Website gestartet.
+- Ein Server-Cron scheidet aus (wird unter ISPConfig nicht ausgeführt, Kopf von `waechter.yml`). Die Schleife in
+  `website.sh` heilt nur Abstürze, solange sie selbst lebt – sind Prozess **und** Schleife weg, braucht es einen Anstoß
+  von außen.
 
-Nebenbefund: Auf dem Server läuft **Node v20.20.2** (Deploy-Log 10.12.), lokal und in CI Node 22. Node 20 bekommt seit
-30.04.2026 keine Sicherheitsupdates mehr; Supabase warnt im Website-Log, `npm ci` meldet schon ein Paket mit
-`node >= 22` (EBADENGINE).
+Nebenbefund: Auf dem Server läuft **Node v20.20.2** (Deploy-Log 10.12.), lokal und in CI Node 22. Node 20 ist laut
+nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Log, `npm ci` meldet für die
+`@supabase/*`-Pakete `node >= 22` (EBADENGINE). Next.js 16 selbst verlangt nur `>= 20.9`.
 
 ## 2. Ziel
 
-- **Teil A:** Fällt die Website aus, startet der Wächter spätestens nach etwa 10 Minuten – unabhängig davon, ob GitHub
-  geplante Läufe ausführt.
+- **Teil A:** Fällt die Website aus, startet der Wächter spätestens nach etwa 15 Minuten (Prüfung alle 5 Minuten, zwei
+  Fehlschläge, dann Wächter-Lauf) – unabhängig davon, ob GitHub geplante Läufe ausführt.
 - **Teil B:** Website auf dem Server mit Node 22 (wie lokal und in CI) bauen und betreiben.
 
 ## 3. Entscheidungen (Vorschlag – Auftraggeber bestätigt oder ändert)
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| E1 | Wer stößt den Wächter zuverlässig an? | **pg_cron in Supabase** (läuft dort bereits zuverlässig für `social-takt`) ruft über `pg_net` die GitHub-API `workflow_dispatch` für `waechter.yml` auf. Der GitHub-Zeitplan bleibt zusätzlich bestehen. |
-| E2 | Immer anstoßen oder nur bei Ausfall? | **Nur bei Ausfall.** Alle 5 Minuten prüft pg_cron `https://diesdas.events/robots.txt`; nur wenn die letzten **zwei** Prüfungen kein HTTP 200 ergaben, wird der Wächter angestoßen – höchstens einmal je 15 Minuten. Grund: „immer“ hieße rund 2.900 zusätzliche Actions-Minuten im Monat (je Lauf wird mindestens 1 Minute berechnet) – egal bei öffentlichem Repo, aber teuer, falls es privat wird (offene Grundsatzfrage in CLAUDE.md). |
-| E3 | Zugang für den Anstoß | **Fine-grained Personal Access Token**, nur Repo `YannickFetsch89/dda`, nur Berechtigung **Actions: Read and write**. Liegt ausschließlich im Supabase Vault (`vault.create_secret`, Name `github_waechter_token`), nie in einer Datei. Ablaufdatum im Handoff notieren. |
-| E4 | Benachrichtigung | Bleibt wie bisher: Schlägt der Wächter-Lauf fehl (Website danach nicht erreichbar), schickt GitHub eine Mail. Zusätzlich protokolliert pg_cron jeden Anstoß in einer kleinen Tabelle (Zeit, Grund, Antwort von GitHub) – sichtbar im SQL-Editor, später ggf. im Admin-Cockpit. |
-| F1 | Node-Version auf dem Server | **Node 22** (wie lokal und CI, alles ist darauf getestet). Node 22 bekommt Sicherheitsupdates bis 30.04.2027 – der Umstieg auf Node 24 (überall gemeinsam) kommt als eigener kleiner Plan im Frühjahr 2027. |
-| F2 | Wie kommt Node 22 auf den Server (kein root)? | **Erst den Hoster fragen**, ob ISPConfig/der Managed VServer Node 22 bereitstellt. Sonst **eigene Kopie im Home-Verzeichnis**: offizielles Linux-Paket von nodejs.org (mit Prüfsumme) nach `~/node22/`, der Deploy setzt `PATH` und `~/bin/node-pfad` darauf. `website.sh` liest `node-pfad` schon heute. |
+| E1 | Wer stößt den Wächter zuverlässig an? | **pg_cron in Supabase** (läuft dort bereits zuverlässig für `social-takt`) ruft über `pg_net` die GitHub-API `workflow_dispatch` für `waechter.yml` auf. Der GitHub-Zeitplan bleibt zusätzlich bestehen. Ganz ohne GitHub Actions geht es unter den Hosting-Grenzen nicht (kein root, kein Cron, Jail) – der Neustart braucht den SSH-Zugang des Wächters. |
+| E2 | Immer anstoßen oder nur bei Ausfall? | **Nur bei Ausfall.** pg_cron prüft alle 5 Minuten `https://diesdas.events/robots.txt` und merkt sich jede Prüfung in einer **eigenen Tabelle** (Anfrage-ID); nur wenn die zwei neuesten eigenen Prüfungen kein HTTP 200 ergaben, wird der Wächter angestoßen – höchstens einmal je 15 Minuten. Grund: „immer“ hieße rund 2.900 zusätzliche Actions-Minuten im Monat (96 Läufe/Tag, je Lauf mindestens 1 Minute berechnet) – bei öffentlichem Repo kostenlos, bei privatem nicht (offene Grundsatzfrage in CLAUDE.md); außerdem weniger SSH-Last. Leichtere Alternative, falls A1 zu aufwendig wird: externer Uptime-Dienst, der nur bei Ausfall per Webhook `workflow_dispatch` auslöst (dann Drittanbieter mit Token). |
+| E3 | Zugang für den Anstoß | **Fine-grained Personal Access Token**, nur Repo `YannickFetsch89/dda`, nur Berechtigung **Actions: Read and write**. Liegt ausschließlich im Supabase Vault (`vault.create_secret`, Name `github_waechter_token`), wird nur zur Laufzeit aus `vault.decrypted_secrets` gelesen, nie als Text im SQL. Ablaufdatum im Handoff notieren. Bekannte Grenze: Solange eine Anfrage in `net.http_request_queue` wartet (Sekunden), stehen ihre Kopfzeilen dort lesbar für Datenbank-Rollen mit Zugriff auf pg_net – dasselbe gilt heute schon für den Takt-Schlüssel. Deshalb Token so eng wie möglich (nur Actions dieses Repos), siehe Risiken. |
+| E4 | Benachrichtigung | Bleibt wie bisher: Schlägt der Wächter-Lauf fehl (Website danach nicht erreichbar), schickt GitHub eine Mail. Zusätzlich protokolliert pg_cron jeden Anstoß in `waechter_anstoesse` (Zeit, Grund, nur GitHub-Status – nie Kopfzeilen) – sichtbar im SQL-Editor, später ggf. im Admin-Cockpit (eigener Schritt). |
+| F1 | Node-Version auf dem Server | **Node 22** (wie lokal und CI, alles ist darauf getestet). LTS mit Sicherheitsupdates bis 30.04.2027. Node 24 ist bereits LTS; der gemeinsame Wechsel (Server, CI, lokal) auf 24 kommt bewusst später als eigener kleiner Plan im Frühjahr 2027. |
+| F2 | Wie kommt Node 22 auf den Server (kein root)? | **Erst den Hoster fragen**, ob der Managed VServer Node 22 bereitstellt. Sonst **eigene Kopie im Home-Verzeichnis**: offizielles Linux-Paket von nodejs.org passend zur Architektur (B0), Prüfsumme gegen `SHASUMS256.txt`, nach `~/node22/`. Der Deploy setzt `PATH` für die ganze SSH-Sitzung darauf (Build, `npm ci`, `node-pfad`). |
 
 ## 4. Schritte
 
 ### Teil A – Wächter-Anstoß über pg_cron
 
-- **A0 (Auftraggeber):** Fine-grained Token anlegen (E3), im Supabase SQL-Editor einmal
-  `SELECT vault.create_secret('<token>', 'github_waechter_token');` ausführen (Projekt `dqckcszxoyaxiwwcgxxk`!). Den Wert
-  nie in den Chat.
-- **A1 (Claude):** `database/waechter_anstoss_2026-12-11.sql`, wiederholbar, mit Kontrollblock:
-  - Tabelle `public.waechter_anstoesse` (zeit, grund, http_status, antwort) mit RLS an, keine Policies (nur Service-Rolle).
-  - Job `website-pruefen` (`*/5 * * * *`): `net.http_get('https://diesdas.events/robots.txt', timeout 15 s)`.
-  - Job `waechter-anstossen` (`2-57/5 * * * *`, also 2 Minuten nach jeder Prüfung): liest die letzten zwei Antworten
-    aus `net._http_response` (Status ≠ 200 oder Zeitüberschreitung); trifft beides zu und gab es in den letzten 15 Minuten
-    keinen Anstoß → `net.http_post` an
-    `https://api.github.com/repos/YannickFetsch89/dda/actions/workflows/waechter.yml/dispatches` mit Body
-    `{"ref":"claude/setup-project-structure-5QNOf"}` und Kopfzeilen `Authorization: Bearer <Vault>`,
-    `Accept: application/vnd.github+json`, `User-Agent: dda-waechter`; Eintrag in `waechter_anstoesse`.
-  - Läuft nur, wenn das Vault-Geheimnis existiert (wie bei `social-takt`).
-  - Rückgängig: `cron.unschedule` beider Jobs (steht im Kopf der Datei).
+- **A0 (Auftraggeber):** Fine-grained Token anlegen (E3), Ablaufdatum notieren, im Supabase SQL-Editor einmal
+  `SELECT vault.create_secret('<token>', 'github_waechter_token');` ausführen (Projekt `dqckcszxoyaxiwwcgxxk`!).
+  Den Wert nie in den Chat.
+- **A1 (Claude):** `database/waechter_anstoss_2026-12-11.sql`, wiederholbar, mit Kontrollblock und Rückweg im Kopf
+  (`cron.unschedule` beider Jobs):
+  - Tabelle `public.waechter_pruefungen` (zeit, request_id, status_code, timed_out, fehler) und
+    `public.waechter_anstoesse` (zeit, grund, request_id, http_status) – beide mit RLS an, keine Policies (nur
+    Service-Rolle), beide persistent (die pg_net-Antworttabelle ist UNLOGGED und wird nach 6 Stunden geleert).
+  - Job `website-pruefen` (`*/5 * * * *`): `net.http_get('https://diesdas.events/robots.txt', Zeitlimit 15 s)`, die
+    zurückgegebene **request_id** wird in `waechter_pruefungen` gespeichert. Im selben Lauf werden Ergebnisse
+    früherer eigener Prüfungen aus `net._http_response` **nur über ihre request_id** nachgetragen (status_code,
+    timed_out, error_msg). Fremde Antworten (z. B. `social-takt`) werden nie gelesen. Einträge älter als 7 Tage löschen.
+  - Job `waechter-anstossen` (`2-57/5 * * * *`, 2 Minuten nach jeder Prüfung): trägt ebenfalls offene Ergebnisse nach,
+    nimmt dann die **zwei neuesten eigenen Prüfungen mit Ergebnis**; sind beide fehlgeschlagen
+    (`status_code IS DISTINCT FROM 200 OR timed_out OR error_msg IS NOT NULL`), wird **atomar** geprüft und
+    eingetragen: `INSERT INTO waechter_anstoesse … WHERE NOT EXISTS (Anstoß in den letzten 15 Minuten)`, zusätzlich
+    `pg_try_advisory_xact_lock`, damit zwei gleichzeitige Läufe nicht doppelt anstoßen. Nur wenn die Zeile eingefügt
+    wurde: `net.http_post` an
+    `https://api.github.com/repos/YannickFetsch89/dda/actions/workflows/waechter.yml/dispatches`, Body
+    `{"ref":"claude/setup-project-structure-5QNOf"}`, Kopfzeilen `Authorization: Bearer <aus Vault>`,
+    `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2022-11-28`, `User-Agent: dda-waechter`; die
+    request_id kommt in den Anstoß-Eintrag, der GitHub-Status (erwartet 204) wird beim nächsten Lauf nachgetragen.
+    In `waechter_anstoesse` stehen nie Kopfzeilen, nur Status und höchstens eine gekürzte Fehlermeldung von GitHub.
+  - Schalter wie beim Takt: Beide Jobs tun nichts, solange `github_waechter_token` nicht im Vault liegt
+    (`WHERE EXISTS …`); Prüfungen laufen erst mit Token, damit nichts ins Leere protokolliert wird.
 - **A2 (Auftraggeber):** SQL ausführen, Kontrollblock „ok“.
-- **A3 (Claude + Auftraggeber):** Probe ohne echten Ausfall: einmal den Anstoß-Teil mit einer erzwungenen Bedingung
-  (Testaufruf im SQL-Editor, Anleitung in der Datei) → neuer `workflow_dispatch`-Lauf des Wächters erscheint auf GitHub,
-  Eintrag in `waechter_anstoesse` mit HTTP 204.
-- **A4:** Doku: CLAUDE.md (Scheduling), Kopf von `waechter.yml` (Hinweis auf den Anstoß), Handoff.
+- **A3 (Claude + Auftraggeber), Probe:**
+  1. Negativ: 24 h laufen lassen – `waechter_pruefungen` voller HTTP 200, kein Anstoß.
+  2. Anstoß-Pfad ohne Ausfall: Testaufruf im SQL-Editor (in der Datei beschrieben), der den Anstoß einmal erzwingt →
+     neuer `workflow_dispatch`-Lauf des Wächters auf GitHub, Eintrag mit HTTP 204. Bei 401/403: Token-Rechte und
+     Vault-Name prüfen.
+  3. Positiv mit echtem Ausfall (nur mit ausdrücklichem OK, außerhalb der Hauptzeiten): `website.sh stopp` über
+     einen Handlauf → binnen etwa 15 Minuten Anstoß und erfolgreicher Wächter-Lauf.
+  4. Danach im SQL-Editor: `net.http_request_queue` ist leer (keine stehengebliebene Anfrage mit Token).
+- **A4:** Doku: CLAUDE.md (Scheduling), Kopf von `waechter.yml` (Hinweis auf den Anstoß), Handoff mit Ablaufdatum des
+  Tokens. Hinweis: Auch ein reiner Doku-Push ist ein Deploy (Website startet kurz neu).
 
-Am Code der Website und an `waechter.yml` ändert sich in Teil A nichts außer Kommentaren; ein Deploy ist nur für die Doku nötig.
+Wächter und Deploy teilen sich die Concurrency-Gruppe `website-server` (`cancel-in-progress: false`): Ein Anstoß während
+eines Deploys wartet, bis der Deploy fertig ist – kein Abbruch, kein Konflikt. Mehrere Wächter-Läufe hintereinander sind
+harmlos (`website.sh` startet nur, wenn nichts läuft).
 
 ### Teil B – Node 22 auf dem Server
 
-- **B0 (Claude, nur lesen):** `diagnose.yml` um eine Zeile ergänzen bzw. einmalig lesend ausführen: `uname -m`,
-  `ldd --version`, vorhandene Node-Versionen (`ls /usr/local/bin /opt`), freier Platz/Quota, ob Programme aus dem Home
-  im Jail ausführbar sind. (Workflow-Änderung = Push = Deploy, nach OK.)
+- **B0 (Claude, nur lesen; Workflow-Änderung = Push = Deploy, nach OK):** `diagnose.yml` um `node -v`, `npm -v`,
+  `uname -m`, `ldd --version`, vorhandene Node-Versionen (`ls /usr/local/bin /opt`), freien Platz/Quota und einen Test,
+  ob Programme aus dem Home im Jail ausführbar sind, ergänzen; einmal ausführen.
 - **B1 (Auftraggeber):** Kurze Anfrage an Timme, ob Node 22 bereitgestellt werden kann (Text liefert Claude).
-- **B2 (Claude):** Je nach Antwort entweder nur `PATH` im Deploy anpassen oder Installation in `~/node22/` per Deploy-Schritt
-  (Download von nodejs.org, SHA256-Prüfung gegen `SHASUMS256.txt`, nur wenn Version fehlt). `deploy.yml` und
-  `website.sh` nutzen dann Node 22; der Deploy bricht ab, wenn `node -v` nicht mit `v22.` beginnt.
-- **B3:** Deploy außerhalb der Zeiten von Social-Takt und Magazin-Job, danach Diagnose-Lauf: `node -v` = v22, keine
-  Supabase-Warnung mehr im Log, Website 200, Admin und eine API-Route geprüft. Rückweg: `node-pfad` wieder auf `/usr/bin`.
+- **B2 (Claude):** Je nach Antwort entweder nur `PATH` im Deploy auf den Hoster-Pfad oder Installation nach `~/node22/`
+  per Deploy-Schritt (Download von nodejs.org für die Architektur aus B0, SHA256 gegen `SHASUMS256.txt`, nur wenn die
+  Version fehlt). In `deploy.yml` gilt dann für die ganze SSH-Sitzung `PATH=<node22>/bin:$PATH`; **vor** `npm ci` bricht
+  der Deploy ab, wenn `node -v` nicht mit `v22.` beginnt. `node-pfad` (für `website.sh`) zeigt danach auf Node 22.
+  Weil sich die Node-Hauptversion ändert, laufen `npm ci` und `npm run build` neu unter Node 22 (native Module wie
+  `sharp` werden dabei passend gebaut).
+- **B3:** Deploy außerhalb der Zeiten von Social-Takt-Spitzen und Magazin-Job, danach Diagnose: `node -v` = v22,
+  `npm ci` ohne EBADENGINE, keine Supabase-Node-Warnung im Log, Website 200, Admin und eine API-Route geprüft.
+  **Rückweg:** `PATH`/`node-pfad` wieder auf `/usr/bin` **und** voller Redeploy (`npm ci`, `npm run build`,
+  `website.sh neustart`) unter Node 20 – also ein Revert-Commit von B2 und Push.
 
 ## 5. Abnahme
 
-- A: Probe-Anstoß erzeugt einen Wächter-Lauf; Tabelle zeigt den Eintrag; bei laufender Website entsteht über 24 h kein
-  Anstoß (keine Fehlalarme).
-- B: Server meldet v22, Website und Jobs laufen eine Woche ohne neue Fehler im Log.
+- A: Negativ-Probe (24 h ohne Anstoß), Anstoß-Probe (Lauf auf GitHub, HTTP 204), Positiv-Probe nach künstlichem Stopp
+  (Neustart binnen etwa 15 Minuten), Queue leer.
+- B: Server meldet v22, `npm ci` ohne EBADENGINE, keine Supabase-Node-Warnung; Website und Jobs laufen eine Woche ohne
+  neue Fehler im Log.
 
 ## 6. Risiken
 
+- **Token kurz in `net.http_request_queue` lesbar** (Supabase-Hinweis: Datenbank-Rollen können wartende Kopfzeilen von
+  pg_net lesen). Gegenmittel: Token nur mit „Actions: Read and write“ für dieses eine Repo (schlimmstenfalls kann damit
+  jemand Workflows starten – keine Code- oder Secret-Rechte); Anstöße selten (nur bei Ausfall); nie in eigene Tabellen
+  schreiben; Queue-Kontrolle in A3. Gilt heute schon für den Takt-Schlüssel. Wird das als zu hoch bewertet: Anstoß
+  über eine Supabase Edge Function, die das Token selbst hält (eigener Folgeschritt).
 - pg_cron prüft von AWS (Supabase) aus: Ist nur die Strecke Supabase → Server gestört, gibt es einen unnötigen
   Wächter-Lauf. Harmlos – der Wächter startet nur neu, wenn die Website auch lokal auf dem Server nicht antwortet.
 - Token läuft ab → Anstöße scheitern still. Gegenmittel: Eintrag mit HTTP 401 in `waechter_anstoesse`, Ablaufdatum im
-  Handoff, Hinweis im Cockpit später.
+  Handoff, später Hinweis im Cockpit, wenn der letzte Anstoß 401/403 ergab.
+- Supabase selbst fällt aus → kein Anstoß; dann bleibt nur der GitHub-Zeitplan (wie heute).
 - Node 22 im Jail: Falls Programme aus dem Home nicht ausführbar sind, bleibt nur der Hoster-Weg (B1).
 
 ## 7. Cursor-Prüfung
 
-- **Planprüfung** vor der Freigabe: Prompt in Anhang A, Bericht als `docs/cursor-pruefung-server-ausfallsicherheit-2026-12-11.md`.
-- Nach der Umsetzung von Teil A zusätzlich Prüfung der SQL-Datei (Prompt folgt mit der Umsetzung), Schwerpunkt:
-  Vault-Zugriff, Bedingung „zwei Fehlschläge“, Sperre 15 Minuten, keine Token-Ausgabe in Logs/Tabellen.
+- **Planprüfung** 11.12.2026: `docs/cursor-pruefung-server-ausfallsicherheit-2026-12-11.md` – „freigabefähig: ja (mit
+  Bedingungen)“; alle Befunde eingearbeitet (Anhang B).
+- Nach der Umsetzung von Teil A: Prüfung der SQL-Datei (Prompt folgt mit der Umsetzung), Schwerpunkt: Zuordnung über
+  request_id, atomare Sperre, Vault-Zugriff, keine Token-Ausgabe in Tabellen/Logs.
 
 ## 8. Historie
 
 - 11.12.2026: Entwurf nach dem Ausfall am Morgen (Hauptsitzung). Auftraggeber: erst Cursor-Prüfung des Plans, dann Freigabe.
+- 11.12.2026: Cursor-Befunde 1–9 eingearbeitet (Anhang B): eigene Prüftabelle mit request_id, atomare 15-Minuten-Sperre,
+  Token-Risiko in der pg_net-Queue, Node-Rückweg mit Redeploy, `node -v` vor `npm ci`, Abnahme mit Positiv-Probe.
+
+## Anhang B – Cursor-Befunde und Umgang
+
+| Nr. | Schwere | Befund (kurz) | Umgang |
+|---|---|---|---|
+| 1 | hoch | „Letzte zwei Antworten“ aus `net._http_response` mischen sich mit `social-takt` | angenommen (geprüft: Takt nutzt pg_net alle 5 Min, `social_takt_2026-11-30.sql` Z. 24–38) → eigene Tabelle `waechter_pruefungen` mit request_id (A1) |
+| 2 | hoch | Token steht kurz in `net.http_request_queue` | angenommen → E3, A1 (nur Status speichern), A3.4, Risiken; gilt heute schon für den Takt-Schlüssel |
+| 3 | mittel | 15-Minuten-Sperre nicht atomar | angenommen → `INSERT … WHERE NOT EXISTS` + Advisory-Lock (A1); Concurrency mit Deploy beschrieben |
+| 4 | mittel | Node-Rückweg ohne Neu-Build; `node -v` erst zur Laufzeit | angenommen (geprüft: `sharp` 0.35.5 in `web/package.json`) → B2/B3 |
+| 5 | mittel | Alternative Uptime-Webhook nicht genannt | angenommen → E1/E2 ergänzt |
+| 6 | niedrig | Run-IDs von Diagnose und Handstart trennen | angenommen → Abschnitt 1 |
+| 7 | niedrig | Node 24 ist schon LTS | angenommen → F1 |
+| 8 | niedrig | Kopfzeile `X-GitHub-Api-Version` | angenommen → A1, 401/403-Hinweis in A3 |
+| 9 | niedrig | Schalter, Positiv-Probe, Abnahme B, Token-Ablauf, Doku-Push = Deploy | angenommen → A1, A3, A4, Abnahme, Risiken |
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
