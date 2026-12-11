@@ -47,7 +47,7 @@ geht vor).
   `docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py`, md5-Schutz).
 - 11.12.: **Google-Fotos in Ortskarten** (Plan Redaktion Anhang G, Entscheidung des Auftraggebers): Bild wie im Guide
   (`magazinOrtFoto`), immer mit „Foto: …“-Nachweis, nur bei Orten mit sichtbarer Ortsseite; keine Bewertungen, kein
-  Google-Foto als Aufmacher. Cursor-Prüfung 11.12. (`docs/cursor-pruefung-magazin-2026-12-11.md`) eingearbeitet (Anhang G.1): SQL neu erzeugt (kein `\r\r\n` mehr), Silvester-Text ohne „Einlass ab 18“, Prüfung (b) schärfer. Erst nach Push live.
+  Google-Foto als Aufmacher. Cursor-Prüfung und Nachprüfung 11.12. eingearbeitet (Anhang G.1): SQL neu erzeugt (nur LF), Silvester-Text ohne „Einlass ab 18“, Prüfung (b) schärfer. **Live seit 11.12.** (Merge 22c7a8c, Deploy 48773358450): Inhaltsverzeichnis ohne Doppelnummern, Google-Fotos mit Nachweis in den Ortskarten (Darts-Vorschau geprüft), neue Prompt-Regeln.
 
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
