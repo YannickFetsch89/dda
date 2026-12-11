@@ -318,3 +318,51 @@ Server? Unsere Website-Prozesse wurden in dieser Zeit beendet.
 
 Vielen Dank und viele Grüße
 ```
+
+## Anhang E – Dritte Prüfung für Cursor (Eigenprüfung S1–S10 und Gesamtprüfung)
+
+```text
+Du prüfst zum dritten Mal einen Plan im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD). Ziel: Der Plan muss vor
+der Umsetzung lückenlos sein – keine Fehler, keine Unklarheiten, keine offenen Fragen. Ändere nichts außer deinem
+Bericht.
+
+Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md und deine Berichte
+docs/cursor-pruefung-server-ausfallsicherheit-2026-12-11.md und
+docs/cursor-nachpruefung-server-ausfallsicherheit-2026-12-11.md.
+
+TEIL 1 – Was Claude geändert hat
+Die Änderungen seit deiner Nachprüfung zeigt: git diff 5edf96c 0b76d4c -- docs/plan-server-ausfallsicherheit-2026-12-11.md
+Prüfe jede Zeile der dritten Tabelle in Anhang B (S1–S10):
+- Stimmt der Befund? Belege ihn mit Datei und Zeile (.github/workflows/waechter.yml, diagnose.yml, deploy.yml,
+  web/deploy/website.sh, web/deploy/jail-shim.cjs, web/app/robots.ts, database/social_takt_2026-11-30.sql).
+- Ist die Lösung im Plan richtig und vollständig? Hat die Überarbeitung etwas verschlechtert oder einen deiner
+  früheren Befunde (1–9, N1–N6) wieder geöffnet?
+
+TEIL 2 – Gesamtprüfung, als müsstest du den Plan selbst umsetzen
+Gehe jeden Schritt (A1–A5, B0–B3) so durch, als würdest du die SQL-Datei und die deploy.yml-Änderung morgen
+schreiben. Prüfe insbesondere:
+1. Supabase/Postgres: Geht alles in A1 so wie beschrieben – plpgsql-Funktionen mit SET search_path = '',
+   SECURITY INVOKER, Aufruf von net.http_get/net.http_post und vault.decrypted_secrets aus pg_cron (Rolle postgres),
+   REVOKE EXECUTE gegen PUBLIC/anon/authenticated (reicht das, oder vergibt Supabase per Default Privileges eigene
+   Rechte an anon/authenticated/service_role, die ausdrücklich entzogen werden müssen?), RLS + REVOKE auf den Tabellen.
+2. pg_net: Sendet pg_net wirklich erst nach dem Commit (Grundlage der Probe A4.2 mit ROLLBACK)? Spalten und Typen
+   von net._http_response (id, status_code, content, timed_out, error_msg, created) in der aktuellen pg_net-Version?
+   Was passiert bei http_get mit timeout_milliseconds 15000, wenn der Server gar nicht antwortet?
+3. Logik „zwei neueste abgeschlossene Prüfungen“: Gibt es einen Zeitablauf (Deploy, Hoster-Neustart, Start nach A2
+   mit weniger als zwei Prüfungen, Uhrzeit-Grenzen von */5 und 2-57/5), in dem ein echter Ausfall übersehen wird
+   oder eine gesunde Website zu einem Anstoß führt, der nicht harmlos ist?
+4. Advisory-Lock + INSERT … WHERE NOT EXISTS + http_post: rennfrei? Was zeigt der Rückgabewert, wenn http_post
+   selbst einen Fehler wirft (z. B. pg_net nicht verfügbar) – bleibt dann ein Anstoß-Eintrag ohne Anfrage stehen und
+   sperrt 15 Minuten?
+5. GitHub: workflow_dispatch auf den Hauptbranch mit fine-grained Token (nur Actions: Read and write) – reicht das
+   wirklich? Maximale Laufzeit fine-grained Token für ein persönliches Konto (offizielle Doku, Abrufdatum).
+6. Teil B: Ist die Regel F2 vollständig? Stimmt glibc ≥ 2.28 für Node 22 (nodejs.org/BUILDING.md)? Ist der
+   Download-/Prüfsummen-/Entpack-Ablauf in B2 sicher und wiederholbar? Läuft website.sh nach einem Hoster-Neustart
+   mit Node 22 (node-pfad)? Ist der Rückweg wirklich vollständig?
+7. Abnahme, Risiken, Termine, Reihenfolge A vor B, Anhang D: Fehlt etwas, ist etwas widersprüchlich oder unklar?
+8. Projektregeln (CLAUDE.md): SQL wiederholbar mit Kontrollblock, Schalter/Notaus, Push = Deploy, keine Secrets.
+
+Schreibe den Bericht nach docs/cursor-pruefung3-server-ausfallsicherheit-2026-12-11.md: zuerst Tabelle S1–S10
+(bestätigt/teilweise/falsch + Beleg), dann nummerierte neue Befunde mit Schwere (hoch/mittel/niedrig), Beleg und
+konkretem Änderungsvorschlag, am Ende „Plan umsetzungsreif: ja/nein (mit Bedingungen)“.
+```
