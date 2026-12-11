@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Entwurf nach vier Cursor-Prüfungen und zwei Eigenprüfungen (Anhang B), wartet auf Freigabe ·
+**Stand:** 11.12.2026 · **Status:** Cursor: „umsetzungsreif: ja“ (fünfte Prüfung, keine Befunde) – wartet auf Freigabe durch den Auftraggeber ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -224,6 +224,8 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
 - **Finale Prüfung** 11.12.2026: `docs/cursor-pruefung4-server-ausfallsicherheit-2026-12-11.md` – P1–P9 und T1–T4
   bestätigt; „umsetzungsreif: nein“ nur wegen zweier Einzeiler (Q1, Q2) – beide und Q3–Q7 eingearbeitet (Anhang B,
   sechste Tabelle).
+- **Fünfte Prüfung** 11.12.2026: `docs/cursor-pruefung5-server-ausfallsicherheit-2026-12-11.md` – Q1–Q7 bestätigt,
+  komplette Neuprüfung ohne Befund (hoch/mittel/niedrig): „Plan umsetzungsreif: ja“.
 - **Umsetzungsprüfung:** Nach A1 prüft Cursor die SQL-Datei (Prompt kommt mit der Umsetzung) – Zuordnung über
   request_id, Prüfungen ohne Antwort, Lock-Reihenfolge, Rechte der Funktionen, keine Token-Ausgabe; nach B2 die
   Änderung an `deploy.yml`. Erst danach Ausführen bzw. Push.
@@ -245,6 +247,7 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
 - 11.12.2026: Vierte (finale) Cursor-Prüfung Q1–Q7 eingearbeitet: Sperr-Schlüssel `hashtext('waechter_anstossen')`
   außerhalb des EXCEPTION-Blocks, Ausführbarkeits-Test mit `/usr/bin/true`, Queue-Rücknahme ausdrücklich,
   Sperrfrist-Test im selben Block, Token-Laufzeit präzisiert, Node-Pfad einheitlich, Entpacken mit innerem Ordner.
+- 11.12.2026: Fünfte Cursor-Prüfung: keine Befunde, „umsetzungsreif: ja“. Plan wartet auf Freigabe.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
