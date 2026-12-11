@@ -57,6 +57,10 @@ geht vor).
   Raster wie bisher. Gilt nach dem Push für alle Beiträge (`kartenNebenText`, `abschnitteBilden` in components/magazin.tsx).
   Lokal ansehen: `.claude/launch.json` „web-magazin“ (Port 3123, `web/.env.local` aus der Python-.env).
 
+- 11.12. (2): Weiß bis an den Rand, Ort-Karten als Kachel neben ihrem Absatz, Selbst-Nachweis entfällt; Regel „jede
+  Karte mit eigenem Absatz“ (Plan Redaktion Anhang H, Pipeline `events: [{event_id, text_md}]`). Darts-Korrektur-SQL
+  `database/magazin_darts_korrektur_2026-12-11.sql` beim Auftraggeber; Silvester neu angelegt (in Prüfung).
+
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
 2. **Auftraggeber:** `database/magazin_aufmacher_wochenvorschau_2026-12-10.sql` im SQL-Editor ausführen (setzt `…6ba4`

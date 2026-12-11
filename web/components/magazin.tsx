@@ -101,8 +101,8 @@ function TagKasten({ tag }: { tag: string }) {
 export type TextTeil =
   | Block
   | { art: "events"; ids: string[] }
-  /** Text mit seinen 1–2 Event-Karten: am Desktop Karte links, Text rechts (Auftraggeber 11.12.2026) */
-  | { art: "paar"; text: Block[]; ids: string[] };
+  /** Text mit seinen 1–2 Event-Karten oder einer Ort-Karte: am Desktop Karte links, Text rechts (Auftraggeber 11.12.2026) */
+  | { art: "paar"; text: Block[]; ids: string[]; ort?: string };
 
 export function eventsGruppieren(bloecke: Block[]): TextTeil[] {
   const teile: TextTeil[] = [];
@@ -120,20 +120,27 @@ export function eventsGruppieren(bloecke: Block[]): TextTeil[] {
 
 const istText = (t: TextTeil | undefined) => t?.art === "absatz" || t?.art === "liste";
 
+/** Bildnachweis, der nur auf uns selbst verweist („Illustration: dies.das.düsseldorf“) – keine Pflicht, wird weggelassen */
+export function selbstNachweis(nachweis: string): boolean {
+  return /dies\.?\s*das/i.test(nachweis);
+}
+
 /**
- * Text direkt vor einer Gruppe aus 1–2 Event-Karten wird mit ihr ein „Paar“ (Desktop: Karte links, Text rechts).
- * Gruppen ab drei Karten bleiben ein Raster unter dem Text (z. B. Wochenvorschau-Tage), Karten ohne Text davor auch.
+ * Der Absatz direkt vor einer Gruppe aus 1–2 Event-Karten oder vor einer Ort-Karte wird mit ihr ein „Paar“ (Desktop: Karte
+ * links, Text rechts). Gruppen ab drei Karten bleiben ein Raster unter dem Text (z. B. ältere Wochenvorschau-Tage),
+ * Karten ohne Text davor auch. Redaktionsregel 11.12.2026: jede Karte bekommt einen eigenen kurzen Absatz.
  */
 export function kartenNebenText(teile: TextTeil[]): TextTeil[] {
   const aus: TextTeil[] = [];
   for (const t of teile) {
-    if (t.art === "events" && t.ids.length <= 2) {
-      let n = 0;
-      while (istText(aus[aus.length - 1 - n])) n++;
-      if (n) {
-        aus.push({ art: "paar", text: aus.splice(aus.length - n, n) as Block[], ids: t.ids });
-        continue;
-      }
+    // Nur der Absatz direkt vor der Karte gehört zu ihr; frühere Absätze bleiben in voller Breite darüber
+    if (t.art === "einbettung" && t.typ === "ort" && istText(aus[aus.length - 1])) {
+      aus.push({ art: "paar", text: [aus.pop() as Block], ids: [], ort: t.id });
+      continue;
+    }
+    if (t.art === "events" && t.ids.length <= 2 && istText(aus[aus.length - 1])) {
+      aus.push({ art: "paar", text: [aus.pop() as Block], ids: t.ids });
+      continue;
     }
     aus.push(t);
   }
@@ -165,7 +172,16 @@ export function MagazinText({ bloecke, events, orte, heute, beitragId }: { bloec
       case "paar": {
         // Gelöschte Events fallen still heraus; ohne Karte bleibt nur der Text
         const k = karten(b.ids);
+        const o = b.ort ? ortNach.get(b.ort) : undefined;
         const text = b.text.map((t, j) => teil(t, j));
+        if (o) {
+          return (
+            <div key={i} className="mz-paar">
+              <div className="mz-paar__text">{text}</div>
+              <div className="mz-paar__karten"><MagazinOrtKarte ort={o} /></div>
+            </div>
+          );
+        }
         return k.length ? (
           <div key={i} className="mz-paar">
             <div className="mz-paar__text">{text}</div>
@@ -190,7 +206,7 @@ export function MagazinText({ bloecke, events, orte, heute, beitragId }: { bloec
           <figure key={i} className="mz-bild">
             {/* eslint-disable-next-line @next/next/no-img-element -- eigenes, bereits verkleinertes WebP aus dem Bucket */}
             <img src={`/magazin-bilder/${beitragId}/${b.variante}.webp`} alt={b.alt} width={1600} height={900} loading="lazy" decoding="async" />
-            {b.nachweis && <figcaption>{b.nachweis}</figcaption>}
+            {b.nachweis && !selbstNachweis(b.nachweis) && <figcaption>{b.nachweis}</figcaption>}
           </figure>
         ) : null;
       case "h2":

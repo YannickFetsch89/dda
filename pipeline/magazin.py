@@ -59,7 +59,7 @@ PREIS_EIN = 4.0 / 1_000_000
 PREIS_AUS = 20.0 / 1_000_000
 DECKEL_USD = 10.0
 SCHAETZUNG_USD = {"wochenvorschau": 0.22, "monats-tipps": 0.29}
-PROMPT_VERSION = "2026-12-11.2"  # Fettungen, keine doppelte Nummerierung, Tagesüberschriften mit Schlagwörtern
+PROMPT_VERSION = "2026-12-11.3"  # Fettungen, keine Doppel-Nummern, Tagesüberschriften, je Karte ein eigener Absatz
 AUSWAHL_TIMEOUT = 30
 PROFIL_ORDNER = Path(__file__).with_name("magazin_profile")
 
@@ -281,15 +281,24 @@ class Entwurf:
     faq: list[dict] = field(default_factory=list)
 
 
+def abschnitt_events(a: dict) -> list[tuple[str, str]]:
+    """Events eines Abschnitts als (ID, eigener Text). Neu (11.12.2026): events [{event_id, text_md}] – jede Karte mit
+    eigenem kurzen Absatz. Älter/handgeschrieben: event_ids ohne eigenen Text (Karten folgen dem Abschnittstext)."""
+    if a.get("events"):
+        return [(str(x.get("event_id", "")), str(x.get("text_md") or "")) for x in a["events"] if isinstance(x, dict)]
+    return [(str(i), "") for i in a.get("event_ids", [])]
+
+
 def pruefen(e: Entwurf, rubrik: str, von: date, bis: date, kandidaten: list[dict], hero: str,
             erlaubte_heros: set[str] | None = None) -> dict:
     """Prüfungen (a)–(i). Ergebnis {ergebnis: gruen|rot, punkte: [...]}. (g) prüft der Lauf vor dem Modellaufruf."""
     punkte: list[str] = []
     ids = {k["id"] for k in kandidaten}
     pfade = {k.get("pfad", "") for k in kandidaten}
-    fliesstext = "\n".join(a.get("text_md", "") for a in e.abschnitte)
+    fliesstext = "\n".join([a.get("text_md", "") for a in e.abschnitte]
+                           + [t for a in e.abschnitte for _, t in abschnitt_events(a) if t])
     # (a) nur Events aus der Auswahl
-    fremd = sorted({i for a in e.abschnitte for i in a.get("event_ids", []) if i not in ids})
+    fremd = sorted({i for a in e.abschnitte for i, _ in abschnitt_events(a) if i not in ids})
     if fremd:
         punkte.append(f"(a) Event-IDs außerhalb der Auswahl: {', '.join(fremd)}")
     # FAQ (Frage und Antwort) zählt wie Fließtext: Sie steht sichtbar auf der Seite und im FAQPage-JSON-LD
@@ -360,8 +369,11 @@ def inhalt_bauen(e: Entwurf, ids: set[str]) -> tuple[str, list[str]]:
             teile.append(f"## {a['ueberschrift'].strip()}")
         if a.get("text_md"):
             teile.append(a["text_md"].strip())
-        for i in a.get("event_ids", []):
+        for i, text in abschnitt_events(a):
             if i in ids and i not in eingebettet:
+                # Eigener Absatz direkt vor der Karte (Desktop: Karte links, Text rechts)
+                if text.strip():
+                    teile.append(text.strip())
                 teile.append(f"{{{{event:{i}}}}}")
                 eingebettet.append(i)
     return "\n\n".join(teile) + "\n", eingebettet
@@ -380,9 +392,12 @@ SCHEMA = {
         "abschnitte": {
             "type": "array",
             "items": {
-                "type": "object", "additionalProperties": False, "required": ["ueberschrift", "text_md", "event_ids"],
+                "type": "object", "additionalProperties": False, "required": ["ueberschrift", "text_md", "events"],
                 "properties": {"ueberschrift": {"type": "string"}, "text_md": {"type": "string"},
-                               "event_ids": {"type": "array", "items": {"type": "string"}}},
+                               # Jede Karte mit eigenem kurzen Absatz (Auftraggeber 11.12.2026)
+                               "events": {"type": "array", "items": {
+                                   "type": "object", "additionalProperties": False, "required": ["event_id", "text_md"],
+                                   "properties": {"event_id": {"type": "string"}, "text_md": {"type": "string"}}}}},
             },
         },
         "faq": {
@@ -409,7 +424,9 @@ Regeln (verbindlich):
 - Im Fließtext (text_md) KEINE Uhrzeiten, KEINE Datumsangaben, KEINE Preise und nie „ausverkauft“ oder „restlos“.
   Diese Fakten zeigen die eingebetteten Event-Karten. Datumsangaben sind nur in Titel, Teaser, Überschriften und
   Kurzfassung erlaubt und nur innerhalb des Zeitraums der Ausgabe.
-- Betten Events nur über ihre ID in event_ids ein; nur IDs aus der Liste.
+- Betten Events nur über events ein (event_id aus der Liste). Jedes Event bekommt in events[].text_md einen eigenen
+  kurzen Absatz (2–4 Sätze, mit Fettungen) – er steht direkt vor seiner Karte. Nie mehrere Events mit einem
+  gemeinsamen Text. Der text_md des Abschnitts ist nur eine kurze Einleitung (darf leer sein).
 - Superlative nur mit Begründung. Keine Bewertungen oder Sterne, nichts aus Google.
 - Das Pseudonym spricht nie in der Ich-Form und erzählt keine eigenen Erlebnisse, Ausbildung oder Herkunft.
 - Der Titel beginnt nie mit „Weihnachtsmärkte in Düsseldorf“, „Clubs in Düsseldorf“, „Restaurants & Cafés“,
@@ -427,12 +444,13 @@ Regeln (verbindlich):
 
 VORLAGEN = {
     "wochenvorschau": "Rubrik Wochenvorschau „Was ist los in Düsseldorf?“: Highlight der Woche zuerst, dann die Tage "
-                      "Montag bis Sonntag mit je 2–3 Events. Überschrift je Tag im Format „Mi, 9.12. in Düsseldorf: "
+                      "Montag bis Sonntag mit je 2–3 Events, jedes mit eigenem kurzen Absatz. Überschrift je Tag im Format „Mi, 9.12. in Düsseldorf: "
                       "Schlagwort, Schlagwort, Schlagwort“ – je Event ein kurzes Schlagwort (Name des Künstlers, "
                       "Stichwort aus dem Titel oder allgemein wie „Kunst & Kultur“), nie die vollen Eventtitel, nie "
                       "nur der Wochentag. Zum Schluss ein Hinweis auf [das Wochenende](/wochenende).",
     "monats-tipps": "Rubrik Monats-Tipps „Top-Events im <Monat>“: Top-Event des Monats zuerst, dann Abschnitte nach "
-                    "Stimmung (Konzerte, Bühne, Familie, Ausgehen …) mit 10–15 Events insgesamt.",
+                    "Stimmung (Konzerte, Bühne, Familie, Ausgehen …) mit 10–15 Events insgesamt, jedes mit eigenem "
+                    "kurzen Absatz.",
 }
 
 

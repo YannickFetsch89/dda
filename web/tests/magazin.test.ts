@@ -676,7 +676,19 @@ describe("Abschnitte und Karte neben Text", () => {
   it("Text vor 1–2 Karten wird ein Paar, ab drei Karten bleibt das Raster", () => {
     const teile = kartenNebenText(eventsGruppieren([absatz("a"), absatz("b"), e("1"), absatz("c"), e("2"), e("3"), absatz("d"), e("4"), e("5"), e("6"), h2("x"), e("7")]));
     expect(teile.map((t) => t.art === "paar" ? `paar(${t.text.length}:${t.ids.join("")})` : t.art === "events" ? `events(${t.ids.join("")})` : t.art))
-      .toEqual(["paar(2:1)", "paar(1:23)", "absatz", "events(456)", "h2", "events(7)"]);
+      .toEqual(["absatz", "paar(1:1)", "paar(1:23)", "absatz", "events(456)", "h2", "events(7)"]);
+  });
+
+  it("Ort-Karte mit dem Absatz davor als Paar, Ort ohne Text bleibt allein", () => {
+    const ort = (id: string) => ({ art: "einbettung" as const, typ: "ort" as const, id });
+    const teile = kartenNebenText(eventsGruppieren([absatz("a"), ort("fattys"), ort("pitcher")]));
+    expect(teile.map((t) => (t.art === "paar" ? `paar(${t.ort})` : t.art))).toEqual(["paar(fattys)", "einbettung"]);
+  });
+
+  it("Selbst-Nachweis entfällt, fremder bleibt", () => {
+    const bild = (n: string) => renderToStaticMarkup(createElement(MagazinText, { bloecke: parsen(`{{bild:ki-20261211101648-6e49 | Dartpfeil | ${n}}}`), events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
+    expect(bild("Illustration: dies.das.düsseldorf")).not.toContain("figcaption");
+    expect(bild("Foto: Karolina Grabowska / Pexels")).toContain("<figcaption>Foto: Karolina Grabowska / Pexels</figcaption>");
   });
 
   it("Abschnitte je Überschrift, Einleitung ohne Überschrift", () => {
@@ -772,10 +784,10 @@ describe("Zwischenbild im Text", () => {
   });
 
   it("Bild aus dem Bucket des Beitrags mit Bildunterschrift", () => {
-    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: parsen("{{bild:ki-20261211101648-6e49 | Dartpfeil | dies.das}}"), events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
+    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: parsen("{{bild:ki-20261211101648-6e49 | Dartpfeil | Foto: Pexels}}"), events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
     expect(html).toContain('src="/magazin-bilder/8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58/ki-20261211101648-6e49.webp"');
     expect(html).toContain('alt="Dartpfeil"');
-    expect(html).toContain("<figcaption>dies.das</figcaption>");
+    expect(html).toContain("<figcaption>Foto: Pexels</figcaption>");
   });
 });
 

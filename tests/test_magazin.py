@@ -256,6 +256,21 @@ class PruefungenTest(unittest.TestCase):
     def test_guter_entwurf_ist_gruen(self):
         self.assertEqual(self.punkte(self.entwurf()), [])
 
+    def test_events_mit_eigenem_text(self):
+        # Neues Format (11.12.2026): jede Karte mit eigenem Absatz direkt davor; fremde IDs und Uhrzeiten im
+        # Kartentext werden genauso geprüft wie im Abschnittstext
+        abschnitte = [{"ueberschrift": "Montag, 30. November", "text_md": fliesstext(),
+                       "events": [{"event_id": E1, "text_md": "Im **Stahlwerk** wird gefeiert."}]}]
+        self.assertEqual(self.punkte(self.entwurf(abschnitte=abschnitte)), [])
+        md, eingebettet = m.inhalt_bauen(self.entwurf(abschnitte=abschnitte), {E1})
+        self.assertIn("Im **Stahlwerk** wird gefeiert.\n\n{{event:" + E1 + "}}", md)
+        self.assertEqual(eingebettet, [E1])
+        rot = [{"ueberschrift": "Montag, 30. November", "text_md": fliesstext(),
+                "events": [{"event_id": E1, "text_md": "Einlass um 19:30."}, {"event_id": "fremd", "text_md": "x"}]}]
+        punkte = self.punkte(self.entwurf(abschnitte=rot))
+        self.assertTrue(any(p.startswith("(a)") for p in punkte))
+        self.assertTrue(any(p.startswith("(b)") for p in punkte))
+
     def test_b_uhrzeit_preis_ausverkauft(self):
         for text in ("Einlass 19:30 am Rhein.", "Beginn um 20 Uhr.", "Karten ab 12 €.", "Für 5 Euro dabei.",
                      "Der Eintritt ist kostenlos.", "Leider ausverkauft.", "Einlass ab 18.", "Beginn um 21, danach Party.", "Einlass: 19, Party bis spät.",

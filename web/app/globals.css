@@ -2473,18 +2473,26 @@ html:not([data-konto="1"]) .tabbar--konto { display: none; }
 .mz-text { font-size: 17px; line-height: 1.65; color: var(--ddd-text-body); }
 .mz-abschnitt { padding: 4px 0; }
 .mz-abschnitt > p, .mz-abschnitt > ul, .mz-abschnitt > ol, .mz-abschnitt > h2, .mz-abschnitt > h3 { max-width: 46rem; }
-.mz-abschnitt--hell { background: var(--ddd-surface); border-radius: var(--r-card); padding: 4px 16px 8px; margin: 24px -16px; }
+/* Weiß bis an den Bildschirmrand (Auftraggeber 11.12.2026): Schatten in Flächenfarbe, seitlich nicht beschnitten */
+.mz-abschnitt--hell { background: var(--ddd-surface); box-shadow: 0 0 0 100vmax var(--ddd-surface); clip-path: inset(0 -100vmax); padding: 8px 0 16px; margin: 28px 0; }
 .mz-abschnitt--hell > h2:first-child { margin-top: 20px; }
-@media (min-width: 768px) { .mz-abschnitt--hell { padding: 8px 28px 16px; margin: 28px -28px; } }
 .mz-paar { display: flex; flex-direction: column; margin: 0 0 8px; }
 .mz-paar__text > p:last-child { margin-bottom: 0; }
 .mz-paar__karten { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 16px 0 24px; }
 .mz-paar__karten .karte { min-width: 0; }
+.mz-paar__karten .mz-ort { margin: 0; }
 .mz-text .mz-paar__karten a { color: inherit; text-decoration: none; }
 @media (min-width: 900px) {
   .mz-paar { display: grid; grid-template-columns: 260px minmax(0, 1fr); grid-template-areas: "karten text"; gap: 28px; align-items: start; margin: 20px 0 28px; }
   .mz-paar__text { grid-area: text; max-width: 46rem; }
   .mz-paar__karten { grid-area: karten; grid-template-columns: minmax(0, 1fr); margin: 0; }
+  /* Ort-Karte als Kachel wie die Event-Karten: Bild oben, Name darunter */
+  .mz-paar__karten .mz-ort { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: var(--r-card); box-shadow: var(--sh-m); border: 0; position: relative; }
+  .mz-paar__karten .mz-ort__bild { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; }
+  .mz-paar__karten .mz-ort__icon { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--ddd-subtle); }
+  .mz-paar__karten .mz-ort__icon .icon { font-size: 40px; }
+  .mz-paar__karten .mz-ort__text { padding: 12px 14px 14px; gap: 2px; }
+  .mz-paar__karten .mz-ort__pfeil { position: absolute; right: 14px; bottom: 14px; }
 }
 .mz-text h2 { font-size: 28px; line-height: 1.2; margin: 32px 0 10px; color: var(--ddd-text); scroll-margin-top: 90px; }
 .mz-text h3 { font-size: 19px; margin: 24px 0 8px; color: var(--ddd-text); }

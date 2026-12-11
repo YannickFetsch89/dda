@@ -1146,3 +1146,18 @@ Code, Korrektur-SQL, Silvester und Darts. Zwei geringe Restpunkte, eingearbeitet
 - Gemischte Zeilenenden in der Arbeitskopie des Korrektur-SQL: Generator schreibt den neuen Text nur mit LF
   (md5-Schutz weiter auf den alten DB-Text); Datei jetzt identisch mit der Commit-Fassung (0× CR).
 
+
+## Anhang H: Nachtrag vom 11.12.2026 – Layout: Karte neben Text, jede Karte mit eigenem Absatz
+
+Vom Auftraggeber am 11.12.2026 gewünscht und freigegeben.
+- **Layout:** Abschnitte je `##`-Überschrift wechseln zwischen grau und weiß; Weiß reicht bis an den Bildschirmrand.
+  Am Desktop (ab 900 px) steht der Absatz direkt vor einer Karte rechts neben ihr (Karte links). Das gilt für 1–2
+  Event-Karten und für Ort-Karten, die dann als Kachel erscheinen. Ab 3 Karten bleibt das Raster unter dem Text.
+- **Regel:** Keine Karte ohne eigenen Text. Jede Event- oder Ort-Karte bekommt einen eigenen kurzen Absatz direkt davor,
+  nicht ein gemeinsamer Text für mehrere Karten. Die Pipeline liefert dazu je Abschnitt `events: [{event_id, text_md}]`
+  statt `event_ids` (PROMPT_VERSION 2026-12-11.3). Prüfung (a)/(b) gilt auch für die Kartentexte. Ältere Entwürfe mit
+  `event_ids` werden weiter gelesen.
+- **Bildnachweis:** Ein Nachweis, der nur auf uns selbst verweist („Illustration: dies.das.düsseldorf“), entfällt; die
+  Website blendet ihn aus. Fremde Urheber werden immer genannt.
+- Silvester (Entwurf) und Darts sind umgestellt. Darts ist veröffentlicht, deshalb kommt der neue Text per
+  `database/magazin_darts_korrektur_2026-12-11.sql` (Auftraggeber, md5-geschützt).

@@ -76,9 +76,10 @@ SILVESTER = {
             "feiern wollen – das Motto: **früh kommen, lange bleiben**.\n\n"
             "{{event:e58a63c8-0639-4dff-bbc6-3902b753d87c}}\n\n"
             "Die **Rudas Studios** im Medienhafen feiern ebenfalls ins neue Jahr. Der Club sitzt in einem ehemaligen **Film- "
-            "und Tonstudio**, mit erhöhter Bar, Bühne und Lounge – genug Platz für eine große Silvesternacht. Und im "
-            "**The Paradise Now** legen David Christopher und Dante T. zur New Year's Eve auf.\n\n"
+            "und Tonstudio**, mit erhöhter Bar, Bühne und Lounge – genug Platz für eine große Silvesternacht.\n\n"
             "{{event:ef4c2fe2-c37b-4e36-b43d-604fd30672dd}}\n\n"
+            "Im **The Paradise Now** legen **David Christopher** und **Dante T.** zur New Year's Eve auf – eine "
+            "Club-Nacht für alle, die das Jahr mit den Resident-DJs ausklingen lassen wollen.\n\n"
             "{{event:9951ee1f-9987-4bd4-a9ad-21b7da3a80ad}}"
         )},
         {"ueberschrift": "Glamour, Drag und Bühne", "text_md": (
@@ -95,9 +96,10 @@ SILVESTER = {
         )},
         {"ueberschrift": "Mottopartys: Tropicana, Bollywood und Singles", "text_md": (
             "Wer es thematisch mag, hat an Silvester die Wahl. Der **Liverpool Club** lädt zum **„Silvester Club Tropicana“** "
-            "in die Graf Eventlocation und feiert bis in die frühen Morgenstunden. Im **Klub Kulb** wird zu "
-            "**Bollywood-Hits** getanzt – ein Abend, der garantiert anders klingt als die Partys nebenan.\n\n"
+            "in die **Graf Eventlocation** und feiert bis in die frühen Morgenstunden.\n\n"
             "{{event:0066a9c1-ef82-44cb-b5b6-8f027d9872d1}}\n\n"
+            "Im **Klub Kulb** wird zu **Bollywood-Hits** getanzt – ein Abend, der garantiert anders klingt als die "
+            "Partys nebenan.\n\n"
             "{{event:ed3c55bb-25e7-4d21-a98f-a1721bc15ca4}}\n\n"
             "Silvester allein ist nicht euer Ding? Die **Single-Party** im **Mississippi** verbindet Jahreswechsel-Stimmung "
             "mit der Gelegenheit, **neue Leute** kennenzulernen – anstoßen inklusive.\n\n"
@@ -158,9 +160,10 @@ SILVESTER = {
             "Wer am Neujahrstag wieder fit ist, kann gleich weitermachen. Beim **Neujahrskonzert** der **Düsseldorfer "
             "Symphoniker** in der Tonhalle steht Bar Avni am Pult, Schlagzeuger Christoph Sietzen ist der Solist. Auf dem "
             "Programm stehen unter anderem Bizets Carmen-Suite, Leroy Andersons **„The Typewriter“** mit der Schreibmaschine "
-            "als Soloinstrument und Steve Reichs „Clapping Music“ – ein Konzert mit viel Rhythmus und Humor. Im EKŌ-Haus "
-            "begrüßen die Priester das neue Jahr mit der **Gantan-e-Zeremonie**, vor Ort oder im Livestream.\n\n"
+            "als Soloinstrument und Steve Reichs „Clapping Music“ – ein Konzert mit viel Rhythmus und Humor.\n\n"
             "{{event:212073ea-4793-4867-bfcf-cb236a1d0c35}}\n\n"
+            "Ruhiger beginnt das Jahr im **EKŌ-Haus**: Dort begrüßen die Priester das neue Jahr mit der "
+            "**Gantan-e-Zeremonie**, vor Ort oder im Livestream.\n\n"
             "{{event:367adead-074a-40f2-af94-28bde53d6b0c}}"
         )},
         {"ueberschrift": "Noch nichts dabei?", "text_md": (
