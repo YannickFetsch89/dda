@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Entwurf nach drei Cursor-Prüfungen und zwei Eigenprüfungen (Anhang B), wartet auf Freigabe ·
+**Stand:** 11.12.2026 · **Status:** Entwurf nach vier Cursor-Prüfungen und zwei Eigenprüfungen (Anhang B), wartet auf Freigabe ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -40,12 +40,12 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
 |---|---|---|
 | E1 | Wer stößt den Wächter zuverlässig an? | **pg_cron in Supabase** (läuft dort bereits zuverlässig für `social-takt`) ruft über `pg_net` die GitHub-API `workflow_dispatch` für `waechter.yml` auf. Der GitHub-Zeitplan des Wächters bleibt unverändert zusätzlich bestehen. Ganz ohne GitHub Actions geht es unter den Hosting-Grenzen nicht (kein root, kein Cron, Jail) – der Neustart braucht den SSH-Zugang des Wächters. |
 | E2 | Immer anstoßen oder nur bei Ausfall? | **Nur bei Ausfall.** pg_cron prüft alle 5 Minuten `https://diesdas.events/robots.txt` (dieselbe Adresse, die der Wächter selbst von außen prüft; sie wird von Next über nginx ausgeliefert – `web/app/robots.ts`) und merkt sich jede Prüfung in einer **eigenen Tabelle** (Anfrage-ID). Sind die zwei neuesten **abgeschlossenen** Prüfungen fehlgeschlagen, wird angestoßen – höchstens einmal je 15 Minuten. Grund: „immer“ hieße rund 2.900 zusätzliche Actions-Minuten im Monat – bei öffentlichem Repo kostenlos, bei privatem nicht (offene Grundsatzfrage in CLAUDE.md); außerdem weniger SSH-Last. Dass Supabase die Website erreicht, ist belegt: `social-takt` ruft sie seit 30.11. alle 5 Minuten per pg_net auf. Alternative, falls A1 scheitert: externer Uptime-Dienst mit Webhook (Drittanbieter mit Token). |
-| E3 | Zugang für den Anstoß | **Fine-grained Personal Access Token**: Resource owner `YannickFetsch89`, „Only select repositories“ → nur `dda`, Repository-Berechtigung nur **Actions: Read and write** (Metadata: Read kommt automatisch), Laufzeit **366 Tage** (Höchstwert bei GitHub). Liegt ausschließlich im Supabase Vault (Name `github_waechter_token`), wird nur zur Laufzeit aus `vault.decrypted_secrets` gelesen, nie als Text im SQL. Wechsel ohne neues SQL: `SELECT vault.update_secret((SELECT id FROM vault.secrets WHERE name = 'github_waechter_token'), '<neu>');` (wie beim Takt-Schlüssel, steht im Kopf der SQL-Datei). Bekannte Grenze: Solange eine Anfrage in `net.http_request_queue` wartet (Sekunden), sind ihre Kopfzeilen für Datenbank-Rollen mit pg_net-Zugriff lesbar – gilt heute schon für den Takt-Schlüssel; siehe Risiken. |
+| E3 | Zugang für den Anstoß | **Fine-grained Personal Access Token**: Resource owner `YannickFetsch89`, „Only select repositories“ → nur `dda`, Repository-Berechtigung nur **Actions: Read and write** (Metadata: Read kommt automatisch), Laufzeit **366 Tage** (GitHub-Maximum der Tagesangabe; bewusst kein „no expiration“). Liegt ausschließlich im Supabase Vault (Name `github_waechter_token`), wird nur zur Laufzeit aus `vault.decrypted_secrets` gelesen, nie als Text im SQL. Wechsel ohne neues SQL: `SELECT vault.update_secret((SELECT id FROM vault.secrets WHERE name = 'github_waechter_token'), '<neu>');` (wie beim Takt-Schlüssel, steht im Kopf der SQL-Datei). Bekannte Grenze: Solange eine Anfrage in `net.http_request_queue` wartet (Sekunden), sind ihre Kopfzeilen für Datenbank-Rollen mit pg_net-Zugriff lesbar – gilt heute schon für den Takt-Schlüssel; siehe Risiken. |
 | E4 | Benachrichtigung | Wie heute: Schlägt ein Wächter-Lauf fehl (Website danach von außen nicht erreichbar), schickt GitHub eine Mail – solange der Ausfall dauert, höchstens alle 15 Minuten (wie heute der Zeitplan). Ein **erfolgreicher** Neustart schickt keine Mail; er steht in `waechter_anstoesse` (Grund „ausfall“, HTTP 204) und im Herzschlag auf dem Server (`ergebnis=gestartet`). Anzeige im Admin-Cockpit ist ein späterer eigener Schritt, nicht Teil dieses Plans. |
 | E5 | Notaus | `DELETE FROM vault.secrets WHERE name = 'github_waechter_token';` stoppt nur die Anstöße (Prüfungen laufen weiter); `SELECT cron.unschedule('waechter-pruefen'); SELECT cron.unschedule('waechter-anstossen');` stoppt alles. Beide Befehle stehen wörtlich im Kopf der SQL-Datei. |
 | F1 | Node-Version auf dem Server | **Node 22** (wie lokal und CI, alles ist darauf getestet). LTS mit Sicherheitsupdates bis 30.04.2027. Node 24 ist bereits LTS; der gemeinsame Wechsel (Server, CI, lokal) auf 24 kommt bewusst später als eigener Plan (Termin: März 2027, steht dann in CLAUDE.md unter „Termine“). |
 | F2 | Wie kommt Node 22 auf den Server (kein root)? | **Entscheidungsregel:** (1) Bietet Timme Node 22 an (Antwort auf B1 binnen einer Woche), wird dessen Pfad genutzt – Updates kommen dann vom Hoster. (2) Sonst eigene Kopie im Home, **wenn** B0 zeigt: Programme aus dem Home sind ausführbar und glibc ≥ 2.28 (Mindestanforderung der offiziellen Node-22-Linux-Pakete). (3) Trifft beides nicht zu, ruht Teil B, und Claude legt dem Auftraggeber die Lage vor (kein Bauen auf Verdacht). |
-| F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `~/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = Versionsnummer ändern + Push. Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
+| F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `/home/dies_das_duesseldorfadmin/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = Versionsnummer ändern + Push. Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
 
 ## 4. Schritte
 
@@ -80,8 +80,10 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
       (`status_code IS DISTINCT FROM 200 OR timed_out OR fehler IS NOT NULL`). Gibt es noch keine zwei abgeschlossenen
       Prüfungen (die ersten ~10 Minuten nach A2), zählt das als kein Ausfall (Kaltstart). Liegt kein Ausfall vor und
       `p_test` ist false → Rückgabe `ok`. Sonst **verbindlich diese Reihenfolge**: (1) fehlt
-      `github_waechter_token` im Vault → `kein-token`; (2) `pg_try_advisory_xact_lock(<feste Zahl>)` – ohne Sperre →
-      `gesperrt`; (3) `INSERT INTO public.waechter_anstoesse (grund = 'ausfall' bzw. 'test') … RETURNING id` – bei
+      `github_waechter_token` im Vault → `kein-token`; (2) `pg_try_advisory_xact_lock(hashtext('waechter_anstossen'))`
+      (Schlüssel wie bei `social_befehle_2026-12-10.sql` über `hashtext`, eigener Text) – ohne Sperre → `gesperrt`.
+      Die Sperre wird **vor** dem inneren `BEGIN … EXCEPTION` genommen und bleibt bei einem Fehler in (3)/(4)
+      gehalten (sie gehört zur äußeren Transaktion); (3) `INSERT INTO public.waechter_anstoesse (grund = 'ausfall' bzw. 'test') … RETURNING id` – bei
       `ausfall` nur `WHERE NOT EXISTS (Eintrag mit grund = 'ausfall' in den letzten 15 Minuten)`, keine Zeile →
       `sperrfrist`; Test-Anstöße werden weder gesperrt noch sperren sie (nur `postgres` kann sie auslösen, S1);
       (4) nur dann `net.http_post` an
@@ -92,7 +94,8 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
       request_id in den Anstoß-Eintrag; Rückgabe `angestossen`. Der GitHub-Status (erwartet 204) wird beim nächsten
       Lauf nachgetragen.
       **Fehlerpfad:** Schritte (3) und (4) stehen in einem eigenen `BEGIN … EXCEPTION WHEN OTHERS` – wirft
-      `http_post` oder das Lesen aus dem Vault einen Fehler, rollt Postgres den INSERT aus (3) automatisch zurück. Im
+      `http_post` oder das Lesen aus dem Vault einen Fehler, rollt Postgres den INSERT aus (3) automatisch zurück. Damit entfällt auch
+      der zugehörige Eintrag in `net.http_request_queue` – es geht keine Anfrage an GitHub. Im
       EXCEPTION-Zweig wird stattdessen ein Eintrag mit `grund = 'fehler'` und `meldung = SQLSTATE` geschrieben (nie
       `SQLERRM`, der Teile der Anfrage enthalten könnte); Rückgabe `fehler`. Ein solcher Eintrag zählt nicht zur
       Sperrfrist – der nächste Lauf 5 Minuten später versucht es erneut.
@@ -116,7 +119,8 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
      `BEGIN; … ROLLBACK;`, der zuerst alle echten Prüfungen löscht, damit nur die erfundenen zählen – durch das
      ROLLBACK ist danach alles wie vorher). Weil pg_net erst nach dem Commit sendet, geht dabei nichts an GitHub.
      Die Vorlagen brauchen das Token im Vault (sonst `kein-token`).
-     - zwei erfundene Prüfungen mit HTTP 502 → `angestossen`; derselbe Aufruf direkt noch einmal → `sperrfrist`;
+     - im selben `BEGIN`-Block: zwei erfundene Prüfungen mit HTTP 502, erster Aufruf → `angestossen`, zweiter Aufruf
+       unmittelbar danach → `sperrfrist`;
      - eine offene Prüfung ohne Antwort (3 Minuten alt, request_id `-1`) + eine mit 502 → `angestossen`;
      - eine 502 + eine 200 → `ok`; nur eine Prüfung (502) → `ok` (Kaltstart).
   3. **Echter Anstoß:** `SELECT public.waechter_anstossen(p_test := true);` → auf GitHub erscheint ein
@@ -142,8 +146,10 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
 - **B0 (Claude; Workflow-Änderung = Push = Deploy, nach OK):** `diagnose.yml` um rein lesende Zeilen ergänzen:
   `node -v`, `npm -v`, `uname -m`, `ldd --version | head -1` (falls `ldd` im Jail fehlt: `getconf GNU_LIBC_VERSION`), `ls /usr/local/bin /opt 2>/dev/null`, `df -h ~`,
   `quota 2>/dev/null`, ob `curl`, `tar`, `gzip` und `sha256sum` vorhanden sind, und ein Ausführbarkeits-Test mit einem echten
-  Programm (ein Skript würde ein `noexec`-Home nicht erkennen): `cp "$(command -v true)" ~/dda-exec-test`, ausführbar
-  machen, ausführen, Ergebnis ausgeben, löschen; dazu `mount | grep -E ' /home| / '` (Hinweis auf `noexec`).
+  Programm (ein Skript würde ein `noexec`-Home nicht erkennen): `cp /usr/bin/true ~/dda-exec-test` (fester Pfad – unter
+  Bash ist `true` ein eingebauter Befehl, `command -v true` liefert keinen Pfad; fehlt `/usr/bin/true`, dann
+  `/bin/true`), `chmod +x`, ausführen, Exit-Code und Fehlerausgabe ausgeben, Datei löschen. Scheitert das Ausführen
+  (z. B. „Permission denied“), gilt F2 (2) als nicht erfüllt; dazu `mount | grep -E ' /home| / '` (Hinweis auf `noexec`).
   Einmal laufen lassen. Letzte Gewissheit, dass Node 22 im Jail startet (Bibliotheken), gibt erst `node -v` in B2 –
   scheitert es dort, bricht der Deploy sicher ab (Website bleibt auf Node 20) und es gilt F2 (3).
 - **B1 (Auftraggeber):** Anfrage an Timme mit dem Text aus Anhang D.
@@ -154,9 +160,10 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
     andere → Abbruch mit Meldung (dann Regel F2 (3)). Fehlt `/home/dies_das_duesseldorfadmin/node/v$NODE_VERSION/bin/node`,
     dann `node-v$NODE_VERSION-linux-$ARCH.tar.gz` (gzip statt xz – keine Abhängigkeit von xz) und `SHASUMS256.txt` von
     `https://nodejs.org/dist/v$NODE_VERSION/` laden, die Zeile mit genau diesem Dateinamen per `sha256sum -c` prüfen
-    (bei Abweichung oder fehlender Zeile Abbruch, nichts entpacken), in einen Zwischenordner entpacken und erst dann
-    umbenennen (kein halber Ordner bei Abbruch; ein liegengebliebener Zwischenordner wird beim nächsten Lauf
-    gelöscht). Danach `export PATH="/home/dies_das_duesseldorfadmin/node/v$NODE_VERSION/bin:$PATH"` (fester Pfad wie im
+    (bei Abweichung oder fehlender Zeile Abbruch, nichts entpacken), in einen Zwischenordner entpacken, den darin
+    liegenden einzigen Unterordner `node-v$NODE_VERSION-linux-$ARCH` nach
+    `/home/dies_das_duesseldorfadmin/node/v$NODE_VERSION` verschieben und den Zwischenordner löschen (kein halber Ordner
+    bei Abbruch; ein liegengebliebener Zwischenordner wird beim nächsten Lauf gelöscht). Danach `export PATH="/home/dies_das_duesseldorfadmin/node/v$NODE_VERSION/bin:$PATH"` (fester Pfad wie im
     übrigen Skript, nicht `$HOME`).
   - **In beiden Wegen:** direkt danach Prüfung `node -v` beginnt mit `v22.` **und** `command -v npm` liegt im selben
     Ordner wie `command -v node`, sonst `exit 1`. Weil das vor `git pull`, `npm ci` und Build geschieht, läuft bei einem
@@ -214,6 +221,9 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
 - **Dritte Prüfung** 11.12.2026: `docs/cursor-pruefung3-server-ausfallsicherheit-2026-12-11.md` – „umsetzungsreif: ja
   (mit Bedingungen)“; S1–S10 bestätigt, Befunde P1–P9 eingearbeitet (Anhang B, vierte Tabelle), dazu zweite
   Eigenprüfung T1–T4.
+- **Finale Prüfung** 11.12.2026: `docs/cursor-pruefung4-server-ausfallsicherheit-2026-12-11.md` – P1–P9 und T1–T4
+  bestätigt; „umsetzungsreif: nein“ nur wegen zweier Einzeiler (Q1, Q2) – beide und Q3–Q7 eingearbeitet (Anhang B,
+  sechste Tabelle).
 - **Umsetzungsprüfung:** Nach A1 prüft Cursor die SQL-Datei (Prompt kommt mit der Umsetzung) – Zuordnung über
   request_id, Prüfungen ohne Antwort, Lock-Reihenfolge, Rechte der Funktionen, keine Token-Ausgabe; nach B2 die
   Änderung an `deploy.yml`. Erst danach Ausführen bzw. Push.
@@ -232,6 +242,9 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   Architektur-Abbildung für den Node-Download, Fehlerpfad nach dem INSERT, exakte Vault-Befehle, Kaltstart,
   Sperrfrist nur für echte Ausfälle, Token 366 Tage, Testvorlagen ohne Wackeln, Aufräumen `cron.job_run_details`,
   tar.gz statt tar.xz, Ausführbarkeits-Test mit echtem Programm, glibc-Abfrage ohne `ldd`.
+- 11.12.2026: Vierte (finale) Cursor-Prüfung Q1–Q7 eingearbeitet: Sperr-Schlüssel `hashtext('waechter_anstossen')`
+  außerhalb des EXCEPTION-Blocks, Ausführbarkeits-Test mit `/usr/bin/true`, Queue-Rücknahme ausdrücklich,
+  Sperrfrist-Test im selben Block, Token-Laufzeit präzisiert, Node-Pfad einheitlich, Entpacken mit innerem Ordner.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
@@ -298,6 +311,18 @@ Zweite Eigenprüfung (Claude, 11.12.2026):
 | T2 | niedrig | `SQLERRM` im Fehlerpfad könnte Teile der Anfrage enthalten | nur `SQLSTATE` speichern (A1) |
 | T3 | niedrig | `cron.job_run_details` wächst um ~580 Zeilen am Tag | eigene Zeilen nach 7 Tagen löschen (A1) |
 | T4 | niedrig | `tar.xz` braucht xz auf dem Server; `$HOME` im Jail nicht sicher | `tar.gz`, fester Pfad, B0 prüft `gzip`/`sha256sum` (B2) |
+
+Finale Prüfung (`docs/cursor-pruefung4-server-ausfallsicherheit-2026-12-11.md`):
+
+| Nr. | Schwere | Befund (kurz) | Umgang |
+|---|---|---|---|
+| Q1 | mittel | Sperr-Schlüssel nur als Platzhalter `<feste Zahl>` | angenommen → `hashtext('waechter_anstossen')`, Sperre vor dem EXCEPTION-Block (A1) |
+| Q2 | mittel | `command -v true` liefert unter Bash keinen Pfad → Test trifft `noexec` nicht | angenommen (geprüft: `true` ist ein Bash-Builtin) → `/usr/bin/true`, Ersatz `/bin/true` (B0) |
+| Q3 | niedrig | „Höchstwert bei GitHub“ ungenau | angenommen → E3 |
+| Q4 | niedrig | Rücknahme des Queue-Eintrags nicht wörtlich | angenommen → A1, Fehlerpfad |
+| Q5 | niedrig | Sperrfrist-Test: selber Block? | angenommen → A4.2 |
+| Q6 | niedrig | Node-Pfad in F3 und B2 verschieden geschrieben | angenommen → F3 |
+| Q7 | niedrig | innerer Ordner der Node-Dist beim Entpacken | angenommen → B2 |
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
