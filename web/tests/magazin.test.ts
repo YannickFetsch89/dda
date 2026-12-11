@@ -61,7 +61,7 @@ import { ERLAUBTE_FALLBACK_HEROS, heroErlaubt, heroFuer, RUBRIK_ERSATZ, zuschnit
 import { magazinOrtBild, ortZiel } from "@/lib/magazin-daten";
 import { feedXml, FEED_MAX, rfc822, xml } from "@/lib/magazin-feed";
 import { artikelJsonLd, autorJsonLd } from "@/lib/magazin-json-ld";
-import { einbettungPruefen, inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
+import { eigeneNummern, einbettungPruefen, inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
 import {
   magazinBeitragEntscheidung, pfadPruefen, routeVon, sha256Hex, speicherLeeren, vorschauPruefen,
 } from "@/lib/pfad-pruefung";
@@ -151,6 +151,13 @@ describe("Renderer", () => {
   it("Inhaltsverzeichnis erst ab drei ##-Überschriften, Anker eindeutig", () => {
     expect(inhaltsverzeichnis(parsen("## A\n\n## B"))).toEqual([]);
     expect(inhaltsverzeichnis(parsen("## Tipp\n\n## Tipp\n\n## Märkte")).map((t) => t.id)).toEqual(["tipp", "tipp-2", "maerkte"]);
+  });
+
+  it("nummerierte Überschriften: Inhaltsverzeichnis ohne eigene Nummern (keine „1. 1. …“)", () => {
+    expect(eigeneNummern(inhaltsverzeichnis(parsen("## 1. Musical\n\n## 2. Kino\n\n## Noch mehr Ideen")))).toBe(true);
+    expect(eigeneNummern([{ text: "10) Vorlesen" }])).toBe(true);
+    expect(eigeneNummern(inhaltsverzeichnis(parsen("## Die WM\n\n## Gratis schauen\n\n## Finale am 3. Januar")))).toBe(false);
+    expect(eigeneNummern([{ text: "2026 im Rückblick" }])).toBe(false);
   });
 });
 

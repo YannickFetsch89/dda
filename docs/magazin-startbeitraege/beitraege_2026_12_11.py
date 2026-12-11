@@ -23,9 +23,11 @@ DARTS = {
         "Selbst werfen: Kürten 40 in Rath, Beerpongbar in der Altstadt, Billardzentrum in Heerdt und weitere.",
         "Ein offizielles Public Viewing gibt es in Düsseldorf bisher nicht – die Kneipen sind die besten Adressen.",
     ],
-    "hero_bild": "/fallback/nacht-der-museen-2.webp",
-    "hero_alt": "Symbolbild: Nachtleben in Düsseldorf",
-    "hero_nachweis": "Symbolbild",
+    # KI-Aufmacher vom 11.12.2026 (Job aufmacher, Variante ki-20261211101648-6e49)
+    "hero_bild": "/magazin-bilder/8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58/ki-20261211101648-6e49.webp",
+    "hero_alt": "Illustration in Gold und Dunkelblau: Dartscheibe an Backsteinwand, jubelndes Publikum mit Gläsern vor "
+                "Bildschirm, Rheinturm im Fenster.",
+    "hero_nachweis": "dies.das.düsseldorf",
     "gueltig_von": date(2026, 12, 11),
     "gueltig_bis": date(2027, 1, 3),
     "naechste_pruefung": date(2026, 12, 18),
@@ -54,42 +56,42 @@ DARTS = {
     "datenbasis": "Orte-Guide (Kneipen/Spielstätten mit Darts), Recherche Übertragung und Turnier, Stand 11.12.2026",
     "abschnitte": [
         {"ueberschrift": "", "text_md": (
-            "Es ist wieder Ally-Pally-Zeit. Wenn im Londoner Alexandra Palace die Pfeile fliegen, verkleidete Fans "
+            "Es ist wieder **Ally-Pally-Zeit**. Wenn im Londoner **Alexandra Palace** die Pfeile fliegen, verkleidete Fans "
             "„One hundred and eighty“ mitbrüllen und ein einziger Wurf über Hunderttausende Pfund entscheidet, sitzt "
             "auch in Düsseldorf halb die Stadt vor dem Fernseher. Die Darts-WM ist längst mehr als ein Nischensport: Sie "
-            "ist das Lagerfeuer zwischen den Jahren, mit Spannung bis zum letzten Doppel und einer Atmosphäre, die "
+            "ist das **Lagerfeuer zwischen den Jahren**, mit Spannung bis zum letzten Doppel und einer Atmosphäre, die "
             "irgendwo zwischen Kneipe und Karneval liegt.\n\n"
-            "Die gute Nachricht vorab: Zum Schauen braucht ihr kein Abo. Die weniger gute: Ein großes, offizielles "
-            "Public Viewing gibt es in Düsseldorf bisher nicht. Umso wichtiger sind die Kneipen, in denen Sport auf "
+            "Die gute Nachricht vorab: Zum Schauen braucht ihr **kein Abo**. Die weniger gute: Ein großes, offizielles "
+            "**Public Viewing** gibt es in Düsseldorf bisher nicht. Umso wichtiger sind die **Kneipen**, in denen Sport auf "
             "Leinwand oder Bildschirmen läuft und an der Wand gleich die nächste Scheibe hängt. Hier der Überblick – "
             "erst zur WM selbst, dann zu den Orten, an denen ihr mitfiebern oder selbst werfen könnt."
         )},
         {"ueberschrift": "Die WM: 11. Dezember bis 3. Januar im Ally Pally", "text_md": (
-            "Gespielt wird an rund zwanzig Tagen, mit Tages- und Abendsessions. Nach den Feiertagen geht es in die "
-            "entscheidenden Runden: Viertelfinale an Neujahr, dann Halbfinale und am "
-            "Finalsonntag das Endspiel um den Titel. Zum ersten Mal wird in der Great Hall des Alexandra Palace "
+            "Gespielt wird an **rund zwanzig Tagen**, mit **Tages- und Abendsessions**. Nach den Feiertagen geht es in die "
+            "entscheidenden Runden: **Viertelfinale an Neujahr**, dann Halbfinale und am "
+            "Finalsonntag das **Endspiel** um den Titel. Zum ersten Mal wird in der **Great Hall** des Alexandra Palace "
             "gespielt, also im größten Saal des Hauses – mehr Publikum, mehr Lärm.\n\n"
-            "Wer den Überblick behalten will, welche Session wann läuft, findet den aktuellen Spielplan bei der "
+            "Wer den Überblick behalten will, welche Session wann läuft, findet den aktuellen **Spielplan** bei der "
             "[PDC](https://www.pdc.tv) und bei den übertragenden Sendern."
         )},
         {"ueberschrift": "Gratis schauen: Sport1, Pluto TV und DAZN", "text_md": (
-            "In Deutschland zeigt **Sport1** die WM im Free-TV und im Livestream auf sport1.de und in der Sport1-App. "
-            "Es ist das letzte Mal: Ab der nächsten WM wechseln die Free-TV-Rechte zu ProSiebenSat.1. Für viele Fans "
+            "In Deutschland zeigt **Sport1** die WM im **Free-TV** und im **Livestream** auf sport1.de und in der Sport1-App. "
+            "Es ist das letzte Mal: Ab der nächsten WM wechseln die Free-TV-Rechte zu **ProSiebenSat.1**. Für viele Fans "
             "geht damit eine lange Tradition zu Ende.\n\n"
             "**DAZN** überträgt alle Partien im Abo. Zusätzlich gibt es den DAZN-Darts-Kanal bei **Pluto TV**, der laut "
-            "Berichten die komplette WM mit deutschem Kommentar zeigt – ohne Abo und ohne Anmeldung."
+            "Berichten die komplette WM mit deutschem Kommentar zeigt – **ohne Abo und ohne Anmeldung**."
         )},
         {"ueberschrift": "Mit Leinwand und Dartscheibe: die Sportkneipen", "text_md": (
             "Allein schauen ist gut, zusammen schauen ist Darts. In der Altstadt ist **The Irish Pub bei Fatty's** an der "
-            "Hunsrückenstraße die naheliegende Adresse: Sport läuft dort auf Leinwand und mehreren Bildschirmen, und "
-            "zwischen zwei Sessions könnt ihr an vier Steeldart-Boards selbst ran. Die Pfeile gibt es direkt im Pub "
-            "zum Ausleihen. Fatty's veranstaltet außerdem immer wieder eine „Dart Night“ im Doppel – ein Blick in den "
+            "Hunsrückenstraße die naheliegende Adresse: Sport läuft dort auf **Leinwand** und mehreren Bildschirmen, und "
+            "zwischen zwei Sessions könnt ihr an **vier Steeldart-Boards** selbst ran. Die Pfeile gibt es direkt im Pub "
+            "zum Ausleihen. Fatty's veranstaltet außerdem immer wieder eine **„Dart Night“** im Doppel – ein Blick in den "
             "Kalender lohnt sich.\n\n"
             "{{ort:the-irish-pub-bei-fatty-fatty-s-altstadt}}\n\n"
-            "In Flingern ist **Zum goldenen Fass** an der Dorotheenstraße eine echte Sportkneipe: Großleinwände für "
+            "In Flingern ist **Zum goldenen Fass** an der Dorotheenstraße eine echte Sportkneipe: **Großleinwände** für "
             "Livesport, dazu Billard, Kicker, eine Kegelbahn und mehrere Dartscheiben. Am Wochenende wird es hier voll, "
             "wer eine Scheibe oder einen Platz mit Blick auf die Leinwand will, sollte früh da sein. Und wer nach dem "
-            "Match Hunger hat: Es gibt deftige Küche.\n\n"
+            "Match Hunger hat: Es gibt **deftige Küche**.\n\n"
             "{{ort:zum-goldenen-fass-flingern}}\n\n"
             "Ebenfalls mit Sportübertragungen und Darts: **Sutton's Irish Pub**, einmal in der Altstadt, einmal am "
             "Spichernplatz in Derendorf. In der Altstadt kommt noch Poolbillard dazu, in Derendorf Billard und Kicker. "
@@ -97,18 +99,18 @@ DARTS = {
             "{{ort:sutton-s-irish-pub-altstadt}}\n\n"
             "{{ort:sutton-s-irish-pub-derendorf}}\n\n"
             "Wichtig: Dass die WM bei Sport-Abenden in der Kneipe läuft, ist naheliegend, aber nicht garantiert. Wer für "
-            "ein bestimmtes Match mit einer größeren Runde kommen will, fragt am besten kurz vorher nach."
+            "ein bestimmtes Match mit einer größeren Runde kommen will, **fragt am besten kurz vorher nach**."
         )},
         {"ueberschrift": "Selbst werfen: Kneipen für Darter", "text_md": (
             "Wer nach dem dritten Leg im Fernsehen selbst Lust auf Pfeile bekommt, hat in Düsseldorf viele "
             "Möglichkeiten. Ganz vorne: **Kürten 40** im Rather Norden nennt sich selbst Dart- und Musikkneipe. Es gibt "
-            "reichlich Automaten, meist ist ordentlich was los, und ein Gegner ist schnell gefunden – egal ob Profi oder "
+            "**reichlich Automaten**, meist ist ordentlich was los, und ein Gegner ist schnell gefunden – egal ob Profi oder "
             "Anfänger. Dazu Pizza, Bier und eine lockere Stimmung.\n\n"
             "{{ort:kuerten-40-die-dart-und-musikkneipe-im-duesseldorfer-norden-rath}}\n\n"
             "Mitten in der Altstadt bietet die **Beerpongbar** an der Bolkerstraße neben Beer Pong und Karaoke auch "
-            "Darts – gut für Gruppen, die einen Abend mit mehreren Spielen planen. Wer es ruhiger und sportlicher mag, "
-            "geht ins **Billardzentrum** in Heerdt: Poolbillard, Snooker, Kicker und Dart unter einem Dach.\n\n"
-            "Und dann sind da die Eckkneipen, in denen die Scheibe einfach dazugehört: Die **Zur alten Apotheke** in "
+            "Darts – gut für **Gruppen**, die einen Abend mit mehreren Spielen planen. Wer es ruhiger und sportlicher mag, "
+            "geht ins **Billardzentrum** in Heerdt: **Poolbillard, Snooker, Kicker und Dart** unter einem Dach.\n\n"
+            "Und dann sind da die **Eckkneipen**, in denen die Scheibe einfach dazugehört: Die **Zur alten Apotheke** in "
             "Benrath hat zwei Dartautomaten, Rockmusik und eine kleine Bühne, im **Schweidnitzer Eck** in Lierenfeld fliegen "
             "die Pfeile zu sehr gutem Altbier, und in der **Zur Acht** in Unterbilk gibt es Schumacher Alt aus dem "
             "Stichfass und eine Runde Dart dazu. Im **Pitcher** an der Oberbilker Allee wird unter der Woche gedartet, "
@@ -132,10 +134,10 @@ DARTS = {
         )},
     ],
     "faq": [
-        {"frage": "Wo kann man die Darts-WM in Düsseldorf schauen?",
-         "antwort": "Zum Beispiel bei The Irish Pub bei Fatty's in der Altstadt mit Leinwand und vier Steeldart-Boards, in "
+        {"frage": "Gibt es ein Public Viewing zur Darts-WM in Düsseldorf?",
+         "antwort": "Ein offizielles Public Viewing gibt es bisher nicht. Gut schauen lässt sich die WM zum Beispiel bei The Irish Pub bei Fatty's in der Altstadt mit Leinwand und vier Steeldart-Boards, in "
                     "der Sportkneipe Zum goldenen Fass in Flingern mit Großleinwänden oder in den beiden Sutton's Irish "
-                    "Pubs in der Altstadt und in Derendorf. Ein offizielles Public Viewing gibt es bisher nicht."},
+                    "Pubs in der Altstadt und in Derendorf."},
         {"frage": "Wo läuft die Darts-WM gratis im Fernsehen?",
          "antwort": "Sport1 zeigt die WM im Free-TV und im Livestream auf sport1.de, zum letzten Mal vor dem Wechsel zu "
                     "ProSiebenSat.1. Dazu kommt der DAZN-Darts-Kanal bei Pluto TV ohne Abo. DAZN selbst zeigt alle Spiele "

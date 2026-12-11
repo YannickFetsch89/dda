@@ -36,6 +36,12 @@ geht vor).
   für 23.11. (`…6ba4`, `…6e80`) und 30.11. (`…e5ca`, `…fa7b`), vorher +0,9 bis +3,0 %, danach ≤ 0,1 %. Bildkosten
   Dezember jetzt ≈ 2,14 $. Der Auftraggeber hatte vorher `…d0a5` (23.11.) und `…6f4b` (30.11.) gewählt (noch nicht im Admin gesetzt).
 
+- 11.12.: **Regeln des Auftraggebers** – im Fließtext in jedem Abschnitt einige Schlagwörter **fett**; nummerierte
+  Überschriften im Inhaltsverzeichnis nicht noch einmal nummerieren. Umgesetzt: `REGELN` + `PROMPT_VERSION 2026-12-11.1`
+  (pipeline/magazin.py), Inhaltsverzeichnis als Liste ohne Nummern, wenn die Überschriften schon Zahlen tragen
+  (`eigeneNummern`, web/lib/magazin-markdown.ts) – behebt „1. 1. …“ im Familien-Beitrag ohne SQL. Erst nach Push live.
+- Google-Fotos im Magazin: bewusst aus (Plan Redaktion 1.4, Google-Bedingungen EWR); Änderung nur per Plan-Nachtrag.
+
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
 2. **Auftraggeber:** `database/magazin_aufmacher_wochenvorschau_2026-12-10.sql` im SQL-Editor ausführen (setzt `…6ba4`

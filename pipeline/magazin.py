@@ -59,7 +59,7 @@ PREIS_EIN = 4.0 / 1_000_000
 PREIS_AUS = 20.0 / 1_000_000
 DECKEL_USD = 10.0
 SCHAETZUNG_USD = {"wochenvorschau": 0.22, "monats-tipps": 0.29}
-PROMPT_VERSION = "2026-11-19.1"
+PROMPT_VERSION = "2026-12-11.1"  # Fettungen, keine doppelte Nummerierung
 AUSWAHL_TIMEOUT = 30
 PROFIL_ORDNER = Path(__file__).with_name("magazin_profile")
 
@@ -400,6 +400,9 @@ REGELN = """Du schreibst einen Beitrag für das Magazin von dies.das.düsseldorf
 
 Regeln (verbindlich):
 - Ansprache ihr/euch, locker und konkret, keine Werbesprache, kein Clickbait.
+- Im Fließtext in jedem Abschnitt einige Schlagwörter fett setzen (**…**): Orte, Namen, Kernbegriffe – sparsam,
+  keine ganzen Sätze (Auftraggeber 11.12.2026: besser lesbar).
+- Tragen Überschriften schon Nummern („1. …“), dieselben Punkte nicht noch einmal als nummerierte Liste aufzählen.
 - Nutze NUR die mitgelieferten Daten. Erfinde nichts: kein Line-up, keine Preise, keine Verfügbarkeit.
 - Im Fließtext (text_md) KEINE Uhrzeiten, KEINE Datumsangaben, KEINE Preise und nie „ausverkauft“ oder „restlos“.
   Diese Fakten zeigen die eingebetteten Event-Karten. Datumsangaben sind nur in Titel, Teaser, Überschriften und

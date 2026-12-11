@@ -181,3 +181,9 @@ export function inhaltsverzeichnis(bloecke: Block[]): { id: string; text: string
   const h2 = bloecke.filter((b): b is Extract<Block, { art: "h2" }> => b.art === "h2").map((b) => ({ id: b.id, text: b.text }));
   return h2.length >= 3 ? h2 : [];
 }
+
+/** Tragen die Überschriften schon eigene Nummern („1. …“, „2) …“)? Dann nummeriert das Inhaltsverzeichnis nicht noch
+ * einmal (Auftraggeber 11.12.2026: „1. 1. Musical …“ im Familien-Beitrag). */
+export function eigeneNummern(eintraege: { text: string }[]): boolean {
+  return eintraege.some((e) => /^\s*\d+\s*[.)]\s/.test(e.text));
+}
