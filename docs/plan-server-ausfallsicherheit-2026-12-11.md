@@ -184,3 +184,30 @@ Schreibe deinen Bericht nach docs/cursor-pruefung-server-ausfallsicherheit-2026-
 Schwere (hoch/mittel/niedrig), Beleg und konkretem Änderungsvorschlag für den Plan, am Ende ein Fazit
 „Plan freigabefähig: ja/nein (mit Bedingungen)“.
 ```
+
+## Anhang C – Nachprüfung für Cursor (überarbeiteter Plan)
+
+```text
+Du prüfst die Überarbeitung eines Plans im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD). Lies CLAUDE.md,
+dann docs/plan-server-ausfallsicherheit-2026-12-11.md (überarbeitet) und deinen eigenen Bericht
+docs/cursor-pruefung-server-ausfallsicherheit-2026-12-11.md. Ändere nichts außer deinem Nachprüfungsbericht.
+
+1. Gehe Anhang B des Plans durch: Ist jeder deiner Befunde 1–9 wirklich und vollständig umgesetzt (Abschnitt und
+   Zeile im Plan nennen)? Wo nur teilweise, sag genau was fehlt.
+2. Prüfe die neue Logik in A1 kritisch, als würdest du die SQL-Datei schreiben müssen:
+   - Zuordnung über request_id: Wann steht die Antwort in net._http_response, und funktioniert das Nachtragen
+     „im selben Lauf bzw. 2 Minuten später“ zuverlässig (Commit-Zeitpunkt, Zeitlimit 15 s, TTL 6 h)?
+   - „Zwei neueste eigene Prüfungen mit Ergebnis“: Was passiert, wenn eine Prüfung nie eine Antwort bekommt
+     (z. B. pg_net-Worker hängt)? Wird ein Ausfall dann übersehen oder falsch erkannt? Vorschlag, wie man eine
+     Prüfung ohne Ergebnis nach z. B. 2 Minuten als Fehlschlag wertet.
+   - Atomare Sperre: Reicht INSERT … WHERE NOT EXISTS zusammen mit pg_try_advisory_xact_lock, oder gibt es eine
+     einfachere sichere Form (z. B. eindeutiger Index auf einen Zeit-Slot)?
+   - Werden Token oder Kopfzeilen irgendwo dauerhaft gespeichert (eigene Tabellen, cron.job_run_details)?
+   - Ist „Prüfungen laufen erst mit Token im Vault“ sinnvoll, oder sollte die Prüfung schon vorher protokollieren?
+3. Teil B: Sind B2/B3 jetzt vollständig (PATH für die ganze SSH-Sitzung, node -v vor npm ci, Rückweg mit
+   Redeploy, sharp)? Fehlt etwas in deploy.yml oder website.sh, das der Plan nennen müsste?
+4. Neue Widersprüche oder Fehler durch die Überarbeitung (Ziele, Abnahme, Risiken, Zeitangaben „etwa 15 Minuten“)?
+
+Schreibe den Bericht nach docs/cursor-nachpruefung-server-ausfallsicherheit-2026-12-11.md: nummerierte Befunde mit
+Schwere (hoch/mittel/niedrig), Beleg und Änderungsvorschlag, am Ende „Plan freigabefähig: ja/nein (mit Bedingungen)“.
+```
