@@ -1,7 +1,8 @@
 # Plan: Sitemap aufteilen und auf die dauerhaften Seiten ausrichten (schnelleres Indexieren)
 
-**Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok) – wartet auf
-Cursor-Prüfung (Anhang A) und Freigabe zum Bau ·
+**Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
+„umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
+Freigabe zum Bau ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -229,6 +230,8 @@ Guides, Orte und Magazin stehen bleiben, wird `EVENTS_NAH_TAGE` auf 28 gesenkt (
 die **Reihen-Seite** in `reihen` und von den Terminen nur der **nächste Termintag** in `events` (bei mehreren Uhrzeiten am
 selben Tag die erste). Die übrigen Termine bleiben erreichbar und indexierbar (verlinkt von Reihen- und Event-Seite), stehen
 aber nicht in der Sitemap. Das trifft vor allem Stadtführungen, tägliche Ausstellungs-Einträge und Wochenformate (3.7).
+Liegt der nächste Termin einer solchen Reihe erst nach Tag 60 (und ist kein Ausblick-Event), steht **nur die Reihen-Seite**
+in der Sitemap, kein Termin (Cursor S3) – gewollt, die Termine sind über die Reihen-Seite verlinkt.
 **Ausnahme:** Ausblick-Events stehen nach E4 immer alle in `ausblick`, auch wenn sie zu einer Reihe gehören (Vorgabe des
 Auftraggebers).
 
@@ -238,12 +241,15 @@ dann noch, wenn es näher als 61 Tage rückt und von der Seite `/ausblick` versc
 abgelaufen oder abgesagt ist. Gebündelte Einträge: **alle Termine** eines Eintrags kommen hinein, nicht nur die Karte
 mit dem ersten Termin (jeder Termin hat eine eigene Seite und wird später selbst zur Karte).
 Umsetzung ohne zweite Regel: Die Filterbedingung aus `ausblickAuswahl()` wird als `istAusblickEvent(e, ortIds)` in
-`web/lib/ausblick.ts` herausgezogen; die Seite `/ausblick`, die Startseiten-Box und die Sitemap nutzen dieselbe Funktion.
+`web/lib/ausblick.ts` herausgezogen und in der Sitemap auf die **ungebündelten** Zeilen `pool.alle ∪ fern.alle` angewandt
+(Cursor S4; jede Uhrzeit hat eine eigene Seite). Zuordnung exklusiv: erst `ausblick`, dann `events`; die Seite `/ausblick`, die Startseiten-Box und die Sitemap nutzen dieselbe Funktion.
 Ändert jemand später die Ausblick-Regel, ändert sich die Sitemap mit.
 
 **E5 – Reihen: nur mit mindestens 3 kommenden Terminen (Auftraggeber 12.12.2026: so).** Eine Reihen-Seite mit ein oder zwei Terminen ist kaum mehr als
-die Event-Seite. Gezählt werden kommende, nicht abgesagte Termine im Pool und Fernpool (wie die Reihen-Seite sie zeigt,
-gebündelt nach `buendeln`). Reihen mit weniger Terminen bleiben erreichbar und indexierbar, stehen nur nicht in der
+die Event-Seite. **Zählregel (Cursor S1):** gezählt werden kommende, **nicht abgesagte** Termine aus Pool ∪ Fernpool,
+also **heute bis Tag 365**, gebündelt nach `buendeln` (mehrere Uhrzeiten am selben Tag = ein Termin). Das weicht bewusst
+leicht von der Reihen-Seite ab (`reiheLaden` zeigt auch Abgesagte und Termine nach Tag 365, der Fernpool enthält nur
+kategorisierte Events); dafür braucht die Sitemap keine zusätzliche Abfrage je Reihe. Dieselbe Zählung gilt für E3a. Reihen mit weniger Terminen bleiben erreichbar und indexierbar, stehen nur nicht in der
 Sitemap. **Kein noindex** (F3, entschieden): Eine Reihe mit einem Termin bekommt oft später neue Termine (der Scraper
 findet sie nach und nach); noindex müsste dann wieder weg, und dieses Hin und Her versteht Google schlecht. Raus aus der
 Sitemap reicht – Google lässt dünne Seiten ohnehin eher liegen.
@@ -287,13 +293,19 @@ Gruppen leer aus (z. B. Ortsseiten, Fernpool). Google behält bei einem Abruffeh
 leere Teil-Sitemap dagegen wertet es als „diese Seiten sind weg“. Neue Regel: Kann eine Teil-Sitemap ihre Daten nicht
 laden (Supabase-Fehler, Beispieldaten statt Supabase, Spielstätten nicht ladbar), antwortet sie mit **HTTP 503** und
 `Retry-After`. Der Index selbst lädt keine Daten außer für `lastmod` (bei Fehler ohne `lastmod`, aber immer HTTP 200).
+**Fehler ≠ leer (Cursor S6):** 503 nur, wenn ein Fehlerkennzeichen gesetzt ist (`pool.fehler`, `pool.quelle !== "supabase"`,
+`fern.fehler`, `stand.fehler`, `zaehlung.fehler` …). Eine Gruppe, die korrekt leer oder klein ist (Weihnachtsmärkte nach der
+Saison nur mit Hub, Magazin ohne Beiträge, `events` nach Filter leer), liefert HTTP 200 mit dem, was da ist.
 
 **E10 – Schalter.** `SITEMAP_AUFGETEILT` in `web/lib/schalter.ts`. Aus: `/sitemap.xml` liefert die heutige Sitemap
-unverändert (bisheriger Code bleibt bis zur Abnahme stehen). An: Index plus Teil-Sitemaps mit den Regeln E3–E9.
+unverändert (die bisherige **Logik** bleibt bis zur Abnahme in `web/lib/sitemap.ts` erhalten, nicht als zweite Datei,
+Cursor S2). An: Index plus Teil-Sitemaps mit den Regeln E3–E9.
 Rückweg = Schalter aus + Deploy. Nach zwei Wochen ohne Befund wird der alte Code entfernt (Schritt 7).
 
-**E11 – Technik.** Der Index ist ein eigener Route-Handler `web/app/sitemap.xml/route.ts` (Next.js 16 baut keinen
-Sitemap-Index von selbst; `web/app/sitemap.ts` entfällt dafür). Die Teil-Sitemaps entstehen über einen Route-Handler
+**E11 – Technik.** `/sitemap.xml` wird **ein** Route-Handler `web/app/sitemap.xml/route.ts` (Next.js 16 baut keinen
+Sitemap-Index von selbst). `web/app/sitemap.ts` wird im selben Schritt **gelöscht**, weil Next.js beide Dateien auf
+dieselbe Adresse legt (Cursor S2); seine Logik wandert nach `web/lib/sitemap.ts`. Der Handler liefert mit Schalter aus
+das heutige `<urlset>`, mit Schalter an den `<sitemapindex>`. Die Teil-Sitemaps entstehen über einen Route-Handler
 `web/app/sitemaps/[datei]/route.ts` unter **`/sitemaps/<gruppe>.xml`**, mit einem kleinen eigenen XML-Schreiber
 (Escaping, Bild-Erweiterung wie heute für Magazin und Weihnachtsmärkte). Gegen `generateSitemaps()` spricht: es erzeugt
 nur Adressen der Form `/sitemaps/sitemap/<id>.xml`, kann keinen Statuscode 503 setzen (E9) und ist ohne Index-Datei
@@ -335,12 +347,15 @@ Jeder Schritt einzeln, Tests grün (`npm test`, `npm run lint`, `npm run build`)
 **Schritt 1 – Gerüst hinter Schalter (E1, E2, E10, E11).**
 `web/lib/sitemap.ts` mit den Gruppen-Funktionen (aus dem heutigen `sitemap.ts` herausgezogen, zunächst mit den heutigen
 Regeln), XML-Schreiber für `<urlset>` und `<sitemapindex>`, Route-Handler für Index und Teil-Sitemaps, Schalter
-`SITEMAP_AUFGETEILT = false`. Tests: Schalter aus → `/sitemap.xml` liefert dieselben Adressen wie vorher (Vergleich mit
-dem bisherigen Ergebnis); Schalter an → jede Adresse steht in genau einer Teil-Sitemap, Summe = alte Liste; XML gültig
-(Escaping von `&` in Slugs/Bildadressen); unbekannte Gruppe → 404.
+`SITEMAP_AUFGETEILT = false`. `web/app/sitemap.ts` wird gelöscht, ein einziger Handler `web/app/sitemap.xml/route.ts`
+bedient beide Schalterstellungen (E11). Tests: Schalter aus → `/sitemap.xml` liefert dieselben Adressen wie vorher
+(Vergleich mit dem bisherigen Ergebnis); Schalter an → jede Adresse steht in genau einer Teil-Sitemap, Summe = alte
+Liste; XML gültig (Escaping von `&` in Slugs/Bildadressen); unbekannte Gruppe → 404. `npm run build` mit Schalter aus
+**und** an (kein Routen-Konflikt).
 
 **Schritt 2 – Reihen-Zählung (E5).** Kommende, nicht abgesagte Termine je Reihe über Pool und Fernpool, Schwelle als
-Konstante `REIHE_MIN_TERMINE = 3`. Tests für 2 und 3 Termine, gebündelte Uhrzeiten zählen einmal.
+Konstante `REIHE_MIN_TERMINE = 3`, Zählregel wie E5. Tests: 2 und 3 Termine, gebündelte Uhrzeiten zählen einmal,
+abgesagter Termin zählt nicht, Termin an Tag 400 zählt nicht, dieselbe Reihe mit 2 und mit 3 Terminen (kommt rein/raus).
 
 **Schritt 3 – Event-Regeln (E3, E3a, E4).**
 `istAusblickEvent()` aus `ausblickAuswahl()` herausziehen (Seite und Box unverändert, bestehende Tests grün).
@@ -348,8 +363,9 @@ Konstante `REIHE_MIN_TERMINE = 3`. Tests für 2 und 3 Termine, gebündelte Uhrze
 `ausblick` = alle kommenden Ausblick-Events bis Tag 365. Konstante `EVENTS_NAH_TAGE = 60`. Tests: Ausblick-Event an
 Tag 90 steht in `ausblick`, normales Event an Tag 90 in keiner Gruppe, normales Event an Tag 40 in `events`, laufende
 Ausstellung (`datum` gestern, `datum_bis` in 3 Wochen) in `events`, Reihe mit 5 Terminen → nur der erste in `events`,
-Reihe mit 2 Terminen → beide in `events`, Ausblick-Reihe mit 5 Terminen → alle in `ausblick`, abgesagtes und abgelaufenes
-Event nirgends, jedes Event höchstens einmal. Danach exakte Zahlen messen (Abschnitt 5) und eintragen.
+Reihe mit 2 Terminen → beide in `events`, Ausblick-Reihe mit 5 Terminen → alle in `ausblick`, Reihe mit 3 Terminen
+ab Tag 70 ohne Ausblick → nur `reihen`, kein Termin (S3), Ausblick-Event an Tag 10 nur in `ausblick`, nicht in `events`
+(S4), abgesagtes und abgelaufenes Event nirgends, jedes Event höchstens einmal. Danach exakte Zahlen messen (Abschnitt 5) und eintragen.
 
 **Schritt 4 – `lastmod`, `changefreq`, `priority` (E6, E8).** `changefreq`/`priority` weg. SQL
 `database/sitemap_lastmod_2026-12-12.sql` ist ausgeführt (12.12.2026). Sitemap liest
@@ -357,17 +373,19 @@ Event nirgends, jedes Event höchstens einmal. Danach exakte Zahlen messen (Absc
 Orte ohne `lastmod`, Events mit `erstellt_am`). Hubs, Tages-, Kategorie-, Stadtteil- und Reihen-Seiten nehmen das
 jüngste `inhalt_geaendert_am` ihrer Events statt `erstellt_am`. Index-`lastmod` je Teil-Sitemap. Neuer Test: die
 extras-Liste im SQL-Trigger deckt `EXTRAS_FELDER` aus `web/lib/orte.ts` ab (ohne die bewusst ausgenommenen Scores) –
-kommt später ein sichtbares Feld dazu, schlägt der Test an und erinnert an eine SQL-Ergänzung.
+kommt später ein sichtbares Feld dazu, schlägt der Test an und erinnert an eine SQL-Ergänzung. Randfall `extras.kein_club`
+(wirkt auf Club-Seiten, `web/lib/clubs.ts`, steht aber weder in `EXTRAS_FELDER` noch im Trigger, Cursor S5): bewusst
+belassen; kommt eine Folge-SQL zum Trigger, wird er mit aufgenommen.
 
 **Schritt 5 – Fehlerverhalten (E9).** 503 mit `Retry-After: 600` bei Ladefehlern je Teil-Sitemap; Tests mit gestörter
-Ladefunktion.
+Ladefunktion **und** mit korrekt leerer Gruppe (Weihnachtsmärkte nur Hub, Magazin ohne Beiträge → HTTP 200, S6).
 
 **Schritt 6 – `/ausblick` leichter machen (3.8, E12).** Keine neuen Links (3.6); Weihnachtsmarkt-Rückverweise auf das
 Magazin: nächste Saison (Auftraggeber 12.12.2026).
 - **6a (Doppelung weg):** Die Seite liest `searchParams` nicht mehr; Liste und Metadaten werden einmal statisch gerendert.
   Der Kategorie-Filter wird eine kleine Client-Komponente: Die Chips bleiben Links auf `?kategorie=…` (funktionieren auch
   ohne JavaScript als Sprung auf die volle Seite), mit JavaScript filtert sie die Karten über ein `data-kategorie` am
-  `<article>` und ein Attribut am Container (CSS blendet aus), liest den Filter beim Laden aus `location.search` und
+  `<article>` (neue optionale Eigenschaft von `EventKarte` in `web/components/karten.tsx`, Cursor S7) und ein Attribut am Container (CSS blendet aus), liest den Filter beim Laden aus `location.search` und
   schreibt ihn per `history.replaceState` zurück. Monate ohne sichtbare Karte werden ausgeblendet, die Zahlen an den Chips
   bleiben. `/ausblick?` kommt in `ROBOTS_GESPERRT` (wie die anderen Filterseiten); das Canonical zeigt ohnehin auf
   `/ausblick`. Erwartung: ≈ 1,2 MB statt 2,6 MB.
@@ -385,6 +403,7 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 - Jede Teil-Sitemap HTTP 200, gültiges XML, jede Adresse genau einmal über alle Teil-Sitemaps.
 - `events` enthält kein Event jenseits von Tag 60 (außer laufenden) und je Reihe ab 3 Terminen nur den nächsten Termintag, `ausblick` enthält alle Karten-Ziele der Seite
   `/ausblick` (am 11.12.: 290) und deren weitere Termine sowie die nahen Ausblick-Events.
+- Eine Reihe ab 3 Terminen, deren Termine alle nach Tag 60 liegen (ohne Ausblick), steht nur in `reihen` (S3).
 - Stichprobe: 5 Adressen je Teil-Sitemap liefern HTTP 200 und sind indexierbar (kein noindex, Canonical = Adresse).
 - Kein `changefreq`/`priority`; `lastmod` bei Orten und Events aus `inhalt_geaendert_am`.
 - `/ausblick` liefert jede Karte genau einmal, Größe live gemessen (Ziel ≈ 1,2 MB), Kategorie-Filter funktioniert.
@@ -412,7 +431,7 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 5. **URL-Prüfung → „Indexierung beantragen“** (Kontingent etwa 10 am Tag): zuerst Weihnachtsmarkt-Hub, dann die
    meistgesuchten Märkte, dann die Magazin-Beiträge. Das macht der Auftraggeber schon – weiter so.
 6. **Crawling-Statistiken prüfen** (Einstellungen → Crawling-Statistiken): Hoststatus und Anteil 5xx/429 an den Tagen
-   06.11., 23.11. und 11.12. Liegt der Anteil hoch, erklärt das die gedrosselte Abrufrate besser als jede Sitemap; dann hat
+   06.11., 23.11. und 11.12., außerdem 429 generell (Bremse, siehe Risiken/Cursor S9). Liegt der Anteil hoch, erklärt das die gedrosselte Abrufrate besser als jede Sitemap; dann hat
    der Plan Ausfallsicherheit Vorrang.
 7. Nach 2–4 Wochen je Teil-Sitemap „Indexiert / Nicht indexiert“ notieren (Abnahme, letzter Punkt).
 
@@ -428,6 +447,10 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
   per `DROP TRIGGER` (E8).
 - **503 bei Ladefehlern** könnte bei Dauerfehlern Google die Teil-Sitemap länger nicht lesen lassen – dann ist die
   Website ohnehin gestört; die Lauf-Warnungen melden Supabase-Fehler schon heute.
+- **Bremse/429 für Googlebot (Cursor S9):** Die IP-Bremse im Proxy (120 Abrufe/min je Adresse) gilt auch für Googlebot
+  auf `/guides…` und `/ausblick`. Das könnte das Abrufen der dauerhaften Seiten stärker bremsen als die Sitemap. Kein
+  Umbau in diesem Plan: Nach dem Deploy in den Crawling-Statistiken (Abschnitt 8, Punkt 6) den Anteil 429 prüfen; ist er
+  nennenswert, folgt ein eigener kleiner Plan (großzügigere Grenze oder verifizierte Suchmaschinen-Bots schonen).
 - **Cache:** Teil-Sitemaps nutzen die gecachten Pools (10–15 min). Ein Event, das gerade aus dem Ausblick fällt (z. B.
   abgesagt), steht höchstens so lange noch drin.
 
@@ -460,6 +483,12 @@ Alle Fragen sind beantwortet (12.12.2026):
   geschrieben (Spalte `inhalt_geaendert_am` mit Trigger in `orte` und `events`), noch nicht von Cursor geprüft.
 - 12.12.2026: SQL vom Auftraggeber ausgeführt, Kontrollblock 8/8 ok (Spalten da, keine leeren Werte, beide Trigger aktiv,
   `trg_orte_aktualisiert` wieder aktiv, `aktualisiert_am` unverändert). Plan fertig, Prüfauftrag für Cursor aktualisiert.
+- 12.12.2026: Cursor-Prüfung `docs/cursor-pruefung-sitemap-plan-2026-12-11.md`: „umsetzungsreif: ja“, Befunde S1–S10
+  (4 mittel, 6 niedrig). Eingearbeitet: S1 Zählregel E5 (nicht abgesagt, heute bis Tag 365, Pool ∪ Fernpool), S2 ein
+  Handler statt `sitemap.ts` + `route.ts` (E10, E11, Schritt 1), S3 Fern-Reihe nur in `reihen` (E3a, Test, Abnahme),
+  S4 Ausblick auf ungebündelte Zeilen, exklusive Zuordnung (E4), S6 Fehler ≠ leer (E9, Schritt 5), S7 `data-kategorie`
+  (6a), S5 `kein_club` bewusst belassen (Schritt 4), S9 Bremse/429 als Risiko mit Crawl-Check. S8, S10 ohne Änderung.
+  Details Anhang B.
 
 ---
 
@@ -521,3 +550,18 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-sitemap-plan-2026-12-11.md: Befu
 Schwere (hoch/mittel/niedrig), Fundstelle (Datei:Zeile), Begründung und Vorschlag. Am Ende eine Zeile
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan.
 ```
+
+## Anhang B – Cursor-Befunde und Umgang (Prüfung 12.12.2026)
+
+| Befund | Schwere | Umgang |
+|---|---|---|
+| S1 Reihen-Zählung ≠ Reihen-Seite | mittel | Zählregel in E5 festgelegt (nicht abgesagt, heute bis Tag 365, Pool ∪ Fernpool, gebündelt); Abweichung zur Reihen-Seite bewusst; Tests in Schritt 2 |
+| S2 `sitemap.ts` und `sitemap.xml/route.ts` parallel | mittel | E10/E11/Schritt 1: ein Handler, `sitemap.ts` wird gelöscht, alte Logik in `web/lib/sitemap.ts`; Build mit Schalter aus und an |
+| S3 Reihe ≥ 3, nächster Termin nach Tag 60 | mittel | E3a, Test in Schritt 3, Abnahme: nur `reihen` |
+| S4 Ausblick auf `alle` statt `events` | niedrig | E4: `istAusblickEvent` auf `pool.alle ∪ fern.alle`, erst `ausblick`, dann `events`; Test |
+| S5 `kein_club` nicht im Trigger | niedrig | bewusst belassen, bei einer Folge-SQL mit aufnehmen (Schritt 4) |
+| S6 503 nur bei Fehler, nicht bei leer | niedrig | E9 präzisiert, Test in Schritt 5 |
+| S7 6a umsetzbar, `data-kategorie` fehlt | niedrig | 6a ergänzt |
+| S8 Search Console | niedrig | keine Änderung |
+| S9 Bremse/429 für Googlebot | mittel | Risiko + Crawl-Check (Abschnitt 8, Punkt 6); bei Bedarf eigener Plan, blockiert diesen nicht |
+| S10 Zahlen | niedrig | keine Änderung (Schätzungen werden in Schritt 3 gemessen) |
