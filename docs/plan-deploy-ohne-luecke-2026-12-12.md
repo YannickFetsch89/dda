@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 12.12.2026 · **Status:** Entwurf, wartet auf Cursor-Prüfung und Freigabe · **Bereich:** Server/Deploy
+**Stand:** 12.12.2026 · **Status:** Entwurf, Cursor-Befunde eingearbeitet, wartet auf Nachprüfung (Anhang B) und Freigabe · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -39,11 +39,11 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 | Nr. | Frage | Entscheidung (Vorschlag) |
 |---|---|---|
 | E1 | Wohin baut der Deploy? | In **einen von zwei festen Ordnern** `web/.next-a` und `web/.next-b`, immer in den gerade **nicht** aktiven. Next erlaubt das über `distDir` in `next.config.ts`: `distDir` = Umgebungsvariable `DDA_NEXT_ORDNER`, erlaubt sind nur `.next`, `.next-a`, `.next-b`; fehlt sie oder ist sie anders → `.next` (lokal ändert sich nichts). Eigener Name statt `NEXT_DIST_DIR`, damit nichts mit Next-internen Variablen kollidiert. |
-| E2 | Woher weiß die Website, welcher Ordner aktiv ist? | Datei `~/bin/next-ordner` (neben `~/bin/node-pfad`) mit genau einem der drei Namen. `website.sh` liest sie **vor jedem Start** von Next (auch in der Wächter-Schleife und nach einem Hoster-Neustart) und exportiert `DDA_NEXT_ORDNER`. Fehlt sie oder steht etwas anderes darin → `.next` (Verhalten wie heute). Der Deploy schreibt sie atomar (Hilfsdatei + `mv`). |
+| E2 | Woher weiß die Website, welcher Ordner aktiv ist? | Datei `~/bin/next-ordner` (neben `~/bin/node-pfad`) mit genau einem der drei Namen. `website.sh` liest sie **vor jedem Start** von Next (auch in der Wächter-Schleife und nach einem Hoster-Neustart) und exportiert `DDA_NEXT_ORDNER`. Fehlt sie oder steht etwas anderes darin → `.next` (Verhalten wie heute). Der Deploy schreibt sie atomar (Hilfsdatei + `mv`). `website.sh` liest die Datei in `schleife()` **in jeder Iteration** vor `./node_modules/.bin/next start` und exportiert `DDA_NEXT_ORDNER` (dieselbe Allowlist wie in `next.config.ts`) – nicht nur einmal beim Start der Schleife. |
 | E3 | Wann wird umgeschaltet? | Erst nach **erfolgreichem** Build: `next-ordner` auf den neuen Ordner setzen, dann `website.sh neustart`. Scheitert der Build, bleibt `next-ordner` unverändert, die laufende Website merkt nichts. |
-| E4 | Was, wenn die neue Version nicht startet? | Die bestehende Prüfung nach dem Neustart (`curl` auf `/`, Z. 328) bekommt einen **Rückfall**: antwortet die neue Version nicht, schreibt der Deploy den vorigen Ordnernamen zurück, startet neu, prüft erneut und bricht dann mit Fehler ab (GitHub-Mail wie heute). Der vorige Ordner ist dafür noch vollständig da – genau das leistet die A/B-Aufteilung. |
-| E5 | `npm ci` ersetzt `node_modules` unter der laufenden Website | `npm ci` läuft nur noch, wenn sich etwas geändert hat: Prüfwert aus `package-lock.json` **und** `node -v`, abgelegt in `web/node_modules/.dda-stand`. Gleich → überspringen; fehlt `node_modules/.bin/next` oder die Datei → `npm ci`. Bei geänderten Paketen bleibt die Lücke für diesen einen Deploy bestehen (selten; in der Historie zählen). Ein eigener zweiter `node_modules`-Ordner wäre der nächste Schritt, lohnt aber den Platz nicht. |
-| E6 | `tsconfig.json` | `next build` trägt für einen anderen `distDir` selbst `<ordner>/types/**/*.ts` und `<ordner>/dev/types/**/*.ts` in `web/tsconfig.json` ein (nachgelesen in `node_modules/next/dist/lib/typescript/writeConfigurationDefaults.js`, Z. 286–305: nur wenn der Eintrag fehlt). Auf dem Server wäre `tsconfig.json` dann geändert, und `git pull` könnte beim nächsten Deploy scheitern. Deshalb stehen die Einträge für `.next-a` und `.next-b` **vorab im Repo**. Abnahme prüft `git status` auf dem Server. |
+| E4 | Was, wenn die neue Version nicht startet? | Die Prüfung nach dem Neustart (`curl` auf `/`, `deploy.yml` Z. 328) bekommt einen **Rückfall**: antwortet die neue Version nicht, schreibt der Deploy den **vorigen** Ordnernamen atomar zurück, startet neu, prüft erneut. Antwortet der Rückfall: Log „Rückfall auf `<voriger>` ok“, Deploy endet mit **Fehler** (Exit 1, GitHub-Mail), damit klar ist, dass der neue Build unbrauchbar war. Antwortet auch der Rückfall nicht: `next-ordner` bleibt auf dem vorigen Namen, Log mit beiden Fehlern, Exit 1; kein weiteres Umschalten. Der Wächter/Anstoß versucht weiter den vorigen Ordner – manuelles Eingreifen (Diagnose, ggf. Not-Deploy). Der vorige Ordner ist durch A/B noch vollständig da; ein dritter Notfall-Pfad (z. B. `.next`) ist nicht nötig und nach E8 ohnehin weg. |
+| E5 | `npm ci` ersetzt `node_modules` unter der laufenden Website | `npm ci` läuft nur, wenn sich etwas geändert hat. Prüfwert = SHA-256 des Inhalts von `web/package-lock.json` plus Ausgabe von `node -v`, eine Zeile, Datei `web/node_modules/.dda-stand`. **Schreiben nur nach erfolgreichem** `npm ci` (Exit 0). Gleicher Wert und `node_modules/.bin/next` ausführbar → `npm ci` überspringen; sonst `npm ci`, danach Stand-Datei neu schreiben. Fehlt die Stand-Datei oder `.bin/next` → immer `npm ci`. Bei geänderten Paketen bleibt die Lücke für diesen einen Deploy bestehen (selten; in der Historie zählen). `prebuild` (Karte-Worker) läuft weiter vor jedem `npm run build`. Ein zweiter `node_modules`-Ordner lohnt den Platz nicht. Die SHA-256 rechnet wie bei Node 22 die Python-Umgebung des Servers (`sha256sum` fehlt, Diagnose B0 der Ausfallsicherheit). |
+| E6 | `tsconfig.json` | `next build` trägt für einen anderen `distDir` selbst `<ordner>/types/**/*.ts` und `<ordner>/dev/types/**/*.ts` in `web/tsconfig.json` ein (nachgelesen in `node_modules/next/dist/lib/typescript/writeConfigurationDefaults.js` Z. 302–317 mit den Mustern aus `type-paths.js` Z. 29–39: nur wenn der Eintrag fehlt; `next-env.d.ts`, das Next ebenfalls schreibt, ist bereits gitignored). Auf dem Server wäre `tsconfig.json` dann geändert, und `git pull` könnte beim nächsten Deploy scheitern. Deshalb stehen die Einträge für `.next-a` und `.next-b` **vorab im Repo**. Abnahme prüft `git status` auf dem Server. |
 | E7 | Weitere Stellen | `web/.gitignore`: `/.next-a/` und `/.next-b/`. `web/eslint.config.mjs`: beide Ordner ignorieren. Diagnose-Zeile im Deploy (Z. 73) und `diagnose.yml`: aktiven Ordner und Größe beider Ordner zeigen. |
 | E8 | Alter Ordner `.next` | Nach dem ersten erfolgreichen Umschalten bleibt `.next` noch genau einen Deploy lang als Rückfall liegen; der **zweite** Deploy im neuen Ablauf löscht ihn (dann gibt es `.next-a` und `.next-b` als Rückfall). |
 | E9 | Platz | `web/.next` ist heute **944 MB** groß (Deploy-Log 48975779071). Mit zwei Ordnern braucht es etwa das Doppelte, im Übergang kurz das Dreifache. Ob der Platz reicht, ist **unbekannt** (`df`/`quota` liefern im Jail nichts, Diagnose B0). Deshalb Schritt V0 (unten) vor dem Bau, mit Regel F1. |
@@ -57,9 +57,13 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 
 ## 4. Schritte
 
-- **V0 (Claude, nur lesen):** `diagnose.yml` um Größen ergänzen: `du -sh` von `web/.next/cache`, `web/.next/server`,
-  `web/.next/static`, `web/node_modules` und des ganzen Home-Ordners. Push = Deploy (ändert nur die Diagnose),
-  Diagnose-Lauf starten, Werte in die Historie. Der Auftraggeber liest dazu den Speicher im Kundenbereich ab (F1).
+- **V0 (Claude):** `diagnose.yml` um Größen ergänzen: `du -sh` von `web/.next/cache`,
+  `web/.next/server`, `web/.next/static`, `web/node_modules` und des ganzen Home-Ordners
+  (zusätzlich die bestehenden Diagnose-Zeilen). Push auf den Hauptbranch = **voller Deploy**
+  (wie jeder andere Push: `npm ci`/`build`/`neustart` mit der heutigen Lücke) – das ist bewusst
+  und wird in der Historie als solcher vermerkt. Danach Diagnose-Lauf (`workflow_dispatch`) und
+  Werte in die Historie. Der Auftraggeber liest den Speicher im Kundenbereich ab (F1).
+  Ohne F1-OK kein V3.
 - **V1 (Claude, lokal, nichts live):** Umsetzung E1–E7 auf dem Hauptbranch lokal, nicht gepusht. Lokaler Test in
   `web/`:
   1. `npm run build` ohne Variable → baut wie bisher nach `.next`, `git status` sauber.
@@ -76,7 +80,8 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
      absichtlich leeren Ordner laufen lassen – erwartet: Rückschreiben des vorigen Namens, zweiter Start, Abbruch mit
      Fehlermeldung.
 - **V2 (Cursor):** Prüfung von Plan und Umsetzung (Anhang A). Befunde einarbeiten, im Plan vermerken.
-- **V3 (Claude, nach Freigabe):** Push in der Reihenfolge, die keinen halben Zustand erlaubt: `website.sh` und
+- **V3 (Claude, nach Freigabe):** Nur nach F1-OK (freier Platz ≥ 3× größter V0-Wert + 1 GB, oder Freigabe der
+  abgespeckten Variante ohne `cache`). Push in der Reihenfolge, die keinen halben Zustand erlaubt: `website.sh` und
   `next.config.ts` kommen im selben Commit wie die `deploy.yml`-Änderung. Der Deploy kopiert `website.sh` vor dem
   Build (Z. 308), baut nach `.next-a` (aktiv ist beim ersten Mal `.next`, weil `next-ordner` fehlt), schaltet um.
 - **V4 (Claude):** Abnahme (Abschnitt 5), danach ein **zweiter** Deploy (z. B. mit der Historie) als Probe für
@@ -93,6 +98,9 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 5. Wächter-Lauf von Hand (`workflow_dispatch`): Herzschlag `ok`.
 6. Zweiter Deploy: Build nach `.next-b`, `.next` gelöscht, `npm ci` übersprungen.
 7. Rückfall E4 wird **lokal** geprüft (V1, Schritt 7), nicht auf dem Server.
+8. Im Deploy-Log ist der E4-Pfad als Code erkennbar (Rückschreiben, zweiter curl, klare
+   Meldung bei doppeltem Fehlschlag) – Live-Auslösen auf dem Server bleibt verboten (nur V1
+   Trockenlauf).
 
 ## 6. Risiken und Rückweg
 
@@ -104,13 +112,23 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 - **Rückweg:** Commit zurücknehmen und pushen. Der alte Deploy baut dann wieder nach `.next` und startet `website.sh`
   ohne `next-ordner`-Logik – `.next` muss dafür nicht mehr existieren, der Build legt ihn an. Danach `.next-a`,
   `.next-b` und `~/bin/next-ordner` per Diagnose-Hinweis löschen lassen (Platz) – oder mit einem kleinen
-  Aufräum-Schritt im Rückweg-Commit.
+  Aufräum-Schritt im Rückweg-Commit. Nach dem Revert-Deploy: Diagnose – aktiver Build ist wieder
+  `web/.next`; danach `.next-a`/`.next-b` und `~/bin/next-ordner` löschen (Platz).
 
 ## 7. Historie
 
 - 12.12.2026: Entwurf (Claude) nach der Beobachtung bei Ausfallsicherheit B3. Grundlage gelesen: `deploy.yml`
   (Z. 60–100, 296–345), `web/deploy/website.sh`, `web/next.config.ts`, `web/tsconfig.json`, `web/.gitignore`,
   `web/eslint.config.mjs`, Next 16.4.6 `writeConfigurationDefaults.js` / `type-paths.js` (E6).
+- 12.12.2026: **Cursor-Prüfung** (`docs/cursor-pruefung-deploy-ohne-luecke-2026-12-12.md`): „umsetzungsreif: nein“,
+  drei mittlere Befunde, alle mit den Ersatztexten des Berichts eingearbeitet: (1) V0 ist ein voller Deploy, kein
+  reiner Diagnose-Push; ohne F1-OK kein V3. (2) E4 regelt jetzt auch „Rückfall startet ebenfalls nicht“ (Exit 1, kein
+  weiteres Umschalten, manuelles Eingreifen); Abnahme Punkt 8. (3) E5: Prüfwert ausdrücklich (SHA-256 von
+  `package-lock.json` + `node -v`), Stand-Datei nur nach erfolgreichem `npm ci`. Niedrig: E6-Zeilen korrigiert und
+  `next-env.d.ts` erwähnt (4), E2 liest den Ordner in jeder Schleifen-Iteration (5), F1-Sperre am Anfang von V3 (6),
+  Rückweg mit Diagnose nach dem Revert-Deploy (7). Bestätigt: `next start` liest `distDir` zur Laufzeit, Umschalten
+  per Zeiger (nicht Umbenennen) ist sicher, Wechselwirkungen mit Wächter, Social-Takt und Kartendatei unkritisch.
+  Eigene Ergänzung: SHA-256 in E5 per Python (kein `sha256sum` auf dem Server).
 
 ---
 
@@ -144,6 +162,24 @@ Prüfe:
 7. Rückweg: Kommt man mit einem Revert sauber zurück? Bleibt etwas liegen, das stört?
 
 Schreibe den Bericht nach docs/cursor-pruefung-deploy-ohne-luecke-2026-12-12.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein
+Befund mit Schwere hoch oder mittel offen ist.
+```
+
+## Anhang B – Nachprüfung für Cursor
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) nach, ob die Befunde aus deinem Bericht
+docs/cursor-pruefung-deploy-ohne-luecke-2026-12-12.md im Plan docs/plan-deploy-ohne-luecke-2026-12-12.md richtig
+eingearbeitet sind. Ändere nichts außer deinem Bericht.
+
+1. Befunde 1–7: Steht jeder Ersatztext sinngemäß an der richtigen Stelle (V0, E4 + Abnahme 8, E5, E6, E2, V3,
+   Rückweg)? Ist etwas verfälscht, verkürzt oder widersprüchlich zum Rest des Plans geworden?
+2. Die eigene Ergänzung in E5 (SHA-256 per Python aus dem venv des Servers, weil sha256sum fehlt): stimmig?
+3. Lies den Plan danach einmal ganz von vorn: Gibt es neue Widersprüche zwischen Entscheidungen, Schritten (V0–V4),
+   Abnahme, Risiken, Rückweg und Historie?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-deploy-ohne-luecke-2026-12-12.md: nummerierte Befunde mit Schwere
 (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein
 Befund mit Schwere hoch oder mittel offen ist.
 ```
