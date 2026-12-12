@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Teil A umgesetzt und abgenommen (12.12.2026, A4.2 d und A4.5 siehe Historie) · Teil B offen (B0/B1) ·
+**Stand:** 11.12.2026 · **Status:** Teil A umgesetzt und abgenommen (12.12.2026, A4.2 d und A4.5 siehe Historie) · Teil B: B0 als Nächstes (ohne Hoster-Anfrage, F2 geändert 12.12.) ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -44,7 +44,7 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
 | E4 | Benachrichtigung | Wie heute: Schlägt ein Wächter-Lauf fehl (Website danach von außen nicht erreichbar), schickt GitHub eine Mail – solange der Ausfall dauert, höchstens alle 15 Minuten (wie heute der Zeitplan). Ein **erfolgreicher** Neustart schickt keine Mail; er steht in `waechter_anstoesse` (Grund „ausfall“, HTTP 204) und im Herzschlag auf dem Server (`ergebnis=gestartet`). Anzeige im Admin-Cockpit ist ein späterer eigener Schritt, nicht Teil dieses Plans. |
 | E5 | Notaus | `DELETE FROM vault.secrets WHERE name = 'github_waechter_token';` stoppt nur die Anstöße (Prüfungen laufen weiter); `SELECT cron.unschedule('waechter-pruefen'); SELECT cron.unschedule('waechter-anstossen');` stoppt alles. Beide Befehle stehen wörtlich im Kopf der SQL-Datei. |
 | F1 | Node-Version auf dem Server | **Node 22** (wie lokal und CI, alles ist darauf getestet). LTS mit Sicherheitsupdates bis 30.04.2027. Node 24 ist bereits LTS; der gemeinsame Wechsel (Server, CI, lokal) auf 24 kommt bewusst später als eigener Plan (Termin: März 2027, steht dann in CLAUDE.md unter „Termine“). |
-| F2 | Wie kommt Node 22 auf den Server (kein root)? | **Entscheidungsregel:** (1) Bietet Timme Node 22 an (Antwort auf B1 binnen einer Woche), wird dessen Pfad genutzt – Updates kommen dann vom Hoster. (2) Sonst eigene Kopie im Home, **wenn** B0 zeigt: Programme aus dem Home sind ausführbar und glibc ≥ 2.28 (Mindestanforderung der offiziellen Node-22-Linux-Pakete). (3) Trifft beides nicht zu, ruht Teil B, und Claude legt dem Auftraggeber die Lage vor (kein Bauen auf Verdacht). |
+| F2 | Wie kommt Node 22 auf den Server (kein root)? | **Geändert am 12.12.2026 durch den Auftraggeber: keine Anfrage beim Hoster.** Begründung: Programme aus dem Home laufen auf dem Server bereits – der Deploy startet bei jedem Lauf `uv` aus `~/.local/bin` (`deploy.yml` Z. 231–239), die Python-Umgebung von `uv` liegt ebenfalls im Home. Updates setzen wir selbst (F3). **Regel jetzt:** ~~(1) Bietet Timme Node 22 an …~~ (entfällt). (2) Eigene Kopie im Home, **wenn** B0 zeigt: Programme aus dem Home sind ausführbar und glibc ≥ 2.28 (Mindestanforderung der offiziellen Node-22-Linux-Pakete). (3) Trifft das nicht zu, ruht Teil B, und Claude legt dem Auftraggeber die Lage vor (kein Bauen auf Verdacht). |
 | F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `/home/dies_das_duesseldorfadmin/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = Versionsnummer ändern + Push. Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
 
 ## 4. Schritte
@@ -152,8 +152,9 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   (z. B. „Permission denied“), gilt F2 (2) als nicht erfüllt; dazu `mount | grep -E ' /home| / '` (Hinweis auf `noexec`).
   Einmal laufen lassen. Letzte Gewissheit, dass Node 22 im Jail startet (Bibliotheken), gibt erst `node -v` in B2 –
   scheitert es dort, bricht der Deploy sicher ab (Website bleibt auf Node 20) und es gilt F2 (3).
-- **B1 (Auftraggeber):** Anfrage an Timme mit dem Text aus Anhang D.
-- **B2 (Claude):** nach Regel F2.
+- **B1:** ~~Anfrage an Timme~~ – entfällt (Entscheidung 12.12.2026, F2). Anhang D bleibt nur als Vorlage für die Frage nach dem
+  Neustart am 11.12., falls der Auftraggeber sie stellen möchte.
+- **B2 (Claude):** nach Regel F2 – nur noch der Weg „eigene Kopie“; der Weg „Hoster“ entfällt.
   - **Weg Hoster:** in `deploy.yml` direkt nach dem `uv`-PATH (Z. 233) `export PATH="<Hoster-Pfad>:$PATH"`.
   - **Weg eigene Kopie:** neuer Abschnitt in `deploy.yml` direkt nach Z. 233: `NODE_VERSION=22.x.y` (aktuelle
     22er-Version am Bautag) und Architektur aus `uname -m`: `x86_64` → `x64`, `aarch64`/`arm64` → `arm64`, alles
@@ -271,6 +272,11 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   nur zweimal (18:00 und 09:26 UTC) statt rund 100 Mal – bestätigt den Anlass des Plans. **A5:** CLAUDE.md
   (Scheduling, Termin Token-Erneuerung 28.11.2027) und Kopf von `waechter.yml` ergänzt; Push mit dem nächsten Deploy.
   A4.5 (24 h ohne Ausfall-Anstoß) bis 12.12. 13:20 UTC: Stand 12:10 erfüllt, Schlussblick folgt.
+- 12.12.2026: Cursor-Prüfung vor dem Push (`docs/cursor-pruefung-push-teil-a-2026-12-12.md`): „Push freigabefähig: ja“;
+  einziger niedriger Hinweis – Abnahme-Text vs. offener A4.5-Schlussblick. A4.5-Stand 12:25 UTC: 278 Prüfungen, alle
+  277 abgeschlossenen HTTP 200, nur der Test-Anstoß; Schlussblick nach 13:20 UTC wird hier nachgetragen.
+- 12.12.2026: **Entscheidung Auftraggeber: Teil B ohne Anfrage beim Hoster** (F2 geändert, B1 entfällt, B2 nur eigene
+  Kopie). Begründung siehe F2.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
