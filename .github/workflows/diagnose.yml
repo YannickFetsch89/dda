@@ -27,3 +27,15 @@ jobs:
             echo "--- Speicher-Fehler im Log:"; grep -c "heap out of memory" logs/website.log logs/website.log.1 2>/dev/null || true
             echo "--- Größe Logs:"; du -sh logs 2>/dev/null || true
             echo "--- Letzte 30 Zeilen website.log:"; tail -30 logs/website.log 2>/dev/null || echo "Log fehlt"
+            # Voraussetzungen für Node 22 im Home (Plan Ausfallsicherheit, Schritt B0) – nur lesen; einzige Ausnahme ist
+            # eine Test-Kopie von /usr/bin/true, die sofort wieder gelöscht wird.
+            echo "--- Node/npm:"; node -v 2>&1; npm -v 2>&1; command -v node npm
+            echo "--- Architektur:"; uname -m
+            echo "--- glibc:"; ldd --version 2>/dev/null | head -1 || true; getconf GNU_LIBC_VERSION 2>/dev/null || echo "getconf nicht verfügbar"
+            echo "--- Weitere Node-Versionen:"; ls -la /usr/local/bin /opt 2>/dev/null | grep -i node || echo "keine gefunden"
+            echo "--- Platz im Home:"; df -h /home/dies_das_duesseldorfadmin 2>/dev/null | tail -1 || echo "df nicht verfügbar"; quota -s 2>/dev/null || echo "quota nicht verfügbar"
+            echo "--- Werkzeuge:"; for w in curl tar gzip sha256sum; do printf "%s: " "$w"; command -v "$w" || echo "FEHLT"; done
+            echo "--- Programme aus dem Home ausführbar?"
+            T=/home/dies_das_duesseldorfadmin/dda-exec-test; Q=/usr/bin/true; [ -x "$Q" ] || Q=/bin/true
+            if cp "$Q" "$T" 2>/dev/null && chmod +x "$T"; then "$T" 2>&1; echo "Exit-Code $? (0 = ausführbar)"; rm -f "$T"; else echo "Test-Kopie fehlgeschlagen"; fi
+            echo "--- Mounts:"; mount 2>/dev/null | grep -E ' /home| / ' || echo "mount nicht verfügbar oder ohne Treffer"
