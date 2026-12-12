@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Freigegeben 11.12.2026 · A1 gebaut und von Cursor ohne Befund geprüft · A2 ausgeführt (11.12.) · nächster Schritt A3 (Token) ·
+**Stand:** 11.12.2026 · **Status:** Freigegeben 11.12.2026 · A1 geprüft · A2 ausgeführt (11.12.) · A3 erledigt (12.12., Token gültig bis 12.12.2027) · A4.1 erfüllt · nächster Schritt A4.2–A4.4 ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -259,6 +259,8 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   „SQL ausführbereit: ja“. **A2:** Auftraggeber hat die Datei ausgeführt; Kontrollblock acht Mal „ok“, Token „noch nicht
   angelegt (A3)“.
   Erste Prüfung 13:20 UTC (request_id 3153), um 13:22 vom Anstoß-Job nachgetragen: HTTP 200, abgeschlossen; kein Anstoß.
+- 12.12.2026: **A3:** Token angelegt und im Vault, gültig bis **12.12.2027** (Erneuern bis 28.11.2027). **A4.1:** Von
+  11.12. 13:20 bis 12.12. 11:50 UTC 271 Prüfungen ohne Lücke, alle 270 abgeschlossenen mit HTTP 200; kein Anstoß.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
