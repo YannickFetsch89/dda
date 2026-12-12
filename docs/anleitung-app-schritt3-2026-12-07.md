@@ -98,6 +98,18 @@ Braucht Android Studio (enthält `keytool`). In PowerShell:
 
 - Passwort für den Keystore vergeben (Passwort-Manager: „Android-Keystore“). Wird nach einem Schlüssel-Passwort gefragt, dasselbe oder ein zweites nehmen (dann auch notieren).
 - Name, Firma, Ort kannst du ausfüllen oder leer lassen.
+- **Fragt `keytool` nicht nach dem Passwort** (z. B. in der PowerShell ISE, die externe Programme nicht nach Eingaben
+  fragen lässt): Passwort verdeckt abfragen und übergeben, Name gleich mitgeben (geprüft 12.12.2026):
+
+  ```powershell
+  $p = Read-Host "Neues Passwort fuer den Android-Keystore" -AsSecureString
+  $env:KS_PASSWORT = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p))
+  & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$S\upload.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias upload -dname "CN=dies.das App, C=DE" -storepass:env KS_PASSWORT
+  & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -keystore "$S\upload.jks" -storepass:env KS_PASSWORT
+  Remove-Item Env:KS_PASSWORT; Remove-Variable p
+  ```
+
+  Der Keystore ist PKCS12, dort gibt es kein eigenes Schlüssel-Passwort: `ANDROID_KEY_PASSWORT` = Keystore-Passwort.
 - `upload.jks` gut aufheben. Geht er verloren, lässt sich der Upload-Schlüssel bei Google zurücksetzen (Play App Signing), das dauert aber.
 
 ### B2. Dienstkonto für den Upload in die Play Console
