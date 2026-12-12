@@ -167,6 +167,30 @@ Seiteninhalt ohne Kopf und Fuß (Median): 284 Zeichen bei 1–2 Terminen, 584 Ze
 **296 von 512 Reihen (58 %) haben nur ein oder zwei Termine** – dünn und nah an einer Kopie der Event-Seite.
 Mit der Schwelle „mindestens 3“ (E5) bleiben 216, mit „mindestens 5“ wären es 119.
 
+**Serien-Termine dominieren die Event-Seiten:** Die 216 Reihen mit mindestens 3 Terminen haben zusammen **rund 2.700
+kommende Termine** – mehr als die Hälfte aller 5.234 Event-Adressen der Sitemap. Spitzenreiter: Food-Tour Flingern 119,
+Altstadt-und-Altbier-Tour 119, Hop-on-Hop-off 115, Altbier-Safari 102, Ausstellung Gregor Schneider (Kunsthalle) 95,
+Krimitour 90, Nachtwächter-Führung 74 Termine. Allein die 46 Touren-Reihen bringen 866 Termine. Jeder dieser Termine ist
+eine eigene Seite mit gleichem Titel, Ort und Text, nur anderem Datum – für Google fast Kopien voneinander.
+
+### 3.8 Warum `/ausblick` 2,6 MB wiegt
+
+Abgerufen am 12.12.2026: 2.602.464 Byte, komprimiert übertragen 202 KB.
+
+| Bestandteil | Größe | Anteil |
+|---|---:|---:|
+| Next.js-Datenpaket (RSC, `self.__next_f.push`) | 1,98 MB | 76 % |
+| sichtbares HTML | 0,60 MB | 23 % |
+| JSON-LD, sonstige Skripte | 0,01 MB | < 1 % |
+
+Ursache: Die Seite rendert die Liste **zweimal**. `web/app/ausblick/page.tsx` packt die Standardansicht als
+`fallback` in eine `Suspense`-Grenze und streamt darin `MitFilter`, das `searchParams` liest (für `?kategorie=`). Ohne
+Filter sind beide Fassungen gleich, ausgeliefert werden trotzdem beide – im HTML stehen 580 Karten-Links für 290 Karten,
+im Datenpaket ebenso. Jede Karte kostet rund 1 KB HTML und 2,9 KB Datenpaket.
+
+Für die Indexierung ist das **kein Hindernis** (Google liest bis 15 MB, übertragen werden 202 KB). Es kostet aber
+Rechenzeit beim Rendern (Googlebot und Handys) und macht die Seite auf schwachen Geräten träge.
+
 ## 4. Entscheidungen (Vorschlag – Auftraggeber bestätigt oder ändert)
 
 **E1 – Sitemap-Index unter der bisherigen Adresse.** `/sitemap.xml` wird ein Sitemap-Index (`<sitemapindex>`), die
@@ -189,11 +213,20 @@ Gruppen liegen in Teil-Sitemaps. Die Adresse bleibt, damit `robots.txt` und die 
 
 `seiten` und `tage` sind getrennt, weil die Tagesseiten genauso kurzlebig sind wie Events.
 
-**E3 – Nahe Events: 14 Tage.** In `events` stehen Events, die in den nächsten **14 Tagen** (heute bis heute + 13)
-stattfinden, laufende Events mit `datum_bis` eingeschlossen (`findetStatt(e, heute, heute+13, true)`), nicht abgelaufen,
-**nicht abgesagt**, nicht im Ausblick (die stehen in `ausblick`). Begründung: Eine neue Event-Seite wird bei einer jungen
-Domain erst nach Tagen bis Wochen abgerufen; Events 3–8 Wochen voraus sind über Tages-, Kategorie- und Stadtteilseiten
-erreichbar. 14 Tage passt zu den 14 Tagesseiten. Alternative: 28 Tage (rund 480 Adressen mehr) – siehe F1.
+**E3 – Nahe Events: 28 Tage, Serien über ihre Reihe (geändert 12.12.2026, vorher 14 Tage).** In `events` stehen Events,
+die in den nächsten **28 Tagen** (heute bis heute + 27) stattfinden, laufende Events mit `datum_bis` eingeschlossen
+(`findetStatt(e, heute, heute+27, true)`), nicht abgelaufen, **nicht abgesagt**, nicht im Ausblick (die stehen in
+`ausblick`) – **mit der Serienregel E3a**.
+Begründung für 28 statt 14 Tage: Eine neue Seite wird bei einer jungen Domain erst nach Tagen bis Wochen abgerufen. Bei
+14 Tagen wäre ein Event oft schon vorbei, bevor Google die Seite liest; gesucht wird ein Event meist in den Wochen davor.
+Das Volumen hält die Serienregel klein: Sie spart mehr Adressen, als die längere Frist dazubringt.
+
+**E3a – Serienregel.** Gehört ein Event zu einer Reihe mit mindestens 3 kommenden Terminen (dieselbe Zählung wie E5), steht
+die **Reihen-Seite** in `reihen` und von den Terminen nur der **nächste Termintag** in `events` (bei mehreren Uhrzeiten am
+selben Tag die erste). Die übrigen Termine bleiben erreichbar und indexierbar (verlinkt von Reihen- und Event-Seite), stehen
+aber nicht in der Sitemap. Das trifft vor allem Stadtführungen, tägliche Ausstellungs-Einträge und Wochenformate (3.7).
+**Ausnahme:** Ausblick-Events stehen nach E4 immer alle in `ausblick`, auch wenn sie zu einer Reihe gehören (Vorgabe des
+Auftraggebers).
 
 **E4 – Ausblick-Events unabhängig vom Datum (Vorgabe des Auftraggebers).** In `ausblick` steht **jedes kommende Event,
 das die Ausblick-Bedingungen aus 3.3 (Punkt 1–4) erfüllt** – über den ganzen Zeitraum von heute bis Tag 365, also auch
@@ -207,7 +240,9 @@ Umsetzung ohne zweite Regel: Die Filterbedingung aus `ausblickAuswahl()` wird al
 **E5 – Reihen: nur mit mindestens 3 kommenden Terminen.** Eine Reihen-Seite mit ein oder zwei Terminen ist kaum mehr als
 die Event-Seite. Gezählt werden kommende, nicht abgesagte Termine im Pool und Fernpool (wie die Reihen-Seite sie zeigt,
 gebündelt nach `buendeln`). Reihen mit weniger Terminen bleiben erreichbar und indexierbar, stehen nur nicht in der
-Sitemap. Kein noindex in diesem Plan (F3).
+Sitemap. **Kein noindex** (F3, Empfehlung): Eine Reihe mit einem Termin bekommt oft später neue Termine (der Scraper
+findet sie nach und nach); noindex müsste dann wieder weg, und dieses Hin und Her versteht Google schlecht. Raus aus der
+Sitemap reicht – Google lässt dünne Seiten ohnehin eher liegen.
 
 **E6 – `changefreq` und `priority` fallen weg.** Google ignoriert beide Angaben (Google-Doku zu Sitemaps). Heute sind sie
 zudem widersprüchlich (Reihen 0.6 über Ortsseiten 0.5 und Guide-Details 0.4). Die Datei wird dadurch auch kleiner.
@@ -248,6 +283,10 @@ unvollständig. Die Auswahl je Gruppe steckt in reinen Funktionen in `web/lib/si
 weiter aus den gecachten Ladefunktionen; jede Teil-Sitemap lädt nur, was sie braucht.
 `/sitemaps/…` liegt außerhalb des Proxy-Matchers (keine Bremse) und wird von `ROBOTS_GESPERRT` nicht gesperrt.
 
+**E12 – `/ausblick` ohne doppelte Liste (Schritt 6a).** Der Filter wandert vom Server in den Browser, die Liste wird nur
+noch einmal ausgeliefert. 6b (Listenzeilen ab Monat 4) nur nach Rückfrage. Monatsseiten (`/ausblick/2027-03`) sind bewusst
+nicht Teil dieses Plans: sie brächten neue, anfangs dünne Adressen.
+
 ## 5. Zahlen vorher / nachher
 
 | Teil-Sitemap | vorher | nachher | Quelle der Zahl |
@@ -261,12 +300,12 @@ weiter aus den gecachten Ladefunktionen; jede Teil-Sitemap lädt nur, was sie br
 | `magazin` | 20 | 20 | Live-Zählung |
 | **dauerhafte Seiten zusammen** | **1.036** | **1.036** | |
 | `reihen` | 512 | 216 | Vollzählung der Reihen-Seiten (3.7) |
-| `events` (nahe, ohne Ausblick) | 5.234 (alle Events) | ≈ 1.000–1.100 | 1.179 Events in Tag 0–13 inkl. laufender, abzüglich Ausblick-Events und abgesagter |
+| `events` (28 Tage, Serienregel, ohne Ausblick) | 5.234 (alle Events) | ≈ 800–1.100 | 1.660 Events in Tag 0–27 (Live-Zählung), davon gut die Hälfte Serien-Termine (3.7), die bis auf den nächsten Termin wegfallen; abzüglich Ausblick-Events und abgesagter. Schätzung, gemessen in Schritt 2 |
 | `ausblick` | (in den 5.234 enthalten) | ≈ 550–700 | ≈ 420 Termine in Tag 61–365 (live gezählt) plus die Ausblick-Events in Tag 0–60 (Schätzung 130–280, gemessen in Schritt 2) |
-| **Summe** | **6.817** | **≈ 2.800–3.050** | |
+| **Summe** | **6.817** | **≈ 2.600–3.050** | |
 
 Anteil der dauerhaften Seiten: vorher **15 %**, nachher **≈ 35 %**; mit Ausblick-Events vorher 21 %, nachher ≈ 55 %.
-Mit 28 Tagen statt 14 (F1) kämen etwa 450 Event-Adressen dazu.
+Zum Vergleich: 14 Tage ohne Serienregel (erster Entwurf) ergäben ≈ 1.000–1.100 Event-Adressen, darunter viele Serien-Kopien.
 
 Die Schätzungen für `events` und `ausblick` werden in Schritt 2 durch exakte Zahlen ersetzt: Ein Test-Skript zählt mit
 denselben Funktionen gegen die Live-Daten (nur lesend), die Zahlen gehen in die Historie.
@@ -282,15 +321,17 @@ Regeln), XML-Schreiber für `<urlset>` und `<sitemapindex>`, Route-Handler für 
 dem bisherigen Ergebnis); Schalter an → jede Adresse steht in genau einer Teil-Sitemap, Summe = alte Liste; XML gültig
 (Escaping von `&` in Slugs/Bildadressen); unbekannte Gruppe → 404.
 
-**Schritt 2 – Event-Regeln (E3, E4).**
-`istAusblickEvent()` aus `ausblickAuswahl()` herausziehen (Seite und Box unverändert, bestehende Tests grün).
-`events` = Tag 0–13 ohne Ausblick und ohne Abgesagte, `ausblick` = alle kommenden Ausblick-Events bis Tag 365. Tests:
-Ausblick-Event an Tag 30 steht in `ausblick`, normales Event an Tag 30 in keiner Gruppe, laufende Ausstellung (`datum`
-gestern, `datum_bis` in 3 Wochen) in `events`, abgesagtes Ausblick-Event nirgends, abgelaufenes nirgends, jedes Event
-höchstens einmal. Danach exakte Zahlen messen (Abschnitt 5) und eintragen.
+**Schritt 2 – Reihen-Zählung (E5).** Kommende, nicht abgesagte Termine je Reihe über Pool und Fernpool, Schwelle als
+Konstante `REIHE_MIN_TERMINE = 3`. Tests für 2 und 3 Termine, gebündelte Uhrzeiten zählen einmal.
 
-**Schritt 3 – Reihen (E5).** Zählung der kommenden Termine je Reihe über Pool und Fernpool, Schwelle als Konstante
-`REIHE_MIN_TERMINE = 3`. Tests für 2 und 3 Termine, gebündelte Uhrzeiten zählen einmal.
+**Schritt 3 – Event-Regeln (E3, E3a, E4).**
+`istAusblickEvent()` aus `ausblickAuswahl()` herausziehen (Seite und Box unverändert, bestehende Tests grün).
+`events` = Tag 0–27 ohne Ausblick und ohne Abgesagte, Serien-Termine nur mit dem nächsten Termintag;
+`ausblick` = alle kommenden Ausblick-Events bis Tag 365. Konstante `EVENTS_NAH_TAGE = 28`. Tests: Ausblick-Event an
+Tag 40 steht in `ausblick`, normales Event an Tag 40 in keiner Gruppe, normales Event an Tag 20 in `events`, laufende
+Ausstellung (`datum` gestern, `datum_bis` in 3 Wochen) in `events`, Reihe mit 5 Terminen → nur der erste in `events`,
+Reihe mit 2 Terminen → beide in `events`, Ausblick-Reihe mit 5 Terminen → alle in `ausblick`, abgesagtes und abgelaufenes
+Event nirgends, jedes Event höchstens einmal. Danach exakte Zahlen messen (Abschnitt 5) und eintragen.
 
 **Schritt 4 – `lastmod`, `changefreq`, `priority` (E6, E8).** `changefreq`/`priority` weg. SQL-Datei
 `database/orte_inhalt_geaendert_2026-12-xx.sql` (wiederholbar, mit Kontrollblock): Spalte `inhalt_geaendert_am`,
@@ -303,9 +344,19 @@ je Teil-Sitemap.
 **Schritt 5 – Fehlerverhalten (E9).** 503 mit `Retry-After: 600` bei Ladefehlern je Teil-Sitemap; Tests mit gestörter
 Ladefunktion.
 
-**Schritt 6 – Seitengewicht `/ausblick` (nur prüfen).** Keine neuen Links (3.6). `/ausblick` wiegt 2,6 MB HTML. Ursache
-prüfen (Standardansicht und Filter-Variante werden beide ausgeliefert?) und berichten; Umbau nur nach Rückfrage.
-Weihnachtsmarkt-Rückverweise auf das Magazin: nächste Saison (Auftraggeber 12.12.2026).
+**Schritt 6 – `/ausblick` leichter machen (3.8, E12).** Keine neuen Links (3.6); Weihnachtsmarkt-Rückverweise auf das
+Magazin: nächste Saison (Auftraggeber 12.12.2026).
+- **6a (Doppelung weg):** Die Seite liest `searchParams` nicht mehr; Liste und Metadaten werden einmal statisch gerendert.
+  Der Kategorie-Filter wird eine kleine Client-Komponente: Die Chips bleiben Links auf `?kategorie=…` (funktionieren auch
+  ohne JavaScript als Sprung auf die volle Seite), mit JavaScript filtert sie die Karten über ein `data-kategorie` am
+  `<article>` und ein Attribut am Container (CSS blendet aus), liest den Filter beim Laden aus `location.search` und
+  schreibt ihn per `history.replaceState` zurück. Monate ohne sichtbare Karte werden ausgeblendet, die Zahlen an den Chips
+  bleiben. `/ausblick?` kommt in `ROBOTS_GESPERRT` (wie die anderen Filterseiten); das Canonical zeigt ohnehin auf
+  `/ausblick`. Erwartung: ≈ 1,2 MB statt 2,6 MB.
+- **6b (optional, nach Rückfrage):** Monate ab dem vierten als schlanke Listenzeilen (`ListenZeile`, ohne Bild) statt
+  Karten. Alle Links bleiben auf der Seite. Erwartung zusammen mit 6a: ≈ 0,7–0,8 MB.
+Tests: Seite rendert jede Karte genau einmal; Filter-Komponente (Logik rein, ohne Browser); `ROBOTS_GESPERRT` enthält
+`/ausblick?`. Abnahme live: Größe messen, Filter im Browser prüfen (Handy und Desktop).
 
 **Schritt 7 – Cursor-Prüfung der Umsetzung, Deploy, Search Console, Aufräumen.**
 Prüfauftrag wie Anhang A für den Code. Nach Freigabe Push, Schalter an (eigener Commit), Live-Check (Abschnitt 7),
@@ -315,10 +366,11 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 
 - `https://diesdas.events/sitemap.xml` liefert einen `<sitemapindex>` mit den Teil-Sitemaps, HTTP 200, `application/xml`.
 - Jede Teil-Sitemap HTTP 200, gültiges XML, jede Adresse genau einmal über alle Teil-Sitemaps.
-- `events` enthält kein Event jenseits von Tag 13 (außer laufenden), `ausblick` enthält alle Karten-Ziele der Seite
+- `events` enthält kein Event jenseits von Tag 27 (außer laufenden) und je Reihe ab 3 Terminen nur den nächsten Termintag, `ausblick` enthält alle Karten-Ziele der Seite
   `/ausblick` (am 11.12.: 290) und deren weitere Termine sowie die nahen Ausblick-Events.
 - Stichprobe: 5 Adressen je Teil-Sitemap liefern HTTP 200 und sind indexierbar (kein noindex, Canonical = Adresse).
 - Kein `changefreq`/`priority`; `lastmod` bei Orten nur aus `inhalt_geaendert_am`.
+- `/ausblick` liefert jede Karte genau einmal, Größe live gemessen (Ziel ≈ 1,2 MB), Kategorie-Filter funktioniert.
 - Zahlen je Gruppe in die Historie eintragen (vorher/nachher).
 - Nach 2–4 Wochen in der Search Console: Anteil „Indexiert“ je Teil-Sitemap notieren (Erfolgsmessung, kein Abnahmekriterium).
 
@@ -349,7 +401,7 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 
 ## 9. Risiken
 
-- **Event-Seiten 14–60 Tage voraus werden später gefunden.** Gewollt; sie bleiben über Tages-, Kategorie-, Stadtteil- und
+- **Event-Seiten 28–60 Tage voraus und weitere Serien-Termine werden später gefunden.** Gewollt; sie bleiben über Tages-, Kategorie-, Stadtteil- und
   Ortsseiten verlinkt. Wenn Event-Seiten Besucher aus der Suche bringen sollen, zeigt die Search Console das nach einigen
   Wochen (Leistung, Filter `/event/`); dann F1 neu entscheiden.
 - **Ausblick-Regel ändert sich** → Sitemap ändert sich mit (gewollt, E4).
@@ -362,14 +414,18 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 
 ## 10. Offene Fragen an den Auftraggeber
 
-- **F1:** Nahe Events 14 Tage (Vorschlag) oder 28 Tage?
-- **F2:** Stadtführungen (1.103 Seiten, viele gleiche Touren) in `events` wie alle anderen behandeln (Vorschlag), oder nur
-  über ihre Reihen-Seiten in die Sitemap?
-- **F3:** Reihen mit nur einem kommenden Termin zusätzlich auf noindex setzen? Vorschlag: nein, erst Search-Console-Daten
-  abwarten.
-- **F4:** Später Spalte `events.inhalt_geaendert_am` (Trigger wie bei Orten, gesetzt bei Änderung von Titel, Datum,
-  Uhrzeit, Ort, Beschreibung, Preis, Bild, Ticket-Link, abgesagt) für ehrliches `lastmod` auf Event-Seiten? Vorschlag:
-  erst nach diesem Plan, eigener kleiner Schritt.
+- **F1:** Nahe Events: **Empfehlung 28 Tage mit Serienregel** (E3, E3a) statt 14 Tage. Einverstanden?
+- **F2:** Stadtführungen: **Empfehlung keine eigene Regel** – fast alle Touren sind Reihen, die Serienregel E3a erfasst sie
+  (und genauso tägliche Ausstellungs-Einträge und Wochenformate). Einverstanden?
+- **F3:** Reihen mit einem Termin auf noindex: **Empfehlung nein** (Begründung bei E5). Einverstanden?
+- **F4:** Ehrliches `lastmod` für Event-Seiten. Heute steht dort das Anlagedatum des Events (`erstellt_am`). Ändert sich
+  später etwas Sichtbares (Uhrzeit, Beschreibung, Bild, Ticket-Link, Absage), bleibt `lastmod` alt, und Google weiß nicht,
+  dass sich ein erneuter Abruf lohnt. Abhilfe wäre eine neue Spalte `events.inhalt_geaendert_am`, die ein Trigger nur bei
+  Änderung sichtbarer Felder setzt (SQL führt der Auftraggeber aus, die Sitemap nimmt dann diese Spalte). Zu entscheiden:
+  **jetzt in diesem Plan, später, oder gar nicht.** **Empfehlung: später.** `lastmod` steuert nur, wann Google eine schon
+  bekannte Seite **erneut** abruft; am eigentlichen Problem (Seiten werden gar nicht erst abgerufen) ändert es nichts, und
+  die meisten Event-Seiten stehen nach E3 nur wenige Wochen in der Sitemap. Sinnvoll wird es, wenn Ausblick-Events
+  indexiert sind und sich z. B. eine Verlegung oder Absage schnell in der Suche zeigen soll.
 - **F5:** SQL für `orte.inhalt_geaendert_am` (Schritt 4) ausführen – einverstanden?
 
 ## 11. Historie
@@ -380,6 +436,10 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 - 12.12.2026: Search Console: Sitemap ohne www jetzt „Erfolgreich“ (6.817), www-Fassung wird entfernt, versehentlich als
   Sitemap eingereichter Magazin-Beitrag ebenfalls. Auftraggeber: Weihnachtsmarkt-Verlinkung erst nächste Saison;
   Ausblick-Verlinkung (Kopfnavigation, Startseite) reicht – Schritt 6 nur noch Prüfung des Seitengewichts, F6 entfällt.
+- 12.12.2026: Auftraggeber findet 14 Tage zu knapp. Neu: E3 mit 28 Tagen plus Serienregel E3a (Befund 3.7: 216 Reihen
+  tragen rund 2.700 Termine); F1–F3 mit Empfehlung, F4 erklärt. `/ausblick`-Gewicht untersucht (3.8: doppelte Liste,
+  76 % Datenpaket), Schritt 6 neu als Umbau 6a (Filter im Browser) und optional 6b; E12. Schritte 2/3 getauscht (Reihen-
+  Zählung zuerst, weil E3a sie braucht).
 
 ---
 
@@ -390,7 +450,8 @@ Du prüfst einen Plan für das Projekt DiesDasDüsseldorf (Website diesdas.event
 Lies zuerst CLAUDE.md und dann docs/plan-sitemap-indexierung-2026-12-11.md. Antworte auf Deutsch.
 
 Ziel des Plans: Die Sitemap wird ein Sitemap-Index mit Teil-Sitemaps je Gruppe; kurzlebige Event-Seiten stehen nur noch
-14 Tage im Voraus drin, Ausblick-Events dagegen bis zu ihrem Termin; dünne Reihen fliegen raus; lastmod wird ehrlich.
+28 Tage im Voraus drin (Serien nur über ihre Reihe und den nächsten Termin), Ausblick-Events dagegen bis zu ihrem Termin;
+dünne Reihen fliegen raus; lastmod wird ehrlich; /ausblick liefert seine Liste nur noch einmal aus.
 
 Prüfe gegen den Code (nicht gegen Annahmen):
 - web/app/sitemap.ts (heutige Sitemap), web/app/robots.ts, web/lib/seo.ts (ROBOTS_GESPERRT)
@@ -408,7 +469,8 @@ Prüfe gegen den Code (nicht gegen Annahmen):
 Fragen:
 1. Trifft E4 genau die Auswahl des Ausblicks (gleiche Bedingungen, gleiche Datenquelle), auch für Events, die schon
    näher als 61 Tage sind? Fehlen im Nah-Pool Felder, die ausblickAuswahl braucht (ort_id, Quellen-Rang, …)?
-   Gibt es Ausblick-Events, die durch die Regel E3/E4 in keiner oder in zwei Teil-Sitemaps landen?
+   Gibt es Ausblick-Events, die durch die Regel E3/E3a/E4 in keiner oder in zwei Teil-Sitemaps landen? Ist die
+   Serienregel E3a mit der Reihen-Zählung von E5 widerspruchsfrei (z. B. Reihe mit Terminen teils im Ausblick)?
 2. Ist E11 in Next.js 16.4 so umsetzbar: web/app/sitemap.xml/route.ts als Index (Konflikt mit web/app/sitemap.ts?),
    web/app/sitemaps/[datei]/route.ts für /sitemaps/<gruppe>.xml, Caching mit cacheComponents/"use cache",
    Statuscode 503 (E9)? Greift der Proxy-Matcher oder robots.txt irgendwo ungewollt?
@@ -420,7 +482,10 @@ Fragen:
    (z. B. dauerhaft leere, aber korrekte Gruppe wie Weihnachtsmärkte nach der Saison oder Magazin ohne Beiträge)?
 6. Abschnitt 8: Ist die Anleitung für die Search Console richtig (Index plus einzelne Teil-Sitemaps, www-Fassung
    entfernen, Feed behalten)?
-7. Fehlt etwas, das das Ziel (schneller indexierte Guides, Weihnachtsmärkte, Orte, Magazin, Ausblick-Events) stärker
+7. Schritt 6a/E12: Lässt sich /ausblick in Next.js 16 mit cacheComponents so umbauen (kein searchParams, Filter im
+   Browser, Fallback ohne JavaScript), ohne dass Metadaten, JSON-LD oder die Startseiten-Box leiden? Stimmt die Ursache
+   der 2,6 MB (3.8)?
+8. Fehlt etwas, das das Ziel (schneller indexierte Guides, Weihnachtsmärkte, Orte, Magazin, Ausblick-Events) stärker
    beeinflusst als die Sitemap – im Code sichtbar (z. B. Canonical, interne Links, Seitengröße, Bremse/429 für Googlebot)?
 
 Schreibe das Ergebnis nach docs/cursor-pruefung-sitemap-plan-2026-12-11.md: Befunde nummeriert (S1, S2, …) mit
