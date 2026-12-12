@@ -1,6 +1,7 @@
 # Plan: Sitemap aufteilen und auf die dauerhaften Seiten ausrichten (schnelleres Indexieren)
 
-**Stand:** 12.12.2026 · **Status:** Entwurf, Entscheidungen F1–F5 und 6a/6b vom Auftraggeber getroffen (12.12.2026) – wartet auf Cursor-Prüfung (Anhang A) und Freigabe ·
+**Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok) – wartet auf
+Cursor-Prüfung (Anhang A) und Freigabe zum Bau ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -31,8 +32,9 @@ Ortsseiten, Magazin, Stadtteile und die großen Events aus dem Ausblick. Dafür:
 
 1. Die Sitemap wird ein **Sitemap-Index mit Teil-Sitemaps je Gruppe**, damit die Search Console je Gruppe zeigt, wie viel
    indexiert ist.
-2. **Kurzlebige Event-Seiten** stehen nur noch für die nächsten Tage in der Sitemap – **mit der Ausnahme des
-   Auftraggebers:** Alle Events, die unser Ausblick auswählt, bleiben bis zu ihrem Termin drin, egal wie weit weg.
+2. **Kurzlebige Event-Seiten** stehen nur noch für die nächsten 60 Tage in der Sitemap, Serien nur über ihre Reihe und
+   den nächsten Termin – **mit der Ausnahme des Auftraggebers:** Alle Events, die unser Ausblick auswählt, bleiben bis zu
+   ihrem Termin drin, egal wie weit weg.
 3. Dünne Seiten (die meisten Reihen) fliegen aus der Sitemap; `lastmod` wird nur noch bei echten Änderungen gesetzt.
 4. Die interne Verlinkung wird geprüft; für diesen Plan reicht sie (3.6), Umbauten sind nicht vorgesehen.
 
@@ -191,7 +193,7 @@ im Datenpaket ebenso. Jede Karte kostet rund 1 KB HTML und 2,9 KB Datenpaket.
 Für die Indexierung ist das **kein Hindernis** (Google liest bis 15 MB, übertragen werden 202 KB). Es kostet aber
 Rechenzeit beim Rendern (Googlebot und Handys) und macht die Seite auf schwachen Geräten träge.
 
-## 4. Entscheidungen (Vorschlag – Auftraggeber bestätigt oder ändert)
+## 4. Entscheidungen (vom Auftraggeber bestätigt, 12.12.2026)
 
 **E1 – Sitemap-Index unter der bisherigen Adresse.** `/sitemap.xml` wird ein Sitemap-Index (`<sitemapindex>`), die
 Gruppen liegen in Teil-Sitemaps. Die Adresse bleibt, damit `robots.txt` und die Einreichung in der Search Console stimmen.
@@ -242,7 +244,7 @@ Umsetzung ohne zweite Regel: Die Filterbedingung aus `ausblickAuswahl()` wird al
 **E5 – Reihen: nur mit mindestens 3 kommenden Terminen (Auftraggeber 12.12.2026: so).** Eine Reihen-Seite mit ein oder zwei Terminen ist kaum mehr als
 die Event-Seite. Gezählt werden kommende, nicht abgesagte Termine im Pool und Fernpool (wie die Reihen-Seite sie zeigt,
 gebündelt nach `buendeln`). Reihen mit weniger Terminen bleiben erreichbar und indexierbar, stehen nur nicht in der
-Sitemap. **Kein noindex** (F3, Empfehlung): Eine Reihe mit einem Termin bekommt oft später neue Termine (der Scraper
+Sitemap. **Kein noindex** (F3, entschieden): Eine Reihe mit einem Termin bekommt oft später neue Termine (der Scraper
 findet sie nach und nach); noindex müsste dann wieder weg, und dieses Hin und Her versteht Google schlecht. Raus aus der
 Sitemap reicht – Google lässt dünne Seiten ohnehin eher liegen.
 **Reihen kommen von selbst wieder hinein (Auftraggeber 12.12.2026):** Die Sitemap zählt bei jedem Abruf neu (Cache
@@ -262,17 +264,19 @@ zudem widersprüchlich (Reihen 0.6 über Ortsseiten 0.5 und Guide-Details 0.4). 
   einem Trigger nur bei Änderung sichtbarer Felder (Titel, Datum, Uhrzeiten, Ort, Adresse, Stadtteil, Kategorie, Texte,
   Preis, Bild, Quelle, Ticket-Link, Slug, abgesagt, abgelehnt, Reihe); Redaktions-Flaggen und Status zählen nicht.
   Erstbefüllung mit `erstellt_am`. Die Sitemap nimmt diese Spalte, fehlt sie, weiter `erstellt_am`.
-- Hubs, Tages-, Kategorie-, Stadtteil- und Reihen-Seiten: wie heute jüngstes `erstellt_am` der gezeigten Events.
+- Hubs, Tages-, Kategorie-, Stadtteil- und Reihen-Seiten: jüngstes `inhalt_geaendert_am` der gezeigten Events (bisher
+  `erstellt_am`; ohne die Spalte weiter `erstellt_am`).
 - **Guide-Detail- und Ortsseiten:** Heute `orte.aktualisiert_am`. Das setzt der Trigger `trg_orte_aktualisiert`
   (`database/schema_orte.sql`) bei **jedem** UPDATE – auch bei Score-Neuberechnung, Foto-Job-Markierungen und
   Admin-Kennzeichen. Folge: 242 Restaurants tragen `lastmod` 09.12.2026, ohne dass sich auf der Seite etwas geändert hat.
-  Google wertet `lastmod` nur, solange es verlässlich ist. Vorschlag: neue Spalte `orte.inhalt_geaendert_am`, gesetzt von
-  einem Trigger nur dann, wenn sich ein **sichtbares** Feld ändert (`IS DISTINCT FROM`; Feldliste in Schritt 4). Die
-  Sitemap nimmt diese Spalte; fehlt sie (SQL noch nicht gelaufen), lässt sie `lastmod` bei diesen Seiten weg statt ein
-  falsches Datum zu senden. Erstbefüllung mit `erstellt_am`, nicht mit dem aufgeblähten `aktualisiert_am`.
-- **SQL für beides:** `database/sitemap_lastmod_2026-12-12.sql` (wiederholbar, mit Kontrollblock). Der Auftraggeber
-  führt sie aus (F5, 12.12.2026); sie darf vor dem Website-Deploy laufen, weil die Website die Spalten erst mit dem
-  Umbau liest. Feldlisten: Orte wie `web/lib/orte.ts` (`SPALTEN`, `EXTRAS_FELDER`) ohne Scores, Sortierung,
+  Google wertet `lastmod` nur, solange es verlässlich ist. Lösung: neue Spalte `orte.inhalt_geaendert_am`, gesetzt von
+  einem Trigger nur dann, wenn sich ein **sichtbares** Feld ändert (`IS DISTINCT FROM`). Die Sitemap nimmt diese Spalte;
+  fehlt sie (z. B. lokale Datenbank ohne die SQL), lässt sie `lastmod` bei diesen Seiten weg statt ein falsches Datum zu
+  senden. Erstbefüllung mit `erstellt_am`, nicht mit dem aufgeblähten `aktualisiert_am`.
+- **SQL für beides:** `database/sitemap_lastmod_2026-12-12.sql` (wiederholbar, mit Kontrollblock). **Am 12.12.2026 vom
+  Auftraggeber ausgeführt, alle 8 Kontrollzeilen ok.** Die Website liest die Spalten erst mit dem Umbau; bis dahin
+  laufen die Trigger nur mit. Rückweg, falls ein Trigger stört: `DROP TRIGGER trg_orte_inhalt_geaendert ON public.orte;`
+  bzw. `DROP TRIGGER trg_events_inhalt_geaendert ON public.events;` (Spalten können bleiben). Feldlisten: Orte wie `web/lib/orte.ts` (`SPALTEN`, `EXTRAS_FELDER`) ohne Scores, Sortierung,
   Google-Kennungen und Google-Bewertungszahlen (schwanken laufend); verglichen wird über `to_jsonb`, fehlende Spalten
   stören nicht.
 - Statische Seiten (`/ueber`, `/event-melden`, Magazin-Redaktion, Rubriken/Autoren ohne Beitrag): kein `lastmod`.
@@ -315,13 +319,13 @@ nicht Teil dieses Plans: sie brächten neue, anfangs dünne Adressen.
 | **dauerhafte Seiten zusammen** | **1.036** | **1.036** | |
 | `reihen` | 512 | 216 | Vollzählung der Reihen-Seiten (3.7) |
 | `events` (60 Tage, Serienregel, ohne Ausblick) | 5.234 (alle Events) | ≈ 1.200–1.650 | 2.962 Events in Tag 0–60 (Live-Zählung), davon rund die Hälfte Serien-Termine (3.7), die bis auf den nächsten Termin wegfallen; abzüglich Ausblick-Events und abgesagter. Schätzung, gemessen in Schritt 3 |
-| `ausblick` | (in den 5.234 enthalten) | ≈ 550–700 | ≈ 420 Termine in Tag 61–365 (live gezählt) plus die Ausblick-Events in Tag 0–60 (Schätzung 130–280, gemessen in Schritt 2) |
+| `ausblick` | (in den 5.234 enthalten) | ≈ 550–700 | ≈ 420 Termine in Tag 61–365 (live gezählt) plus die Ausblick-Events in Tag 0–60 (Schätzung 130–280, gemessen in Schritt 3) |
 | **Summe** | **6.817** | **≈ 3.000–3.600** | |
 
 Anteil der dauerhaften Seiten: vorher **15 %**, nachher **≈ 30–34 %**; mit Ausblick-Events vorher 21 %, nachher ≈ 50 %.
 Zum Vergleich: 28 Tage mit Serienregel ergäben ≈ 800–1.100 Event-Adressen, 14 Tage ohne Serienregel ≈ 1.000–1.100.
 
-Die Schätzungen für `events` und `ausblick` werden in Schritt 2 durch exakte Zahlen ersetzt: Ein Test-Skript zählt mit
+Die Schätzungen für `events` und `ausblick` werden in Schritt 3 durch exakte Zahlen ersetzt: Ein Test-Skript zählt mit
 denselben Funktionen gegen die Live-Daten (nur lesend), die Zahlen gehen in die Historie.
 
 ## 6. Schritte
@@ -348,7 +352,7 @@ Reihe mit 2 Terminen → beide in `events`, Ausblick-Reihe mit 5 Terminen → al
 Event nirgends, jedes Event höchstens einmal. Danach exakte Zahlen messen (Abschnitt 5) und eintragen.
 
 **Schritt 4 – `lastmod`, `changefreq`, `priority` (E6, E8).** `changefreq`/`priority` weg. SQL
-`database/sitemap_lastmod_2026-12-12.sql` liegt vor (Auftraggeber führt sie aus). Sitemap liest
+`database/sitemap_lastmod_2026-12-12.sql` ist ausgeführt (12.12.2026). Sitemap liest
 `orte.inhalt_geaendert_am` und `events.inhalt_geaendert_am` mit Spalten-Fallback wie `SPALTEN_VARIANTEN` (ohne Spalte:
 Orte ohne `lastmod`, Events mit `erstellt_am`). Hubs, Tages-, Kategorie-, Stadtteil- und Reihen-Seiten nehmen das
 jüngste `inhalt_geaendert_am` ihrer Events statt `erstellt_am`. Index-`lastmod` je Teil-Sitemap. Neuer Test: die
@@ -382,7 +386,7 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 - `events` enthält kein Event jenseits von Tag 60 (außer laufenden) und je Reihe ab 3 Terminen nur den nächsten Termintag, `ausblick` enthält alle Karten-Ziele der Seite
   `/ausblick` (am 11.12.: 290) und deren weitere Termine sowie die nahen Ausblick-Events.
 - Stichprobe: 5 Adressen je Teil-Sitemap liefern HTTP 200 und sind indexierbar (kein noindex, Canonical = Adresse).
-- Kein `changefreq`/`priority`; `lastmod` bei Orten nur aus `inhalt_geaendert_am`.
+- Kein `changefreq`/`priority`; `lastmod` bei Orten und Events aus `inhalt_geaendert_am`.
 - `/ausblick` liefert jede Karte genau einmal, Größe live gemessen (Ziel ≈ 1,2 MB), Kategorie-Filter funktioniert.
 - Zahlen je Gruppe in die Historie eintragen (vorher/nachher).
 - Nach 2–4 Wochen in der Search Console: Anteil „Indexiert“ je Teil-Sitemap notieren (Erfolgsmessung, kein Abnahmekriterium).
@@ -418,8 +422,10 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
   Ortsseiten verlinkt. Wenn Event-Seiten Besucher aus der Suche bringen sollen, zeigt die Search Console das nach einigen
   Wochen (Leistung, Filter `/event/`); dann F1 neu entscheiden.
 - **Ausblick-Regel ändert sich** → Sitemap ändert sich mit (gewollt, E4).
-- **Trigger auf `orte`** (Schritt 4): Fehler im Trigger würden Admin-Speichern blockieren. Deshalb wiederholbar, mit
-  Kontrollblock, und Trigger nur setzend (keine Prüfungen, kein RAISE).
+- **Trigger auf `orte` und `events`** (E8, schon aktiv): Ein Fehler im Trigger würde Speichern im Admin und Scraper-Läufe
+  blockieren. Deshalb setzen die Trigger nur ein Datum (keine Prüfungen, kein RAISE) und vergleichen über `to_jsonb`
+  (fehlende Spalten stören nicht). Beim nächsten Scraper-Lauf und nächsten Admin-Speichern auf Fehler achten; Rückweg
+  per `DROP TRIGGER` (E8).
 - **503 bei Ladefehlern** könnte bei Dauerfehlern Google die Teil-Sitemap länger nicht lesen lassen – dann ist die
   Website ohnehin gestört; die Lauf-Warnungen melden Supabase-Fehler schon heute.
 - **Cache:** Teil-Sitemaps nutzen die gecachten Pools (10–15 min). Ein Event, das gerade aus dem Ausblick fällt (z. B.
@@ -432,22 +438,16 @@ Alle Fragen sind beantwortet (12.12.2026):
 - **F1:** Nahe Events **60 Tage** mit Serienregel (E3, E3a), Kontrolle nach 4 Wochen.
 - **F2:** Stadtführungen ohne eigene Regel, **über die Serienregel E3a**.
 - **F3:** Reihen mit wenigen Terminen **kein noindex**, nur nicht in der Sitemap; sie kommen von selbst zurück (E5).
-- **F4:** Ehrliches `lastmod` für Event-Seiten. Heute steht dort das Anlagedatum des Events (`erstellt_am`). Ändert sich
-  später etwas Sichtbares (Uhrzeit, Beschreibung, Bild, Ticket-Link, Absage), bleibt `lastmod` alt, und Google weiß nicht,
-  dass sich ein erneuter Abruf lohnt. Abhilfe wäre eine neue Spalte `events.inhalt_geaendert_am`, die ein Trigger nur bei
-  Änderung sichtbarer Felder setzt (SQL führt der Auftraggeber aus, die Sitemap nimmt dann diese Spalte). Zu entscheiden:
-  **jetzt in diesem Plan, später, oder gar nicht.** **Empfehlung: später.** `lastmod` steuert nur, wann Google eine schon
-  bekannte Seite **erneut** abruft; am eigentlichen Problem (Seiten werden gar nicht erst abgerufen) ändert es nichts, und
-  die meisten Event-Seiten stehen nach E3 nur wenige Wochen in der Sitemap. Sinnvoll wird es, wenn Ausblick-Events
-  indexiert sind und sich z. B. eine Verlegung oder Absage schnell in der Suche zeigen soll.
-  **Entscheidung 12.12.2026: jetzt mit lösen** (E8, SQL `database/sitemap_lastmod_2026-12-12.sql`).
-- **F5:** SQL ausführen – ja, `database/sitemap_lastmod_2026-12-12.sql` (Orte und Events in einer Datei).
+- **F4:** Ehrliches `lastmod` auch für Event-Seiten (bisher Anlagedatum, Änderungen wie Verlegung oder Absage blieben
+  unsichtbar) **jetzt mit lösen** (E8). Empfehlung war „später“, weil `lastmod` nur erneute Abrufe steuert; der
+  Auftraggeber wollte es gleich erledigt haben.
+- **F5:** SQL `database/sitemap_lastmod_2026-12-12.sql` (Orte und Events) – **ausgeführt am 12.12.2026, 8/8 ok**.
 
 ## 11. Historie
 
 - 11.12.2026: Analyse (Live-Sitemap, Vollzählung der Reihen, Stichproben der Verlinkung, Code) und Entwurf. Nicht gebaut.
   Exakte Zahlen für `events` und `ausblick` fehlen noch: Die lokale `web/.env.local` hat keinen gültigen Supabase-Schlüssel
-  („Invalid API key“), deshalb Schätzung aus der Live-Sitemap und der Seite `/ausblick`; Messung in Schritt 2.
+  („Invalid API key“), deshalb Schätzung aus der Live-Sitemap und der Seite `/ausblick`; Messung in Schritt 3.
 - 12.12.2026: Search Console: Sitemap ohne www jetzt „Erfolgreich“ (6.817), www-Fassung wird entfernt, versehentlich als
   Sitemap eingereichter Magazin-Beitrag ebenfalls. Auftraggeber: Weihnachtsmarkt-Verlinkung erst nächste Saison;
   Ausblick-Verlinkung (Kopfnavigation, Startseite) reicht – Schritt 6 nur noch Prüfung des Seitengewichts, F6 entfällt.
@@ -458,6 +458,8 @@ Alle Fragen sind beantwortet (12.12.2026):
 - 12.12.2026: Auftraggeber entscheidet: F1 60 Tage (statt 28), F2 über Serienregel, F3 kein noindex (Reihen kommen
   automatisch zurück), F4 jetzt, F5 SQL ausführen, 6a ja, 6b nein. SQL `database/sitemap_lastmod_2026-12-12.sql`
   geschrieben (Spalte `inhalt_geaendert_am` mit Trigger in `orte` und `events`), noch nicht von Cursor geprüft.
+- 12.12.2026: SQL vom Auftraggeber ausgeführt, Kontrollblock 8/8 ok (Spalten da, keine leeren Werte, beide Trigger aktiv,
+  `trg_orte_aktualisiert` wieder aktiv, `aktualisiert_am` unverändert). Plan fertig, Prüfauftrag für Cursor aktualisiert.
 
 ---
 
@@ -479,7 +481,10 @@ Prüfe gegen den Code (nicht gegen Annahmen):
 - web/lib/abgelaufen.ts, web/app/event/[kategorie]/[slug]/page.tsx (noindex nach 30 Tagen), web/proxy.ts (301/410/404,
   Matcher, Bremse), web/lib/seo-entscheidungen.ts
 - web/app/reihe/[slug]/page.tsx, web/lib/reihen.ts
-- database/schema_orte.sql (Trigger trg_orte_aktualisiert) und die Orte-Detailseiten (welche Felder sind sichtbar?)
+- database/sitemap_lastmod_2026-12-12.sql (am 12.12.2026 schon ausgeführt), database/schema_orte.sql,
+  database/orte_spielstaetten_2026-11-19.sql (trg_orte_schutz), database/client.py (_anreicherungs_update_bauen),
+  web/lib/orte.ts (SPALTEN, EXTRAS_FELDER), die Guide-Detailseiten unter web/app/guides/ und web/app/orte/[slug]/
+- web/components/karten.tsx (EventKarte) für Schritt 6a
 - web/tests/sitemap.test.ts
 - node_modules/next/dist/docs/01-app/03-api-reference/04-functions/generate-sitemaps.md und
   .../03-file-conventions/01-metadata/sitemap.md (Next.js 16: Sitemap-Index, Route-Handler unter einem Pfad mit .xml)
@@ -492,9 +497,11 @@ Fragen:
 2. Ist E11 in Next.js 16.4 so umsetzbar: web/app/sitemap.xml/route.ts als Index (Konflikt mit web/app/sitemap.ts?),
    web/app/sitemaps/[datei]/route.ts für /sitemaps/<gruppe>.xml, Caching mit cacheComponents/"use cache",
    Statuscode 503 (E9)? Greift der Proxy-Matcher oder robots.txt irgendwo ungewollt?
-3. Stimmen die Zahlen in Abschnitt 3 und 5 mit der Logik überein (z. B. 14-Tage-Regel mit findetStatt und laufenden
-   Events; Reihen-Zählung über Pool und Fernpool wie reiheLaden)?
-4. E8: Prüfe database/sitemap_lastmod_2026-12-12.sql (Spalte inhalt_geaendert_am mit Trigger in orte und events):
+3. Stimmen die Zahlen in Abschnitt 3 und 5 mit der Logik überein (z. B. 60-Tage-Regel mit dem Event-Pool und laufenden
+   Events; Serienregel E3a; Reihen-Zählung über Pool und Fernpool wie reiheLaden)? Was passiert mit einer Reihe ab 3
+   Terminen, deren nächster Termin erst nach Tag 60 liegt?
+4. E8: Prüfe database/sitemap_lastmod_2026-12-12.sql (Spalte inhalt_geaendert_am mit Trigger in orte und events). Sie
+   ist bereits ausgeführt; Korrekturen also als neue, wiederholbare SQL-Datei vorschlagen, nicht als Änderung der alten.
    Ist sie sicher (Admin-Speichern, trg_orte_schutz, trg_orte_aktualisiert, Upserts des Scrapers in database/client.py,
    RLS, DISABLE/ENABLE TRIGGER in der Transaktion, Wiederholbarkeit, Kontrollblock)? Welche Felder fehlen in den Listen
    „sichtbar“ oder gehören nicht hinein (gegen web/lib/orte.ts, die Guide-Detailseiten und die Event-Seite)? Gibt es
