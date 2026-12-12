@@ -310,6 +310,9 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   trafen ihn, während `next build` den Ordner `.next` neu schrieb. Das hängt am Bauen im laufenden Ordner, nicht an
   Node 22; nicht Teil dieses Plans. Offen für die Abnahme B: eine Woche Jobs (Social-Takt, Magazin, Newsletter) ohne
   Node-Fehler beobachten.
+- 12.12.2026: **A4.5 erfüllt** – Schlussblick 13:22 UTC: 11.12. 13:20 bis 12.12. 13:20 UTC 289 Prüfungen ohne Lücke,
+  alle mit HTTP 200, auch während der drei Deploys (12:26, 12:29, 12:45 UTC); kein Anstoß wegen Ausfall, nur der
+  Test-Anstoß aus A4.3. **Teil A damit vollständig abgenommen.**
 
 ## Anhang B – Cursor-Befunde und Umgang
 
