@@ -2,7 +2,7 @@
 
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
-die Nachprüfung durch Cursor (Anhang D, nach der finalen Prüfung mit 3 mittleren Befunden) und die Freigabe zum Bau ·
+die Freigabe zum Bau (Cursor-Nachprüfung 12.12.: „umsetzungsreif: ja“, `docs/cursor-nachpruefung-sitemap-plan-2026-12-12.md`) ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -316,7 +316,7 @@ Saison nur mit Hub, Magazin ohne Beiträge, `events` nach Filter leer), liefert 
 
 | Teil-Sitemap | Ladefunktionen | 503, wenn |
 |---|---|---|
-| `seiten`, `tage`, `stadtteile`, `events`, `reihen` | `eventPoolLaden`, für Reihen-Zählung und Ausblick zusätzlich `fernPoolLaden` | `pool.fehler` oder `pool.quelle !== "supabase"`; bei `events`/`reihen` außerdem `fern.fehler` |
+| `seiten`, `tage`, `stadtteile`, `events`, `reihen` | `eventPoolLaden`; nur `events` und `reihen` zusätzlich `fernPoolLaden` (Reihen-Zählung E5, Ausblick-Ausschluss E3a), dazu `spielstaettenLaden` für `istAusblickEvent` bei `events` | `pool.fehler` oder `pool.quelle !== "supabase"`; bei `events`/`reihen` außerdem `fern.fehler`, bei `events` außerdem `stand.fehler` |
 | `ausblick` | `eventPoolLaden`, `fernPoolLaden`, `spielstaettenLaden` | `pool.fehler`, `pool.quelle !== "supabase"`, `fern.fehler` oder `stand.fehler` |
 | `orte` | `spielstaettenLaden`, `kommendeJeOrt`, für die Häuser `ortZeileAbfragen` (statt `ortZeileLaden`) | `stand.fehler`, `zaehlung.fehler` oder ein `fehler` aus `ortZeileAbfragen` (heute: Gruppe still leer) |
 | `guides` | **neu** `orteLadenMitStatus`, `clubOrteLadenMitStatus`, `spielplaetzeLadenMitStatus` | eines der `fehler` gesetzt |
@@ -596,6 +596,10 @@ Alle Fragen sind beantwortet (12.12.2026):
   (Abschnitt 8, Schritt 7); F-S4 Handler ohne `"use cache"` (E11); F-S5 Sortierung „früheste Uhrzeit“ (E3a); F-S6 503 in
   der Abnahme über Tests (Abschnitt 7); F-S7 Test ohne `changefreq`/`priority` (Schritt 4); F-S8 ohne JavaScript kein
   Filter (6a). Anhang B um die finale Prüfung ergänzt, Nachprüfauftrag Anhang D.
+- 12.12.2026: Cursor-Nachprüfung `docs/cursor-nachpruefung-sitemap-plan-2026-12-12.md`: F-S1–F-S8 erledigt,
+  **„umsetzungsreif: ja“**. Neuer Befund N1 (niedrig, Ladefunktionen-Spalte der E9-Tabelle unscharf) eingearbeitet;
+  dabei ergänzt, dass `events` für den Ausblick-Ausschluss auch `spielstaettenLaden` braucht (503 bei `stand.fehler`).
+  Wartet auf die Freigabe zum Bau.
 
 ---
 
