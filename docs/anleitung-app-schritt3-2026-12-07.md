@@ -3,8 +3,9 @@
 Zum Plan `docs/plan-app-2026-11-25.md`, Schritt 3, und zum Workflow `.github/workflows/app.yml`. Alles im Browser und
 in PowerShell, kein Mac nötig. Dauer etwa eineinhalb Stunden.
 
-**Regeln wie in Schritt 0:** Alle Dateien in den Schlüssel-Ordner **außerhalb** von `C:\Claude_DDD` bzw. in den
-Passwort-Manager. Nie ins Repo, nie in den Chat. Passwörter, die du hier vergibst, gehören in den Passwort-Manager.
+**Regeln wie in Schritt 0:** Alle Dateien in den Schlüssel-Ordner **außerhalb** von `C:\Claude_DDD` **und sofort
+zusätzlich** in den Passwort-Manager (als Anhang) oder ein verschlüsseltes Cloud-Archiv – beim Neuaufsetzen des
+Rechners am 08.12.2026 ging der Schlüssel-Ordner verloren, GitHub-Secrets lassen sich nicht auslesen. Nie ins Repo, nie in den Chat. Passwörter, die du hier vergibst, gehören in den Passwort-Manager.
 Die Befehle unten schicken Dateien direkt an GitHub, ohne sie anzuzeigen.
 
 In den Befehlen steht `$S` für deinen Schlüssel-Ordner. Setz ihn einmal am Anfang jeder PowerShell:
@@ -31,10 +32,14 @@ Das ist **nicht** der APNs-Schlüssel aus Schritt 0.
 In **Git Bash** (dort gibt es `openssl`), im Schlüssel-Ordner:
 
 ```bash
+mkdir -p ~/Documents/diesdas-app-schluessel
 cd ~/Documents/diesdas-app-schluessel
 openssl genrsa -out verteilung.key 2048
-openssl req -new -key verteilung.key -out verteilung.csr -subj "/CN=dies.das App Verteilung/C=DE"
+MSYS_NO_PATHCONV=1 openssl req -new -key verteilung.key -out verteilung.csr -subj "/CN=dies.das App Verteilung/C=DE"
 ```
+
+`MSYS_NO_PATHCONV=1` ist nötig: Ohne den Zusatz macht Git Bash aus `/CN=…` einen Windows-Pfad und `openssl`
+bricht ab (geprüft 12.12.2026 mit Git 2.56 / OpenSSL 4.1).
 
 1. https://developer.apple.com/account/resources/certificates/list → **+** → **Apple Distribution** → Weiter.
 2. Die Datei `verteilung.csr` hochladen → **Herunterladen** → `distribution.cer` in den Schlüssel-Ordner.
