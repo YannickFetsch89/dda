@@ -19,7 +19,7 @@ DiesDasDüsseldorf ist ein vollautomatisiertes Event-Aggregations- und Publishin
 - **KI Bild:** nur für Magazin-Aufmacher (`docs/plan-magazin-aufmacher-2026-12-02.md`, `pipeline/magazin_bild.py`): xAI Grok Imagine (GitHub-Secret `X_API_KEY_MAGAZIN`, im Job `XAI_API_KEY`), fester Stil je Rubrik, Schrift im Bild von Claude geprüft (sonst setzt die Website sie), fotorealistische Bilder werden verworfen, eigener Monatsdeckel 10 $ (Posten „bild“), Schalter `MAGAZIN_BILD_AKTIV`; eigenes Foto geht vor. Sonst keine automatische Bildgenerierung; feste KI-Symbolbilder unter `web/public/fallback/` (`docs/fallback-bilder.md`)
 - **Scraping:** Playwright (für dynamische Seiten), httpx + BeautifulSoup (für statische Seiten)
 - **Social-Grafiken und Reels:** Plan `docs/plan-social-2026-11-25.md` (Folien per `next/og` + `sharp` auf der Website, Reels per ffmpeg im GitHub-Job)
-- **Scheduling:** GitHub Actions (`.github/workflows/`): Scraper täglich 05:00 UTC (lässt nur jeden 3. Tag durch), Magazin, Social, Newsletter-Bestätigung, Meldungs-Mail, Geburtstagsmail, Website-Wächter; Social-Takt zusätzlich über pg_cron in Supabase
+- **Scheduling:** GitHub Actions (`.github/workflows/`): Scraper täglich 05:00 UTC (lässt nur jeden 3. Tag durch), Magazin, Social, Newsletter-Bestätigung, Meldungs-Mail, Geburtstagsmail, Website-Wächter; Social-Takt zusätzlich über pg_cron in Supabase. Weil GitHub geplante Läufe oft auslässt, prüft Supabase die Website alle 5 Minuten selbst und stößt den Wächter bei Ausfall per `workflow_dispatch` an (pg_cron + pg_net, `database/waechter_anstoss_2026-12-11.sql`, Plan `docs/plan-server-ausfallsicherheit-2026-12-11.md`)
 - **Posting:** Instagram- und Facebook-Graph-API (direkt, kein Drittanbieter), siehe Social-Plan
 - **Hosting:** Timme Hosting Managed VServer (Website per `next start` auf 127.0.0.1:3847 hinter nginx, kein root, Python über `uv`); Deploy per `.github/workflows/deploy.yml` über SSH
 - **Versionskontrolle:** GitHub, Repo `YannickFetsch89/dda` (öffentlich), Hauptbranch `claude/setup-project-structure-5QNOf`. **Jeder Push auf diesen Branch ist ein Live-Deploy.**
@@ -310,7 +310,8 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   und Löschen der Test-Posts durch den Auftraggeber ausgeführt; `story_auto` bleibt aus; Anwalt hat keine Bedenken zum
   Social-Vorhaben geäußert.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social).
-- **Termine:** Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
+- **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
+  28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
   Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später.
 - **Bewusst nicht gemacht:** Toubiz-Abgleich der Weihnachtsmärkte (eigene, geprüfte Daten gehen vor);
   Spielplatz-Typ-Illustrationen (dauerhaft verworfen).

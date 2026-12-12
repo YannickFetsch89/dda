@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Freigegeben 11.12.2026 · A1 geprüft · A2 ausgeführt (11.12.) · A3 erledigt (12.12., Token gültig bis 12.12.2027) · A4.1 erfüllt · nächster Schritt A4.2–A4.4 ·
+**Stand:** 11.12.2026 · **Status:** Teil A umgesetzt und abgenommen (12.12.2026, A4.2 d und A4.5 siehe Historie) · Teil B offen (B0/B1) ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -261,6 +261,16 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   Erste Prüfung 13:20 UTC (request_id 3153), um 13:22 vom Anstoß-Job nachgetragen: HTTP 200, abgeschlossen; kein Anstoß.
 - 12.12.2026: **A3:** Token angelegt und im Vault, gültig bis **12.12.2027** (Erneuern bis 28.11.2027). **A4.1:** Von
   11.12. 13:20 bis 12.12. 11:50 UTC 271 Prüfungen ohne Lücke, alle 270 abgeschlossenen mit HTTP 200; kein Anstoß.
+- 12.12.2026: **A4.2** a: zweiter Aufruf `sperrfrist` (der SQL-Editor zeigt nur das letzte Ergebnis; `sperrfrist` setzt
+  einen Ausfall-Eintrag aus dem ersten Aufruf voraus), b: `angestossen`, c: `ok`; d (Kaltstart) nicht ausgeführt –
+  gleiche Logik wie c (weniger als zwei Fehlschläge). Nach den Tests keine erfundenen Prüfungen und keine Anstöße
+  übrig; die Anstoß-IDs 1 und 2 sind durch die zurückgerollten Tests verbraucht (Identitätsfolge wird nicht
+  zurückgesetzt) – Beleg, dass das ROLLBACK gegriffen hat. **A4.3:** `angestossen` um 12:09:16 UTC, GitHub antwortet
+  204, Wächter-Lauf 48972465149 (`workflow_dispatch`, Herzschlag `ok`, Website HTTP 200, success). **A4.4:**
+  Warteschlange 0. **Nebenbefund:** Der GitHub-Zeitplan des Wächters lief zwischen 11.12. 09:55 und 12.12. 12:09 UTC
+  nur zweimal (18:00 und 09:26 UTC) statt rund 100 Mal – bestätigt den Anlass des Plans. **A5:** CLAUDE.md
+  (Scheduling, Termin Token-Erneuerung 28.11.2027) und Kopf von `waechter.yml` ergänzt; Push mit dem nächsten Deploy.
+  A4.5 (24 h ohne Ausfall-Anstoß) bis 12.12. 13:20 UTC: Stand 12:10 erfüllt, Schlussblick folgt.
 
 ## Anhang B – Cursor-Befunde und Umgang
 

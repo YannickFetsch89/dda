@@ -4,6 +4,9 @@ name: Website-Wächter
 # ~/bin/website.sh auf – im selben Jail wie der Deploy. Das Skript startet die Website, falls sie nicht
 # läuft (z.B. nach einem Server-Neustart), und schreibt einen Herzschlag nach logs/waechter.txt.
 # Ist die Website danach von außen nicht erreichbar, schlägt der Lauf fehl → GitHub schickt eine E-Mail.
+# GitHub lässt geplante Läufe oft aus (11.12.2026: rund 8 Stunden kein Lauf). Deshalb prüft Supabase die Website
+# alle 5 Minuten selbst und startet diesen Workflow bei Ausfall per workflow_dispatch (pg_cron + pg_net,
+# database/waechter_anstoss_2026-12-11.sql, Plan docs/plan-server-ausfallsicherheit-2026-12-11.md).
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"  # alle 15 Minuten, versetzt zur vollen Stunde (dann ist GitHub ausgelastet)
