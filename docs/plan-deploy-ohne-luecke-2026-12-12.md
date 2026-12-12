@@ -212,3 +212,38 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung-deploy-ohne-luecke-2026-12-1
 (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein
 Befund mit Schwere hoch oder mittel offen ist.
 ```
+
+## Anhang D – Prüfauftrag für Cursor (eigene Nachprüfung S1–S10)
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) den Plan docs/plan-deploy-ohne-luecke-2026-12-12.md
+erneut. Nach deiner Nachprüfung (docs/cursor-nachpruefung-deploy-ohne-luecke-2026-12-12.md) hat Claude den Plan
+selbst durchgesehen und Ergänzungen S1–S10 eingebaut (Historie, letzter Eintrag; Änderungen in E2, E3, E4, E7, E8,
+E9, V1, V2, Abnahme 4 und Risiken). Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und
+Zeile oder Next-Quelltext unter web/node_modules/next, Version 16.4.6).
+
+Lies dazu: den Plan ganz, .github/workflows/deploy.yml, web/deploy/website.sh, web/vitest.config.ts,
+web/node_modules/next/dist/build/index.js (Z. 600–640), und was du für distDir/BUILD_ID brauchst.
+
+Prüfe:
+1. Stimmen die neuen Aussagen sachlich? Insbesondere: Leert next build seinen Ordner bis auf cache, dev,
+   diagnostics, lock, trace (E9)? Liegt BUILD_ID nach jedem erfolgreichen Build direkt in <distDir>/ und taugt sie
+   als Erfolgsmerkmal (E3) und als Startprüfung in website.sh (E2)? Ist die Platzrechnung (Dauerbedarf ≈ doppelt,
+   Regel dreifach als Reserve) richtig?
+2. E4: Sind 6 Versuche à 5 s sinnvoll (Kaltstart, curl-Timeout, Gesamtdauer des Deploys)? Ist die Aussage zum
+   Rückfall nach npm ci richtig und ausreichend behandelt?
+3. E8 und abgespeckte Variante (S): Kann eine Löschregel je den aktiven oder den Rückfall-Ordner treffen? Ist die
+   Reihenfolge (löschen vor dem Build, Cache-Löschen nach dem Umschalten) widerspruchsfrei mit E3/E4?
+4. E2: Ausweichen auf .next, wenn BUILD_ID fehlt – kann das zu einem schlechteren Zustand führen als heute (z. B.
+   .next schon gelöscht nach E8)? Was passiert dann genau?
+5. E7 Fehlerzählung: Ist „Zeilenzahl vor npm ci, neue Error/⨯-Zeilen nach dem Build“ zuverlässig genug, auch mit
+   log_rotieren (website.sh)?
+6. Risiken: Ist die Begründung zur alten Schleife beim ersten Umstell-Deploy (Bash hat case und schleife() schon
+   eingelesen) richtig?
+7. Gesamtlektüre: neue Widersprüche zwischen Entscheidungen, Schritten V0–V4, Abnahme, Risiken, Historie? Offene
+   Fragen außer F1/F2?
+
+Schreibe den Bericht nach docs/cursor-pruefung3-deploy-ohne-luecke-2026-12-12.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein
+Befund mit Schwere hoch oder mittel offen ist.
+```
