@@ -2,7 +2,8 @@
 
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
-die Freigabe zum Bau (Cursor-Nachprüfung 12.12.: „umsetzungsreif: ja“, `docs/cursor-nachpruefung-sitemap-plan-2026-12-12.md`) ·
+Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht) – wartet auf die Cursor-Prüfung des Codes (Anhang E), dann
+Freigabe zum Deploy mit Schalter aus (Schritt 7) ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -600,6 +601,31 @@ Alle Fragen sind beantwortet (12.12.2026):
   **„umsetzungsreif: ja“**. Neuer Befund N1 (niedrig, Ladefunktionen-Spalte der E9-Tabelle unscharf) eingearbeitet;
   dabei ergänzt, dass `events` für den Ausblick-Ausschluss auch `spielstaettenLaden` braucht (503 bei `stand.fehler`).
   Wartet auf die Freigabe zum Bau.
+- 12.12.2026: **Freigabe zum Bau** (Auftraggeber: „Ja, freigeben“). Zweig vorher mit dem Live-Stand
+  `origin/claude/setup-project-structure-5QNOf` zusammengeführt (Commit 548e08e). Gebaut:
+  - **Schritte 1–5** (Commit 5f6733d): `web/app/sitemap.ts` gelöscht, die bisherige Logik unverändert als
+    `web/lib/sitemap-alt.ts` (`alteSitemap`); ein Handler `web/app/sitemap.xml/route.ts` (Schalter aus: altes `<urlset>`,
+    an: Index), `web/app/sitemaps/[datei]/route.ts`, reine Bausteine `web/lib/sitemap.ts` (XML, `reihenTermine`,
+    `eventsZuordnen`, `EVENTS_NAH_TAGE`, `REIHE_MIN_TERMINE`), Laden je Gruppe `web/lib/sitemap-gruppen.ts`, Antworten
+    `web/lib/sitemap-antwort.ts`, Schalter `SITEMAP_AUFGETEILT = false`. Beide Handler rufen zuerst `connection()` auf
+    (nie beim Build vorrendern). `istAusblickEvent` in `web/lib/ausblick.ts`. `…MitStatus`-Lader in `orte.ts`
+    (`orteLadenMitStatus`, `clubOrteLadenMitStatus`, Typ `MitStatus`), `spielplaetze-daten.ts`, `weihnachtsmaerkte-daten.ts`,
+    `magazin-daten.ts`, `guide-stadtteile.ts` (`hubOrteMitStatus`); alte Funktionen als Hülle. `inhalt_geaendert_am` in
+    `daten.ts` (neue erste Variante, auch in `spaltenFehlt`), `orte.ts` (`SPALTEN`, `normalisieren`), `typen.ts`;
+    `EXTRAS_FELDER` exportiert (Test gegen die SQL).
+  - **Schritt 6a** (Commit 4238be9): `/ausblick` ohne `searchParams`, Liste einmal, Filter `components/ausblick-filter.tsx`
+    mit CSS-Regeln aus `lib/ausblick-filter.ts`, `EventKarte` mit `mitKategorie`, `/ausblick?` in `ROBOTS_GESPERRT`.
+  - **Kleine Abweichungen vom Plantext:** `/orte` bekommt jetzt ein `lastmod` (jüngstes `inhalt_geaendert_am` seiner
+    indexierbaren Ortsseiten, wie bei den Hubs); die Weihnachtsmarkt-Gruppe hängt nicht mehr davon ab, dass Restaurants
+    geladen sind (vorher stand der Hub im Guide-Block). Unerwartete Fehler (nicht nur Ladefehler) liefern ebenfalls 503.
+  - **Prüfung:** `npm test` 1.073 grün (neu: `tests/sitemap-zuordnung.test.ts`, `tests/ausblick-filter.test.tsx`,
+    `tests/sitemap.test.ts` neu), `tsc` ohne Fehler, ESLint für alle geänderten Dateien sauber (3 Fehler in
+    `components/cookie-banner.tsx` und `deploy/jail-shim.cjs` bestehen schon auf dem Hauptbranch). `npm run build`:
+    Kompilieren und TypeScript ok; das Vorrendern bricht **lokal** ab, weil `web/.env.local` keinen gültigen
+    Supabase-Schlüssel hat (kurz gecachte Fehlerantworten gelten als ungecacht). Gegenprobe mit dem Stand vor dem Umbau
+    (548e08e): bricht genauso ab (`/ausblick`, `/guides/clubs`, `/guides/kneipen-bars`, alte `/sitemap.xml`) – kein Befund
+    des Umbaus. Auf dem Server baut der Deploy mit gültigen Schlüsseln.
+  - **Exakte Zahlen (Abschnitt 5):** lokal nicht messbar (Schlüssel), daher wie vorgesehen in Schritt 7 live.
 
 ---
 
@@ -776,4 +802,45 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung-sitemap-plan-2026-12-12.md: 
 Schwere, Fundstelle, Begründung und Formulierungsvorschlag (oder „keine neuen Befunde“), dann die Antworten auf 1–5. Am
 Ende genau eine Zeile „umsetzungsreif: ja“ oder „umsetzungsreif: nein“ – „ja“ nur ohne offenen Befund mit Schwere hoch
 oder mittel. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
+## Anhang E – Prüfauftrag für Cursor (Code, Schritt 7 Punkt 1)
+
+```
+Du prüfst die Umsetzung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4 unter web/).
+Arbeite im Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a (Branch claude/sitemap-indexierung-5db25a,
+nicht gepusht), nicht im Hauptordner. Antworte auf Deutsch. Lies CLAUDE.md und docs/plan-sitemap-indexierung-2026-12-11.md
+(Entscheidungen E1–E12, Schritte 1–6, Historie: letzter Eintrag beschreibt den Bau).
+
+Geprüft wird der Code der Commits 5f6733d (Schritte 1–5) und 4238be9 (Schritt 6a), Vergleich mit dem Stand davor:
+git diff 548e08e..HEAD -- web/
+
+Prüfe gegen den Plan und auf Fehler:
+1. Zuordnung (web/lib/sitemap.ts eventsZuordnen, reihenTermine): Entspricht sie E3a Punkt 1–5, E4, E5 genau? Kann ein
+   Event in zwei Teil-Sitemaps oder ein Ausblick-Event in keiner landen? Stimmt die Sortierung (F-S5)?
+2. Gruppen (web/lib/sitemap-gruppen.ts): Liefern die zehn Gruppen zusammen dieselben dauerhaften Adressen wie
+   web/lib/sitemap-alt.ts (ohne /event/ und /reihe/)? Fehlt eine Adresse oder ist eine doppelt? Ist jedes 503-Kennzeichen
+   aus der Tabelle in E9 umgesetzt, und liefert eine korrekt leere Gruppe 200?
+3. Lader (…MitStatus in web/lib/orte.ts, spielplaetze-daten.ts, weihnachtsmaerkte-daten.ts, magazin-daten.ts,
+   guide-stadtteile.ts): Verhalten der alten Funktionen für alle bisherigen Aufrufer unverändert? "use cache",
+   cacheTag und cacheLife korrekt (auch bei Fehlern)? Ist der Wechsel von hubOrte auf hubOrteMitStatus identisch
+   (gleiche Typen, gleicher Club-Filter)?
+4. lastmod (E8): inhalt_geaendert_am in daten.ts (neue erste Variante, spaltenFehlt) und orte.ts (SPALTEN, normalisieren).
+   Bricht irgendeine Abfrage, die SPALTEN/SPALTEN_MIT_EXTRAS oder SPALTEN_VARIANTEN nutzt (auch Admin, Magazin, Social,
+   App-API)? Werden Orte nie mit aktualisiert_am datiert?
+5. Routen (web/app/sitemap.xml/route.ts, web/app/sitemaps/[datei]/route.ts): connection() vor allem anderen, kein
+   "use cache" im Rumpf, Header nach E11 (200/503/404), Schalter aus = altes urlset unverändert (gleiche Adressen,
+   changefreq/priority wie bisher), Konflikt mit einer anderen Route oder dem Proxy-Matcher (web/proxy.ts)?
+6. /ausblick (Schritt 6a): Liste nur einmal im HTML und im RSC-Datenpaket? Filter-Komponente (useSyncExternalStore,
+   replaceState, Ereignis, Modifier-Klicks), CSS-Regeln, Verhalten ohne JavaScript, Metadaten, JSON-LD, Startseiten-Box
+   unverändert? Hydration-Abweichungen möglich?
+7. Tests: Decken tests/sitemap.test.ts, tests/sitemap-zuordnung.test.ts und tests/ausblick-filter.test.tsx die Tests aus
+   den Schritten 1–6 ab? Was fehlt?
+8. Build: Lokal bricht das Vorrendern ohne gültige Supabase-Schlüssel ab (Historie, auch vor dem Umbau). Gibt es einen
+   Grund zu erwarten, dass der Build auf dem Server (gültige Schlüssel) wegen dieser Änderungen scheitert?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-sitemap-code-2026-12-12.md: Befunde nummeriert (C1, C2, …) mit Schwere
+(hoch/mittel/niedrig), Fundstelle (Datei:Zeile), Begründung und Vorschlag. Am Ende genau eine Zeile
+„deployreif: ja“ oder „deployreif: nein“ – „ja“ nur ohne offenen Befund mit Schwere hoch oder mittel. Ändere keinen Code
+und keinen Plan, committe nichts.
 ```
