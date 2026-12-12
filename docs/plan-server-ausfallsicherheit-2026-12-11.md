@@ -595,3 +595,32 @@ Schreibe den Bericht nach docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.m
 (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext (SQL), am Ende „SQL ausführbereit: ja/nein“ – „ja“ nur, wenn
 kein Befund mit Schwere hoch oder mittel offen ist.
 ```
+
+## Anhang I – Prüfauftrag für Cursor (vor dem Push von Teil A)
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) alles, was mit dem nächsten Push auf den Hauptbranch
+claude/setup-project-structure-5QNOf live geht. Jeder Push ist ein Live-Deploy (.github/workflows/deploy.yml).
+Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und Zeile).
+
+Umfang: git diff 5704a03 HEAD (Stand der lokalen Commits, Teil A des Plans docs/plan-server-ausfallsicherheit-2026-12-11.md).
+Die SQL-Datei database/waechter_anstoss_2026-12-11.sql ist bereits ausgeführt und von dir geprüft
+(docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md); sie wird nur noch abgelegt.
+
+Prüfe:
+1. .github/workflows/waechter.yml: Ist die Datei nach der Änderung gültiges YAML, und hat sich außer den drei
+   Kommentarzeilen nichts geändert (Zeitplan, workflow_dispatch, Concurrency, Schritte)? Bleibt workflow_dispatch
+   erhalten – davon hängt der Anstoß aus Supabase ab?
+2. CLAUDE.md: Sind die neuen Sätze (Scheduling, Termine) sachlich richtig und passend zu Plan und SQL-Datei
+   (Token-Name, Ablauf 12.12.2027, Erneuern bis 28.11.2027, Dateinamen)? Ist sonst nichts verändert?
+3. Plan: Stimmen Status und Historie mit den tatsächlichen Ergebnissen überein (A2, A3, A4.1–A4.4, Nebenbefund
+   GitHub-Zeitplan, A5)? Ist klar, was noch offen ist (A4.2 d nicht ausgeführt, A4.5-Schlussblick, Teil B)?
+4. Enthält irgendeine der Dateien ein Geheimnis (Token, Schlüssel, Passwort) oder einen Wert, der nicht ins
+   öffentliche Repo gehört?
+5. Gibt es durch den Push ein Risiko für die laufende Website oder die Jobs (außer dem normalen Neustart beim
+   Deploy)?
+
+Schreibe den Bericht nach docs/cursor-pruefung-push-teil-a-2026-12-12.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und Ersatztext, am Ende „Push freigabefähig: ja/nein“ – „ja“ nur, wenn kein Befund mit
+Schwere hoch oder mittel offen ist.
+```
