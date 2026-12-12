@@ -6,10 +6,10 @@ import { heuteBerlin } from "./datum";
 import { mitSpalten, normalisieren, type Zeile } from "./daten";
 import { istRubrik, type MagazinAutor, type MagazinBeitrag, type Rubrik } from "./magazin";
 import { ortEntscheidung, type OrtHub, type OrtKopf } from "./pfad-pruefung";
-import { lokalesBild, ORTE_CACHE_TAG } from "./orte";
+import { lokalesBild, ORTE_CACHE_TAG, ortBildUrl } from "./orte";
 import { SPIELPLAETZE_VERLINKT } from "./schalter";
 import { dienstClient, leseClient } from "./supabase-server";
-import type { DddEvent } from "./typen";
+import type { DddEvent, DddOrt } from "./typen";
 
 /** T10: normal bis 5 min nach Veröffentlichung sichtbar, spätestens nach 10 min (auch beim Zurückziehen). */
 const MAGAZIN_CACHE = { stale: 60, revalidate: 300, expire: 600 };
@@ -159,13 +159,15 @@ export interface MagazinOrt {
   name: string;
   typ: string;
   stadtteil: string | null;
-  /** Kanonische, sichtbare Ortsseite – sonst null (dann ohne Link). Nie Google-Foto oder -Bewertung (Plan 5.2). */
+  /** Kanonische, sichtbare Ortsseite – sonst null (dann ohne Link). Nie Google-Bewertung (Plan 5.2). */
   pfad: string | null;
-  /** Kleines Bild nur aus eigenem Bestand (web/public/ort-bilder/…), nie Google, nie mit Fremdnachweis (25.11.2026) */
+  /** Kleines Bild wie im Guide: eigenes Bild, sonst Google-Foto über /ort-foto (Nachtrag 11.12.2026 zu Plan 1.4) */
   bild: string | null;
+  /** Fotonachweis („Foto: …“) – Pflicht bei Google-Foto und Fremdbild; null beim eigenen Bild ohne Nachweis */
+  nachweis?: string | null;
 }
 
-/** Fremdfoto mit Nachweispflicht (wie im Magazin-Aufmacher verboten) */
+/** Fremdfoto mit Nachweispflicht – Ausnahme in magazinOrtBild (eigenes Bild ohne Nachweis) */
 const FREMDFOTO = "/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp";
 
 /** Eigenes Ortsbild für die Magazin-Karte: nur lokale Datei, kein Fremdnachweis (bild_link), mit Version gegen Cache. */
@@ -194,7 +196,20 @@ export function ortZiel(slug: string, kopf: OrtKopf): string | null {
   return e.art === "umleiten" ? e.ziel : null;
 }
 
-/** Eingebettete Orte: Name, Typ, Stadtteil, Link und – nur bei eigenem Foto – ein kleines Bild. Nie Bewertungen. */
+/**
+ * Bild einer Magazin-Ortskarte (Nachtrag 11.12.2026 zu Plan Redaktion 1.4): dieselbe Quelle wie im Guide (ortBildUrl:
+ * eigenes Bild, sonst Google-Foto über den eigenen Server /ort-foto). Ein eigenes Bild ohne Nachweispflicht erscheint
+ * ohne Nachweis; jedes andere Bild (Google-Foto, Fremdbild) nur mit Nachweis – fehlt er, bleibt es beim Icon.
+ */
+export function magazinOrtFoto(o: Pick<DddOrt, "slug" | "bild_url" | "bild_attribution" | "extras">): { bild: string | null; nachweis: string | null } {
+  const eigen = magazinOrtBild(o.bild_url, o.extras.bild_link, o.extras.foto_version);
+  if (eigen) return { bild: eigen, nachweis: null };
+  const bild = ortBildUrl(o as DddOrt);
+  const nachweis = o.bild_attribution?.trim() || null;
+  return bild && nachweis ? { bild, nachweis } : { bild: null, nachweis: null };
+}
+
+/** Eingebettete Orte: Name, Typ, Stadtteil, Link und ein kleines Bild mit Nachweis wie im Guide. Nie Bewertungen. */
 export async function orteFuerSlugs(slugs: string[]): Promise<MagazinOrt[]> {
   "use cache";
   cacheLife(MAGAZIN_CACHE);
@@ -205,7 +220,8 @@ export async function orteFuerSlugs(slugs: string[]): Promise<MagazinOrt[]> {
   const { data, error } = await client
     .from("orte")
     .select(
-      "slug, name, typ, aktiv, qualitaets_score, stadtteil, bild_url, foto_version:extras->foto_version, bild_link:extras->bild_link, " +
+      "slug, name, typ, aktiv, qualitaets_score, stadtteil, bild_url, bild_attribution, foto_version:extras->foto_version, " +
+        "bild_link:extras->bild_link, google_foto:extras->google_foto, " +
         "club:extras->club, club_score:extras->club_score, " +
         "club_freigegeben:extras->club_freigegeben, auch_club:extras->auch_club, kein_club:extras->kein_club, " +
         "freigeschaltet_am:extras->spielplatz->>freigeschaltet_am, wm_freigeschaltet_am:extras->weihnachtsmarkt->>freigeschaltet_am",
@@ -215,14 +231,19 @@ export async function orteFuerSlugs(slugs: string[]): Promise<MagazinOrt[]> {
     console.error(`Magazin: eingebettete Orte konnten nicht geladen werden: ${error.message}`);
     return [];
   }
-  return ((data ?? []) as unknown as (OrtKopf & { slug: string; name: string; bild_url?: string | null; foto_version?: unknown; bild_link?: unknown })[]).map((o) => ({
-    slug: o.slug,
-    name: o.name,
-    typ: o.typ,
-    stadtteil: o.stadtteil ?? null,
-    pfad: ortZiel(o.slug, o),
-    bild: magazinOrtBild(o.bild_url, o.bild_link, o.foto_version),
-  }));
+  type Roh = OrtKopf & { slug: string; name: string; bild_url?: string | null; bild_attribution?: string | null; foto_version?: unknown; bild_link?: unknown; google_foto?: unknown };
+  return ((data ?? []) as unknown as Roh[]).map((o) => {
+    const foto = magazinOrtFoto({
+      slug: o.slug,
+      bild_url: o.bild_url ?? null,
+      bild_attribution: o.bild_attribution ?? null,
+      extras: { foto_version: o.foto_version, bild_link: o.bild_link, google_foto: o.google_foto },
+    });
+    const pfad = ortZiel(o.slug, o);
+    // /ort-foto liefert nur für im Guide sichtbare Orte – ohne Ortsseite also kein Proxy-Bild (sonst kaputtes Bild)
+    const bild = foto.bild?.startsWith("/ort-foto/") && !pfad ? { bild: null, nachweis: null } : foto;
+    return { slug: o.slug, name: o.name, typ: o.typ, stadtteil: o.stadtteil ?? null, pfad, ...bild };
+  });
 }
 
 /** Entwurf für die Vorschau (Plan 5.3): mit Service-Schlüssel, ohne Cache, nur entwurf/in_pruefung. */

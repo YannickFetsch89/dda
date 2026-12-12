@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Cursor: „umsetzungsreif: ja“ (fünfte Prüfung, keine Befunde) – wartet auf Freigabe durch den Auftraggeber ·
+**Stand:** 11.12.2026 · **Status:** Teil A live und abgenommen (12.12.2026) · Teil B: B0 ausgewertet, B2 gebaut und geprüft (Befund 1 eingearbeitet), Push nach B3 offen ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -44,8 +44,8 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
 | E4 | Benachrichtigung | Wie heute: Schlägt ein Wächter-Lauf fehl (Website danach von außen nicht erreichbar), schickt GitHub eine Mail – solange der Ausfall dauert, höchstens alle 15 Minuten (wie heute der Zeitplan). Ein **erfolgreicher** Neustart schickt keine Mail; er steht in `waechter_anstoesse` (Grund „ausfall“, HTTP 204) und im Herzschlag auf dem Server (`ergebnis=gestartet`). Anzeige im Admin-Cockpit ist ein späterer eigener Schritt, nicht Teil dieses Plans. |
 | E5 | Notaus | `DELETE FROM vault.secrets WHERE name = 'github_waechter_token';` stoppt nur die Anstöße (Prüfungen laufen weiter); `SELECT cron.unschedule('waechter-pruefen'); SELECT cron.unschedule('waechter-anstossen');` stoppt alles. Beide Befehle stehen wörtlich im Kopf der SQL-Datei. |
 | F1 | Node-Version auf dem Server | **Node 22** (wie lokal und CI, alles ist darauf getestet). LTS mit Sicherheitsupdates bis 30.04.2027. Node 24 ist bereits LTS; der gemeinsame Wechsel (Server, CI, lokal) auf 24 kommt bewusst später als eigener Plan (Termin: März 2027, steht dann in CLAUDE.md unter „Termine“). |
-| F2 | Wie kommt Node 22 auf den Server (kein root)? | **Entscheidungsregel:** (1) Bietet Timme Node 22 an (Antwort auf B1 binnen einer Woche), wird dessen Pfad genutzt – Updates kommen dann vom Hoster. (2) Sonst eigene Kopie im Home, **wenn** B0 zeigt: Programme aus dem Home sind ausführbar und glibc ≥ 2.28 (Mindestanforderung der offiziellen Node-22-Linux-Pakete). (3) Trifft beides nicht zu, ruht Teil B, und Claude legt dem Auftraggeber die Lage vor (kein Bauen auf Verdacht). |
-| F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `/home/dies_das_duesseldorfadmin/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = Versionsnummer ändern + Push. Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
+| F2 | Wie kommt Node 22 auf den Server (kein root)? | **Geändert am 12.12.2026 durch den Auftraggeber: keine Anfrage beim Hoster.** Begründung: Programme aus dem Home laufen auf dem Server bereits – der Deploy startet bei jedem Lauf `uv` aus `~/.local/bin` (`deploy.yml` Z. 231–239), die Python-Umgebung von `uv` liegt ebenfalls im Home. Updates setzen wir selbst (F3). **Regel jetzt:** ~~(1) Bietet Timme Node 22 an …~~ (entfällt). (2) Eigene Kopie im Home, **wenn** B0 zeigt: Programme aus dem Home sind ausführbar und glibc ≥ 2.28 (Mindestanforderung der offiziellen Node-22-Linux-Pakete). (3) Trifft das nicht zu, ruht Teil B, und Claude legt dem Auftraggeber die Lage vor (kein Bauen auf Verdacht). |
+| F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `/home/dies_das_duesseldorfadmin/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = `NODE_VERSION` und `NODE_SHA256` in `deploy.yml` gemeinsam ändern + Push (Prüfsumme aus `nodejs.org/dist/v<Version>/SHASUMS256.txt`). Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
 
 ## 4. Schritte
 
@@ -152,8 +152,9 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   (z. B. „Permission denied“), gilt F2 (2) als nicht erfüllt; dazu `mount | grep -E ' /home| / '` (Hinweis auf `noexec`).
   Einmal laufen lassen. Letzte Gewissheit, dass Node 22 im Jail startet (Bibliotheken), gibt erst `node -v` in B2 –
   scheitert es dort, bricht der Deploy sicher ab (Website bleibt auf Node 20) und es gilt F2 (3).
-- **B1 (Auftraggeber):** Anfrage an Timme mit dem Text aus Anhang D.
-- **B2 (Claude):** nach Regel F2.
+- **B1:** ~~Anfrage an Timme~~ – entfällt (Entscheidung 12.12.2026, F2). Anhang D bleibt nur als Vorlage für die Frage nach dem
+  Neustart am 11.12., falls der Auftraggeber sie stellen möchte.
+- **B2 (Claude):** nach Regel F2 – nur noch der Weg „eigene Kopie“; der Weg „Hoster“ entfällt.
   - **Weg Hoster:** in `deploy.yml` direkt nach dem `uv`-PATH (Z. 233) `export PATH="<Hoster-Pfad>:$PATH"`.
   - **Weg eigene Kopie:** neuer Abschnitt in `deploy.yml` direkt nach Z. 233: `NODE_VERSION=22.x.y` (aktuelle
     22er-Version am Bautag) und Architektur aus `uname -m`: `x86_64` → `x64`, `aarch64`/`arm64` → `arm64`, alles
@@ -226,6 +227,7 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   sechste Tabelle).
 - **Fünfte Prüfung** 11.12.2026: `docs/cursor-pruefung5-server-ausfallsicherheit-2026-12-11.md` – Q1–Q7 bestätigt,
   komplette Neuprüfung ohne Befund (hoch/mittel/niedrig): „Plan umsetzungsreif: ja“.
+- **SQL-Prüfung** 11.12.2026: `docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md` – keine Befunde, „SQL ausführbereit: ja“.
 - **Umsetzungsprüfung:** Nach A1 prüft Cursor die SQL-Datei (Prompt kommt mit der Umsetzung) – Zuordnung über
   request_id, Prüfungen ohne Antwort, Lock-Reihenfolge, Rechte der Funktionen, keine Token-Ausgabe; nach B2 die
   Änderung an `deploy.yml`. Erst danach Ausführen bzw. Push.
@@ -248,6 +250,55 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   außerhalb des EXCEPTION-Blocks, Ausführbarkeits-Test mit `/usr/bin/true`, Queue-Rücknahme ausdrücklich,
   Sperrfrist-Test im selben Block, Token-Laufzeit präzisiert, Node-Pfad einheitlich, Entpacken mit innerem Ordner.
 - 11.12.2026: Fünfte Cursor-Prüfung: keine Befunde, „umsetzungsreif: ja“. Plan wartet auf Freigabe.
+- 11.12.2026: **Freigabe durch den Auftraggeber.** A1 gebaut: `database/waechter_anstoss_2026-12-11.sql`.
+  Umsetzungsnotizen (Ergänzungen, keine Abweichung von den Entscheidungen): `waechter_anstoesse` hat zusätzlich die
+  Spalte `abgeschlossen`, damit nur offene Anstöße nachgetragen werden; Anstöße ohne GitHub-Antwort werden nach
+  10 Minuten mit `meldung = 'keine Antwort'` abgeschlossen (macht den Fall „pg_net hängt“ sichtbar, Risiken);
+  das Aufräumen von `cron.job_run_details` steht in einem eigenen Fehlerblock, damit ein fehlendes Recht nie die
+  Prüfung selbst verhindert; Indizes auf `zeit`/offene `request_id`. Prüfauftrag für die SQL-Datei: Anhang H.
+- 11.12.2026: Cursor-Prüfung der SQL-Datei (`docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md`): keine Befunde,
+  „SQL ausführbereit: ja“. **A2:** Auftraggeber hat die Datei ausgeführt; Kontrollblock acht Mal „ok“, Token „noch nicht
+  angelegt (A3)“.
+  Erste Prüfung 13:20 UTC (request_id 3153), um 13:22 vom Anstoß-Job nachgetragen: HTTP 200, abgeschlossen; kein Anstoß.
+- 12.12.2026: **A3:** Token angelegt und im Vault, gültig bis **12.12.2027** (Erneuern bis 28.11.2027). **A4.1:** Von
+  11.12. 13:20 bis 12.12. 11:50 UTC 271 Prüfungen ohne Lücke, alle 270 abgeschlossenen mit HTTP 200; kein Anstoß.
+- 12.12.2026: **A4.2** a: zweiter Aufruf `sperrfrist` (der SQL-Editor zeigt nur das letzte Ergebnis; `sperrfrist` setzt
+  einen Ausfall-Eintrag aus dem ersten Aufruf voraus), b: `angestossen`, c: `ok`; d (Kaltstart) nicht ausgeführt –
+  gleiche Logik wie c (weniger als zwei Fehlschläge). Nach den Tests keine erfundenen Prüfungen und keine Anstöße
+  übrig; die Anstoß-IDs 1 und 2 sind durch die zurückgerollten Tests verbraucht (Identitätsfolge wird nicht
+  zurückgesetzt) – Beleg, dass das ROLLBACK gegriffen hat. **A4.3:** `angestossen` um 12:09:16 UTC, GitHub antwortet
+  204, Wächter-Lauf 48972465149 (`workflow_dispatch`, Herzschlag `ok`, Website HTTP 200, success). **A4.4:**
+  Warteschlange 0. **Nebenbefund:** Der GitHub-Zeitplan des Wächters lief zwischen 11.12. 09:55 und 12.12. 12:09 UTC
+  nur zweimal (18:00 und 09:26 UTC) statt rund 100 Mal – bestätigt den Anlass des Plans. **A5:** CLAUDE.md
+  (Scheduling, Termin Token-Erneuerung 28.11.2027) und Kopf von `waechter.yml` ergänzt; Push mit dem nächsten Deploy.
+  A4.5 (24 h ohne Ausfall-Anstoß) bis 12.12. 13:20 UTC: Stand 12:10 erfüllt, Schlussblick folgt.
+- 12.12.2026: Cursor-Prüfung vor dem Push (`docs/cursor-pruefung-push-teil-a-2026-12-12.md`): „Push freigabefähig: ja“;
+  einziger niedriger Hinweis – Abnahme-Text vs. offener A4.5-Schlussblick. A4.5-Stand 12:25 UTC: 278 Prüfungen, alle
+  277 abgeschlossenen HTTP 200, nur der Test-Anstoß; Schlussblick nach 13:20 UTC wird hier nachgetragen.
+- 12.12.2026: **Entscheidung Auftraggeber: Teil B ohne Anfrage beim Hoster** (F2 geändert, B1 entfällt, B2 nur eigene
+  Kopie). Begründung siehe F2.
+- 12.12.2026: Teil A gepusht (`c3855c4`), Deploy 48974004981 grün, Website 200. B0 gepusht (`aeebc50`), Deploy
+  48974212269 grün. **Diagnose-Lauf 48974353318 (B0):** Node v20.20.2 / npm 10.8.2 unter `/usr/bin`; Architektur `x86_64`
+  (→ `x64`); glibc **2.36** (Debian 12, ≥ 2.28 erfüllt); keine weiteren Node-Versionen; `curl`, `tar`, `gzip` vorhanden,
+  **`sha256sum` fehlt**; Test-Kopie von `/usr/bin/true` im Home: Exit-Code 0 → **Programme aus dem Home sind
+  ausführbar**; `df`, `quota`, `mount` liefern im Jail nichts (freier Platz unbekannt – ein voller Datenträger ließe
+  Download oder Entpacken scheitern, der Deploy bräche dann vor `git pull` ab). Regel F2 (2) ist damit erfüllt.
+- 12.12.2026: **B2 gebaut** (`deploy.yml`, direkt nach dem `uv`-PATH). Umsetzungsnotizen gegenüber B2:
+  (1) Statt `SHASUMS256.txt` beim Deploy zu laden und mit `sha256sum -c` zu prüfen, steht die Prüfsumme **fest im
+  Workflow** (`NODE_SHA256`, beim Bau aus `nodejs.org/dist/v22.24.0/SHASUMS256.txt` übernommen) – strenger, weil die
+  Prüfsumme nicht von derselben Quelle kommt wie die Datei; Update = Version und Prüfsumme gemeinsam ändern (F3).
+  (2) Weil `sha256sum` fehlt, rechnet die Python-Umgebung des Servers (`dda/venv/bin/python`, `hashlib`) die Prüfsumme.
+  (3) Version **22.24.0** (Sicherheitsversion vom 09.12.2026). (4) Für eine andere Architektur als `x64` bricht der
+  Deploy ab, bis eine passende Prüfsumme eingetragen ist. (5) `npm` wird nicht ausgeführt, nur geprüft, dass es im
+  selben Ordner liegt wie `node` (npm-Aufrufe vor dem Setzen von `jail-shim.cjs` könnten im Jail scheitern).
+  Prüfauftrag: Anhang J.
+- 12.12.2026: **Cursor-Prüfung B2** (`docs/cursor-pruefung-b2-node22-2026-12-12.md`): „pushbereit: nein“ wegen eines
+  mittleren Befunds – startet die installierte Node nicht oder ist es nicht v22, blieb der Zielordner stehen und hätte
+  jeden weiteren Deploy blockiert. **Eingearbeitet** mit dem Ersatztext aus dem Bericht (Ordner löschen, `exit 1`).
+  Prüfsumme und Version 22.24.0 bestätigt, Abweichungen (feste Prüfsumme, Python statt `sha256sum`) als gleichwertig
+  bzw. strenger bewertet. Niedrig: F3 nennt jetzt beide Werte fürs Update; Releasedatum auf 09.12. korrigiert;
+  Zeitfenster B3 (werktags 10–12 Uhr) bleibt. CLAUDE.md-Termin für Node-Updates und das Supportende von Node 22
+  (30.04.2027) ergänzt. Mit Befund 1 erfüllt B2 nach dem Maßstab des Berichts die Bedingung für „pushbereit: ja“.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
@@ -536,4 +587,102 @@ Schreibe den Bericht nach docs/cursor-pruefung5-server-ausfallsicherheit-2026-12
 (bestätigt/teilweise/falsch + Beleg), dann nummerierte neue Befunde mit Schwere (hoch/mittel/niedrig), Beleg und
 wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein Befund mit Schwere hoch oder
 mittel offen ist. Wenn du nichts findest, schreib das ausdrücklich und nenne, was du geprüft hast.
+```
+
+## Anhang H – Prüfauftrag für Cursor (Umsetzung A1, SQL-Datei)
+
+```text
+Du prüfst die Umsetzung von Schritt A1 im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD), bevor der Auftraggeber
+die Datei im Supabase-SQL-Editor ausführt. Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg
+(Zeile in der SQL-Datei, Plan-Abschnitt oder offizielle Doku mit Abrufdatum).
+
+Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md (vor allem Abschnitt 3, A1–A4, Risiken, Historie mit
+den Umsetzungsnotizen) und database/waechter_anstoss_2026-12-11.sql. Vergleiche mit database/social_takt_2026-11-30.sql
+und database/social_befehle_2026-12-10.sql (Stil, Vault, Sperre).
+
+Prüfe:
+1. Plantreue: Setzt die Datei A1 vollständig und genau um (Tabellen, Rechte, drei Funktionen, Rückgabewörter,
+   Reihenfolge Token-Prüfung → Sperre → INSERT → http_post, Fehlerpfad, Sperrfrist nur für 'ausfall', Kaltstart,
+   2-Minuten-Regel, Aufräumen, Jobs, Kontrollblock, Kopf mit Anleitung/Notaus/Token-Wechsel, Testvorlagen A4)?
+   Sind die Umsetzungsnotizen in der Historie sinnvoll und vollständig genannt?
+2. Gültigkeit: Läuft jede Anweisung in Supabase (Postgres 15/17, aktuelle pg_cron-, pg_net- und Vault-Versionen)
+   fehlerfrei? Besonders: Signaturen und Parameternamen von net.http_get/net.http_post; Spalten von
+   net._http_response; Funktionen aus pg_catalog bei SET search_path = ''; pg_try_advisory_xact_lock mit hashtext;
+   RETURN innerhalb des BEGIN … EXCEPTION-Blocks; INSERT … SELECT … WHERE NOT EXISTS … RETURNING INTO;
+   has_table_privilege mit 'INSERT,UPDATE,DELETE'; has_function_privilege mit den Signaturen; Cron-Ausdruck
+   '2-57/5 * * * *'; DELETE auf cron.job_run_details als postgres; wiederholtes Ausführen der ganzen Datei.
+3. Verhalten: Spiel jeden Rückgabewert durch (ok, kein-token, gesperrt, sperrfrist, angestossen, fehler). Liefern die
+   Testvorlagen a–d genau das angegebene Ergebnis, und bleibt nach ROLLBACK nichts übrig (auch nicht in
+   net.http_request_queue)? Was passiert, wenn während einer Testvorlage gerade ein Job läuft?
+4. Sicherheit: Kann das Token irgendwo landen (Tabellen, meldung, cron.job_run_details.return_message, Fehlertexte,
+   Logs)? Sind die Funktionen wirklich nur für postgres ausführbar, die Tabellen für anon/authenticated gesperrt und
+   für service_role nur lesbar – auch nach erneutem Ausführen der Datei?
+5. Projektregeln: wiederholbar, Kontrollblock mit „ok“-Zeilen, deutsche Kommentare, keine Secrets.
+
+Schreibe den Bericht nach docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext (SQL), am Ende „SQL ausführbereit: ja/nein“ – „ja“ nur, wenn
+kein Befund mit Schwere hoch oder mittel offen ist.
+```
+
+## Anhang I – Prüfauftrag für Cursor (vor dem Push von Teil A)
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) alles, was mit dem nächsten Push auf den Hauptbranch
+claude/setup-project-structure-5QNOf live geht. Jeder Push ist ein Live-Deploy (.github/workflows/deploy.yml).
+Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und Zeile).
+
+Umfang: git diff 5704a03 HEAD (Stand der lokalen Commits, Teil A des Plans docs/plan-server-ausfallsicherheit-2026-12-11.md).
+Die SQL-Datei database/waechter_anstoss_2026-12-11.sql ist bereits ausgeführt und von dir geprüft
+(docs/cursor-pruefung-sql-waechter-anstoss-2026-12-11.md); sie wird nur noch abgelegt.
+
+Prüfe:
+1. .github/workflows/waechter.yml: Ist die Datei nach der Änderung gültiges YAML, und hat sich außer den drei
+   Kommentarzeilen nichts geändert (Zeitplan, workflow_dispatch, Concurrency, Schritte)? Bleibt workflow_dispatch
+   erhalten – davon hängt der Anstoß aus Supabase ab?
+2. CLAUDE.md: Sind die neuen Sätze (Scheduling, Termine) sachlich richtig und passend zu Plan und SQL-Datei
+   (Token-Name, Ablauf 12.12.2027, Erneuern bis 28.11.2027, Dateinamen)? Ist sonst nichts verändert?
+3. Plan: Stimmen Status und Historie mit den tatsächlichen Ergebnissen überein (A2, A3, A4.1–A4.4, Nebenbefund
+   GitHub-Zeitplan, A5)? Ist klar, was noch offen ist (A4.2 d nicht ausgeführt, A4.5-Schlussblick, Teil B)?
+4. Enthält irgendeine der Dateien ein Geheimnis (Token, Schlüssel, Passwort) oder einen Wert, der nicht ins
+   öffentliche Repo gehört?
+5. Gibt es durch den Push ein Risiko für die laufende Website oder die Jobs (außer dem normalen Neustart beim
+   Deploy)?
+
+Schreibe den Bericht nach docs/cursor-pruefung-push-teil-a-2026-12-12.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und Ersatztext, am Ende „Push freigabefähig: ja/nein“ – „ja“ nur, wenn kein Befund mit
+Schwere hoch oder mittel offen ist.
+```
+
+## Anhang J – Prüfauftrag für Cursor (Umsetzung B2, deploy.yml)
+
+```text
+Du prüfst die Umsetzung von Schritt B2 im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD), bevor sie gepusht wird.
+Jeder Push auf claude/setup-project-structure-5QNOf ist ein Live-Deploy – und diese Änderung steckt im Deploy selbst.
+Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und Zeile oder offizielle Doku mit
+Abrufdatum).
+
+Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md (F2, F3, B0–B3, Historie mit dem B0-Ergebnis und den
+Umsetzungsnotizen zu B2), .github/workflows/deploy.yml (ganz), web/deploy/website.sh und web/deploy/jail-shim.cjs.
+Umfang der Änderung: git show 6c1937c -- .github/workflows/deploy.yml
+
+Prüfe:
+1. Plantreue: Setzt der neue Block B2 vollständig um (Architektur-Abbildung, Download, Prüfsumme, Entpacken in
+   Zwischenordner, innerer Ordner, PATH vor dem uv-Teil, node -v = v22, npm aus demselben Ordner, Abbruch vor git
+   pull)? Sind die Abweichungen (feste Prüfsumme statt SHASUMS256.txt, Python statt sha256sum, npm nur per Pfad
+   geprüft) richtig begründet und mindestens so sicher?
+2. Korrektheit unter set -e (Zeile 96) in bash über appleboy/ssh-action: Bricht jeder Fehlerfall sauber ab (Download,
+   Prüfsumme, tar, mv, falsche Version)? Gibt es Befehle, deren Fehlschlag set -e nicht erkennt (Pipes, Befehls-
+   ersetzung in Bedingungen, case)? Ist der Block wiederholbar (zweiter Deploy: Ordner vorhanden → kein Download)?
+   Was passiert bei einem abgebrochenen Lauf (halber Zwischenordner, halber Zielordner)?
+3. Stimmt die Prüfsumme für node-v22.24.0-linux-x64.tar.gz mit https://nodejs.org/dist/v22.24.0/SHASUMS256.txt überein?
+   Ist 22.24.0 die aktuelle 22er-Version?
+4. Wechselwirkungen: LD_LIBRARY_PATH (~/.local/lib) vor dem Node-Start – kann das Node 22 stören? node-pfad (Z. nach
+   dem Block) zeigt danach auf Node 22 – startet website.sh (Wächter, Schleife, nach Hoster-Neustart) damit korrekt?
+   npm ci/Build mit Node 22 und jail-shim.cjs; sharp; Concurrency mit dem Wächter.
+5. Rückweg: Reicht ein Revert dieses Commits + Push wirklich, um sauber auf Node 20 zurückzukommen?
+6. Abnahme B3: Was genau soll nach dem Deploy geprüft werden, und fehlt dafür etwas?
+
+Schreibe den Bericht nach docs/cursor-pruefung-b2-node22-2026-12-12.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „B2 pushbereit: ja/nein“ – „ja“ nur, wenn kein Befund
+mit Schwere hoch oder mittel offen ist.
 ```

@@ -89,6 +89,8 @@ export interface PlakatFolie {
   pille: string;
   zeilen: string[];
   unter: string | null;
+  /** Ab dieser Zeile (ab 0 gezählt) in der hellen Farbe; ohne Angabe die zweite Hälfte (Last Minute: 2, Auftraggeber 10.12.2026) */
+  hell_ab?: number;
 }
 /** L5 Zahl: Zahlen aus der Datenbank, Beispiele nur für Vorab-Prüfung und /links (F1, F27) */
 export interface ZahlFolie {
@@ -551,7 +553,7 @@ function plakatJsx(f: PlakatFolie, b: number, h: number, w: Welt) {
   const zeilen = f.zeilen.slice(0, 5).map((z) => z.toUpperCase());
   const laengste = Math.max(1, ...zeilen.map((z) => z.length));
   const gross = Math.min(story ? 170 : 150, Math.floor((b - 160) / (laengste * 0.66)), Math.floor((story ? 900 : 760) / (zeilen.length * 0.98)));
-  const haelfte = Math.ceil(zeilen.length / 2);
+  const haelfte = typeof f.hell_ab === "number" && f.hell_ab >= 0 ? f.hell_ab : Math.ceil(zeilen.length / 2);
   return (
     <div style={{ display: "flex", width: b, height: h, flexDirection: "column", backgroundColor: w.bg, padding: `${story ? 250 : 80}px 80px ${story ? 260 : 80}px`, justifyContent: "space-between" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

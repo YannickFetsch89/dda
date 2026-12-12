@@ -27,3 +27,15 @@ export const WEIHNACHTSMAERKTE_VERLINKT = true;
  */
 // An seit dem Livegang (Schritt 7, 20.11.2026, Auftraggeber: „Yes, build it like this“).
 export const MAGAZIN_VERLINKT = true;
+
+/**
+ * Social-Profile verlinkt (Plan docs/plan-social-2026-11-25.md, Schritt 9)? An erst, wenn Instagram wirklich bespielt
+ * wird (modus = an). Der Schalter steuert die Links „Instagram“ und „Facebook“ in der Footer-Spalte Service
+ * (components/rahmen.tsx) und sameAs im Organisations-JSON-LD (lib/seo.ts). Der Datenschutztext gilt unabhängig davon.
+ */
+// An seit 10.12.2026 auf Wunsch des Auftraggebers (schon vor modus = an)
+export const SOCIAL_PROFILE_VERLINKT = true;
+
+/** Adressen der Profile (CLAUDE.md, Plan O1) */
+export const INSTAGRAM_URL = "https://www.instagram.com/dies.das.duesseldorf";
+export const FACEBOOK_URL = "https://www.facebook.com/dies.das.duesseldorf";

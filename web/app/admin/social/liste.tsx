@@ -27,6 +27,7 @@ interface Post {
   bilder: string[];
   video_url: string | null;
   ig_permalink: string | null;
+  fb_post_id?: string | null;
   fehler: string | null;
   bearbeitet_am: string | null;
   verlauf: { am: string; von?: string; nach: string; grund?: string }[];
@@ -140,12 +141,39 @@ function BefehlFeld({ postId, folien, uebernehmen, stand }: { postId: string; fo
   );
 }
 
-function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, art: "ok" | "fehler") => void; befehl: BefehlStand }) {
+/** Bestätigung mit „Ja“ / „Nein“ (statt window.confirm mit OK/Abbrechen); Esc oder Klick daneben = Nein */
+function Bestaetigung({ frage, ja, nein }: { frage: { text: string; jaText?: string }; ja: () => void; nein: () => void }) {
+  useEffect(() => {
+    const taste = (e: KeyboardEvent) => {
+      if (e.key === "Escape") nein();
+    };
+    window.addEventListener("keydown", taste);
+    return () => window.removeEventListener("keydown", taste);
+  }, [nein]);
+  return (
+    <div role="presentation" onClick={nein} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div role="alertdialog" aria-modal="true" aria-label="Bestätigung" onClick={(e) => e.stopPropagation()} style={{ background: "var(--ddd-bg, #fff)", color: "inherit", borderRadius: 10, padding: 24, maxWidth: 440, boxShadow: "0 10px 40px rgba(0,0,0,0.3)" }}>
+        <p style={{ margin: "0 0 20px", whiteSpace: "pre-line" }}>{frage.text}</p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button type="button" className="admin-knopf--leise" onClick={nein} autoFocus>
+            Nein
+          </button>
+          <button type="button" className="admin-knopf" onClick={ja}>
+            {frage.jaText ?? "Ja"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PostKarte({ p, nachher, befehl, einst }: { p: Post; nachher: (text: string, art: "ok" | "fehler") => void; befehl: BefehlStand; einst: Einstellungen | null }) {
   const [captionIg, setCaptionIg] = useState(p.caption_ig ?? "");
   const [captionFb, setCaptionFb] = useState(p.caption_fb ?? "");
   const [folien, setFolien] = useState<Folie[]>(p.folien);
   const [geplant, setGeplant] = useState(lokal(p.geplant_fuer));
   const [laeuft, setLaeuft] = useState(false);
+  const [frage, setFrage] = useState<{ text: string; jaText?: string; los: () => void } | null>(null);
   const [gross, setGross] = useState<number | null>(null);
   // Vorschau ungespeicherter Folien (Plan Folienkorrektur 2.3): JSON der Folie → Blob-URL
   const [neuBilder, setNeuBilder] = useState<Record<string, string>>({});
@@ -154,13 +182,23 @@ function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, ar
   const geaendert =
     captionIg !== (p.caption_ig ?? "") || captionFb !== (p.caption_fb ?? "") || JSON.stringify(folien) !== JSON.stringify(p.folien) || geplant !== lokal(p.geplant_fuer);
 
-  const aktion = async (daten: Record<string, unknown>, erfolg: string, rueckfrage?: string) => {
-    if (rueckfrage && !window.confirm(rueckfrage)) return;
+  const ausfuehren = async (daten: Record<string, unknown>, erfolg: string) => {
     setLaeuft(true);
     const r = await senden({ id: p.id, ...daten });
     setLaeuft(false);
     nachher(r.ok ? erfolg : r.fehler ?? "Fehler", r.ok ? "ok" : "fehler");
   };
+  const aktion = (daten: Record<string, unknown>, erfolg: string, rueckfrage?: string, jaText?: string) => {
+    if (!rueckfrage) return void ausfuehren(daten, erfolg);
+    setFrage({ text: rueckfrage, jaText, los: () => void ausfuehren(daten, erfolg) });
+  };
+  // „Jetzt posten“ (Auftraggeber 10.12.2026): nur im Modus „an“, immer mit Ja/Nein-Frage
+  // Facebook nur, wenn eingeschaltet und kein Story-Post (wie lib/social/takt.ts)
+  const kanaele = einst?.facebook && p.kanaele.includes("facebook") && p.typ !== "story" ? "Instagram und Facebook" : "Instagram";
+  const jetztFrage = (freigeben: boolean) =>
+    `Wirklich jetzt posten?\n\n${freigeben ? "Der Post wird freigegeben und geht" : "Der Post geht"} im nächsten Takt (höchstens 5 Minuten) öffentlich auf ${kanaele} raus. Das lässt sich nicht rückgängig machen.`;
+  const jetztGesperrt = einst?.modus !== "an";
+  const jetztTitel = jetztGesperrt ? "Erst möglich, wenn der Modus auf „an“ steht" : undefined;
 
   const speichern = () => {
     const aenderungen: Record<string, unknown> = {};
@@ -253,10 +291,20 @@ function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, ar
             {p.folien[0] ? ` · Layout ${p.folien[0].art}${p.folien[0].art === "event" && p.folien[0].layout === "vollbild" ? " (Vollbild)" : ""}` : ""}
           </small>
         </div>
-        {p.ig_permalink ? (
-          <a href={p.ig_permalink} target="_blank" rel="noopener noreferrer">
-            auf Instagram ansehen
-          </a>
+        {p.ig_permalink || p.fb_post_id ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+            {p.ig_permalink ? (
+              <a href={p.ig_permalink} target="_blank" rel="noopener noreferrer">
+                auf Instagram ansehen
+              </a>
+            ) : null}
+            {/* Beitrags-ID „Seite_Beitrag“ (Feed) bzw. Video-ID (Reel) – facebook.com/<id> öffnet beides */}
+            {p.fb_post_id ? (
+              <a href={`https://www.facebook.com/${encodeURIComponent(p.fb_post_id)}`} target="_blank" rel="noopener noreferrer">
+                auf Facebook ansehen
+              </a>
+            ) : null}
+          </div>
         ) : null}
       </div>
       {p.fehler ? <div className="admin-fehler" style={{ marginTop: 10 }}>{p.fehler}</div> : null}
@@ -366,6 +414,16 @@ function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, ar
         ))}
       </div>
       <Galerie bilder={folien.map((f, i) => ({ src: vorschau(i), titel: folienTitel(f, i) }))} index={gross} setIndex={setGross} />
+      {frage ? (
+        <Bestaetigung
+          frage={frage}
+          nein={() => setFrage(null)}
+          ja={() => {
+            setFrage(null);
+            frage.los();
+          }}
+        />
+      ) : null}
       {bearbeitbar ? <BefehlFeld postId={p.id} folien={folien} uebernehmen={befehlUebernehmen} stand={befehl} /> : null}
 
       {p.typ === "reel" && p.video_url ? (
@@ -411,8 +469,25 @@ function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, ar
             {laeuft ? "Erzeuge Folien …" : "Freigeben"}
           </button>
         ) : null}
+        {p.status === "vorschlag" && !geaendert && p.typ !== "reel" ? (
+          <button
+            type="button"
+            className="admin-knopf--leise"
+            disabled={laeuft || rotGesperrt || jetztGesperrt}
+            title={jetztTitel}
+            onClick={() => aktion({ aktion: "freigeben", jetzt: true }, "Freigegeben – wird im nächsten Takt gepostet (höchstens 5 Minuten).", jetztFrage(true), "Ja, jetzt posten")}
+          >
+            Jetzt posten
+          </button>
+        ) : null}
         {p.status === "bereit" ? (
-          <button type="button" className="admin-knopf--leise" disabled={laeuft} onClick={() => aktion({ aktion: "jetzt" }, "Wird im nächsten Takt gepostet (höchstens 5 Minuten).", "Jetzt posten?")}>
+          <button
+            type="button"
+            className="admin-knopf--leise"
+            disabled={laeuft || jetztGesperrt}
+            title={jetztTitel}
+            onClick={() => aktion({ aktion: "jetzt" }, "Wird im nächsten Takt gepostet (höchstens 5 Minuten).", jetztFrage(false), "Ja, jetzt posten")}
+          >
             Jetzt posten
           </button>
         ) : null}
@@ -435,7 +510,7 @@ function PostKarte({ p, nachher, befehl }: { p: Post; nachher: (text: string, ar
               type="button"
               className="admin-knopf--leise"
               disabled={laeuft}
-              onClick={() => aktion({ aktion: "unklar", ist_online: false }, "Wird erneut gepostet (nur Fehlendes).", "Bitte zuerst in der Instagram-App prüfen. Wirklich erneut posten?")}
+              onClick={() => aktion({ aktion: "unklar", ist_online: false }, "Wird erneut gepostet (nur Fehlendes).", "Bitte zuerst in der Instagram-App prüfen. Erneut posten holt nur nach, was fehlt (z. B. Facebook) – was schon online ist, wird nicht noch einmal gepostet. Wirklich erneut posten?")}
             >
               Erneut posten
             </button>
@@ -550,7 +625,7 @@ export function SocialListe() {
           {sichtbar
             .filter((p) => p.tag === t)
             .map((p) => (
-              <PostKarte key={`${p.id}-${p.bearbeitet_am ?? ""}-${p.status}`} p={p} nachher={nachher} befehl={daten.befehl ?? { aktiv: false, grund: "Befehlsfeld aus" }} />
+              <PostKarte key={`${p.id}-${p.bearbeitet_am ?? ""}-${p.status}`} p={p} nachher={nachher} befehl={daten.befehl ?? { aktiv: false, grund: "Befehlsfeld aus" }} einst={daten.einstellungen} />
             ))}
         </section>
       ))}

@@ -178,7 +178,7 @@ Ist bis So 29.11. nicht alles geprüft, startet das Magazin später. Ein halbfer
   - **Texte:** Art. 50 Abs. 4 verlangt die Offenlegung von KI-Texten zu Angelegenheiten von öffentlichem Interesse. Ausgenommen sind menschlich geprüfte Texte mit redaktioneller Verantwortung. Wir kennzeichnen trotzdem (E4).
   - **Bilder:** Die Symbolbilder und die Profilbilder sind KI-generiert. Für realistisch wirkende Bilder, die echte Orte oder Szenen zeigen, kann die Offenlegungspflicht für Deepfakes (Art. 50 Abs. 4) greifen. Art. 50 Abs. 2 betrifft die Anbieter des Modells (maschinenlesbare Markierung). → Kennzeichnung „KI-generiert“ an jedem solchen Bild im Magazin (E7, 2.3). A1 umfasst Texte und Bilder.
 - **Bilder, sonstige:**
-  - **Google-Places-Fotos:** EEA-Bedingungen (Notiz `google-eea-bedingungen.md`) → **im Magazin keine Google-Fotos und keine Google-Bewertungen**.
+  - **Google-Places-Fotos:** EEA-Bedingungen (Notiz `google-eea-bedingungen.md`) → ~~im Magazin keine Google-Fotos~~ **keine Google-Bewertungen**. **Geändert am 11.12.2026 (Nachtrag G):** Google-Fotos erscheinen in den Ortskarten wie im Guide, immer mit Fotonachweis; als Aufmacher (E7) weiterhin nicht.
   - **Veranstalterbilder:** als Hero nur nach Klärung (A2). In Event-Karten bleiben sie wie heute.
   - **Erkennbare Personen (KUG §§ 22, 23):** im Hero nur ohne erkennbare Einzelpersonen oder mit Einwilligung.
 - **Werbung:** Keine bezahlten Beiträge in Stufe 1. Später gilt die Kennzeichnung nach § 22 MStV (eigener Plan).
@@ -1035,3 +1035,129 @@ eingearbeitet.
 |---|---|---|
 | 1 Aufrufe von `waehleEvent` passen nicht zur Signatur; Flagge braucht den Tag (`flagge(e, k.heute)`), Vergleich ist `nachEmpfehlung(k)` | gering | 4.2 Punkt 1 (Signatur `waehleEvent(liste, flagge, k, ohne?)`, Aufrufe `waehleEvent(woche, highlightGilt, k)` / `waehleEvent(monat, topGilt, k, highlight?.id)`) |
 | 2 `magazinPoolLaden` ohne `buendeln`; Fehlerfall und Beispieldaten | gering | 4.2 Punkt 1 (gleiche Schleife, `SPALTEN_VARIANTEN`, `normalisieren`, `buendeln`; wirft bei Fehler, nie Beispieldaten; kein `"use cache"`) |
+
+## Anhang G: Nachtrag vom 11.12.2026 – Google-Fotos in den Magazin-Ortskarten
+
+**Entscheidung des Auftraggebers (11.12.2026):** Die Ortskarten im Magazin (`{{ort:slug}}`) zeigen dasselbe Bild wie der
+Guide, also auch Google-Places-Fotos. Begründung: Die Guides zeigen diese Fotos bereits; ohne sie bleiben die meisten
+Karten leer (z. B. Kneipen im Darts-Beitrag), nur Orte mit eigenem Foto hatten ein Bild.
+
+**Was gilt jetzt:**
+- Bildquelle wie im Guide (`ortBildUrl`): eigenes Bild vor Google-Foto. Google-Fotos kommen immer über den eigenen Server
+  (`/ort-foto/[slug]`), nie direkt von Google im Browser; nichts wird bei uns dauerhaft gespeichert (wie im Guide).
+- **Fotonachweis ist Pflicht:** „Foto: <Urheber>“ unter Name und Stadtteil. Fehlt der Nachweis, bleibt es beim Icon.
+  Ein eigenes Bild ohne Nachweispflicht erscheint wie bisher ohne Nachweis (`magazinOrtFoto` in `web/lib/magazin-daten.ts`).
+- Proxy-Bilder nur bei Orten mit sichtbarer Ortsseite (die Route liefert sonst nichts) – sonst Icon.
+- **Unverändert:** keine Google-Bewertungen im Magazin; kein Google-Foto als Aufmacher (E7); Hero-Regeln bleiben.
+
+**Risiko (bekannt, vom Auftraggeber in Kauf genommen):** Die Google-Maps-Platform-Bedingungen für den EWR (Notiz
+`google-eea-bedingungen.md`, auch Plan Restaurantguide) sind für redaktionelle Seiten enger auszulegen als für den Guide.
+Das Magazin nutzt die Fotos nur als Illustration der Ortskarte mit Nachweis, nicht als Grundlage des Textes. Bei einer
+Beanstandung lässt sich die Änderung mit einer Zeile in `magazinOrtFoto` zurücknehmen.
+
+**Prüfung:** Cursor-Prüfung steht aus. Sie umfasst alle Magazin-Änderungen seit dem letzten Deploy (92dd59a), weil
+sie mit einem Push gemeinsam live gehen. Bericht als `docs/cursor-pruefung-magazin-2026-12-11.md`.
+
+**Prompt für Cursor:**
+
+```
+Du prüfst Änderungen im Magazin von diesdas.events (Next.js 16 unter web/, Python-Pipeline unter pipeline/).
+Diff: git diff 92dd59a..claude/fork-magazin-90fed4 (Branch claude/fork-magazin-90fed4). Regeln: CLAUDE.md,
+docs/plan-redaktion-2026-11-19.md (Abschnitt 1.4 und Anhang G), docs/handoff/magazin.md. Nichts ändern, nur berichten.
+
+1. Google-Fotos in Ortskarten (Anhang G): magazinOrtFoto und orteFuerSlugs in web/lib/magazin-daten.ts,
+   MagazinOrtKarte in web/components/magazin.tsx, Route web/app/ort-foto/[slug]/route.ts.
+   - Erscheint ein Google- oder Fremdbild jemals ohne „Foto: …“-Nachweis?
+   - Kann eine Google-Bewertung oder eine direkte Google-Adresse (lh3.googleusercontent.com, places.googleapis.com,
+     key=) im Magazin-HTML landen?
+   - Gibt es Orte, für die die Karte eine /ort-foto-Adresse zeigt, die Route aber nichts liefert (kaputtes Bild)?
+     Vergleiche ortZiel/ortEntscheidung mit der Sichtbarkeitslogik der Route (Clubs, Spielplätze, Weihnachtsmärkte,
+     umgetypte Orte, Weiterleitungen).
+   - Stimmt der Cache (foto_version → ?v=) mit dem Guide überein?
+   - Ist die Aufmacher-Regel (E7: kein Google-Foto als Hero) unberührt?
+2. Inhaltsverzeichnis ohne doppelte Nummern: eigeneNummern in web/lib/magazin-markdown.ts, Verwendung in
+   web/app/magazin/[slug]/page.tsx, CSS .mz-toc-eigen. Falsch-positive (Überschrift „2026 in Düsseldorf“, „3 Tipps“)
+   oder falsch-negative Fälle? Barrierefreiheit der ungeordneten Liste?
+3. Prompt-Regeln in pipeline/magazin.py (REGELN, VORLAGEN["wochenvorschau"], PROMPT_VERSION 2026-12-11.2):
+   Widersprechen die neuen Tagesüberschriften („Mi, 9.12. in Düsseldorf: Schlagwort, …“) einer Prüfung in pruefen()
+   (Daten nur im erlaubten Zeitraum, Längen, Ankerlinks, Inhaltsverzeichnis, JSON-LD/FAQ)? Werden die Fettungen
+   irgendwo im Text-Check, in der Wortzählung, in llms.txt, im RSS-Feed oder in Social-Auszügen als „**“ sichtbar?
+4. Korrektur-SQL database/magazin_wochenvorschau_korrektur_2026-12-11.sql (erzeugt von
+   docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py): Ist es wiederholbar und sicher (md5-Schutz,
+   nur status = 'veroeffentlicht', Trigger der Tabelle magazin_beitraege, CRLF-Zeilenenden erhalten)? Ist der
+   Kontrollblock korrekt? Ändern sich Anker im Inhaltsverzeichnis so, dass externe Links auf #montag-… brechen?
+5. Neue Beiträge (in_pruefung, nicht live): docs/magazin-startbeitraege/beitraege_2026_12_10.py (Silvester) und
+   beitraege_2026_12_11.py (Darts) mit den Freigabe-SQL-Dateien – nur Auffälligkeiten gegen Plan 1.4 und pruefen().
+
+Bericht: je Befund Datei:Zeile, Schwere (hoch/mittel/gering), Begründung, Vorschlag. Am Ende: Livegang ja/nein.
+```
+
+### G.1 Cursor-Prüfung vom 11.12.2026 – Einarbeitung
+
+Bericht: `docs/cursor-pruefung-magazin-2026-12-11.md` (Livegang zunächst „nein“ für das Gesamtpaket; Code freigabefähig).
+
+| Befund | Schwere | Eingearbeitet |
+|---|---|---|
+| 1 Korrektur-SQL: `\r\r\n` im ersten Beitrag (Windows-`write_text` × CRLF aus der DB) | hoch | Generator schreibt ohne Zeilenend-Übersetzung (`newline=""`), bricht bei `\r\r` ab; SQL neu erzeugt, Gegenprobe bytegenau gegen die DB (nur Überschriften und `**` anders); Kontrollblock prüft zusätzlich `chr(13)‖chr(13)` |
+| 2 Anker `#montag-…` → `#mo-23-11-…` | mittel | akzeptiert (vom Auftraggeber gewollt); kein interner Link auf alte Anker (DB geprüft); Stichprobe der TOC-Links nach dem SQL im Handoff |
+| 3 Silvester „Einlass ab 18“ umgeht (b), „Mindestverzehr“ | mittel | Text: „Zutritt erst ab 18 Jahren“, Mindestverzehr gestrichen, Entwurf neu angelegt (grün). `UHRZEIT` erkennt jetzt „Einlass/Beginn/Start/Türöffnung ab/um <Zahl>“ (nicht „ab 18 Jahren“), `PREIS` „Mindestverzehr“; Tests |
+| 4 Karte könnte Proxy-Bild ohne Nachweis zeigen | gering | `MagazinOrtKarte` zeigt `/ort-foto/…` nur mit Nachweis; Test |
+| 5 „1 Musical“ ohne Punkt → `<ol>` | gering | belassen (bewusst streng) |
+| 6 TOC ohne Beschriftung | gering | `aria-label="Inhalt"` an beiden Listen |
+
+**Nachprüfung (Prompt für Cursor, Bericht als `docs/cursor-pruefung-magazin-2026-12-11-nachpruefung.md`):**
+
+```
+Nachprüfung der Einarbeitung deines Berichts docs/cursor-pruefung-magazin-2026-12-11.md.
+Branch claude/fork-magazin-90fed4, Diff: git diff 300ca78..745c61d (nur die Einarbeitung); Gesamtstand weiter
+git diff 92dd59a..claude/fork-magazin-90fed4. Regeln: CLAUDE.md, docs/plan-redaktion-2026-11-19.md Anhang G und G.1.
+Nichts ändern, nur berichten.
+
+1. Befund 1 (hoch): database/magazin_wochenvorschau_korrektur_2026-12-11.sql und Generator
+   docs/magazin-startbeitraege/wochenvorschau_korrektur_2026_12_11.py.
+   - Byte-Analyse der Datei im Arbeitsordner UND im Commit (git show 745c61d:database/...): kein \r\r, sonst
+     sinnvolle Zeilenenden? Achtung: core.autocrlf=true – kann ein späterer Checkout oder das Einfügen in den
+     Supabase-SQL-Editor (Browser normalisiert Zeilenenden) wieder Schaden anrichten (doppelte Leerzeilen,
+     md5-Schutz greift nicht/falsch)? Der md5 vergleicht den Text in der DB, nicht den neuen Text.
+   - Ist die Gegenprobe „nur Überschriften und ** anders“ im Generator (pruefen) belastbar?
+   - Kontrollblock: erkennt er jetzt doppelte CR (strpos(inhalt_md, chr(13)||chr(13)) = 0)? Liefert er für alle
+     drei Slugs „ok“, wenn das UPDATE gegriffen hat, und „FEHLER“, wenn nicht?
+   - Fettungen: keine in Überschriften, keine in Linktexten/URLs, keine halben Wörter, Paare vollständig?
+2. Befund 3 (mittel): pipeline/magazin.py UHRZEIT/PREIS und tests/test_magazin.py.
+   - Regex jetzt mit re.I – neue Fehlalarme? (z. B. „uhr“ in Wörtern, „Start ab 2027“, „Beginn um 1920“, „ab 18 Jahren“,
+     „Einlass ab 16 Jahre“, „Start um 5 nach“). Fehlende Fälle („Einlass: 18“, „Einlass 18 Uhr“ ist schon „Uhr“)?
+   - Laufen die bestehenden veröffentlichten Texte und die Entwürfe Silvester/Darts weiter grün durch pruefen()?
+     (Wochenvorschau-Texte aus der DB nur, wenn lesbar; sonst die Startbeiträge unter docs/magazin-startbeitraege/.)
+   - Silvester-Text docs/magazin-startbeitraege/beitraege_2026_12_10.py: noch andere Uhrzeit-, Preis- oder
+     Datumsangaben im Fließtext/FAQ, die pruefen() nicht erkennt?
+3. Befund 4/6 (gering): web/components/magazin.tsx (Bild nur mit Nachweis bei /ort-foto/), page.tsx (aria-label),
+   web/tests/magazin.test.ts. Korrekt und ohne Nebenwirkung (eigene lokale Bilder weiter ohne Nachweis)?
+4. Befund 2 (Anker): Plan G.1 akzeptiert die neuen Anker. Gibt es im Code (Newsletter, Social, Sitemap, Admin,
+   llms.txt) feste Verweise auf Tages-Anker der Wochenvorschau?
+5. Sonst neu eingeführte Fehler in diesem Diff?
+
+Bericht: je Befund Datei:Zeile, Schwere (hoch/mittel/gering), Begründung, Vorschlag. Am Ende je Teil (Code-Push,
+Korrektur-SQL, Silvester-Freigabe, Darts-Freigabe): Livegang ja/nein.
+```
+
+**Nachprüfung 11.12.2026** (`docs/cursor-nachpruefung-magazin-2026-12-11.md`): Einarbeitung hält, Livegang ja für
+Code, Korrektur-SQL, Silvester und Darts. Zwei geringe Restpunkte, eingearbeitet:
+- Fehlalarm „Start/Beginn um 5 nach …“: `UHRZEIT` lässt „… nach/vor“ durch, erkennt zusätzlich „Einlass: 18“; Tests.
+- Gemischte Zeilenenden in der Arbeitskopie des Korrektur-SQL: Generator schreibt den neuen Text nur mit LF
+  (md5-Schutz weiter auf den alten DB-Text); Datei jetzt identisch mit der Commit-Fassung (0× CR).
+
+
+## Anhang H: Nachtrag vom 11.12.2026 – Layout: Karte neben Text, jede Karte mit eigenem Absatz
+
+Vom Auftraggeber am 11.12.2026 gewünscht und freigegeben.
+- **Layout:** Abschnitte je `##`-Überschrift wechseln zwischen grau und weiß; Weiß reicht bis an den Bildschirmrand.
+  Am Desktop (ab 900 px) steht der Absatz direkt vor einer Karte rechts neben ihr (Karte links). Das gilt für 1–2
+  Event-Karten und für Ort-Karten, die dann als Kachel erscheinen. Ab 3 Karten bleibt das Raster unter dem Text.
+- **Regel:** Keine Karte ohne eigenen Text. Jede Event- oder Ort-Karte bekommt einen eigenen kurzen Absatz direkt davor,
+  nicht ein gemeinsamer Text für mehrere Karten. Die Pipeline liefert dazu je Abschnitt `events: [{event_id, text_md}]`
+  statt `event_ids` (PROMPT_VERSION 2026-12-11.3). Prüfung (a)/(b) gilt auch für die Kartentexte. Ältere Entwürfe mit
+  `event_ids` werden weiter gelesen.
+- **Bildnachweis:** Ein Nachweis, der nur auf uns selbst verweist („Illustration: dies.das.düsseldorf“), entfällt; die
+  Website blendet ihn aus. Fremde Urheber werden immer genannt.
+- Silvester (Entwurf) und Darts sind umgestellt. Darts ist veröffentlicht, deshalb kommt der neue Text per
+  `database/magazin_darts_korrektur_2026-12-11.sql` (Auftraggeber, md5-geschützt).

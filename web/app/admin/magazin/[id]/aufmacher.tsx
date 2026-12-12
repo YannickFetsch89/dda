@@ -2,6 +2,7 @@
 // Kasten „Aufmacher“ (Plan docs/plan-magazin-aufmacher-2026-12-02.md, Abschnitt 5): Vorschau in allen Formaten,
 // Varianten mit Prüfergebnis, Auswahl per Klick, „Schrift selbst setzen“, eigenes Bild hochladen, neues Bild erzeugen.
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { mitteText, type AufmacherMitte } from "@/lib/magazin-aufmacher-mitte";
 
 export interface AufmacherVariante {
   id: string;
@@ -11,6 +12,7 @@ export interface AufmacherVariante {
   alt?: string;
   nachweis?: string;
   text_im_bild?: boolean;
+  im_text?: boolean;
   bildzeile?: string;
   unterzeile?: string;
   fotorealistisch?: boolean;
@@ -18,6 +20,8 @@ export interface AufmacherVariante {
   hinweis?: string | null;
   durch?: string;
   pruefung?: { gelesene_bildzeile?: string; gelesene_unterzeile?: string; anmerkung?: string };
+  /** Schrift mittig (Plan Aufmacher Abschnitt 12): vom Job gemessen und ggf. korrigiert */
+  mitte?: AufmacherMitte | null;
 }
 export interface AufmacherDaten {
   gewaehlt?: string | null;
@@ -213,8 +217,13 @@ export function AufmacherKasten({
               <p className="am-marken">
                 <span>{v.art === "foto" ? "Foto" : `KI · ${STIL[v.stil ?? ""] ?? v.stil ?? ""}`}</span>
                 {v.art === "ki" && (v.text_im_bild ? <span className="am-ok">Schrift geprüft ✓</span> : <span>Schrift vom Renderer{v.bildzeile ? ` („${v.bildzeile}“)` : ""}</span>)}
+                {v.art === "ki" && v.text_im_bild && (() => {
+                  const m = mitteText(v.mitte);
+                  return m && <span className={m.warn ? "am-warn" : "am-ok"}>{m.text}</span>;
+                })()}
                 {v.fotorealistisch && <span className="am-warn">fotorealistisch → „Symbolbild (KI)“</span>}
                 {v.art === "foto" && v.nachweis && <span>Nachweis: {v.nachweis}</span>}
+                {v.im_text && <span className="am-warn">Zwischenbild im Text – nicht als Aufmacher gedacht</span>}
                 {typeof v.kosten_usd === "number" && v.kosten_usd > 0 && <span>{usd(v.kosten_usd)}</span>}
                 {gewaehlt && <span className="am-ok">gewählt</span>}
               </p>

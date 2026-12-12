@@ -4,7 +4,7 @@
 // Regel: Eine indexierbare Seite kanonisiert auf sich selbst. Varianten mit Filter-/Such-Parametern bekommen
 // „noindex, follow“ und KEIN Canonical auf eine andere URL – beides zusammen wären widersprüchliche Signale.
 import type { Metadata } from "next";
-import { MAGAZIN_VERLINKT } from "./schalter";
+import { FACEBOOK_URL, INSTAGRAM_URL, MAGAZIN_VERLINKT, SOCIAL_PROFILE_VERLINKT } from "./schalter";
 
 export const SITE_NAME = "dies.das.düsseldorf";
 
@@ -41,7 +41,8 @@ export function markeJsonLd(siteUrl: string): Record<string, unknown> {
         description: MARKE_SATZ,
         // Redaktionsgrundsätze des Magazins (Plan Redaktion 5.4), erst mit dem Livegang
         ...(MAGAZIN_VERLINKT ? { publishingPrinciples: `${siteUrl}/magazin/redaktion` } : {}),
-        // sameAs (Social-Media-Profile) erst wieder, wenn Instagram aktiv bespielt wird (12.11.2026)
+        // sameAs (Social-Media-Profile) erst, wenn Instagram aktiv bespielt wird (Plan Social, Schritt 9)
+        ...(SOCIAL_PROFILE_VERLINKT ? { sameAs: [INSTAGRAM_URL, FACEBOOK_URL] } : {}),
       },
       {
         "@type": "WebSite",

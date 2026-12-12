@@ -8,8 +8,9 @@ import { PartnerLinksDatenschutz } from "@/components/partner-links";
  * Stand mit Nutzerkonten (Plan Nutzerkonten Schritt 8): auf den Monat setzen, in dem KONTEN_AKTIV eingeschaltet wird.
  * Ohne Schalter gilt weiter der bisherige Stand.
  */
-const STAND_MIT_KONTEN = "November 2026";
-const STAND_OHNE_KONTEN = "Oktober 2026";
+// Dezember 2026: Abschnitt 8 neu (Plan Social, Anhang B)
+const STAND_MIT_KONTEN = "Dezember 2026";
+const STAND_OHNE_KONTEN = "Dezember 2026";
 
 export const metadata: Metadata = {
   title: "Datenschutzerklärung",
@@ -192,9 +193,10 @@ export default function DatenschutzSeite() {
 
       <h3>Instagram und Facebook (Meta)</h3>
       <p>
-        Wir betreiben eine Instagram-Seite und ggf. eine Facebook-Seite innerhalb der Meta-Plattformen.
-        Betreiber ist die Meta Platforms Ireland Limited, Merrion Road, Dublin 4, D04 X2K5, Irland. Wenn Sie
-        unsere Social-Media-Seiten besuchen, erhebt Meta Ihre Daten gemäß der{" "}
+        Wir betreiben das Instagram-Profil @dies.das.duesseldorf (instagram.com/dies.das.duesseldorf) und die
+        Facebook-Seite facebook.com/dies.das.duesseldorf. Betreiber der Plattformen ist die Meta Platforms Ireland
+        Limited, Merrion Road, Dublin 4, D04 X2K5, Irland. Wenn Sie unsere Profile besuchen, verarbeitet Meta Ihre
+        Daten nach der{" "}
         <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">
           Meta-Datenschutzrichtlinie
         </a>
@@ -216,12 +218,20 @@ export default function DatenschutzSeite() {
         Standardvertragsklauseln gemäß Art. 46 Abs. 2 lit. c DSGVO.
       </p>
 
-      <h3>Instagram Graph API (automatisches Posting)</h3>
+      {/* Plan docs/plan-social-2026-11-25.md, Anhang B (Anwalt ohne Bedenken, 08.12.2026) */}
+      <h3>Automatisches Veröffentlichen auf Instagram und Facebook</h3>
       <p>
-        Wir nutzen die Instagram Graph API, um automatisiert Inhalte auf unserem Instagram-Profil zu
-        veröffentlichen. Dabei werden ausschließlich von uns erstellte Inhalte (Event-Posts, Bilder,
-        Beschreibungen) an die Meta-Server übermittelt. Es werden keine personenbezogenen Daten unserer
-        Website-Nutzer an die Instagram Graph API übertragen.
+        Wir veröffentlichen Beiträge auf unseren Profilen teilweise automatisiert über die Schnittstellen von Meta
+        (Instagram Graph API, Facebook Graph API). Dabei übermitteln wir von uns gestaltete Grafiken und Texte, Bilder
+        zu den vorgestellten Veranstaltungen sowie öffentliche Angaben zu Veranstaltungen (Titel, Datum, Ort).
+        Personenbezogene Daten von Nutzerinnen und Nutzern unserer Website werden dabei nicht übermittelt.
+      </p>
+
+      <h3>Linkseite für Instagram</h3>
+      <p>
+        Die Seite diesdas.events/links, auf die unser Instagram-Profil verweist, ist ein Teil dieser Website. Sie setzt
+        selbst keine zusätzlichen Cookies und nutzt kein zusätzliches Tracking; es gelten die Angaben zum Server-Log in
+        Abschnitt 3 und die Auswahl im Cookie-Banner (Google Analytics nur nach Einwilligung).
       </p>
 
       <h2>9. Externe Inhalte und Drittanbieter</h2>

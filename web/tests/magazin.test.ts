@@ -58,15 +58,15 @@ import {
 import { auswahlRechnen, schluesselOk, zeitraumPassend } from "@/lib/magazin-auswahl";
 import { imErlaubtenOrdner } from "@/lib/magazin-bild-pfad";
 import { ERLAUBTE_FALLBACK_HEROS, heroErlaubt, heroFuer, RUBRIK_ERSATZ, zuschnittPruefen } from "@/lib/magazin-bilder";
-import { magazinOrtBild, ortZiel } from "@/lib/magazin-daten";
+import { magazinOrtBild, magazinOrtFoto, ortZiel } from "@/lib/magazin-daten";
 import { feedXml, FEED_MAX, rfc822, xml } from "@/lib/magazin-feed";
 import { artikelJsonLd, autorJsonLd } from "@/lib/magazin-json-ld";
-import { einbettungPruefen, inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
+import { eigeneNummern, einbettungPruefen, inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
 import {
   magazinBeitragEntscheidung, pfadPruefen, routeVon, sha256Hex, speicherLeeren, vorschauPruefen,
 } from "@/lib/pfad-pruefung";
 import { seitenAlternates, seitenMetadaten } from "@/lib/seo";
-import { AutorZeile, eventsGruppieren, MagazinOrtKarte, MagazinText } from "@/components/magazin";
+import { abschnitteBilden, AutorZeile, eventsGruppieren, kartenNebenText, MagazinOrtKarte, MagazinText } from "@/components/magazin";
 import { erwaehntIn, lesetippFuer, startAuswahl, wochenvorschauFuer } from "@/components/magazin-verweise";
 import { filterRubriken, karteDaten, themenZaehlen, titelgeschichte } from "@/lib/magazin-uebersicht";
 import { sammlungJsonLd } from "@/lib/magazin-json-ld";
@@ -151,6 +151,13 @@ describe("Renderer", () => {
   it("Inhaltsverzeichnis erst ab drei ##-Überschriften, Anker eindeutig", () => {
     expect(inhaltsverzeichnis(parsen("## A\n\n## B"))).toEqual([]);
     expect(inhaltsverzeichnis(parsen("## Tipp\n\n## Tipp\n\n## Märkte")).map((t) => t.id)).toEqual(["tipp", "tipp-2", "maerkte"]);
+  });
+
+  it("nummerierte Überschriften: Inhaltsverzeichnis ohne eigene Nummern (keine „1. 1. …“)", () => {
+    expect(eigeneNummern(inhaltsverzeichnis(parsen("## 1. Musical\n\n## 2. Kino\n\n## Noch mehr Ideen")))).toBe(true);
+    expect(eigeneNummern([{ text: "10) Vorlesen" }])).toBe(true);
+    expect(eigeneNummern(inhaltsverzeichnis(parsen("## Die WM\n\n## Gratis schauen\n\n## Finale am 3. Januar")))).toBe(false);
+    expect(eigeneNummern([{ text: "2026 im Rückblick" }])).toBe(false);
   });
 });
 
@@ -660,6 +667,47 @@ describe("Event-Einbettungen gruppieren", () => {
   });
 });
 
+// ---------- Gliederung: Abschnitte und Karte neben Text (11.12.2026) ----------
+describe("Abschnitte und Karte neben Text", () => {
+  const absatz = (t: string) => ({ art: "absatz" as const, inhalt: [{ art: "text" as const, text: t }] });
+  const e = (id: string) => ({ art: "einbettung" as const, typ: "event" as const, id });
+  const h2 = (t: string) => ({ art: "h2" as const, id: t, text: t });
+
+  it("Text vor 1–2 Karten wird ein Paar, ab drei Karten bleibt das Raster", () => {
+    const teile = kartenNebenText(eventsGruppieren([absatz("a"), absatz("b"), e("1"), absatz("c"), e("2"), e("3"), absatz("d"), e("4"), e("5"), e("6"), h2("x"), e("7")]));
+    expect(teile.map((t) => t.art === "paar" ? `paar(${t.text.length}:${t.ids.join("")})` : t.art === "events" ? `events(${t.ids.join("")})` : t.art))
+      .toEqual(["absatz", "paar(1:1)", "paar(1:23)", "absatz", "events(456)", "h2", "events(7)"]);
+  });
+
+  it("Ort-Karte mit dem Absatz davor als Paar, Ort ohne Text bleibt allein", () => {
+    const ort = (id: string) => ({ art: "einbettung" as const, typ: "ort" as const, id });
+    const teile = kartenNebenText(eventsGruppieren([absatz("a"), ort("fattys"), ort("pitcher")]));
+    expect(teile.map((t) => (t.art === "paar" ? `paar(${t.ort})` : t.art))).toEqual(["paar(fattys)", "einbettung"]);
+  });
+
+  it("Selbst-Nachweis entfällt, fremder bleibt", () => {
+    const bild = (n: string) => renderToStaticMarkup(createElement(MagazinText, { bloecke: parsen(`{{bild:ki-20261211101648-6e49 | Dartpfeil | ${n}}}`), events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
+    expect(bild("Illustration: dies.das.düsseldorf")).not.toContain("figcaption");
+    expect(bild("Foto: Karolina Grabowska / Pexels")).toContain("<figcaption>Foto: Karolina Grabowska / Pexels</figcaption>");
+  });
+
+  it("Abschnitte je Überschrift, Einleitung ohne Überschrift", () => {
+    const ab = abschnitteBilden([absatz("intro"), h2("a"), absatz("x"), h2("b")]);
+    expect(ab.map((a) => a.map((t) => t.art).join(","))).toEqual(["absatz", "h2,absatz", "h2"]);
+    expect(abschnitteBilden([h2("a")]).length).toBe(1);
+  });
+
+  it("weiß/grau abwechselnd ab der ersten Überschrift, Karte im Paar", () => {
+    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: [absatz("intro"), h2("a"), absatz("x"), h2("b"), absatz("y"), h2("c")], events: [], orte: [], heute: "2026-12-11" }));
+    expect(html.match(/mz-abschnitt--hell/g)?.length).toBe(2);
+    expect(html.indexOf("mz-abschnitt--hell")).toBeGreaterThan(html.indexOf("intro"));
+    // Ohne geladene Events bleibt nur der Text (kein leeres Paar)
+    const ohne = renderToStaticMarkup(createElement(MagazinText, { bloecke: [absatz("t"), e("00000000-0000-4000-8000-000000000001")], events: [], orte: [], heute: "2026-12-11" }));
+    expect(ohne).toContain("<p><span>t</span></p>");
+    expect(ohne).not.toContain("mz-paar");
+  });
+});
+
 
 // ---------- Magazin-Übersicht (25.11.2026) ----------
 describe("Magazin-Übersicht", () => {
@@ -718,5 +766,70 @@ describe("Ortskarte mit eigenem Bild", () => {
     const html = renderToStaticMarkup(createElement(MagazinOrtKarte, { ort: { slug: "jaenner", name: "Jaenner", typ: "cafe", stadtteil: "Flingern", pfad: "/guides/restaurants-cafes/jaenner", bild: "/ort-bilder/restaurants-cafes/jaenner.webp" } }));
     expect(html).toContain('src="/ort-bilder/restaurants-cafes/jaenner.webp"');
     expect(html).not.toContain("mz-ort__icon");
+  });
+});
+
+// ---------- Zwischenbild {{bild:…}} (11.12.2026) ----------
+describe("Zwischenbild im Text", () => {
+  it("Variante, Alt-Text und Nachweis; falsche Formen bleiben Text", () => {
+    expect(parsen("{{bild:ki-20261211101648-6e49 | Dartpfeil im Flug | dies.das.düsseldorf}}")).toEqual([
+      { art: "bild", variante: "ki-20261211101648-6e49", alt: "Dartpfeil im Flug", nachweis: "dies.das.düsseldorf" },
+    ]);
+    expect(parsen("{{bild:foto-20261211101648-6e49 | Feuerwerk am Rhein}}")).toEqual([
+      { art: "bild", variante: "foto-20261211101648-6e49", alt: "Feuerwerk am Rhein", nachweis: null },
+    ]);
+    for (const falsch of ["{{bild:../x | Alt}}", "{{bild:ki-20261211101648-6e49}}", "{{bild:ki-1-6e49 | Alt}}", "{{bild:ki-20261211101648-6e49 | <b>x</b>}}"]) {
+      expect(parsen(falsch).some((b) => b.art === "bild")).toBe(false);
+    }
+  });
+
+  it("Designvariante bild-breit: eigener Block-Schalter und Klasse", () => {
+    const b = parsen("{{bild-breit:ki-20261211114731-bd70 | Dartwurf}}");
+    expect(b).toEqual([{ art: "bild", variante: "ki-20261211114731-bd70", alt: "Dartwurf", nachweis: null, breit: true }]);
+    expect(parsen("{{bild:ki-20261211114731-bd70 | Dartwurf}}")[0]).not.toHaveProperty("breit");
+    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: b, events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
+    expect(html).toContain('class="mz-bild mz-bild--breit"');
+    expect(parsen("{{bild-schmal:ki-20261211114731-bd70 | Dartwurf}}")[0].art).not.toBe("bild");
+  });
+
+  it("Bild aus dem Bucket des Beitrags mit Bildunterschrift", () => {
+    const html = renderToStaticMarkup(createElement(MagazinText, { bloecke: parsen("{{bild:ki-20261211101648-6e49 | Dartpfeil | Foto: Pexels}}"), events: [], orte: [], heute: "2026-12-11", beitragId: "8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58" }));
+    expect(html).toContain('src="/magazin-bilder/8c3e5a91-6f2d-4b7a-a1e4-3d9f0b2c7e58/ki-20261211101648-6e49.webp"');
+    expect(html).toContain('alt="Dartpfeil"');
+    expect(html).toContain("<figcaption>Foto: Pexels</figcaption>");
+  });
+});
+
+// ---------- Ortskarte mit Google-Foto wie im Guide (Nachtrag 11.12.2026) ----------
+describe("Ortskarte mit Google-Foto", () => {
+  const google = { name: "places/abc/photos/xyz", autor: "Max M.", autor_url: "https://maps.google.com/contrib/1" };
+  it("Google-Foto über /ort-foto, nur mit Nachweis", () => {
+    expect(magazinOrtFoto({ slug: "fattys", bild_url: null, bild_attribution: "Max M.", extras: { google_foto: google, foto_version: 2 } }))
+      .toEqual({ bild: "/ort-foto/fattys?v=2", nachweis: "Max M." });
+    expect(magazinOrtFoto({ slug: "fattys", bild_url: null, bild_attribution: null, extras: { google_foto: google } }))
+      .toEqual({ bild: null, nachweis: null });
+    expect(magazinOrtFoto({ slug: "leer", bild_url: null, bild_attribution: "x", extras: {} })).toEqual({ bild: null, nachweis: null });
+  });
+
+  it("eigenes Bild geht vor und braucht keinen Nachweis", () => {
+    expect(magazinOrtFoto({ slug: "jaenner", bild_url: "/ort-bilder/restaurants-cafes/jaenner.webp", bild_attribution: "Google", extras: { google_foto: google } }))
+      .toEqual({ bild: "/ort-bilder/restaurants-cafes/jaenner.webp", nachweis: null });
+  });
+
+  it("Fremdbild mit Nachweispflicht erscheint mit Nachweis", () => {
+    expect(magazinOrtFoto({ slug: "koe-on-ice", bild_url: "/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp", bild_attribution: "DEG", extras: {} }))
+      .toEqual({ bild: "/ort-bilder/weihnachtsmaerkte/koe-on-ice.webp", nachweis: "DEG" });
+  });
+
+  it("Karte zeigt den Fotonachweis", () => {
+    const html = renderToStaticMarkup(createElement(MagazinOrtKarte, { ort: { slug: "fattys", name: "Fatty's", typ: "kneipe", stadtteil: "Altstadt", pfad: null, bild: "/ort-foto/fattys", nachweis: "Max M." } }));
+    expect(html).toContain('src="/ort-foto/fattys"');
+    expect(html).toContain("Foto: Max M.");
+  });
+
+  it("Karte zeigt kein Proxy-Bild ohne Nachweis (Cursor 11.12., Befund 4)", () => {
+    const html = renderToStaticMarkup(createElement(MagazinOrtKarte, { ort: { slug: "fattys", name: "Fatty's", typ: "kneipe", stadtteil: "Altstadt", pfad: null, bild: "/ort-foto/fattys", nachweis: null } }));
+    expect(html).not.toContain("<img");
+    expect(html).toContain("mz-ort__icon");
   });
 });
