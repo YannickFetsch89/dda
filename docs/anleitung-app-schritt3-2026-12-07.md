@@ -42,6 +42,17 @@ MSYS_NO_PATHCONV=1 openssl req -new -key verteilung.key -out verteilung.csr -sub
 `MSYS_NO_PATHCONV=1` ist nötig: Ohne den Zusatz macht Git Bash aus `/CN=…` einen Windows-Pfad und `openssl`
 bricht ab (geprüft 12.12.2026 mit Git 2.56 / OpenSSL 4.1).
 
+**Alternativ in PowerShell** (dasselbe `openssl` aus Git, ohne den Zusatz; geprüft 12.12.2026):
+
+```powershell
+$O = "C:\Program Files\Git\usr\bin\openssl.exe"
+cd C:\diesdas-app-schluessel
+& $O genrsa -out verteilung.key 2048
+& $O req -new -key verteilung.key -out verteilung.csr -subj "/CN=dies.das App Verteilung/C=DE"
+```
+
+Für die beiden Befehle in Punkt 3 unten dann ebenfalls `& $O` statt `openssl` schreiben.
+
 1. https://developer.apple.com/account/resources/certificates/list → **+** → **Apple Distribution** → Weiter.
 2. Die Datei `verteilung.csr` hochladen → **Herunterladen** → `distribution.cer` in den Schlüssel-Ordner.
 3. Wieder in Git Bash, ein **neues Passwort** vergeben, wenn gefragt (in den Passwort-Manager als „iOS-Zertifikat“):
