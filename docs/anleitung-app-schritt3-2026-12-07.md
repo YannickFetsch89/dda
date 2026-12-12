@@ -51,7 +51,17 @@ cd C:\diesdas-app-schluessel
 & $O req -new -key verteilung.key -out verteilung.csr -subj "/CN=dies.das App Verteilung/C=DE"
 ```
 
-Für die beiden Befehle in Punkt 3 unten dann ebenfalls `& $O` statt `openssl` schreiben.
+Für die beiden Befehle in Punkt 3 unten dann ebenfalls `& $O` statt `openssl` schreiben. **Achtung:** In PowerShell
+kann dieses `openssl` nicht nach einem Passwort fragen (es wartet still). Das Passwort deshalb verdeckt abfragen und
+über eine Umgebungsvariable übergeben:
+
+```powershell
+$p = Read-Host "Neues Passwort fuer das iOS-Zertifikat" -AsSecureString
+$env:P12_PASSWORT = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p))
+& $O pkcs12 -export -inkey verteilung.key -in verteilung.pem -out verteilung.p12 -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -passout env:P12_PASSWORT
+& $O pkcs12 -in verteilung.p12 -noout -passin env:P12_PASSWORT; "Rueckgabe: $LASTEXITCODE (0 = in Ordnung)"
+Remove-Item Env:P12_PASSWORT; Remove-Variable p
+```
 
 1. https://developer.apple.com/account/resources/certificates/list → **+** → **Apple Distribution** → Weiter.
 2. Die Datei `verteilung.csr` hochladen → **Herunterladen** → `distribution.cer` in den Schlüssel-Ordner.
