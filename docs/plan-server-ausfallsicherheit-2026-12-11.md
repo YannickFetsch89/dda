@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Teil A umgesetzt und abgenommen (12.12.2026, A4.2 d und A4.5 siehe Historie) · Teil B: B0 als Nächstes (ohne Hoster-Anfrage, F2 geändert 12.12.) ·
+**Stand:** 11.12.2026 · **Status:** Teil A live und abgenommen (12.12.2026) · Teil B: B0 ausgewertet, B2 gebaut, Cursor-Prüfung (Anhang J) steht aus ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -277,6 +277,21 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   277 abgeschlossenen HTTP 200, nur der Test-Anstoß; Schlussblick nach 13:20 UTC wird hier nachgetragen.
 - 12.12.2026: **Entscheidung Auftraggeber: Teil B ohne Anfrage beim Hoster** (F2 geändert, B1 entfällt, B2 nur eigene
   Kopie). Begründung siehe F2.
+- 12.12.2026: Teil A gepusht (`c3855c4`), Deploy 48974004981 grün, Website 200. B0 gepusht (`aeebc50`), Deploy
+  48974212269 grün. **Diagnose-Lauf 48974353318 (B0):** Node v20.20.2 / npm 10.8.2 unter `/usr/bin`; Architektur `x86_64`
+  (→ `x64`); glibc **2.36** (Debian 12, ≥ 2.28 erfüllt); keine weiteren Node-Versionen; `curl`, `tar`, `gzip` vorhanden,
+  **`sha256sum` fehlt**; Test-Kopie von `/usr/bin/true` im Home: Exit-Code 0 → **Programme aus dem Home sind
+  ausführbar**; `df`, `quota`, `mount` liefern im Jail nichts (freier Platz unbekannt – ein voller Datenträger ließe
+  Download oder Entpacken scheitern, der Deploy bräche dann vor `git pull` ab). Regel F2 (2) ist damit erfüllt.
+- 12.12.2026: **B2 gebaut** (`deploy.yml`, direkt nach dem `uv`-PATH). Umsetzungsnotizen gegenüber B2:
+  (1) Statt `SHASUMS256.txt` beim Deploy zu laden und mit `sha256sum -c` zu prüfen, steht die Prüfsumme **fest im
+  Workflow** (`NODE_SHA256`, beim Bau aus `nodejs.org/dist/v22.24.0/SHASUMS256.txt` übernommen) – strenger, weil die
+  Prüfsumme nicht von derselben Quelle kommt wie die Datei; Update = Version und Prüfsumme gemeinsam ändern (F3).
+  (2) Weil `sha256sum` fehlt, rechnet die Python-Umgebung des Servers (`dda/venv/bin/python`, `hashlib`) die Prüfsumme.
+  (3) Version **22.24.0** (Sicherheitsversion vom 07.12.2026). (4) Für eine andere Architektur als `x64` bricht der
+  Deploy ab, bis eine passende Prüfsumme eingetragen ist. (5) `npm` wird nicht ausgeführt, nur geprüft, dass es im
+  selben Ordner liegt wie `node` (npm-Aufrufe vor dem Setzen von `jail-shim.cjs` könnten im Jail scheitern).
+  Prüfauftrag: Anhang J.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
@@ -629,4 +644,38 @@ Prüfe:
 Schreibe den Bericht nach docs/cursor-pruefung-push-teil-a-2026-12-12.md: nummerierte Befunde mit Schwere
 (hoch/mittel/niedrig), Beleg und Ersatztext, am Ende „Push freigabefähig: ja/nein“ – „ja“ nur, wenn kein Befund mit
 Schwere hoch oder mittel offen ist.
+```
+
+## Anhang J – Prüfauftrag für Cursor (Umsetzung B2, deploy.yml)
+
+```text
+Du prüfst die Umsetzung von Schritt B2 im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD), bevor sie gepusht wird.
+Jeder Push auf claude/setup-project-structure-5QNOf ist ein Live-Deploy – und diese Änderung steckt im Deploy selbst.
+Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und Zeile oder offizielle Doku mit
+Abrufdatum).
+
+Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md (F2, F3, B0–B3, Historie mit dem B0-Ergebnis und den
+Umsetzungsnotizen zu B2), .github/workflows/deploy.yml (ganz), web/deploy/website.sh und web/deploy/jail-shim.cjs.
+Umfang der Änderung: git diff HEAD~1 HEAD -- .github/workflows/deploy.yml
+
+Prüfe:
+1. Plantreue: Setzt der neue Block B2 vollständig um (Architektur-Abbildung, Download, Prüfsumme, Entpacken in
+   Zwischenordner, innerer Ordner, PATH vor dem uv-Teil, node -v = v22, npm aus demselben Ordner, Abbruch vor git
+   pull)? Sind die Abweichungen (feste Prüfsumme statt SHASUMS256.txt, Python statt sha256sum, npm nur per Pfad
+   geprüft) richtig begründet und mindestens so sicher?
+2. Korrektheit unter set -e (Zeile 96) in bash über appleboy/ssh-action: Bricht jeder Fehlerfall sauber ab (Download,
+   Prüfsumme, tar, mv, falsche Version)? Gibt es Befehle, deren Fehlschlag set -e nicht erkennt (Pipes, Befehls-
+   ersetzung in Bedingungen, case)? Ist der Block wiederholbar (zweiter Deploy: Ordner vorhanden → kein Download)?
+   Was passiert bei einem abgebrochenen Lauf (halber Zwischenordner, halber Zielordner)?
+3. Stimmt die Prüfsumme für node-v22.24.0-linux-x64.tar.gz mit https://nodejs.org/dist/v22.24.0/SHASUMS256.txt überein?
+   Ist 22.24.0 die aktuelle 22er-Version?
+4. Wechselwirkungen: LD_LIBRARY_PATH (~/.local/lib) vor dem Node-Start – kann das Node 22 stören? node-pfad (Z. nach
+   dem Block) zeigt danach auf Node 22 – startet website.sh (Wächter, Schleife, nach Hoster-Neustart) damit korrekt?
+   npm ci/Build mit Node 22 und jail-shim.cjs; sharp; Concurrency mit dem Wächter.
+5. Rückweg: Reicht ein Revert dieses Commits + Push wirklich, um sauber auf Node 20 zurückzukommen?
+6. Abnahme B3: Was genau soll nach dem Deploy geprüft werden, und fehlt dafür etwas?
+
+Schreibe den Bericht nach docs/cursor-pruefung-b2-node22-2026-12-12.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „B2 pushbereit: ja/nein“ – „ja“ nur, wenn kein Befund
+mit Schwere hoch oder mittel offen ist.
 ```
