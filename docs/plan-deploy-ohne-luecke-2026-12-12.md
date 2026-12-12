@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 12.12.2026 · **Status:** Entwurf, Cursor-Befunde eingearbeitet, wartet auf Nachprüfung (Anhang B) und Freigabe · **Bereich:** Server/Deploy
+**Stand:** 12.12.2026 · **Status:** Cursor-geprüft (Prüfung + Nachprüfung eingearbeitet), wartet auf F1 (Platz) und Freigabe · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -42,7 +42,7 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 | E2 | Woher weiß die Website, welcher Ordner aktiv ist? | Datei `~/bin/next-ordner` (neben `~/bin/node-pfad`) mit genau einem der drei Namen. `website.sh` liest sie **vor jedem Start** von Next (auch in der Wächter-Schleife und nach einem Hoster-Neustart) und exportiert `DDA_NEXT_ORDNER`. Fehlt sie oder steht etwas anderes darin → `.next` (Verhalten wie heute). Der Deploy schreibt sie atomar (Hilfsdatei + `mv`). `website.sh` liest die Datei in `schleife()` **in jeder Iteration** vor `./node_modules/.bin/next start` und exportiert `DDA_NEXT_ORDNER` (dieselbe Allowlist wie in `next.config.ts`) – nicht nur einmal beim Start der Schleife. |
 | E3 | Wann wird umgeschaltet? | Erst nach **erfolgreichem** Build: `next-ordner` auf den neuen Ordner setzen, dann `website.sh neustart`. Scheitert der Build, bleibt `next-ordner` unverändert, die laufende Website merkt nichts. |
 | E4 | Was, wenn die neue Version nicht startet? | Die Prüfung nach dem Neustart (`curl` auf `/`, `deploy.yml` Z. 328) bekommt einen **Rückfall**: antwortet die neue Version nicht, schreibt der Deploy den **vorigen** Ordnernamen atomar zurück, startet neu, prüft erneut. Antwortet der Rückfall: Log „Rückfall auf `<voriger>` ok“, Deploy endet mit **Fehler** (Exit 1, GitHub-Mail), damit klar ist, dass der neue Build unbrauchbar war. Antwortet auch der Rückfall nicht: `next-ordner` bleibt auf dem vorigen Namen, Log mit beiden Fehlern, Exit 1; kein weiteres Umschalten. Der Wächter/Anstoß versucht weiter den vorigen Ordner – manuelles Eingreifen (Diagnose, ggf. Not-Deploy). Der vorige Ordner ist durch A/B noch vollständig da; ein dritter Notfall-Pfad (z. B. `.next`) ist nicht nötig und nach E8 ohnehin weg. |
-| E5 | `npm ci` ersetzt `node_modules` unter der laufenden Website | `npm ci` läuft nur, wenn sich etwas geändert hat. Prüfwert = SHA-256 des Inhalts von `web/package-lock.json` plus Ausgabe von `node -v`, eine Zeile, Datei `web/node_modules/.dda-stand`. **Schreiben nur nach erfolgreichem** `npm ci` (Exit 0). Gleicher Wert und `node_modules/.bin/next` ausführbar → `npm ci` überspringen; sonst `npm ci`, danach Stand-Datei neu schreiben. Fehlt die Stand-Datei oder `.bin/next` → immer `npm ci`. Bei geänderten Paketen bleibt die Lücke für diesen einen Deploy bestehen (selten; in der Historie zählen). `prebuild` (Karte-Worker) läuft weiter vor jedem `npm run build`. Ein zweiter `node_modules`-Ordner lohnt den Platz nicht. Die SHA-256 rechnet wie bei Node 22 die Python-Umgebung des Servers (`sha256sum` fehlt, Diagnose B0 der Ausfallsicherheit). |
+| E5 | `npm ci` ersetzt `node_modules` unter der laufenden Website | `npm ci` läuft nur, wenn sich etwas geändert hat. Prüfwert = SHA-256 des Inhalts von `web/package-lock.json` plus Ausgabe von `node -v`, eine Zeile, Datei `web/node_modules/.dda-stand`. **Schreiben nur nach erfolgreichem** `npm ci` (Exit 0). Gleicher Wert und `node_modules/.bin/next` ausführbar → `npm ci` überspringen; sonst `npm ci`, danach Stand-Datei neu schreiben. Fehlt die Stand-Datei oder `.bin/next` → immer `npm ci`. Bei geänderten Paketen bleibt die Lücke für diesen einen Deploy bestehen (selten; in der Historie zählen). `prebuild` (Karte-Worker) läuft weiter vor jedem `npm run build`. Ein zweiter `node_modules`-Ordner lohnt den Platz nicht. Die SHA-256 rechnet wie bei Node 22 die Python-Umgebung des Servers (`sha256sum` fehlt, Diagnose B0 der Ausfallsicherheit); Aufruf wie `deploy.yml` Z. 259 über `dda/venv/bin/python` und `hashlib`. Schlägt die Hash-Berechnung fehl → wie bei abweichendem Stand: `npm ci` ausführen (kein Überspringen). |
 | E6 | `tsconfig.json` | `next build` trägt für einen anderen `distDir` selbst `<ordner>/types/**/*.ts` und `<ordner>/dev/types/**/*.ts` in `web/tsconfig.json` ein (nachgelesen in `node_modules/next/dist/lib/typescript/writeConfigurationDefaults.js` Z. 302–317 mit den Mustern aus `type-paths.js` Z. 29–39: nur wenn der Eintrag fehlt; `next-env.d.ts`, das Next ebenfalls schreibt, ist bereits gitignored). Auf dem Server wäre `tsconfig.json` dann geändert, und `git pull` könnte beim nächsten Deploy scheitern. Deshalb stehen die Einträge für `.next-a` und `.next-b` **vorab im Repo**. Abnahme prüft `git status` auf dem Server. |
 | E7 | Weitere Stellen | `web/.gitignore`: `/.next-a/` und `/.next-b/`. `web/eslint.config.mjs`: beide Ordner ignorieren. Diagnose-Zeile im Deploy (Z. 73) und `diagnose.yml`: aktiven Ordner und Größe beider Ordner zeigen. |
 | E8 | Alter Ordner `.next` | Nach dem ersten erfolgreichen Umschalten bleibt `.next` noch genau einen Deploy lang als Rückfall liegen; der **zweite** Deploy im neuen Ablauf löscht ihn (dann gibt es `.next-a` und `.next-b` als Rückfall). |
@@ -52,12 +52,12 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| F1 | Platz | Bitte im Timme-Kundenbereich ablesen, wie viel Speicher das Paket hat und wie viel belegt ist. **Regel:** Reicht der freie Platz für das Dreifache des größten Wertes aus V0 plus 1 GB Puffer, bauen wir E1 so. Reicht er nicht, nimmt jeder Ordner vor dem Build nur noch den Teil von `.next` mit, der für den Betrieb nötig ist (ohne `cache`) – das klärt V0. Reicht auch das nicht, ruht der Plan, und Claude legt die Lage vor. |
+| F1 | Platz | Bitte im Timme-Kundenbereich ablesen, wie viel Speicher das Paket hat und wie viel belegt ist. **Regel:** Maßzahl ist die Größe von `web/.next` aus dem Diagnose-Lauf (`du -sh web/.next`; hilfsweise Summe von cache+server+static aus V0 – **nicht** Home, **nicht** `node_modules`). Reicht der freie Platz für das **Dreifache dieser Maßzahl** plus 1 GB Puffer, bauen wir E1 so. Reicht er nicht, nimmt jeder Ordner vor dem Build nur noch den Teil, der für den Betrieb nötig ist (ohne `cache`) – das klärt V0. Reicht auch das nicht, ruht der Plan, und Claude legt die Lage vor. Home- und `node_modules`-Größen aus V0 dienen nur der Lagebeschreibung. |
 | F2 | Zeitpunkt | Bau und Push an einem Werktag zwischen 10 und 12 Uhr (wie Ausfallsicherheit B3). |
 
 ## 4. Schritte
 
-- **V0 (Claude):** `diagnose.yml` um Größen ergänzen: `du -sh` von `web/.next/cache`,
+- **V0 (Claude):** `diagnose.yml` um Größen ergänzen: `du -sh` von `web/.next` (Maßzahl für F1), `web/.next/cache`,
   `web/.next/server`, `web/.next/static`, `web/node_modules` und des ganzen Home-Ordners
   (zusätzlich die bestehenden Diagnose-Zeilen). Push auf den Hauptbranch = **voller Deploy**
   (wie jeder andere Push: `npm ci`/`build`/`neustart` mit der heutigen Lücke) – das ist bewusst
@@ -80,8 +80,8 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
      absichtlich leeren Ordner laufen lassen – erwartet: Rückschreiben des vorigen Namens, zweiter Start, Abbruch mit
      Fehlermeldung.
 - **V2 (Cursor):** Prüfung von Plan und Umsetzung (Anhang A). Befunde einarbeiten, im Plan vermerken.
-- **V3 (Claude, nach Freigabe):** Nur nach F1-OK (freier Platz ≥ 3× größter V0-Wert + 1 GB, oder Freigabe der
-  abgespeckten Variante ohne `cache`). Push in der Reihenfolge, die keinen halben Zustand erlaubt: `website.sh` und
+- **V3 (Claude, nach Freigabe):** Nur nach F1-OK (freier Platz ≥ 3 × Größe von `web/.next` laut V0/Diagnose + 1 GB, oder
+  Freigabe der abgespeckten Variante ohne `cache`). Push in der Reihenfolge, die keinen halben Zustand erlaubt: `website.sh` und
   `next.config.ts` kommen im selben Commit wie die `deploy.yml`-Änderung. Der Deploy kopiert `website.sh` vor dem
   Build (Z. 308), baut nach `.next-a` (aktiv ist beim ersten Mal `.next`, weil `next-ordner` fehlt), schaltet um.
 - **V4 (Claude):** Abnahme (Abschnitt 5), danach ein **zweiter** Deploy (z. B. mit der Historie) als Probe für
@@ -109,11 +109,11 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 - **Next liest `distDir` beim Start anders als beim Build:** fällt in V1 (Schritt 3) auf, bevor etwas live geht.
 - **`website.sh` und Deploy uneinig über den Ordner:** beide lesen dieselbe Datei; fehlt sie, gilt überall `.next`.
 - **Speicher während des Builds:** unverändert (der Build lief schon immer neben der alten Website).
-- **Rückweg:** Commit zurücknehmen und pushen. Der alte Deploy baut dann wieder nach `.next` und startet `website.sh`
-  ohne `next-ordner`-Logik – `.next` muss dafür nicht mehr existieren, der Build legt ihn an. Danach `.next-a`,
-  `.next-b` und `~/bin/next-ordner` per Diagnose-Hinweis löschen lassen (Platz) – oder mit einem kleinen
-  Aufräum-Schritt im Rückweg-Commit. Nach dem Revert-Deploy: Diagnose – aktiver Build ist wieder
-  `web/.next`; danach `.next-a`/`.next-b` und `~/bin/next-ordner` löschen (Platz).
+- **Rückweg:** Commit zurücknehmen und pushen. Der alte Deploy baut dann wieder nach `.next`
+  und startet `website.sh` ohne `next-ordner`-Logik – `.next` muss dafür nicht mehr existieren,
+  der Build legt ihn an. Nach dem Revert-Deploy: Diagnose – aktiver Build ist wieder
+  `web/.next`; danach `.next-a`/`.next-b` und `~/bin/next-ordner` löschen (Platz) – oder denselben
+  Aufräum-Schritt in den Rückweg-Commit legen.
 
 ## 7. Historie
 
@@ -129,6 +129,12 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
   Rückweg mit Diagnose nach dem Revert-Deploy (7). Bestätigt: `next start` liest `distDir` zur Laufzeit, Umschalten
   per Zeiger (nicht Umbenennen) ist sicher, Wechselwirkungen mit Wächter, Social-Takt und Kartendatei unkritisch.
   Eigene Ergänzung: SHA-256 in E5 per Python (kein `sha256sum` auf dem Server).
+- 12.12.2026: **Cursor-Nachprüfung** (`docs/cursor-nachpruefung-deploy-ohne-luecke-2026-12-12.md`): Befunde 1–7 und
+  die Python-Ergänzung richtig eingearbeitet; „umsetzungsreif: nein“ nur wegen eines mittleren Punkts – die
+  Platzregel („größter Wert aus V0“) war mehrdeutig, weil V0 auch das ganze Home misst. Eingearbeitet: Maßzahl ist
+  `web/.next` (F1, V3; V0 misst `web/.next` jetzt ausdrücklich). Niedrig: Rückweg ohne Doppelung, E5 nennt den
+  Python-Aufruf und den Fall „Hash-Berechnung scheitert → `npm ci`“. Laut Bericht ist der Plan nach dieser
+  Klarstellung freigabefähig.
 
 ---
 
