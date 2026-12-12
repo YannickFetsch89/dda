@@ -232,6 +232,51 @@ jobs:
             export LD_LIBRARY_PATH="/home/dies_das_duesseldorfadmin/.local/lib:$LD_LIBRARY_PATH"
             export PATH="/home/dies_das_duesseldorfadmin/.local/bin:$PATH"
 
+            # Node 22 aus dem Home (Plan docs/plan-server-ausfallsicherheit-2026-12-11.md, Teil B): Der Server hat nur
+            # Node 20 unter /usr/bin. Feste Version mit fester Prüfsumme (aus nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt);
+            # Update = beide Werte ändern und pushen. Installiert wird nur, wenn der Ordner fehlt. Steht vor „git pull“,
+            # damit bei jedem Abbruch die laufende Website unverändert auf dem bisherigen Stand weiterläuft.
+            NODE_VERSION=22.24.0
+            NODE_SHA256=041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463
+            NODE_BASIS=/home/dies_das_duesseldorfadmin/node
+            NODE_ZIEL="$NODE_BASIS/v$NODE_VERSION"
+            case "$(uname -m)" in
+              x86_64) NODE_ARCH=x64 ;;
+              aarch64|arm64) NODE_ARCH=arm64 ;;
+              *) echo "Unbekannte Architektur $(uname -m) – Node 22 wird nicht installiert"; exit 1 ;;
+            esac
+            if [ "$NODE_ARCH" != "x64" ]; then
+              echo "Prüfsumme gilt nur für linux-x64 – für $NODE_ARCH erst NODE_SHA256 anpassen"; exit 1
+            fi
+            if [ ! -x "$NODE_ZIEL/bin/node" ]; then
+              NODE_DATEI="node-v$NODE_VERSION-linux-$NODE_ARCH.tar.gz"
+              NODE_TMP="$NODE_BASIS/.tmp-v$NODE_VERSION"
+              rm -rf "$NODE_TMP"
+              mkdir -p "$NODE_TMP"
+              echo "Lade Node $NODE_VERSION ($NODE_ARCH) von nodejs.org"
+              curl -fsSL -m 300 -o "$NODE_TMP/$NODE_DATEI" "https://nodejs.org/dist/v$NODE_VERSION/$NODE_DATEI"
+              # sha256sum gibt es auf dem Server nicht (Diagnose B0) – Prüfung mit Python aus dem venv
+              NODE_IST=$(/home/dies_das_duesseldorfadmin/dda/venv/bin/python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$NODE_TMP/$NODE_DATEI")
+              if [ "$NODE_IST" != "$NODE_SHA256" ]; then
+                echo "Prüfsumme von $NODE_DATEI stimmt nicht – Abbruch, nichts entpackt"; rm -rf "$NODE_TMP"; exit 1
+              fi
+              tar -xzf "$NODE_TMP/$NODE_DATEI" -C "$NODE_TMP"
+              rm -rf "$NODE_ZIEL"   # Reste eines abgebrochenen Laufs (Ordner ohne bin/node)
+              mv "$NODE_TMP/node-v$NODE_VERSION-linux-$NODE_ARCH" "$NODE_ZIEL"
+              rm -rf "$NODE_TMP"
+              echo "Node $NODE_VERSION nach $NODE_ZIEL installiert"
+            fi
+            export PATH="$NODE_ZIEL/bin:$PATH"
+            # Muss Node 22 sein, und npm muss aus demselben Ordner kommen – sonst Abbruch vor „git pull“ und Build
+            case "$(node -v)" in
+              v22.*) ;;
+              *) echo "Falsche Node-Version: $(node -v) ($(command -v node)) – Abbruch"; exit 1 ;;
+            esac
+            if [ "$(dirname "$(command -v npm)")" != "$NODE_ZIEL/bin" ]; then
+              echo "npm kommt nicht aus $NODE_ZIEL/bin ($(command -v npm)) – Abbruch"; exit 1
+            fi
+            echo "Node für Build und Website: $(node -v) aus $NODE_ZIEL/bin"
+
             # Neuesten Code holen
             git pull origin claude/setup-project-structure-5QNOf
 
