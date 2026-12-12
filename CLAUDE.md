@@ -311,7 +311,9 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   Social-Vorhaben geäußert.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
-  28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
+  28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Node 22 im Home des Servers
+  (`deploy.yml`, `NODE_VERSION` + `NODE_SHA256`): vierteljährlich auf Sicherheitsversionen prüfen, Supportende Node 22
+  am 30.04.2027 → Umstieg auf Node 24 im März 2027 planen; Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
   Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später.
 - **Bewusst nicht gemacht:** Toubiz-Abgleich der Weihnachtsmärkte (eigene, geprüfte Daten gehen vor);
   Spielplatz-Typ-Illustrationen (dauerhaft verworfen).

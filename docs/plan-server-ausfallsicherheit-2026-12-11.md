@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Teil A live und abgenommen (12.12.2026) · Teil B: B0 ausgewertet, B2 gebaut, Cursor-Prüfung (Anhang J) steht aus ·
+**Stand:** 11.12.2026 · **Status:** Teil A live und abgenommen (12.12.2026) · Teil B: B0 ausgewertet, B2 gebaut und geprüft (Befund 1 eingearbeitet), Push nach B3 offen ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -45,7 +45,7 @@ nodejs.org EOL (Sicherheitsupdates bis 30.04.2026); Supabase warnt im Website-Lo
 | E5 | Notaus | `DELETE FROM vault.secrets WHERE name = 'github_waechter_token';` stoppt nur die Anstöße (Prüfungen laufen weiter); `SELECT cron.unschedule('waechter-pruefen'); SELECT cron.unschedule('waechter-anstossen');` stoppt alles. Beide Befehle stehen wörtlich im Kopf der SQL-Datei. |
 | F1 | Node-Version auf dem Server | **Node 22** (wie lokal und CI, alles ist darauf getestet). LTS mit Sicherheitsupdates bis 30.04.2027. Node 24 ist bereits LTS; der gemeinsame Wechsel (Server, CI, lokal) auf 24 kommt bewusst später als eigener Plan (Termin: März 2027, steht dann in CLAUDE.md unter „Termine“). |
 | F2 | Wie kommt Node 22 auf den Server (kein root)? | **Geändert am 12.12.2026 durch den Auftraggeber: keine Anfrage beim Hoster.** Begründung: Programme aus dem Home laufen auf dem Server bereits – der Deploy startet bei jedem Lauf `uv` aus `~/.local/bin` (`deploy.yml` Z. 231–239), die Python-Umgebung von `uv` liegt ebenfalls im Home. Updates setzen wir selbst (F3). **Regel jetzt:** ~~(1) Bietet Timme Node 22 an …~~ (entfällt). (2) Eigene Kopie im Home, **wenn** B0 zeigt: Programme aus dem Home sind ausführbar und glibc ≥ 2.28 (Mindestanforderung der offiziellen Node-22-Linux-Pakete). (3) Trifft das nicht zu, ruht Teil B, und Claude legt dem Auftraggeber die Lage vor (kein Bauen auf Verdacht). |
-| F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `/home/dies_das_duesseldorfadmin/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = Versionsnummer ändern + Push. Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
+| F3 | Updates der eigenen Node-Kopie | Version **fest in `deploy.yml`** (`NODE_VERSION=22.x.y`, Ordner `/home/dies_das_duesseldorfadmin/node/v22.x.y/`). Der Deploy installiert nur, wenn der Ordner fehlt. Update = `NODE_VERSION` und `NODE_SHA256` in `deploy.yml` gemeinsam ändern + Push (Prüfsumme aus `nodejs.org/dist/v<Version>/SHASUMS256.txt`). Claude prüft bei jeder Server-Sitzung, spätestens vierteljährlich, nodejs.org auf neue 22er-Sicherheitsversionen (Termin in CLAUDE.md). |
 
 ## 4. Schritte
 
@@ -288,10 +288,17 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   Workflow** (`NODE_SHA256`, beim Bau aus `nodejs.org/dist/v22.24.0/SHASUMS256.txt` übernommen) – strenger, weil die
   Prüfsumme nicht von derselben Quelle kommt wie die Datei; Update = Version und Prüfsumme gemeinsam ändern (F3).
   (2) Weil `sha256sum` fehlt, rechnet die Python-Umgebung des Servers (`dda/venv/bin/python`, `hashlib`) die Prüfsumme.
-  (3) Version **22.24.0** (Sicherheitsversion vom 07.12.2026). (4) Für eine andere Architektur als `x64` bricht der
+  (3) Version **22.24.0** (Sicherheitsversion vom 09.12.2026). (4) Für eine andere Architektur als `x64` bricht der
   Deploy ab, bis eine passende Prüfsumme eingetragen ist. (5) `npm` wird nicht ausgeführt, nur geprüft, dass es im
   selben Ordner liegt wie `node` (npm-Aufrufe vor dem Setzen von `jail-shim.cjs` könnten im Jail scheitern).
   Prüfauftrag: Anhang J.
+- 12.12.2026: **Cursor-Prüfung B2** (`docs/cursor-pruefung-b2-node22-2026-12-12.md`): „pushbereit: nein“ wegen eines
+  mittleren Befunds – startet die installierte Node nicht oder ist es nicht v22, blieb der Zielordner stehen und hätte
+  jeden weiteren Deploy blockiert. **Eingearbeitet** mit dem Ersatztext aus dem Bericht (Ordner löschen, `exit 1`).
+  Prüfsumme und Version 22.24.0 bestätigt, Abweichungen (feste Prüfsumme, Python statt `sha256sum`) als gleichwertig
+  bzw. strenger bewertet. Niedrig: F3 nennt jetzt beide Werte fürs Update; Releasedatum auf 09.12. korrigiert;
+  Zeitfenster B3 (werktags 10–12 Uhr) bleibt. CLAUDE.md-Termin für Node-Updates und das Supportende von Node 22
+  (30.04.2027) ergänzt. Mit Befund 1 erfüllt B2 nach dem Maßstab des Berichts die Bedingung für „pushbereit: ja“.
 
 ## Anhang B – Cursor-Befunde und Umgang
 
@@ -656,7 +663,7 @@ Abrufdatum).
 
 Lies CLAUDE.md, docs/plan-server-ausfallsicherheit-2026-12-11.md (F2, F3, B0–B3, Historie mit dem B0-Ergebnis und den
 Umsetzungsnotizen zu B2), .github/workflows/deploy.yml (ganz), web/deploy/website.sh und web/deploy/jail-shim.cjs.
-Umfang der Änderung: git diff HEAD~1 HEAD -- .github/workflows/deploy.yml
+Umfang der Änderung: git show 6c1937c -- .github/workflows/deploy.yml
 
 Prüfe:
 1. Plantreue: Setzt der neue Block B2 vollständig um (Architektur-Abbildung, Download, Prüfsumme, Entpacken in

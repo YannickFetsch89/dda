@@ -267,10 +267,21 @@ jobs:
               echo "Node $NODE_VERSION nach $NODE_ZIEL installiert"
             fi
             export PATH="$NODE_ZIEL/bin:$PATH"
-            # Muss Node 22 sein, und npm muss aus demselben Ordner kommen – sonst Abbruch vor „git pull“ und Build
-            case "$(node -v)" in
+            # Muss Node 22 sein, und npm muss aus demselben Ordner kommen – sonst Abbruch vor „git pull“ und Build.
+            # Startet Node nicht oder ist es die falsche Version, wird der Ordner gelöscht, damit der nächste Deploy
+            # neu installiert statt am selben kaputten Ordner zu scheitern (Cursor-Prüfung B2, Befund 1).
+            if ! NODE_VER=$(node -v 2>/dev/null); then
+              echo "Node unter $NODE_ZIEL startet nicht – Ordner wird entfernt, nächster Deploy installiert neu"
+              rm -rf "$NODE_ZIEL"
+              exit 1
+            fi
+            case "$NODE_VER" in
               v22.*) ;;
-              *) echo "Falsche Node-Version: $(node -v) ($(command -v node)) – Abbruch"; exit 1 ;;
+              *)
+                echo "Falsche Node-Version: $NODE_VER ($(command -v node)) – Ordner wird entfernt"
+                rm -rf "$NODE_ZIEL"
+                exit 1
+                ;;
             esac
             if [ "$(dirname "$(command -v npm)")" != "$NODE_ZIEL/bin" ]; then
               echo "npm kommt nicht aus $NODE_ZIEL/bin ($(command -v npm)) – Abbruch"; exit 1
