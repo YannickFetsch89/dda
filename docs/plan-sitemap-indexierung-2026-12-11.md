@@ -2,7 +2,7 @@
 
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
-die finale Cursor-Prüfung (Anhang C) und die Freigabe zum Bau ·
+die Nachprüfung durch Cursor (Anhang D, nach der finalen Prüfung mit 3 mittleren Befunden) und die Freigabe zum Bau ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -244,7 +244,8 @@ Auftraggebers).
 3. sonst außerhalb Tag 0–60 bzw. `EVENTS_NAH_TAGE` → nirgends;
 4. sonst ohne Reihe oder Reihe mit weniger als 3 Terminen (Zählung E5) → `events`;
 5. sonst (Reihe ab 3 Terminen) → `events` nur, wenn es zum **nächsten Termintag der Nicht-Ausblick-Termine** dieser Reihe
-   gehört und davon die früheste Uhrzeit ist; alle anderen → nirgends.
+   gehört und davon die früheste Uhrzeit ist; alle anderen → nirgends. „Früheste Uhrzeit“: aufsteigend nach dem
+   `uhrzeit`-Text (`localeCompare`), Events ohne `uhrzeit` zuletzt, bei Gleichstand nach `id` (Cursor F-S5).
 Gemischte Reihe (einige Termine Ausblick, andere nicht): Die Ausblick-Termine stehen alle in `ausblick`, von den übrigen
 gilt Punkt 5; gezählt (≥ 3) werden alle Termine der Reihe. Die Reihen-Seite steht ab 3 Terminen in `reihen`, auch wenn
 alle Termine Ausblick-Events sind.
@@ -311,6 +312,29 @@ laden (Supabase-Fehler, Beispieldaten statt Supabase, Spielstätten nicht ladbar
 `fern.fehler`, `stand.fehler`, `zaehlung.fehler` …). Eine Gruppe, die korrekt leer oder klein ist (Weihnachtsmärkte nach der
 Saison nur mit Hub, Magazin ohne Beiträge, `events` nach Filter leer), liefert HTTP 200 mit dem, was da ist.
 
+**Fehlerkennzeichen je Teil-Sitemap (Cursor F-S1).** „Kein Supabase-Client“ zählt für die Sitemap immer als Fehler.
+
+| Teil-Sitemap | Ladefunktionen | 503, wenn |
+|---|---|---|
+| `seiten`, `tage`, `stadtteile`, `events`, `reihen` | `eventPoolLaden`, für Reihen-Zählung und Ausblick zusätzlich `fernPoolLaden` | `pool.fehler` oder `pool.quelle !== "supabase"`; bei `events`/`reihen` außerdem `fern.fehler` |
+| `ausblick` | `eventPoolLaden`, `fernPoolLaden`, `spielstaettenLaden` | `pool.fehler`, `pool.quelle !== "supabase"`, `fern.fehler` oder `stand.fehler` |
+| `orte` | `spielstaettenLaden`, `kommendeJeOrt`, für die Häuser `ortZeileAbfragen` (statt `ortZeileLaden`) | `stand.fehler`, `zaehlung.fehler` oder ein `fehler` aus `ortZeileAbfragen` (heute: Gruppe still leer) |
+| `guides` | **neu** `orteLadenMitStatus`, `clubOrteLadenMitStatus`, `spielplaetzeLadenMitStatus` | eines der `fehler` gesetzt |
+| `weihnachtsmaerkte` | **neu** `weihnachtsmaerkteLadenMitStatus` | `fehler` |
+| `magazin` | **neu** `beitraegeLadenMitStatus`, `autorenLadenMitStatus`; `magazinHeute` (lädt nichts, kein Fehler möglich) | eines der `fehler` gesetzt. Ist `MAGAZIN_VERLINKT` aus, ist die Gruppe korrekt leer (200) |
+
+Die Guide-, Weihnachtsmarkt- und Magazin-Lader liefern heute bei einem Fehler nur eine leere Liste ohne Kennzeichen
+(`web/lib/orte.ts` `orteLaden` und `clubOrteLaden`, `web/lib/spielplaetze-daten.ts`, `web/lib/weihnachtsmaerkte-daten.ts`,
+`web/lib/magazin-daten.ts` `beitraegeLaden` und `autorenLaden`). Umbau in Schritt 5, ohne die übrigen Aufrufer zu ändern:
+Der bisherige Rumpf wird zu `…MitStatus(): Promise<{ liste: T[]; fehler: boolean }>` (weiter `"use cache"`, gleicher
+Cache-Tag, bei Fehler `KURZ`), die bisherige Funktion bleibt mit unveränderter Signatur als
+`return (await …MitStatus()).liste`. `kneipenLaden` und `clubsLaden` sind nur Filter über `orteLaden`/`clubOrteLaden`;
+die Sitemap filtert dafür selbst über die `…MitStatus`-Listen (gleiche Filter wie heute: Typ `kneipe`,
+`istSichtbarerClub`). Auch die Guide-Stadtteilseiten werden aus diesen Listen berechnet: neue Funktion `hubOrteMitStatus(hub)` in
+`web/lib/guide-stadtteile.ts` mit derselben Zuordnung wie `hubOrte` (Restaurants & Cafés = Typen restaurant, imbiss,
+cafe; Kneipen = kneipe; Spielplätze; Clubs = `clubOrteLaden` gefiltert mit `istSichtbarerClub`), Rückgabe
+`{ liste, fehler }`; `hubOrte` wird zur Hülle davon.
+
 **E10 – Schalter.** `SITEMAP_AUFGETEILT` in `web/lib/schalter.ts`. Aus: `/sitemap.xml` liefert die heutige Sitemap
 unverändert (die bisherige **Logik** bleibt bis zur Abnahme in `web/lib/sitemap.ts` erhalten, nicht als zweite Datei,
 Cursor S2). An: `/sitemap.xml` liefert den Index auf die Teil-Sitemaps mit den Regeln E3–E9.
@@ -330,7 +354,9 @@ unvollständig. Die Auswahl je Gruppe steckt in reinen Funktionen in `web/lib/si
 weiter aus den gecachten Ladefunktionen; jede Teil-Sitemap lädt nur, was sie braucht.
 `/sitemaps/…` liegt außerhalb des Proxy-Matchers (keine Bremse) und wird von `ROBOTS_GESPERRT` nicht gesperrt.
 **Antworten:** HTTP 200 mit `Content-Type: application/xml; charset=utf-8` und `Cache-Control: public, max-age=600`;
-HTTP 503 mit `Cache-Control: no-store` und `Retry-After: 600`; unbekannte Gruppe 404. Adressen absolut mit `SITE_URL`
+HTTP 503 mit `Cache-Control: no-store` und `Retry-After: 600`; unbekannte Gruppe 404. Der Rumpf der Route-Handler
+läuft **ohne** `"use cache"` (GET-Handler sind in Next.js 16 dynamisch); gecacht werden nur die Daten in den
+bestehenden Ladefunktionen. So entscheidet jeder Abruf selbst über 200 oder 503 (Cursor F-S4). Adressen absolut mit `SITE_URL`
 (wie heute, Standard `https://diesdas.events`). `lastmod` als vollständiger ISO-8601-Zeitstempel in UTC. Der Index nennt
 immer alle zehn Teil-Sitemaps, auch eine leere (ein leeres `<urlset>` ist gültig). Größte Gruppe ≈ 1.650 Adressen, weit
 unter der Grenze von 50.000 Adressen bzw. 50 MB je Datei.
@@ -398,23 +424,42 @@ abgelaufenes Event nirgends, jedes Event höchstens einmal, Grenze Tag 60/61. Da
 eintragen.
 
 **Schritt 4 – `lastmod`, `changefreq`, `priority` (E6, E8).** `changefreq`/`priority` weg. SQL
-`database/sitemap_lastmod_2026-12-12.sql` ist ausgeführt (12.12.2026). Sitemap liest
-`orte.inhalt_geaendert_am` und `events.inhalt_geaendert_am` mit Spalten-Fallback wie `SPALTEN_VARIANTEN` (ohne Spalte:
-Orte ohne `lastmod`, Events mit `erstellt_am`). Hubs, Tages-, Kategorie-, Stadtteil- und Reihen-Seiten nehmen das
+`database/sitemap_lastmod_2026-12-12.sql` ist ausgeführt (12.12.2026). **Wo die Spalte gelesen wird (Cursor F-S2):**
+- **Events, `web/lib/daten.ts`:** neue erste Variante in `SPALTEN_VARIANTEN` = die heutige erste plus
+  `inhalt_geaendert_am`; die übrigen Varianten bleiben (fehlt die Spalte, greift wie bei jeder neuen Spalte die nächste).
+  `DddEvent` (`web/lib/typen.ts`) bekommt `inhalt_geaendert_am: string | null`, die Normalisierung in `daten.ts` liest
+  sie (fehlt sie: `null`), Beispieldaten setzen `null`. Damit haben Pool und Fernpool die Spalte.
+- **Orte, `web/lib/orte.ts`:** `"inhalt_geaendert_am"` in `SPALTEN` (neben `aktualisiert_am`). Davon hängen
+  `SPALTEN_MIT_EXTRAS`, `orteLaden`, `clubOrteLaden`, `web/lib/spielplaetze-daten.ts`, `web/lib/weihnachtsmaerkte-daten.ts`
+  und `web/lib/spielstaetten-daten.ts` (`SPALTEN` = `SPALTEN_MIT_EXTRAS` + …) ab – dort ist nichts weiter zu tun.
+  `DddOrt` bekommt `inhalt_geaendert_am: string | null`, `normalisieren` in `orte.ts` liest sie. `orte.ts` hat keinen
+  Spalten-Fallback; das ist hier vertretbar, weil die Spalte live existiert (Kontrollblock 12.12.) und es nur diese eine
+  Datenbank gibt. Deshalb gilt: **Die Spalten `inhalt_geaendert_am` werden nie gelöscht**, solange die Website sie liest
+  (Rückweg E8 ist nur `DROP TRIGGER`).
+- **Sitemap:** Event-Seiten `e.inhalt_geaendert_am ?? e.erstellt_am`; Guide-, Weihnachtsmarkt- und Ortsseiten
+  `o.inhalt_geaendert_am`, ist es `null`, **kein** `lastmod` (nie `aktualisiert_am`; heute nutzt `web/app/sitemap.ts`
+  bei Guides `geaendert(...)` und bei Ortsseiten `o.aktualisiert_am` – beides wird ersetzt). Guide-Stadtteilseiten und
+  Hubs: jüngstes `inhalt_geaendert_am` ihrer Orte. Hubs, Tages-, Kategorie-, Stadtteil- und Reihen-Seiten nehmen das
 jüngste `inhalt_geaendert_am` ihrer Events statt `erstellt_am`. Index-`lastmod` je Teil-Sitemap. Neuer Test: die
 extras-Liste im SQL-Trigger deckt `EXTRAS_FELDER` aus `web/lib/orte.ts` ab (ohne die bewusst ausgenommenen Scores) –
-kommt später ein sichtbares Feld dazu, schlägt der Test an und erinnert an eine SQL-Ergänzung. Randfall `extras.kein_club`
+kommt später ein sichtbares Feld dazu, schlägt der Test an und erinnert an eine SQL-Ergänzung. Weitere Tests: kein
+`<changefreq>` und kein `<priority>` im XML (Cursor F-S7); Ort ohne `inhalt_geaendert_am` → kein `lastmod`, auch wenn
+`aktualisiert_am` gesetzt ist; Event ohne `inhalt_geaendert_am` → `erstellt_am`. Randfall `extras.kein_club`
 (wirkt auf Club-Seiten, `web/lib/clubs.ts`, steht aber weder in `EXTRAS_FELDER` noch im Trigger, Cursor S5): bewusst
 belassen; kommt eine Folge-SQL zum Trigger, wird er mit aufgenommen.
 
-**Schritt 5 – Fehlerverhalten (E9).** 503 mit `Retry-After: 600` bei Ladefehlern je Teil-Sitemap; Tests mit gestörter
-Ladefunktion **und** mit korrekt leerer Gruppe (Weihnachtsmärkte nur Hub, Magazin ohne Beiträge → HTTP 200, S6).
+**Schritt 5 – Fehlerverhalten (E9).** Zuerst die `…MitStatus`-Lader nach der Tabelle in E9 (Guides, Weihnachtsmärkte,
+Magazin), die alten Funktionen als Hülle mit gleicher Signatur; bestehende Tests der Seiten bleiben grün. Dann 503 mit
+`Retry-After: 600` je Teil-Sitemap nach der Tabelle. Tests: je Teil-Sitemap ein gestörter Lader → 503; kein
+Supabase-Client → 503; Beispieldaten im Pool → 503 für die Event-Gruppen; korrekt leere Gruppe ohne Fehler
+(Weihnachtsmärkte nur Hub, Magazin ohne Beiträge) → HTTP 200 (S6, F-S1); Index bei Ladefehler → 200 ohne `lastmod`.
 
 **Schritt 6 – `/ausblick` leichter machen (3.8, E12).** Keine neuen Links (3.6); Weihnachtsmarkt-Rückverweise auf das
 Magazin: nächste Saison (Auftraggeber 12.12.2026).
 - **6a (Doppelung weg):** Die Seite liest `searchParams` nicht mehr; Liste und Metadaten werden einmal statisch gerendert.
-  Der Kategorie-Filter wird eine kleine Client-Komponente: Die Chips bleiben Links auf `?kategorie=…` (funktionieren auch
-  ohne JavaScript als Sprung auf die volle Seite), mit JavaScript filtert sie die Karten über ein `data-kategorie` am
+  Der Kategorie-Filter wird eine kleine Client-Komponente: Die Chips bleiben Links auf `?kategorie=…`. **Ohne
+  JavaScript wird nicht gefiltert:** Der Link führt auf dieselbe volle Seite, der Server ignoriert den Parameter
+  (Cursor F-S8), mit JavaScript filtert sie die Karten über ein `data-kategorie` am
   `<article>` (neue optionale Eigenschaft von `EventKarte` in `web/components/karten.tsx`, Cursor S7) und ein Attribut am Container (CSS blendet aus), liest den Filter beim Laden aus `location.search` und
   schreibt ihn per `history.replaceState` zurück. Monate ohne sichtbare Karte werden ausgeblendet, die Zahlen an den Chips
   bleiben. `/ausblick?` kommt in `ROBOTS_GESPERRT` (wie die anderen Filterseiten); das Canonical zeigt ohnehin auf
@@ -431,9 +476,10 @@ Tests: Seite rendert jede Karte genau einmal; Filter-Komponente (Logik rein, ohn
 3. Live-Check bei Schalter aus: `/sitemap.xml` unverändert (Adressenzahl wie vorher), alle zehn `/sitemaps/<gruppe>.xml`
    liefern 200 und gültiges XML (damit ist auch geprüft, dass nginx die Adressen durchreicht); exakte Zahlen je Gruppe in
    die Historie (Abschnitt 5).
-4. Rückfrage beim Auftraggeber, dann Schalter an (eigener Commit, Push = Deploy), Abnahme nach Abschnitt 7, Search
-   Console nach Abschnitt 8.
-5. Termine in CLAUDE.md „Aktueller Stand“ eintragen: Aufräumen nach 2 Wochen ohne Befund (alter Sitemap-Code und
+4. Rückfrage beim Auftraggeber, dann Schalter an (eigener Commit, Push = Deploy), Abnahme nach Abschnitt 7.
+5. Dem Auftraggeber melden, dass `/sitemap.xml` den Index liefert – dann Search Console nach Abschnitt 8
+   („Nach dem Umlegen des Schalters“).
+6. Termine in CLAUDE.md „Aktueller Stand“ eintragen: Aufräumen nach 2 Wochen ohne Befund (alter Sitemap-Code und
    Schalter raus), Kontrolle `EVENTS_NAH_TAGE` und Search-Console-Zahlen nach 4 Wochen (E3).
 Rückweg in jeder Phase: Schalter aus + Deploy (Sitemap), Commit von 6a zurücknehmen (`/ausblick`), `DROP TRIGGER` (E8).
 
@@ -447,11 +493,14 @@ Rückweg in jeder Phase: Schalter aus + Deploy (Sitemap), Commit von 6a zurückn
 - Eine Reihe ab 3 Terminen, deren Termine alle nach Tag 60 liegen (ohne Ausblick), steht nur in `reihen` (S3).
 - Stichprobe: 5 Adressen je Teil-Sitemap liefern HTTP 200 und sind indexierbar (kein noindex, Canonical = Adresse).
 - Kein `changefreq`/`priority`; `lastmod` bei Orten und Events aus `inhalt_geaendert_am`.
+- 503 bei Ladefehlern: durch die Tests aus Schritt 5 belegt (je Teil-Sitemap). Live wird kein Fehler erzwungen (es gibt
+  keine Testumgebung); stattdessen live geprüft: keine Teil-Sitemap liefert 503 im Normalbetrieb, und die
+  Weihnachtsmarkt- und Magazin-Gruppe liefern 200 (Cursor F-S6).
 - `/ausblick` liefert jede Karte genau einmal, Größe live gemessen (Ziel ≈ 1,2 MB), Kategorie-Filter funktioniert.
 - Zahlen je Gruppe in die Historie eintragen (vorher/nachher).
 - Nach 2–4 Wochen in der Search Console: Anteil „Indexiert“ je Teil-Sitemap notieren (Erfolgsmessung, kein Abnahmekriterium).
 
-## 8. Search Console (nach dem Deploy, Auftraggeber)
+## 8. Search Console (Auftraggeber)
 
 **Sofort (vor dem Umbau, Auftraggeber):**
 - `https://www.diesdas.events/sitemap.xml` entfernen (leitet nur um; doppelt eingereicht vermischt die Zahlen) –
@@ -460,7 +509,11 @@ Rückweg in jeder Phase: Schalter aus + Deploy (Sitemap), Commit von 6a zurückn
   Sitemap (daher Typ „Unbekannt“, 1 Fehler). Für einzelne Seiten ist die URL-Prüfung oben im Search-Console-Menü da
   („Indexierung beantragen“).
 
-**Nach dem Deploy:**
+**Zwischen Deploy und Umlegen des Schalters (Schritt 7, Punkt 3): nichts in der Search Console tun.** `/sitemap.xml`
+ist dann noch die alte Liste; die Teil-Sitemaps werden nur von mir per Abruf geprüft, **nicht** eingereicht.
+
+**Nach dem Umlegen des Schalters**, sobald `https://diesdas.events/sitemap.xml` im Browser mit `<sitemapindex>` beginnt
+(Cursor F-S3):
 
 1. Die www-Fassung bleibt entfernt.
 2. **Behalten und neu senden:** `https://diesdas.events/sitemap.xml` – „Sitemap hinzufügen“ mit derselben Adresse noch
@@ -535,6 +588,14 @@ Alle Fragen sind beantwortet (12.12.2026):
   Teil-Sitemaps auch bei Schalter aus erreichbar, damit vor dem Umlegen live geprüft und gezählt wird (E10, Abschnitt 5,
   Schritt 7), HTTP-Antworten, Cache-Kopf und Format (E11), 6a ohne Schalter als eigener Commit (Schritt 6), Ablauf und
   Rückweg von Deploy und Schalter (Schritt 7). Finaler Prüfauftrag Anhang C.
+- 12.12.2026: Finale Cursor-Prüfung `docs/cursor-pruefung-sitemap-plan-final-2026-12-12.md`: „umsetzungsreif: nein“,
+  3 mittlere Befunde, 5 niedrige. Eingearbeitet: F-S1 Tabelle der Fehlerkennzeichen je Teil-Sitemap in E9, neue
+  `…MitStatus`-Lader für Guides, Weihnachtsmärkte und Magazin (alte Funktionen bleiben als Hülle), Schritt 5; F-S2
+  konkrete Stellen für `inhalt_geaendert_am` (`daten.ts` neue erste Variante, `orte.ts` `SPALTEN`, Typen,
+  Normalisierung), Spalten werden nie gelöscht (Schritt 4); F-S3 Search Console erst nach dem Umlegen des Schalters
+  (Abschnitt 8, Schritt 7); F-S4 Handler ohne `"use cache"` (E11); F-S5 Sortierung „früheste Uhrzeit“ (E3a); F-S6 503 in
+  der Abnahme über Tests (Abschnitt 7); F-S7 Test ohne `changefreq`/`priority` (Schritt 4); F-S8 ohne JavaScript kein
+  Filter (6a). Anhang B um die finale Prüfung ergänzt, Nachprüfauftrag Anhang D.
 
 ---
 
@@ -606,11 +667,24 @@ Schwere (hoch/mittel/niedrig), Fundstelle (Datei:Zeile), Begründung und Vorschl
 | S3 Reihe ≥ 3, nächster Termin nach Tag 60 | mittel | E3a, Test in Schritt 3, Abnahme: nur `reihen` |
 | S4 Ausblick auf `alle` statt `events` | niedrig | E4: `istAusblickEvent` auf `pool.alle ∪ fern.alle`, erst `ausblick`, dann `events`; Test |
 | S5 `kein_club` nicht im Trigger | niedrig | bewusst belassen, bei einer Folge-SQL mit aufnehmen (Schritt 4) |
-| S6 503 nur bei Fehler, nicht bei leer | niedrig | E9 präzisiert, Test in Schritt 5 |
+| S6 503 nur bei Fehler, nicht bei leer | niedrig | E9 präzisiert, Test in Schritt 5; erst mit F-S1 (Fehlerkennzeichen für Guides, Weihnachtsmärkte, Magazin) vollständig |
 | S7 6a umsetzbar, `data-kategorie` fehlt | niedrig | 6a ergänzt |
 | S8 Search Console | niedrig | keine Änderung |
 | S9 Bremse/429 für Googlebot | mittel | Risiko + Crawl-Check (Abschnitt 8, Punkt 6); bei Bedarf eigener Plan, blockiert diesen nicht |
 | S10 Zahlen | niedrig | keine Änderung (Schätzungen werden in Schritt 3 gemessen) |
+
+Finale Prüfung (`docs/cursor-pruefung-sitemap-plan-final-2026-12-12.md`, „umsetzungsreif: nein“):
+
+| Befund | Schwere | Umgang |
+|---|---|---|
+| F-S1 Fehlerkennzeichen fehlen bei Guides, Weihnachtsmärkten, Magazin | mittel | E9 Tabelle je Teil-Sitemap, `…MitStatus`-Lader, Schritt 5 mit Tests |
+| F-S2 welche Selects `inhalt_geaendert_am` brauchen | mittel | Schritt 4: `daten.ts` (neue erste Variante), `orte.ts` (`SPALTEN`), Typen, Normalisierung; Spalten bleiben |
+| F-S3 Search Console vor/nach Schalter | mittel | Abschnitt 8 und Schritt 7: erst nach dem Umlegen, vorher nichts |
+| F-S4 Cache vs. 503 | niedrig | E11: Handler ohne `"use cache"` |
+| F-S5 „früheste Uhrzeit“ bei fehlender Uhrzeit | niedrig | E3a Punkt 5: Sortierregel |
+| F-S6 503 nicht in der Abnahme | niedrig | Abschnitt 7: über Tests belegt, live nur Normalbetrieb |
+| F-S7 kein Test für E6 | niedrig | Schritt 4 Test |
+| F-S8 Filter ohne JavaScript | niedrig | 6a: ohne JavaScript kein Filter, ausdrücklich |
 
 ## Anhang C – Finaler Prüfauftrag für Cursor (vor der Freigabe zum Bau)
 
@@ -666,4 +740,36 @@ mit Schwere (hoch/mittel/niedrig), Fundstelle (Datei:Zeile oder Plan-Abschnitt),
 Formulierungsvorschlag für den Plan. Dann je Prüfpunkt 1–11 eine Kurzantwort. Am Ende genau eine Zeile
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“ – „ja“ nur, wenn kein Befund mit Schwere hoch oder mittel offen ist.
 Ändere keinen Code und keinen Plan, committe nichts.
+```
+
+## Anhang D – Nachprüfauftrag für Cursor (nach der finalen Prüfung)
+
+```
+Kurze Nachprüfung für das Projekt DiesDasDüsseldorf. Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a (Branch claude/sitemap-indexierung-5db25a), nicht im
+Hauptordner. Antworte auf Deutsch.
+
+Lies docs/cursor-pruefung-sitemap-plan-final-2026-12-12.md (deine finale Prüfung, „umsetzungsreif: nein“) und danach
+docs/plan-sitemap-indexierung-2026-12-11.md, vor allem: E3a Punkt 5, E9 (Tabelle der Fehlerkennzeichen), E11
+(Antworten), Schritt 4, Schritt 5, Schritt 6a, Schritt 7, Abschnitt 7, Abschnitt 8, Historie (letzter Eintrag) und
+Anhang B (Tabelle der finalen Prüfung).
+
+Prüfe gegen den Code (web/lib/orte.ts, web/lib/spielplaetze-daten.ts, web/lib/weihnachtsmaerkte-daten.ts,
+web/lib/magazin-daten.ts, web/lib/kneipen-daten.ts, web/lib/clubs-daten.ts, web/lib/guide-stadtteile.ts,
+web/lib/daten.ts, web/lib/typen.ts, web/lib/spielstaetten-daten.ts, web/app/sitemap.ts):
+1. Ist jeder Befund F-S1 bis F-S8 so eingearbeitet, dass ein Entwickler ohne Rückfrage bauen kann? Je Befund: „erledigt“
+   oder „nicht erledigt“ mit Grund.
+2. F-S1: Deckt die Tabelle in E9 jede Ladefunktion ab, die die heutige web/app/sitemap.ts je Gruppe aufruft (auch
+   hubOrte, kommendeJeOrt, ortZeileLaden, magazinHeute)? Ist das Muster „…MitStatus + alte Funktion als Hülle“ mit
+   "use cache" und cacheTag umsetzbar, ohne Aufrufer zu ändern? Ergibt sich die Guide-Gruppe vollständig aus den
+   genannten Listen?
+3. F-S2: Sind alle Selects genannt, über die Pool, Fernpool, Guides, Weihnachtsmärkte und Ortsseiten geladen werden? Ist
+   „orte.ts ohne Spalten-Fallback, Spalte wird nie gelöscht“ vertretbar?
+4. F-S3: Ist die Reihenfolge Deploy (Schalter aus) → Live-Check → Schalter an → Search Console jetzt eindeutig?
+5. Sind durch die Änderungen neue Widersprüche oder Lücken entstanden (auch zu CLAUDE.md)?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-sitemap-plan-2026-12-12.md: neue Befunde nummeriert (N1, N2, …) mit
+Schwere, Fundstelle, Begründung und Formulierungsvorschlag (oder „keine neuen Befunde“), dann die Antworten auf 1–5. Am
+Ende genau eine Zeile „umsetzungsreif: ja“ oder „umsetzungsreif: nein“ – „ja“ nur ohne offenen Befund mit Schwere hoch
+oder mittel. Ändere keinen Code und keinen Plan, committe nichts.
 ```
