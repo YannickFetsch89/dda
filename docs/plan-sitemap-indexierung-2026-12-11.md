@@ -2,7 +2,7 @@
 
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
-Freigabe zum Bau ·
+die finale Cursor-Prüfung (Anhang C) und die Freigabe zum Bau ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -219,7 +219,11 @@ Gruppen liegen in Teil-Sitemaps. Die Adresse bleibt, damit `robots.txt` und die 
 **E3 – Nahe Events: 60 Tage, Serien über ihre Reihe (Auftraggeber 12.12.2026; Entwurf: 14, dann 28 Tage).** In `events`
 stehen Events aus dem Event-Pool, also die nächsten **60 Tage** (`TAGE_VORAUS`), laufende Events mit `datum_bis`
 eingeschlossen, nicht abgelaufen, **nicht abgesagt**, nicht im Ausblick (die stehen in `ausblick`) – **mit der
-Serienregel E3a**. Konstante `EVENTS_NAH_TAGE = 60`, damit sich die Frist ohne Umbau verkürzen lässt.
+Serienregel E3a**. Konstante `EVENTS_NAH_TAGE = 60`, damit sich die Frist ohne Umbau verkürzen lässt. **Grenzen:** „heute“ und „Tag n“
+rechnen wie die Website (`web/lib/datum.ts`, Europe/Berlin); Tag 0–60 heißt genau die Zeilen, die `eventPoolLaden` lädt
+(`datum` bis heute + 60 einschließlich, dazu laufende mit `datum_bis` ≥ heute), Tag 61–365 genau `fernPoolLaden`. Wird
+`EVENTS_NAH_TAGE` kleiner als 60 gesetzt, filtert die Sitemap den Pool zusätzlich auf `datum` ≤ heute + `EVENTS_NAH_TAGE`
+(laufende bleiben).
 Begründung: Eine neue Seite wird bei einer jungen Domain erst nach Tagen bis Wochen abgerufen; mit 60 Tagen Vorlauf ist
 die Seite meist indexiert, bevor gesucht wird. Das Volumen hält die Serienregel klein (mehr als die Hälfte der Termine
 sind Serien, 3.7). 60 Tage entsprechen genau dem Event-Pool, den die Website ohnehin lädt.
@@ -234,6 +238,16 @@ Liegt der nächste Termin einer solchen Reihe erst nach Tag 60 (und ist kein Aus
 in der Sitemap, kein Termin (Cursor S3) – gewollt, die Termine sind über die Reihen-Seite verlinkt.
 **Ausnahme:** Ausblick-Events stehen nach E4 immer alle in `ausblick`, auch wenn sie zu einer Reihe gehören (Vorgabe des
 Auftraggebers).
+**Reihenfolge der Zuordnung je Event (eindeutig, jedes Event in höchstens einer Teil-Sitemap):**
+1. abgelaufen oder abgesagt → nirgends;
+2. Ausblick-Event (E4, Tag 0–365) → `ausblick`;
+3. sonst außerhalb Tag 0–60 bzw. `EVENTS_NAH_TAGE` → nirgends;
+4. sonst ohne Reihe oder Reihe mit weniger als 3 Terminen (Zählung E5) → `events`;
+5. sonst (Reihe ab 3 Terminen) → `events` nur, wenn es zum **nächsten Termintag der Nicht-Ausblick-Termine** dieser Reihe
+   gehört und davon die früheste Uhrzeit ist; alle anderen → nirgends.
+Gemischte Reihe (einige Termine Ausblick, andere nicht): Die Ausblick-Termine stehen alle in `ausblick`, von den übrigen
+gilt Punkt 5; gezählt (≥ 3) werden alle Termine der Reihe. Die Reihen-Seite steht ab 3 Terminen in `reihen`, auch wenn
+alle Termine Ausblick-Events sind.
 
 **E4 – Ausblick-Events unabhängig vom Datum (Vorgabe des Auftraggebers).** In `ausblick` steht **jedes kommende Event,
 das die Ausblick-Bedingungen aus 3.3 (Punkt 1–4) erfüllt** – über den ganzen Zeitraum von heute bis Tag 365, also auch
@@ -299,7 +313,10 @@ Saison nur mit Hub, Magazin ohne Beiträge, `events` nach Filter leer), liefert 
 
 **E10 – Schalter.** `SITEMAP_AUFGETEILT` in `web/lib/schalter.ts`. Aus: `/sitemap.xml` liefert die heutige Sitemap
 unverändert (die bisherige **Logik** bleibt bis zur Abnahme in `web/lib/sitemap.ts` erhalten, nicht als zweite Datei,
-Cursor S2). An: Index plus Teil-Sitemaps mit den Regeln E3–E9.
+Cursor S2). An: `/sitemap.xml` liefert den Index auf die Teil-Sitemaps mit den Regeln E3–E9.
+**Die Teil-Sitemaps unter `/sitemaps/<gruppe>.xml` werden in beiden Schalterstellungen ausgeliefert**; bei Schalter aus
+verweist nur nichts auf sie (kein Index, nicht in `robots.txt`, nirgends verlinkt). So lassen sie sich nach dem Deploy live
+prüfen und exakt zählen, **bevor** der Schalter umgelegt wird (Schritt 7).
 Rückweg = Schalter aus + Deploy. Nach zwei Wochen ohne Befund wird der alte Code entfernt (Schritt 7).
 
 **E11 – Technik.** `/sitemap.xml` wird **ein** Route-Handler `web/app/sitemap.xml/route.ts` (Next.js 16 baut keinen
@@ -312,6 +329,11 @@ nur Adressen der Form `/sitemaps/sitemap/<id>.xml`, kann keinen Statuscode 503 s
 unvollständig. Die Auswahl je Gruppe steckt in reinen Funktionen in `web/lib/sitemap.ts` (testbar ohne Next). Daten
 weiter aus den gecachten Ladefunktionen; jede Teil-Sitemap lädt nur, was sie braucht.
 `/sitemaps/…` liegt außerhalb des Proxy-Matchers (keine Bremse) und wird von `ROBOTS_GESPERRT` nicht gesperrt.
+**Antworten:** HTTP 200 mit `Content-Type: application/xml; charset=utf-8` und `Cache-Control: public, max-age=600`;
+HTTP 503 mit `Cache-Control: no-store` und `Retry-After: 600`; unbekannte Gruppe 404. Adressen absolut mit `SITE_URL`
+(wie heute, Standard `https://diesdas.events`). `lastmod` als vollständiger ISO-8601-Zeitstempel in UTC. Der Index nennt
+immer alle zehn Teil-Sitemaps, auch eine leere (ein leeres `<urlset>` ist gültig). Größte Gruppe ≈ 1.650 Adressen, weit
+unter der Grenze von 50.000 Adressen bzw. 50 MB je Datei.
 
 **E12 – `/ausblick` ohne doppelte Liste (Schritt 6a, Auftraggeber 12.12.2026: ja).** Der Filter wandert vom Server in
 den Browser, die Liste wird nur noch einmal ausgeliefert. 6b (Listenzeilen ab Monat 4): **nein** (Auftraggeber 12.12.2026). Monatsseiten (`/ausblick/2027-03`) sind bewusst
@@ -337,8 +359,13 @@ nicht Teil dieses Plans: sie brächten neue, anfangs dünne Adressen.
 Anteil der dauerhaften Seiten: vorher **15 %**, nachher **≈ 30–34 %**; mit Ausblick-Events vorher 21 %, nachher ≈ 50 %.
 Zum Vergleich: 28 Tage mit Serienregel ergäben ≈ 800–1.100 Event-Adressen, 14 Tage ohne Serienregel ≈ 1.000–1.100.
 
-Die Schätzungen für `events` und `ausblick` werden in Schritt 3 durch exakte Zahlen ersetzt: Ein Test-Skript zählt mit
-denselben Funktionen gegen die Live-Daten (nur lesend), die Zahlen gehen in die Historie.
+Die Schätzungen für `events` und `ausblick` werden durch exakte Zahlen ersetzt, die Zahlen gehen in die Historie:
+- **in Schritt 3 lokal**, falls `web/.env.local` dann einen gültigen öffentlichen Supabase-Schlüssel (anon) hat: ein
+  Test-Skript zählt mit denselben Funktionen gegen die Live-Daten, nur lesend; sonst
+- **in Schritt 7 live**, nach dem Deploy mit Schalter aus: Adressen je `/sitemaps/<gruppe>.xml` zählen (E10), bevor der
+  Schalter umgelegt wird.
+Weicht `events` + `ausblick` dabei deutlich von der Schätzung ab (über 2.500 zusammen), wird vor dem Umlegen mit dem
+Auftraggeber über `EVENTS_NAH_TAGE` gesprochen (Schalter bleibt so lange aus).
 
 ## 6. Schritte
 
@@ -350,7 +377,8 @@ Regeln), XML-Schreiber für `<urlset>` und `<sitemapindex>`, Route-Handler für 
 `SITEMAP_AUFGETEILT = false`. `web/app/sitemap.ts` wird gelöscht, ein einziger Handler `web/app/sitemap.xml/route.ts`
 bedient beide Schalterstellungen (E11). Tests: Schalter aus → `/sitemap.xml` liefert dieselben Adressen wie vorher
 (Vergleich mit dem bisherigen Ergebnis); Schalter an → jede Adresse steht in genau einer Teil-Sitemap, Summe = alte
-Liste; XML gültig (Escaping von `&` in Slugs/Bildadressen); unbekannte Gruppe → 404. `npm run build` mit Schalter aus
+Liste; Teil-Sitemaps liefern in beiden Schalterstellungen 200 (E10); XML gültig (Escaping von `&` in Slugs/Bildadressen);
+unbekannte Gruppe → 404. `npm run build` mit Schalter aus
 **und** an (kein Routen-Konflikt).
 
 **Schritt 2 – Reihen-Zählung (E5).** Kommende, nicht abgesagte Termine je Reihe über Pool und Fernpool, Schwelle als
@@ -365,7 +393,9 @@ Tag 90 steht in `ausblick`, normales Event an Tag 90 in keiner Gruppe, normales 
 Ausstellung (`datum` gestern, `datum_bis` in 3 Wochen) in `events`, Reihe mit 5 Terminen → nur der erste in `events`,
 Reihe mit 2 Terminen → beide in `events`, Ausblick-Reihe mit 5 Terminen → alle in `ausblick`, Reihe mit 3 Terminen
 ab Tag 70 ohne Ausblick → nur `reihen`, kein Termin (S3), Ausblick-Event an Tag 10 nur in `ausblick`, nicht in `events`
-(S4), abgesagtes und abgelaufenes Event nirgends, jedes Event höchstens einmal. Danach exakte Zahlen messen (Abschnitt 5) und eintragen.
+(S4), gemischte Reihe (2 Ausblick-, 3 andere Termine) → 2 in `ausblick`, der nächste andere in `events`, abgesagtes und
+abgelaufenes Event nirgends, jedes Event höchstens einmal, Grenze Tag 60/61. Danach exakte Zahlen messen (Abschnitt 5) und
+eintragen.
 
 **Schritt 4 – `lastmod`, `changefreq`, `priority` (E6, E8).** `changefreq`/`priority` weg. SQL
 `database/sitemap_lastmod_2026-12-12.sql` ist ausgeführt (12.12.2026). Sitemap liest
@@ -389,16 +419,27 @@ Magazin: nächste Saison (Auftraggeber 12.12.2026).
   schreibt ihn per `history.replaceState` zurück. Monate ohne sichtbare Karte werden ausgeblendet, die Zahlen an den Chips
   bleiben. `/ausblick?` kommt in `ROBOTS_GESPERRT` (wie die anderen Filterseiten); das Canonical zeigt ohnehin auf
   `/ausblick`. Erwartung: ≈ 1,2 MB statt 2,6 MB.
+- **Kein Schalter für 6a:** Es ändert nur die Darstellung derselben Liste; Rückweg = Commit zurücknehmen und deployen.
+  6a ist ein eigener Commit, damit er sich einzeln zurücknehmen lässt.
 - **6b: entfällt** (Auftraggeber 12.12.2026). Wäre gewesen: Monate ab dem vierten als Listenzeilen ohne Bild (≈ 0,7–0,8 MB).
 Tests: Seite rendert jede Karte genau einmal; Filter-Komponente (Logik rein, ohne Browser); `ROBOTS_GESPERRT` enthält
 `/ausblick?`. Abnahme live: Größe messen, Filter im Browser prüfen (Handy und Desktop).
 
-**Schritt 7 – Cursor-Prüfung der Umsetzung, Deploy, Search Console, Aufräumen.**
-Prüfauftrag wie Anhang A für den Code. Nach Freigabe Push, Schalter an (eigener Commit), Live-Check (Abschnitt 7),
-Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Code und Schalter entfernen.
+**Schritt 7 – Cursor-Prüfung der Umsetzung, Deploy, Search Console, Aufräumen.** Reihenfolge:
+1. Cursor prüft den Code (Prüfauftrag wie Anhang A, gegen die Umsetzung), Befunde eingearbeitet.
+2. Freigabe des Auftraggebers, dann Merge auf den Hauptbranch und Push = Deploy **mit Schalter aus**.
+3. Live-Check bei Schalter aus: `/sitemap.xml` unverändert (Adressenzahl wie vorher), alle zehn `/sitemaps/<gruppe>.xml`
+   liefern 200 und gültiges XML (damit ist auch geprüft, dass nginx die Adressen durchreicht); exakte Zahlen je Gruppe in
+   die Historie (Abschnitt 5).
+4. Rückfrage beim Auftraggeber, dann Schalter an (eigener Commit, Push = Deploy), Abnahme nach Abschnitt 7, Search
+   Console nach Abschnitt 8.
+5. Termine in CLAUDE.md „Aktueller Stand“ eintragen: Aufräumen nach 2 Wochen ohne Befund (alter Sitemap-Code und
+   Schalter raus), Kontrolle `EVENTS_NAH_TAGE` und Search-Console-Zahlen nach 4 Wochen (E3).
+Rückweg in jeder Phase: Schalter aus + Deploy (Sitemap), Commit von 6a zurücknehmen (`/ausblick`), `DROP TRIGGER` (E8).
 
 ## 7. Abnahme
 
+- Vor dem Umlegen (Schalter aus): `/sitemap.xml` unverändert, alle zehn `/sitemaps/<gruppe>.xml` HTTP 200 (Schritt 7).
 - `https://diesdas.events/sitemap.xml` liefert einen `<sitemapindex>` mit den Teil-Sitemaps, HTTP 200, `application/xml`.
 - Jede Teil-Sitemap HTTP 200, gültiges XML, jede Adresse genau einmal über alle Teil-Sitemaps.
 - `events` enthält kein Event jenseits von Tag 60 (außer laufenden) und je Reihe ab 3 Terminen nur den nächsten Termintag, `ausblick` enthält alle Karten-Ziele der Seite
@@ -489,6 +530,11 @@ Alle Fragen sind beantwortet (12.12.2026):
   S4 Ausblick auf ungebündelte Zeilen, exklusive Zuordnung (E4), S6 Fehler ≠ leer (E9, Schritt 5), S7 `data-kategorie`
   (6a), S5 `kein_club` bewusst belassen (Schritt 4), S9 Bremse/429 als Risiko mit Crawl-Check. S8, S10 ohne Änderung.
   Details Anhang B.
+- 12.12.2026: Eigene Lückenprüfung vor der finalen Cursor-Prüfung (Auftraggeber: „bulletproof“). Präzisiert, ohne
+  Entscheidungen zu ändern: eindeutige Zuordnungsreihenfolge je Event und gemischte Reihen (E3a), Tagesgrenzen (E3),
+  Teil-Sitemaps auch bei Schalter aus erreichbar, damit vor dem Umlegen live geprüft und gezählt wird (E10, Abschnitt 5,
+  Schritt 7), HTTP-Antworten, Cache-Kopf und Format (E11), 6a ohne Schalter als eigener Commit (Schritt 6), Ablauf und
+  Rückweg von Deploy und Schalter (Schritt 7). Finaler Prüfauftrag Anhang C.
 
 ---
 
@@ -565,3 +611,59 @@ Schwere (hoch/mittel/niedrig), Fundstelle (Datei:Zeile), Begründung und Vorschl
 | S8 Search Console | niedrig | keine Änderung |
 | S9 Bremse/429 für Googlebot | mittel | Risiko + Crawl-Check (Abschnitt 8, Punkt 6); bei Bedarf eigener Plan, blockiert diesen nicht |
 | S10 Zahlen | niedrig | keine Änderung (Schätzungen werden in Schritt 3 gemessen) |
+
+## Anhang C – Finaler Prüfauftrag für Cursor (vor der Freigabe zum Bau)
+
+```
+Du machst die finale Prüfung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4 unter
+web/). Der Plan liegt im Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a (Branch
+claude/sitemap-indexierung-5db25a, nicht gepusht) – arbeite in diesem Ordner, nicht im Hauptordner.
+Lies CLAUDE.md, docs/plan-sitemap-indexierung-2026-12-11.md (vollständig, inkl. Anhang B) und deine erste Prüfung
+docs/cursor-pruefung-sitemap-plan-2026-12-11.md. Antworte auf Deutsch.
+
+Maßstab: Nach diesem Plan soll ein Entwickler bauen können, ohne eine einzige Rückfrage zu stellen. Jede Unklarheit,
+jeder Widerspruch, jede Lücke ist ein Befund – auch kleine. Prüfe gegen den Code, nicht gegen Annahmen.
+
+Prüfe insbesondere:
+1. Erste Prüfung: Ist jeder Befund S1–S10 so eingearbeitet, dass er beim Bau nicht mehr falsch gemacht werden kann?
+   Nenne jeden, bei dem das nicht so ist.
+2. Eindeutigkeit der Zuordnung: Spiele die Zuordnungsreihenfolge aus E3a (Punkte 1–5) für jeden denkbaren Fall durch und
+   nenne jeden Fall, für den das Ergebnis nicht eindeutig folgt – mindestens: Event ohne Reihe Tag 0/60/61/365; laufendes
+   Event mit datum gestern und datum_bis in 3 Wochen; laufendes Ausblick-Event; Reihe mit 2/3 Terminen; Reihe mit 3
+   Terminen, davon einer abgesagt; Reihe mit mehreren Uhrzeiten am selben Tag; Reihe nur nach Tag 60; Reihe nur aus
+   Ausblick-Terminen; gemischte Reihe; Reihe, deren Termine teils nach Tag 365 liegen; Event mit reihe_id, dessen Reihe
+   keine Reihen-Seite hat (gibt es das?); abgelehntes Event; Event mit fehlender ort_id; Beispieldaten statt Supabase.
+   Passt die Zählung E5 zu dem, was der Code als Reihe kennt (web/lib/reihen.ts, reihe_id, buendeln)?
+3. Jede Entscheidung E1–E12 → hat sie einen Schritt, der sie baut, einen Test, der sie prüft, und einen Punkt in der
+   Abnahme (Abschnitt 7)? Liste fehlende Zuordnungen.
+4. Zahlen: Sind die Werte in Abschnitt 3 und 5 untereinander und mit Abschnitt 1, 2 und der Historie stimmig (Summen,
+   Anteile, Tage 14/28/60)? Steht irgendwo noch ein überholter Stand (14 Tage, 28 Tage, „Vorschlag“, „Empfehlung“ als
+   offene Frage, SQL „noch auszuführen“)?
+5. Technik (E10, E11, Schritt 1): ein Route-Handler web/app/sitemap.xml/route.ts statt web/app/sitemap.ts, Handler
+   web/app/sitemaps/[datei]/route.ts mit Endung .xml im Parameter, mit cacheComponents in Next.js 16.4: Wie wird der
+   Handler gecacht, und kann er trotzdem je Abruf zwischen 200 und 503 entscheiden? Sind Cache-Control-Kopf und
+   Retry-After (E11) damit vereinbar? Lies dazu node_modules/next/dist/docs/ (Route Handlers, cacheComponents,
+   "use cache", sitemap). Ist der Schalter (Konstante in web/lib/schalter.ts) so überhaupt umlegbar, wie Schritt 7 es
+   beschreibt? Ist „Teil-Sitemaps auch bei Schalter aus erreichbar“ (E10) unschädlich?
+6. Fehlerfälle (E9): Für jede der zehn Teil-Sitemaps – welche Ladefunktion, welches Fehlerkennzeichen gibt es im Code
+   wirklich (pool.fehler, pool.quelle, fern.fehler, spielstaettenLaden().fehler, Magazin, Guides, Weihnachtsmärkte)?
+   Gibt es eine Ladefunktion ohne Fehlerkennzeichen, sodass „Fehler ≠ leer“ nicht umsetzbar ist? Was liefert der Index,
+   wenn das lastmod-Laden fehlschlägt?
+7. lastmod (E8, Schritt 4): Die SQL database/sitemap_lastmod_2026-12-12.sql ist live. Liest der Plan die Spalten
+   richtig (SPALTEN_VARIANTEN in web/lib/daten.ts, Orte-Laden in web/lib/orte.ts und den *-daten.ts der Guides)? Welche
+   Ladefunktionen müssen die Spalte zusätzlich selektieren, und fehlt das im Plan? Ist der geplante Test „extras-Liste im
+   SQL deckt EXTRAS_FELDER ab“ so umsetzbar?
+8. /ausblick (Schritt 6a): Reicht die Beschreibung, um ohne Rückfrage zu bauen (Filter, Monatsgruppen ausblenden,
+   Chip-Zahlen, Verhalten ohne JavaScript, ROBOTS_GESPERRT, Canonical, JSON-LD, Startseiten-Box)?
+9. Ablauf und Rückweg (Schritt 7): Ist die Reihenfolge Deploy mit Schalter aus → Live-Check → Schalter an vollständig
+   und sicher? Gibt es für jede Änderung (Sitemap, /ausblick, Trigger) einen funktionierenden Rückweg? Widerspricht
+   etwas CLAUDE.md (Push = Deploy, Schalter, Sprache, Supabase-CLI, Pläne nicht still ändern)?
+10. Search Console (Abschnitt 8): Stimmen die Schritte, auch die Reihenfolge relativ zum Umlegen des Schalters?
+11. Alles andere, was ein Entwickler fragen müsste oder falsch machen könnte.
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-sitemap-plan-final-2026-12-12.md: Befunde nummeriert (F-S1, F-S2, …)
+mit Schwere (hoch/mittel/niedrig), Fundstelle (Datei:Zeile oder Plan-Abschnitt), Begründung und konkretem
+Formulierungsvorschlag für den Plan. Dann je Prüfpunkt 1–11 eine Kurzantwort. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“ – „ja“ nur, wenn kein Befund mit Schwere hoch oder mittel offen ist.
+Ändere keinen Code und keinen Plan, committe nichts.
+```
