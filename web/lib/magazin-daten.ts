@@ -6,7 +6,7 @@ import { heuteBerlin } from "./datum";
 import { mitSpalten, normalisieren, type Zeile } from "./daten";
 import { istRubrik, type MagazinAutor, type MagazinBeitrag, type Rubrik } from "./magazin";
 import { ortEntscheidung, type OrtHub, type OrtKopf } from "./pfad-pruefung";
-import { lokalesBild, ORTE_CACHE_TAG, ortBildUrl } from "./orte";
+import { lokalesBild, ORTE_CACHE_TAG, ortBildUrl, type MitStatus } from "./orte";
 import { SPIELPLAETZE_VERLINKT } from "./schalter";
 import { dienstClient, leseClient } from "./supabase-server";
 import type { DddEvent, DddOrt } from "./typen";
@@ -72,11 +72,16 @@ export async function magazinHeute(): Promise<string> {
 
 /** Alle veröffentlichten Beiträge, neueste zuerst. Fehler → leer. */
 export async function beitraegeLaden(): Promise<MagazinBeitrag[]> {
+  return (await beitraegeLadenMitStatus()).liste;
+}
+
+/** Wie beitraegeLaden, mit Fehlerkennzeichen (Sitemap: 503 statt leerer Liste, Plan Sitemap-Indexierung E9). */
+export async function beitraegeLadenMitStatus(): Promise<MitStatus<MagazinBeitrag>> {
   "use cache";
   cacheLife(MAGAZIN_CACHE);
   cacheTag(MAGAZIN_CACHE_TAG); // Admin-Bereich leert ihn nach Veröffentlichen/Zurückziehen/Korrektur (Plan Admin-Dashboard 4.6)
   const client = leseClient();
-  if (!client) return [];
+  if (!client) return { liste: [], fehler: true };
   const { data, error } = await client
     .from("magazin_oeffentlich")
     .select(BEITRAG_SPALTEN)
@@ -84,9 +89,9 @@ export async function beitraegeLaden(): Promise<MagazinBeitrag[]> {
     .limit(500);
   if (error) {
     console.error(`Magazin: Beiträge konnten nicht geladen werden: ${error.message}`);
-    return [];
+    return { liste: [], fehler: true };
   }
-  return ((data ?? []) as unknown as Zeile[]).map(beitragAus).filter((b): b is MagazinBeitrag => !!b);
+  return { liste: ((data ?? []) as unknown as Zeile[]).map(beitragAus).filter((b): b is MagazinBeitrag => !!b), fehler: false };
 }
 
 /** Ein veröffentlichter Beitrag. null = nicht (mehr) sichtbar oder Fehler. */
@@ -106,20 +111,25 @@ export async function beitragLaden(slug: string): Promise<MagazinBeitrag | null>
 
 /** Aktive Autoren (Pseudonyme). */
 export async function autorenLaden(): Promise<MagazinAutor[]> {
+  return (await autorenLadenMitStatus()).liste;
+}
+
+/** Wie autorenLaden, mit Fehlerkennzeichen (Sitemap: 503 statt leerer Liste, Plan Sitemap-Indexierung E9). */
+export async function autorenLadenMitStatus(): Promise<MitStatus<MagazinAutor>> {
   "use cache";
   cacheLife(MAGAZIN_CACHE);
   cacheTag(MAGAZIN_CACHE_TAG); // Admin-Bereich leert ihn nach Veröffentlichen/Zurückziehen/Korrektur (Plan Admin-Dashboard 4.6)
   const client = leseClient();
-  if (!client) return [];
+  if (!client) return { liste: [], fehler: true };
   const { data, error } = await client
     .from("magazin_autoren")
     .select("slug, name, kurzbeschreibung, schwerpunkt, rubriken, bild, bild_ki")
     .order("name", { ascending: true });
   if (error) {
     console.error(`Magazin: Autoren konnten nicht geladen werden: ${error.message}`);
-    return [];
+    return { liste: [], fehler: true };
   }
-  return ((data ?? []) as Zeile[]).map((z) => ({
+  const autoren: MagazinAutor[] = ((data ?? []) as Zeile[]).map((z) => ({
     slug: String(z.slug),
     name: String(z.name),
     kurzbeschreibung: String(z.kurzbeschreibung ?? ""),
@@ -128,6 +138,7 @@ export async function autorenLaden(): Promise<MagazinAutor[]> {
     bild: typeof z.bild === "string" ? z.bild : null,
     bild_ki: z.bild_ki !== false,
   }));
+  return { liste: autoren, fehler: false };
 }
 
 /** Eingebettete Events (live, auch abgesagte – die Karte zeigt das). Reihenfolge wie die IDs. */

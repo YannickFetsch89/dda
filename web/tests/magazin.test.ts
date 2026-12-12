@@ -71,7 +71,7 @@ import { erwaehntIn, lesetippFuer, startAuswahl, wochenvorschauFuer } from "@/co
 import { filterRubriken, karteDaten, themenZaehlen, titelgeschichte } from "@/lib/magazin-uebersicht";
 import { sammlungJsonLd } from "@/lib/magazin-json-ld";
 import { config as proxyConfig } from "@/proxy";
-import { magazinEintraege } from "@/app/sitemap";
+import { magazinEintraege } from "@/lib/sitemap";
 import type { DddEvent, EventPool } from "@/lib/typen";
 
 const SITE = "https://diesdas.events";

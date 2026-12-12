@@ -36,6 +36,8 @@ export interface DddEvent {
   /** Feinfilter innerhalb der Kategorie (Slug aus lib/unterkategorien.json, „keine“ = geprüft, nichts passt) */
   unterkategorie?: string | null;
   erstellt_am: string | null;
+  /** Letzte Änderung eines sichtbaren Felds (Trigger, database/sitemap_lastmod_2026-12-12.sql); fehlt die Spalte: null */
+  inhalt_geaendert_am?: string | null;
   tipp_des_tages: boolean;
   highlight_der_woche: boolean;
   top_event_des_monats: boolean;
@@ -94,6 +96,8 @@ export interface DddOrt {
   sortierung: number;
   erstellt_am: string | null;
   aktualisiert_am: string | null;
+  /** Letzte Änderung eines sichtbaren Felds (Trigger, database/sitemap_lastmod_2026-12-12.sql) – lastmod der Sitemap */
+  inhalt_geaendert_am?: string | null;
 }
 
 /** Alle Events eines Ladevorgangs plus Zeitbezug (in Europe/Berlin). */

@@ -39,3 +39,11 @@ export const SOCIAL_PROFILE_VERLINKT = true;
 /** Adressen der Profile (CLAUDE.md, Plan O1) */
 export const INSTAGRAM_URL = "https://www.instagram.com/dies.das.duesseldorf";
 export const FACEBOOK_URL = "https://www.facebook.com/dies.das.duesseldorf";
+
+/**
+ * Sitemap aufgeteilt (Plan docs/plan-sitemap-indexierung-2026-12-11.md, E10)? Aus: /sitemap.xml liefert die bisherige
+ * Sitemap unverändert (lib/sitemap-alt.ts). An: /sitemap.xml ist ein Sitemap-Index auf die zehn Teil-Sitemaps
+ * /sitemaps/<gruppe>.xml. Die Teil-Sitemaps werden in beiden Stellungen ausgeliefert (bei aus verweist nur nichts auf
+ * sie), damit sie vor dem Umlegen live geprüft und gezählt werden können (Schritt 7). Rückweg: aus + Deploy.
+ */
+export const SITEMAP_AUFGETEILT = false;
