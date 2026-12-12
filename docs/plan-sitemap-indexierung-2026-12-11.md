@@ -1,6 +1,6 @@
 # Plan: Sitemap aufteilen und auf die dauerhaften Seiten ausrichten (schnelleres Indexieren)
 
-**Stand:** 11.12.2026 · **Status:** Entwurf – wartet auf Cursor-Prüfung (Anhang A) und Freigabe durch den Auftraggeber ·
+**Stand:** 12.12.2026 · **Status:** Entwurf – wartet auf Cursor-Prüfung (Anhang A) und Freigabe durch den Auftraggeber ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -11,16 +11,18 @@ kein noindex, Canonical stimmt, HTTP 200, schnell). Eingereicht sind:
 
 | Eingereicht | Stand in der Search Console |
 |---|---|
-| `https://www.diesdas.events/sitemap.xml` | wird gelesen, 7.002 Seiten (leitet per 301 auf die Fassung ohne www um) |
-| `https://diesdas.events/sitemap.xml` | seit 11.12. eingereicht, „Konnte nicht abgerufen werden“ |
-| Magazin-RSS-Feed | 9 Seiten |
+| `https://www.diesdas.events/sitemap.xml` | wird gelesen, 7.002 Seiten (leitet per 301 auf die Fassung ohne www um) – entfernt der Auftraggeber am 12.12. |
+| `https://diesdas.events/sitemap.xml` | seit 11.12. eingereicht; am 11.12. zunächst „Konnte nicht abgerufen werden“, am 12.12. „Erfolgreich“, 6.817 Seiten |
+| `https://diesdas.events/magazin/feed.xml` (RSS) | „Erfolgreich“, 9 Seiten |
+| `https://diesdas.events/magazin/darts-wm-schauen-in-duesseldorf` | versehentlich als Sitemap eingereicht (Typ „Unbekannt“, 1 Fehler) – entfernen, siehe Abschnitt 8 |
 
 **Vermutung (Auftraggeber und diese Analyse):** Die Domain ist jung (online seit November 2026), und die Sitemap besteht zu
 über drei Vierteln aus kurzlebigen Event-Seiten. Google verteilt sein Abruf-Budget auf rund 6.800 Adressen; die wenigen
 dauerhaften, wertvollen Seiten gehen darin unter. Dazu kommen die Ausfälle der Website (06.11., 23.11., 11.12.2026, siehe
 `docs/plan-server-ausfallsicherheit-2026-12-11.md`): Nach Serverfehlern senkt Google die Abrufrate für eine Weile.
-Der Status „Konnte nicht abgerufen werden“ der Fassung ohne www fällt sehr wahrscheinlich in den Ausfall vom 11.12.
-(heute 12:40 Uhr live geprüft: HTTP 200, `application/xml`, 0,7 s, 1,5 MB).
+Der anfängliche Status „Konnte nicht abgerufen werden“ der Fassung ohne www fiel sehr wahrscheinlich in den Ausfall vom
+11.12. (11.12., 12:40 Uhr live geprüft: HTTP 200, `application/xml`, 0,7 s, 1,5 MB); am 12.12. meldet die Search Console
+„Erfolgreich“.
 
 ## 2. Ziel
 
@@ -32,7 +34,7 @@ Ortsseiten, Magazin, Stadtteile und die großen Events aus dem Ausblick. Dafür:
 2. **Kurzlebige Event-Seiten** stehen nur noch für die nächsten Tage in der Sitemap – **mit der Ausnahme des
    Auftraggebers:** Alle Events, die unser Ausblick auswählt, bleiben bis zu ihrem Termin drin, egal wie weit weg.
 3. Dünne Seiten (die meisten Reihen) fliegen aus der Sitemap; `lastmod` wird nur noch bei echten Änderungen gesetzt.
-4. Ein paar kleine Lücken in der internen Verlinkung werden geschlossen.
+4. Die interne Verlinkung wird geprüft; für diesen Plan reicht sie (3.6), Umbauten sind nicht vorgesehen.
 
 Nicht Ziel: Seiten auf noindex setzen oder löschen. Was aus der Sitemap fällt, bleibt erreichbar und indexierbar und wird
 über interne Links gefunden.
@@ -140,8 +142,12 @@ Vollzählung aller 512 Reihen in 3.7.
 | Ausblick-Events | außer `/ausblick` nur über die Startseiten-Box (6), die eingeklappte „Ausblick“-Liste der Ortsseiten und die Suche erreichbar; weitere Termine eines gebündelten Eintrags nur über die Event-Seite |
 | `/orte` | alle 241 Ortsseiten (698 KB) |
 
-Fazit: Weihnachtsmärkte und Magazin sind von Startseite und Hubs gut erreichbar. Lücken: keine Rückverweise von Guides
-auf passende Magazin-Beiträge, und der Weg zu den Ausblick-Events führt fast nur über eine sehr schwere Seite.
+Fazit: Weihnachtsmärkte und Magazin sind von Startseite und Hubs gut erreichbar. `/ausblick` steht in der Kopfnavigation
+jeder Seite und in der Startseiten-Box – das reicht, damit Google die Seite und ihre 290 Karten findet. Die übrigen
+Ausblick-Termine (weitere Termine gebündelter Einträge, nahe Ausblick-Events) findet Google künftig über die Teil-Sitemap
+`ausblick` (E4); zusätzliche Links braucht es dafür nicht.
+Bewusst nicht in diesem Plan (Auftraggeber 12.12.2026): Rückverweise von Weihnachtsmarkt-Seiten auf den Magazin-Beitrag –
+kommt zur nächsten Saison.
 
 ### 3.7 Reihen – Vollzählung
 
@@ -297,11 +303,9 @@ je Teil-Sitemap.
 **Schritt 5 – Fehlerverhalten (E9).** 503 mit `Retry-After: 600` bei Ladefehlern je Teil-Sitemap; Tests mit gestörter
 Ladefunktion.
 
-**Schritt 6 – Interne Verlinkung (klein).**
-- V1: Weihnachtsmarkt-Detailseiten verlinken die veröffentlichten Magazin-Beiträge, die diesen Markt oder den
-  Weihnachtsmarkt-Hub verlinken („Mehr im Magazin“, höchstens 2). Gleiches Muster optional für Guide-Hubs (F6).
-- V2: `/ausblick` wiegt 2,6 MB HTML. Ursache prüfen (Standardansicht und Filter-Variante werden beide ausgeliefert?) und,
-  wenn ohne Risiko möglich, die doppelte Liste vermeiden. Nur prüfen und berichten, Umbau erst nach Rückfrage.
+**Schritt 6 – Seitengewicht `/ausblick` (nur prüfen).** Keine neuen Links (3.6). `/ausblick` wiegt 2,6 MB HTML. Ursache
+prüfen (Standardansicht und Filter-Variante werden beide ausgeliefert?) und berichten; Umbau nur nach Rückfrage.
+Weihnachtsmarkt-Rückverweise auf das Magazin: nächste Saison (Auftraggeber 12.12.2026).
 
 **Schritt 7 – Cursor-Prüfung der Umsetzung, Deploy, Search Console, Aufräumen.**
 Prüfauftrag wie Anhang A für den Code. Nach Freigabe Push, Schalter an (eigener Commit), Live-Check (Abschnitt 7),
@@ -320,8 +324,16 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
 
 ## 8. Search Console (nach dem Deploy, Auftraggeber)
 
-1. **Entfernen:** `https://www.diesdas.events/sitemap.xml` (die www-Fassung leitet nur um; doppelt eingereicht bringt
-   nichts und vermischt die Zahlen).
+**Sofort (vor dem Umbau, Auftraggeber):**
+- `https://www.diesdas.events/sitemap.xml` entfernen (leitet nur um; doppelt eingereicht vermischt die Zahlen) –
+  macht der Auftraggeber am 12.12.
+- `https://diesdas.events/magazin/darts-wm-schauen-in-duesseldorf` aus den Sitemaps entfernen: Das ist ein Beitrag, keine
+  Sitemap (daher Typ „Unbekannt“, 1 Fehler). Für einzelne Seiten ist die URL-Prüfung oben im Search-Console-Menü da
+  („Indexierung beantragen“).
+
+**Nach dem Deploy:**
+
+1. Die www-Fassung bleibt entfernt.
 2. **Behalten und neu senden:** `https://diesdas.events/sitemap.xml` – „Sitemap hinzufügen“ mit derselben Adresse noch
    einmal absenden, damit Google den Index sofort neu liest. Die Teil-Sitemaps erscheinen darunter.
 3. **Zusätzlich einzeln einreichen** (für die Filter im Bericht „Seitenindexierung“ je Gruppe):
@@ -359,13 +371,15 @@ Search Console nach Abschnitt 8. Nach zwei Wochen ohne Befund: alter Sitemap-Cod
   Uhrzeit, Ort, Beschreibung, Preis, Bild, Ticket-Link, abgesagt) für ehrliches `lastmod` auf Event-Seiten? Vorschlag:
   erst nach diesem Plan, eigener kleiner Schritt.
 - **F5:** SQL für `orte.inhalt_geaendert_am` (Schritt 4) ausführen – einverstanden?
-- **F6:** Rückverweise „Mehr im Magazin“ nur auf Weihnachtsmarkt-Seiten (Vorschlag) oder auch auf allen Guide-Hubs?
 
 ## 11. Historie
 
 - 11.12.2026: Analyse (Live-Sitemap, Vollzählung der Reihen, Stichproben der Verlinkung, Code) und Entwurf. Nicht gebaut.
   Exakte Zahlen für `events` und `ausblick` fehlen noch: Die lokale `web/.env.local` hat keinen gültigen Supabase-Schlüssel
   („Invalid API key“), deshalb Schätzung aus der Live-Sitemap und der Seite `/ausblick`; Messung in Schritt 2.
+- 12.12.2026: Search Console: Sitemap ohne www jetzt „Erfolgreich“ (6.817), www-Fassung wird entfernt, versehentlich als
+  Sitemap eingereichter Magazin-Beitrag ebenfalls. Auftraggeber: Weihnachtsmarkt-Verlinkung erst nächste Saison;
+  Ausblick-Verlinkung (Kopfnavigation, Startseite) reicht – Schritt 6 nur noch Prüfung des Seitengewichts, F6 entfällt.
 
 ---
 
