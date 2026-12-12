@@ -8,10 +8,11 @@ zusätzlich** in den Passwort-Manager (als Anhang) oder ein verschlüsseltes Clo
 Rechners am 08.12.2026 ging der Schlüssel-Ordner verloren, GitHub-Secrets lassen sich nicht auslesen. Nie ins Repo, nie in den Chat. Passwörter, die du hier vergibst, gehören in den Passwort-Manager.
 Die Befehle unten schicken Dateien direkt an GitHub, ohne sie anzuzeigen.
 
-In den Befehlen steht `$S` für deinen Schlüssel-Ordner. Setz ihn einmal am Anfang jeder PowerShell:
+Der Schlüssel-Ordner ist **`C:\diesdas-app-schluessel`** (in Git Bash heißt er `/c/diesdas-app-schluessel`).
+In den PowerShell-Befehlen steht `$S` dafür. Setz ihn einmal am Anfang jeder PowerShell:
 
 ```powershell
-$S = "$HOME\Documents\diesdas-app-schluessel"
+$S = "C:\diesdas-app-schluessel"
 ```
 
 ---
@@ -32,8 +33,8 @@ Das ist **nicht** der APNs-Schlüssel aus Schritt 0.
 In **Git Bash** (dort gibt es `openssl`), im Schlüssel-Ordner:
 
 ```bash
-mkdir -p ~/Documents/diesdas-app-schluessel
-cd ~/Documents/diesdas-app-schluessel
+mkdir -p /c/diesdas-app-schluessel
+cd /c/diesdas-app-schluessel
 openssl genrsa -out verteilung.key 2048
 MSYS_NO_PATHCONV=1 openssl req -new -key verteilung.key -out verteilung.csr -subj "/CN=dies.das App Verteilung/C=DE"
 ```
