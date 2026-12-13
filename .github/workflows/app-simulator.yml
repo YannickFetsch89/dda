@@ -1,0 +1,170 @@
+# Probelauf der App-Hülle im iOS-Simulator (Plan docs/plan-app-2026-11-25.md, A18: der Simulator auf dem macOS-Runner
+# dient automatischen Prüfungen und Screenshots). Start nur von Hand. Baut eine unsignierte Simulator-Fassung
+# (keine Signier-Secrets, kein Upload), öffnet darin einige Seiten von diesdas.events und legt Bildschirmfotos als
+# Artefakt ab. Ersetzt keine Geräteprüfung (Schritt 4): App-Links, Push und die 8-Tage-Anmeldung gehen nur auf einem iPhone.
+#
+# Seitenwechsel ohne Tippen: Die Simulator-Fassung ist unsigniert, deshalb darf der Workflow `server.url` in der
+# capacitor.config.json im fertigen App-Bündel je Seite umschreiben und die App neu installieren (Daten bleiben).
+
+name: App im iOS-Simulator (Probelauf)
+
+on:
+  workflow_dispatch:
+    inputs:
+      pfade:
+        description: "Pfade auf diesdas.events, durch Leerzeichen getrennt (dazu kommt automatisch eine Eventseite)"
+        type: string
+        default: "/ /entdecken /guides /merkliste /konto"
+
+concurrency:
+  group: app-simulator
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: iOS-Simulator
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Neuestes Xcode wählen (wie app.yml)
+        run: |
+          NEU=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE "beta|_rc|release_candidate" \
+            | sed -E 's#^/Applications/Xcode_([0-9.]+)\.app$#\1 &#' | grep -E "^[0-9]" | sort -V | tail -1 | cut -d" " -f2-)
+          if [ -n "$NEU" ]; then sudo xcode-select -s "$NEU/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Pakete installieren und Projekt abgleichen
+        working-directory: app
+        run: |
+          npm ci
+          npx cap sync ios
+
+      - name: Firebase-Datei aus Secret schreiben (das Push-Plugin erwartet sie beim Start)
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then echo "::error::Secret GOOGLE_SERVICE_INFO_PLIST fehlt (Plan A10)"; exit 1; fi
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" | base64 -D > app/ios/App/App/GoogleService-Info.plist
+
+      - name: Simulator-Fassung bauen (unsigniert)
+        working-directory: app
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -n 25
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          test -f "$APP/capacitor.config.json" || { echo "::error::capacitor.config.json nicht im App-Bündel"; exit 1; }
+          echo "APP=$APP" >> "$GITHUB_ENV"
+
+      - name: iPhone-Simulator starten
+        run: |
+          xcrun simctl list devices available
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          d = json.load(sys.stdin)["devices"]
+          def ver(rt):
+              m = re.search(r"iOS-(\d+)-(\d+)", rt)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          rts = sorted((rt for rt in d if "iOS" in rt and d[rt]), key=ver, reverse=True)
+          for rt in rts:
+              geraete = [g for g in d[rt] if g["name"].startswith("iPhone")]
+              # Mittlere Größe mit Dynamic Island bevorzugen (Plan A13), sonst irgendein iPhone
+              for g in sorted(geraete, key=lambda g: (not re.fullmatch(r"iPhone \d+ Pro", g["name"]), g["name"])):
+                  print(g["udid"]); print(g["name"] + " · " + rt, file=sys.stderr); sys.exit(0)
+          sys.exit("kein iPhone-Simulator gefunden")
+          ')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl ui "$UDID" appearance light
+
+      - name: Seiten in der App öffnen und fotografieren
+        env:
+          PFADE: ${{ inputs.pfade }}
+        run: |
+          mkdir -p bilder
+          setze_url() {
+            python3 - "$APP/capacitor.config.json" "$1" <<'PY'
+          import json, sys
+          pfad, url = sys.argv[1], sys.argv[2]
+          with open(pfad, encoding="utf-8") as f:
+              cfg = json.load(f)
+          cfg["server"]["url"] = url
+          with open(pfad, "w", encoding="utf-8") as f:
+              json.dump(cfg, f, ensure_ascii=False, indent=2)
+          PY
+          }
+          foto() {  # $1 Dateiname, $2 Adresse
+            setze_url "$2"
+            xcrun simctl terminate "$UDID" events.diesdas.app 2>/dev/null || true
+            xcrun simctl install "$UDID" "$APP"
+            xcrun simctl launch "$UDID" events.diesdas.app > /dev/null
+            sleep 15
+            xcrun simctl io "$UDID" screenshot "bilder/$1.png" > /dev/null
+            echo "Foto $1: $2"
+          }
+          # Eine aktuelle Eventseite (zeigt Ticket-Button und Kopf)
+          EVENT=$(curl -s --max-time 20 https://diesdas.events/heute | grep -oE 'href="/event/[^"#?]+' | head -1 | sed 's/^href="//')
+          [ -n "$EVENT" ] && PFADE="$PFADE $EVENT"
+          NR=1
+          for P in $PFADE; do
+            NAME=$(printf '%02d' "$NR")-$(echo "$P" | sed -E 's#^/##; s#/#-#g; s#^$#start#' | cut -c1-40)
+            foto "$NAME" "https://diesdas.events$P"
+            NR=$((NR + 1))
+          done
+          # Startseite im dunklen Design
+          xcrun simctl ui "$UDID" appearance dark
+          foto "$(printf '%02d' "$NR")-start-dunkel" "https://diesdas.events/"
+          xcrun simctl ui "$UDID" appearance light
+
+      - name: Vergleich - Startseite in Safari (dort muss der Cookie-Banner erscheinen)
+        run: |
+          xcrun simctl terminate "$UDID" events.diesdas.app 2>/dev/null || true
+          xcrun simctl openurl "$UDID" "https://diesdas.events/"
+          sleep 15
+          xcrun simctl io "$UDID" screenshot bilder/90-safari-start.png > /dev/null
+
+      - name: Fehlerseite - diesdas.events gesperrt (wie ohne Netz)
+        run: |
+          python3 - "$APP/capacitor.config.json" <<'PY'
+          import json, sys
+          p = sys.argv[1]
+          cfg = json.load(open(p, encoding="utf-8")); cfg["server"]["url"] = "https://diesdas.events"
+          json.dump(cfg, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
+          echo "127.0.0.1 diesdas.events" | sudo tee -a /etc/hosts > /dev/null
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          xcrun simctl terminate "$UDID" com.apple.mobilesafari 2>/dev/null || true
+          xcrun simctl uninstall "$UDID" events.diesdas.app
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" events.diesdas.app > /dev/null
+          sleep 15
+          xcrun simctl io "$UDID" screenshot bilder/91-fehlerseite.png > /dev/null
+          sudo sed -i '' '/diesdas.events/d' /etc/hosts
+
+      - name: Bildschirmfotos ablegen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-bilder-${{ github.run_number }}
+          path: bilder/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Aufräumen
+        if: always()
+        run: |
+          rm -f app/ios/App/App/GoogleService-Info.plist
+          rm -rf "$RUNNER_TEMP/dd"
+          sudo sed -i '' '/diesdas.events/d' /etc/hosts || true

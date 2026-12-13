@@ -59,7 +59,7 @@ PREIS_EIN = 4.0 / 1_000_000
 PREIS_AUS = 20.0 / 1_000_000
 DECKEL_USD = 10.0
 SCHAETZUNG_USD = {"wochenvorschau": 0.22, "monats-tipps": 0.29}
-PROMPT_VERSION = "2026-12-11.3"  # Fettungen, keine Doppel-Nummern, Tagesüberschriften, je Karte ein eigener Absatz
+PROMPT_VERSION = "2026-12-13.1"  # + FAQ ausdrücklich ohne Daten (Wochenvorschau 14.–20.12. war rot)
 AUSWAHL_TIMEOUT = 30
 PROFIL_ORDNER = Path(__file__).with_name("magazin_profile")
 
@@ -421,7 +421,9 @@ Regeln (verbindlich):
   keine ganzen Sätze (Auftraggeber 11.12.2026: besser lesbar).
 - Tragen Überschriften schon Nummern („1. …“), dieselben Punkte nicht noch einmal als nummerierte Liste aufzählen.
 - Nutze NUR die mitgelieferten Daten. Erfinde nichts: kein Line-up, keine Preise, keine Verfügbarkeit.
-- Im Fließtext (text_md) KEINE Uhrzeiten, KEINE Datumsangaben, KEINE Preise und nie „ausverkauft“ oder „restlos“.
+- Im Fließtext (text_md, auch events[].text_md) und in der FAQ (Frage UND Antwort) KEINE Uhrzeiten, KEINE
+  Datumsangaben (auch nicht „vom 14. bis 20. Dezember“ oder „am 15.12.“ – stattdessen „diese Woche“, „am Dienstag“),
+  KEINE Preise und nie „ausverkauft“ oder „restlos“.
   Diese Fakten zeigen die eingebetteten Event-Karten. Datumsangaben sind nur in Titel, Teaser, Überschriften und
   Kurzfassung erlaubt und nur innerhalb des Zeitraums der Ausgabe.
 - Betten Events nur über events ein (event_id aus der Liste). Jedes Event bekommt in events[].text_md einen eigenen
