@@ -3,7 +3,7 @@
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
 Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht), Cursor-Prüfung des Codes eingearbeitet, Nachprüfung 13.12.: „deployreif: ja“ –
-wartet auf die Freigabe zum Deploy mit Schalter aus (Schritt 7) ·
+**live mit Schalter aus seit 13.12.2026** (Schritt 7 Punkt 1–3 erledigt), wartet auf die Freigabe zum Umlegen ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -638,6 +638,25 @@ Alle Fragen sind beantwortet (12.12.2026):
   - `npm test` 1.076 grün, `tsc` und ESLint der geänderten Dateien ohne Befund.
 - 13.12.2026: **Cursor-Nachprüfung des Codes:** C1–C3 und die Testlücke korrekt behoben, keine neuen Befunde,
   **„deployreif: ja“** (Abschnitt „Nachprüfung 13.12.2026“ in `docs/cursor-pruefung-sitemap-code-2026-12-12.md`).
+- 13.12.2026: **Deploy mit Schalter aus** (Freigabe Auftraggeber: „Ja, deployen“). Vorher den Live-Stand erneut in den
+  Zweig geholt (12 Commits Magazin/App, ohne Konflikt, Commit 098727a), Tests 1.076 grün; Push auf den Hauptbranch, Lauf
+  „Deploy auf Server“ grün. **Live-Check (Schritt 7 Punkt 3, Abnahme Abschnitt 7):**
+  - `/sitemap.xml`: unverändert das alte `<urlset>`, 6.954 Adressen, dieselben wie vor dem Deploy (0 fehlen, 0 neu),
+    `application/xml; charset=utf-8`, `public, max-age=600`.
+  - Alle zehn Teil-Sitemaps HTTP 200, gleicher Content-Type und Cache-Kopf, kein `changefreq`/`priority`;
+    `/sitemaps/quatsch.xml` → 404. Über alle Teil-Sitemaps 3.350 Adressen, **keine doppelt**.
+  - **Exakte Zahlen** (13.12.): `seiten` 22 · `tage` 14 · `stadtteile` 18 · `guides` 737 · `weihnachtsmaerkte` 18 ·
+    `orte` 239 · `magazin` 21 → **dauerhaft 1.069, genau dieselben Adressen wie in der alten Sitemap**; `reihen` 273
+    (alt 535) · `events` 1.132 (Schätzung 1.200–1.650) · `ausblick` 876 (Schätzung 550–700) → events + ausblick 2.008,
+    unter der Grenze 2.500, keine Rückfrage zu `EVENTS_NAH_TAGE` nötig. Summe **3.350 statt 6.954** (−52 %); Anteil der
+    dauerhaften Seiten 32 % (vorher 15 %), mit Ausblick 58 %. Alle Event-Adressen der Teil-Sitemaps standen schon in der
+    alten Sitemap.
+  - `events`: kein Termin nach Tag 60 (Datum im Slug geprüft). `ausblick` enthält alle 318 Karten-Ziele von `/ausblick`.
+  - Stichprobe 5 Adressen je Teil-Sitemap: alle HTTP 200, Canonical = Adresse, kein noindex.
+  - `/ausblick`: 941 KB (vorher ≈ 2,6 MB, Ziel ≈ 1,2 MB), 318 Karten, jede genau einmal; Filter im Browser geprüft
+    (Sport: 47 Karten in 5 Monaten, Adresse `?kategorie=sport`, „Alle“ zurück auf 318); `/ausblick?kategorie=…` hat
+    Canonical `/ausblick`, robots.txt sperrt `/ausblick?`.
+  - Search Console: nichts tun bis zum Umlegen (Abschnitt 8).
 
 ---
 
