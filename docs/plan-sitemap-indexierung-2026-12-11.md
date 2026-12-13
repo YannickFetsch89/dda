@@ -3,7 +3,8 @@
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
 Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht), Cursor-Prüfung des Codes eingearbeitet, Nachprüfung 13.12.: „deployreif: ja“ –
-**live mit Schalter aus seit 13.12.2026** (Schritt 7 Punkt 1–3 erledigt), wartet auf die Freigabe zum Umlegen ·
+**live, Schalter an seit 13.12.2026** (Schritt 7 Punkt 1–4 erledigt) – offen: Search Console (Abschnitt 8,
+Auftraggeber), Aufräumen ab 27.12.2026, Kontrolle am 10.01.2027 ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -657,6 +658,13 @@ Alle Fragen sind beantwortet (12.12.2026):
     (Sport: 47 Karten in 5 Monaten, Adresse `?kategorie=sport`, „Alle“ zurück auf 318); `/ausblick?kategorie=…` hat
     Canonical `/ausblick`, robots.txt sperrt `/ausblick?`.
   - Search Console: nichts tun bis zum Umlegen (Abschnitt 8).
+- 13.12.2026: **Schalter an** (Freigabe Auftraggeber: „Ja, Schalter an“), Commit efb1285, Deploy grün. Live:
+  `/sitemap.xml` liefert den `<sitemapindex>` mit den zehn Teil-Sitemaps (HTTP 200, `application/xml; charset=utf-8`,
+  `public, max-age=600`, jede mit `lastmod`); www leitet per 301 dorthin, robots.txt nennt weiter
+  `https://diesdas.events/sitemap.xml`. Alle zehn Teil-Sitemaps erneut HTTP 200, zusammen 3.350 Adressen, keine doppelt
+  (Zahlen wie beim Check mit Schalter aus). Dem Auftraggeber die Search-Console-Schritte aus Abschnitt 8 gemeldet.
+  Termine in CLAUDE.md: Aufräumen (alter Sitemap-Code, Schalter) frühestens 27.12.2026 bei zwei Wochen ohne Befund;
+  Kontrolle `EVENTS_NAH_TAGE` und Indexierung je Teil-Sitemap am 10.01.2027.
 
 ---
 
