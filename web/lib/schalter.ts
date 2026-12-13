@@ -46,4 +46,4 @@ export const FACEBOOK_URL = "https://www.facebook.com/dies.das.duesseldorf";
  * /sitemaps/<gruppe>.xml. Die Teil-Sitemaps werden in beiden Stellungen ausgeliefert (bei aus verweist nur nichts auf
  * sie), damit sie vor dem Umlegen live geprüft und gezählt werden können (Schritt 7). Rückweg: aus + Deploy.
  */
-export const SITEMAP_AUFGETEILT = false;
+export const SITEMAP_AUFGETEILT = true; // an seit 13.12.2026 (Auftraggeber: „Ja, Schalter an“)
