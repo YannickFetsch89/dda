@@ -2,8 +2,8 @@
 
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
-Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht), Cursor-Prüfung des Codes eingearbeitet (13.12.) – wartet auf
-die Cursor-Nachprüfung, dann Freigabe zum Deploy mit Schalter aus (Schritt 7) ·
+Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht), Cursor-Prüfung des Codes eingearbeitet, Nachprüfung 13.12.: „deployreif: ja“ –
+wartet auf die Freigabe zum Deploy mit Schalter aus (Schritt 7) ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -636,6 +636,8 @@ Alle Fragen sind beantwortet (12.12.2026):
     `lib/ausblick-filter.ts`) und getestet.
   - Testlücke aus Prüffrage 7: `MAGAZIN_VERLINKT` aus → leere Teil-Sitemap mit 200 (auch bei Ladefehler) getestet.
   - `npm test` 1.076 grün, `tsc` und ESLint der geänderten Dateien ohne Befund.
+- 13.12.2026: **Cursor-Nachprüfung des Codes:** C1–C3 und die Testlücke korrekt behoben, keine neuen Befunde,
+  **„deployreif: ja“** (Abschnitt „Nachprüfung 13.12.2026“ in `docs/cursor-pruefung-sitemap-code-2026-12-12.md`).
 
 ---
 

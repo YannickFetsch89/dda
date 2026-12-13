@@ -102,3 +102,29 @@ Zuordnung, Gruppen (dauerhafte URLs), Routen, 6a und lastmod sind planfest. Offe
 bei `reihen` + Spielstätten-Fehler (C1, mittel).
 
 deployreif: nein
+
+## Nachprüfung 13.12.2026
+
+Commit `ec20616` (nach `ceeec62`), Diff `git show HEAD -- web/`. Geprüft nur die Einarbeitung von C1–C3 und der
+Testlücke `MAGAZIN_VERLINKT`. Tests: `sitemap.test.ts`, `ausblick-filter.test.tsx`, `sitemap-zuordnung.test.ts` (48 grün).
+
+### C1–C3 und Testlücke
+
+| Punkt | Status | Kurz |
+|---|---|---|
+| C1 | **erledigt** | `reihenDaten()` nur Pool+Fernpool; `eventDaten()` zusätzlich Spielstätten. Test: Spielstätten-Fehler → 503 für `orte`/`events`/`ausblick`, **nicht** `reihen` (`sitemap.test.ts:220`). |
+| C2 | **erledigt** | `beitraegeLadenMitStatus` / `autorenLadenMitStatus`: bei fehlendem Client oder Abfragefehler `cacheLife(FEHLER_CACHE)` (30/60/120, wie `KURZ` in `orte.ts`). |
+| C3 | **erledigt** | `klickAbfangen` / `filterWaehlen` in `ausblick-filter.ts`; Komponente nutzt sie; Tests für Modifier/Mittelklick und `replaceState`+Ereignis. |
+| MAGAZIN_VERLINKT | **erledigt** | Schalter aus (+ sogar mit `magazinFehler`) → 200, leeres urlset (`sitemap.test.ts:252–258`); Früh-Return in `magazin()` vor den Ladern. |
+
+### E9 und Zuordnung
+
+- **Spielstätten-Fehler:** `events`/`ausblick` weiter 503 (`eventDaten` → `pruefen(stand.fehler)`), `reihen` 200 (`reihenDaten` ohne Spielstätten) – entspricht der E9-Tabelle.
+- **Fernpool-/Pool-Fehler:** unverändert auch `reihen` betroffen (E9).
+- **Zuordnung:** `eventsZuordnen` / `reihenTermine` / `nachTermin` unangetastet; `eventDaten` nutzt dieselben `kandidaten`/`reihenZahl`/`nahIds` wie zuvor, nur über `reihenDaten()` verdrahtet.
+
+### Neue Befunde
+
+Keine neuen Befunde.
+
+deployreif: ja
