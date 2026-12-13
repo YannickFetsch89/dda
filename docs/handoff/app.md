@@ -34,7 +34,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   Asset-Links-API von Google liest beide Fingerabdrücke. Auftraggeber installiert die App auf dem Xiaomi neu (Prüfung
   bei der Installation) und testet einen Link aus WhatsApp.
 - **iOS:** Lauf 49110863420 grün (Xcode 26.6, Version 1.0.0, Build-Nummer 2), Upload nach App Store Connect erfolgreich.
-  Profil läuft am 12.12.2027 ab (Zertifikat ebenso etwa dann) – rechtzeitig erneuern.
+  Profil läuft am 12.12.2027 ab (Zertifikat ebenso etwa dann) – rechtzeitig erneuern. Apple-Hinweis ITMS-90725 (ab
+  April 2027 Xcode 27): `app.yml` nimmt jetzt das neueste fertige Xcode des Runners und warnt unter 27.
+- **Android-App-Link geprüft:** nach Neuinstallation öffnet ein Link aus WhatsApp die App (13.12.).
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)
