@@ -95,8 +95,20 @@ describe("App-Link-Dateien (Plan Abschnitt 3 Punkt 4)", () => {
     expect(letzter.exclude).toBeUndefined();
   });
 
-  it("assetlinks.json ist bis Schritt 3 eine leere Liste", () => {
-    expect(JSON.parse(readFileSync(new URL("../public/.well-known/assetlinks.json", import.meta.url), "utf-8"))).toEqual([]);
+  it("assetlinks.json gibt nur events.diesdas.app frei, mit App-Signatur- und Upload-Schlüssel (Plan A10)", () => {
+    const liste = JSON.parse(readFileSync(new URL("../public/.well-known/assetlinks.json", import.meta.url), "utf-8"));
+    expect(liste).toHaveLength(1);
+    const [eintrag] = liste;
+    expect(eintrag.relation).toEqual(["delegate_permission/common.handle_all_urls"]);
+    expect(eintrag.target.namespace).toBe("android_app");
+    expect(eintrag.target.package_name).toBe("events.diesdas.app");
+    // Zwei Fingerabdrücke: App-Signaturschlüssel (Play Console) und Upload-Schlüssel, je SHA-256 in Großbuchstaben.
+    expect(eintrag.target.sha256_cert_fingerprints).toHaveLength(2);
+    for (const fp of eintrag.target.sha256_cert_fingerprints) {
+      expect(fp).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
+    // Keine dynamischen Pfadregeln: sonst öffnet Android 15 auch Token-Pfade (Plan Abschnitt 3 Punkt 4).
+    expect(eintrag.relation_extensions).toBeUndefined();
   });
 
   it("beide Dateien werden als JSON ausgeliefert", async () => {

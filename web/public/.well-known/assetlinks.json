@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "events.diesdas.app",
+      "sha256_cert_fingerprints": [
+        "81:22:49:CF:5B:9B:E0:A9:FC:9D:29:5E:37:FB:96:CD:49:9D:1A:97:33:DB:D4:4A:41:D5:38:E0:3D:8C:18:FB",
+        "04:93:ED:66:03:AB:80:2C:24:72:EE:D1:8E:E7:63:B6:5C:2E:63:54:BF:CF:64:F5:5D:03:09:EB:12:64:EE:20"
+      ]
+    }
+  }
+]
