@@ -11,26 +11,44 @@ import nextConfig from "@/next.config";
 const SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
 const CHROME = "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36";
 
-/** Kopf-Skript in einer nachgebauten Seite ausführen; liefert data-app und den Viewport-Inhalt. */
-function skriptAusfuehren(userAgent: string) {
-  const dataset: Record<string, string> = {};
-  const meta = {
+/** Viewport-Tag wie im Browser (content-Attribut über setAttribute). */
+function viewportTag() {
+  return {
     content: "width=device-width, initial-scale=1",
     setAttribute(_: string, wert: string) {
       this.content = wert;
     },
   };
+}
+
+/**
+ * Kopf-Skript in einer nachgebauten Seite ausführen; liefert data-app und die Viewport-Inhalte. Danach fügt die
+ * nachgebaute Seite wie Next/React beim Hydrieren ein zweites Viewport-Tag ohne viewport-fit ein.
+ */
+function skriptAusfuehren(userAgent: string) {
+  const dataset: Record<string, string> = {};
+  const tags = [viewportTag()];
   const ereignisse: Record<string, () => void> = {};
+  const beobachter: (() => void)[] = [];
   runInNewContext(APP_SCRIPT, {
     navigator: { userAgent },
+    MutationObserver: class {
+      constructor(private f: () => void) {}
+      observe() {
+        beobachter.push(this.f);
+      }
+    },
     document: {
       documentElement: { dataset },
-      querySelector: () => meta,
+      head: {},
+      querySelectorAll: () => tags,
       addEventListener: (name: string, f: () => void) => (ereignisse[name] = f),
     },
   });
   ereignisse.DOMContentLoaded?.();
-  return { app: dataset.app, viewport: meta.content };
+  tags.push(viewportTag());
+  beobachter.forEach((f) => f());
+  return { app: dataset.app, viewport: tags[0].content, viewportNachHydrieren: tags[1].content };
 }
 
 describe("Kopf-Skript App-Erkennung (Plan A7)", () => {
@@ -47,6 +65,13 @@ describe("Kopf-Skript App-Erkennung (Plan A7)", () => {
       "width=device-width, initial-scale=1, viewport-fit=cover",
     );
     expect(skriptAusfuehren(SAFARI).viewport).toBe("width=device-width, initial-scale=1");
+  });
+
+  it("ergänzt auch das Viewport-Tag, das Next/React beim Hydrieren nachträglich einfügt (iOS, 13.12.2026)", () => {
+    expect(skriptAusfuehren(`${SAFARI} DiesDasApp/1.0.0 (ios)`).viewportNachHydrieren).toBe(
+      "width=device-width, initial-scale=1, viewport-fit=cover",
+    );
+    expect(skriptAusfuehren(SAFARI).viewportNachHydrieren).toBe("width=device-width, initial-scale=1");
   });
 
   it("Muster passt zum Zusatz aus app/capacitor.config.json", () => {
