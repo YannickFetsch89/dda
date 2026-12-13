@@ -15,6 +15,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - `app/android/…` (Manifest, `MainActivity.java`, `build.gradle` mit Signierung über Umgebungsvariablen), `app/ios/App/App/…`
 - `app/fastlane/Fastfile` – TestFlight und interner Play-Test
 - `.github/workflows/app.yml` – Build-Workflow (nur von Hand)
+- `.github/workflows/app-simulator.yml` – Probelauf im iOS-Simulator mit Bildschirmfotos (nur von Hand, ohne Signierung)
 - `web/lib/app.ts`, `web/lib/app-kopf-skript.ts`, `web/components/app-bruecke.tsx`, `web/app/im-browser/route.ts`, Tests `web/tests/app.test.ts`
 - `web/public/.well-known/apple-app-site-association`, `web/public/.well-known/assetlinks.json`
 
