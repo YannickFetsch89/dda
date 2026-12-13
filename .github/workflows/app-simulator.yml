@@ -143,9 +143,21 @@ jobs:
               seite = ("<!doctype html><html><head><meta charset='utf-8'>" + kopf + "</head><body>" +
                        messen.replace("__V__", name).replace("__EXTRA__", extra) + "</body></html>")
               open(os.path.join(os.environ["RUNNER_TEMP"], "diag", name + ".html"), "w", encoding="utf-8").write(seite)
+          # D: die echte Startseite (HTML von diesdas.events, Skripte und CSS über <base> von dort) mit Messanzeige,
+          # um zu sehen, ob React/Next beim Hydrieren Viewport-Tag oder data-app zurücksetzt.
+          anzeige = """<div id="diag" style="position:fixed;left:8px;right:8px;bottom:110px;z-index:99999;background:#fff;
+          color:#000;border:3px solid #c00;font:13px/1.35 Menlo,monospace;padding:8px;white-space:pre-wrap"></div>
+          <div id="diagprobe" style="position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top,0px)"></div>
+          <script>(function(){var z=[];function m(t){var d=document.documentElement,v=document.querySelectorAll('meta[name=viewport]');
+          z.push(t+': data-app='+(d.dataset.app||'-')+' | viewport x'+v.length+': '+[].map.call(v,function(e){return e.content}).join(' / ')+
+          ' | --app-oben='+(getComputedStyle(d).getPropertyValue('--app-oben')||'-')+' | body.pt='+getComputedStyle(document.body).paddingTop+
+          ' | env='+getComputedStyle(document.getElementById('diagprobe')).paddingTop);document.getElementById('diag').textContent=z.join('\\n')}
+          m('start');setTimeout(function(){m('1 s')},1000);setTimeout(function(){m('4 s')},4000);setTimeout(function(){m('9 s')},9000)})();</script>"""
+          live = html.replace("<head>", '<head><base href="https://diesdas.events/">', 1).replace("</body>", anzeige + "</body>", 1)
+          open(os.path.join(os.environ["RUNNER_TEMP"], "diag", "D-live-seite.html"), "w", encoding="utf-8").write(live)
           print("Kopf-Skript von der Live-Seite:", skript[:120], "…")
           PY
-          for V in A-wie-website B-fest C-nach-laden; do
+          for V in A-wie-website B-fest C-nach-laden D-live-seite; do
             cp "$RUNNER_TEMP/diag/$V.html" "$APP/public/index.html"
             xcrun simctl terminate "$UDID" events.diesdas.app 2>/dev/null || true
             xcrun simctl uninstall "$UDID" events.diesdas.app 2>/dev/null || true
