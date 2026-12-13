@@ -118,12 +118,14 @@ jobs:
             body{margin:0;font:20px -apple-system,sans-serif;background:#fff;color:#1B2540}
             #streifen{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#C9A84C}
             #probe{padding-top:env(safe-area-inset-top,0px)}
+            html{--oben:env(safe-area-inset-top,0px)}
+            #probe2{padding-top:var(--oben)}
             pre{white-space:pre-wrap;padding:16px;margin:0}
           </style>
-          <div id="streifen"></div><div id="probe"><pre id="aus">…</pre></div>
+          <div id="streifen"></div><div id="probe2"></div><div id="probe"><pre id="aus">…</pre></div>
           <script>
-            var zeilen=[];function wert(){return getComputedStyle(document.getElementById('probe')).paddingTop}
-            function notiz(t){zeilen.push(t+': env(top) = '+wert());document.getElementById('aus').textContent=
+            var zeilen=[];function wert(id){return getComputedStyle(document.getElementById(id)).paddingTop}
+            function notiz(t){zeilen.push(t+': env() direkt = '+wert('probe')+' · über var() = '+wert('probe2'));document.getElementById('aus').textContent=
               'VARIANTE __V__\\n\\nUA-Zusatz: '+((navigator.userAgent.match(/DiesDasApp\\/\\S+ \\(\\w+\\)/)||['fehlt'])[0])+
               '\\ndata-app: '+(document.documentElement.dataset.app||'fehlt')+
               '\\nviewport: '+document.querySelector('meta[name=viewport]').content+'\\n\\n'+zeilen.join('\\n')}
