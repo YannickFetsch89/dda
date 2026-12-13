@@ -18,23 +18,29 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - `web/lib/app.ts`, `web/lib/app-kopf-skript.ts`, `web/components/app-bruecke.tsx`, `web/app/im-browser/route.ts`, Tests `web/tests/app.test.ts`
 - `web/public/.well-known/apple-app-site-association`, `web/public/.well-known/assetlinks.json`
 
-## Aktueller Stand
-- Schritt 0 großteils erledigt (Konten, Team-ID, Firebase-Projekt `diesdas-app`, App-Namen); laut Plan offen: Firebase-Apps
-  anlegen, APNs-Schlüssel hochladen, Firebase-Dateien als Secrets.
-- Schritt 1 erledigt, Schritt 2 live seit 07.12. (Website erkennt die App), Schritt 3 vorbereitet (Workflow, Fastfile,
-  Anleitung), noch kein Lauf. Schritte 4–7 offen.
+## Aktueller Stand (13.12.2026)
+- Schritt 0–2 erledigt (Schritt 2 live seit 07.12.). Firebase-Apps (iOS/Android) und APNs-Schlüssel stehen.
+- **Schlüssel neu (12./13.12.):** Der Schlüssel-Ordner ging beim Neuaufsetzen verloren. Neu erzeugt bzw. geladen:
+  APNs-Schlüssel (alter gesperrt, neuer in Firebase), Firebase-Dateien, ASC-API-Schlüssel, Verteilungszertifikat +
+  `.p12`, Profil `diesdas App Store`, Upload-Keystore. Ordner jetzt `C:\diesdas-app-schluessel`; der Auftraggeber
+  sichert die Dateien zusätzlich im Passwort-Manager.
+- **Alle 14 Secrets aus A10 gesetzt.** `ANDROID_KEY_PASSWORT` stammt aus einem ISE-Versuch vom 12.12. – der signierte
+  Build ist grün, also stimmt er (Gradle signiert mit Keystore- und Schlüssel-Passwort).
+- **Android:** Lauf 49107139826 (nur bauen) grün nach Neustart (erster Versuch: Maven Central HTTP 429). AAB Versionscode 1
+  vom Auftraggeber von Hand in den internen Test geladen; Play App Signing aktiv. Tester-Liste anlegen/Teilnahme-Link
+  auf dem Xiaomi steht ggf. noch aus.
+- **`assetlinks.json`** mit App-Signaturschlüssel `81:22:49:CF:…:18:FB` und Upload-Schlüssel `04:93:ED:66:…:EE:20`,
+  Test angepasst – **lokal committet, Deploy wartet auf OK** (Branch auf den Hauptbranch rebasen, dann pushen).
+- Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
-## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
-- **Alle 14 Signier- und Store-Secrets fehlen auf GitHub** – Apple: `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID`,
-  `APPLE_TEAM_ID`, `IOS_ZERTIFIKAT_P12`, `IOS_ZERTIFIKAT_PASSWORT`, `IOS_PROFIL`, `GOOGLE_SERVICE_INFO_PLIST`;
-  Google/Firebase: `ANDROID_KEYSTORE`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORT`, `ANDROID_KEY_PASSWORT`,
-  `PLAY_DIENSTKONTO_JSON`, `GOOGLE_SERVICES_JSON`. Jeder Job in `app.yml` bricht deshalb ab.
-- **SHA-256-Fingerabdrücke für `assetlinks.json` fehlen** (dort steht `[]`); kommen nach der ersten AAB aus der Play Console.
-- **Push (Schritt 5) hat noch keinen Code** (keine Tabelle `push_geraete`, keine Route, kein `push_versand.py`).
-- Anwaltsfragen F1–F9 (vor dem Einreichen, Schritt 6) – beim Auftraggeber nachfragen, ob beantwortet.
+## Hinweise aus dieser Sitzung (Windows)
+- Der Auftraggeber nutzt die **PowerShell ISE**: Externe Programme (`openssl`, `keytool`, `gh` ohne `--body`) können dort
+  nicht nach Eingaben fragen. Passwörter per `Read-Host -AsSecureString` + Umgebungsvariable bzw. Pipe übergeben
+  (steht in der Anleitung). `openssl` liegt unter `C:\Program Files\Git\usr\bin\openssl.exe`.
+- Android Studio ist per winget installiert (keytool unter `…\Android Studio\jbr\bin`); SDK beim ersten Start noch laden.
+- Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
 
 ## Nächste Schritte
-1. Mit dem Auftraggeber die Anleitung (`docs/anleitung-app-schritt3-2026-12-07.md`) Schritt für Schritt durchgehen;
-   Secrets setzt er selbst (nie Werte in den Chat).
-2. Erster Android-Lauf nur Build → AAB von Hand hochladen → Fingerabdrücke in `assetlinks.json` → Deploy (mit OK).
-3. iOS-Lauf nach TestFlight, dann Abnahme 3; danach Geräteprüfung (Schritt 4) und Push (Schritt 5).
+1. Deploy `assetlinks.json` (mit OK), danach `curl -sI https://diesdas.events/.well-known/assetlinks.json` und Inhalt prüfen.
+2. iOS-Lauf (`ios`, Hochladen an) → TestFlight; dann zweiter Lauf `beide` für Abnahme 3.
+3. Geräteprüfung (Schritt 4), danach Push (Schritt 5).
