@@ -51,7 +51,10 @@ Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
   Bildgröße, bei mehreren Treffern über einen Bildvergleich mit dem heutigen Hauptbild der Website (16×16 Graustufen; im
   Test alle Treffer mit Abstand 0,0, der zweitbeste ≥ 53). Geschrieben wird nur `…google_foto.name` und `foto_version`,
   protokolliert als Aktion „namen“. **Trockenlauf 13.12.: 193 erneuert, 14 noch gültig, 62 ohne Zuordnung.**
-  **Noch nicht live ausgeführt – wartet auf OK des Auftraggebers.**
+  **Live ausgeführt 13.12. (OK des Auftraggebers): 192 Namen bei 187 Plätzen erneuert, 14 gültig, 63 ohne Zuordnung.**
+  Die Orte-Sitzung hat einen eigenen Foto-Job für Restaurants, Bars und Clubs (live seit 09.12.). Er nimmt Spielplätze
+  bewusst aus, für Spielplätze bleibt dieses Skript zuständig. Google lässt die Namen wieder ablaufen, deshalb
+  gelegentlich `--google-alle` (nur noch für neue Plätze) bzw. einen frischen Abruf und `--namen-erneuern` wiederholen.
 - Neuer Reiter **„Bild abgelaufen“**: Plätze, deren Google-Hauptbild nicht unter den frisch geladenen Fotos ist. Nach
   `--namen-erneuern` sind das etwa 50; dort das Hauptbild von Hand neu wählen. Weitere Bilder ohne Vorschau bleiben beim
   Speichern erhalten, können aber ersetzt werden.
@@ -59,6 +62,9 @@ Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
 Start: `C:/Claude_DDD/.venv/Scripts/python.exe -m scraper.spielplaetze.pflege` → http://127.0.0.1:3660
 
 ## Offen
-- `--namen-erneuern` live ausführen (nach OK), danach im Reiter „Bild abgelaufen“ etwa 50 Hauptbilder neu wählen.
+- Auftraggeber: im Reiter „Bild abgelaufen“ die 50 Hauptbilder neu wählen (Seite aus dem Worktree starten, bis der
+  Branch gemergt ist; die alte `pflege.py` im Hauptordner liest den Platzhalter aus `web/.env.local`).
+- Später: Wiederholung der Namens-Erneuerung für Spielplätze regeln. `--google-alle` überspringt schon geladene Plätze,
+  für einen erneuten Abruf braucht es eine Option „neu laden“ oder einen Job wie den Foto-Job der Orte.
 - Branch nach Freigabe in den Hauptbranch mergen (nur `pflege.py`, Tests und Handoff; nichts davon ändert die Website).
 - Schritt 10 (Suchanfragen auswerten) später.
