@@ -15,7 +15,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - `app/android/…` (Manifest, `MainActivity.java`, `build.gradle` mit Signierung über Umgebungsvariablen), `app/ios/App/App/…`
 - `app/fastlane/Fastfile` – TestFlight und interner Play-Test
 - `.github/workflows/app.yml` – Build-Workflow (nur von Hand)
-- `.github/workflows/app-simulator.yml` – Probelauf im iOS-Simulator mit Bildschirmfotos (nur von Hand, ohne Signierung)
+- `.github/workflows/app-simulator.yml` – Probelauf im iOS-Simulator mit Bildschirmfotos (nur von Hand, ohne Signierung);
+  Eingabe `diagnose`: echte Seite über einen Zwischen-Server auf dem Runner mit Messanzeige (sichere Ränder), Modus
+  `live` gegen `neu` (Kopf-Skript aus dem gestarteten Branch) – so lassen sich Website-Korrekturen vor dem Deploy prüfen
 - `web/lib/app.ts`, `web/lib/app-kopf-skript.ts`, `web/components/app-bruecke.tsx`, `web/app/im-browser/route.ts`, Tests `web/tests/app.test.ts`
 - `web/public/.well-known/apple-app-site-association`, `web/public/.well-known/assetlinks.json`
 
@@ -40,8 +42,14 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **Android-App-Link geprüft:** nach Neuinstallation öffnet ein Link aus WhatsApp die App (13.12.).
 - **Zweiter Lauf `beide`** (49162523233): beide grün, Build 3; iOS hochgeladen, Android per fastlane als Entwurf im
   internen Track. Runner bietet Xcode bis 26.6 (noch kein 27). Offen für Abnahme 3: Entwurf in der Play Console
-  einführen; TestFlight-Installation auf einem iPhone. Kleinkram: `actions/checkout@v4`/`setup-node@v4` melden die
+  einführen (erledigt, Update auf dem Xiaomi); TestFlight-Installation auf einem iPhone. Kleinkram: `actions/checkout@v4`/`setup-node@v4` melden die
   Node-20-Abkündigung (auf v5 heben, bei Gelegenheit).
+- **iOS-Simulator (13.12.):** App läuft, `data-app` greift (kein Cookie-Banner), Fehlerseite und Tab-Leiste stimmen.
+  **Fehler gefunden:** Kopfzeile lag unter Statusleiste/Dynamic Island. Ursache: Next/React fügt beim Hydrieren ein
+  zweites Viewport-Tag ohne `viewport-fit=cover` ein, das letzte gilt → `env(safe-area-inset-top)` = 0. Korrektur im
+  Kopf-Skript (`web/lib/app-kopf-skript.ts`: alle Viewport-Tags ergänzen, `<head>` per MutationObserver beobachten, nur in
+  der App). Im Simulator mit der echten Seite geprüft: 62 px oben, Navy-Streifen unter der Statusleiste. Reine
+  Website-Änderung, kein neuer App-Build nötig. Hinweis: auch dann liefert iOS den Rand erst ~1,5 s nach dem Laden.
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)
@@ -53,6 +61,5 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 
 ## Nächste Schritte
 1. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
-2. Zweiter Lauf `beide`, Hochladen an, Play-Status `draft` (Abnahme 3: höhere Build-Nummern, fastlane-Upload zu Google
-   zum ersten Mal), danach Entwurf in der Play Console einführen.
+2. Korrektur sichere Ränder deployen (falls noch nicht geschehen) und mit `app-simulator.yml` (ohne Diagnose) gegenprüfen.
 3. Geräteprüfung (Schritt 4), danach Push (Schritt 5).
