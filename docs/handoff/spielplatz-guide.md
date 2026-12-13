@@ -42,15 +42,23 @@ Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
 - **`--haken-aus-db`**: stellt „✓ gespeichert“ aus Spuren in der Datenbank wieder her. Das sind 23 Plätze.
 - **Nicht wiederherstellbar:** das Protokoll vor dem 08.12. (`--zurueck` wirkt nur auf neue Änderungen).
   Vormerkungen für `--nach-deploy` waren keine offen; alle eigenen Bilder vom 04.12. sind live und eingetragen.
-- **Befund 13.12.: Google lässt Fotonamen ablaufen.** Gespeicherte Namen liefern HTTP 400. Auf der Website fehlen dadurch
-  schon einzelne Hauptbilder (`/ort-foto/<slug>` → 404, Stichprobe 2 von 12, z. B. Hirschburgwiese, Hermannplatz).
-  `google_places --aktualisieren` erfasst Spielplätze nicht. Neu ist **`--namen-erneuern [--trocken]`**: Es ordnet nach
-  `--google-alle` die alten Namen (Haupt- und weitere Bilder) über Urheber und Bildgröße den frischen zu und schreibt nur
-  `extras.google_foto.name` bzw. `bilder_weitere[].google_foto.name` (+ `foto_version`). Protokolliert wird das als
-  Aktion „namen“. Plätze ohne Zuordnung nennt der Lauf, dort das Bild auf der Pflegeseite neu wählen.
+- **Lauf 13.12.:** `--google-alle` lief für 269 Plätze und lud 1.972 Fotos (etwa 18,63 $, 1,1 GB unter
+  `C:/Claude_DDD/data/spielplatz_pflege/`). `--haken-aus-db` hat 23 Haken gesetzt.
+- **Befund 13.12.: Google lässt Fotonamen ablaufen.** Gespeicherte Namen liefern HTTP 400. Die Website zeigt ein Hauptbild
+  nur noch, solange die zwischengespeicherte Bildadresse lebt. Bei 49 Plätzen antwortet `/ort-foto/<slug>` schon mit 404.
+  `google_places --aktualisieren` erfasst Spielplätze nicht.
+- **`--namen-erneuern [--trocken]`** ordnet alte Namen (Haupt- und weitere Bilder) frisch geladenen zu: über Urheber und
+  Bildgröße, bei mehreren Treffern über einen Bildvergleich mit dem heutigen Hauptbild der Website (16×16 Graustufen; im
+  Test alle Treffer mit Abstand 0,0, der zweitbeste ≥ 53). Geschrieben wird nur `…google_foto.name` und `foto_version`,
+  protokolliert als Aktion „namen“. **Trockenlauf 13.12.: 193 erneuert, 14 noch gültig, 62 ohne Zuordnung.**
+  **Noch nicht live ausgeführt – wartet auf OK des Auftraggebers.**
+- Neuer Reiter **„Bild abgelaufen“**: Plätze, deren Google-Hauptbild nicht unter den frisch geladenen Fotos ist. Nach
+  `--namen-erneuern` sind das etwa 50; dort das Hauptbild von Hand neu wählen. Weitere Bilder ohne Vorschau bleiben beim
+  Speichern erhalten, können aber ersetzt werden.
 
 Start: `C:/Claude_DDD/.venv/Scripts/python.exe -m scraper.spielplaetze.pflege` → http://127.0.0.1:3660
 
 ## Offen
+- `--namen-erneuern` live ausführen (nach OK), danach im Reiter „Bild abgelaufen“ etwa 50 Hauptbilder neu wählen.
 - Branch nach Freigabe in den Hauptbranch mergen (nur `pflege.py`, Tests und Handoff; nichts davon ändert die Website).
 - Schritt 10 (Suchanfragen auswerten) später.

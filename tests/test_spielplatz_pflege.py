@@ -322,6 +322,37 @@ class NeuaufbauTest(unittest.TestCase):
         # eigenes Hauptbild (bild_url) → google_foto wird nicht angefasst
         self.assertEqual(p.namen_erneuern_ort({**ort, "bild_url": "/x.webp"}, frisch, {"places/A/photos/alt"})[1]["fehlt"], 0)
 
+    def test_bildvergleich_bei_gleich_grossen_fotos(self):
+        import io
+        from PIL import Image
+
+        def bild(farbe, links=None):
+            b = Image.new("RGB", (400, 300), farbe)
+            if links:
+                b.paste(links, (0, 0, 200, 300))
+            puffer = io.BytesIO()
+            b.save(puffer, "JPEG")
+            return puffer.getvalue()
+        hell, dunkel, mitte = bild((230, 230, 230)), bild((20, 20, 20)), bild((230, 230, 230), (20, 20, 20))
+        for name, daten in (("a", hell), ("b", dunkel)):
+            datei = p.DATEN / "v" / f"{name}.jpg"
+            datei.parent.mkdir(parents=True, exist_ok=True)
+            datei.write_bytes(daten)
+        frisch = [{"name": n, "breite": 400, "hoehe": 300, "autor": "C", "vorschau": f"v/{n}.jpg"} for n in ("a", "b")]
+        alt = {"name": "alt", "breite": 400, "hoehe": 300, "autor": "C"}
+        self.assertIsNone(p.neuer_name(alt, frisch))                       # ohne Referenz mehrdeutig
+        self.assertEqual(p.neuer_name(alt, frisch, dunkel), "b")
+        self.assertIsNone(p.bild_waehlen(mitte, [("a", hell), ("b", dunkel)]))   # keins klar ähnlich genug
+
+    def test_reiter_bild_abgelaufen(self):
+        ort = {"id": "z1", "aktiv": True, "bild_url": None, "extras": {"google_foto": {"name": "alt"}}}
+        geladen = {"z1": [{"name": "neu", "nachgeladen": True}]}
+        self.assertTrue(p.bild_abgelaufen(ort, geladen))
+        self.assertFalse(p.bild_abgelaufen(ort, {"z1": [{"name": "alt", "nachgeladen": True}]}))   # Name gültig
+        self.assertFalse(p.bild_abgelaufen(ort, {}))                                                # noch nicht geladen
+        self.assertFalse(p.bild_abgelaufen({**ort, "bild_url": "/x.webp"}, geladen))               # eigenes Hauptbild
+        self.assertEqual(p.liste_fuer("abgelaufen", [ort], {}, "", geladen), [ort])
+
     def test_daten_wurzel(self):
         haupt = Path(self.tmp.name)
         (haupt / "data").mkdir()

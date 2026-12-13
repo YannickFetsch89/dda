@@ -102,7 +102,8 @@ TYPEN = [("kinder", "Spielplatz"), ("wasser", "Wasserspielplatz"), ("wald", "Wal
 GERAET_WERTE = ("ja", "nein")
 EXTRA_WERTE = ("ja", "teilweise", "nein")
 QUELLE_TEXT = {"osm": "OSM", "zitat": "Text", "sichtung": "Sichtung", "foto_ki": "KI Foto", "luftbild_ki": "KI Luftbild"}
-REITER = [("sichtbar", "Sichtbar"), ("offen", "Noch offen"), ("ohne_bild", "Ohne Bild"), ("unsichtbar", "Nicht sichtbar")]
+REITER = [("sichtbar", "Sichtbar"), ("offen", "Noch offen"), ("ohne_bild", "Ohne Bild"), ("abgelaufen", "Bild abgelaufen"),
+          ("unsichtbar", "Nicht sichtbar")]
 FOKUS_MUSTER = re.compile(r"^(oben|unten|(100|[1-9]?\d)%)$")
 GOOGLE_HOSTS = ("googleusercontent.com", "ggpht.com", "gstatic.com", "google.com", "googleapis.com")
 # Felder in extras, die diese Seite verantwortet (für Protokoll und Zurücksetzen)
@@ -786,33 +787,75 @@ def foto_merkmal(g: dict) -> tuple:
     return ((g.get("autor") or "").strip(), g.get("breite"), g.get("hoehe"))
 
 
-def neuer_name(alt: dict, frisch: list[dict]) -> str | None:
-    """Neuer Google-Fotoname zu einem gespeicherten Foto: genau ein frisch geladenes Foto mit gleichem Urheber und
-    gleicher Größe. Kein oder mehrdeutiger Treffer → None (dann auf der Pflegeseite neu wählen)."""
+BILD_GLEICH = 12.0      # mittlere Grauwert-Abweichung (0–255) auf 16×16, bis zu der zwei Bilder als gleich gelten
+BILD_ABSTAND = 8.0      # so viel klarer muss der beste Treffer sein als der zweitbeste
+
+
+def bild_abstand(a: bytes, b: bytes) -> float:
+    """Grober Bildvergleich: beide Bilder auf 16×16 Graustufen, mittlere Abweichung je Pixel (0 = gleich)."""
+    import io
+    from PIL import Image
+    werte = []
+    for daten in (a, b):
+        with Image.open(io.BytesIO(daten)) as bild:
+            werte.append(list(bild.convert("L").resize((16, 16)).getdata()))
+    return sum(abs(x - y) for x, y in zip(*werte)) / 256
+
+
+def bild_waehlen(referenz: bytes, kandidaten: list[tuple[str, bytes]]) -> str | None:
+    """Name des Kandidaten, der dem Referenzbild klar am ähnlichsten ist, sonst None."""
+    abstaende = []
+    for name, daten in kandidaten:
+        try:
+            abstaende.append((bild_abstand(referenz, daten), name))
+        except Exception:  # noqa: BLE001 – unlesbare Vorschau zählt nicht
+            continue
+    abstaende.sort()
+    if not abstaende or abstaende[0][0] > BILD_GLEICH:
+        return None
+    if len(abstaende) > 1 and abstaende[1][0] - abstaende[0][0] < BILD_ABSTAND:
+        return None
+    return abstaende[0][1]
+
+
+def vorschau_bytes(k: dict) -> bytes | None:
+    datei = DATEN / k["vorschau"] if k.get("vorschau") else None
+    return datei.read_bytes() if datei and datei.is_file() else None
+
+
+def neuer_name(alt: dict, frisch: list[dict], referenz: bytes | None = None) -> str | None:
+    """Neuer Google-Fotoname zu einem gespeicherten Foto: frisch geladene Fotos mit gleichem Urheber und gleicher Größe;
+    bei mehreren entscheidet der Bildvergleich mit `referenz` (heutiges Bild der Website). Sonst None (neu wählen)."""
     if not alt.get("name"):
         return None
     merkmal = foto_merkmal(alt)
     if not merkmal[0] or not merkmal[1]:
         return None
     treffer = [k for k in frisch if foto_merkmal(k) == merkmal]
-    return treffer[0]["name"] if len(treffer) == 1 else None
+    if len(treffer) == 1:
+        return treffer[0]["name"]
+    if len(treffer) > 1 and referenz:
+        return bild_waehlen(referenz, [(k["name"], b) for k in treffer if (b := vorschau_bytes(k))])
+    return None
 
 
-def namen_erneuern_ort(ort: dict, frisch: list[dict], gueltig: set | None = None) -> tuple[dict | None, dict]:
+def namen_erneuern_ort(ort: dict, frisch: list[dict], gueltig: set | None = None,
+                       haupt_bild: bytes | None = None) -> tuple[dict | None, dict]:
     """Abgelaufene Google-Fotonamen (Hauptbild, weitere Bilder) eines Platzes erneuern. `gueltig`: Namen, die Google
-    nachweislich noch ausliefert (z. B. geladene Bestand-Vorschau). Gibt (neue extras oder None, Zähler) zurück."""
+    nachweislich noch ausliefert (z. B. geladene Bestand-Vorschau); `haupt_bild`: heutiges Hauptbild der Website für den
+    Bildvergleich. Gibt (neue extras oder None, Zähler) zurück."""
     x = json.loads(json.dumps(ort.get("extras") or {}))
     namen = {k["name"] for k in frisch} | set(gueltig or ())
     zahl = {"erneuert": 0, "gueltig": 0, "fehlt": 0}
     fotos = []
     if x.get("google_foto") and not ort.get("bild_url"):
-        fotos.append(x["google_foto"])
-    fotos += [b["google_foto"] for b in x.get("bilder_weitere") or [] if b.get("art") == "google" and b.get("google_foto")]
-    for g in fotos:
+        fotos.append((x["google_foto"], haupt_bild))
+    fotos += [(b["google_foto"], None) for b in x.get("bilder_weitere") or [] if b.get("art") == "google" and b.get("google_foto")]
+    for g, referenz in fotos:
         if g.get("name") in namen:
             zahl["gueltig"] += 1
             continue
-        neu = neuer_name(g, frisch)
+        neu = neuer_name(g, frisch, referenz)
         if neu:
             g["name"] = neu
             zahl["erneuert"] += 1
@@ -824,6 +867,23 @@ def namen_erneuern_ort(ort: dict, frisch: list[dict], gueltig: set | None = None
     return x, zahl
 
 
+def website_hauptbild(ort: dict, frisch: list[dict]) -> bytes | None:
+    """Heutiges Hauptbild von der eigenen Website (kostenlos; zeigt oft noch die zwischengespeicherte Google-Adresse) –
+    nur geholt, wenn der Bildvergleich gebraucht wird (abgelaufener Name, mehrere gleich große Fotos desselben Urhebers)."""
+    g = (ort.get("extras") or {}).get("google_foto") or {}
+    if ort.get("bild_url") or not g.get("name") or any(k["name"] == g["name"] for k in frisch):
+        return None
+    if sum(1 for k in frisch if foto_merkmal(k) == foto_merkmal(g)) < 2:
+        return None
+    try:
+        r = httpx.get(f"https://diesdas.events/ort-foto/{ort['slug']}", timeout=30, follow_redirects=True)
+        time.sleep(1)
+    except Exception as f:  # noqa: BLE001
+        logger.warning("%s: heutiges Hauptbild nicht ladbar (%s)", ort["slug"], type(f).__name__)
+        return None
+    return r.content if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/") else None
+
+
 def namen_erneuern() -> int:
     """Gespeicherte Google-Fotonamen aller Plätze auf die frisch geladenen umstellen (Google lässt Namen ablaufen; die
     Website zeigt dann kein Bild). Braucht vorher --google-alle. Mit --trocken nur zählen."""
@@ -833,7 +893,7 @@ def namen_erneuern() -> int:
         if o["id"] not in nachgeladen:
             continue
         gueltig = {k["name"] for k in bestand_kandidaten(o) if bestand_datei(o["id"], k["name"]).is_file()}
-        extras, zahl = namen_erneuern_ort(o, nachgeladen[o["id"]], gueltig)
+        extras, zahl = namen_erneuern_ort(o, nachgeladen[o["id"]], gueltig, website_hauptbild(o, nachgeladen[o["id"]]))
         for k in summe:
             summe[k] += zahl[k]
         if zahl["fehlt"]:
@@ -1105,8 +1165,19 @@ def abschnitt(o: dict, kand: list[dict], gespeichert: dict | None, vorgemerkt: d
 </section>"""
 
 
-def liste_fuer(reiter: str, orte: list[dict], auswahl: dict, suche: str) -> list[dict]:
-    if reiter == "sichtbar":
+def bild_abgelaufen(o: dict, kand: dict) -> bool:
+    """Hauptbild ist ein Google-Foto, dessen Name unter den frisch geladenen Fotos fehlt (Google hat ihn ablaufen lassen,
+    --namen-erneuern fand keine eindeutige Zuordnung). Nur bei Plätzen, deren Fotos schon geladen sind."""
+    g = (o.get("extras") or {}).get("google_foto") or {}
+    liste = kand.get(o["id"]) or []
+    return (bool(o.get("aktiv") and g.get("name") and not o.get("bild_url") and any(k.get("nachgeladen") for k in liste))
+            and not any(k["name"] == g["name"] for k in liste))
+
+
+def liste_fuer(reiter: str, orte: list[dict], auswahl: dict, suche: str, kand: dict | None = None) -> list[dict]:
+    if reiter == "abgelaufen":
+        liste = [o for o in orte if bild_abgelaufen(o, kand or {})]
+    elif reiter == "sichtbar":
         liste = [o for o in orte if o.get("aktiv")]
     elif reiter == "offen":
         liste = [o for o in orte if o.get("aktiv") and o["id"] not in auswahl]
@@ -1126,9 +1197,9 @@ def seite(reiter: str, nr: int, suche: str) -> str:
     kand = kandidaten_laden()
     reiter_html = []
     for wert, name in REITER:
-        n = len(liste_fuer(wert, orte, auswahl, ""))
+        n = len(liste_fuer(wert, orte, auswahl, "", kand))
         reiter_html.append(f'<a class="{"aktiv" if wert == reiter else ""}" href="/?{urlencode({"reiter": wert})}">{name} <span>{n}</span></a>')
-    liste = liste_fuer(reiter, orte, auswahl, suche)
+    liste = liste_fuer(reiter, orte, auswahl, suche, kand)
     seiten = max(1, math.ceil(len(liste) / JE_SEITE))
     nr = max(1, min(nr, seiten))
     teil = liste[(nr - 1) * JE_SEITE: nr * JE_SEITE]
