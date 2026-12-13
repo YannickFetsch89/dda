@@ -28,7 +28,7 @@ Cafés in der Nähe (25.11.), lokale Pflegeseite (02.12.), eigene Bilder (04.12.
 - `bilder_weitere` wird gepflegt, aber (noch) nicht angezeigt – das ist so gewollt.
 - Schritt 10 (Suchanfragen auswerten) später.
 
-## Pflegeseite nach dem Neuaufsetzen (13.12.2026, Branch `claude/fork-spielplatz-guide-6d024c`, nicht gepusht)
+## Pflegeseite nach dem Neuaufsetzen (13.12.2026, gemergt und deployt 14.12., Merge 8b96fa4)
 Der Auftraggeber hat **Variante B** gewählt: Google-Fotos aller aktiven Plätze vorab laden (269 Plätze mit Google-Eintrag,
 Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
 - **Daten** liegen jetzt im `data`-Ordner des Haupt-Checkouts (`C:/Claude_DDD/data/spielplatz_pflege/`, über git ermittelt),
@@ -62,9 +62,7 @@ Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
 Start: `C:/Claude_DDD/.venv/Scripts/python.exe -m scraper.spielplaetze.pflege` → http://127.0.0.1:3660
 
 ## Offen
-- Auftraggeber: im Reiter „Bild abgelaufen“ die 50 Hauptbilder neu wählen (Seite aus dem Worktree starten, bis der
-  Branch gemergt ist; die alte `pflege.py` im Hauptordner liest den Platzhalter aus `web/.env.local`).
+- Auftraggeber: im Reiter „Bild abgelaufen“ die 50 Hauptbilder neu wählen (Hauptordner erst nach `git pull`; eine ältere `pflege.py` liest den Platzhalter aus `web/.env.local`).
 - Später: Wiederholung der Namens-Erneuerung für Spielplätze regeln. `--google-alle` überspringt schon geladene Plätze,
   für einen erneuten Abruf braucht es eine Option „neu laden“ oder einen Job wie den Foto-Job der Orte.
-- Branch nach Freigabe in den Hauptbranch mergen (nur `pflege.py`, Tests und Handoff; nichts davon ändert die Website).
 - Schritt 10 (Suchanfragen auswerten) später.
