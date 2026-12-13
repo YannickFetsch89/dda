@@ -30,7 +30,11 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   vom Auftraggeber von Hand in den internen Test geladen; Play App Signing aktiv. Tester-Liste anlegen/Teilnahme-Link
   auf dem Xiaomi steht ggf. noch aus.
 - **`assetlinks.json`** mit App-Signaturschlüssel `81:22:49:CF:…:18:FB` und Upload-Schlüssel `04:93:ED:66:…:EE:20`,
-  Test angepasst – **lokal committet, Deploy wartet auf OK** (Branch auf den Hauptbranch rebasen, dann pushen).
+  **live seit 13.12.** (Commit 9302840, Deploy 49110858823): HTTP 200, `application/json`, kein `location`; die Digital-
+  Asset-Links-API von Google liest beide Fingerabdrücke. Auftraggeber installiert die App auf dem Xiaomi neu (Prüfung
+  bei der Installation) und testet einen Link aus WhatsApp.
+- **iOS:** Lauf 49110863420 grün (Xcode 26.6, Version 1.0.0, Build-Nummer 2), Upload nach App Store Connect erfolgreich.
+  Profil läuft am 12.12.2027 ab (Zertifikat ebenso etwa dann) – rechtzeitig erneuern.
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)
@@ -41,6 +45,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
 
 ## Nächste Schritte
-1. Deploy `assetlinks.json` (mit OK), danach `curl -sI https://diesdas.events/.well-known/assetlinks.json` und Inhalt prüfen.
-2. iOS-Lauf (`ios`, Hochladen an) → TestFlight; dann zweiter Lauf `beide` für Abnahme 3.
+1. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
+2. Zweiter Lauf `beide`, Hochladen an, Play-Status `draft` (Abnahme 3: höhere Build-Nummern, fastlane-Upload zu Google
+   zum ersten Mal), danach Entwurf in der Play Console einführen.
 3. Geräteprüfung (Schritt 4), danach Push (Schritt 5).
