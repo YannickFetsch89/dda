@@ -17,6 +17,8 @@ const SPALTEN_OHNE_ORT =
 const SPALTEN_BASIS = `${SPALTEN_OHNE_ORT}, ort_id`;
 // Neuere Spalten zuerst; fehlen sie in der DB noch, wird mit der nächsten Variante geladen (siehe spaltenFehlt)
 const SPALTEN_VARIANTEN = [
+  // Sitemap-lastmod: Änderung sichtbarer Felder (database/sitemap_lastmod_2026-12-12.sql, Plan Sitemap-Indexierung E8)
+  `${SPALTEN_BASIS}, abgesagt, unterkategorie, highlight_gesetzt_am, top_gesetzt_am, nicht_empfehlen, ticket_url, uhrzeit_hinweis, inhalt_geaendert_am, reihe:reihen(slug, titel)`,
   // Zeitfenster statt fester Uhrzeit (database/uhrzeit_hinweis_2026-11-26.sql)
   `${SPALTEN_BASIS}, abgesagt, unterkategorie, highlight_gesetzt_am, top_gesetzt_am, nicht_empfehlen, ticket_url, uhrzeit_hinweis, reihe:reihen(slug, titel)`,
   // Ticket-Link des Hauses (database/ticket_url_2026-11-24.sql, Plan Quellen-Ausbau 5.5.2, P1; Button erst mit W2)
@@ -82,6 +84,7 @@ export function normalisieren(z: Zeile): DddEvent {
     stadtteil: text(z.stadtteil),
     slug: text(z.slug),
     erstellt_am: text(z.erstellt_am),
+    inhalt_geaendert_am: text(z.inhalt_geaendert_am),
     tipp_des_tages: z.tipp_des_tages === true,
     highlight_der_woche: z.highlight_der_woche === true,
     top_event_des_monats: z.top_event_des_monats === true,
@@ -102,7 +105,7 @@ function reiheAus(wert: unknown): DddEvent["reihe"] {
 
 /** Supabase meldet eine unbekannte Spalte/Beziehung (Migration noch nicht ausgeführt). */
 function spaltenFehlt(meldung: string | undefined): boolean {
-  return !!meldung && /abgesagt|reihe|unterkategorie|gesetzt_am|nicht_empfehlen|ticket_url|ort_id|uhrzeit_hinweis/.test(meldung);
+  return !!meldung && /abgesagt|reihe|unterkategorie|gesetzt_am|nicht_empfehlen|ticket_url|ort_id|uhrzeit_hinweis|inhalt_geaendert_am/.test(meldung);
 }
 
 /** Events laden mit der neuesten Spaltenvariante, die die DB schon kennt. */

@@ -564,6 +564,16 @@ describe("„Beliebt“ in der Tagesansicht", () => {
     // Ohne Ausschluss wie bisher
     expect(beliebtAuswahl([a, b], [], k, null).map((x) => x.id)).toContain("a");
   });
+
+  it("Dieselbe Veranstaltung an zwei Tagen steht nur einmal in „Beliebt“ (Auftraggeber 09.12.2026)", () => {
+    const t1 = ev({ id: "t1", titel: "Käse-Tasting – 5 Käsesorten", ort: "Piemont Express", datum: "2026-11-10" });
+    const t2 = ev({ id: "t2", titel: "Käse-Tasting – 5 Käsesorten", ort: "Piemont Express", datum: "2026-11-11" });
+    const w = ev({ id: "w", titel: "Weinprobe: 5 Käse & 4 Weine", ort: "Piemont Express", datum: "2026-11-11" });
+    const k = stufenKontext([t1, t2, w], HEUTE);
+    const liste = beliebtAuswahl([t1, t2], [w], k, null).map((x) => x.id);
+    expect(liste.filter((id) => id === "t1" || id === "t2")).toHaveLength(1);
+    expect(liste).toContain("w");
+  });
 });
 
 describe("Flaggen mit Zeitpunkt (Abschnitt 8)", () => {

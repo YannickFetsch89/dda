@@ -1179,6 +1179,20 @@ Tests `tests/test_warnungen_2026_12_01.py` (8, Fixtures FFT/STARTPLATZ); Python 
 - **W1/W4 Kunstpalast, Meetup:** unverändert gesperrt (siehe 30.11.); Abschalten im Admin steht beim Auftraggeber aus.
 Tests `tests/test_warnungen_2026_12_07.py` (Fixture Benrath-Angebote).
 
+**Warnungen des Laufs vom 09.12.2026** (48377077371, 185 min – bisher längster Lauf, Grenze 240):
+- **W1 Sport im Park (Timeout):** Die SSB-Seite kam aus GitHub nicht (30 s Timeout), lokal am 10.12. in 0,8 s. Seit dem
+  Saisonende steht dort statt des Zeitraums nur noch „macht eine Pause … in der nächsten Saison“. Der Lauf vom 06.12.
+  galt nur zufällig als saisonal: Die Warnung „Saisonzeitraum nicht gefunden“ enthält das Wort „Saison“. Jetzt: Der
+  Pausentext wird erkannt, bei leerer Antwort gibt es einen zweiten Abruf nach 30 s, und in der Winterpause (November bis
+  März) gilt eine nicht erreichbare Seite als saisonal. Die Warnungen bei echtem Seitenumbau sind ohne das Wort „Saison“
+  formuliert, damit sie im Sommer nicht mehr versteckt werden.
+- **W4 StartupDorf (0 Events in 3 Läufen):** Der Scraper ist nicht kaputt. Die Gruppe hat keine kommenden Termine
+  veröffentlicht (letzter am 02.12.; der Apollo-Cache enthält 10 vergangene Termine). Neu: Gibt es nur vergangene Termine
+  und liegt der letzte höchstens 60 Tage zurück (`PAUSE_TAGE`), meldet der Scraper eine Pause (Status „saisonal“, keine
+  W4). Liegt er länger zurück, bleibt es eine Warnung.
+- **W1/W4 Kunstpalast, Meetup:** unverändert gesperrt; Abschalten im Admin steht beim Auftraggeber aus.
+Tests `tests/test_warnungen_2026_12_10.py` (9).
+
 ## Prüfhistorie
 
 - 23.11.2026: erste Fassung (Claude), Datenstand 23.11., Lauf vom 21.11.

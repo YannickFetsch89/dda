@@ -1,0 +1,60 @@
+# Google-Foto-Namen erneuern, bevor sie ablaufen (scraper/orte/google_fotos_erneuern.py,
+# docs/google-fotos-probelauf-2026-12-08.md). Alle 2 Wochen montags 04:30 UTC (ab 14.12.2026):
+# Der Zeitplan startet jeden Montag, das Skript endet mit --zeitplan in den Zwischenwochen sofort.
+# Geschrieben wird nur mit der Variable GOOGLE_FOTOS_ERNEUERN=1; ohne sie läuft der Zeitplan gar nicht und ein manueller
+# Start rechnet nur (Probe). Manuell: „probe“ (nichts schreiben) oder „schreiben“ (nur mit Schalter).
+# Kosten: Bildvergleich höchstens 1.000 /media-Abrufe je Monat (Auftraggeber 09.12.2026), nur im Zeitplan-Lauf am
+# Laufmontag; Probe, manuelle Starts und „Re-run“ (GITHUB_RUN_ATTEMPT > 1) vergleichen keine Bilder.
+# Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY
+name: Google-Fotos erneuern
+
+on:
+  schedule:
+    - cron: "30 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      aufgabe:
+        description: "probe (nichts schreiben) oder schreiben (nur mit GOOGLE_FOTOS_ERNEUERN=1)"
+        type: choice
+        options: [probe, schreiben]
+        default: probe
+
+concurrency:
+  group: google-fotos
+  cancel-in-progress: false
+
+jobs:
+  erneuern:
+    if: github.event_name == 'workflow_dispatch' || vars.GOOGLE_FOTOS_ERNEUERN == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Python-Pakete installieren
+        run: pip install -r requirements.txt
+
+      - name: Foto-Namen erneuern
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          GOOGLE_FOTOS_ERNEUERN: ${{ vars.GOOGLE_FOTOS_ERNEUERN }}
+          AUFGABE: ${{ github.event_name == 'workflow_dispatch' && inputs.aufgabe || 'schreiben' }}
+        run: |
+          if [ "$AUFGABE" = "schreiben" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ]; then
+              python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben --zeitplan
+            else
+              python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben
+            fi
+          else
+            python -X utf8 -m scraper.orte.google_fotos_erneuern
+          fi

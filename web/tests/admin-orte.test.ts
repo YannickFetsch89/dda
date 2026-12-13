@@ -1,6 +1,6 @@
 // Tests zu Stufe 3a (Plan docs/plan-admin-dashboard-2026-11-23.md, 4.7): Stammdaten, Texte, öffentlicher Pfad
 import { describe, expect, it, vi } from "vitest";
-import { aenderungen, oeffentlicherPfad, ortHatText, ortKopf, ortWert, stammdatenPruefen, STADTTEILE, textPruefen, wertText } from "@/lib/admin/orte";
+import { aenderungen, fotoMarkierungen, oeffentlicherPfad, ortHatText, ortKopf, ortWert, stammdatenPruefen, STADTTEILE, textPruefen, wertText } from "@/lib/admin/orte";
 
 const QUELLE = "https://de.wikipedia.org/wiki/Capitol_Theater_(Düsseldorf)";
 const TEXT = "Das **Capitol Theater** ist eine Bühne für Musicals und Shows. ".repeat(5);
@@ -136,5 +136,40 @@ describe("Orte-Liste: Wert und Text wie auf der Website (02.12.2026)", () => {
     expect(ortHatText("spielplatz", "irgendwas", "  ")).toBe(false);
     expect(ortHatText("restaurant", "Gemütlich in Heerdt.", null)).toBe(true);
     expect(ortHatText("restaurant", "", "Text")).toBe(false);
+  });
+});
+
+describe("Foto-Markierungen des Erneuerungs-Jobs (09.12.2026)", () => {
+  const m = (rolle: string, name?: string) => ({ [rolle]: { datum: "2026-12-14", grund: "kein ähnliches Bild (bester Abstand 110)", ...(name ? { name } : {}) } });
+
+  it("gilt, solange das markierte Foto noch gespeichert ist", () => {
+    const r = fotoMarkierungen({ markierung: m("titel", "places/a/photos/1"), titel_name: "places/a/photos/1", zweit_name: null, bild_url: null });
+    expect(r.offen).toEqual([{ rolle: "titel", datum: "2026-12-14", grund: "kein ähnliches Bild (bester Abstand 110)" }]);
+    expect(r.erledigt).toBe(0);
+  });
+
+  it("ist nach einer Neuwahl erledigt (anderer Name oder eigenes Bild)", () => {
+    expect(fotoMarkierungen({ markierung: m("titel", "places/a/photos/1"), titel_name: "places/a/photos/2", zweit_name: null, bild_url: null })).toEqual({ offen: [], erledigt: 1 });
+    expect(fotoMarkierungen({ markierung: m("titel", "places/a/photos/1"), titel_name: "places/a/photos/1", zweit_name: null, bild_url: "https://x.de/a.jpg" })).toEqual({ offen: [], erledigt: 1 });
+    expect(fotoMarkierungen({ markierung: m("zweit", "places/a/photos/9"), titel_name: null, zweit_name: null, bild_url: null })).toEqual({ offen: [], erledigt: 1 });
+  });
+
+  it("Bildadresse mit key= zählt nicht als eigenes Bild", () => {
+    const r = fotoMarkierungen({ markierung: m("titel", "n"), titel_name: "n", zweit_name: null, bild_url: "https://maps.googleapis.com/x?key=abc" });
+    expect(r.offen).toHaveLength(1);
+  });
+
+  it("beide Rollen, fehlerhafte Werte und leere Markierung", () => {
+    const r = fotoMarkierungen({
+      markierung: { titel: { name: "t", datum: "kaputt", grund: "" }, zweit: { name: "z", datum: "2026-12-14", grund: "x".repeat(300) } },
+      titel_name: "t",
+      zweit_name: "z",
+      bild_url: null,
+    });
+    expect(r.offen.map((o) => o.rolle)).toEqual(["titel", "zweit"]);
+    expect(r.offen[0]).toMatchObject({ datum: null, grund: "ohne Angabe" });
+    expect(r.offen[1].grund).toHaveLength(200);
+    expect(fotoMarkierungen({ markierung: null, titel_name: "t", zweit_name: null, bild_url: null })).toEqual({ offen: [], erledigt: 0 });
+    expect(fotoMarkierungen({ markierung: ["titel"], titel_name: "t", zweit_name: null, bild_url: null })).toEqual({ offen: [], erledigt: 0 });
   });
 });

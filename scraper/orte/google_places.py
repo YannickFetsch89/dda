@@ -481,11 +481,25 @@ def in_supabase_speichern(orte: list[dict]) -> dict:
     return {"gespeichert": gespeichert, "duplikate": duplikate, "fehler": fehler}
 
 
+def foto_behalten(ort: dict) -> bool:
+    """True, wenn --aktualisieren das Foto eines Orts nicht anfassen darf.
+
+    Geschützt sind: von Hand gewählte Fotos (extras.foto_manuell, z. B. Club-Fotos 12.11.2026 – auch „kein Foto“),
+    jedes schon gespeicherte Google-Foto und ein eigenes Titelbild (bild_url ohne API-Key). Die Namen gespeicherter
+    Google-Fotos hält der Job google_fotos_erneuern.py aktuell, ohne die Auswahl zu ändern; dieser Import würde sie
+    sonst durch Googles erstes Foto ersetzen (Cursor-Prüfung 09.12.2026, Befund 3). Ein Foto bekommen nur Orte ohne Bild.
+    """
+    ex = ort.get("extras") or {}
+    eigenes_bild = bool(ort.get("bild_url")) and "key=" not in ort["bild_url"]
+    return bool(ex.get("foto_manuell") or (ex.get("google_foto") or {}).get("name") or eigenes_bild)
+
+
 def bestehende_aktualisieren(dry_run: bool = False) -> dict:
     """
     Lädt für alle gespeicherten Orte mit google_place_id die Details nach.
 
-    Aktualisiert werden nur Google-Daten (Bewertung, Öffnungszeiten, Kontakt, Foto, extras).
+    Aktualisiert werden nur Google-Daten (Bewertung, Öffnungszeiten, Kontakt, extras); ein Foto nur bei Orten ohne Bild
+    (foto_behalten).
     Kuratierte Felder (Name, Slug, Untertitel, Highlight, Score, aktiv) bleiben unangetastet;
     Beschreibung und Tags werden nur gesetzt, wenn sie noch leer sind.
     Bild-URLs mit eingebettetem API-Key werden entfernt.
@@ -509,9 +523,8 @@ def bestehende_aktualisieren(dry_run: bool = False) -> dict:
             continue
 
         details = _detail_felder(place)
-        # Von Hand gewähltes Foto (extras.foto_manuell, z. B. Club-Fotos 12.11.2026) nicht durch das erste
-        # Google-Foto ersetzen – auch „kein Foto“ bleibt so
-        if (ort.get("extras") or {}).get("foto_manuell"):
+        # Vorhandenes Foto nie durch Googles erstes ersetzen (foto_behalten)
+        if foto_behalten(ort):
             details["extras"].pop("google_foto", None)
             details.pop("bild_attribution", None)
         update: dict = {

@@ -32,7 +32,8 @@ const SPALTEN =
   "score_manuell:extras->score_manuell, google_foto:extras->google_foto, bild_fokus:extras->bild_fokus, " +
   "bild_link:extras->bild_link, foto_manuell:extras->foto_manuell, foto_version:extras->foto_version, " +
   "unterart:extras->unterart, vorher_typ:extras->vorher_typ, weihnachtsmarkt:extras->weihnachtsmarkt, " +
-  "spielplatz:extras->spielplatz, ddd_wertung:extras->ddd_wertung";
+  "spielplatz:extras->spielplatz, ddd_wertung:extras->ddd_wertung, " +
+  "foto_neu_waehlen:extras->foto_neu_waehlen, zweit_name:extras->bild_zweit->google_foto->>name";
 
 const CLUB_AKTIONEN = ["freigeben", "freigabe_entziehen", "aus_hub", "in_hub"];
 const WM_AKTIONEN = ["rang", "ausschliessen", "einschliessen", "freischalten"];

@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
-import { ORT_TYPEN } from "@/lib/admin/orte";
+import { FOTO_ROLLE_TEXT, ORT_TYPEN, type FotoMarkierung } from "@/lib/admin/orte";
 
 interface Zeile {
   id: string;
@@ -24,6 +24,8 @@ interface Zeile {
   text_entwurf: string | null;
   score_manuell: unknown;
   wert: { wert: number | null; quelle: "wertung" | "club" | "spielplatz" | "score"; text: string };
+  foto_neu: FotoMarkierung[];
+  foto_erledigt: number;
 }
 
 const QUELLE_TEXT: Record<Zeile["wert"]["quelle"], string> = {
@@ -47,6 +49,7 @@ const FILTER: { wert: string; text: string }[] = [
   { wert: "ohne_bild", text: "ohne Bild" },
   { wert: "ohne_geo", text: "ohne Geo" },
   { wert: "ohne_adresse", text: "ohne Adresse" },
+  { wert: "foto_neu", text: "Foto neu wählen" },
 ];
 
 const TYP_TEXT = new Map(ORT_TYPEN.map((t) => [t.wert as string, t.text]));
@@ -181,6 +184,16 @@ function Liste() {
                     {!o.bild_url && !o.google_foto && <span className="admin-marke-klein">kein Bild</span>}
                     {o.latitude === null && <span className="admin-marke-klein">keine Geo</span>}
                     {!o.adresse && <span className="admin-marke-klein">keine Adresse</span>}
+                    {o.foto_neu.map((m) => (
+                      <span key={m.rolle} className="admin-marke-klein admin-marke-klein--warnung" title={`${m.grund}${m.datum ? ` (Lauf vom ${m.datum.split("-").reverse().join(".")})` : ""}`}>
+                        {FOTO_ROLLE_TEXT[m.rolle]} neu wählen
+                      </span>
+                    ))}
+                    {o.foto_erledigt > 0 && o.foto_neu.length === 0 && (
+                      <span className="admin-marke-klein" title="Foto inzwischen neu gewählt – der nächste Lauf des Foto-Jobs entfernt die Markierung">
+                        Foto-Markierung erledigt
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

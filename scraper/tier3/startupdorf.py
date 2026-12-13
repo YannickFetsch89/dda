@@ -19,6 +19,9 @@ Strategie (seit 2026-11 angepasst):
 3. Fallback: JSON-LD structured data (schema.org/Event)
 4. Fallback: HTML-Parsing der Event-Liste
 
+5. Keine kommenden Termine, aber ein vergangener in den letzten 60 Tagen: normale Pause
+   (INFO, im Lauf-Report „saisonal“, keine W4). Sonst Warnung.
+
 URL: https://www.meetup.com/startupdorf/events/
 Erstellt: 2026-03-06
 """
@@ -261,6 +264,40 @@ def _events_aus_apollo(html: str, heute: date, enddatum: date) -> list[dict]:
 
     events.sort(key=lambda e: (e["datum"], e["uhrzeit"] or ""))
     return events
+
+
+def _letzter_vergangener_termin(html: str) -> Optional[date]:
+    """
+    Datum des jüngsten vergangenen Gruppen-Termins aus dem Apollo-Cache (status PAST), sonst None.
+
+    Meetup bettet auch vergangene Termine ein. Gibt es keine kommenden, aber einen jungen vergangenen Termin, ist die
+    Gruppe aktiv und hat den nächsten Termin nur noch nicht veröffentlicht (Lauf 09.12.2026: letzter am 02.12.).
+    """
+    from bs4 import BeautifulSoup
+
+    skript = BeautifulSoup(html, "html.parser").find("script", id="__NEXT_DATA__")
+    if not skript or not skript.string:
+        return None
+    try:
+        apollo = json.loads(skript.string)["props"]["pageProps"]["__APOLLO_STATE__"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    if not isinstance(apollo, dict):
+        return None
+    daten = []
+    for schluessel, eintrag in apollo.items():
+        if not schluessel.startswith("Event:") or not isinstance(eintrag, dict):
+            continue
+        if str(eintrag.get("status") or "").upper() != "PAST":
+            continue
+        datum = datum_parsen(str(eintrag.get("dateTime") or ""))
+        if datum:
+            daten.append(date.fromisoformat(datum))
+    return max(daten) if daten else None
+
+
+# So lange nach dem letzten Termin gilt eine leere Liste als normale Pause (die Gruppe trifft sich etwa monatlich)
+PAUSE_TAGE = 60
 
 
 def _events_aus_json_ld(html: str, heute: date, enddatum: date) -> list[dict]:
@@ -544,9 +581,23 @@ async def scrape() -> list[dict]:
         logger.info("JSON-LD: %d Events gefunden", len(events))
 
     if not events:
-        logger.warning("JSON-LD leer – versuche HTML-Fallback")
+        logger.info("JSON-LD leer – versuche HTML-Fallback")
         events = _events_aus_html(html, heute, enddatum)
         logger.info("HTML-Fallback: %d Events gefunden", len(events))
+
+    if not events:
+        letzter = _letzter_vergangener_termin(html)
+        if letzter and 0 <= (heute - letzter).days <= PAUSE_TAGE:
+            # Muster „saison“ → pipeline/lauf_report.py wertet die Quelle als saisonal leer (keine W4, kein 2. Versuch)
+            logger.info(
+                "Scraper %s: keine kommenden Termine veröffentlicht (letzter am %s) – als saisonale Pause gewertet",
+                QUELLE_NAME, letzter.strftime("%d.%m.%Y"),
+            )
+        else:
+            logger.warning(
+                "Scraper %s: keine kommenden Termine, letzter bekannter Termin %s – Seite prüfen",
+                QUELLE_NAME, letzter.strftime("%d.%m.%Y") if letzter else "unbekannt",
+            )
 
     logger.info("Scraper %s fertig: %d Events", QUELLE_NAME, len(events))
     return events

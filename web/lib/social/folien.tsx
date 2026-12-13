@@ -13,6 +13,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { mitBildPlatz } from "../bild-proxy";
 import { kategorie } from "../kategorien";
+import type { Ausschnitt } from "./ausschnitt";
 import type { FolienBild } from "./bildpruefung";
 
 export type FolienFormat = "feed" | "story";
@@ -88,6 +89,8 @@ export interface PlakatFolie {
   pille: string;
   zeilen: string[];
   unter: string | null;
+  /** Ab dieser Zeile (ab 0 gezählt) in der hellen Farbe; ohne Angabe die zweite Hälfte (Last Minute: 2, Auftraggeber 10.12.2026) */
+  hell_ab?: number;
 }
 /** L5 Zahl: Zahlen aus der Datenbank, Beispiele nur für Vorab-Prüfung und /links (F1, F27) */
 export interface ZahlFolie {
@@ -256,6 +259,8 @@ export interface BildBedarf {
   original: string;
   b: number;
   h: number;
+  /** Bildausschnitt (Plan Folienkorrektur 2.1); fehlt = auto */
+  ausschnitt?: Ausschnitt;
 }
 
 /** Welche Bilder eine Folie in welcher Größe braucht (leer bei reinen Grafiken) */
@@ -263,28 +268,48 @@ export function bildBedarf(f: Folie, format: FolienFormat): BildBedarf[] {
   const { b, h } = MASSE[format];
   switch (f.art) {
     case "event":
-      return [{ schluessel: "haupt", original: f.bild.original, b, h: f.layout === "vollbild" ? h : fotoHoehe(format) }];
+      return [{ schluessel: "haupt", original: f.bild.original, b, h: f.layout === "vollbild" ? h : fotoHoehe(format), ausschnitt: f.bild.ausschnitt }];
     case "collage": {
       const masse = collageMasse(f.bilder.length, format);
-      return f.bilder.slice(0, masse.length).map((x, i) => ({ schluessel: `b${i}`, original: x.bild.original, ...masse[i] }));
+      return f.bilder.slice(0, masse.length).map((x, i) => ({ schluessel: `b${i}`, original: x.bild.original, ...masse[i], ausschnitt: x.bild.ausschnitt }));
     }
     case "liste": {
       const d = listeBildMass(f.punkte.length, format);
       return f.punkte.slice(0, 5).map((p, i) => ({ schluessel: `p${i}`, original: p.bild.original, b: d, h: d }));
     }
     case "zeitleiste":
-      return [{ schluessel: "kopf", original: f.bild.original, b, h: zeitleisteKopfHoehe(format) }];
+      return [{ schluessel: "kopf", original: f.bild.original, b, h: zeitleisteKopfHoehe(format), ausschnitt: f.bild.ausschnitt }];
     default:
       return [];
   }
 }
 
-/** Bild auf b × h zuschneiden und als PNG-Data-URL einbetten (Satori lädt WebP nicht zuverlässig, Plan Abschnitt 6) */
-export async function bildZuschneiden(bytes: Uint8Array, b: number, h: number): Promise<string> {
+/** sharp-Position je Ausschnitt (Plan Folienkorrektur 2.1); „ganz“ hat einen eigenen Weg */
+const POSITION: Record<Exclude<Ausschnitt, "ganz">, string> = {
+  auto: "attention",
+  oben: "top",
+  mitte: "centre",
+  unten: "bottom",
+  links: "left",
+  rechts: "right",
+};
+
+/**
+ * Bild auf b × h zuschneiden und als PNG-Data-URL einbetten (Satori lädt WebP nicht zuverlässig, Plan Abschnitt 6).
+ * ausschnitt (Plan Folienkorrektur 2.1): auto wie bisher („attention“), oben/Mitte/unten/links/rechts als feste Lage,
+ * ganz = ganzes Foto mittig, dahinter dasselbe Foto verkleinert, weichgezeichnet und abgedunkelt als Füllung.
+ */
+export async function bildZuschneiden(bytes: Uint8Array, b: number, h: number, ausschnitt: Ausschnitt = "auto"): Promise<string> {
   const { default: sharp } = await import("sharp");
-  const png = await mitBildPlatz(() =>
-    sharp(bytes, { limitInputPixels: 60_000_000 }).rotate().resize(b, h, { fit: "cover", position: "attention" }).png().toBuffer(),
-  );
+  const quelle = () => sharp(bytes, { limitInputPixels: 60_000_000 }).rotate();
+  const png = await mitBildPlatz(async () => {
+    if (ausschnitt !== "ganz") return quelle().resize(b, h, { fit: "cover", position: POSITION[ausschnitt] ?? "attention" }).png().toBuffer();
+    // Füllung: klein rechnen, weichzeichnen, wieder groß – günstiger als ein großer Weichzeichner
+    const klein = await quelle().resize(Math.max(8, Math.round(b / 12)), Math.max(8, Math.round(h / 12)), { fit: "cover" }).blur(2).png().toBuffer();
+    const hinten = await sharp(klein).resize(b, h, { kernel: "cubic" }).modulate({ brightness: 0.65 }).png().toBuffer();
+    const vorne = await quelle().resize(b, h, { fit: "inside" }).png().toBuffer();
+    return sharp(hinten).composite([{ input: vorne, gravity: "centre" }]).png().toBuffer();
+  });
   return `data:image/png;base64,${png.toString("base64")}`;
 }
 
@@ -528,7 +553,7 @@ function plakatJsx(f: PlakatFolie, b: number, h: number, w: Welt) {
   const zeilen = f.zeilen.slice(0, 5).map((z) => z.toUpperCase());
   const laengste = Math.max(1, ...zeilen.map((z) => z.length));
   const gross = Math.min(story ? 170 : 150, Math.floor((b - 160) / (laengste * 0.66)), Math.floor((story ? 900 : 760) / (zeilen.length * 0.98)));
-  const haelfte = Math.ceil(zeilen.length / 2);
+  const haelfte = typeof f.hell_ab === "number" && f.hell_ab >= 0 ? f.hell_ab : Math.ceil(zeilen.length / 2);
   return (
     <div style={{ display: "flex", width: b, height: h, flexDirection: "column", backgroundColor: w.bg, padding: `${story ? 250 : 80}px 80px ${story ? 260 : 80}px`, justifyContent: "space-between" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

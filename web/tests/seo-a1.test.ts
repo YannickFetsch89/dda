@@ -1,6 +1,6 @@
 // SEO-/GEO-Plan Nov. 2026, Phase A1: Pfadprüfung (echte Statuscodes), Seiten-Metadaten, Tagesprüfung, Sitemap-Daten
 import { describe, expect, it } from "vitest";
-import { juengstes } from "@/app/sitemap";
+import { juengstes } from "@/lib/sitemap";
 import { istGueltigerTag } from "@/lib/datum";
 import { eventPfad } from "@/lib/pfade";
 import { ortEntscheidung, routeVon, tagGueltig } from "@/lib/pfad-pruefung";

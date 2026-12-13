@@ -17,6 +17,8 @@ LOGDIR=/home/dies_das_duesseldorfadmin/dda/logs
 LOG=$LOGDIR/website.log
 PIDDATEI=$LOGDIR/website.pid          # PID des Next-Prozesses
 SCHLEIFE_PID=$LOGDIR/website-schleife.pid
+# Social-Takt läuft gerade (legt die Route /api/intern/social-takt an und löscht sie am Ende, lib/social/takt-marke.ts)
+TAKT_MARKE=$LOGDIR/social-takt.lauf
 # Speichergrenze für Node: lieber früh und sauber neu starten als den Server auszulasten
 SPEICHER_MB=1536
 LOG_MAX_BYTES=$((20 * 1024 * 1024))
@@ -74,6 +76,26 @@ log_rotieren() {
   fi
 }
 
+# Vor dem Neustart nach einem Deploy: laufenden Social-Takt zu Ende kommen lassen (Fehlersuche 10.12.2026: ein
+# Neustart mitten im Posten ließ Instagram online und Facebook offen). Höchstens 120 s; eine Markierung, die älter als
+# 180 s ist, gilt als liegengeblieben (Takt-Budget 45 s, maxDuration 60 s).
+takt_abwarten() {
+  local i alter zeit
+  for ((i = 1; i <= 60; i++)); do
+    # Datei weg (auch zwischen Prüfung und stat gelöscht) → Takt fertig
+    zeit=$(stat -c %Y "$TAKT_MARKE" 2>/dev/null) || return 0
+    alter=$(( $(date +%s) - zeit ))
+    if [ "$alter" -gt 180 ]; then
+      echo "$(date "+%F %T") Social-Takt-Markierung liegengeblieben (${alter} s) – entfernt" >> "$LOG"
+      rm -f "$TAKT_MARKE"
+      return 0
+    fi
+    [ "$i" = 1 ] && echo "Social-Takt läuft – Neustart wartet (höchstens 120 s)"
+    sleep 2
+  done
+  echo "$(date "+%F %T") Social-Takt nach 120 s noch nicht fertig – Neustart trotzdem" >> "$LOG"
+}
+
 stoppen() {
   lebt "$SCHLEIFE_PID" && kill "$(cat "$SCHLEIFE_PID")" 2>/dev/null
   lebt "$PIDDATEI" && kill "$(cat "$PIDDATEI")" 2>/dev/null
@@ -119,6 +141,7 @@ case "$1" in
     schleife
     ;;
   neustart)
+    takt_abwarten
     stoppen
     starten
     herzschlag neustart "gestartet"
