@@ -9,6 +9,7 @@ const HEUTE = "2026-11-05";
 
 const z = vi.hoisted(() => ({
   aufgeteilt: false,
+  magazinVerlinkt: true,
   poolFehler: null as string | null,
   poolQuelle: "supabase" as "supabase" | "beispiel",
   fernFehler: null as string | null,
@@ -23,7 +24,7 @@ const z = vi.hoisted(() => ({
 vi.mock("next/server", async (original) => ({ ...(await original<object>()), connection: async () => {} }));
 vi.mock("@/lib/schalter", async (original) => {
   const echt = await original<object>();
-  return { ...echt, get SITEMAP_AUFGETEILT() { return z.aufgeteilt; } };
+  return { ...echt, get SITEMAP_AUFGETEILT() { return z.aufgeteilt; }, get MAGAZIN_VERLINKT() { return z.magazinVerlinkt; } };
 });
 
 function poolAus(alle: DddEvent[], fehler: string | null, quelle: "supabase" | "beispiel") {
@@ -121,7 +122,7 @@ async function teilUrls(gruppe: string): Promise<string[]> {
 
 beforeEach(() => {
   Object.assign(z, {
-    aufgeteilt: false, poolFehler: null, poolQuelle: "supabase", fernFehler: null, orteFehler: false, wmFehler: false,
+    aufgeteilt: false, magazinVerlinkt: true, poolFehler: null, poolQuelle: "supabase", fernFehler: null, orteFehler: false, wmFehler: false,
     wmLeer: false, magazinFehler: false, spielstaettenFehler: false, hausFehler: false,
   });
 });
@@ -216,7 +217,7 @@ describe("Teil-Sitemaps: Fehler ≠ leer (E9, Schritt 5)", () => {
     ["Event-Pool-Fehler", () => { z.poolFehler = "kaputt"; }, ["seiten", "tage", "stadtteile", "events", "reihen", "ausblick"]],
     ["Beispieldaten im Pool", () => { z.poolQuelle = "beispiel"; }, ["seiten", "tage", "stadtteile", "events", "reihen", "ausblick"]],
     ["Fernpool-Fehler", () => { z.fernFehler = "kaputt"; }, ["events", "reihen", "ausblick"]],
-    ["Spielstätten-Fehler", () => { z.spielstaettenFehler = true; }, ["orte", "events", "reihen", "ausblick"]],
+    ["Spielstätten-Fehler", () => { z.spielstaettenFehler = true; }, ["orte", "events", "ausblick"]], // reihen nicht (E9, Cursor C1)
     ["Fehler beim Laden eines Hauses", () => { z.hausFehler = true; }, ["orte"]],
     ["Guide-Orte-Fehler (auch: kein Supabase-Client)", () => { z.orteFehler = true; }, ["guides"]],
     ["Weihnachtsmarkt-Fehler", () => { z.wmFehler = true; }, ["weihnachtsmaerkte"]],
@@ -246,6 +247,14 @@ describe("Teil-Sitemaps: Fehler ≠ leer (E9, Schritt 5)", () => {
     const magazin = await teilAbruf("magazin.xml");
     expect(magazin.status).toBe(200);
     expect(locs(await magazin.text())).toEqual(["https://diesdas.events/magazin", "https://diesdas.events/magazin/redaktion"]);
+  });
+
+  it("Magazin nicht verlinkt → leere Teil-Sitemap mit 200, auch bei Ladefehler", async () => {
+    z.magazinVerlinkt = false;
+    z.magazinFehler = true;
+    const r = await teilAbruf("magazin.xml");
+    expect(r.status).toBe(200);
+    expect(locs(await r.text())).toEqual([]);
   });
 
   it("Index bei Ladefehler: 200, alle Teile, betroffene ohne lastmod", async () => {

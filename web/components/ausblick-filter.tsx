@@ -3,7 +3,7 @@
 // die volle Seite), mit JavaScript setzt ein Klick nur data-filter am Container und schreibt ?kategorie= per
 // history.replaceState zurück. Die Liste selbst kommt als children vom Server und wird nur einmal ausgeliefert.
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { AUSBLICK_FILTER_EREIGNIS, filterAusSuche, filterHref } from "@/lib/ausblick-filter";
+import { AUSBLICK_FILTER_EREIGNIS, filterAusSuche, filterHref, filterWaehlen, klickAbfangen } from "@/lib/ausblick-filter";
 
 function abonnieren(neu: () => void): () => void {
   window.addEventListener("popstate", neu);
@@ -25,10 +25,9 @@ export function AusblickFilter({ pfad, kategorien, gesamt, children }: {
   const aktiv = filterAusSuche(suche, kategorien.map((k) => k.slug));
 
   const waehlen = (kategorie?: string) => (ev: MouseEvent<HTMLAnchorElement>) => {
-    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return; // neuer Tab bleibt ein Link
+    if (!klickAbfangen(ev)) return; // neuer Tab bleibt ein Link
     ev.preventDefault();
-    window.history.replaceState(window.history.state, "", filterHref(pfad, kategorie));
-    window.dispatchEvent(new Event(AUSBLICK_FILTER_EREIGNIS));
+    filterWaehlen(window, pfad, kategorie);
   };
 
   return (

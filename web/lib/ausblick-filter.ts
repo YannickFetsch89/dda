@@ -14,9 +14,24 @@ export function filterAusSuche(suche: string, erlaubt: readonly string[]): strin
   return k && erlaubt.includes(k) ? k : undefined;
 }
 
+/** Klick im Browser abfangen? Nur einfacher Linksklick – Strg/Cmd/Umschalt/Alt und andere Tasten bleiben Links. */
+export function klickAbfangen(ev: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }): boolean {
+  return ev.button === 0 && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey;
+}
+
 /** Adresse eines Chips (ohne Kategorie: die Seite selbst). */
 export function filterHref(pfad: string, kategorie?: string): string {
   return kategorie ? `${pfad}?kategorie=${encodeURIComponent(kategorie)}` : pfad;
+}
+
+/** Filter setzen: Adresse per replaceState (kein neuer Verlaufseintrag), dann Ereignis für die Komponente. */
+export function filterWaehlen(
+  w: { history: Pick<History, "state" | "replaceState">; dispatchEvent: (e: Event) => boolean },
+  pfad: string,
+  kategorie?: string,
+): void {
+  w.history.replaceState(w.history.state, "", filterHref(pfad, kategorie));
+  w.dispatchEvent(new Event(AUSBLICK_FILTER_EREIGNIS));
 }
 
 /**

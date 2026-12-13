@@ -13,6 +13,8 @@ import type { DddEvent, DddOrt } from "./typen";
 
 /** T10: normal bis 5 min nach Veröffentlichung sichtbar, spätestens nach 10 min (auch beim Zurückziehen). */
 const MAGAZIN_CACHE = { stale: 60, revalidate: 300, expire: 600 };
+/** Nach Fehlern bei den …MitStatus-Ladern: bald neu versuchen (Plan Sitemap-Indexierung E9, Cursor C2) */
+const FEHLER_CACHE = { stale: 30, revalidate: 60, expire: 120 };
 
 /** Cache-Tag aller Magazin-Loader */
 export const MAGAZIN_CACHE_TAG = "magazin";
@@ -81,7 +83,10 @@ export async function beitraegeLadenMitStatus(): Promise<MitStatus<MagazinBeitra
   cacheLife(MAGAZIN_CACHE);
   cacheTag(MAGAZIN_CACHE_TAG); // Admin-Bereich leert ihn nach Veröffentlichen/Zurückziehen/Korrektur (Plan Admin-Dashboard 4.6)
   const client = leseClient();
-  if (!client) return { liste: [], fehler: true };
+  if (!client) {
+    cacheLife(FEHLER_CACHE);
+    return { liste: [], fehler: true };
+  }
   const { data, error } = await client
     .from("magazin_oeffentlich")
     .select(BEITRAG_SPALTEN)
@@ -89,6 +94,7 @@ export async function beitraegeLadenMitStatus(): Promise<MitStatus<MagazinBeitra
     .limit(500);
   if (error) {
     console.error(`Magazin: Beiträge konnten nicht geladen werden: ${error.message}`);
+    cacheLife(FEHLER_CACHE);
     return { liste: [], fehler: true };
   }
   return { liste: ((data ?? []) as unknown as Zeile[]).map(beitragAus).filter((b): b is MagazinBeitrag => !!b), fehler: false };
@@ -120,13 +126,17 @@ export async function autorenLadenMitStatus(): Promise<MitStatus<MagazinAutor>> 
   cacheLife(MAGAZIN_CACHE);
   cacheTag(MAGAZIN_CACHE_TAG); // Admin-Bereich leert ihn nach Veröffentlichen/Zurückziehen/Korrektur (Plan Admin-Dashboard 4.6)
   const client = leseClient();
-  if (!client) return { liste: [], fehler: true };
+  if (!client) {
+    cacheLife(FEHLER_CACHE);
+    return { liste: [], fehler: true };
+  }
   const { data, error } = await client
     .from("magazin_autoren")
     .select("slug, name, kurzbeschreibung, schwerpunkt, rubriken, bild, bild_ki")
     .order("name", { ascending: true });
   if (error) {
     console.error(`Magazin: Autoren konnten nicht geladen werden: ${error.message}`);
+    cacheLife(FEHLER_CACHE);
     return { liste: [], fehler: true };
   }
   const autoren: MagazinAutor[] = ((data ?? []) as Zeile[]).map((z) => ({

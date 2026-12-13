@@ -54,13 +54,18 @@ async function fernLaden(): Promise<EventPool> {
   return fern;
 }
 
-/** Zuordnung der Events (E3, E3a, E4) und Reihen-Zählung (E5) – für `events`, `ausblick` und `reihen`. */
-async function eventDaten(): Promise<{ zuordnung: EventZuordnung; reihenZahl: Map<string, number>; kandidaten: DddEvent[] }> {
-  const [pool, fern, stand] = await Promise.all([poolLaden(), fernLaden(), spielstaettenLaden()]);
+/** Reihen-Zählung (E5) aus Pool ∪ Fernpool – braucht keine Spielstätten (E9: `reihen` nur Pool/Fernpool, Cursor C1). */
+async function reihenDaten(): Promise<{ pool: EventPool; reihenZahl: Map<string, number>; kandidaten: DddEvent[] }> {
+  const [pool, fern] = await Promise.all([poolLaden(), fernLaden()]);
+  const kandidaten = eventKandidaten(pool.alle, fern.alle);
+  return { pool, reihenZahl: reihenTermine(kandidaten, pool.heute), kandidaten };
+}
+
+/** Zuordnung der Events (E3, E3a, E4) – für `events` und `ausblick`; Spielstätten-Fehler → 503 (istAusblickEvent). */
+async function eventDaten(): Promise<{ zuordnung: EventZuordnung }> {
+  const [{ pool, reihenZahl, kandidaten }, stand] = await Promise.all([reihenDaten(), spielstaettenLaden()]);
   pruefen(stand.fehler, "Spielstätten");
   const ortIds = new Set(stand.orte.map((o) => o.id));
-  const kandidaten = eventKandidaten(pool.alle, fern.alle);
-  const reihenZahl = reihenTermine(kandidaten, pool.heute);
   const zuordnung = eventsZuordnen({
     kandidaten,
     nahIds: new Set(pool.alle.map((e) => e.id)),
@@ -68,7 +73,7 @@ async function eventDaten(): Promise<{ zuordnung: EventZuordnung; reihenZahl: Ma
     istAusblick: (e) => istAusblickEvent(e, ortIds),
     reihenZahl,
   });
-  return { zuordnung, reihenZahl, kandidaten };
+  return { zuordnung };
 }
 
 const eventEintrag = (e: DddEvent): SitemapEintrag => ({ url: eventUrl(SITE_URL, e), ...mit(juengstesInhalt([e])) });
@@ -205,7 +210,7 @@ async function magazin(): Promise<SitemapEintrag[]> {
 }
 
 async function reihen(): Promise<SitemapEintrag[]> {
-  const { reihenZahl, kandidaten } = await eventDaten();
+  const { reihenZahl, kandidaten } = await reihenDaten();
   const termine = new Map<string, DddEvent[]>();
   for (const e of kandidaten) if (e.reihe) termine.set(e.reihe.slug, [...(termine.get(e.reihe.slug) ?? []), e]);
   return [...reihenZahl]

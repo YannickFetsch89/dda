@@ -2,7 +2,7 @@
 // einmal, Filter im Browser (Logik rein geprüft), ohne JavaScript volle Liste.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { filterAusSuche, filterHref, filterRegeln } from "@/lib/ausblick-filter";
+import { AUSBLICK_FILTER_EREIGNIS, filterAusSuche, filterHref, filterRegeln, filterWaehlen, klickAbfangen } from "@/lib/ausblick-filter";
 import type { AusblickEintrag } from "@/lib/ausblick";
 import { ev } from "./hilfen";
 
@@ -26,6 +26,25 @@ describe("Filter-Logik", () => {
   it("Chip-Adressen", () => {
     expect(filterHref("/ausblick")).toBe("/ausblick");
     expect(filterHref("/ausblick", "musik")).toBe("/ausblick?kategorie=musik");
+  });
+  it("fängt nur einfache Linksklicks ab (Modifier und Mittelklick bleiben Links, Cursor C3)", () => {
+    const k = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false };
+    expect(klickAbfangen(k)).toBe(true);
+    for (const t of ["metaKey", "ctrlKey", "shiftKey", "altKey"] as const) expect(klickAbfangen({ ...k, [t]: true }), t).toBe(false);
+    expect(klickAbfangen({ ...k, button: 1 })).toBe(false);
+  });
+  it("Filter setzen: replaceState mit Chip-Adresse, dann Ereignis", () => {
+    const aufrufe: string[] = [];
+    const w = {
+      history: { state: { x: 1 }, replaceState: (s: unknown, _t: string, url?: string | URL | null) => { aufrufe.push(`replace ${JSON.stringify(s)} ${url}`); } },
+      dispatchEvent: (e: Event) => { aufrufe.push(`ereignis ${e.type}`); return true; },
+    };
+    filterWaehlen(w, "/ausblick", "musik");
+    filterWaehlen(w, "/ausblick");
+    expect(aufrufe).toEqual([
+      'replace {"x":1} /ausblick?kategorie=musik', `ereignis ${AUSBLICK_FILTER_EREIGNIS}`,
+      'replace {"x":1} /ausblick', `ereignis ${AUSBLICK_FILTER_EREIGNIS}`,
+    ]);
   });
   it("CSS-Regeln blenden andere Karten und leere Monate aus, nur für einfache Slugs", () => {
     const css = filterRegeln(["musik", 'x"]{}']);

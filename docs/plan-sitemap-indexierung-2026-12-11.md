@@ -2,8 +2,8 @@
 
 **Stand:** 12.12.2026 · **Status:** Plan fertig, alle Entscheidungen getroffen (12.12.2026), SQL ausgeführt (Kontrolle 8/8 ok), Cursor-Prüfung
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
-Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht) – wartet auf die Cursor-Prüfung des Codes (Anhang E), dann
-Freigabe zum Deploy mit Schalter aus (Schritt 7) ·
+Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht), Cursor-Prüfung des Codes eingearbeitet (13.12.) – wartet auf
+die Cursor-Nachprüfung, dann Freigabe zum Deploy mit Schalter aus (Schritt 7) ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -626,6 +626,16 @@ Alle Fragen sind beantwortet (12.12.2026):
     (548e08e): bricht genauso ab (`/ausblick`, `/guides/clubs`, `/guides/kneipen-bars`, alte `/sitemap.xml`) – kein Befund
     des Umbaus. Auf dem Server baut der Deploy mit gültigen Schlüsseln.
   - **Exakte Zahlen (Abschnitt 5):** lokal nicht messbar (Schlüssel), daher wie vorgesehen in Schritt 7 live.
+- 13.12.2026: **Cursor-Prüfung des Codes** (`docs/cursor-pruefung-sitemap-code-2026-12-12.md`, „deployreif: nein“)
+  eingearbeitet:
+  - **C1 (mittel):** `reihen` lieferte bei Spielstätten-Fehler 503, E9 sieht das nur für `events`/`ausblick` vor. Jetzt
+    `reihenDaten()` (Pool + Fernpool, Zählung) getrennt von `eventDaten()` (zusätzlich Spielstätten); Test angepasst.
+  - **C2 (niedrig):** `beitraegeLadenMitStatus`/`autorenLadenMitStatus` cachen Fehler nur kurz (`FEHLER_CACHE`,
+    wie `KURZ` in `orte.ts`).
+  - **C3 (niedrig):** Klick-Logik des Filters rein ausgelagert (`klickAbfangen`, `filterWaehlen` in
+    `lib/ausblick-filter.ts`) und getestet.
+  - Testlücke aus Prüffrage 7: `MAGAZIN_VERLINKT` aus → leere Teil-Sitemap mit 200 (auch bei Ladefehler) getestet.
+  - `npm test` 1.076 grün, `tsc` und ESLint der geänderten Dateien ohne Befund.
 
 ---
 
@@ -843,4 +853,18 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-sitemap-code-2026-12-12.md: Befu
 (hoch/mittel/niedrig), Fundstelle (Datei:Zeile), Begründung und Vorschlag. Am Ende genau eine Zeile
 „deployreif: ja“ oder „deployreif: nein“ – „ja“ nur ohne offenen Befund mit Schwere hoch oder mittel. Ändere keinen Code
 und keinen Plan, committe nichts.
+```
+
+## Anhang F – Nachprüfung für Cursor (Code)
+
+```
+Nachprüfung im Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a (Branch
+claude/sitemap-indexierung-5db25a). Antworte auf Deutsch. Deine Prüfung docs/cursor-pruefung-sitemap-code-2026-12-12.md
+(C1 mittel, C2/C3 niedrig) wurde eingearbeitet, siehe letzter Historie-Eintrag in docs/plan-sitemap-indexierung-2026-12-11.md
+und den Commit nach ceeec62 (git show HEAD -- web/).
+Prüfe nur: Sind C1–C3 und die Testlücke MAGAZIN_VERLINKT korrekt behoben, ohne neue Abweichung von E9 oder neue Fehler
+(insbesondere: liefern events/ausblick bei Spielstätten-Fehler weiterhin 503, reihen 200; bleibt die Zuordnung unverändert)?
+Hänge das Ergebnis als Abschnitt „Nachprüfung 13.12.2026“ an docs/cursor-pruefung-sitemap-code-2026-12-12.md an, Befunde
+wie bisher (C4, …), am Ende genau eine Zeile „deployreif: ja“ oder „deployreif: nein“. Ändere keinen Code und keinen
+Plan, committe nichts.
 ```
