@@ -1,6 +1,6 @@
 # Handoff: Spielplatz-Guide (`/guides/spielplaetze`)
 
-**Stand:** 08.12.2026 · Bereichs-Sitzung „Spielplatz-Guide“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 13.12.2026 · Bereichs-Sitzung „Spielplatz-Guide“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Eltern finden einen passenden öffentlichen Spielplatz in Düsseldorf nach Alter, Ausstattung, Stadtteil und Nähe. Grundlage:
@@ -28,16 +28,29 @@ Cafés in der Nähe (25.11.), lokale Pflegeseite (02.12.), eigene Bilder (04.12.
 - `bilder_weitere` wird gepflegt, aber (noch) nicht angezeigt – das ist so gewollt.
 - Schritt 10 (Suchanfragen auswerten) später.
 
-## Hauptaufgabe: Pflegeseite neu aufbauen – **erst nach ausdrücklichem OK des Auftraggebers starten**
-Die lokalen Daten der Pflegeseite sind mit der alten Festplatte verloren (u. a. vorgemerkte Screenshots für
-`--nach-deploy`, lokale Zwischenspeicher in `data/`). Der Code `scraper/spielplaetze/pflege.py` ist im Repo. Der
-Auftraggeber beschreibt die Seite so: Pro Spielplatz wurden **alle Google-Fotos geladen**, man konnte **mehrere Bilder
-speichern** (Hauptbild + weitere), und es gab **alle Infos zum Spielplatz** – welche **Geräte** es gibt, **sonstige
-Ausstattung/Spezifikationen** und das **empfohlene Alter**.
+## Pflegeseite nach dem Neuaufsetzen (13.12.2026, Branch `claude/fork-spielplatz-guide-6d024c`, nicht gepusht)
+Der Auftraggeber hat **Variante B** gewählt: Google-Fotos aller aktiven Plätze vorab laden (269 Plätze mit Google-Eintrag,
+Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
+- **Daten** liegen jetzt im `data`-Ordner des Haupt-Checkouts (`C:/Claude_DDD/data/spielplatz_pflege/`, über git ermittelt),
+  auch wenn die Seite aus einem Worktree läuft. Der alte Ersatzpfad `../DD/data` ist entfernt.
+- **Schlüssel** kommen aus `.env`, danach aus `web/.env.local`, jeweils hier und im Haupt-Checkout. `.env` steht vorn, weil in
+  `web/.env.local` noch der Platzhalter für `SUPABASE_SERVICE_KEY` steht.
+- **`--google-alle [--trocken]`**: lädt die Fotos aller noch offenen aktiven Plätze nach `spielplatz_pflege/google/<id>/`.
+  Der Lauf ist wiederaufnehmbar, bricht nach 5 Fehlern in Folge ab und nennt vorher Zahl und Höchstkosten.
+- **Bestand aus der Datenbank**: Schon gespeicherte weitere Google-Bilder (16 Plätze) stehen als erste Kacheln da
+  („schon gespeichert“). Ohne das wären sie beim Ändern der weiteren Bilder stillschweigend verloren gegangen.
+- **`--haken-aus-db`**: stellt „✓ gespeichert“ aus Spuren in der Datenbank wieder her. Das sind 23 Plätze.
+- **Nicht wiederherstellbar:** das Protokoll vor dem 08.12. (`--zurueck` wirkt nur auf neue Änderungen).
+  Vormerkungen für `--nach-deploy` waren keine offen; alle eigenen Bilder vom 04.12. sind live und eingetragen.
+- **Befund 13.12.: Google lässt Fotonamen ablaufen.** Gespeicherte Namen liefern HTTP 400. Auf der Website fehlen dadurch
+  schon einzelne Hauptbilder (`/ort-foto/<slug>` → 404, Stichprobe 2 von 12, z. B. Hirschburgwiese, Hermannplatz).
+  `google_places --aktualisieren` erfasst Spielplätze nicht. Neu ist **`--namen-erneuern [--trocken]`**: Es ordnet nach
+  `--google-alle` die alten Namen (Haupt- und weitere Bilder) über Urheber und Bildgröße den frischen zu und schreibt nur
+  `extras.google_foto.name` bzw. `bilder_weitere[].google_foto.name` (+ `foto_version`). Protokolliert wird das als
+  Aktion „namen“. Plätze ohne Zuordnung nennt der Lauf, dort das Bild auf der Pflegeseite neu wählen.
 
-Vorgehen:
-1. Zuerst lesen, was `pflege.py` (und die Commits `0ce0201`, `8175aa2`, `48ac2a6`) erwarten: welche lokalen Ordner/Dateien,
-   welche Abrufe (Google Places Fotos kosten Geld), welche Schlüssel aus `.env`.
-2. Dem Auftraggeber einen kurzen Plan vorlegen: was neu erzeugt werden muss, was es kostet, was er eintragen muss
-   (z. B. `GOOGLE_PLACES_API_KEY`, `SUPABASE_SERVICE_KEY` in `.env`), und ob am Code etwas fehlt.
-3. **Erst nach seinem OK** bauen bzw. die Daten neu laden.
+Start: `C:/Claude_DDD/.venv/Scripts/python.exe -m scraper.spielplaetze.pflege` → http://127.0.0.1:3660
+
+## Offen
+- Branch nach Freigabe in den Hauptbranch mergen (nur `pflege.py`, Tests und Handoff; nichts davon ändert die Website).
+- Schritt 10 (Suchanfragen auswerten) später.

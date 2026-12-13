@@ -242,6 +242,94 @@ class ScreenshotTest(unittest.TestCase):
             kopie.assert_not_called()   # Screenshots werden nicht noch einmal kopiert
 
 
+class NeuaufbauTest(unittest.TestCase):
+    """Nach Verlust der lokalen Daten (08.12.2026): Bestand aus der DB, Haken aus der DB, offene Plätze für Google."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.patch = mock.patch.object(p, "DATEN", Path(self.tmp.name) / "data")
+        self.patch.start()
+        g = {"name": "places/A/photos/alt", "breite": 1600, "hoehe": 900, "autor": "Anna", "autor_url": "https://maps.google.com/a"}
+        self.ort = {"id": "z1", "slug": "s", "name": "Test", "aktiv": True,
+                    "extras": {"bilder_weitere": [{"art": "google", "google_foto": g, "nachweis": "Anna"},
+                                                  {"art": "eigen", "bild_url": "/ort-bilder/spielplaetze/s-w1.webp", "nachweis": "x.de"}],
+                               "spielplatz": {"google": {"place_id": "P1"}}}}
+
+    def tearDown(self):
+        self.patch.stop()
+        self.tmp.cleanup()
+
+    def test_bestand_zuerst_ohne_doppel(self):
+        lokal = {"z1": [{"name": "places/A/photos/alt", "vorschau": None}, KANDIDATEN[0]]}
+        liste = p.kandidaten_fuer(self.ort, lokal)
+        self.assertEqual([k["name"] for k in liste], ["places/A/photos/alt", "places/A/photos/1"])
+        self.assertTrue(liste[0]["bestand"])
+        self.assertIsNone(liste[0]["vorschau"])
+        # Vorschau vorhanden → relativer Pfad unter DATEN
+        datei = p.bestand_datei("z1", "places/A/photos/alt")
+        datei.parent.mkdir(parents=True)
+        datei.write_bytes(b"x")
+        self.assertTrue(p.kandidaten_fuer(self.ort, {})[0]["vorschau"].startswith("spielplatz_pflege/bestand/z1/"))
+
+    def test_bestand_bleibt_beim_speichern_erhalten(self):
+        kand = p.kandidaten_fuer(self.ort, {"z1": [KANDIDATEN[0]]})
+        weitere = p.weitere_bauen([0, 1], kand, None, self.ort["extras"]["bilder_weitere"])
+        self.assertEqual(weitere[0], self.ort["extras"]["bilder_weitere"][0])
+        self.assertEqual(weitere[1]["google_foto"]["name"], "places/A/photos/1")
+
+    def test_haken_aus_db(self):
+        orte = [
+            {"id": "a", "extras": {"foto_manuell": "2026-12-04"}},
+            {"id": "b", "extras": {"foto_manuell": "2026-11-16"}},
+            {"id": "c", "extras": {"spielplatz": {"ausstattung": {"rutsche": {"wert": "ja", "quelle": "sichtung",
+                                                                             "beleg": "Pflegeseite 03.12.2026", "stand": "2026-12-03"}}}}},
+            {"id": "d", "extras": {"spielplatz": {"redaktion": ["alter"]}}},
+            {"id": "e", "extras": {"bilder_weitere": [{"art": "google"}]}},
+            {"id": "f", "extras": {"spielplatz": {"ausstattung": {"rutsche": {"wert": "ja", "quelle": "osm", "beleg": "x"}}}}},
+        ]
+        haken = p.haken_aus_db(orte)
+        self.assertEqual(sorted(haken), ["a", "c", "d", "e"])
+        self.assertEqual(haken["a"]["zeit"], "04.12. (aus DB)")
+        self.assertEqual(haken["c"]["zeit"], "03.12. (aus DB)")
+        self.assertEqual(haken["d"]["zeit"], "früher (aus DB)")
+
+    def test_google_offen(self):
+        ohne = {"id": "z2", "aktiv": True, "extras": {}}
+        aus = {**self.ort, "id": "z3", "aktiv": False}
+        self.assertEqual([o["id"] for o in p.google_offen([self.ort, ohne, aus], {})], ["z1"])
+        self.assertEqual(p.google_offen([self.ort], {"z1": []}), [])
+
+    def test_namen_erneuern(self):
+        frisch = [{"name": "places/A/photos/neu", "breite": 1600, "hoehe": 900, "autor": "Anna"},
+                  {"name": "places/A/photos/b", "breite": 800, "hoehe": 600, "autor": "Ben"}]
+        ort = {**self.ort, "bild_url": None, "extras": {**self.ort["extras"], "foto_version": 2,
+                                                         "google_foto": {"name": "places/A/photos/b-alt", "breite": 800, "hoehe": 600, "autor": "Ben"}}}
+        extras, zahl = p.namen_erneuern_ort(ort, frisch)
+        self.assertEqual(zahl, {"erneuert": 2, "gueltig": 0, "fehlt": 0})
+        self.assertEqual(extras["google_foto"]["name"], "places/A/photos/b")
+        self.assertEqual(extras["bilder_weitere"][0]["google_foto"]["name"], "places/A/photos/neu")
+        self.assertEqual(extras["bilder_weitere"][1], self.ort["extras"]["bilder_weitere"][1])   # eigenes Bild bleibt
+        self.assertEqual(extras["foto_version"], 3)
+        self.assertEqual(ort["extras"]["google_foto"]["name"], "places/A/photos/b-alt")         # Eingabe unverändert
+
+    def test_namen_gueltig_oder_ohne_zuordnung(self):
+        # gültig über die Bestand-Vorschau, Hauptbild ohne Treffer (zwei gleiche Kandidaten) → nichts schreiben
+        frisch = [{"name": "x1", "breite": 10, "hoehe": 10, "autor": "C"}, {"name": "x2", "breite": 10, "hoehe": 10, "autor": "C"}]
+        ort = {**self.ort, "bild_url": None, "extras": {**self.ort["extras"],
+                                                         "google_foto": {"name": "alt", "breite": 10, "hoehe": 10, "autor": "C"}}}
+        extras, zahl = p.namen_erneuern_ort(ort, frisch, {"places/A/photos/alt"})
+        self.assertIsNone(extras)
+        self.assertEqual(zahl, {"erneuert": 0, "gueltig": 1, "fehlt": 1})
+        # eigenes Hauptbild (bild_url) → google_foto wird nicht angefasst
+        self.assertEqual(p.namen_erneuern_ort({**ort, "bild_url": "/x.webp"}, frisch, {"places/A/photos/alt"})[1]["fehlt"], 0)
+
+    def test_daten_wurzel(self):
+        haupt = Path(self.tmp.name)
+        (haupt / "data").mkdir()
+        self.assertEqual(p.daten_wurzel(None, haupt), haupt / "data")
+        self.assertEqual(p.daten_wurzel("x/data", haupt), Path("x/data"))
+        self.assertEqual(p.daten_wurzel(None, None), Path("data"))
+
+
 class SchutzTest(unittest.TestCase):
     def test_score_laesst_alter_von_hand_stehen(self):
         hand = {"wert": "0-3", "art": "belegt", "quelle": "sichtung"}
