@@ -15,6 +15,10 @@ on:
         description: "Pfade auf diesdas.events, durch Leerzeichen getrennt (dazu kommt automatisch eine Eventseite)"
         type: string
         default: "/ /entdecken /guides /merkliste /konto"
+      diagnose:
+        description: "Nur Diagnose „sichere Ränder“ (lokale Testseiten statt diesdas.events)"
+        type: boolean
+        default: false
 
 concurrency:
   group: app-simulator
@@ -89,7 +93,69 @@ jobs:
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           xcrun simctl ui "$UDID" appearance light
 
+      # Diagnose 13.12.2026: Auf iOS lag die Kopfzeile unter der Statusleiste (--app-oben = 0). Drei lokale Testseiten
+      # zeigen env(safe-area-inset-top): A wie die Website (Kopf-Skript ergänzt viewport-fit=cover beim Parsen),
+      # B viewport-fit=cover fest im Tag, C nachträglich nach dem Laden. Das Kopf-Skript kommt 1:1 von der Live-Seite.
+      - name: Diagnose sichere Ränder
+        if: inputs.diagnose
+        run: |
+          mkdir -p bilder
+          curl -s --max-time 20 -A "Mozilla/5.0 (iPhone) DiesDasApp/1.0.0 (ios)" https://diesdas.events/ > "$RUNNER_TEMP/start.html"
+          python3 - "$APP" "$RUNNER_TEMP/start.html" <<'PY'
+          import json, os, re, sys
+          app, start = sys.argv[1], sys.argv[2]
+          html = open(start, encoding="utf-8").read()
+          m = re.search(r"<script>(try\{var m=navigator\.userAgent\.match.*?)</script>", html, re.S)
+          if not m:
+              sys.exit("Kopf-Skript nicht auf der Live-Seite gefunden")
+          skript = m.group(1)
+          cfg_pfad = os.path.join(app, "capacitor.config.json")
+          cfg = json.load(open(cfg_pfad, encoding="utf-8"))
+          cfg["server"].pop("url", None)  # lokale Seite aus dem App-Bündel laden
+          json.dump(cfg, open(cfg_pfad, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          messen = """
+          <style>
+            body{margin:0;font:20px -apple-system,sans-serif;background:#fff;color:#1B2540}
+            #streifen{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#C9A84C}
+            #probe{padding-top:env(safe-area-inset-top,0px)}
+            pre{white-space:pre-wrap;padding:16px;margin:0}
+          </style>
+          <div id="streifen"></div><div id="probe"><pre id="aus">…</pre></div>
+          <script>
+            var zeilen=[];function wert(){return getComputedStyle(document.getElementById('probe')).paddingTop}
+            function notiz(t){zeilen.push(t+': env(top) = '+wert());document.getElementById('aus').textContent=
+              'VARIANTE __V__\\n\\nUA-Zusatz: '+((navigator.userAgent.match(/DiesDasApp\\/\\S+ \\(\\w+\\)/)||['fehlt'])[0])+
+              '\\ndata-app: '+(document.documentElement.dataset.app||'fehlt')+
+              '\\nviewport: '+document.querySelector('meta[name=viewport]').content+'\\n\\n'+zeilen.join('\\n')}
+            notiz('sofort');addEventListener('load',function(){notiz('load');setTimeout(function(){notiz('nach 3 s')},3000)});
+            __EXTRA__
+          </script>"""
+          varianten = {
+              "A-wie-website": ('<meta name="viewport" content="width=device-width, initial-scale=1"><script>' + skript + '</script>', ""),
+              "B-fest": ('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">', ""),
+              "C-nach-laden": ('<meta name="viewport" content="width=device-width, initial-scale=1">',
+                               "addEventListener('load',function(){var v=document.querySelector('meta[name=viewport]');v.setAttribute('content',v.content+', viewport-fit=cover')});"),
+          }
+          os.makedirs(os.path.join(os.environ["RUNNER_TEMP"], "diag"), exist_ok=True)
+          for name, (kopf, extra) in varianten.items():
+              seite = ("<!doctype html><html><head><meta charset='utf-8'>" + kopf + "</head><body>" +
+                       messen.replace("__V__", name).replace("__EXTRA__", extra) + "</body></html>")
+              open(os.path.join(os.environ["RUNNER_TEMP"], "diag", name + ".html"), "w", encoding="utf-8").write(seite)
+          print("Kopf-Skript von der Live-Seite:", skript[:120], "…")
+          PY
+          for V in A-wie-website B-fest C-nach-laden; do
+            cp "$RUNNER_TEMP/diag/$V.html" "$APP/public/index.html"
+            xcrun simctl terminate "$UDID" events.diesdas.app 2>/dev/null || true
+            xcrun simctl uninstall "$UDID" events.diesdas.app 2>/dev/null || true
+            xcrun simctl install "$UDID" "$APP"
+            xcrun simctl launch "$UDID" events.diesdas.app > /dev/null
+            sleep 10
+            xcrun simctl io "$UDID" screenshot "bilder/diagnose-$V.png" > /dev/null
+            echo "Foto diagnose-$V"
+          done
+
       - name: Seiten in der App öffnen und fotografieren
+        if: ${{ !inputs.diagnose }}
         env:
           PFADE: ${{ inputs.pfade }}
         run: |
@@ -129,6 +195,7 @@ jobs:
           xcrun simctl ui "$UDID" appearance light
 
       - name: Vergleich - Startseite in Safari (dort muss der Cookie-Banner erscheinen)
+        if: ${{ !inputs.diagnose }}
         run: |
           xcrun simctl terminate "$UDID" events.diesdas.app 2>/dev/null || true
           xcrun simctl openurl "$UDID" "https://diesdas.events/"
@@ -136,6 +203,7 @@ jobs:
           xcrun simctl io "$UDID" screenshot bilder/90-safari-start.png > /dev/null
 
       - name: Fehlerseite - diesdas.events gesperrt (wie ohne Netz)
+        if: ${{ !inputs.diagnose }}
         run: |
           python3 - "$APP/capacitor.config.json" <<'PY'
           import json, sys
