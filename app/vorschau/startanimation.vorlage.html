@@ -94,12 +94,14 @@ body {
 
 /* =====================================================================================================
    STARTANIMATION – das hier kommt später (unter html[data-app]) in die App.
-   Zeitplan bei Tempo 1 (2,2 s): Logo 0–0,45 s · Claim 0,4–0,9 s · Kategorien ab 0,9 s im Abstand von 0,2 s ·
-   Ausblenden 2,0–2,2 s. --f = Tempo-Faktor (nur Vorschau), --v = Vorlauf (natives Startbild, nur Vorschau).
+   FREIGEGEBEN (Auftraggeber 14.12.2026): Variante „Nebeneinander“, Symbole Gold, Gesamtdauer 5,5 s = Tempo-Faktor 2,5.
+   Zeitplan bei Faktor 1 (2,2 s): Logo 0–0,45 s · Claim 0,4–0,9 s · Kategorien ab 0,9 s im Abstand von 0,2 s ·
+   Ausblenden 2,0–2,2 s; freigegeben ist das 2,5-Fache: Logo 0–1,15 s · Claim 1,0–2,45 s · Kategorien ab 2,25 s
+   im Abstand von 0,5 s · Ausblenden 5,0–5,5 s. --f = Tempo-Faktor, --v = Vorlauf (natives Startbild, nur Vorschau).
    Das erste Bild (t = 0) ist genau das Logo mittig auf Navy = künftiges natives Startbild (E5).
    ===================================================================================================== */
 .sa {
-  --f: 1; --v: 0ms;
+  --f: 2.5; --v: 0ms;
   --logo-y: -118px; --claim-y: -22px; --kat-y: 34px;
   position: absolute; inset: 0; z-index: 50; overflow: hidden;
   background: var(--navy); color: var(--weiss);
@@ -322,7 +324,7 @@ body {
 
 <aside class="steuer">
   <h1>dies<b>.</b>das<b>.</b> Startanimation</h1>
-  <p class="unter">Vorschau für die App · Entwurf 14.12.2026</p>
+  <p class="unter">Vorschau für die App · freigegeben 14.12.2026: Nebeneinander, Gold, 5,5 s</p>
 
   <button class="knopf" id="abspielen" type="button"><span class="icon" data-icon="replay"></span>Nochmal abspielen</button>
 
@@ -352,7 +354,7 @@ body {
     </div>
   </div>
   <div class="gruppe"><span>Tempo</span>
-    <div class="tempo"><input type="range" id="tempo" min="0.5" max="4" step="0.25" value="1"><output id="tempo-text">2,2 s</output></div>
+    <div class="tempo"><input type="range" id="tempo" min="0.5" max="4" step="0.25" value="2.5"><output id="tempo-text">5,5 s</output></div>
   </div>
   <label class="schalter"><input type="checkbox" id="ruhig">Bewegung reduzieren (Systemeinstellung)</label>
   <label class="schalter"><input type="checkbox" id="startbild">Natives Startbild davor (0,5 s, geplant E5)</label>
@@ -398,7 +400,7 @@ body {
     gesamt = phasen.reduce((s, p) => s + p[1], 0);
     $("#phasen").innerHTML = phasen.filter((p) => p[1] > 0)
       .map(([n, d, c]) => `<div style="flex:${d};background:${c}" title="${n}: ${(d / 1000).toFixed(2).replace(".", ",")} s">${n}</div>`).join("");
-    $("#tempo-text").textContent = `${((ruhig ? 900 : 2200 * f) / 1000).toFixed(1).replace(".", ",")} s${f !== 1 && !ruhig ? ` (×${String(f).replace(".", ",")})` : ""}`;
+    $("#tempo-text").textContent = `${((ruhig ? 900 : 2200 * f) / 1000).toFixed(1).replace(".", ",")} s`;
   }
 
   function abspielen() {
