@@ -33,29 +33,55 @@ Wünsche des Auftraggebers (14.12.2026):
 
 ## 2. Vorschläge: Was die App anders macht als die Website (E8)
 
-Alles per CSS/Website-Deploy unter `html[data-app]`, **kein App-Release**, der Browser sieht nichts davon.
+Spalte **Wo**: *App* = nur unter `html[data-app]`, der Browser sieht nichts; *beide* = sinnvoll auch für die mobile
+Website im Browser (dann ein normaler Website-Deploy für alle). Alles ohne App-Release, außer wo „Release“ steht.
 
-| Nr. | Vorschlag | Nutzen | Empfehlung |
-|---|---|---|---|
-| U1 | Fußzeile weg, Pflichtlinks auf die Profil-Seite (E7) | App-typisch, weniger Scrollen | **ja** |
-| U2 | Brotkrumen-Navigation („Start / Musik / …“) ausblenden | ist ein Website-/SEO-Element; die App hat Zurück-Pfeil und Tab-Leiste | **ja** |
-| U3 | Kein Markieren von Text und kein Lang-Drücken-Menü auf Bedienelementen (Tab-Leiste, Knöpfe, Kacheln, Bilder); Text in Beschreibungen bleibt markierbar | fühlt sich nicht mehr wie eine Webseite an | **ja** |
-| U4 | Keine graue/blaue Tipp-Hervorhebung, dafür kurzes Eindrücken der Knöpfe beim Antippen | native Rückmeldung statt Browser-Effekt | **ja** |
-| U5 | Kein weißes „Nachschwingen“ am oberen/unteren Rand beim Überscrollen (Hintergrund passend zum Design) | sieht im dunklen Design sonst kaputt aus | **ja** |
-| U6 | Eingabefelder mindestens 16 px Schrift | iOS zoomt sonst beim Antippen eines Feldes hinein | **ja** (prüfen, wo kleiner) |
-| U7 | Dünner Ladebalken oben unter der Statusleiste beim Seitenwechsel | man sieht, dass etwas passiert (in der App fehlt die Lade-Anzeige des Browsers) | **ja** |
-| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (sobald Schritt 5 live ist) | in der App überflüssig | ja, Store-Hinweis ohnehin (A15); Newsletter-Kasten: Auftraggeber entscheidet |
-| U9 | Kopfzeile in der App schlanker (nur Logo + Suche, Menü-Knopf bleibt für Magazin, Orte, Stadtteile) | mehr Platz für Inhalt | **prüfen** – erst nach Gerätetest entscheiden |
-| U10 | Ziehen zum Aktualisieren (Pull-to-Refresh) | Standard in Apps | **später** (nativ → App-Release) |
-| U11 | Leichtes Vibrieren beim Merken (Haptik) | wertig | **später** (Plugin → App-Release) |
-| U12 | Bewertungsabfrage im Store nach einigen Wochen Nutzung | mehr Bewertungen | **später** (steht im App-Plan A3 unter „später“) |
+| Nr. | Vorschlag | Nutzen | Wo | Empfehlung |
+|---|---|---|---|---|
+| U1 | Fußzeile weg, Pflichtlinks auf die Profil-Seite (E7) | App-typisch, weniger Scrollen | App | **ja** |
+| U2 | Brotkrumen-Navigation („Start / Musik / …“) ausblenden | Website-/SEO-Element; die App hat Zurück-Pfeil und Tab-Leiste | App | **ja** |
+| U3 | Kein Markieren und kein Lang-Drücken-Menü auf Bedienelementen (Tab-Leiste, Knöpfe, Kacheln, Bilder); Beschreibungstexte bleiben markierbar | fühlt sich nicht mehr wie eine Webseite an | App | **ja** |
+| U4 | Keine graue/blaue Tipp-Hervorhebung, dafür kurzes Eindrücken der Knöpfe | sichtbare Rückmeldung beim Antippen | beide | **ja** |
+| U5 | Kein heller Rand beim Überscrollen (Hintergrund passend zum Design) | im dunklen Design sonst ein weißer Blitz, auch in Safari | beide | **ja** |
+| U6 | Eingabefelder mindestens 16 px Schrift | iOS zoomt sonst beim Antippen hinein – in Safari genauso | beide | **ja** |
+| U7 | Dünner Ladebalken oben beim Seitenwechsel | zeigt, dass etwas passiert; im Handy-Browser bei schwachem Netz ebenso hilfreich | beide | **ja** |
+| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); Newsletter: Auftraggeber |
+| U9 | Kopfzeile in der App schlanker | mehr Platz für Inhalt | App | **prüfen** nach dem iPhone-Test |
+| U10 | Ziehen zum Aktualisieren | Standard in Apps | App | **später** (Release) |
+| U11 | Leichtes Vibrieren beim Merken | wertig | App | **später** (Release) |
+| U12 | Bewertungsabfrage im Store nach einigen Wochen | mehr Bewertungen | App | **später** (Release) |
+
+Startanimation (E2–E6) und Konto-Hinweis (E9–E11): **nur App**. Für die Website empfiehlt Claude beides nicht als
+Vorspann bzw. Popup (Ladezeit, Google-Bewertung, wiederkehrende Besucher); ein Konto-Hinweis im Browser wäre ein eigenes
+Thema (z. B. nach dem dritten Merken).
+
+## 2a. Befunde der Geräteprüfung (Xiaomi, 14.12.2026)
+
+Nummern wie im Prüfprotokoll (`docs/app-pruefprotokoll-schritt4-2026-12-14.md`). Ursachen von Claude im Code bzw. in einer
+nachgestellten Android-Ansicht (Chrome, 400 px, `data-app`, Rand 38 px) bestätigt.
+
+| Nr. | Befund | Ursache | Korrektur | Wo | Release? | Bereich |
+|---|---|---|---|---|---|---|
+| 6 | Kopfzeile springt nicht | Auf Android kommt der Rand sofort an; das Nachrutschen war ein iOS-Effekt (seit 14.12. behoben, Rest ~1,5 s nur iOS) | keine; die Startanimation deckt den iOS-Rest ab | – | – | App |
+| 7a | Guides (und Seiten danach): Lücke zwischen Kopfzeile und Leiste EVENTS/GUIDES, Leiste deckt den Anfang des Inhalts ab | Auf Guide-Seiten ist die Leiste nicht klebend (`position: relative`); die App-Regel `top: Rand` verschiebt sie dann um die Höhe der Statusleiste nach unten | App-Regel nur für klebende Leisten (auf Guide-Seiten `top: 0`) | App | nein | App |
+| 7b | Nach einem Guide klebt die Leiste EVENTS/GUIDES auf anderen Seiten (z. B. Musik) nicht mehr | Next hält die zuletzt besuchte Seite unsichtbar im Speicher; die Regel `body:has(.gd-seite)` greift dadurch auch auf der nächsten Seite | Regel nur für die sichtbare Guide-Seite | **beide** (auch Browser betroffen) | nein | Website/Guides |
+| 12 | Passwort-Reset öffnet den Browser | **so gewollt** (Token-Links immer im Browser, App-Plan 3.2) – Punkt erfüllt | – | – | – | – |
+| 15/16 | Fehlerseite zeigt „dies.das.düsseldorf“ als Text | Fehlerseite liegt in der App selbst (`app/www/fehler.html`), ohne Logo | Wortmarke als eingebettetes SVG (keine externe Datei, wirkt offline) | App | **ja** (mit Schritt 2) | App |
+| 17a | WhatsApp öffnet das Teilen-Menü statt WhatsApp | In der App nutzt jeder Teilen-Knopf das Teilen-Menü | In der App `wa.me`-Link über das System öffnen → WhatsApp direkt (im Browser ist es schon so) | App | nein | App |
+| 17b | Instagram öffnet das Teilen-Menü | Instagram bietet keinen Weg, einen Link direkt zu teilen (kein Web-Link wie `wa.me`); Teilen in die Story geht nur mit Meta-SDK in der App und einer Meta-App-ID | bleibt beim Teilen-Menü (dort Instagram → Direct oder Story); Story-Teilen mit Bild **später** (Release, Social-Plan) | beide | später | App/Social |
+| 17c | „Link kopieren“ → „Kopiert!“ ändert die Knopfbreite | Breite hängt am Text | Knopf behält die Breite von „Link kopieren“ (beide Texte übereinander, einer unsichtbar) | **beide** | nein | Website |
+| 19 | Android-Navigationstasten liegen über den Tab-Symbolen; oben in der Tab-Leiste zu knapp | Tab-Leiste ist fest 76 px hoch, der untere Rand (Gestenleiste/Tasten, iOS Home-Balken) wird *innerhalb* dieser 76 px abgezogen | Höhe = 76 px **plus** unterer Rand; Punkt unter dem aktiven Tab weg (aktiver Tab bleibt fett + gefülltes Symbol); 5 px mehr Luft oben | **beide** (im Browser ist der Rand 0, also keine Änderung der Höhe; Punkt/Abstand gleich auf allen Handys) | nein | Website |
+| 22 | „Daten herunterladen“ springt in den Browser und zurück in die App | `/im-browser` leitet auf `/konto/datenschutz` um; das ist ein App-Link, Android holt deshalb die App zurück | eigener Browser-Pfad (z. B. `/datenauskunft`, zeigt dieselbe Seite, ist kein App-Link; in der iOS-Liste ausgeschlossen) | App | nein | App |
+| G1 | Spielplätze (und andere Guides): nach „Zurück“ steht man oben in der Liste aller 347 Einträge | Die Liste lädt immer alle Einträge (Seite ≈ 52.000 px hoch, ~700 Links); die Scroll-Position geht beim Zurück verloren | zuerst ~24 Einträge, weitere beim Scrollen bzw. „Mehr anzeigen“; beim Zurück an dieselbe Stelle | **beide** | nein | **Guide-Sitzungen** (Spielplatz/Orte) |
+| G2 | Karte: Infos eines Pins weit oben werden abgeschnitten, man kann nicht weiter nach oben | Das Info-Fenster steht immer über dem Pin und wird am Kartenrand abgeschnitten | Karte so verschieben, dass das Fenster ganz sichtbar ist (bzw. unter dem Pin anzeigen, wenn oben kein Platz) | **beide** | nein | **Guide-Sitzungen** |
 
 ## 3. Schritte
 
 | Schritt | Inhalt | Release? | Ergebnis |
 |---|---|---|---|
+| **0** | Befunde 7a, 7b, 17a, 17c, 19, 22 aus Abschnitt 2a (klein, unabhängig von den Wünschen) | nein, Website-Deploy mit OK | Leisten, Tab-Leiste, Teilen, Datenauskunft auf dem Xiaomi wieder geprüft |
 | **1** | Startanimation (E2–E4), App-Unterschiede U1–U8 nach Auswahl, Konto-Hinweis (E9–E11). Tests (Kaltstart-Erkennung, 28-Tage-Regel, nicht bei Link-Start, nicht angemeldet). Prüfung im iOS-Simulator (`app-simulator.yml`, Bildschirmfotos und kurzes Video der Animation), Xiaomi durch den Auftraggeber | nein, Website-Deploy mit OK | App startet mit Animation, ohne Fußzeile, Hinweis beim ersten Start |
-| **2** | Neues Icon (E1) und kürzerer, passender nativer Startbildschirm (E5), Lauf `app.yml` „beide“ → Build 4, interner Test/TestFlight | **ja** | neues Icon auf beiden Geräten, nahtloser Übergang Startbildschirm → Animation |
+| **2** | Neues Icon (E1), kürzerer, passender nativer Startbildschirm (E5) und Logo auf der Fehlerseite (Befund 15/16), Lauf `app.yml` „beide“ → Build 4, interner Test/TestFlight | **ja** | neues Icon auf beiden Geräten, nahtloser Übergang Startbildschirm → Animation |
 
 Reihenfolge: Schritt 1 kann sofort nach Freigabe gebaut werden, unabhängig vom iPhone. Schritt 2, sobald das neue Icon
 feststeht; das iPhone ist dafür nicht nötig (der Simulator zeigt Icon und Übergang).
@@ -71,3 +97,4 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 
 ## 4. Historie
 - 14.12.2026: Entwurf nach Wünschen des Auftraggebers (Claude).
+- 14.12.2026: Befunde der Geräteprüfung auf dem Xiaomi (Abschnitt 2a), Spalte „Wo“ (nur App oder auch mobile Website), Schritt 0. G1/G2 gehören zu den Guide-Sitzungen.

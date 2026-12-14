@@ -57,3 +57,9 @@ Für das iPhone dasselbe ab dem Tag, an dem die App drauf ist. Ohne „ja“ nac
 ## 3. Ergebnis
 - Xiaomi geprüft am: ____________ · iPhone geprüft am: ____________
 - Abweichungen (Nr., was, Foto):
+  - **Xiaomi, 14.12.2026** (Auftraggeber): 6 ja (springt nicht). 7 **nein** (Guides: Lücke unter der Kopfzeile, Leiste
+    verdeckt Inhalt; danach auch auf Musik). 12 ja (Reset öffnet den Browser – so gewollt). 15/16 ja, Wunsch: Logo statt
+    Text. 17 ja, Wünsche: WhatsApp direkt, Instagram direkt (geht nicht, siehe Plan App-Erlebnis 2a), „Kopiert!“ ändert
+    die Knopfbreite. 19 ja, aber Android-Tasten liegen über den Tab-Symbolen, oben zu knapp. 22 **nein** (Browser und
+    sofort zurück in die App). Weitere: Guide-Liste lädt alle 347 Einträge, nach Zurück oben; Karten-Info oben
+    abgeschnitten. Ursachen und Korrekturen: `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 2a.
