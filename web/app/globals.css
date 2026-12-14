@@ -2842,6 +2842,14 @@ html[data-app] .katleiste, html[data-app] .fb-leiste, html[data-app] .gd-sticky 
 html[data-app] .gd-seite--leiste .gd-sticky { top: calc(var(--app-oben) + var(--fb-leiste-h)); }
 html[data-app] .cookie-banner { display: none !important; }
 
+/* Startanimation (Plan docs/plan-app-erlebnis-2026-12-14.md, E2–E6): Beim Kaltstart deckt das Kopf-Skript die Seite mit
+   dem Logo auf Navy ab (html[data-start="warten"]), bis components/startanimation.tsx die Animation zeigt; deren erstes
+   Bild ist genau dieses. Die Animation selbst steht im CSS-Modul components/startanimation.module.css. */
+html[data-app][data-start="warten"]::after {
+  content: ""; position: fixed; inset: 0; z-index: 1500;
+  background: #1B2540 url(/logo/logo-wortmarke-dunkel.svg) center / 300px 150px no-repeat;
+}
+
 /* Pausenseite der App (Plan App, Abschnitt 6): nur gerendert bei APP_PAUSE=1, nur in der App sichtbar */
 .app-pause { display: none; }
 html[data-app] .app-pause {

@@ -20,8 +20,18 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   `live` gegen `neu` (Kopf-Skript aus dem gestarteten Branch) – so lassen sich Website-Korrekturen vor dem Deploy prüfen
 - `web/lib/app.ts`, `web/lib/app-kopf-skript.ts`, `web/components/app-bruecke.tsx`, `web/app/im-browser/route.ts`, Tests `web/tests/app.test.ts`
 - `web/public/.well-known/apple-app-site-association`, `web/public/.well-known/assetlinks.json`
+- `docs/plan-app-erlebnis-2026-12-14.md` – Plan App-Erlebnis (Startanimation, App-Unterschiede, Konto-Hinweis, Icon,
+  Befunde der Xiaomi-Prüfung in Abschnitt 2a); `docs/app-pruefprotokoll-schritt4-2026-12-14.md` – Prüfprotokoll Schritt 4
+- Startanimation: `web/components/startanimation.tsx` (Lader), `startanimation-ebene.tsx` + `startanimation.module.css`
+  (Animation), Kaltstart-Merker im Kopf-Skript, Abdeckung `html[data-start]` in `globals.css`, Tests
+  `web/tests/startanimation.test.tsx`; Vorschau zum Anschauen `app/vorschau/` (`node app/vorschau/bauen.mjs`)
+- `web/public/logo/app-icon.svg` – neues Icon (14.12.2026, Vorlage des Auftraggebers), erzeugt von `tools/logo_svg.py`
 
-## Aktueller Stand (13.12.2026)
+## Aktueller Stand (14.12.2026)
+- **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
+  Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
+  5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.
+
 - Schritt 0–2 erledigt (Schritt 2 live seit 07.12.). Firebase-Apps (iOS/Android) und APNs-Schlüssel stehen.
 - **Schlüssel neu (12./13.12.):** Der Schlüssel-Ordner ging beim Neuaufsetzen verloren. Neu erzeugt bzw. geladen:
   APNs-Schlüssel (alter gesperrt, neuer in Firebase), Firebase-Dateien, ASC-API-Schlüssel, Verteilungszertifikat +

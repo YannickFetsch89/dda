@@ -106,3 +106,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   `web/` erst nach Freigabe der Vorschau.
 - 14.12.2026: Auftraggeber gibt die Vorschau frei: **Nebeneinander, Gold, 5,5 s** (E4 angepasst; Antippen überspringt).
   Vorlage steht auf diese Werte (`--f: 2.5`). Einbau, Tests und Simulator-Prüfung übernimmt die App-Sitzung.
+- 14.12.2026: Startanimation in `web/` eingebaut (Branch `claude/fork-app-885097`, noch nicht live): Kopf-Skript setzt
+  beim Kaltstart `html[data-start="warten"]` (Logo auf Navy als Abdeckung, nach 4 s spätestens weg),
+  `components/startanimation.tsx` lädt nur dann die Animation (`startanimation-ebene.tsx` + CSS-Modul, Browser laden
+  nichts nach), blendet beim Start den nativen Startbildschirm aus (SplashScreen.hide, kein Release nötig) und lässt die
+  Animation bei einem App-Link-Start weg. Tests `web/tests/startanimation.test.tsx`. Offen: Simulator-Prüfung, Deploy.

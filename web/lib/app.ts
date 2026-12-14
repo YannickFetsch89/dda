@@ -89,6 +89,41 @@ export async function appTeilen(titel: string, adresse: string): Promise<boolean
   return true;
 }
 
+/**
+ * Führt der Start-Link (getLaunchUrl) auf eine andere eigene Seite als die offene? Dann springt die Brücke gleich dorthin
+ * und die Startanimation entfällt (Plan App-Erlebnis E3). Reine Funktion für Tests.
+ */
+export function startLinkFuehrtWeg(roh: unknown, aktuell: string): boolean {
+  if (typeof roh !== "string") return false;
+  let url: URL;
+  let jetzt: URL;
+  try {
+    url = new URL(roh);
+    jetzt = new URL(aktuell);
+  } catch {
+    return false;
+  }
+  if (!eigeneAdresse(url)) return false;
+  return url.pathname + url.search + url.hash !== jetzt.pathname + jetzt.search + jetzt.hash;
+}
+
+/** Wurde die App über einen App-Link gestartet, der woanders hinführt? Höchstens `warten` ms, sonst nein. */
+export async function appUeberLinkGestartet(warten = 400): Promise<boolean> {
+  if (!istApp()) return false;
+  const frist = new Promise<undefined>((ok) => setTimeout(() => ok(undefined), warten));
+  try {
+    const r = (await Promise.race([aufrufen("App", "getLaunchUrl"), frist])) as { url?: unknown } | undefined;
+    return startLinkFuehrtWeg(r?.url, window.location.href);
+  } catch {
+    return false;
+  }
+}
+
+/** Nativen Startbildschirm sofort ausblenden (SplashScreen-Plugin der Hülle); ohne Plugin ohne Wirkung. */
+export function startbildAusblenden(): void {
+  void aufrufen("SplashScreen", "hide", { fadeOutDuration: 150 }).catch(() => {});
+}
+
 /** App-Link: zur Adresse springen, wenn sie zur Website gehört und nicht schon offen ist. */
 function zuAppLink(roh: unknown): void {
   if (typeof roh !== "string") return;
