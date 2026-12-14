@@ -98,3 +98,9 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 ## 4. Historie
 - 14.12.2026: Entwurf nach Wünschen des Auftraggebers (Claude).
 - 14.12.2026: Befunde der Geräteprüfung auf dem Xiaomi (Abschnitt 2a), Spalte „Wo“ (nur App oder auch mobile Website), Schritt 0. G1/G2 gehören zu den Guide-Sitzungen.
+- 14.12.2026: Startanimation als **Vorschau zur Abstimmung** (Branch `claude/app-startanimation-104d1d`, noch nicht eingebaut):
+  `app/vorschau/startanimation.vorlage.html` (CSS/SVG, Logo aus den Pfaden der Wortmarke, Symbole aus der Icon-Schrift
+  der Website), daraus erzeugt `node app/vorschau/bauen.mjs` die eigenständige `app/vorschau/startanimation.html` mit
+  eingebetteten Schriften (≈ 2,8 MB, nicht eingecheckt). Drei Varianten (nebeneinander, untereinander, durchlaufend),
+  Gold oder Kategoriefarben, hell/dunkel, iPhone/Android, Bewegung reduzieren, Tempo, natives Startbild davor. Einbau in
+  `web/` erst nach Freigabe der Vorschau.
