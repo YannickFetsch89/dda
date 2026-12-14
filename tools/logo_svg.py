@@ -96,16 +96,22 @@ def wortmarke(hintergrund: str | None, schrift: str, akzent: str) -> str:
 
 
 def app_icon() -> str:
-    _, dies_r = kanten("dies", 108, 246, "end")
-    das_l, _ = kanten("das", 108, 266)
-    p = (dies_r + das_l) / 2
+    """App-Icon „dies•das•“ / Linie / „düsseldorf“ (Kontur).
+
+    Seit 14.12.2026 nach der Vorlage des Auftraggebers (PNG 1024 px, Plan App-Erlebnis E1): zweiter goldener Punkt nach
+    „das“, „düsseldorf“ größer (leicht gestreckt). Die Verschiebungen und Maße unten sind aus der Vorlage gemessen
+    (Abweichung im Mittel 1,3 von 255 je Pixel). Die Ecke rx bleibt: iOS bekommt das Icon ohne Rundung
+    (app/werkzeuge/bilder_erzeugen.py), Android nutzt die Rundung für das alte Icon-Format.
+    """
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">'
             f'<rect width="512" height="512" rx="113" fill="{NAVY}"/>'
-            f'<path d="{pfad("dies", 108, 246, 232, "end")}" fill="{WEISS}"/>'
-            f'<circle cx="{r(p)}" cy="222" r="8.5" fill="{GOLD}"/>'
-            f'<path d="{pfad("das", 108, 266, 232)}" fill="{WEISS}"/>'
+            f'<path transform="translate(-2.56 -0.09)" d="{pfad("dies", 108, 246, 232, "end")}" fill="{WEISS}"/>'
+            f'<circle cx="256.1" cy="221.5" r="8.5" fill="{GOLD}"/>'
+            f'<path transform="translate(0.55 0)" d="{pfad("das", 108, 266, 232)}" fill="{WEISS}"/>'
+            f'<circle cx="440.6" cy="223" r="8.5" fill="{GOLD}"/>'
             f'<rect x="51" y="256" width="410" height="9" fill="{GOLD}"/>'
-            f'<path d="{pfad("düsseldorf", 80, 256, 340, "middle")}" fill="none" stroke="{WEISS}" stroke-width="3.2" stroke-linejoin="round"/>'
+            f'<path transform="translate(-18.97 -19.9) scale(1.0469 1.0756)" d="{pfad("düsseldorf", 80, 256, 340, "middle")}" '
+            f'fill="none" stroke="{WEISS}" stroke-width="3.2" stroke-linejoin="round"/>'
             f'</svg>\n')
 
 
