@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 12.12.2026 · **Status:** Cursor-geprüft (Prüfung + Nachprüfung eingearbeitet), wartet auf F1 (Platz) und Freigabe · **Bereich:** Server/Deploy
+**Stand:** 12.12.2026 · **Status:** Cursor-Prüfung 3 (S1–S10) eingearbeitet, Kurz-Nachprüfung (Anhang E) offen, wartet auf F1 (Platz) und Freigabe · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -39,14 +39,14 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 | Nr. | Frage | Entscheidung (Vorschlag) |
 |---|---|---|
 | E1 | Wohin baut der Deploy? | In **einen von zwei festen Ordnern** `web/.next-a` und `web/.next-b`, immer in den gerade **nicht** aktiven. Next erlaubt das über `distDir` in `next.config.ts`: `distDir` = Umgebungsvariable `DDA_NEXT_ORDNER`, erlaubt sind nur `.next`, `.next-a`, `.next-b`; fehlt sie oder ist sie anders → `.next` (lokal ändert sich nichts). Eigener Name statt `NEXT_DIST_DIR`, damit nichts mit Next-internen Variablen kollidiert. |
-| E2 | Woher weiß die Website, welcher Ordner aktiv ist? | Datei `~/bin/next-ordner` (neben `~/bin/node-pfad`) mit genau einem der drei Namen. `website.sh` liest sie **vor jedem Start** von Next (auch in der Wächter-Schleife und nach einem Hoster-Neustart) und exportiert `DDA_NEXT_ORDNER`. Fehlt sie oder steht etwas anderes darin → `.next` (Verhalten wie heute). Der Deploy schreibt sie atomar (Hilfsdatei + `mv`). `website.sh` liest die Datei in `schleife()` **in jeder Iteration** vor `./node_modules/.bin/next start` und exportiert `DDA_NEXT_ORDNER` (dieselbe Allowlist wie in `next.config.ts`) – nicht nur einmal beim Start der Schleife. Zusätzlich prüft `website.sh`, ob `<ordner>/BUILD_ID` existiert; fehlt sie, schreibt es eine Warnung ins Log und nimmt `.next` (sonst liefe die Schleife alle 3 s in einen Startfehler). Die Startzeile im Log nennt den Ordner: „Website wird gestartet (Ordner .next-a)“ – daran sind Abnahme und Fehlersuche ablesbar. |
-| E3 | Wann wird umgeschaltet? | Erst nach **erfolgreichem** Build: `next-ordner` auf den neuen Ordner setzen, dann `website.sh neustart`. Scheitert der Build, bleibt `next-ordner` unverändert, die laufende Website merkt nichts. „Erfolgreich“ heißt: `npm run build` endet mit 0 **und** `<neuer Ordner>/BUILD_ID` existiert. Welcher Ordner inaktiv ist: aktiv `.next-a` → bauen nach `.next-b`, aktiv `.next-b` → `.next-a`, aktiv `.next` oder unbekannt → `.next-a`. |
-| E4 | Was, wenn die neue Version nicht startet? | Die Prüfung nach dem Neustart (`curl` auf `/`, `deploy.yml` Z. 328) bekommt einen **Rückfall**: antwortet die neue Version nicht, schreibt der Deploy den **vorigen** Ordnernamen atomar zurück, startet neu, prüft erneut. Antwortet der Rückfall: Log „Rückfall auf `<voriger>` ok“, Deploy endet mit **Fehler** (Exit 1, GitHub-Mail), damit klar ist, dass der neue Build unbrauchbar war. Antwortet auch der Rückfall nicht: `next-ordner` bleibt auf dem vorigen Namen, Log mit beiden Fehlern, Exit 1; kein weiteres Umschalten. Der Wächter/Anstoß versucht weiter den vorigen Ordner – manuelles Eingreifen (Diagnose, ggf. Not-Deploy). Der vorige Ordner ist durch A/B noch vollständig da; ein dritter Notfall-Pfad (z. B. `.next`) ist nicht nötig und nach E8 ohnehin weg. **Prüfung mit Geduld:** Bevor der Rückfall greift, fragt der Deploy bis zu 6-mal im Abstand von 5 s (heute: ein Versuch nach 5 s) – sonst löst ein langsamer erster Seitenaufruf nach dem Kaltstart einen falschen Rückfall aus. **Grenze:** Hat dieser Deploy `npm ci` ausgeführt (E5), läuft der Rückfall-Build gegen die **neuen** Pakete und startet womöglich nicht; der Rückfall wird trotzdem versucht, das Log sagt dann „Rückfall nach Paketwechsel – unsicher“. |
+| E2 | Woher weiß die Website, welcher Ordner aktiv ist? | Datei `~/bin/next-ordner` (neben `~/bin/node-pfad`) mit genau einem der drei Namen. `website.sh` liest sie **vor jedem Start** von Next (auch in der Wächter-Schleife und nach einem Hoster-Neustart) und exportiert `DDA_NEXT_ORDNER`. Fehlt sie oder steht etwas anderes darin → `.next` (Verhalten wie heute). Der Deploy schreibt sie atomar (Hilfsdatei + `mv`). `website.sh` liest die Datei in `schleife()` **in jeder Iteration** vor `./node_modules/.bin/next start` und exportiert `DDA_NEXT_ORDNER` (dieselbe Allowlist wie in `next.config.ts`) – nicht nur einmal beim Start der Schleife. Zusätzlich prüft `website.sh`, ob `<ordner>/BUILD_ID` existiert. Fehlt sie: Warnung ins Log, dann Startversuch in dieser Reihenfolge, jeweils nur mit vorhandener `BUILD_ID`: (1) der andere A/B-Ordner (`.next-a` ↔ `.next-b`; bei `.next` in `next-ordner` erst `.next-a`, dann `.next-b`), (2) `.next`. **Ausgenommen** ist ein Ordner, der gerade gebaut wird: Der Deploy schreibt vor dem Build dessen Namen nach `~/bin/next-baut` und löscht die Datei nach dem Build, ob erfolgreich oder nicht (`trap … EXIT`); `website.sh` überspringt diesen Ordner, weil Next `BUILD_ID` schon mitten im Build schreibt (siehe E3). Bleibt eine veraltete `next-baut` liegen, fehlt nur dieser eine Ausweich-Ordner – unschädlich, der nächste Deploy überschreibt sie. Hat kein Ordner eine `BUILD_ID`: **kein** `next start` alle 3 s gegen einen leeren Ordner, sondern Logzeile „Kein gebauter Ordner gefunden – warte 60 s“, `sleep 60`, neu prüfen (reparieren muss ein Deploy; die Website ist dann ohnehin aus, und der Supabase-Wächter meldet das). `website.sh` schreibt `~/bin/next-ordner` **nie** um – die Datei gehört allein dem Deploy. Die Startzeile im Log nennt den **tatsächlich** genutzten Ordner: „Website wird gestartet (Ordner .next-a)“ – daran sind Abnahme und Fehlersuche ablesbar. |
+| E3 | Wann wird umgeschaltet? | Erst nach **erfolgreichem** Build: `next-ordner` auf den neuen Ordner setzen, dann `website.sh neustart`. Scheitert der Build, bleibt `next-ordner` unverändert, die laufende Website merkt nichts. „Erfolgreich“ heißt: `npm run build` endet mit 0 **und** `<neuer Ordner>/BUILD_ID` existiert. `BUILD_ID` allein reicht nicht: Next schreibt sie mitten im Build (`build/index.js` Z. 1720), lange vor dessen Ende – umgeschaltet wird nur, wenn `npm run build` mit Exit 0 **beendet** ist und danach `BUILD_ID` liegt. Welcher Ordner inaktiv ist: aktiv `.next-a` → bauen nach `.next-b`, aktiv `.next-b` → `.next-a`, aktiv `.next` oder unbekannt → `.next-a`. |
+| E4 | Was, wenn die neue Version nicht startet? | Die Prüfung nach dem Neustart (`curl` auf `/`, `deploy.yml` Z. 328) bekommt einen **Rückfall**: antwortet die neue Version nicht, schreibt der Deploy den **vorigen** Ordnernamen atomar zurück, startet neu, prüft erneut. Antwortet der Rückfall: Log „Rückfall auf `<voriger>` ok“, Deploy endet mit **Fehler** (Exit 1, GitHub-Mail), damit klar ist, dass der neue Build unbrauchbar war. Antwortet auch der Rückfall nicht: `next-ordner` bleibt auf dem vorigen Namen, Log mit beiden Fehlern, Exit 1; kein weiteres Umschalten. Der Wächter/Anstoß versucht weiter den vorigen Ordner – manuelles Eingreifen (Diagnose, ggf. Not-Deploy). Der vorige Ordner ist durch A/B noch vollständig da; ein dritter Notfall-Pfad (z. B. `.next`) ist nicht nötig und nach E8 ohnehin weg. **Prüfung mit Geduld:** Nach dem Neustart wie heute 5 s warten, dann bis zu 6 Versuche: jeweils `curl -sf -m 10` auf `/`, bei Misserfolg `sleep 5`, dann der nächste Versuch; erst danach Rückfall (Gesamtdauer höchstens etwa 1,5 min). Sonst löst ein langsamer erster Seitenaufruf nach dem Kaltstart einen falschen Rückfall aus. **Grenze:** Hat dieser Deploy `npm ci` ausgeführt (E5), läuft der Rückfall-Build gegen die **neuen** Pakete und startet womöglich nicht; der Rückfall wird trotzdem versucht, das Log sagt dann „Rückfall nach Paketwechsel – unsicher“. |
 | E5 | `npm ci` ersetzt `node_modules` unter der laufenden Website | `npm ci` läuft nur, wenn sich etwas geändert hat. Prüfwert = SHA-256 des Inhalts von `web/package-lock.json` plus Ausgabe von `node -v`, eine Zeile, Datei `web/node_modules/.dda-stand`. **Schreiben nur nach erfolgreichem** `npm ci` (Exit 0). Gleicher Wert und `node_modules/.bin/next` ausführbar → `npm ci` überspringen; sonst `npm ci`, danach Stand-Datei neu schreiben. Fehlt die Stand-Datei oder `.bin/next` → immer `npm ci`. Bei geänderten Paketen bleibt die Lücke für diesen einen Deploy bestehen (selten; in der Historie zählen). `prebuild` (Karte-Worker) läuft weiter vor jedem `npm run build`. Ein zweiter `node_modules`-Ordner lohnt den Platz nicht. Die SHA-256 rechnet wie bei Node 22 die Python-Umgebung des Servers (`sha256sum` fehlt, Diagnose B0 der Ausfallsicherheit); Aufruf wie `deploy.yml` Z. 259 über `dda/venv/bin/python` und `hashlib`. Schlägt die Hash-Berechnung fehl → wie bei abweichendem Stand: `npm ci` ausführen (kein Überspringen). |
 | E6 | `tsconfig.json` | `next build` trägt für einen anderen `distDir` selbst `<ordner>/types/**/*.ts` und `<ordner>/dev/types/**/*.ts` in `web/tsconfig.json` ein (nachgelesen in `node_modules/next/dist/lib/typescript/writeConfigurationDefaults.js` Z. 302–317 mit den Mustern aus `type-paths.js` Z. 29–39: nur wenn der Eintrag fehlt; `next-env.d.ts`, das Next ebenfalls schreibt, ist bereits gitignored). Auf dem Server wäre `tsconfig.json` dann geändert, und `git pull` könnte beim nächsten Deploy scheitern. Deshalb stehen die Einträge für `.next-a` und `.next-b` **vorab im Repo**. Abnahme prüft `git status` auf dem Server. |
 | E7 | Weitere Stellen | `web/.gitignore`: `/.next-a/` und `/.next-b/`. `web/eslint.config.mjs`: beide Ordner ignorieren. Diagnose-Zeile im Deploy (Z. 73) und `diagnose.yml`: aktiven Ordner und Größe beider Ordner zeigen. Der Deploy merkt sich vor `npm ci` die Zeilenzahl von `logs/website.log` und gibt nach dem Build, vor dem Neustart, die Zahl neuer Zeilen mit `Error` oder `⨯` aus (für Abnahme 2). Wurde das Log dazwischen gekürzt (`log_rotieren`, ab 20 MB), steht das dabei – dann ist die Zahl nicht aussagekräftig. |
 | E8 | Alter Ordner `.next` | Nach dem ersten erfolgreichen Umschalten bleibt `.next` noch genau einen Deploy lang als Rückfall liegen. Der **zweite** Deploy löscht ihn **vor** seinem Build (spart Platz), aber nur, wenn der aktive Ordner `.next-a` oder `.next-b` ist und dort `BUILD_ID` liegt; danach gibt es `.next-a` und `.next-b`. |
-| E9 | Platz | `web/.next` ist heute **944 MB** groß (Deploy-Log 48975779071). `next build` leert seinen Ordner zu Beginn bis auf `cache`, `dev`, `diagnostics`, `lock`, `trace` (`node_modules/next/dist/build/index.js` Z. 625–632). Deshalb liegen auf Dauer zwei Ordner nebeneinander (aktiv + Rückfall), jeder mit eigenem `cache`: etwa das **Doppelte**. Die Regel F1 verlangt das Dreifache als Reserve, weil die Caches beider Ordner wachsen. Ob der Platz reicht, ist **unbekannt** (`df`/`quota` liefern im Jail nichts, Diagnose B0) – deshalb V0 vor dem Bau, mit Regel F1. **Abgespeckte Variante (S):** vor jedem Build den inaktiven Ordner ganz löschen (also auch seinen `cache`), und nach dem Umschalten den `cache` des nun inaktiven Ordners löschen. Dann liegt nur ein Ordner mit Cache auf der Platte; der Rückfall-Ordner startet auch ohne Cache. Preis: längerer Build und ein neu aufzubauender Bild-Cache nach jedem Wechsel. |
+| E9 | Platz | `web/.next` ist heute **944 MB** groß (Deploy-Log 48975779071). `next build` leert seinen Ordner zu Beginn bis auf `cache`, `dev`, `diagnostics`, `lock`, `trace` (`node_modules/next/dist/build/index.js` Z. 625–632). Deshalb liegen auf Dauer zwei Ordner nebeneinander (aktiv + Rückfall), jeder mit eigenem `cache`: etwa das **Doppelte**. Die Regel F1 verlangt das Dreifache als Reserve, weil die Caches beider Ordner wachsen. Ob der Platz reicht, ist **unbekannt** (`df`/`quota` liefern im Jail nichts, Diagnose B0) – deshalb V0 vor dem Bau, mit Regel F1. **Abgespeckte Variante (S):** (1) **Vor** dem Build den **inaktiven** Ordner ganz löschen (auch seinen `cache`) – inaktiv nach derselben Regel wie E3; nie den Ordner aus `next-ordner`, nie einen Ordner ohne klare Inaktiv-Zuordnung. (2) **Nach** dem Umschalten **und** bestandener Prüfung der neuen Version (E4, HTTP ok) nur das Verzeichnis `cache` des nun inaktiven (vorher aktiven) Ordners löschen – nicht früher und nie den ganzen Ordner. Scheitert E4, wird kein Cache des Rückfall-Ordners gelöscht. Dann liegt nur ein Ordner mit Cache auf der Platte; der Rückfall-Ordner startet auch ohne Cache. Preis: längerer Build und ein neu aufzubauender Bild-Cache nach jedem Wechsel. |
 
 ### Fragen an den Auftraggeber
 
@@ -76,7 +76,9 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
      weiter fehlerfrei (Schleife mit `curl` jede Sekunde, Ergebnis zählen) – das ist der eigentliche Beweis.
      Zusätzlich: `.next-a/BUILD_ID` und `.next` sind danach unverändert (Zeitstempel und Inhalt).
   5. `website.sh`-Änderung: Lesen von `next-ordner` mit `bash -n` und einem kleinen Trockenlauf der Lese-Funktion
-     (leere, falsche und gültige Datei).
+     (leere, falsche und gültige Datei) und der Ausweich-Reihenfolge aus E2 mit Test-Ordnern: genannter Ordner ohne
+     `BUILD_ID` → anderer A/B-Ordner; dieser steht in `next-baut` → `.next`; nirgends `BUILD_ID` → Warte-Meldung statt
+     Start; `next-ordner` danach unverändert.
   6. `npm test`, `npm run lint`.
   7. Rückfall E4 als Trockenlauf: den Prüf- und Rückfall-Teil des Deploy-Skripts lokal (Git Bash) gegen einen
      absichtlich leeren Ordner laufen lassen – erwartet: Rückschreiben des vorigen Namens, zweiter Start, Abbruch mit
@@ -124,7 +126,7 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 - **Rückweg:** Commit zurücknehmen und pushen. Der alte Deploy baut dann wieder nach `.next`
   und startet `website.sh` ohne `next-ordner`-Logik – `.next` muss dafür nicht mehr existieren,
   der Build legt ihn an. Nach dem Revert-Deploy: Diagnose – aktiver Build ist wieder
-  `web/.next`; danach `.next-a`/`.next-b` und `~/bin/next-ordner` löschen (Platz) – oder denselben
+  `web/.next`; danach `.next-a`/`.next-b`, `~/bin/next-ordner` und ggf. `~/bin/next-baut` löschen (Platz) – oder denselben
   Aufräum-Schritt in den Rückweg-Commit legen.
 
 ## 7. Historie
@@ -148,7 +150,7 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
   Python-Aufruf und den Fall „Hash-Berechnung scheitert → `npm ci`“. Laut Bericht ist der Plan nach dieser
   Klarstellung freigabefähig.
 - 12.12.2026: **Eigene Nachprüfung (Claude)** auf Wunsch des Auftraggebers, Plan Zeile für Zeile gegen `deploy.yml`,
-  `website.sh`, `vitest.config.ts`, `web/.env.local` (nur ob gesetzt) und Next 16.4.6 (`build/index.js` Z. 625–632)
+  `website.sh`, `vitest.config.mts`, `web/.env.local` (nur ob gesetzt) und Next 16.4.6 (`build/index.js` Z. 625–632)
   geprüft. Ergänzt: (S1) Platzrechnung begründet – `next build` leert seinen Ordner bis auf `cache` u. a., Dauerbedarf
   ≈ das Doppelte; E8 löscht `.next` vor dem Build und nur mit Schutzbedingung. (S2) Abgespeckte Variante genau
   beschrieben. (S3) Rückfall nach `npm ci` ist unsicher, wird benannt und geloggt. (S4) Prüfung nach dem Neustart
@@ -158,6 +160,17 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
   `.env.local` vorhanden, `.next-a` bleibt beim Bau von `.next-b` unberührt, Aufräumen. (S9) Eigener Prüfauftrag
   für die Umsetzung (Anhang C). (S10) Supabase-Wächter, alte Schleife beim Umstell-Deploy und Paketwechsel in den
   Risiken. Keine offene Frage außer F1 (Platz) und F2 (Zeitpunkt).
+- 14.12.2026: **Cursor-Prüfung 3** der Ergänzungen S1–S10 (`docs/cursor-pruefung3-deploy-ohne-luecke-2026-12-12.md`):
+  „umsetzungsreif: nein“ wegen zweier mittlerer Befunde, beide eingearbeitet: (1) E2 – das Ausweichen auf `.next`
+  ohne `BUILD_ID` wäre nach E8 (`.next` gelöscht) eine Startschleife gegen einen leeren Ordner. Jetzt: Ausweich-
+  Reihenfolge anderer A/B-Ordner → `.next`, nur mit `BUILD_ID`; nirgends gebaut → 60 s warten statt alle 3 s starten;
+  `next-ordner` gehört allein dem Deploy. Eigene Ergänzung dazu: Der Ordner, der gerade gebaut wird, steht in
+  `~/bin/next-baut` und ist vom Ausweichen ausgenommen, weil Next `BUILD_ID` mitten im Build schreibt (sonst könnte
+  `website.sh` bei einem Absturz während des Deploys einen halb gebauten Ordner starten); V1 Schritt 5 prüft die
+  Reihenfolge, Rückweg räumt `next-baut` mit ab. (2) E9 Variante S – Cache des Rückfall-Ordners erst nach bestandener
+  E4-Prüfung löschen, nie den Ordner aus `next-ordner`. Niedrig: E3 „Exit 0 beendet, dann `BUILD_ID`“ (3), E4 genaue
+  Prüfschleife `curl -sf -m 10` (4), `vitest.config.mts` (5), Statuszeile (6). Bestätigt: E9-Leeren und `BUILD_ID`
+  (Next-Quelltext), Platzrechnung, E8-Löschschutz, E7, Begründung zur alten Schleife. Kurz-Nachprüfung: Anhang E.
 
 ---
 
@@ -246,4 +259,29 @@ Prüfe:
 Schreibe den Bericht nach docs/cursor-pruefung3-deploy-ohne-luecke-2026-12-12.md: nummerierte Befunde mit Schwere
 (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur, wenn kein
 Befund mit Schwere hoch oder mittel offen ist.
+```
+
+## Anhang E – Kurz-Nachprüfung für Cursor (Prüfung 3 eingearbeitet)
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) kurz nach, ob die Befunde deiner Prüfung 3
+(docs/cursor-pruefung3-deploy-ohne-luecke-2026-12-12.md) richtig in docs/plan-deploy-ohne-luecke-2026-12-12.md
+eingearbeitet sind (Historie, Eintrag 14.12.2026; Änderungen in E2, E3, E4, E9, V1 Schritt 5, Rückweg, Status).
+Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und Zeile).
+
+Prüfe:
+1. Befunde 1–6: jeweils eingearbeitet ja/nein, sinngleich mit deinem Ersatztext?
+2. Neue Ergänzung von Claude in E2: ~/bin/next-baut (Deploy schreibt vor dem Build den Zielordner hinein, löscht
+   die Datei per trap … EXIT; website.sh lässt diesen Ordner beim Ausweichen aus). Schließt das die Lücke „halb
+   gebauter Ordner hat schon BUILD_ID“? Kann eine veraltete next-baut oder ein Wettlauf (website.sh liest, während
+   der Deploy schreibt/löscht) zu einem schlechteren Zustand führen? Passt trap EXIT zum Deploy-Skript
+   (.github/workflows/deploy.yml, SSH-Block mit set -e)?
+3. Ausweich-Reihenfolge in E2 (anderer A/B-Ordner, dann .next; 60-s-Warten): widerspruchsfrei mit E3, E4 (Rückfall
+   schreibt next-ordner zurück), E8 und Variante S? Kann das Ausweichen eine ältere Version starten, ohne dass das im
+   Log oder in der Diagnose auffällt?
+4. Neue Widersprüche oder offene Fragen außer F1/F2?
+
+Schreibe den Bericht nach docs/cursor-nachpruefung3-deploy-ohne-luecke-2026-12-12.md: nummerierte Befunde mit
+Schwere (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur,
+wenn kein Befund mit Schwere hoch oder mittel offen ist.
 ```
