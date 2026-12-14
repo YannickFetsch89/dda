@@ -49,7 +49,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   zweites Viewport-Tag ohne `viewport-fit=cover` ein, das letzte gilt → `env(safe-area-inset-top)` = 0. Korrektur im
   Kopf-Skript (`web/lib/app-kopf-skript.ts`: alle Viewport-Tags ergänzen, `<head>` per MutationObserver beobachten, nur in
   der App). Im Simulator mit der echten Seite geprüft: 62 px oben, Navy-Streifen unter der Statusleiste. Reine
-  Website-Änderung, kein neuer App-Build nötig. Hinweis: auch dann liefert iOS den Rand erst ~1,5 s nach dem Laden.
+  Website-Änderung, kein neuer App-Build nötig. **Live seit 14.12.** (fd879e2, Deploy 49177534716); Gegenprobe
+  `app-simulator.yml` auf dem Hauptbranch (Lauf 49276206075): alle Seiten hell/dunkel mit Navy-Streifen unter der
+  Statusleiste, Safari unverändert (kein Streifen, Cookie-Banner da). Hinweis: auch dann liefert iOS den Rand erst ~1,5 s nach dem Laden.
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)
@@ -61,5 +63,4 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 
 ## Nächste Schritte
 1. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
-2. Korrektur sichere Ränder deployen (falls noch nicht geschehen) und mit `app-simulator.yml` (ohne Diagnose) gegenprüfen.
-3. Geräteprüfung (Schritt 4), danach Push (Schritt 5).
+2. Geräteprüfung (Schritt 4), danach Push (Schritt 5).
