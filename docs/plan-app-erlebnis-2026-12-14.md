@@ -118,3 +118,6 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   ausgeschlossen). Schritt 2 vorgezogen: neues Icon in alle App-Bilder (`app/werkzeuge/bilder_erzeugen.py`, auch
   Startbilder), Wortmarke als SVG auf der Fehlerseite. Kürzerer nativer Startbildschirm (E5) entfällt vorerst: Die
   Website blendet ihn beim Start der Animation selbst aus. Offen: Deploy, App-Build (Build 4), Prüfung auf den Geräten.
+- 14.12.2026: Live (Deploy 49340405193, 2b2a1b8): Startanimation, Schritt 0, `/datenauskunft`, neue iOS-Link-Liste.
+  App-Build `beide` 49340772623: Build 4 mit neuem Icon und Fehlerseiten-Logo, iOS nach App Store Connect, Android als
+  Entwurf im internen Play-Test. Offen: Entwurf einführen, Prüfung auf den Geräten.

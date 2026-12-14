@@ -75,7 +75,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
 
 ## Nächste Schritte
-1. Deploy (Startanimation, Schritt 0, Icon-SVG, `/datenauskunft`), danach `app.yml` „beide“ → Build 4 mit neuem Icon und
-   Fehlerseite; Prüfung: Startanimation (Kaltstart, Link-Start, Überspringen), Befunde 7/17/19/22 auf dem Xiaomi.
+1. Live seit 14.12. (2b2a1b8); Build 4 (Lauf 49340772623) liegt als Entwurf im internen Play-Test und in App Store
+   Connect. Auftraggeber: Entwurf einführen, App aktualisieren; Prüfung: Startanimation (Kaltstart, Link-Start,
+   Überspringen), Befunde 7/17/19/22, neues Icon, Fehlerseite (Flugmodus) auf dem Xiaomi.
 2. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
 3. Geräteprüfung (Schritt 4) abschließen, danach Push (Schritt 5; dort auch: keine Startanimation beim Start über eine Mitteilung).
