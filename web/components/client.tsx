@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MAGAZIN_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
-import { appTeilen } from "@/lib/app";
+import { appTeilen, externOeffnen, istApp } from "@/lib/app";
 import {
   KONTO_EVENT, angemeldetOhneAlter, kontomodus, merkAbonnieren, merkenUmschalten, merkSnapshot, SCHLUESSEL, type KontoZustand,
 } from "@/lib/konto/merk-store";
@@ -642,9 +642,10 @@ export function TeilenLeiste({ titel, pfad }: { titel: string; pfad: string }) {
       <button
         type="button"
         onClick={async () => {
-          // In der App über das Teilen-Menü des Handys (Plan App A3, Abschnitt 5)
-          if (await appTeilen(titel, url())) return;
-          window.open(`https://wa.me/?text=${encodeURIComponent(`${titel} ${url()}`)}`, "_blank", "noopener");
+          const wa = `https://wa.me/?text=${encodeURIComponent(`${titel} ${url()}`)}`;
+          // In der App direkt WhatsApp öffnen statt des Teilen-Menüs (Xiaomi-Prüfung 14.12.2026, Befund 17a)
+          if (istApp()) return void externOeffnen(wa);
+          window.open(wa, "_blank", "noopener");
         }}
       >
         <span className="icon" aria-hidden data-icon="chat" />WhatsApp
@@ -675,9 +676,14 @@ export function TeilenLeiste({ titel, pfad }: { titel: string; pfad: string }) {
           setKopiert(true);
           setTimeout(() => setKopiert(false), 2000);
         }}
+        data-kopiert={kopiert ? "" : undefined}
       >
         <span className="icon" aria-hidden data-icon="link" />
-        {kopiert ? "Kopiert!" : "Link kopieren"}
+        {/* Beide Texte übereinander, der längere bestimmt die Breite: der Knopf springt nicht (Befund 17c) */}
+        <span className="teilen__wechsel">
+          <span aria-hidden={kopiert}>Link kopieren</span>
+          <span aria-hidden={!kopiert}>Kopiert!</span>
+        </span>
       </button>
     </div>
   );

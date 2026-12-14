@@ -112,7 +112,7 @@ describe("App-Link-Dateien (Plan Abschnitt 3 Punkt 4)", () => {
 
   it("AASA: Token-Pfade, Admin und API ausgeschlossen, danach alles andere", () => {
     const ausgeschlossen = detail.components.filter((c: { exclude?: boolean }) => c.exclude).map((c: { "/": string }) => c["/"]);
-    for (const pfad of ["/admin*", "/api/*", "/_next/*", "/konto/bestaetigen*", "/konto/passwort-neu*", "/konto/passwort-vergessen*", "/konto/geburtstag-abmelden*", "/newsletter*", "/im-browser*"]) {
+    for (const pfad of ["/admin*", "/api/*", "/_next/*", "/konto/bestaetigen*", "/konto/passwort-neu*", "/konto/passwort-vergessen*", "/konto/geburtstag-abmelden*", "/newsletter*", "/im-browser*", "/datenauskunft*"]) {
       expect(ausgeschlossen).toContain(pfad);
     }
     const letzter = detail.components.at(-1);
@@ -161,6 +161,19 @@ describe("Weg in den Systembrowser (Cursor-Prüfung Schritt 2, Befund 1)", () =>
     expect(antwort.headers.get("Location")).toBe("/konto/datenschutz");
     expect(antwort.headers.get("Cache-Control")).toBe("no-store");
     expect(antwort.headers.get("X-Robots-Tag")).toContain("noindex");
+  });
+
+  it("Ziele von /im-browser sind keine App-Links, sonst holt Android die App zurück (Xiaomi 14.12.2026, Befund 22)", () => {
+    const manifest = readFileSync(new URL("../../app/android/app/src/main/AndroidManifest.xml", import.meta.url), "utf-8");
+    const genau = [...manifest.matchAll(/android:path="([^"]+)"/g)].map((m) => m[1]);
+    const praefixe = [...manifest.matchAll(/android:pathPrefix="([^"]+)"/g)].map((m) => m[1]);
+    const quelle = readFileSync(new URL("../components/konto-bereich.tsx", import.meta.url), "utf-8");
+    const ziele = [...quelle.matchAll(/im-browser\?ziel=([^"&]+)/g)].map((m) => m[1].split(/[?#]/)[0]);
+    expect(ziele).toContain("/datenauskunft");
+    for (const ziel of ziele.filter((z) => z !== "/")) {
+      expect(genau, ziel).not.toContain(ziel);
+      expect(praefixe.some((p) => ziel.startsWith(p)), ziel).toBe(false);
+    }
   });
 
   it("/im-browser ist kein App-Link auf Android, /links schon", () => {

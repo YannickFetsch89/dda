@@ -31,6 +31,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.
+- **14.12. (später):** Schritt 0 (Befunde 7, 17, 19, 22) gebaut, neues Icon in alle App-Bilder übernommen, Logo auf der
+  Fehlerseite. Alles nur auf dem Branch; geplant: ein gemeinsamer Website-Deploy, danach App-Build „beide“ (Build 4) und
+  Prüfung auf Xiaomi/Simulator (iPhone 11 bestellt).
 
 - Schritt 0–2 erledigt (Schritt 2 live seit 07.12.). Firebase-Apps (iOS/Android) und APNs-Schlüssel stehen.
 - **Schlüssel neu (12./13.12.):** Der Schlüssel-Ordner ging beim Neuaufsetzen verloren. Neu erzeugt bzw. geladen:
@@ -72,5 +75,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
 
 ## Nächste Schritte
-1. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
-2. Geräteprüfung (Schritt 4), danach Push (Schritt 5).
+1. Deploy (Startanimation, Schritt 0, Icon-SVG, `/datenauskunft`), danach `app.yml` „beide“ → Build 4 mit neuem Icon und
+   Fehlerseite; Prüfung: Startanimation (Kaltstart, Link-Start, Überspringen), Befunde 7/17/19/22 auf dem Xiaomi.
+2. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
+3. Geräteprüfung (Schritt 4) abschließen, danach Push (Schritt 5; dort auch: keine Startanimation beim Start über eine Mitteilung).

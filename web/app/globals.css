@@ -81,7 +81,7 @@ h1, h2, h3, p { margin: 0; }
 .sektion { margin-top: var(--sektion); }
 @media (max-width: 1199px) { .nur-desktop { display: none !important; } }
 @media (min-width: 1200px) { .nur-mobil { display: none !important; } }
-main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
+main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 768px) { main { padding-bottom: 0; } }
 
 .sektionskopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
@@ -233,14 +233,15 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 }
 
 /* ---------- Tab-Bar mobil ---------- */
+/* Höhe 76 px plus unterer Rand (Home-Balken, Android-Tasten/Gestenleiste): vorher lag der Rand innerhalb der 76 px und
+   die Android-Tasten deckten die Symbole ab (Xiaomi-Prüfung 14.12.2026, Befund 19). Im Browser ist der Rand meist 0. */
 .tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: 76px; padding-bottom: env(safe-area-inset-bottom);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding: 5px 0 env(safe-area-inset-bottom, 0px);
   background: var(--ddd-surface); border-top: 1px solid var(--ddd-border); display: grid; grid-template-columns: repeat(5, 1fr);
 }
 .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ddd-text-muted); font-size: 11px; font-weight: 500; }
-.tabbar a::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: transparent; margin-top: 2px; }
 .tabbar a[aria-current="page"] { color: var(--ddd-text); font-weight: 700; }
-.tabbar a[aria-current="page"]::after { background: var(--ddd-gold); }
 .tabbar a[aria-current="page"] .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 @media (min-width: 768px) { .tabbar { display: none; } }
 
@@ -632,7 +633,7 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 }
 
 /* ---------- Footer ---------- */
-.fuss { margin-top: 56px; background: var(--ddd-navy); color: var(--ddd-on-navy); padding: 40px 0 calc(40px + 76px); }
+.fuss { margin-top: 56px; background: var(--ddd-navy); color: var(--ddd-on-navy); padding: 40px 0 calc(40px + 76px + env(safe-area-inset-bottom, 0px)); }
 .fuss__raster { display: grid; gap: 28px; grid-template-columns: 1fr 1fr; }
 .fuss__marke { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .fuss__marke .wortmarke { color: var(--ddd-on-navy); font-size: 28px; }
@@ -779,6 +780,10 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .teilen { display: flex; gap: 8px; flex-wrap: wrap; }
 .teilen a, .teilen button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: var(--r-md); background: var(--ddd-surface); border: 1px solid var(--ddd-border); font-size: 13px; font-weight: 600; }
 .teilen .icon { font-size: 18px; }
+.teilen__wechsel { display: inline-grid; }
+.teilen__wechsel > span { grid-area: 1 / 1; text-align: center; }
+.teilen button:not([data-kopiert]) .teilen__wechsel > span + span,
+.teilen button[data-kopiert] .teilen__wechsel > span:first-child { visibility: hidden; }
 .quelle { font-size: 12px; color: var(--ddd-text-muted); }
 /* Kennzeichnung der Partner-Links direkt am Button (Plan Quellen-Ausbau 5.5.5, P2) */
 .partner-hinweis { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: -8px 0 0; font-size: 12px; line-height: 1.4; color: var(--ddd-text-muted); }
@@ -1255,7 +1260,9 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 }
 
 /* Auf Guide-Seiten scrollt die Event-Kategorieleiste mit (sonst überlagert sie die Sticky-Filterleiste) */
-body:has(.gd-seite) .katleiste { position: relative; }
+/* Nur die sichtbare Guide-Seite: Next hält die zuletzt besuchte Seite versteckt im Speicher (style="display: none"),
+   sonst klebte die Leiste danach auch auf anderen Seiten nicht mehr (Xiaomi-Prüfung 14.12.2026, Befund 7b) */
+body:has(.gd-seite:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste { position: relative; }
 @media (min-width: 768px) { .gd-seite .gd-detail__seite { top: 24px; } }
 /* Ansicht 17: Event-Reihe auf dem Handy mit 220 px breiten Karten (Desktop 258 px) */
 @media (max-width: 767px) { .gd-abschnitt .reihe > * { flex-basis: 220px; } }
@@ -2106,7 +2113,7 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
   .sp-naehe__unten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 32px; align-items: start; }
   .sp-naehe__cafes .gd-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: no-preference) { .sp-detail { scroll-behavior: smooth; } html:has(.sp-detail) { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: no-preference) { .sp-detail { scroll-behavior: smooth; } html:has(.sp-detail:not([style*="display: none"]):not([style*="display: none"] *)) { scroll-behavior: smooth; } }
 
 /* ---------- Nutzerkonten (Plan 7) ---------- */
 .konto-seite { max-width: 720px; }
@@ -2838,6 +2845,9 @@ html[data-app] body::before {
   z-index: 1000; pointer-events: none;
 }
 html[data-app] .katleiste, html[data-app] .fb-leiste, html[data-app] .gd-sticky { top: var(--app-oben); }
+/* Auf Guide-Seiten klebt die Kategorie-Leiste nicht (position: relative); dort würde top sie nach unten schieben
+   (Lücke unter der Kopfzeile, Leiste über dem Inhalt; Xiaomi-Prüfung 14.12.2026, Befund 7a) */
+html[data-app] body:has(.gd-seite:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste { top: 0; }
 /* Unter der goldenen Empfehlungsleiste der Guides (gd-seite--leiste) bleibt deren Höhe dazu (Cursor-Prüfung Schritt 2, Befund 2) */
 html[data-app] .gd-seite--leiste .gd-sticky { top: calc(var(--app-oben) + var(--fb-leiste-h)); }
 html[data-app] .cookie-banner { display: none !important; }

@@ -111,3 +111,10 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   `components/startanimation.tsx` lädt nur dann die Animation (`startanimation-ebene.tsx` + CSS-Modul, Browser laden
   nichts nach), blendet beim Start den nativen Startbildschirm aus (SplashScreen.hide, kein Release nötig) und lässt die
   Animation bei einem App-Link-Start weg. Tests `web/tests/startanimation.test.tsx`. Offen: Simulator-Prüfung, Deploy.
+- 14.12.2026: Schritt 0 gebaut (Auftraggeber: „Schritt 0 und neues Icon & Logo, alles gemeinsam deployen“): 7a/7b
+  (Guide-Regel nur für die sichtbare Guide-Seite, App-Regel `top: 0` auf Guide-Seiten), 17a (WhatsApp in der App direkt
+  über `wa.me`), 17c (Kopier-Knopf mit fester Breite), 19 (Tab-Leiste 76 px plus unterer Rand, ohne Punkt, 5 px Luft
+  oben – gilt auch im Browser), 22 (`/datenauskunft` als Ziel von `/im-browser`, kein App-Link, in der iOS-Liste
+  ausgeschlossen). Schritt 2 vorgezogen: neues Icon in alle App-Bilder (`app/werkzeuge/bilder_erzeugen.py`, auch
+  Startbilder), Wortmarke als SVG auf der Fehlerseite. Kürzerer nativer Startbildschirm (E5) entfällt vorerst: Die
+  Website blendet ihn beim Start der Animation selbst aus. Offen: Deploy, App-Build (Build 4), Prüfung auf den Geräten.
