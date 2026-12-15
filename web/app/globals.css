@@ -2813,6 +2813,9 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
   .katleiste .katitem--guide { display: none; }
   body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem:not(.katitem--guide) { display: none; }
   body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem--guide { display: flex; }
+  /* Guide-Pillen so breit wie ihr Inhalt, Rest der Zeile bleibt frei (Auftraggeber 15.12.2026; weitere Guides folgen) */
+  .katleiste .katitem--guide { flex: 0 0 auto; }
+  .katleiste .katitem--guide .katitem__anzahl { margin-left: 4px; }
 }
 .katitem--guide .katitem__kreis { background: var(--ddd-surface); color: var(--ddd-text); box-shadow: inset 0 0 0 2px var(--ddd-gold); }
 /* Guide-Reihe auf der Startseite */
