@@ -86,6 +86,12 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Android Studio ist per winget installiert (keytool unter `…\Android Studio\jbr\bin`); SDK beim ersten Start noch laden.
 - Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
 
+- **U1–U7 live (15.12., 5d28e1e):** Fußzeile/Brotkrumen in der App aus, „Über dies.das“ mit Pflichtlinks und
+  App-Version auf `/konto`, Bedienelemente nicht markierbar; für App und Website: Tipp-Rückmeldung, Überscroll-Hintergrund,
+  16-px-Eingaben, Ladebalken. Cursor-Prüfung 4 eingearbeitet. Offen: U8 Newsletter-Box in der App (Entscheidung
+  Auftraggeber), Geräteprüfung auf Xiaomi/iPhone. Hinweis: `tests/social-jetzt-posten.test.ts` (Social) läuft in der
+  vollen Testreihe lokal in den 5-s-Timeout, einzeln grün.
+
 ## Merkregeln
 
 - **Store-Hinweis nie in der App (Auftraggeber 15.12.2026):** Jeder Hinweis „App herunterladen“, jedes Store-Abzeichen

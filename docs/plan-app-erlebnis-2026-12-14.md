@@ -171,6 +171,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: Cursor-Prüfung 4 (`docs/cursor-pruefung4-app-erlebnis-2026-12-15.md`) deploybereit; Befunde 1–2 behoben
   (Ladebalken bei Zurück nur bei Seitenwechsel, Tests), 3 bewusst belassen (U3). Merkregel Store-Hinweis → `nur-browser`
   in U8 eingetragen.
+- 15.12.2026: U1–U7 live (5d28e1e, Deploy 49535481975, zusammen mit dem Hauptbranch-Stand „Deploy ohne Fehlerlücke“);
+  live geprüft: „Über dies.das“ auf /konto, App-Regeln für Fußzeile/Brotkrumen/Cookie-Banner, Ladebalken- und Tipp-CSS.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
