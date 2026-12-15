@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 (lokale Umsetzung) läuft · offen vor dem Push nur F2 · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 (lokale Umsetzung) fertig, lokal committet · als Nächstes V2 (Cursor, Anhang C) · offen vor dem Push nur F2 · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -276,6 +276,31 @@ Angaben in der Historie einmal aktualisiert.
   erst nach F1 bekannt“ in den Risiken. Hinweise für die Umsetzung: Anhang C prüft die Checklisten 1:1 gegen den Code; der Plan
   beschreibt den Sollzustand, `deploy.yml`/`website.sh`/`next.config.ts` bleiben bis V1/V3 im Altstand.
 - 15.12.2026: **Plan vom Auftraggeber freigegeben.** Beginn V1 (lokal, nichts live).
+- 15.12.2026: **V1 fertig (Claude, lokal committet, nichts gepusht).** Umgesetzt: `web/next.config.ts` (distDir + tsconfigPath
+  aus `DDA_NEXT_ORDNER`, Allowlist), `web/tsconfig.next-a.json`/`-b.json`, `web/lib/next-ordner.ts`, `web/deploy/website.sh`
+  (Ordnerwahl, Checkliste website.sh), `.github/workflows/deploy.yml` (Website-Block nach „Reihenfolge im Deploy“,
+  `command_timeout: 20m`, Diagnose-Zeilen), `.github/workflows/diagnose.yml`, Admin-Technik (Route + Ansicht), `.gitignore`,
+  ESLint-Ignores. Ergebnisse der V1-Schritte:
+  1. Build ohne Variable → `.next`, 71 s, `git status` sauber.
+  2. Build nach `.next-a` → 68 s, `.next` unberührt, `git status` sauber (`next-env.d.ts` ist gitignored, verweist danach auf `.next-a`).
+  3. `next start -p 3999` aus `.next-a`: `/`, `/magazin`, `/tag/2026-12-15`, `/api/events`, `/orte/4padel`,
+     `/guides/weihnachtsmaerkte` → 200; die Startseite trägt die `BUILD_ID` von `.next-a`.
+  4. `.next-a/types/validator.ts` auf `app/gibt-es-nicht/page.js` umgebogen (`tsc -p tsconfig.next-a.json` → 2 Fehler, die
+     Probe greift). Build nach `.next-b` währenddessen → Exit 0 in 80 s; die Website auf 3999 beantwortete **41 von 41**
+     Abfragen (je `/` und `/magazin`, jede Sekunde) mit 200, im Server-Log kein Fehler; `.next/BUILD_ID` und
+     `.next-a/BUILD_ID` nach Zeitstempel und Inhalt unverändert. **Damit ist der Kern des Plans lokal belegt.**
+  5. Trockenlauf Ordnerwahl als Skript `web/deploy/ordnerwahl-trockenlauf.sh`: 13 von 13 Fällen wie in E2, `next-ordner` unverändert.
+  6. `npm test` 1.095/1.095 grün (neu: `tests/next-ordner.test.ts`; `tests/social-bildquellen.test.ts` suchte die alte
+     Zeile `npm run build` und erkennt jetzt auch `DDA_NEXT_ORDNER=… npm run build`), `npx tsc --noEmit` grün, `npm run lint`
+     unverändert gegenüber vorher (3 Fehler, 1.130 Warnungen, alle schon vorhanden, keiner in geänderten Dateien).
+  7. Trockenlauf des echten Deploy-Blocks als Skript `web/deploy/deploy-trockenlauf.sh` (schneidet den Block aus
+     `deploy.yml`, läuft mit `dash` unter `set -e`, Attrappen für npm/curl/node/sleep/website.sh): 10 von 10 Fällen –
+     erster und zweiter Deploy (E8 löscht `.next`, E5 überspringt `npm ci`), Build scheitert (nichts umgeschaltet),
+     Rückfall gelingt bzw. scheitert (je Exit 1, `next-ordner` zurück), Fehlerzählung, gekürztes Log, Paketwechsel mit
+     „unsicher“-Meldung; `next-baut` bei keinem Neustart vorhanden und am Ende jeweils weg.
+  8. `.next-a`/`.next-b` gelöscht, Build ohne Variable → `next-env.d.ts` zeigt wieder auf `.next`, `git status` sauber.
+  Nebenbei gefunden: Turbopack warnte bei `path.join(web, nextName)` in der Technik-Route („Dynamic filesystem access causes
+  tracing of the whole project“) → `/* turbopackIgnore: true */` gesetzt, Warnung weg. Variante S ist nicht gebaut (F1 erfüllt).
 
 ---
 
@@ -438,4 +463,54 @@ Prüfe:
 Schreibe den Bericht nach docs/cursor-pruefung-k1-k7-deploy-ohne-luecke-2026-12-15.md: nummerierte Befunde mit Schwere
 (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan freigabefähig: ja/nein“ – „ja“ nur, wenn kein
 Befund mit Schwere hoch oder mittel offen ist.
+```
+
+---
+
+## Anhang C – Prüfauftrag für Cursor (Umsetzung V1)
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) die lokale Umsetzung (V1) des freigegebenen Plans
+docs/plan-deploy-ohne-luecke-2026-12-12.md gegen den Plan. Die Umsetzung ist lokal committet, nicht gepusht (jeder Push
+auf den Hauptbranch ist ein Live-Deploy – also nicht pushen). Ändere nichts außer deinem Bericht. Jeder Befund braucht
+einen Beleg (Datei und Zeile; Next-Quelltext unter web/node_modules/next, Version 16.4.6).
+
+Geänderte Dateien: web/next.config.ts, web/tsconfig.next-a.json, web/tsconfig.next-b.json, web/lib/next-ordner.ts,
+web/deploy/website.sh, .github/workflows/deploy.yml, .github/workflows/diagnose.yml, web/app/api/admin/technik/route.ts,
+web/app/admin/technik/ansicht.tsx, web/.gitignore, web/eslint.config.mjs, Tests web/tests/next-ordner.test.ts und
+web/tests/social-bildquellen.test.ts, Trockenläufe web/deploy/ordnerwahl-trockenlauf.sh und web/deploy/deploy-trockenlauf.sh.
+Die Ergebnisse von V1 stehen in der Historie (Eintrag „V1 fertig“).
+
+Prüfe:
+1. Abschnitt 3, „Checkliste website.sh“: jeden Schritt einzeln gegen web/deploy/website.sh (ordner_erlaubt,
+   ordner_waehlen, schleife). Insbesondere: next-baut unlesbar (leer, ohne Zahl) und veraltet (> 45 min) → ignoriert mit
+   Meldung; Ausweich-Reihenfolge; der Ordner aus next-baut wird nie gewählt, außer er ist der Primärordner; kein gebauter
+   Ordner → 60 s warten statt Start; website.sh schreibt next-ordner nie; DDA_NEXT_ORDNER wird vor next start
+   exportiert; feste absolute Pfade statt $HOME (die WEBSITE_*-Variablen dienen nur dem Trockenlauf).
+2. Abschnitt 3, „Reihenfolge im Deploy“: alle 11 Schritte einzeln gegen den Website-Block in deploy.yml. Insbesondere:
+   next-ordner sicher gelesen (2>/dev/null || true, fehlt beim ersten Mal); next-baut gesetzt vor dem Build, gelöscht
+   direkt nach dem Build und vor dem Umschalten, Trap für Abbruch; Erfolg = Exit 0 UND BUILD_ID; next-ordner atomar
+   (tmp + mv); E4-Schleife (5 s, bis 6 Versuche, 5 s Abstand, „/“); Rückfall schreibt den vorigen Namen, startet neu,
+   Exit 1 in beiden Fällen; „unsicher“-Hinweis nach Paketwechsel; E5 (Prüfwert per venv-Python, .dda-stand nur nach
+   Erfolg, Gründe im Log); E8-Schutzregel (.next nur löschen, wenn der aktive A/B-Ordner eine BUILD_ID hat);
+   command_timeout: 20m.
+3. set -e (deploy.yml setzt es vor dem Block): Gibt es im Block einen Befehl, der regulär mit Code ≠ 0 endet und so den
+   Deploy abbricht (grep -c ohne Treffer, [ … ] && … als letzter Befehl, cat auf fehlende Datei, wc auf fehlende Datei,
+   Arithmetik mit leerem Wert)? Nur POSIX-sh (keine [[ ]], kein local, keine Arrays, kein printf -v)?
+4. E6: next.config.ts – Allowlist, distDir, typescript.tsconfigPath nur für A/B; tsconfig.next-a/-b.json schließen nur die
+   eigenen Typen ein und erben paths/@/* aus tsconfig.json. Gilt tsconfigPath unter Turbopack auch für die Aliase?
+5. E7: Technik-Route misst den Ordner aus DDA_NEXT_ORDNER (über lib/next-ordner.ts, gleiche Allowlist wie
+   next.config.ts) – ist das turbopackIgnore-Kommentar an der richtigen Stelle und wirkungslos auf das Ergebnis?
+   diagnose.yml und die Diagnose-Zeilen in deploy.yml: aktiver Ordner, next-baut, Warnung bei Ausweichen – korrekt
+   auch, wenn website.log fehlt oder noch keine Startzeile mit Ordner hat?
+6. Führe beide Trockenläufe selbst aus (Git Bash, aus C:\Claude_DDD): bash web/deploy/ordnerwahl-trockenlauf.sh und
+   bash web/deploy/deploy-trockenlauf.sh. Decken sie die Fälle des Plans ab? Fehlt ein Fall, der auf dem Server
+   auftreten kann (z. B. Abbruch durch command_timeout mitten im Build, website.sh-Neustart während next-baut steht)?
+7. Erster Deploy nach dem Push (V3): Reihenfolge laut deploy.yml – wird website.sh vor dem Build kopiert? Läuft die alte
+   Website während des ersten Builds aus .next weiter, und startet sie nach dem Umschalten aus .next-a?
+8. Abweichungen zwischen Plan und Code, die nicht in der Historie stehen.
+
+Schreibe den Bericht nach docs/cursor-pruefung-umsetzung-deploy-ohne-luecke-2026-12-15.md: nummerierte Befunde mit
+Schwere (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext (Code), am Ende „Umsetzung pushfähig: ja/nein“ – „ja“
+nur, wenn kein Befund mit Schwere hoch oder mittel offen ist.
 ```
