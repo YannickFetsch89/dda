@@ -65,6 +65,10 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   Website-Änderung, kein neuer App-Build nötig. **Live seit 14.12.** (fd879e2, Deploy 49177534716); Gegenprobe
   `app-simulator.yml` auf dem Hauptbranch (Lauf 49276206075): alle Seiten hell/dunkel mit Navy-Streifen unter der
   Statusleiste, Safari unverändert (kein Streifen, Cookie-Banner da). Hinweis: auch dann liefert iOS den Rand erst ~1,5 s nach dem Laden.
+- **Navigation (15.12., Plan App-Erlebnis 2b, N1–N5) live** (e9c25fc, Deploy 49503874891): ab 1200 px klebt die
+  Kopfzeile, Events-Menü mit Spalte „Kategorien“; darunter klebt EVENTS/GUIDES überall, auch auf Guide-Seiten, die
+  goldene Empfehlungsleiste rollt am Handy weg. Gemeinsame Höhe `--kleben-oben` in `globals.css` (inkl. `--app-oben`).
+  Live geprüft (1400 und 1024 px). Auf dem Gerät noch nicht gesehen. U1–U8 weiterhin nicht freigegeben.
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)

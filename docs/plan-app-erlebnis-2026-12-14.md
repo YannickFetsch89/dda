@@ -139,4 +139,4 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   in `globals.css` (unter 1200 px Leiste EVENTS/GUIDES 45 px, darüber Kopfzeile 72 px, jeweils plus `--app-oben`),
   Kopfzeile klebt am Desktop, Chip-Leiste rollt weg, Events-Menü mit zweiter Spalte „Kategorien“, am Handy klebt die
   Leiste auch auf Guide-Seiten, Empfehlungsleiste rollt am Handy weg; Sonderregel aus Befund 7a entfällt. Geprüft im
-  Dev-Server (1400 px, 400 px, App-Ansicht mit Rand 38 px). Noch nicht live.
+  Dev-Server (1400 px, 400 px, App-Ansicht mit Rand 38 px). Live seit 15.12. (Deploy 49503874891, live geprüft).
