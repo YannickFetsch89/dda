@@ -209,6 +209,9 @@ class ReiseangebotTest(unittest.TestCase):
             # Häuser (keine Sammelquelle): auch zwei Ziele bleiben
             ("Von Paris nach London – ein Chansonabend", "Savoy Theater", "Savoy Theater"),
             ("GRENZGANG Live-Show – Nordwegs – Die etwas andere Reise nach Skandinavien", "Savoy Theater", "Savoy Theater"),
+            # zwei Städte ohne Reisemerkmal (Cursor-Prüfung Reisefilter, Befund 2) – Events hier
+            ("Berlin meets Hamburg: Indie Night", "zakk", "Rausgegangen"),
+            ("Paris / London Double Feature", "Bambi Filmstudio", "AllEvents.in Düsseldorf"),
             # Tourneen mit Datumsspanne, aber ohne Reiseziel
             ("Weihnachtscircus 20-30 Dezember", "Roncalli", "AllEvents.in Düsseldorf"),
         ]:

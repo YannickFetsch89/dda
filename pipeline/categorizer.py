@@ -37,6 +37,12 @@ def _reise_ki_aktiv() -> bool:
     return os.getenv("REISE_KI_AUS", "").strip() != "1"
 
 
+def _ist_ja(wert: str) -> bool:
+    """Erstes Wort einer KI-Antwort als ja/nein lesen: „ja“, „Ja.“, „JA!“, „yes“, „true“, „1“ → True."""
+    worte = wert.strip().lower().split()
+    return bool(worte) and worte[0].strip(".,!;:\"'*()") in ("ja", "yes", "true", "1")
+
+
 # Wartezeit zwischen Claude API Aufrufen (Rate Limiting)
 API_WARTEZEIT_SEKUNDEN = 1
 
@@ -137,9 +143,16 @@ WIEDERKEHREND: ja/nein{format_reise}"""
         ist_wiederkehrend = False
         ist_reise = False
 
-        for zeile in zeilen:
-            if zeile.startswith("KATEGORIE:"):
-                rohe_kategorie = zeile.replace("KATEGORIE:", "").strip().lower()
+        for roh in zeilen:
+            # Robust lesen (Cursor-Prüfung Reisefilter, Befund 1): Leerzeichen, Groß-/Kleinschreibung, „Ja.“/„JA!“
+            zeile = roh.strip()
+            schluessel, trenner, wert = zeile.partition(":")
+            if not trenner:
+                continue
+            # auch „**REISE: ja**“ oder „- REISE: ja“ (Markdown) lesen
+            schluessel = schluessel.strip(" *#-_").upper()
+            if schluessel == "KATEGORIE":
+                rohe_kategorie = wert.strip().lower().rstrip(".,!;:")
                 if rohe_kategorie in GUELTIGE_KATEGORIEN:
                     kategorie = rohe_kategorie
                 else:
@@ -148,11 +161,10 @@ WIEDERKEHREND: ja/nein{format_reise}"""
                         rohe_kategorie, aktuelle_kategorie
                     )
                     kategorie = aktuelle_kategorie
-            elif zeile.startswith("WIEDERKEHREND:"):
-                wiederkehrend_text = zeile.replace("WIEDERKEHREND:", "").strip().lower()
-                ist_wiederkehrend = wiederkehrend_text in ("ja", "yes", "true", "1")
-            elif zeile.startswith("REISE:") and reise_frage:
-                ist_reise = zeile.replace("REISE:", "").strip().lower() in ("ja", "yes", "true", "1")
+            elif schluessel == "WIEDERKEHREND":
+                ist_wiederkehrend = _ist_ja(wert)
+            elif schluessel == "REISE" and reise_frage:
+                ist_reise = _ist_ja(wert)
 
         if not kategorie or aktuelle_kategorie in FESTE_KATEGORIEN:
             kategorie = aktuelle_kategorie

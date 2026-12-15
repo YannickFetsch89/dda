@@ -29,6 +29,26 @@ class KiAntwortLesen(unittest.TestCase):
         self.assertIn("REISE: ja/nein", prompt)
         self.assertIn("drei Zeilen", prompt)
 
+    def test_reise_ja_robust(self):
+        """Cursor-Prüfung Reisefilter, Befund 1: Satzzeichen, Großschreibung, Leerzeichen, kleines Schlüsselwort."""
+        for text in (
+            "KATEGORIE: outdoor\nWIEDERKEHREND: nein\nREISE: Ja.",
+            "KATEGORIE: outdoor\nWIEDERKEHREND: nein\nREISE: JA!",
+            "KATEGORIE: outdoor\nWIEDERKEHREND: nein\n REISE: ja",
+            "KATEGORIE: outdoor\nWIEDERKEHREND: nein\nreise: yes",
+            "KATEGORIE: outdoor\nWIEDERKEHREND: nein\nREISE:ja",
+            "KATEGORIE: outdoor\nWIEDERKEHREND: nein\n**REISE: ja**",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(categorizer._event_kategorisieren_und_beschreiben(ki_antwort(text), EVENT)[3])
+
+    def test_nein_robust_und_wiederkehrend(self):
+        for text in ("REISE: Nein.", "REISE: nein, findet hier statt", "REISE:", "REISE: jain"):
+            with self.subTest(text=text):
+                antwort = "KATEGORIE: Kultur.\nWIEDERKEHREND: Ja.\n" + text
+                k, _, w, reise = categorizer._event_kategorisieren_und_beschreiben(ki_antwort(antwort), EVENT)
+                self.assertEqual((k, w, reise), ("kultur", True, False))
+
     def test_reise_nein_und_fehlende_zeile(self):
         for text in ("KATEGORIE: kultur\nWIEDERKEHREND: nein\nREISE: nein", "KATEGORIE: kultur\nWIEDERKEHREND: nein"):
             with self.subTest(text=text):

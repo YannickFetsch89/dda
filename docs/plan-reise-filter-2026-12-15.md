@@ -29,7 +29,7 @@ kommen nicht mehr auf die Website. Events, die hier **stattfinden** und nur von 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
 | E1 | Wie, in zwei Stufen? | **Stufe 1:** feste Regel „Reiseangebot“ im Gebietsfilter (kostenlos, sofort, nachvollziehbar, wirkt vor dem Speichern). **Stufe 2:** Sicherheitsnetz in der KI-Kategorisierung für neue Anbieter und Formulierungen, die keine Regel kennt. |
-| E2 | Regel Stufe 1 | Ein Event ist ein Reiseangebot, wenn (a) Titel oder Ort einen bekannten Reiseanbieter nennt (`REISE_ANBIETER`, zunächst „Uniflucht“), **oder** – nur wenn der Titel nicht selbst Düsseldorf/Neuss/Ratingen nennt – (b) der Titel **zwei verschiedene** Reiseziele nennt oder (c) **ein** Reiseziel **und** ein Reisemerkmal. Reiseziele: Städte, Länder und Regionen außerhalb der Region (`REISE_ZIELE`, deutsch und englisch, z. B. Paris, Salzburg, Interlaken, Venedig/Venice, Norwegen/Norway, Alpen/Alps). Reisemerkmale: Getaway, Escape (nicht „Escape Room/Game“), Day Trip, Trip to, Roadtrip, Weekend Trip, Adventure, Journey, Rundreise, Busreise, Städtereise, Tagesfahrt, Tagesausflug, Kurztrip, Wochenendtrip, Night Stay, „2 Nights/Nächte/Übernachtungen“, Datumsspanne wie „24–28 December“. **Bewusst nicht** das deutsche Wort „Reise“ allein und nicht „Tour“: „Musikalische Reise nach Italien“ und Konzert-Tourneen sind Events hier. |
+| E2 | Regel Stufe 1 | Ein Event ist ein Reiseangebot, wenn (a) Titel oder Ort einen bekannten Reiseanbieter nennt (`REISE_ANBIETER`, zunächst „Uniflucht“), **oder** – nur wenn der Titel nicht selbst Düsseldorf/Neuss/Ratingen nennt – (b) der Titel **drei verschiedene** Reiseziele nennt (bis zur Cursor-Prüfung: zwei, siehe Historie) oder (c) **ein** Reiseziel **und** ein Reisemerkmal. Reiseziele: Städte, Länder und Regionen außerhalb der Region (`REISE_ZIELE`, deutsch und englisch, z. B. Paris, Salzburg, Interlaken, Venedig/Venice, Norwegen/Norway, Alpen/Alps). Reisemerkmale: Getaway, Escape (nicht „Escape Room/Game“), Day Trip, Trip to, Roadtrip, Weekend Trip, Adventure, Journey, Rundreise, Busreise, Städtereise, Tagesfahrt, Tagesausflug, Kurztrip, Wochenendtrip, Night Stay, „2 Nights/Nächte/Übernachtungen“, Datumsspanne wie „24–28 December“. **Bewusst nicht** das deutsche Wort „Reise“ allein und nicht „Tour“: „Musikalische Reise nach Italien“ und Konzert-Tourneen sind Events hier. |
 | E3 | Wo gilt Stufe 1? | Nur für **Sammelquellen** (Tier 1: AllEvents.in, Meetup.com, PRINZ.de, Rausgegangen, Kulturportal, VisitDüsseldorf, Stagedates, Ticketmaster, Resident Advisor sowie die abgeschalteten Eventbrite, eventfinder.de, meinestadt.de, Bandsintown, Songkick). Häuser (Tier 2/3) verkaufen keine Reisen; so kann ein Theaterabend „Von Paris nach London“ nie herausfallen. Ohne `quelle_name` (andere Aufrufer von `grund_ausserhalb`) greift die Regel nicht. |
 | E4 | Stufe 2 | Wie Stufe 1 nur für Sammelquellen (E3): bei Häusern wird nur ins Log geschrieben („Haus-Quelle – bleibt sichtbar“), damit sich Fehlurteile der KI beobachten lassen. Die Kategorisierung (`pipeline/categorizer.py`, Claude Haiku, ohnehin ein Aufruf je neuem Event) bekommt eine dritte Frage „REISE: ja/nein“ mit klarer Abgrenzung (hier stattfindend = nein). Bei „ja“ wird das Event ausgeblendet (`abgelehnt = true`), außer die Redaktion hat `abgelehnt` geschützt (`redaktion_felder`) – dann bleibt ihre Entscheidung. Kein Eintrag in `redaktion_felder`: es ist keine Redaktionsentscheidung, die Redaktion kann das Event im Admin wieder einblenden. |
 | E5 | Sichtbarkeit | Jede Ausblendung steht im Job-Log: Stufe 1 in der Zeile „Gebietsfilter: … verworfen“ (je Quelle gezählt; Einzelheiten auf Debug-Ebene wie bisher), Stufe 2 als Warnzeile „Reiseangebot erkannt (KI) – ausgeblendet: …“. Im Admin finden sich die Events über den Filter „abgelehnt“. Eine eigene Kennzahl oder Mail gibt es nicht (bräuchte eine DB-Spalte). |
@@ -82,6 +82,15 @@ Keine offen. (Ob eine Mail bei KI-Ausblendungen gewünscht ist, kann später ent
   Tests `tests/test_reise_filter_ki.py`, zwei Attrappen in `tests/test_lauf_2026_11_25_fixes.py` auf vier Werte
   umgestellt. Lokal nicht live gegen Claude geprüft (kein Schlüssel in `.env`) → Abnahme 3 beim ersten Lauf: die
   Warnzeilen „Reiseangebot erkannt (KI)“ einzeln ansehen. Schalter in `scrape.yml` und `quelle-testen.yml`.
+- 15.12.2026: **Cursor-Prüfung** (`docs/cursor-pruefung-reise-filter-2026-12-15.md`): „pushfähig: nein“, ein Befund mittel,
+  zwei niedrig – alle eingearbeitet. (1, mittel) KI-Antwort zu eng gelesen („REISE: Ja.“, „JA!“, „reise: ja“, führendes
+  Leerzeichen) → Zeilen werden jetzt robust gelesen (Schlüssel ohne Groß-/Kleinschreibung und Markdown-Sternchen, erstes
+  Wort ohne Satzzeichen, `_ist_ja()`), gilt auch für KATEGORIE und WIEDERKEHREND; Tests für sechs Ja- und vier
+  Nein-Schreibweisen. (2, niedrig) Zwei Reiseziele ohne Merkmal hätten „Berlin meets Hamburg: Indie Night“ getroffen →
+  **E2 geändert: drei Ziele** (die Uniflucht-Routen nennen drei bis fünf); Tests ergänzt. Probelauf danach unverändert
+  19/19, kein falscher Treffer; ohne den Anbieternamen erkennt Stufe 1 noch 13 der 18 Uniflucht-Titel – die fünf mit nur
+  zwei Zielen („Colmar & Strasbourg“) fängt bei einem neuen Anbieter Stufe 2. (3, niedrig) Kopf der Datei von
+  `python -m pipeline.gebiet --sql` nennt jetzt auch die Reiseangebote. Python-Tests 1.166/1.166.
 
 ---
 
@@ -119,4 +128,25 @@ Führe die Python-Tests aus: .venv\Scripts\python.exe -m unittest discover -s te
 Schreibe den Bericht nach docs/cursor-pruefung-reise-filter-2026-12-15.md: nummerierte Befunde mit Schwere
 (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „pushfähig: ja/nein“ – „ja“ nur, wenn kein Befund mit
 Schwere hoch oder mittel offen ist.
+```
+
+---
+
+## Anhang B – Nachprüfung für Cursor
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) nach, ob die Befunde deiner Prüfung
+docs/cursor-pruefung-reise-filter-2026-12-15.md richtig eingearbeitet sind (Plan docs/plan-reise-filter-2026-12-15.md,
+Historie, Eintrag „Cursor-Prüfung“). Nicht pushen, nichts ändern außer deinem Bericht.
+
+1. Befund 1: pipeline/categorizer.py – Zeilen-Schleife und _ist_ja(). Werden alle Schreibweisen aus deinem Bericht und
+   „**REISE: ja**“ erkannt, „REISE: nein, …“, „REISE:“ und „jain“ nicht? Hat sich das Lesen von KATEGORIE und
+   WIEDERKEHREND unbeabsichtigt geändert (z. B. „KATEGORIE: Kultur.“, unbekannte Kategorie, Zeilen ohne Doppelpunkt)?
+2. Befund 2: pipeline/gebiet.py reiseangebot() – drei Ziele statt zwei; Plan E2 angepasst und in der Historie
+   begründet? Tests in tests/test_gebiet.py.
+3. Befund 3: Kopf von sql_erzeugen.
+4. Neue Probleme durch die Änderungen?
+
+Python-Tests: .venv\Scripts\python.exe -m unittest discover -s tests
+Bericht nach docs/cursor-nachpruefung-reise-filter-2026-12-15.md, am Ende „pushfähig: ja/nein“.
 ```

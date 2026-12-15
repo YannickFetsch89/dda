@@ -123,7 +123,7 @@ _REISE_ANBIETER = re.compile(r"(?<!\w)(" + "|".join(re.escape(a) for a in REISE_
 def reiseangebot(event: dict) -> Optional[str]:
     """
     Regel 6: Ist das Event ein Reiseangebot (Reise/Ausflug, der hier nur beginnt)? Grund oder None.
-    Anbieter aus REISE_ANBIETER immer; sonst – wenn der Titel nicht selbst Düsseldorf/Neuss/Ratingen nennt – zwei
+    Anbieter aus REISE_ANBIETER immer; sonst – wenn der Titel nicht selbst Düsseldorf/Neuss/Ratingen nennt – drei
     verschiedene Reiseziele oder ein Reiseziel mit Reisemerkmal. Nur für Sammelquellen (REISE_QUELLEN).
     """
     if os.getenv("REISE_FILTER_AUS", "").strip() == "1":
@@ -138,7 +138,9 @@ def reiseangebot(event: dict) -> Optional[str]:
     if not titel or _GEBIET_IM_TITEL.search(titel):
         return None
     ziele = {z.group(1).lower(): z.group(1) for z in _REISE_ZIEL.finditer(titel)}
-    if len(ziele) >= 2:
+    # Drei Ziele ohne Reisemerkmal: eine Reiseroute („Como, Milan, Florence …“). Zwei reichen nicht – „Berlin meets
+    # Hamburg – Indie Night“ fände hier statt (Cursor-Prüfung Reisefilter, Befund 2).
+    if len(ziele) >= 3:
         return "Reiseziele " + ", ".join(sorted(ziele.values(), key=str.lower))
     if ziele:
         merkmal = _REISE_MERKMAL.search(titel)
@@ -288,7 +290,8 @@ def sql_erzeugen(pfad: str) -> int:
     treffer = [(e, g) for e, g in treffer if g]
     with open(pfad, "w", encoding="utf-8") as f:
         f.write(f"-- {pfad.split('/')[-1]} – DiesDasDüsseldorf\n")
-        f.write("-- Events außerhalb von Düsseldorf, Neuss und Ratingen löschen (Plan Locations E3, 18.11.2026).\n")
+        f.write("-- Events außerhalb von Düsseldorf, Neuss und Ratingen löschen (Plan Locations E3, 18.11.2026), dazu\n")
+        f.write("-- Reiseangebote aus Sammelquellen (Regel 6, Plan docs/plan-reise-filter-2026-12-15.md).\n")
         f.write("-- ERZEUGT von pipeline/gebiet.py (python -m pipeline.gebiet --sql). Abhängige Zeilen (Merkliste,\n")
         f.write("-- Sensibel-Kennzeichnung, SEO-Entscheidungen) löschen sich mit (ON DELETE CASCADE), Meldungen behalten\n")
         f.write("-- ihre Daten (SET NULL). Ausführen als postgres im Supabase-SQL-Editor, nicht während eines Pipeline-Laufs.\n")
