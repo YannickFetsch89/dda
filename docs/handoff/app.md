@@ -116,7 +116,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 3. Geräteprüfung (Schritt 4) abschließen.
 4. **Push (Schritt 5) deployt mit Schalter `APP_PUSH` aus** (Merge 9a212aa, Lauf 49580988512, 15.12.; Plan „Umsetzung
    Schritt 5“ P1–P7). Beide SQL-Dateien sind ausgeführt (alles „ok“), Wortlaut `push-wochenende-2026-12` damit freigegeben.
-   - Cursor-Prüfung eingearbeitet (fcf687a, auf dem App-Branch, **noch nicht deployt**); Nachprüfung durch Cursor offen.
+   - Cursor-Prüfung eingearbeitet (fcf687a), Nachprüfung: deploybereit ja (P8 im Plan); **noch nicht deployt**.
    - Firebase-Dienstkonto und Secrets gesetzt; Probelauf (`push.yml`, Aufgabe `probe`, prüft jetzt auch den Zugang mit
      `validate_only`) am 15.12. ok.
    - Weiter (P6): SQL ✓ → Deploy ✓ → Firebase-Dienstkonto anlegen (Firebase-Konsole →

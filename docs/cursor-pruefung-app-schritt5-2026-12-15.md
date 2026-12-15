@@ -133,3 +133,39 @@ SQL-Vorbedingung und `APP_PUSH` aus.
 
 Zusätzlich: Der Probelauf (`push.yml`, Aufgabe `probe`) prüft jetzt den Firebase-Zugang mit `validate_only` an eine
 Kennung, die es nicht gibt – nichts wird zugestellt.
+
+## Nachprüfung (Cursor, 15.12.2026)
+
+Grundlage: Einarbeitung oben; Stand **fcf687a**, Diff `86473fb..fcf687a` (für Schritt 5 maßgeblich Commit
+`fcf687a` selbst: `app.ts`, `push-geraet*.ts`, `push.tsx`, SQL-Kontrollzeile, `push_versand.py`, `push.yml`, Tests).
+Kein Code geändert.
+
+### Befund 1–4
+
+| Nr. | Status | Beleg |
+|---|---|---|
+| 1 | behoben | `meldungPlanen`: ohne Basis nur INSERT bei Einschalten, sonst `keine`; beide Schalter aus → immer `loeschen` (auch Lebenszeichen/Kontowechsel/Altbestand). `meldungAusfuehren` kennt `keine`. `merkerNachAntwort` in `app.ts`: Merker nur bei einem Schalter an, sonst `vergessen` (nach `pushSchalten` und `tokenMelden`); 429 lässt Merker. Tests angepasst/ergänzt. |
+| 2 | behoben | Kontrollzeile `service_role: push_freigeben` in `database/push_2026-12-15.sql`. |
+| 3 | behoben | Kommentare Job + Workflow: „unabhängig von PUSH_AKTIV“. |
+| 4 | behoben | Hinweis hinter `DATENSCHUTZ_APP_LIVE = false` in `push.tsx`, Link mit `#app`. |
+
+### Keine neuen Fehler (Schwerpunkte)
+
+- **Keine Gerätezeile ohne Schalter:** Lebenszeichen ohne Zeile → 200, Tabelle leer; unbekanntes `vorher` (auch mit
+  `wochenende: true` im Body) legt nichts an; Kontowechsel ohne Wochenende löscht; Altbestand beide aus → löschen.
+  Bewusste Abweichung von A6-Satz „unbekanntes vorher → Zeile alle Schalter aus“ zugunsten von P5 (in der Einarbeitung
+  und den Tests festgehalten) – kein Rückfall.
+- **Merker:** gesetzt nur bei Antwort mit Schalter an; nach Opt-out bzw. `keine` entfernt; `pushStatus` schreibt den
+  Merker nicht; Abmelden ohne Wochenende: nächstes Lebenszeichen/`tokenReceived` räumt den Merker nach `keine` ab.
+- **`validate_only`:** `FcmSender.zugang_pruefen` setzt `validate_only` neben `message`, Token `PRUEF_TOKEN` (keine
+  echte Kennung); OK bei FCM-`OK` oder `UNGUELTIG`; `PERMISSION_DENIED` → FEHLER. `probe` in `main`: ohne
+  `FIREBASE_DIENSTKONTO_JSON` weiter Exit 0; mit Secret Zugang prüfen, Exit 1 bei Fehlschlag. `push.yml` Probelauf
+  reicht die Firebase-Secrets. Test `test_zugang_pruefen_validate_only`. Kein Zustellen, keine Tokens im Log.
+
+### Fazit Nachprüfung
+
+**deploybereit: ja**
+
+Befunde 1–4 sind wie in der Einarbeitung beschrieben umgesetzt; die genannten Schwerpunkte halten. Weiter
+`APP_PUSH = false` bis Test-Push / Schritt 4 (P3); SQL laut Plan bereits gelaufen. `PUSH_AKTIV = 1` und `APP_PUSH`
+an erst danach.
