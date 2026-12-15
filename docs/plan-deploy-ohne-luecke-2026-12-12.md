@@ -312,6 +312,18 @@ Angaben in der Historie einmal aktualisiert.
 - 15.12.2026: Rebase auf den GitHub-Stand (9 Commits der App-Sitzung, ohne Konflikte); danach Tests 1.108/1.108, Build,
   `tsc` und beide Trockenläufe grün. **V3 – Push am 15.12.2026 gegen 13 Uhr** auf ausdrückliche Anweisung des Auftraggebers
   („Jetzt pushen“), also außerhalb des F2-Fensters (Werktag 10–12 Uhr); der Auftraggeber ist erreichbar. F1 unverändert erfüllt.
+- 15.12.2026: **V4 – erster Deploy nach der Umstellung** (Run 49533691233, Commit ec769bb, grün). Deploy-Log: „npm ci
+  ausgeführt (keine Stand-Datei)“ (erwartet beim ersten Mal, 5 s), „Aktiver Build-Ordner: .next – gebaut wird nach .next-a“,
+  Build 45 s, „Neue Fehlerzeilen im Website-Log während npm ci/Build: 0“, „Umgeschaltet: .next → .next-a“, „Website antwortet
+  (Ordner .next-a)“. Live-Abfrage von außen (`https://diesdas.events/` und `/magazin`, alle 2–3 s, ab 12:52:53 – `npm ci`
+  lief 12:52:44–49 also vorher): während des ganzen Builds 200, **genau eine** Abfrage 502 um 12:53:36, eine Sekunde nach dem
+  Umschalten (Neustart-Fenster, wie in Abschnitt 2 vorgesehen), 2 s später wieder 200. Vorher fiel die Website bei jedem Deploy
+  rund eine Minute aus. Abnahme: (1) erfüllt; (2) erfüllt, 0 Fehlerzeilen; (4) Diagnose (Run 49534117622): `next-ordner` =
+  `.next-a`, letzte Startzeile nennt `.next-a`, `next-baut` fehlt, HTTP 200, Schleife lebt, keine Warnung; (5) Wächter von
+  Hand (Run 49534123279): Herzschlag `ergebnis=ok`. (3) **nicht leer:** `?? logs/waechter.txt` – die Herzschlag-Datei des
+  Wächters (Ausfallsicherheit), älter als dieser Plan; `.gitignore` ignorierte nur `logs/*.log`. Nachgezogen: `logs/waechter.txt`
+  in `.gitignore`, kommt mit dem zweiten Deploy (Abnahme 6). Nebenbei im Website-Log: viele Zeilen „Ort-Foto für … nicht
+  geladen: HTTP 400“ – unabhängig von diesem Plan, an die Orte-Sitzung weitergegeben.
 
 ---
 
