@@ -7,6 +7,7 @@ import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bildHolenGeprueft, bildMasse } from "../bild-proxy";
 import type { DddEvent } from "../typen";
+import type { Ausschnitt } from "./ausschnitt";
 import { bildEinordnen, grossGenug, zielErlaubt } from "./bildquellen";
 
 export const PRUEFUNG_GUELTIG_TAGE = 7;
@@ -21,6 +22,8 @@ export interface FolienBild {
   nennung: string | null;
   breite: number;
   hoehe: number;
+  /** Bildausschnitt dieser Folienposition (Plan Folienkorrektur 2.1); fehlt = auto */
+  ausschnitt?: Ausschnitt;
 }
 
 export interface BildHosts {

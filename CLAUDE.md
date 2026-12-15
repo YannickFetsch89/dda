@@ -16,10 +16,10 @@ DiesDasDüsseldorf ist ein vollautomatisiertes Event-Aggregations- und Publishin
 - **Sprache:** Python 3.11 (lokal wie in den GitHub-Jobs; keine Syntax, die erst ab 3.12 geht, z. B. gleiche Anführungszeichen in verschachtelten f-Strings) · TypeScript/Next.js 16 in `web/` (Node 22)
 - **Datenbank:** Supabase (PostgreSQL)
 - **KI Text:** Claude API für Kategorisierung, Beschreibungen, Magazin und (künftig) Social-Captions
-- **KI Bild:** nur für Magazin-Aufmacher (`docs/plan-magazin-aufmacher-2026-12-02.md`, `pipeline/magazin_bild.py`): xAI Grok Imagine (`XAI_API_KEY`), fester Stil je Rubrik, Schrift im Bild von Claude geprüft (sonst setzt die Website sie), fotorealistische Bilder werden verworfen, eigener Monatsdeckel 10 $ (Posten „bild“), Schalter `MAGAZIN_BILD_AKTIV`; eigenes Foto geht vor. Sonst keine automatische Bildgenerierung; feste KI-Symbolbilder unter `web/public/fallback/` (`docs/fallback-bilder.md`)
+- **KI Bild:** nur für Magazin-Aufmacher (`docs/plan-magazin-aufmacher-2026-12-02.md`, `pipeline/magazin_bild.py`): xAI Grok Imagine (GitHub-Secret `X_API_KEY_MAGAZIN`, im Job `XAI_API_KEY`), fester Stil je Rubrik, Schrift im Bild von Claude geprüft (sonst setzt die Website sie), fotorealistische Bilder werden verworfen, eigener Monatsdeckel 10 $ (Posten „bild“), Schalter `MAGAZIN_BILD_AKTIV`; eigenes Foto geht vor. Sonst keine automatische Bildgenerierung; feste KI-Symbolbilder unter `web/public/fallback/` (`docs/fallback-bilder.md`)
 - **Scraping:** Playwright (für dynamische Seiten), httpx + BeautifulSoup (für statische Seiten)
 - **Social-Grafiken und Reels:** Plan `docs/plan-social-2026-11-25.md` (Folien per `next/og` + `sharp` auf der Website, Reels per ffmpeg im GitHub-Job)
-- **Scheduling:** GitHub Actions (`.github/workflows/`): Scraper täglich 05:00 UTC (lässt nur jeden 3. Tag durch), Magazin, Social, Newsletter-Bestätigung, Meldungs-Mail, Geburtstagsmail, Website-Wächter; Social-Takt zusätzlich über pg_cron in Supabase
+- **Scheduling:** GitHub Actions (`.github/workflows/`): Scraper täglich 05:00 UTC (lässt nur jeden 3. Tag durch), Magazin, Social, Newsletter-Bestätigung, Meldungs-Mail, Geburtstagsmail, Website-Wächter; Social-Takt zusätzlich über pg_cron in Supabase. Weil GitHub geplante Läufe oft auslässt, prüft Supabase die Website alle 5 Minuten selbst und stößt den Wächter bei Ausfall per `workflow_dispatch` an (pg_cron + pg_net, `database/waechter_anstoss_2026-12-11.sql`, Plan `docs/plan-server-ausfallsicherheit-2026-12-11.md`)
 - **Posting:** Instagram- und Facebook-Graph-API (direkt, kein Drittanbieter), siehe Social-Plan
 - **Hosting:** Timme Hosting Managed VServer (Website per `next start` auf 127.0.0.1:3847 hinter nginx, kein root, Python über `uv`); Deploy per `.github/workflows/deploy.yml` über SSH
 - **Versionskontrolle:** GitHub, Repo `YannickFetsch89/dda` (öffentlich), Hauptbranch `claude/setup-project-structure-5QNOf`. **Jeder Push auf diesen Branch ist ein Live-Deploy.**
@@ -309,9 +309,18 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - **08.12.:** Kategorisierung dauerhaft 600 Events je Lauf (`KATEGORIEN_LIMIT`, Commit 3e03613); Social-Aufräum-SQL 2a
   und Löschen der Test-Posts durch den Auftraggeber ausgeführt; `story_auto` bleibt aus; Anwalt hat keine Bedenken zum
   Social-Vorhaben geäußert.
+- **13.12.: Sitemap aufgeteilt** (Plan `docs/plan-sitemap-indexierung-2026-12-11.md`, Schalter `SITEMAP_AUFGETEILT`
+  an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
+  nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).
+  Rückweg: Schalter aus + Deploy.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social).
-- **Termine:** Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
-  Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später.
+- **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
+  28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Node 22 im Home des Servers
+  (`deploy.yml`, `NODE_VERSION` + `NODE_SHA256`): vierteljährlich auf Sicherheitsversionen prüfen, Supportende Node 22
+  am 30.04.2027 → Umstieg auf Node 24 im März 2027 planen; Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
+  Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später; Sitemap: ab 27.12.2026 bei zwei Wochen ohne Befund
+  alten Code (`web/lib/sitemap-alt.ts`) und Schalter `SITEMAP_AUFGETEILT` entfernen, am 10.01.2027 Indexierung je
+  Teil-Sitemap in der Search Console notieren und `EVENTS_NAH_TAGE` (60) prüfen (Plan Schritt 7, Abschnitt 8).
 - **Bewusst nicht gemacht:** Toubiz-Abgleich der Weihnachtsmärkte (eigene, geprüfte Daten gehen vor);
   Spielplatz-Typ-Illustrationen (dauerhaft verworfen).
 - **Offene Grundsatzfrage:** Repo öffentlich → privat? Kosten der Actions-Minuten privat ≈ 2.900 min/Monat (davon ~2.200

@@ -1,21 +1,29 @@
 // Guide-Stadtteilseiten (/guides/{hub}/stadtteil/{slug}): welche Orte gehören zu welchem Hub und Stadtteil.
 // Dieselben Ladefunktionen wie die Hubs – nur freigegebene Orte, jeder mit seiner einen kanonischen URL (ortPfad).
-import { clubIndexierbar } from "./clubs";
-import { clubsLaden } from "./clubs-daten";
+import { clubIndexierbar, istSichtbarerClub } from "./clubs";
 import { clubKanonischerPfad } from "./clubs-json-ld";
 import { ortPfad } from "@/components/ort-karten";
-import { kneipenLaden } from "./kneipen-daten";
 import { MIN_EINTRAEGE, kanonischerStadtteil, type GuideHub } from "./landing";
-import { orteLaden } from "./orte";
-import { spielplaetzeLaden } from "./spielplaetze-daten";
+import { clubOrteLadenMitStatus, orteLadenMitStatus, type MitStatus } from "./orte";
+import { spielplaetzeLadenMitStatus } from "./spielplaetze-daten";
 import type { DddOrt } from "./typen";
 
 /** Alle Orte eines Hubs, wie der Hub sie zeigt. */
 export async function hubOrte(hub: GuideHub): Promise<DddOrt[]> {
-  if (hub === "restaurants-cafes") return orteLaden(["restaurant", "imbiss", "cafe"]);
-  if (hub === "kneipen-bars") return kneipenLaden();
-  if (hub === "spielplaetze") return spielplaetzeLaden(); // ausdrücklicher Zweig, kein Rückfall auf Clubs (Plan 5.1)
-  return clubsLaden();
+  return (await hubOrteMitStatus(hub)).liste;
+}
+
+/**
+ * Wie hubOrte, mit Fehlerkennzeichen (Sitemap: 503 statt leerer Liste, Plan Sitemap-Indexierung E9). Dieselbe Zuordnung:
+ * Restaurants & Cafés = restaurant, imbiss, cafe; Kneipen = kneipe (wie kneipenLaden); Spielplätze; Clubs =
+ * clubOrteLaden gefiltert mit istSichtbarerClub (wie clubsLaden).
+ */
+export async function hubOrteMitStatus(hub: GuideHub): Promise<MitStatus<DddOrt>> {
+  if (hub === "restaurants-cafes") return orteLadenMitStatus(["restaurant", "imbiss", "cafe"]);
+  if (hub === "kneipen-bars") return orteLadenMitStatus(["kneipe"]);
+  if (hub === "spielplaetze") return spielplaetzeLadenMitStatus(); // ausdrücklicher Zweig, kein Rückfall auf Clubs (Plan 5.1)
+  const clubs = await clubOrteLadenMitStatus();
+  return { liste: clubs.liste.filter(istSichtbarerClub), fehler: clubs.fehler };
 }
 
 /**

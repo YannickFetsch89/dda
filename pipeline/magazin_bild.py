@@ -205,7 +205,9 @@ def prompt_bauen(b: Briefing, stil: str, mit_text: bool, hinweis: str | None = N
             f'Typography: integrate exactly this German headline, spelled exactly as written, including umlauts: '
             f'"{b.bildzeile}". Below it, a smaller subline, spelled exactly: "{b.unterzeile}". The lettering must be '
             "elegant, highly legible, styled to match the illustration (like a premium event poster), set as a compact "
-            "centered block: break the headline onto two centered lines if it has more than two words. All lettering "
+            "centered block: break the headline onto two centered lines if it has more than two words. The lettering "
+            "block must sit exactly on the vertical center axis of the image, with equal empty space to its left and "
+            "right, in the upper half of the image. All lettering "
             "must stay inside the middle 55 percent of the image width with generous empty margin left and right, so "
             "it survives a square center crop. No other text, letters, numbers, signs, logos or brand names anywhere "
             "in the image.")
@@ -331,6 +333,204 @@ def bewerten(pr: dict) -> str | None:
     if pr.get("text_im_breitbild_vollstaendig") is False:
         return "Schrift im 16:9-Zuschnitt angeschnitten"
     return None
+
+
+# ── Schrift genau mittig (Plan Abschnitt 12, Nachtrag 10.12.2026) ─────────────────────────────────
+# Das Bildmodell setzt den Schriftblock im Mittel ≈ 2 % zu weit rechts. Gemessen wird ohne Modell (nur Pillow), danach
+# schneidet der Job auf der Gegenseite einen Streifen ab, so dass die Schrift genau auf der Mittelachse sitzt.
+
+MESS_BREITE = 480           # Arbeitsbreite der Messung (Buchstabenstriche ≈ 3–6 px, Papierwolken ≫ 10 px)
+MITTE_TOLERANZ = 0.005      # bis 0,5 % Versatz bleibt das Bild ungeschnitten
+MITTE_MAX = 0.05            # über 5 % → verwerfen (Schnitt wäre zu groß)
+MITTE_STREUUNG_MAX = 0.015  # Überschriftzeilen dürfen höchstens so weit auseinanderliegen, sonst „nicht sicher“
+LUECKEN = (0.45, 0.6, 0.75, 0.9)   # erlaubte Lücke in einer Zeile, × Zeilenhöhe (Wortabstand je nach Schrift)
+
+
+@dataclass
+class Mitte:
+    mitte: float            # Mitte des Schriftblocks, Anteil der Bildbreite (0,5 = genau mittig)
+    links: float
+    rechts: float
+    zeilen: int
+    streuung: float         # größter Abstand der Zeilenmitten, Anteil der Bildbreite
+    sicher: bool
+
+    @property
+    def versatz(self) -> float:
+        return self.mitte - 0.5
+
+
+def _otsu(hist: list[int]) -> int:
+    gesamt = sum(hist)
+    summe = sum(i * h for i, h in enumerate(hist))
+    wb = sb = 0
+    best_v, best_t = -1.0, 127
+    for t in range(256):
+        wb += hist[t]
+        if wb == 0:
+            continue
+        wf = gesamt - wb
+        if wf == 0:
+            break
+        sb += t * hist[t]
+        v = wb * wf * (sb / wb - (summe - sb) / wf) ** 2
+        if v > best_v:
+            best_v, best_t = v, t
+    return best_t
+
+
+def _schrift_maske(im: Image.Image) -> Image.Image:
+    """Maske der dünnen Striche in Schriftfarbe: Minderheitsfarbe im Mittelfeld minus große Flächen (Öffnen)."""
+    from PIL import ImageChops, ImageFilter
+    g = im.convert("L")
+    g = g.resize((MESS_BREITE, max(1, round(g.height * MESS_BREITE / g.width))), Image.BILINEAR)
+    w, h = g.size
+    feld = g.crop((int(w * .3), int(h * .05), int(w * .7), int(h * .6))).histogram()
+    t = _otsu(feld)
+    hell = sum(feld[t + 1:]) < sum(feld[:t + 1])   # Schrift = Minderheit im Mittelfeld
+    tinte = g.point(lambda v: 255 if (v > t) == hell else 0)
+    offen = tinte.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(11))
+    return ImageChops.subtract(tinte, offen)
+
+
+def _zeilen(px, w: int, h: int) -> list[tuple[int, int]]:
+    """Textzeilen: Zeilenbänder mit Tinte im Mittelstreifen (40–60 %), obere 65 % des Bildes, mind. 2 % hoch."""
+    x0, x1 = int(w * .40), int(w * .60)
+    belegt = [y for y in range(int(h * .02), int(h * .65))
+              if sum(1 for x in range(x0, x1) if px[x, y]) / (x1 - x0) > 0.05]
+    gruppen: list[list[int]] = []
+    for y in belegt:
+        if gruppen and y - gruppen[-1][-1] <= max(2, h * .012):
+            gruppen[-1].append(y)
+        else:
+            gruppen.append([y])
+    return [(g[0], g[-1] + 1) for g in gruppen if g[-1] + 1 - g[0] >= h * .02]
+
+
+def _abschnitte(px, w: int, h: int, a: int, b: int) -> list[tuple[int, int]]:
+    """Waagerechte Tinten-Abschnitte einer Zeile, ohne Türme/Masten und ohne einzelne Sterne."""
+    hz = b - a
+    band = max(2, round(hz * 0.3))
+
+    def anteil(x: int, y0: int, y1: int) -> float:
+        y0, y1 = max(0, y0), min(h, y1)
+        return sum(1 for y in range(y0, y1) if px[x, y]) / max(1, y1 - y0)
+
+    tinte = []
+    for x in range(w):
+        t = sum(1 for y in range(a, b) if px[x, y]) / hz > 0.04
+        if t and anteil(x, a - band, a) > 0.5 and anteil(x, b, b + band) > 0.5:
+            t = False       # läuft über und unter der Zeile weiter → Turm, Mast, Baum
+        tinte.append(t)
+    roh: list[tuple[int, int]] = []
+    x = 0
+    while x < w:
+        if tinte[x]:
+            s = x
+            while x < w and tinte[x]:
+                x += 1
+            roh.append((s, x))
+        else:
+            x += 1
+    nah, klein = max(2, round(w * 0.01)), max(2, round(w * 0.008))
+    return [(s, e) for i, (s, e) in enumerate(roh)
+            if e - s >= klein or (i > 0 and s - roh[i - 1][1] <= nah) or (i + 1 < len(roh) and roh[i + 1][0] - e <= nah)]
+
+
+def _ausdehnungen(seg: list[tuple[int, int]], w: int, hz: int) -> list[tuple[int, int, float]]:
+    """Mögliche Ausdehnungen (links, rechts, Lückenweite) vom Abschnitt an der Bildmitte nach außen."""
+    if not seg:
+        return []
+    m = w / 2
+    i = min(range(len(seg)), key=lambda k: 0 if seg[k][0] <= m <= seg[k][1] else min(abs(seg[k][0] - m), abs(seg[k][1] - m)))
+    erg: dict[tuple[int, int], float] = {}
+    for f in LUECKEN:
+        luecke = max(3, round(hz * f))
+        l = r = i
+        while l > 0 and seg[l][0] - seg[l - 1][1] <= luecke:
+            l -= 1
+        while r + 1 < len(seg) and seg[r + 1][0] - seg[r][1] <= luecke:
+            r += 1
+        erg.setdefault((seg[l][0], seg[r][1]), f)
+    return [(l, r, f) for (l, r), f in erg.items()]
+
+
+def schrift_mitte(daten: bytes | Image.Image) -> Mitte | None:
+    """Mitte des Schriftblocks (Überschriftzeilen) messen. None = keine Schrift gefunden."""
+    import itertools
+    im = daten if isinstance(daten, Image.Image) else Image.open(io.BytesIO(daten))
+    maske = _schrift_maske(im)
+    w, h = maske.size
+    px = maske.load()
+    zeilen = _zeilen(px, w, h)
+    if not zeilen:
+        return None
+    # Überschrift: oberste Zeile mit mind. 3,5 % Bildhöhe (Unterzeile und Sterne sind kleiner), dazu bis zu zwei
+    # direkt folgende Zeilen ähnlicher Höhe
+    start = next((k for k, (a, b) in enumerate(zeilen) if b - a >= h * .035), None)
+    if start is None:
+        return None
+    kopf = [zeilen[start]]
+    for a, b in zeilen[start + 1:start + 3]:
+        if a - kopf[-1][1] <= h * .08 and b - a >= 0.6 * (kopf[0][1] - kopf[0][0]):
+            kopf.append((a, b))
+        else:
+            break
+    moeglich = [_ausdehnungen(_abschnitte(px, w, h, a, b), w, b - a) for a, b in kopf]
+    if any(not m for m in moeglich):
+        return None
+    # Kombination, bei der die Zeilen dieselbe Mitte haben; bei Gleichstand die engeren Lücken
+    bester = None
+    for kombi in itertools.product(*moeglich):
+        mitten = [(l + r) / 2 for l, r, _ in kombi]
+        wert = (round((max(mitten) - min(mitten)) / w, 3), sum(f for *_, f in kombi))
+        if bester is None or wert < bester[0]:
+            bester = (wert, kombi)
+    (streuung, _), kombi = bester
+    l, r = min(k[0] for k in kombi), max(k[1] for k in kombi)
+    # Eine Zeile allein ist nur sicher, wenn alle Lückenweiten dasselbe ergeben
+    sicher = streuung <= MITTE_STREUUNG_MAX if len(kopf) > 1 else len(moeglich[0]) == 1
+    return Mitte(round((l + r) / 2 / w, 4), round(l / w, 4), round(r / w, 4), len(kopf), streuung, sicher)
+
+
+def mittig_schneiden(daten: bytes, mitte: float) -> bytes:
+    """Streifen auf der Gegenseite abschneiden, bis die Schrift auf der Mittelachse sitzt; unten denselben Anteil der
+    Höhe, damit das Bild 3:2 bleibt (oben nichts – die Schrift steht oben und muss im 16:9-Zuschnitt bleiben)."""
+    im = Image.open(io.BytesIO(daten)).convert("RGB")
+    w, h = im.size
+    anteil = abs(2 * mitte - 1)                 # 2 × Versatz
+    weg_b, weg_h = round(w * anteil), round(h * anteil)
+    links = weg_b if mitte > 0.5 else 0
+    im = im.crop((links, 0, links + w - weg_b, h - weg_h))
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
+
+
+def mitte_ausrichten(daten: bytes) -> tuple[bytes, dict, str | None]:
+    """Messen und ggf. gerade schneiden. Rückgabe: Bilddaten, Eintrag für die Variante, Grund zum Verwerfen."""
+    m = schrift_mitte(daten)
+    if m is None or not m.sicher:
+        return daten, {"sicher": False}, None
+    eintrag = {"sicher": True, "gemessen": round(m.versatz * 100, 1), "korrigiert": False}
+    if abs(m.versatz) > MITTE_MAX:
+        return daten, eintrag, f"Schrift {m.versatz * 100:+.1f} % neben der Mitte"
+    if abs(m.versatz) > MITTE_TOLERANZ:
+        daten = mittig_schneiden(daten, m.mitte)
+        danach = schrift_mitte(daten)
+        eintrag.update({"korrigiert": True, "danach": round(danach.versatz * 100, 1) if danach else None})
+    return daten, eintrag, None
+
+
+def _mitte_text(mitte: dict | None) -> str:
+    """Kurztext fürs Log."""
+    if not mitte:
+        return ""
+    if not mitte.get("sicher"):
+        return ", Mitte nicht gemessen"
+    if mitte.get("korrigiert"):
+        return f", Mitte {mitte['gemessen']:+.1f} % → {mitte.get('danach') if mitte.get('danach') is not None else '?'} %"
+    return f", Mitte {mitte['gemessen']:+.1f} % (ok)"
 
 
 def webp(daten: bytes | Image.Image) -> bytes:
@@ -539,8 +739,23 @@ def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *
                     except XaiAbgelehnt:
                         db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": 0})
                         raise
+                    daten, mitte = roh.daten, None
+                    if mit_text:
+                        # Schrift genau mittig (Plan Abschnitt 12): messen, ggf. schneiden – vor der Claude-Prüfung,
+                        # damit Claude die Zuschnitte des fertigen Bildes prüft
+                        try:
+                            daten, mitte, mitte_grund = mitte_ausrichten(roh.daten)
+                        except Exception as e:  # noqa: BLE001 – Messfehler darf die Variante nicht kosten
+                            logger.warning("Aufmacher %s: Mitte nicht messbar (%s)", b.get("slug"), type(e).__name__)
+                            daten, mitte, mitte_grund = roh.daten, {"sicher": False}, None
+                        if mitte_grund:
+                            db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": roh.kosten_usd})
+                            summe += roh.kosten_usd
+                            hinweise.append(f"Mit Schrift verworfen: {mitte_grund}")
+                            logger.info("Aufmacher %s: verworfen (%s)", b.get("slug"), mitte_grund)
+                            continue
                     try:
-                        pr, k_pruef = pruefen(roh.daten, briefing, mit_text)
+                        pr, k_pruef = pruefen(daten, briefing, mit_text)
                     except Exception:
                         db.kosten_aktualisieren(kid, {"art": "gemessen", "kosten_usd": roh.kosten_usd})
                         raise
@@ -554,14 +769,14 @@ def aufmacher_erzeugen(db: BildDatenbank, speicher: Speicher, beitrag_id: str, *
                         continue
                     vid = _variante_id("ki")
                     pfad = f"{beitrag_id}/{vid}.webp"
-                    speicher.hochladen(pfad, webp(roh.daten), "image/webp")
+                    speicher.hochladen(pfad, webp(daten), "image/webp")
                     neu.append({"id": vid, "art": "ki", "stil": stil, "modell": BILD_MODELL, "pfad": f"/magazin-bilder/{pfad}",
-                                "prompt": prompt, "hinweis": hinweis or None, "pruefung": pr,
+                                "prompt": prompt, "hinweis": hinweis or None, "pruefung": pr, "mitte": mitte,
                                 "alt": (pr.get("alt_text") or "").strip()[:200], "text_im_bild": mit_text,
                                 "fotorealistisch": False, "kosten_usd": kosten,
                                 "erstellt_am": datetime.now(timezone.utc).isoformat()})
-                    logger.info("Aufmacher %s: Variante %s (%s, Schrift %s, %.2f $)", b.get("slug"), vid, stil,
-                                "im Bild" if mit_text else "vom Renderer", kosten)
+                    logger.info("Aufmacher %s: Variante %s (%s, Schrift %s, %.2f $)%s", b.get("slug"), vid, stil,
+                                "im Bild" if mit_text else "vom Renderer", kosten, _mitte_text(mitte))
                     fertig = True
                     break
                 if fertig:

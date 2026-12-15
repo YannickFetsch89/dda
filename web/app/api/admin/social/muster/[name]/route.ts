@@ -18,7 +18,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
       // nur eigene Bilder (Pfade unter /ort-bilder), keine Abrufe nach außen
       const bytes = await folienBildBytes(x.original, KEINE_HOSTS);
       if (!bytes) return adminAntwort(409, { fehler: `Musterbild fehlt: ${x.original}` }, setCookies);
-      bilder[x.schluessel] = await bildZuschneiden(bytes, x.b, x.h);
+      bilder[x.schluessel] = await bildZuschneiden(bytes, x.b, x.h, x.ausschnitt);
     }
     const jpeg = await folieRendern(m.folie, format, bilder, { serie: m.serie });
     const antwort = new Response(new Uint8Array(jpeg), {

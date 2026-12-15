@@ -93,10 +93,11 @@ export function preisText(e: DddEvent) {
 type Variante = "standard" | "reihe" | "grid" | "rang";
 
 /** grund: kleine Zeile unter der Karte, z. B. die Begründung eines persönlichen Vorschlags (Mein Bereich 3.3) */
-export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string }) {
+/** mitKategorie: data-kategorie am <article> für den Kategorie-Filter im Browser (/ausblick, Plan Sitemap-Indexierung 6a) */
+export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund, mitKategorie = false }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean }) {
   const klassen = ["karte", variante !== "standard" && `karte--${variante}`, gross && "karte--gross"].filter(Boolean).join(" ");
   return (
-    <article className={klassen} role="listitem">
+    <article className={klassen} role="listitem" data-kategorie={mitKategorie ? e.kategorie : undefined}>
       <Bild e={e}>
         {variante !== "reihe" && <KatBadge slug={e.kategorie} />}
         {rang !== undefined && <span className="rang">{rang}</span>}

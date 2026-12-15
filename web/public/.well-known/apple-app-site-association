@@ -13,6 +13,7 @@
           { "/": "/konto/geburtstag-abmelden*", "exclude": true, "comment": "Abmelde-Link der Geburtstagsmail" },
           { "/": "/newsletter*", "exclude": true, "comment": "Newsletter bestätigen und abmelden" },
           { "/": "/im-browser*", "exclude": true, "comment": "Weg aus der App in den Systembrowser" },
+          { "/": "/datenauskunft*", "exclude": true, "comment": "Datenauskunft im Systembrowser (Ziel von /im-browser)" },
           { "/": "*", "comment": "alle übrigen Seiten öffnen die App" }
         ]
       }

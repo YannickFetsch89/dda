@@ -18,7 +18,7 @@ import { EventKarte, Icon, KompaktKarte, Leer, ListenZeile, ThumbZeile, Bild, Gr
 import { eventPoolLaden, vergangeneWochenendEvents } from "@/lib/daten";
 import { jeEventEinmal, filtern, istKostenlos, unterkategorienZaehlen, nachBeliebtheit, nachNeu, nachZeit, neuSeit, stadtteileZaehlen, startrasterKlasse, themenZaehlen, uhrzeitenVon } from "@/lib/ableitungen";
 import { startseitenAuswahl } from "@/lib/startseite";
-import { MONATE, WT_KURZ, kostenlosKennzahl, plusTage, tagesleistenLaenge, tagKurz, tagMonat, wochentag, zeitraumImSatz, metaZeile } from "@/lib/datum";
+import { MONATE, WT_KURZ, claimZeitraum, kostenlosKennzahl, plusTage, tagesleistenLaenge, tagKurz, tagMonat, wochentag, zeitraumImSatz, metaZeile } from "@/lib/datum";
 import { kategorie, katStil } from "@/lib/kategorien";
 import { stadtteilName } from "@/lib/stadtteile";
 import type { DddEvent } from "@/lib/typen";
@@ -69,6 +69,7 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
   const { pool, z, imZeitraum, woche, tipp, picks, vonRedaktion, beliebt, wochenende } = auswahl;
   const { heute } = pool;
   const istHeute = z.von === heute && z.bis === heute;
+  const claimFest = claimZeitraum(z, heute);
 
   // Hero
   const neu = neuSeit(pool.events, pool.jetzt).sort(nachNeu);
@@ -113,7 +114,7 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
           <div className="hero__oben">
             <h1 className="hero__claim d">
               Was geht <span className="claim-umbruch nur-mobil" />
-              <ClaimWort />
+              <ClaimWort key={claimFest ?? "rotation"} fest={claimFest} />
               <span className="claim-umbruch nur-mobil" /> in Düsseldorf?
             </h1>
             <div className="kennzahlen">

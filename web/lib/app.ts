@@ -89,6 +89,48 @@ export async function appTeilen(titel: string, adresse: string): Promise<boolean
   return true;
 }
 
+/**
+ * Ist der Start-Link (getLaunchUrl) eine eigene Adresse? Dann kam man über einen Link, und die Startanimation entfällt
+ * (Plan App-Erlebnis E3) – auch wenn der Link genau auf die gerade offene Seite zeigt (Cursor-Prüfung 15.12.2026,
+ * Befund 3). Beim Start über das App-Symbol gibt es keinen Start-Link. Reine Funktion für Tests.
+ */
+export function startUeberLink(roh: unknown): boolean {
+  if (typeof roh !== "string") return false;
+  try {
+    return eigeneAdresse(new URL(roh));
+  } catch {
+    return false;
+  }
+}
+
+/** Wurde die App über einen App-Link gestartet? Höchstens `warten` ms, sonst nein. */
+export async function appUeberLinkGestartet(warten = 400): Promise<boolean> {
+  if (!istApp()) return false;
+  const frist = new Promise<undefined>((ok) => setTimeout(() => ok(undefined), warten));
+  try {
+    const r = (await Promise.race([aufrufen("App", "getLaunchUrl"), frist])) as { url?: unknown } | undefined;
+    return startUeberLink(r?.url);
+  } catch {
+    return false;
+  }
+}
+
+/** Version und Build der App-Hülle (App-Plugin getInfo), z. B. „1.0.0 (4)“; außerhalb der App oder bei Fehler null. */
+export async function appVersion(): Promise<string | null> {
+  try {
+    const r = (await aufrufen("App", "getInfo")) as { version?: unknown; build?: unknown } | undefined;
+    if (typeof r?.version !== "string") return null;
+    return typeof r.build === "string" && r.build ? `${r.version} (${r.build})` : r.version;
+  } catch {
+    return null;
+  }
+}
+
+/** Nativen Startbildschirm sofort ausblenden (SplashScreen-Plugin der Hülle); ohne Plugin ohne Wirkung. */
+export function startbildAusblenden(): void {
+  void aufrufen("SplashScreen", "hide", { fadeOutDuration: 150 }).catch(() => {});
+}
+
 /** App-Link: zur Adresse springen, wenn sie zur Website gehört und nicht schon offen ist. */
 function zuAppLink(roh: unknown): void {
   if (typeof roh !== "string") return;

@@ -31,12 +31,20 @@ Was beim Speichern passiert (ein Update je Platz, sofort live; Website-Cache bis
 Bilder mit Personen: erlaubt, wenn niemand erkennbar ist (weit weg, von hinten oder stark seitlich, kein klares Gesicht;
 Auftraggeber 02.12.2026). Fotos mit erkennbaren Gesichtern nicht wählen.
 
-Nutzung (im Repo-Stamm, Python aus DD/.venv):
+Nutzung (im Repo-Stamm oder in einem Worktree, Python aus C:/Claude_DDD/.venv):
   python -m scraper.spielplaetze.pflege [--trocken]       → http://127.0.0.1:3660
   python -m scraper.spielplaetze.pflege --nach-deploy
   python -m scraper.spielplaetze.pflege --zurueck <slug>
-Die Daten (Fotos, Kandidaten) liegen in data/spielplaetze/; fehlt der Ordner im Worktree, wird ../DD/data genutzt
-(oder --daten <Pfad zum data-Ordner>).
+  python -m scraper.spielplaetze.pflege --google-alle [--trocken]   → Google-Fotos aller aktiven Plätze vorab laden
+                                                                     (kostet; --trocken nennt nur Zahl und Kosten)
+  python -m scraper.spielplaetze.pflege --haken-aus-db              → „✓ gespeichert“ aus der Datenbank wiederherstellen
+  python -m scraper.spielplaetze.pflege --namen-erneuern [--trocken] → abgelaufene Google-Fotonamen (Haupt- und weitere
+                                       Bilder) über Urheber + Bildgröße auf die mit --google-alle geladenen umstellen
+Die Daten (Fotos, Kandidaten, Protokoll) liegen im data-Ordner des Haupt-Checkouts (bei Worktrees über git ermittelt,
+z. B. C:/Claude_DDD/data), sonst in ./data (oder --daten <Pfad zum data-Ordner>). Schlüssel (SUPABASE_URL,
+SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY) kommen aus .env bzw. web/.env.local hier oder im Haupt-Checkout.
+Nach Verlust der lokalen Daten (Neuaufsetzen 08.12.2026): --google-alle lädt die Fotos neu, --haken-aus-db stellt die
+Haken her; schon gespeicherte weitere Google-Bilder kommen aus der Datenbank (bestand_kandidaten), gehen also nicht verloren.
 """
 from __future__ import annotations
 
@@ -46,7 +54,9 @@ import json
 import logging
 import math
 import os
+import hashlib
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -57,9 +67,6 @@ from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
 import httpx
 from dotenv import load_dotenv
-
-load_dotenv(Path("web/.env.local"))
-load_dotenv()
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -76,6 +83,12 @@ SPERRE = threading.Lock()
 # Wird in main() bzw. daten_wurzel() gesetzt
 DATEN = Path("data")
 
+# Google Places API (New), USD: Fotoliste über Place Details (Feld photos, SKU Pro) und je Foto ein Medienabruf
+PREIS_LISTE = 0.017
+PREIS_FOTO = 0.007
+MAX_FOTOS = 10            # mehr liefert Google je Platz nicht
+FOTO_BREITE = 1200
+
 # Geräte, Extras, Alter, Typen – Schlüssel wie in web/lib/spielplaetze.ts
 GERAETE = [("sandkasten", "Sandkasten"), ("schaukel", "Schaukel"), ("rutsche", "Rutsche"), ("klettern", "Klettern"),
            ("wasserspiel", "Wasserspiel"), ("seilbahn", "Seilbahn"), ("tischtennis", "Tischtennis"), ("fussball", "Fußball"),
@@ -89,7 +102,8 @@ TYPEN = [("kinder", "Spielplatz"), ("wasser", "Wasserspielplatz"), ("wald", "Wal
 GERAET_WERTE = ("ja", "nein")
 EXTRA_WERTE = ("ja", "teilweise", "nein")
 QUELLE_TEXT = {"osm": "OSM", "zitat": "Text", "sichtung": "Sichtung", "foto_ki": "KI Foto", "luftbild_ki": "KI Luftbild"}
-REITER = [("sichtbar", "Sichtbar"), ("offen", "Noch offen"), ("ohne_bild", "Ohne Bild"), ("unsichtbar", "Nicht sichtbar")]
+REITER = [("sichtbar", "Sichtbar"), ("offen", "Noch offen"), ("ohne_bild", "Ohne Bild"), ("abgelaufen", "Bild abgelaufen"),
+          ("unsichtbar", "Nicht sichtbar")]
 FOKUS_MUSTER = re.compile(r"^(oben|unten|(100|[1-9]?\d)%)$")
 GOOGLE_HOSTS = ("googleusercontent.com", "ggpht.com", "gstatic.com", "google.com", "googleapis.com")
 # Felder in extras, die diese Seite verantwortet (für Protokoll und Zurücksetzen)
@@ -101,15 +115,36 @@ REDAKTION_EIGENE = ("alter", "typ")
 
 # ── Pfade und Dateien ─────────────────────────────────────────────────────────
 
-def daten_wurzel(angabe: str | None = None) -> Path:
-    """data-Ordner: Angabe, sonst ./data (wenn dort Spielplatz-Fotos liegen), sonst ../DD/data (Haupt-Checkout)."""
+def haupt_checkout() -> Path | None:
+    """Ordner des Haupt-Checkouts (bei Worktrees unter .claude/worktrees/… der gemeinsame Repo-Ordner), über git."""
+    try:
+        r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True, timeout=10)
+    except Exception:  # noqa: BLE001 – ohne git bleibt es beim aktuellen Ordner
+        return None
+    pfad = r.stdout.strip()
+    return Path(pfad).parent if r.returncode == 0 and pfad else None
+
+
+def daten_wurzel(angabe: str | None = None, haupt: Path | None = None) -> Path:
+    """data-Ordner: Angabe, sonst der des Haupt-Checkouts (überlebt das Aufräumen von Worktrees), sonst ./data."""
     if angabe:
         return Path(angabe)
-    hier = Path("data")
-    if (hier / "spielplaetze" / "fotos").is_dir():
-        return hier
-    haupt = Path("..") / "DD" / "data"
-    return haupt if (haupt / "spielplaetze").is_dir() else hier
+    if haupt and (haupt / "data").is_dir():
+        return haupt / "data"
+    return Path("data")
+
+
+def umgebung_laden(haupt: Path | None) -> None:
+    """Schlüssel aus .env und web/.env.local – hier zuerst, dann im Haupt-Checkout; ein früher gelesener Wert gewinnt.
+    .env vor web/.env.local, weil dort nach dem Neuaufsetzen noch Platzhalter stehen können."""
+    orte = [Path(".env"), Path("web/.env.local")]
+    if haupt:
+        orte[1:1] = [haupt / ".env"]
+        orte.append(haupt / "web" / ".env.local")
+    for pfad in orte:
+        if pfad.is_file():
+            load_dotenv(pfad)
 
 
 def ordner() -> Path:
@@ -135,6 +170,16 @@ def pfad_nachgeladen() -> Path:
 def pfad_eigene() -> Path:
     """Eingefügte Screenshots (z. B. Street View) je Platz – die Dateien liegen unter ZIEL (web/public)."""
     return ordner() / "eigene.json"
+
+
+def kurz(name: str) -> str:
+    """Kurzer, fester Dateiname zu einem Google-Fotonamen."""
+    return hashlib.sha1(name.encode("utf-8")).hexdigest()[:12]
+
+
+def bestand_datei(ort_id: str, name: str) -> Path:
+    """Vorschau eines schon gespeicherten weiteren Google-Bildes."""
+    return ordner() / "bestand" / ort_id / f"{kurz(name)}.jpg"
 
 
 def json_lesen(pfad: Path, standard):
@@ -187,6 +232,28 @@ def kandidaten_laden() -> dict[str, list[dict]]:
     return ergebnis
 
 
+def bestand_kandidaten(ort: dict) -> list[dict]:
+    """Schon gespeicherte weitere Google-Bilder des Platzes als Kandidaten (Vorschau, falls geladen). So gehen sie beim
+    Speichern nicht verloren, auch wenn die lokalen Kandidaten fehlen oder Google den Fotonamen inzwischen geändert hat."""
+    ergebnis = []
+    for b in (ort.get("extras") or {}).get("bilder_weitere") or []:
+        g = b.get("google_foto") or {}
+        if b.get("art") != "google" or not g.get("name") or any(x["name"] == g["name"] for x in ergebnis):
+            continue
+        datei = bestand_datei(ort["id"], g["name"])
+        ergebnis.append({**{f: g.get(f) for f in ("name", "breite", "hoehe", "autor", "autor_url")}, "bestand": True,
+                         "vorschau": datei.relative_to(DATEN).as_posix() if datei.is_file() else None})
+    return ergebnis
+
+
+def kandidaten_fuer(ort: dict, alle: dict[str, list[dict]]) -> list[dict]:
+    """Kandidaten eines Platzes in fester Reihenfolge: zuerst der Bestand aus der Datenbank, dann die lokalen
+    (Abgleich-Runden, Nachgeladenes, Screenshots). Seite, Speichern und Einfügen nutzen dieselbe Liste (gleiche Indizes)."""
+    bestand = bestand_kandidaten(ort)
+    namen = {k["name"] for k in bestand}
+    return bestand + [k for k in alle.get(ort["id"], []) if k["name"] not in namen]
+
+
 EINFUEGEN_MAX = 20 * 1024 * 1024
 NACHWEIS_STREETVIEW = "Google Street View"
 
@@ -232,48 +299,111 @@ def lokal_live(pfad: str) -> bool:
         return False
 
 
-def google_fotos_laden(ort: dict) -> int:
-    """Alle Google-Fotos eines Platzes (bis zu 10, mit Urheber) nachladen. Braucht extras.spielplatz.google.place_id.
-    Kostet: 1 Place-Details-Abruf + je Foto 1 Medienabruf. Gibt die Zahl neuer Fotos zurück."""
-    key = os.environ["GOOGLE_PLACES_API_KEY"]
-    place_id = (((ort.get("extras") or {}).get("spielplatz") or {}).get("google") or {}).get("place_id")
-    if not place_id:
-        raise RuntimeError("kein Google-Eintrag für diesen Spielplatz")
+def place_id(ort: dict) -> str | None:
+    return (((ort.get("extras") or {}).get("spielplatz") or {}).get("google") or {}).get("place_id")
+
+
+def foto_holen(name: str, key: str, ort_name: str) -> bytes | None:
+    """Ein Google-Foto (Medienabruf, kostet PREIS_FOTO). Fehlermeldungen enthielten den Schlüssel – nur den Typ loggen."""
     try:
-        r = httpx.get(f"https://places.googleapis.com/v1/places/{place_id}",
+        m = httpx.get(f"https://places.googleapis.com/v1/{name}/media", params={"maxWidthPx": FOTO_BREITE, "key": key},
+                      timeout=30, follow_redirects=True)
+    except Exception as fehler:  # noqa: BLE001
+        logger.warning("%s: Google-Foto nicht ladbar (%s)", ort_name, type(fehler).__name__)
+        return None
+    if m.status_code != 200 or not m.headers.get("content-type", "").startswith("image/"):
+        logger.warning("%s: Google-Foto nicht ladbar (HTTP %s)", ort_name, m.status_code)
+        return None
+    return m.content
+
+
+def bestand_vorschau_laden(ort: dict) -> int:
+    """Vorschau der schon gespeicherten weiteren Google-Bilder holen, soweit sie lokal fehlt. Gibt die Zahl der Abrufe zurück."""
+    key, abrufe = os.environ["GOOGLE_PLACES_API_KEY"], 0
+    for k in bestand_kandidaten(ort):
+        datei = bestand_datei(ort["id"], k["name"])
+        if datei.is_file():
+            continue
+        abrufe += 1
+        daten = foto_holen(k["name"], key, ort["name"])
+        if daten:
+            datei.parent.mkdir(parents=True, exist_ok=True)
+            datei.write_bytes(daten)
+        time.sleep(0.3)
+    return abrufe
+
+
+def google_fotos_laden(ort: dict) -> int:
+    """Alle Google-Fotos eines Platzes (bis zu 10, mit Urheber) laden. Braucht extras.spielplatz.google.place_id.
+    Kostet: 1 Place-Details-Abruf + je neuem Foto 1 Medienabruf (zusammen höchstens etwa 0,09 $).
+    Der Platz wird auch ohne neue Fotos als geladen vermerkt (--google-alle überspringt ihn dann). Gibt die Zahl neuer Fotos zurück."""
+    key = os.environ["GOOGLE_PLACES_API_KEY"]
+    pid = place_id(ort)
+    if not pid:
+        raise RuntimeError("kein Google-Eintrag für diesen Spielplatz")
+    bestand_vorschau_laden(ort)
+    try:
+        r = httpx.get(f"https://places.googleapis.com/v1/places/{pid}",
                       headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": "photos"}, timeout=20)
     except Exception as f:
         raise RuntimeError(f"Google nicht erreichbar ({type(f).__name__})") from None
     if r.status_code != 200:
         raise RuntimeError(f"Google-Fotoliste: HTTP {r.status_code}")
     fotos = r.json().get("photos") or []
-    bekannt = {k["name"] for k in kandidaten_laden().get(ort["id"], [])}
+    bekannt = {k["name"] for k in kandidaten_fuer(ort, kandidaten_laden())}
     neu = []
-    for f in fotos:
-        if f.get("name") in bekannt:
+    for f in fotos[:MAX_FOTOS]:
+        if not f.get("name") or f["name"] in bekannt:
             continue
-        try:
-            m = httpx.get(f"https://places.googleapis.com/v1/{f['name']}/media", params={"maxWidthPx": 1200, "key": key},
-                          timeout=30, follow_redirects=True)
-        except Exception as fehler:   # Fehlermeldung enthielte den Schlüssel – nur den Typ loggen
-            logger.warning("%s: Google-Foto nicht ladbar (%s)", ort["name"], type(fehler).__name__)
+        daten = foto_holen(f["name"], key, ort["name"])
+        time.sleep(0.3)
+        if not daten:
             continue
-        if m.status_code != 200 or not m.headers.get("content-type", "").startswith("image/"):
-            continue
-        ziel = ordner() / "google" / ort["id"] / f"{len(bekannt) + len(neu)}.jpg"
+        ziel = ordner() / "google" / ort["id"] / f"{kurz(f['name'])}.jpg"
         ziel.parent.mkdir(parents=True, exist_ok=True)
-        ziel.write_bytes(m.content)
+        ziel.write_bytes(daten)
         autor = (f.get("authorAttributions") or [{}])[0]
         neu.append({"name": f["name"], "breite": f.get("widthPx"), "hoehe": f.get("heightPx"), "autor": autor.get("displayName"),
                     "autor_url": autor.get("uri"), "vorschau": ziel.relative_to(DATEN).as_posix(), "nachgeladen": True})
-        time.sleep(0.3)
-    if neu:
-        with SPERRE:
-            alle = json_lesen(pfad_nachgeladen(), {})
-            alle.setdefault(ort["id"], []).extend(neu)
-            json_schreiben(pfad_nachgeladen(), alle)
-    logger.info("%s: %d Google-Fotos nachgeladen", ort["name"], len(neu))
+    with SPERRE:
+        alle = json_lesen(pfad_nachgeladen(), {})
+        alle.setdefault(ort["id"], []).extend(neu)
+        json_schreiben(pfad_nachgeladen(), alle)
+    logger.info("%s: %d Google-Fotos geladen (%d in der Liste)", ort["name"], len(neu), len(fotos))
     return len(neu)
+
+
+def google_offen(orte: list[dict], nachgeladen: dict) -> list[dict]:
+    """Aktive Plätze mit Google-Eintrag, deren Fotos in diesem data-Ordner noch nicht geladen wurden."""
+    return [o for o in orte if o.get("aktiv") and place_id(o) and o["id"] not in nachgeladen]
+
+
+def google_alle() -> int:
+    """Google-Fotos aller noch offenen aktiven Plätze laden (Variante B, Auftraggeber 13.12.2026). Nennt vorher Zahl
+    und Höchstkosten; mit --trocken nur das. Wiederaufnehmbar: geladene Plätze werden übersprungen."""
+    orte = orte_laden(frisch=True)
+    offen = google_offen(orte, json_lesen(pfad_nachgeladen(), {}))
+    bestand = sum(1 for o in offen for k in bestand_kandidaten(o) if not bestand_datei(o["id"], k["name"]).is_file())
+    hoechstens = len(offen) * (PREIS_LISTE + MAX_FOTOS * PREIS_FOTO) + bestand * PREIS_FOTO
+    logger.info("Google-Fotos: %d Plätze offen (+ %d gespeicherte weitere Bilder ohne Vorschau), höchstens %.2f $",
+                len(offen), bestand, hoechstens)
+    if TROCKEN or not offen:
+        return 0
+    fotos = fehler_folge = 0
+    for n, o in enumerate(offen, 1):
+        try:
+            fotos += google_fotos_laden(o)
+            fehler_folge = 0
+        except Exception as f:  # noqa: BLE001 – je Platz weiter, nach 5 Fehlern in Folge abbrechen (Schlüssel/Kontingent)
+            fehler_folge += 1
+            logger.warning("%s: %s", o["name"], f)
+            if fehler_folge >= 5:
+                logger.error("5 Fehler in Folge – Abbruch. Erneuter Aufruf macht beim nächsten offenen Platz weiter.")
+                return 1
+        if n % 10 == 0:
+            logger.info("Stand: %d von %d Plätzen, %d Fotos", n, len(offen), fotos)
+    logger.info("Fertig: %d Plätze, %d Fotos, etwa %.2f $", len(offen), fotos, len(offen) * PREIS_LISTE + (fotos + bestand) * PREIS_FOTO)
+    return 0
 
 
 # ── Reine Bausteine (getestet in tests/test_spielplatz_pflege.py) ─────────────
@@ -652,6 +782,171 @@ def wahl_lesen(roh: dict) -> dict:
     return wahl
 
 
+def foto_merkmal(g: dict) -> tuple:
+    """Woran ein Google-Foto trotz neuem Namen erkennbar ist: Urheber und Bildgröße."""
+    return ((g.get("autor") or "").strip(), g.get("breite"), g.get("hoehe"))
+
+
+BILD_GLEICH = 12.0      # mittlere Grauwert-Abweichung (0–255) auf 16×16, bis zu der zwei Bilder als gleich gelten
+BILD_ABSTAND = 8.0      # so viel klarer muss der beste Treffer sein als der zweitbeste
+
+
+def bild_abstand(a: bytes, b: bytes) -> float:
+    """Grober Bildvergleich: beide Bilder auf 16×16 Graustufen, mittlere Abweichung je Pixel (0 = gleich)."""
+    import io
+    from PIL import Image
+    werte = []
+    for daten in (a, b):
+        with Image.open(io.BytesIO(daten)) as bild:
+            werte.append(list(bild.convert("L").resize((16, 16)).getdata()))
+    return sum(abs(x - y) for x, y in zip(*werte)) / 256
+
+
+def bild_waehlen(referenz: bytes, kandidaten: list[tuple[str, bytes]]) -> str | None:
+    """Name des Kandidaten, der dem Referenzbild klar am ähnlichsten ist, sonst None."""
+    abstaende = []
+    for name, daten in kandidaten:
+        try:
+            abstaende.append((bild_abstand(referenz, daten), name))
+        except Exception:  # noqa: BLE001 – unlesbare Vorschau zählt nicht
+            continue
+    abstaende.sort()
+    if not abstaende or abstaende[0][0] > BILD_GLEICH:
+        return None
+    if len(abstaende) > 1 and abstaende[1][0] - abstaende[0][0] < BILD_ABSTAND:
+        return None
+    return abstaende[0][1]
+
+
+def vorschau_bytes(k: dict) -> bytes | None:
+    datei = DATEN / k["vorschau"] if k.get("vorschau") else None
+    return datei.read_bytes() if datei and datei.is_file() else None
+
+
+def neuer_name(alt: dict, frisch: list[dict], referenz: bytes | None = None) -> str | None:
+    """Neuer Google-Fotoname zu einem gespeicherten Foto: frisch geladene Fotos mit gleichem Urheber und gleicher Größe;
+    bei mehreren entscheidet der Bildvergleich mit `referenz` (heutiges Bild der Website). Sonst None (neu wählen)."""
+    if not alt.get("name"):
+        return None
+    merkmal = foto_merkmal(alt)
+    if not merkmal[0] or not merkmal[1]:
+        return None
+    treffer = [k for k in frisch if foto_merkmal(k) == merkmal]
+    if len(treffer) == 1:
+        return treffer[0]["name"]
+    if len(treffer) > 1 and referenz:
+        return bild_waehlen(referenz, [(k["name"], b) for k in treffer if (b := vorschau_bytes(k))])
+    return None
+
+
+def namen_erneuern_ort(ort: dict, frisch: list[dict], gueltig: set | None = None,
+                       haupt_bild: bytes | None = None) -> tuple[dict | None, dict]:
+    """Abgelaufene Google-Fotonamen (Hauptbild, weitere Bilder) eines Platzes erneuern. `gueltig`: Namen, die Google
+    nachweislich noch ausliefert (z. B. geladene Bestand-Vorschau); `haupt_bild`: heutiges Hauptbild der Website für den
+    Bildvergleich. Gibt (neue extras oder None, Zähler) zurück."""
+    x = json.loads(json.dumps(ort.get("extras") or {}))
+    namen = {k["name"] for k in frisch} | set(gueltig or ())
+    zahl = {"erneuert": 0, "gueltig": 0, "fehlt": 0}
+    fotos = []
+    if x.get("google_foto") and not ort.get("bild_url"):
+        fotos.append((x["google_foto"], haupt_bild))
+    fotos += [(b["google_foto"], None) for b in x.get("bilder_weitere") or [] if b.get("art") == "google" and b.get("google_foto")]
+    for g, referenz in fotos:
+        if g.get("name") in namen:
+            zahl["gueltig"] += 1
+            continue
+        neu = neuer_name(g, frisch, referenz)
+        if neu:
+            g["name"] = neu
+            zahl["erneuert"] += 1
+        else:
+            zahl["fehlt"] += 1
+    if not zahl["erneuert"]:
+        return None, zahl
+    x["foto_version"] = int(x.get("foto_version") or 0) + 1
+    return x, zahl
+
+
+def website_hauptbild(ort: dict, frisch: list[dict]) -> bytes | None:
+    """Heutiges Hauptbild von der eigenen Website (kostenlos; zeigt oft noch die zwischengespeicherte Google-Adresse) –
+    nur geholt, wenn der Bildvergleich gebraucht wird (abgelaufener Name, mehrere gleich große Fotos desselben Urhebers)."""
+    g = (ort.get("extras") or {}).get("google_foto") or {}
+    if ort.get("bild_url") or not g.get("name") or any(k["name"] == g["name"] for k in frisch):
+        return None
+    if sum(1 for k in frisch if foto_merkmal(k) == foto_merkmal(g)) < 2:
+        return None
+    try:
+        r = httpx.get(f"https://diesdas.events/ort-foto/{ort['slug']}", timeout=30, follow_redirects=True)
+        time.sleep(1)
+    except Exception as f:  # noqa: BLE001
+        logger.warning("%s: heutiges Hauptbild nicht ladbar (%s)", ort["slug"], type(f).__name__)
+        return None
+    return r.content if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/") else None
+
+
+def namen_erneuern() -> int:
+    """Gespeicherte Google-Fotonamen aller Plätze auf die frisch geladenen umstellen (Google lässt Namen ablaufen; die
+    Website zeigt dann kein Bild). Braucht vorher --google-alle. Mit --trocken nur zählen."""
+    nachgeladen = json_lesen(pfad_nachgeladen(), {})
+    client, summe, fehlen = db(), {"erneuert": 0, "gueltig": 0, "fehlt": 0}, []
+    for o in orte_laden(frisch=True):
+        if o["id"] not in nachgeladen:
+            continue
+        gueltig = {k["name"] for k in bestand_kandidaten(o) if bestand_datei(o["id"], k["name"]).is_file()}
+        extras, zahl = namen_erneuern_ort(o, nachgeladen[o["id"]], gueltig, website_hauptbild(o, nachgeladen[o["id"]]))
+        for k in summe:
+            summe[k] += zahl[k]
+        if zahl["fehlt"]:
+            fehlen.append(f"{o['slug']} ({zahl['fehlt']})")
+        if extras is None or TROCKEN:
+            continue
+        vorher = stand(o)
+        client.table("orte").update({"extras": extras}).eq("id", o["id"]).execute()
+        protokollieren({"ort_id": o["id"], "slug": o["slug"], "aktion": "namen", "vorher": vorher, "nachher": stand({**o, "extras": extras})})
+    logger.info("Google-Fotonamen%s: %d erneuert, %d noch gültig, %d ohne Zuordnung", " (TROCKEN)" if TROCKEN else "",
+                summe["erneuert"], summe["gueltig"], summe["fehlt"])
+    if fehlen:
+        logger.info("Ohne Zuordnung (Bild auf der Pflegeseite neu wählen): %s", ", ".join(fehlen))
+    return 0
+
+
+PFLEGE_START = "2026-12-02"   # erster Tag der Pflegeseite
+
+
+def haken_aus_db(orte: list[dict]) -> dict[str, dict]:
+    """„✓ gespeichert“ aus der Datenbank ableiten (auswahl.json ging am 08.12.2026 verloren): Plätze mit Spuren der
+    Pflegeseite – Beleg „Pflegeseite …“, Alter/Typ von Hand, weitere Bilder oder Hauptbild von Hand ab PFLEGE_START."""
+    ergebnis = {}
+    for o in orte:
+        x = o.get("extras") or {}
+        sp = x.get("spielplatz") or {}
+        daten = []
+        if (x.get("foto_manuell") or "") >= PFLEGE_START:
+            daten.append(x["foto_manuell"])
+        eintraege = [*(sp.get("ausstattung") or {}).values(), *(sp.get("extras") or {}).values(), sp.get("alter") or {}]
+        for ein in eintraege:
+            if isinstance(ein, dict) and str(ein.get("beleg") or "").startswith("Pflegeseite"):
+                daten.append(ein.get("stand") or "")
+                m = re.search(r"(\d{2})\.(\d{2})\.(\d{4})", ein["beleg"])
+                if m:
+                    daten.append(f"{m[3]}-{m[2]}-{m[1]}")
+        spur = bool(daten) or bool(x.get("bilder_weitere")) or any(f in (sp.get("redaktion") or []) for f in REDAKTION_EIGENE)
+        if spur:
+            tag = max((d for d in daten if d), default="")
+            ergebnis[o["id"]] = {"zeit": (f"{tag[8:10]}.{tag[5:7]}." if tag else "früher") + " (aus DB)"}
+    return ergebnis
+
+
+def haken_wiederherstellen() -> int:
+    """Haken aus der Datenbank in auswahl.json ergänzen (vorhandene bleiben)."""
+    auswahl = json_lesen(pfad_auswahl(), {})
+    neu = {k: v for k, v in haken_aus_db(orte_laden(frisch=True)).items() if k not in auswahl}
+    logger.info("Haken aus der Datenbank: %d neu, %d schon vorhanden", len(neu), len(auswahl))
+    if neu and not TROCKEN:
+        json_schreiben(pfad_auswahl(), {**auswahl, **neu})
+    return 0
+
+
 def speichern(daten: dict) -> dict:
     orte = {o["id"]: o for o in orte_laden()}
     kand = kandidaten_laden()
@@ -664,7 +959,7 @@ def speichern(daten: dict) -> dict:
             continue
         try:
             wahl = wahl_lesen(roh)
-            hinweis = ort_speichern(client, ort_id, wahl, kand.get(ort_id, []))
+            hinweis = ort_speichern(client, ort_id, wahl, kandidaten_fuer(o, kand))
             if hinweis:
                 hinweise.append(f"{o['name']}: {hinweis}")
             gespeichert += 1
@@ -772,6 +1067,8 @@ def kachel(ort_id: str, i: int, k: dict, weitere_nr: int | None) -> str:
     fmt = "quer" if (k.get("breite") or 0) >= (k.get("hoehe") or 1) * 1.1 else "hoch/quadrat"
     if k.get("eigen"):
         fmt += " · Screenshot"
+    if k.get("bestand"):
+        fmt += " · schon gespeichert"
     nr = str(weitere_nr) if weitere_nr else ""
     bild_html = f'<img loading="lazy" src="{e(bild)}" alt="">' if bild else '<div class="leer">keine Vorschau</div>'
     knopf_text = f"Weiteres {nr}" if nr else "+ Weiteres"
@@ -827,7 +1124,7 @@ def abschnitt(o: dict, kand: list[dict], gespeichert: dict | None, vorgemerkt: d
     keins = (f'<label class="kein"><input type="radio" name="h-{oid}" value="keins">Kein Hauptbild</label>' if hat_bild(o) else "")
     place_id = ((sp.get("google") or {}).get("place_id"))
     google_knopf = (f'<button type="button" class="google">Google-Fotos laden</button> <span class="muted google-info">'
-                    f'kostet etwa 0,05–0,07 € je Platz</span>' if place_id else '<span class="muted">Kein Google-Eintrag – nur eigene Bildlinks.</span>')
+                    f'kostet höchstens etwa 0,09 $ je Platz</span>' if place_id else '<span class="muted">Kein Google-Eintrag – nur eigene Bildlinks.</span>')
     fokus = x.get("bild_fokus") or ""
     alter = (sp.get("alter") or {})
     alter_hand = "alter" in (sp.get("redaktion") or [])
@@ -868,8 +1165,19 @@ def abschnitt(o: dict, kand: list[dict], gespeichert: dict | None, vorgemerkt: d
 </section>"""
 
 
-def liste_fuer(reiter: str, orte: list[dict], auswahl: dict, suche: str) -> list[dict]:
-    if reiter == "sichtbar":
+def bild_abgelaufen(o: dict, kand: dict) -> bool:
+    """Hauptbild ist ein Google-Foto, dessen Name unter den frisch geladenen Fotos fehlt (Google hat ihn ablaufen lassen,
+    --namen-erneuern fand keine eindeutige Zuordnung). Nur bei Plätzen, deren Fotos schon geladen sind."""
+    g = (o.get("extras") or {}).get("google_foto") or {}
+    liste = kand.get(o["id"]) or []
+    return (bool(o.get("aktiv") and g.get("name") and not o.get("bild_url") and any(k.get("nachgeladen") for k in liste))
+            and not any(k["name"] == g["name"] for k in liste))
+
+
+def liste_fuer(reiter: str, orte: list[dict], auswahl: dict, suche: str, kand: dict | None = None) -> list[dict]:
+    if reiter == "abgelaufen":
+        liste = [o for o in orte if bild_abgelaufen(o, kand or {})]
+    elif reiter == "sichtbar":
         liste = [o for o in orte if o.get("aktiv")]
     elif reiter == "offen":
         liste = [o for o in orte if o.get("aktiv") and o["id"] not in auswahl]
@@ -889,9 +1197,9 @@ def seite(reiter: str, nr: int, suche: str) -> str:
     kand = kandidaten_laden()
     reiter_html = []
     for wert, name in REITER:
-        n = len(liste_fuer(wert, orte, auswahl, ""))
+        n = len(liste_fuer(wert, orte, auswahl, "", kand))
         reiter_html.append(f'<a class="{"aktiv" if wert == reiter else ""}" href="/?{urlencode({"reiter": wert})}">{name} <span>{n}</span></a>')
-    liste = liste_fuer(reiter, orte, auswahl, suche)
+    liste = liste_fuer(reiter, orte, auswahl, suche, kand)
     seiten = max(1, math.ceil(len(liste) / JE_SEITE))
     nr = max(1, min(nr, seiten))
     teil = liste[(nr - 1) * JE_SEITE: nr * JE_SEITE]
@@ -907,7 +1215,7 @@ def seite(reiter: str, nr: int, suche: str) -> str:
         return f'<nav class="seiten">Seite {nr} von {seiten}: {"".join(links)}</nav>'
 
     vorgemerkt = json_lesen(pfad_umstellen(), {})
-    inhalt = "".join(abschnitt(o, kand.get(o["id"], []), auswahl.get(o["id"]), vorgemerkt.get(f"{o['id']}:titel-lokal"))
+    inhalt = "".join(abschnitt(o, kandidaten_fuer(o, kand), auswahl.get(o["id"]), vorgemerkt.get(f"{o['id']}:titel-lokal"))
                      for o in teil) or "<p>Hier ist nichts (mehr) offen.</p>"
     trocken = '<p class="lauf">TROCKENLAUF – es wird nichts gespeichert, nur im Terminal protokolliert.</p>' if TROCKEN else ""
     name_reiter = dict(REITER)[reiter]
@@ -1018,7 +1326,7 @@ document.querySelectorAll('section').forEach(function(s){{
 }});
 document.querySelectorAll('.google').forEach(function(b){{b.addEventListener('click',async function(){{
   var s=b.closest('section'),info=s.querySelector('.google-info');
-  if(!confirm('Google-Fotos für diesen Platz laden? Kostet etwa 0,05–0,07 €.'))return;
+  if(!confirm('Google-Fotos für diesen Platz laden? Kostet höchstens etwa 0,09 $.'))return;
   b.disabled=true;info.textContent='lädt … (bis zu 10 Fotos)';
   try{{var a=await fetch('/google?id='+encodeURIComponent(s.dataset.id),{{method:'POST'}});var d=await a.json();info.textContent=d.meldung+' – Seite lädt neu';
     if(a.ok)setTimeout(function(){{if(!document.querySelector('section.geprueft')||confirm('Neu laden? Nicht gespeicherte Änderungen gehen verloren.'))location.reload()}},800)}}
@@ -1123,7 +1431,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not ort:
                     raise RuntimeError("Spielplatz nicht gefunden")
                 k = screenshot_ablegen(ort, self.rfile.read(laenge), nachweis)
-                kand = kandidaten_laden().get(ort_id, [])
+                kand = kandidaten_fuer(ort, kandidaten_laden())
                 i = next(n for n, x in enumerate(kand) if x["name"] == k["name"])
                 antwort = {"meldung": f"Screenshot eingefügt ({k['breite']}×{k['hoehe']} px) – jetzt als Haupt- oder weiteres Bild wählen",
                            "html": kachel(ort_id, i, k, None), "i": i}
@@ -1148,12 +1456,23 @@ def main():
     p.add_argument("--nach-deploy", action="store_true")
     p.add_argument("--zurueck", metavar="SLUG")
     p.add_argument("--port", type=int, default=PORT)
-    p.add_argument("--daten", help="Pfad zum data-Ordner (Standard: ./data, sonst ../DD/data)")
+    p.add_argument("--daten", help="Pfad zum data-Ordner (Standard: data des Haupt-Checkouts, sonst ./data)")
+    p.add_argument("--google-alle", action="store_true", help="Google-Fotos aller aktiven Plätze vorab laden (kostet)")
+    p.add_argument("--haken-aus-db", action="store_true", help="„✓ gespeichert“ aus der Datenbank wiederherstellen")
+    p.add_argument("--namen-erneuern", action="store_true", help="abgelaufene Google-Fotonamen auf die frisch geladenen umstellen")
     p.add_argument("--trocken", action="store_true", help="nichts schreiben (Test)")
     args = p.parse_args()
     TROCKEN = args.trocken
-    DATEN = daten_wurzel(args.daten)
+    haupt = haupt_checkout()
+    umgebung_laden(haupt)
+    DATEN = daten_wurzel(args.daten, haupt)
     logger.info("Daten: %s", DATEN.resolve())
+    if args.google_alle:
+        return google_alle()
+    if args.haken_aus_db:
+        return haken_wiederherstellen()
+    if args.namen_erneuern:
+        return namen_erneuern()
     if args.nach_deploy:
         return nach_deploy()
     if args.zurueck:

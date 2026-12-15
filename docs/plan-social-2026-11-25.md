@@ -535,6 +535,9 @@ Keine Euro-Schätzung, die Preise ändern sich. Die Mengen:
 
 ---
 
+- 10.12.2026: **Schritt 9 vorbereitet:** Datenschutz Abschnitt 8 nach Anhang B (Anwalt ohne Bedenken 08.12.), Stand
+  Dezember 2026; `sameAs` und Footer-Links hinter `SOCIAL_PROFILE_VERLINKT` (aus, `web/lib/schalter.ts`).
+
 ## Anhang A: Cursor-Prüf-Prompt (Prüfung 1, erste Fassung; für Prüfung 2 siehe Anhang F)
 
 > Prüfe den Plan `docs/plan-social-2026-11-25.md` (automatische Posts auf Instagram und Facebook für diesdas.events) gegen den tatsächlichen Code im Repo. Ändere keinen Code und keinen Plan, liefere nur Befunde.

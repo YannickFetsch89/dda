@@ -8,7 +8,7 @@ import { filtern, istKostenlos, kategorieZaehlen, stadtteileZaehlen } from "@/li
 import { ZEITRAUM_OPTIONEN, plusTage } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
 import { stadtteilPfad } from "@/lib/landing";
-import { MAGAZIN_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { FACEBOOK_URL, INSTAGRAM_URL, MAGAZIN_VERLINKT, SOCIAL_PROFILE_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
 import { kontenAktiv } from "@/lib/konto/konfig";
 import { LEISTEN_GUIDES } from "@/lib/guide-hubs";
 import { guideZahlenLaden } from "@/lib/guide-zahlen";
@@ -38,7 +38,7 @@ export function Kopf() {
           </label>
           <input id="kopf-suche" name="q" type="search" placeholder="Events, Orte, Künstler …" />
         </form>
-        <KopfNav />
+        <KopfNav kategorien={KATEGORIEN.map((k) => ({ href: `/kategorie/${k.slug}`, label: k.name, icon: k.icon }))} />
         <div className="kopf__aktionen">
           {/* Ohne #suche: Der Sprung zum Suchfeld schob es unter die klebende Leiste – man landet ganz oben auf Entdecken (Auftraggeber 02.12.2026) */}
           <Link href="/entdecken" className="icon-btn nur-mobil" aria-label="Suche">
@@ -252,6 +252,12 @@ export async function Fuss() {
           <Link href="/#newsletter">Newsletter</Link>
           <Link href="/merkliste">Merkliste</Link>
           {kontenAktiv() && <Link href="/konto">Mein Konto</Link>}
+          {SOCIAL_PROFILE_VERLINKT && (
+            <>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener me">Instagram</a>
+              <a href={FACEBOOK_URL} target="_blank" rel="noopener me">Facebook</a>
+            </>
+          )}
         </div>
       </div>
       {/* Rechtliches mittig ganz unten, mit schmaler Trennlinie darüber */}

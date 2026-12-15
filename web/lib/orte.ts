@@ -15,11 +15,14 @@ const SPALTEN = [
   "google_place_id", "google_rating", "google_bewertungen_anzahl",
   "qualitaets_score", "sortierung",
   "erstellt_am", "aktualisiert_am",
+  // Sitemap-lastmod (Plan Sitemap-Indexierung E8): live seit 12.12.2026. Kein Spalten-Fallback – die Spalte wird nie
+  // gelöscht, solange die Website sie liest (Rückweg nur DROP TRIGGER)
+  "inhalt_geaendert_am",
 ].join(", ");
 
 // Aus `extras` nur die Felder laden, die die Website braucht – dort liegen auch Google-Bewertungstexte
 // (Material für KI-Beschreibungen), die sonst mehrere MB pro Abfrage ausmachen würden.
-const EXTRAS_FELDER = [
+export const EXTRAS_FELDER = [
   "google_foto", "google_primaertyp", "google_maps_url", "vorab_score",
   "kueche", "highlight_gericht", "reservierung_url", "terrasse",
   // Kneipen & Bars (lib/kneipen.ts) und Hub-Überschneidungen (Brauhäuser in beiden Guides)
@@ -118,6 +121,7 @@ export function normalisieren(z: Zeile): DddOrt {
     sortierung: typeof z.sortierung === "number" ? z.sortierung : 0,
     erstellt_am: text(z.erstellt_am),
     aktualisiert_am: text(z.aktualisiert_am),
+    inhalt_geaendert_am: text(z.inhalt_geaendert_am),
   };
 }
 
@@ -262,14 +266,26 @@ export function sichereUrl(wert: unknown): string | null {
 const KURZ = { stale: 30, revalidate: 60, expire: 120 }; // nach Fehlern: bald neu versuchen
 const NORMAL = { stale: 300, revalidate: 600, expire: 3600 };
 
+/** Liste plus Fehlerkennzeichen (Plan Sitemap-Indexierung E9): Die Sitemap unterscheidet „Fehler“ von „leer“. */
+export interface MitStatus<T> {
+  liste: T[];
+  /** true: Laden fehlgeschlagen oder kein Supabase-Client – Liste leer oder unvollständig */
+  fehler: boolean;
+}
+
 /** Alle aktiven Orte eines Typs laden (nur Score ≥ MIN_QUALITAETS_SCORE). */
 export async function orteLaden(typ: OrtTyp | OrtTyp[]): Promise<DddOrt[]> {
+  return (await orteLadenMitStatus(typ)).liste;
+}
+
+/** Wie orteLaden, mit Fehlerkennzeichen (Sitemap: 503 statt leerer Liste). */
+export async function orteLadenMitStatus(typ: OrtTyp | OrtTyp[]): Promise<MitStatus<DddOrt>> {
   "use cache";
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const client = supabaseClient();
   if (!client) {
     cacheLife(KURZ);
-    return [];
+    return { liste: [], fehler: true };
   }
 
   const typen = Array.isArray(typ) ? typ : [typ];
@@ -305,7 +321,7 @@ export async function orteLaden(typ: OrtTyp | OrtTyp[]): Promise<DddOrt[]> {
   }
   // Unvollständige Liste nach einem Fehler nur kurz cachen, damit der nächste Aufruf alles holt
   cacheLife(fehler ? KURZ : NORMAL);
-  return orte;
+  return { liste: orte, fehler };
 }
 
 /** Café für „Cafés in der Nähe“ auf Spielplatz-Seiten (Ansicht cafes_naehe, Score ≥ 5, ohne geschlossene). */
@@ -400,12 +416,17 @@ export async function ortLaden(slug: string): Promise<DddOrt | null> {
  * Hubs. Ob ein Ort im Club-Hub erscheint, entscheidet der Club-Score (lib/clubs.ts, istSichtbarerClub).
  */
 export async function clubOrteLaden(): Promise<DddOrt[]> {
+  return (await clubOrteLadenMitStatus()).liste;
+}
+
+/** Wie clubOrteLaden, mit Fehlerkennzeichen (Sitemap: 503 statt leerer Liste). */
+export async function clubOrteLadenMitStatus(): Promise<MitStatus<DddOrt>> {
   "use cache";
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const client = supabaseClient();
   if (!client) {
     cacheLife(KURZ);
-    return [];
+    return { liste: [], fehler: true };
   }
   try {
     // Seitenweise wie orteLaden – sonst bräche die Liste bei mehr als 1.000 Zeilen still ab
@@ -422,16 +443,16 @@ export async function clubOrteLaden(): Promise<DddOrt[]> {
       if (error) {
         console.error(`Club-Orte konnten nicht geladen werden (Seite ${seite + 1}): ${error.message}`);
         cacheLife(KURZ);
-        return [];
+        return { liste: [], fehler: true };
       }
       orte.push(...((data ?? []) as unknown as Zeile[]).map(normalisieren));
       if (!data || data.length < SEITENGROESSE) break;
     }
     cacheLife(NORMAL);
-    return orte;
+    return { liste: orte, fehler: false };
   } catch (err) {
     console.error(`Fehler beim Laden der Club-Orte: ${err instanceof Error ? err.message : err}`);
     cacheLife(KURZ);
-    return [];
+    return { liste: [], fehler: true };
   }
 }

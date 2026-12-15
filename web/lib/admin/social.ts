@@ -1,6 +1,9 @@
 // Admin-Bereich – Social (Plan docs/plan-social-2026-11-25.md, Abschnitt 8, E7, E10). Reine Hilfen, getestet.
 // Stufe 2a (docs/plan-social-stufe2a-2026-12-02.md): Bearbeiten je Folienart (F12, F8, F8a, F34), event_ids über
 // postEvents (F14), Reel-Sperre über gespeicherte event_ids, Hinweise auf der Karte (F4a, F16, F19, F21/F29, F32, F35).
+// Folienkorrektur (docs/plan-social-folienkorrektur-2026-12-10.md, 2.1/2.2): Bildausschnitt je Position, Collage-Tausch.
+import { istAusschnitt } from "@/lib/social/ausschnitt";
+import type { FolienBild } from "@/lib/social/bildpruefung";
 import { INHALT_ARTEN, postEvents } from "@/lib/social/folien-events";
 import type { Folie } from "@/lib/social/folien";
 
@@ -42,6 +45,37 @@ export const SERIE_TEXT: Record<string, string> = {
   magazin: "Magazin",
 };
 
+/** Post-Arten für den Filter oben in der Liste */
+export const TYP_TEXT: Record<string, string> = {
+  story: "Story",
+  feed: "Einzelpost",
+  karussell: "Karussell",
+  reel: "Reel",
+};
+
+/**
+ * Status-Gruppen für den Filter oben in der Liste. „verworfen“ und „verfallen“ sind beim Öffnen aus (Wunsch des
+ * Auftraggebers 10.12.2026), alle anderen an.
+ */
+export const STATUS_GRUPPEN: { wert: string; text: string; status: string[]; standard: boolean }[] = [
+  { wert: "pruefen", text: "zu prüfen", status: ["vorschlag"], standard: true },
+  { wert: "freigegeben", text: "freigegeben", status: ["freigegeben", "bereit", "wird_gepostet", "container_wartet"], standard: true },
+  { wert: "gepostet", text: "gepostet", status: ["gepostet", "teilweise"], standard: true },
+  { wert: "problem", text: "Fehler / unklar", status: ["fehler", "unklar"], standard: true },
+  { wert: "verworfen", text: "verworfen", status: ["verworfen"], standard: false },
+  { wert: "verfallen", text: "verfallen", status: ["verfallen"], standard: false },
+];
+
+/** Gruppe eines Status; unbekannte Status zählen zu „Fehler / unklar“, damit nichts unsichtbar wird */
+export function statusGruppe(status: string): string {
+  return STATUS_GRUPPEN.find((g) => g.status.includes(status))?.wert ?? "problem";
+}
+
+/** Filter für die Liste: leere Mengen heißen „nichts anzeigen“ (wie abgewählte Chips) */
+export function postSichtbar(p: { typ: string; status: string }, arten: ReadonlySet<string>, gruppen: ReadonlySet<string>): boolean {
+  return arten.has(p.typ) && gruppen.has(statusGruppe(p.status));
+}
+
 /** Status, in denen ein Post bearbeitet, freigegeben oder verworfen werden darf (E7) */
 export const BEARBEITBAR = new Set(["vorschlag", "freigegeben", "bereit"]);
 
@@ -61,15 +95,37 @@ function textFeld(wert: unknown, alt: string | null | undefined, name: string): 
 }
 
 /**
+ * Bild einer Folienposition mit neuem Ausschnitt: alles außer `ausschnitt` bleibt aus dem gespeicherten Stand (nie ein
+ * neues original, nie andere Maße). Kein Ausschnitt in der Anfrage = der bisherige bleibt; „auto“ entfernt das Feld.
+ */
+function bildMitAusschnitt(roh: unknown, vorher: FolienBild): { ok: true; bild: FolienBild } | { ok: false; fehler: string } {
+  const wert = roh && typeof roh === "object" ? (roh as Record<string, unknown>).ausschnitt : undefined;
+  if (wert === undefined) return { ok: true, bild: vorher };
+  if (!istAusschnitt(wert)) return { ok: false, fehler: "Ungültiger Bildausschnitt." };
+  return { ok: true, bild: wert === "auto" ? ohneAusschnitt(vorher) : { ...vorher, ausschnitt: wert } };
+}
+
+function ohneAusschnitt(bild: FolienBild): FolienBild {
+  const kopie = { ...bild };
+  delete kopie.ausschnitt;
+  return kopie;
+}
+
+/**
  * Prüft Änderungen aus dem Admin (Whitelist). Folien dürfen nur entfernt oder umsortiert werden – nie neue Bilder (die
  * Bildregeln prüft die Auswahl). Die erste Folie (Titel) bleibt fest (F4). Änderbar: „warum“ und Aufhänger der
  * Event-Folien, Collage-Titel, Unterzeile von Liste und Zahl (F8, F12, F34). Liste und Collage folgen den Event-Folien;
  * die Zeitleiste lässt sich nur über „Neu erzeugen“ ändern. event_ids = postEvents (F14).
+ * Folienkorrektur: Bildausschnitt bei Event-Folie, Collage-Kachel und Zeitleisten-Kopf; Collage-Kacheln lassen sich
+ * gegen Events tauschen, die als Event-Folie im Post stehen (Bild und Stand-Felder kommen aus der Event-Folie).
  */
 export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true; werte: Aenderungen } | { ok: false; fehler: string } {
   if (!roh || typeof roh !== "object") return { ok: false, fehler: "Keine Änderungen." };
   const a = roh as Record<string, unknown>;
   const werte: Aenderungen = {};
+  // Gewünschte Collage-Kacheln (event_id + Ausschnitt); aufgelöst wird erst, wenn die Event-Folien feststehen
+  let collageWunsch: { event_id: string; roh: unknown }[] | null = null;
+  let collageTitelNeu = false;
   if ("caption_ig" in a) {
     if (typeof a.caption_ig !== "string" || a.caption_ig.length > 2200) return { ok: false, fehler: "Instagram-Text: höchstens 2200 Zeichen." };
     if (/https?:\/\//i.test(a.caption_ig)) return { ok: false, fehler: "Instagram-Text ohne Links („Link in Bio“)." };
@@ -100,7 +156,9 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
         const warum = typeof f.warum === "string" ? f.warum.trim().slice(0, 120) : vorher.warum;
         const aufh = textFeld(f.aufhaenger, vorher.aufhaenger, "Aufhänger");
         if (!aufh.ok) return aufh;
-        const neu: Extract<Folie, { art: "event" }> = { ...vorher, warum: warum || null };
+        const bild = bildMitAusschnitt(f.bild, vorher.bild);
+        if (!bild.ok) return bild;
+        const neu: Extract<Folie, { art: "event" }> = { ...vorher, warum: warum || null, bild: bild.bild };
         if (vorher.layout === "vollbild" || vorher.aufhaenger !== undefined) neu.aufhaenger = aufh.wert;
         zwischen.push(neu);
       } else {
@@ -111,7 +169,18 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
         if (z.art === "collage" && f.titel !== undefined) {
           const t = textFeld(f.titel, z.titel, "Collage-Titel");
           if (!t.ok) return t;
+          collageTitelNeu = (t.wert ?? z.titel) !== z.titel;
           z.titel = t.wert ?? z.titel;
+        }
+        if (z.art === "collage" && f.bilder !== undefined) {
+          // Gleiche Kachelzahl wie gespeichert (Plan Folienkorrektur 2.2, Cursor-Prüfung 1); Wegfall nur über F12 unten
+          if (!Array.isArray(f.bilder) || f.bilder.length !== z.bilder.length) return { ok: false, fehler: "Ungültige Collage-Bilder." };
+          collageWunsch = (f.bilder as Record<string, unknown>[]).map((x) => ({ event_id: String(x?.event_id ?? ""), roh: x?.bild }));
+        }
+        if (z.art === "zeitleiste" && f.bild !== undefined) {
+          const bild = bildMitAusschnitt(f.bild, z.bild);
+          if (!bild.ok) return bild;
+          z.bild = bild.bild;
         }
         if ((z.art === "liste" || z.art === "zahl") && f.unter !== undefined) {
           const t = textFeld(f.unter, z.unter, "Unterzeile");
@@ -140,8 +209,29 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
         }
         neu.push({ ...f, punkte });
       } else if (f.art === "collage") {
-        const bilder = f.bilder.filter((x) => eventsNeu.includes(x.event_id));
+        let quelle = f.bilder;
+        if (collageWunsch) {
+          // Tausch und Ausschnitt: nur Events, die als Event-Folie im Post stehen; ohne Doppelte (Plan Folienkorrektur 2.2)
+          const ids = collageWunsch.map((x) => x.event_id);
+          if (new Set(ids).size !== ids.length) return { ok: false, fehler: "Ein Event steht doppelt in der Collage." };
+          quelle = [];
+          for (const w of collageWunsch) {
+            const ev = alt.get(w.event_id);
+            if (!ev) return { ok: false, fehler: "Die Collage kann nur Bilder der Event-Folien dieses Posts zeigen." };
+            const bisher = f.bilder.find((x) => x.event_id === w.event_id);
+            // Ohne Angabe behält eine Kachel ihren bisherigen Ausschnitt; ein getauschtes Bild startet mit „auto“
+            const basis: FolienBild = bisher ? bisher.bild : ohneAusschnitt(ev.bild);
+            const bild = bildMitAusschnitt(w.roh, basis);
+            if (!bild.ok) return bild;
+            quelle.push({ event_id: ev.event_id, datum: ev.datum, uhrzeit: ev.uhrzeit, ort: ev.ort, bild: bild.bild });
+          }
+        }
+        const bilder = quelle.filter((x) => eventsNeu.includes(x.event_id));
         if (bilder.length < 2) return { ok: false, fehler: "Die Collage braucht mindestens 2 Bilder – sonst „Neu erzeugen“." };
+        // F9 auch am geänderten Collage-Titel (Cursor-Prüfung 5); Titel des Jobs bleiben unberührt
+        if (collageTitelNeu && GRATIS_AUSSAGE.test(f.titel) && !bilder.every((x) => alt.get(x.event_id)?.gratis === true)) {
+          return { ok: false, fehler: "„Gratis“ nur, wenn alle Events der Collage kostenlos sind (F9)." };
+        }
         neu.push({ ...f, bilder });
       } else if (f.art === "zeitleiste") {
         if (eventsNeu.join() !== eventsAlt.join()) return { ok: false, fehler: "Der Stadtteil-Abend lässt sich nur über „Neu erzeugen“ ändern." };

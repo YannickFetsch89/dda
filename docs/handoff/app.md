@@ -15,26 +15,88 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - `app/android/…` (Manifest, `MainActivity.java`, `build.gradle` mit Signierung über Umgebungsvariablen), `app/ios/App/App/…`
 - `app/fastlane/Fastfile` – TestFlight und interner Play-Test
 - `.github/workflows/app.yml` – Build-Workflow (nur von Hand)
+- `.github/workflows/app-simulator.yml` – Probelauf im iOS-Simulator mit Bildschirmfotos (nur von Hand, ohne Signierung);
+  Eingabe `diagnose`: echte Seite über einen Zwischen-Server auf dem Runner mit Messanzeige (sichere Ränder), Modus
+  `live` gegen `neu` (Kopf-Skript aus dem gestarteten Branch) – so lassen sich Website-Korrekturen vor dem Deploy prüfen
 - `web/lib/app.ts`, `web/lib/app-kopf-skript.ts`, `web/components/app-bruecke.tsx`, `web/app/im-browser/route.ts`, Tests `web/tests/app.test.ts`
 - `web/public/.well-known/apple-app-site-association`, `web/public/.well-known/assetlinks.json`
+- `docs/plan-app-erlebnis-2026-12-14.md` – Plan App-Erlebnis (Startanimation, App-Unterschiede, Konto-Hinweis, Icon,
+  Befunde der Xiaomi-Prüfung in Abschnitt 2a); `docs/app-pruefprotokoll-schritt4-2026-12-14.md` – Prüfprotokoll Schritt 4
+- Startanimation: `web/components/startanimation.tsx` (Lader), `startanimation-ebene.tsx` + `startanimation.module.css`
+  (Animation), Kaltstart-Merker im Kopf-Skript, Abdeckung `html[data-start]` in `globals.css`, Tests
+  `web/tests/startanimation.test.tsx`; Vorschau zum Anschauen `app/vorschau/` (`node app/vorschau/bauen.mjs`)
+- `web/public/logo/app-icon.svg` – neues Icon (14.12.2026, Vorlage des Auftraggebers), erzeugt von `tools/logo_svg.py`
 
-## Aktueller Stand
-- Schritt 0 großteils erledigt (Konten, Team-ID, Firebase-Projekt `diesdas-app`, App-Namen); laut Plan offen: Firebase-Apps
-  anlegen, APNs-Schlüssel hochladen, Firebase-Dateien als Secrets.
-- Schritt 1 erledigt, Schritt 2 live seit 07.12. (Website erkennt die App), Schritt 3 vorbereitet (Workflow, Fastfile,
-  Anleitung), noch kein Lauf. Schritte 4–7 offen.
+## Aktueller Stand (14.12.2026)
+- **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
+  Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
+  5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.
+- **14.12. (später):** Schritt 0 (Befunde 7, 17, 19, 22) gebaut, neues Icon in alle App-Bilder übernommen, Logo auf der
+  Fehlerseite. Alles nur auf dem Branch; geplant: ein gemeinsamer Website-Deploy, danach App-Build „beide“ (Build 4) und
+  Prüfung auf Xiaomi/Simulator (iPhone 11 bestellt).
 
-## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
-- **Alle 14 Signier- und Store-Secrets fehlen auf GitHub** – Apple: `ASC_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID`,
-  `APPLE_TEAM_ID`, `IOS_ZERTIFIKAT_P12`, `IOS_ZERTIFIKAT_PASSWORT`, `IOS_PROFIL`, `GOOGLE_SERVICE_INFO_PLIST`;
-  Google/Firebase: `ANDROID_KEYSTORE`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORT`, `ANDROID_KEY_PASSWORT`,
-  `PLAY_DIENSTKONTO_JSON`, `GOOGLE_SERVICES_JSON`. Jeder Job in `app.yml` bricht deshalb ab.
-- **SHA-256-Fingerabdrücke für `assetlinks.json` fehlen** (dort steht `[]`); kommen nach der ersten AAB aus der Play Console.
-- **Push (Schritt 5) hat noch keinen Code** (keine Tabelle `push_geraete`, keine Route, kein `push_versand.py`).
-- Anwaltsfragen F1–F9 (vor dem Einreichen, Schritt 6) – beim Auftraggeber nachfragen, ob beantwortet.
+- Schritt 0–2 erledigt (Schritt 2 live seit 07.12.). Firebase-Apps (iOS/Android) und APNs-Schlüssel stehen.
+- **Schlüssel neu (12./13.12.):** Der Schlüssel-Ordner ging beim Neuaufsetzen verloren. Neu erzeugt bzw. geladen:
+  APNs-Schlüssel (alter gesperrt, neuer in Firebase), Firebase-Dateien, ASC-API-Schlüssel, Verteilungszertifikat +
+  `.p12`, Profil `diesdas App Store`, Upload-Keystore. Ordner jetzt `C:\diesdas-app-schluessel`; der Auftraggeber
+  sichert die Dateien zusätzlich im Passwort-Manager.
+- **Alle 14 Secrets aus A10 gesetzt.** `ANDROID_KEY_PASSWORT` stammt aus einem ISE-Versuch vom 12.12. – der signierte
+  Build ist grün, also stimmt er (Gradle signiert mit Keystore- und Schlüssel-Passwort).
+- **Android:** Lauf 49107139826 (nur bauen) grün nach Neustart (erster Versuch: Maven Central HTTP 429). AAB Versionscode 1
+  vom Auftraggeber von Hand in den internen Test geladen; Play App Signing aktiv. Tester-Liste anlegen/Teilnahme-Link
+  auf dem Xiaomi steht ggf. noch aus.
+- **`assetlinks.json`** mit App-Signaturschlüssel `81:22:49:CF:…:18:FB` und Upload-Schlüssel `04:93:ED:66:…:EE:20`,
+  **live seit 13.12.** (Commit 9302840, Deploy 49110858823): HTTP 200, `application/json`, kein `location`; die Digital-
+  Asset-Links-API von Google liest beide Fingerabdrücke. Auftraggeber installiert die App auf dem Xiaomi neu (Prüfung
+  bei der Installation) und testet einen Link aus WhatsApp.
+- **iOS:** Lauf 49110863420 grün (Xcode 26.6, Version 1.0.0, Build-Nummer 2), Upload nach App Store Connect erfolgreich.
+  Profil läuft am 12.12.2027 ab (Zertifikat ebenso etwa dann) – rechtzeitig erneuern. Apple-Hinweis ITMS-90725 (ab
+  April 2027 Xcode 27): `app.yml` nimmt jetzt das neueste fertige Xcode des Runners und warnt unter 27.
+- **Android-App-Link geprüft:** nach Neuinstallation öffnet ein Link aus WhatsApp die App (13.12.).
+- **Zweiter Lauf `beide`** (49162523233): beide grün, Build 3; iOS hochgeladen, Android per fastlane als Entwurf im
+  internen Track. Runner bietet Xcode bis 26.6 (noch kein 27). Offen für Abnahme 3: Entwurf in der Play Console
+  einführen (erledigt, Update auf dem Xiaomi); TestFlight-Installation auf einem iPhone. Kleinkram: `actions/checkout@v4`/`setup-node@v4` melden die
+  Node-20-Abkündigung (auf v5 heben, bei Gelegenheit).
+- **iOS-Simulator (13.12.):** App läuft, `data-app` greift (kein Cookie-Banner), Fehlerseite und Tab-Leiste stimmen.
+  **Fehler gefunden:** Kopfzeile lag unter Statusleiste/Dynamic Island. Ursache: Next/React fügt beim Hydrieren ein
+  zweites Viewport-Tag ohne `viewport-fit=cover` ein, das letzte gilt → `env(safe-area-inset-top)` = 0. Korrektur im
+  Kopf-Skript (`web/lib/app-kopf-skript.ts`: alle Viewport-Tags ergänzen, `<head>` per MutationObserver beobachten, nur in
+  der App). Im Simulator mit der echten Seite geprüft: 62 px oben, Navy-Streifen unter der Statusleiste. Reine
+  Website-Änderung, kein neuer App-Build nötig. **Live seit 14.12.** (fd879e2, Deploy 49177534716); Gegenprobe
+  `app-simulator.yml` auf dem Hauptbranch (Lauf 49276206075): alle Seiten hell/dunkel mit Navy-Streifen unter der
+  Statusleiste, Safari unverändert (kein Streifen, Cookie-Banner da). Hinweis: auch dann liefert iOS den Rand erst ~1,5 s nach dem Laden.
+- **Navigation (15.12., Plan App-Erlebnis 2b, N1–N5) live** (e9c25fc, Deploy 49503874891): ab 1200 px klebt die
+  Kopfzeile, Events-Menü mit Spalte „Kategorien“; darunter klebt EVENTS/GUIDES überall, auch auf Guide-Seiten, die
+  goldene Empfehlungsleiste rollt am Handy weg. Gemeinsame Höhe `--kleben-oben` in `globals.css` (inkl. `--app-oben`).
+  Live geprüft (1400 und 1024 px). Auf dem Gerät noch nicht gesehen. U1–U8 weiterhin nicht freigegeben.
+- **Cursor-Prüfung (15.12.)** dazu und zu Startanimation/Schritt 0: freigabefähig; mittlere Befunde 1–3 auf dem
+  App-Branch eingearbeitet (Bericht mit Abschnitt „Einarbeitung“); Cursor-Prüfung 2 deploybereit, eingearbeitet.
+  **Live seit 15.12.** (252108f, Deploy 49518005467). Offen: Kurzcheck in der App (Link auf die Startseite ohne
+  Animation, Guide-Filter, Sprung im Magazin/Stadtteile).
+- **Website-Wünsche (15.12., Plan App-Erlebnis 2c) live** (3980da5): Spielplätze mit kompakter Filterleiste,
+  „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **Offen W3:** Claim rotiert in Safari beim
+  Kollegen nicht – Auftraggeber testet auf dem eigenen iPhone (klappt EVENTS/GUIDES ein? → „Bewegung reduzieren“;
+  sonst iOS < 16.4).
+- Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
+
+## Hinweise aus dieser Sitzung (Windows)
+- Der Auftraggeber nutzt die **PowerShell ISE**: Externe Programme (`openssl`, `keytool`, `gh` ohne `--body`) können dort
+  nicht nach Eingaben fragen. Passwörter per `Read-Host -AsSecureString` + Umgebungsvariable bzw. Pipe übergeben
+  (steht in der Anleitung). `openssl` liegt unter `C:\Program Files\Git\usr\bin\openssl.exe`.
+- Android Studio ist per winget installiert (keytool unter `…\Android Studio\jbr\bin`); SDK beim ersten Start noch laden.
+- Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
+
+## Merkregeln
+
+- **Store-Hinweis nie in der App (Auftraggeber 15.12.2026):** Jeder Hinweis „App herunterladen“, jedes Store-Abzeichen
+  und jeder Link auf App Store/Google Play auf der Website bekommt die Klasse `nur-browser` (`globals.css`: unter
+  `html[data-app]` ausgeblendet). Gilt auch, wenn ein anderer Bereich (Magazin, Guides, Social, Newsletter) so einen
+  Hinweis baut.
+- Nur-App-Elemente bekommen `nur-app` (im Browser ausgeblendet), App-Regeln stehen in `globals.css` unter `html[data-app]`.
 
 ## Nächste Schritte
-1. Mit dem Auftraggeber die Anleitung (`docs/anleitung-app-schritt3-2026-12-07.md`) Schritt für Schritt durchgehen;
-   Secrets setzt er selbst (nie Werte in den Chat).
-2. Erster Android-Lauf nur Build → AAB von Hand hochladen → Fingerabdrücke in `assetlinks.json` → Deploy (mit OK).
-3. iOS-Lauf nach TestFlight, dann Abnahme 3; danach Geräteprüfung (Schritt 4) und Push (Schritt 5).
+1. Live seit 14.12. (2b2a1b8); Build 4 (Lauf 49340772623) liegt als Entwurf im internen Play-Test und in App Store
+   Connect. Auftraggeber: Entwurf einführen, App aktualisieren; Prüfung: Startanimation (Kaltstart, Link-Start,
+   Überspringen), Befunde 7/17/19/22, neues Icon, Fehlerseite (Flugmodus) auf dem Xiaomi.
+2. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
+3. Geräteprüfung (Schritt 4) abschließen, danach Push (Schritt 5; dort auch: keine Startanimation beim Start über eine Mitteilung).

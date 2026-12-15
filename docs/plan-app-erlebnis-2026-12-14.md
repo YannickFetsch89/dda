@@ -1,0 +1,313 @@
+# Plan: App-Erlebnis (Icon, Startanimation, App statt Website-Optik, Konto-Hinweis)
+
+**Stand:** Entwurf 14.12.2026, wartet auf Freigabe. Ergänzt `docs/plan-app-2026-11-25.md` (Hülle, Schritte 0–7) und
+ändert ihn nicht. Bezug dort: A3 (native Teile), Abschnitt 5 (Startbildschirm, sichere Ränder), Abschnitt 7 (wann ein
+App-Release nötig ist), A15 (Banner/Store-Links).
+
+Wünsche des Auftraggebers (14.12.2026):
+1. Icon leicht ändern.
+2. Kurze Animation beim Start der App: Logo „dies.das.düsseldorf“, darunter „Dein persönlicher Stadtguide“, dann
+   nacheinander mit kurz animiertem Symbol: Konzerte · Kultur · Food · Nightlife · Family. Vielleicht auch für die Website
+   beim ersten Laden.
+3. In der App keine Fußzeile wie auf der Website. Was sollte die App sonst anders machen? (Best Practices)
+4. Beim ersten Öffnen und danach alle 4 Wochen ein Hinweis „Düsseldorf noch persönlicher: dein eigener Account“, wenn man
+   nicht angemeldet ist.
+
+---
+
+## 1. Entscheidungen (zur Freigabe)
+
+| Nr. | Frage | Vorschlag | Warum |
+|---|---|---|---|
+| **E1** | Wie ändern wir das Icon? | Der Auftraggeber schickt die Änderung (Skizze, Bild oder Beschreibung). Claude ändert die Vorlage (`tools/logo_svg.py` → `web/public/logo/app-icon.svg`) und erzeugt alle Größen mit `app/werkzeuge/bilder_erzeugen.py`. | Eine Quelle für alle Größen (iOS, Android adaptiv, Store). Icon ist Teil der Hülle → **App-Release nötig** (Abschnitt 7 des App-Plans). |
+| **E2** | Womit bauen wir die Startanimation? | **Mit CSS und SVG auf der Website**, angezeigt nur in der App (`html[data-app]`), nicht als GIF oder Video. | GIF: nur 256 Farben, unscharf, groß. Video: 0,3–1 MB, schwarzer erster Frame, nicht an helles/dunkles Design anpassbar. CSS/SVG: gestochen scharf, wenige KB, Logo und Kategorie-Symbole der Website gibt es schon, Änderungen kommen per Website-Deploy **ohne App-Release**. Werkzeuge braucht der Auftraggeber keine. (Alternative für aufwendige Animationen später: Lottie, braucht eine zusätzliche Bibliothek, also Rückfrage.) |
+| **E3** | Wann läuft die Animation? | Bei jedem **Kaltstart** der App (App war ganz geschlossen), nicht beim Zurückholen aus dem Hintergrund. Nicht, wenn die App über einen Link oder eine Mitteilung startet (dann will man sofort die Seite sehen). Antippen überspringt. Bei „Bewegung reduzieren“ im System nur kurz das Logo ohne Bewegung. | Kaltstart erkennt die Seite über `sessionStorage` (ist nach dem Beenden der App leer). |
+| **E4** | Wie lange? | **Freigegeben 14.12.2026 nach der Vorschau: 5,5 Sekunden** (Logo 0–1,15 s · Claim 1,0–2,45 s · Kategorien ab 2,25 s im Abstand von 0,5 s · Ausblenden 5,0–5,5 s), Kategorien nebeneinander, Symbole Gold. Ursprünglicher Vorschlag: etwa **2,2 Sekunden**: Logo (0–0,4 s) → „Dein persönlicher Stadtguide“ (bis 0,9 s) → fünf Kategorien nacheinander mit kleinem Hüpfer des Symbols (bis 2,0 s) → Ausblenden (0,2 s). | Kürzer wirkt hektisch, länger nervt beim täglichen Öffnen. Die Animation deckt nebenbei das bekannte Nachrutschen der Kopfzeile (~1,5 s auf iOS) ab. |
+| **E5** | Und der native Startbildschirm? | Mit dem nächsten App-Release (zusammen mit dem Icon) **kürzer** (etwa 0,5 statt 1,5 s) und mit genau dem Logo-Bild, mit dem die Animation beginnt → nahtloser Übergang. Bis dahin: Animation startet erst, wenn der Startbildschirm weg ist. | Sonst laufen 1,5 s Standbild + 2,2 s Animation hintereinander. Die feste Dauer (statt Ausblenden durch die Website) bleibt, wegen der Fehlerseite (App-Plan Nr. 76). |
+| **E6** | Auch auf der Website? | **Nein**, jedenfalls nicht als Vorspann vor dem Inhalt. Höchstens später eine kleine Animation im Kopfbereich, die nichts verdeckt. | Wer über Google kommt, will sofort das Event sehen. Ein Vorspann verschlechtert die Ladezeit-Werte (Core Web Vitals: LCP), die Google bewertet, und nervt wiederkehrende Besucher. In der App ist ein Start-Moment dagegen üblich. |
+| **E7** | Fußzeile in der App? | **Ausblenden.** Die Pflichtlinks (Impressum, Datenschutz, Kontakt, Über uns) und Instagram/Facebook kommen in der App auf die Profil-Seite in einen Abschnitt „Über dies.das“, dazu die App-Version. | Apps haben keine Fußzeile; Navigation läuft über die Tab-Leiste. Datenschutzerklärung und Impressum müssen in der App erreichbar bleiben (Apple 5.1.1, Impressumspflicht). |
+| **E8** | Weitere Unterschiede App ↔ Website (alles nur unter `html[data-app]`, Website unverändert) | Siehe Abschnitt 2, je Punkt **ja/nein** durch den Auftraggeber. | Apple prüft bei Web-Apps besonders, ob sie sich wie eine App anfühlen (Richtlinie 4.2 „Minimum Functionality“) – jeder Punkt hilft auch bei der Prüfung. |
+| **E9** | Konto-Hinweis: Form | Ein **Hinweis-Blatt von unten** (kein Vollbild-Popup), mit „Account erstellen“, „Ich habe schon einen“ (Anmelden) und „Später“. Schließen per Wischen oder Tippen daneben. | Blockiert nichts, wirkt wie in nativen Apps. Apple erlaubt Hinweise auf ein Konto, solange man die App ohne Konto nutzen kann (5.1.1). |
+| **E10** | Konto-Hinweis: wann | Nur in der App, nur wenn **nicht angemeldet** und Konten aktiv. Zum ersten Mal beim ersten Start **direkt nach der Startanimation**, danach frühestens **28 Tage** nach dem letzten Mal. Nicht beim Start über einen Link oder eine Mitteilung, nie zweimal in einer Sitzung, nie gleichzeitig mit einem anderen Hinweis (z. B. später der Push-Frage). | Merker in `localStorage` (Datum der letzten Anzeige), kein Server nötig. |
+| **E11** | Konto-Hinweis: Text | Überschrift „Düsseldorf noch persönlicher“, Unterzeile „mit deinem eigenen Account – kostenlos“, drei Vorteile mit Symbol: Merkliste auf all deinen Geräten · Tipps nach deinen Interessen · Erinnerung an deine Events (sobald Push live ist). Endgültiger Text durch den Auftraggeber. | Vorteile statt Aufforderung, passend zur Tonalität (du, locker, kein Clickbait). |
+
+## 2. Vorschläge: Was die App anders macht als die Website (E8)
+
+Spalte **Wo**: *App* = nur unter `html[data-app]`, der Browser sieht nichts; *beide* = sinnvoll auch für die mobile
+Website im Browser (dann ein normaler Website-Deploy für alle). Alles ohne App-Release, außer wo „Release“ steht.
+
+| Nr. | Vorschlag | Nutzen | Wo | Empfehlung |
+|---|---|---|---|---|
+| U1 | Fußzeile weg, Pflichtlinks auf die Profil-Seite (E7) | App-typisch, weniger Scrollen | App | **ja** |
+| U2 | Brotkrumen-Navigation („Start / Musik / …“) ausblenden | Website-/SEO-Element; die App hat Zurück-Pfeil und Tab-Leiste | App | **ja** |
+| U3 | Kein Markieren und kein Lang-Drücken-Menü auf Bedienelementen (Tab-Leiste, Knöpfe, Kacheln, Bilder); Beschreibungstexte bleiben markierbar | fühlt sich nicht mehr wie eine Webseite an | App | **ja** |
+| U4 | Keine graue/blaue Tipp-Hervorhebung, dafür kurzes Eindrücken der Knöpfe | sichtbare Rückmeldung beim Antippen | beide | **ja** |
+| U5 | Kein heller Rand beim Überscrollen (Hintergrund passend zum Design) | im dunklen Design sonst ein weißer Blitz, auch in Safari | beide | **ja** |
+| U6 | Eingabefelder mindestens 16 px Schrift | iOS zoomt sonst beim Antippen hinein – in Safari genauso | beide | **ja** |
+| U7 | Dünner Ladebalken oben beim Seitenwechsel | zeigt, dass etwas passiert; im Handy-Browser bei schwachem Netz ebenso hilfreich | beide | **ja** |
+| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); Newsletter: Auftraggeber · **Merkregel (Auftraggeber 15.12.2026):** Jeder künftige Hinweis „App herunterladen“/Store-Abzeichen auf der Website bekommt die Klasse `nur-browser` und erscheint in der App nie. |
+| U9 | Kopfzeile in der App schlanker | mehr Platz für Inhalt | App | **prüfen** nach dem iPhone-Test |
+| U10 | Ziehen zum Aktualisieren | Standard in Apps | App | **später** (Release) |
+| U11 | Leichtes Vibrieren beim Merken | wertig | App | **später** (Release) |
+| U12 | Bewertungsabfrage im Store nach einigen Wochen | mehr Bewertungen | App | **später** (Release) |
+
+Startanimation (E2–E6) und Konto-Hinweis (E9–E11): **nur App**. Für die Website empfiehlt Claude beides nicht als
+Vorspann bzw. Popup (Ladezeit, Google-Bewertung, wiederkehrende Besucher); ein Konto-Hinweis im Browser wäre ein eigenes
+Thema (z. B. nach dem dritten Merken).
+
+## 2a. Befunde der Geräteprüfung (Xiaomi, 14.12.2026)
+
+Nummern wie im Prüfprotokoll (`docs/app-pruefprotokoll-schritt4-2026-12-14.md`). Ursachen von Claude im Code bzw. in einer
+nachgestellten Android-Ansicht (Chrome, 400 px, `data-app`, Rand 38 px) bestätigt.
+
+| Nr. | Befund | Ursache | Korrektur | Wo | Release? | Bereich |
+|---|---|---|---|---|---|---|
+| 6 | Kopfzeile springt nicht | Auf Android kommt der Rand sofort an; das Nachrutschen war ein iOS-Effekt (seit 14.12. behoben, Rest ~1,5 s nur iOS) | keine; die Startanimation deckt den iOS-Rest ab | – | – | App |
+| 7a | Guides (und Seiten danach): Lücke zwischen Kopfzeile und Leiste EVENTS/GUIDES, Leiste deckt den Anfang des Inhalts ab | Auf Guide-Seiten ist die Leiste nicht klebend (`position: relative`); die App-Regel `top: Rand` verschiebt sie dann um die Höhe der Statusleiste nach unten | App-Regel nur für klebende Leisten (auf Guide-Seiten `top: 0`) | App | nein | App |
+| 7b | Nach einem Guide klebt die Leiste EVENTS/GUIDES auf anderen Seiten (z. B. Musik) nicht mehr | Next hält die zuletzt besuchte Seite unsichtbar im Speicher; die Regel `body:has(.gd-seite)` greift dadurch auch auf der nächsten Seite | Regel nur für die sichtbare Guide-Seite | **beide** (auch Browser betroffen) | nein | Website/Guides |
+| 12 | Passwort-Reset öffnet den Browser | **so gewollt** (Token-Links immer im Browser, App-Plan 3.2) – Punkt erfüllt | – | – | – | – |
+| 15/16 | Fehlerseite zeigt „dies.das.düsseldorf“ als Text | Fehlerseite liegt in der App selbst (`app/www/fehler.html`), ohne Logo | Wortmarke als eingebettetes SVG (keine externe Datei, wirkt offline) | App | **ja** (mit Schritt 2) | App |
+| 17a | WhatsApp öffnet das Teilen-Menü statt WhatsApp | In der App nutzt jeder Teilen-Knopf das Teilen-Menü | In der App `wa.me`-Link über das System öffnen → WhatsApp direkt (im Browser ist es schon so) | App | nein | App |
+| 17b | Instagram öffnet das Teilen-Menü | Instagram bietet keinen Weg, einen Link direkt zu teilen (kein Web-Link wie `wa.me`); Teilen in die Story geht nur mit Meta-SDK in der App und einer Meta-App-ID | bleibt beim Teilen-Menü (dort Instagram → Direct oder Story); Story-Teilen mit Bild **später** (Release, Social-Plan) | beide | später | App/Social |
+| 17c | „Link kopieren“ → „Kopiert!“ ändert die Knopfbreite | Breite hängt am Text | Knopf behält die Breite von „Link kopieren“ (beide Texte übereinander, einer unsichtbar) | **beide** | nein | Website |
+| 19 | Android-Navigationstasten liegen über den Tab-Symbolen; oben in der Tab-Leiste zu knapp | Tab-Leiste ist fest 76 px hoch, der untere Rand (Gestenleiste/Tasten, iOS Home-Balken) wird *innerhalb* dieser 76 px abgezogen | Höhe = 76 px **plus** unterer Rand; Punkt unter dem aktiven Tab weg (aktiver Tab bleibt fett + gefülltes Symbol); 5 px mehr Luft oben | **beide** (im Browser ist der Rand 0, also keine Änderung der Höhe; Punkt/Abstand gleich auf allen Handys) | nein | Website |
+| 22 | „Daten herunterladen“ springt in den Browser und zurück in die App | `/im-browser` leitet auf `/konto/datenschutz` um; das ist ein App-Link, Android holt deshalb die App zurück | eigener Browser-Pfad (z. B. `/datenauskunft`, zeigt dieselbe Seite, ist kein App-Link; in der iOS-Liste ausgeschlossen) | App | nein | App |
+| G1 | Spielplätze (und andere Guides): nach „Zurück“ steht man oben in der Liste aller 347 Einträge | Die Liste lädt immer alle Einträge (Seite ≈ 52.000 px hoch, ~700 Links); die Scroll-Position geht beim Zurück verloren | zuerst ~24 Einträge, weitere beim Scrollen bzw. „Mehr anzeigen“; beim Zurück an dieselbe Stelle | **beide** | nein | **Guide-Sitzungen** (Spielplatz/Orte) |
+| G2 | Karte: Infos eines Pins weit oben werden abgeschnitten, man kann nicht weiter nach oben | Das Info-Fenster steht immer über dem Pin und wird am Kartenrand abgeschnitten | Karte so verschieben, dass das Fenster ganz sichtbar ist (bzw. unter dem Pin anzeigen, wenn oben kein Platz) | **beide** | nein | **Guide-Sitzungen** |
+
+## 2b. Navigation: klebende Leisten (Website und App, freigegeben 15.12.2026)
+
+Wunsch des Auftraggebers: am Desktop immer Zugang zu Events **und** Guides, am Handy immer die Zeile EVENTS/GUIDES.
+Claudes Einwände (Kategorien am Desktop, Höhe auf Guide-Seiten am Handy) sind in N2 und N4 gelöst; freigegeben „wie
+empfohlen“.
+
+| Nr. | Entscheidung |
+|---|---|
+| **N1** | **Desktop (ab 1200 px):** Die Kopfzeile (Logo, Events ▾, Guides ▾, Magazin, Suche, Konto; 72 px) klebt oben. Die Chip-Leiste der Kategorien rollt mit weg. |
+| **N2** | Das Menü **Events ▾** der Kopfzeile bekommt eine zweite Spalte mit allen Kategorien, damit sie auch weit unten einen Klick entfernt sind. |
+| **N3** | Desktop: Die klebenden Guide-Leisten (goldene Empfehlungsleiste, Filterleiste) und seitliche Spalten (Detail, Konto-Navigation) setzen sich unter die Kopfzeile; Sprungmarken landen nicht darunter. |
+| **N4** | **Handy (unter 1200 px):** Die Leiste EVENTS/GUIDES klebt überall, auch auf Guide-Seiten (beim Scrollen eingeklappt auf die zwei Wörter). Die Guide-Filterleiste setzt sich darunter. Die goldene Empfehlungsleiste rollt am Handy mit weg (sonst drei Leisten, rund 240 px in der App). |
+| **N5** | App: gleiche Regeln, dazu der obere Rand (Statusleiste); die Sonderregel für Guide-Seiten aus Befund 7a entfällt. |
+
+## 2c. Kleine Website-Wünsche (Auftraggeber 15.12.2026, hier gebaut)
+
+| Nr. | Wunsch | Umsetzung |
+|---|---|---|
+| W1 | Spielplätze: kompakte Filterleiste beim Scrollen wie bei Restaurants/Kneipen (Website und App) | `GuideSticky` in `app/guides/spielplaetze/page.tsx`: Alter als Tabs, aktive Art/Ausstattung/Extras/Stadtteile als Chips mit ×, Sortierung |
+| W2 | `/guides`: „33 Clubs“ statt „33 Tipps“ | `lib/guide-hubs.ts`, Einheit „Clubs“ |
+| W3 | Startseite: In Safari (iPhone eines Kollegen) rotiert das goldene Wort nicht | Nicht nachstellbar (keine WebKit-Engine hier). Mögliche Ursachen: „Bewegung reduzieren“ an (dann bleibt es absichtlich bei „heute“) oder iOS älter als 16.4 (Next.js 16 unterstützt ältere Safari nicht, dann läuft kein Skript der Seite). Klärung über das Gerät; schlimmster Fall laut Auftraggeber: „heute“ steht fest. |
+| W4 | Gewählter Tag steht fest im Claim | `claimZeitraum()` in `lib/datum.ts`, schon im Server-HTML: morgen → „morgen“, bis 6 Tage → Wochentag, danach „am 22.12.“; Wochenende „am Wochenende“, Woche „diese Woche“, eigener Zeitraum „vom … bis …“. Heute: Rotation wie bisher, ab „heute“. |
+
+## 3. Schritte
+
+| Schritt | Inhalt | Release? | Ergebnis |
+|---|---|---|---|
+| **0** | Befunde 7a, 7b, 17a, 17c, 19, 22 aus Abschnitt 2a (klein, unabhängig von den Wünschen) | nein, Website-Deploy mit OK | Leisten, Tab-Leiste, Teilen, Datenauskunft auf dem Xiaomi wieder geprüft |
+| **1** | Startanimation (E2–E4), App-Unterschiede U1–U8 nach Auswahl, Konto-Hinweis (E9–E11). Tests (Kaltstart-Erkennung, 28-Tage-Regel, nicht bei Link-Start, nicht angemeldet). Prüfung im iOS-Simulator (`app-simulator.yml`, Bildschirmfotos und kurzes Video der Animation), Xiaomi durch den Auftraggeber | nein, Website-Deploy mit OK | App startet mit Animation, ohne Fußzeile, Hinweis beim ersten Start |
+| **2** | Neues Icon (E1), kürzerer, passender nativer Startbildschirm (E5) und Logo auf der Fehlerseite (Befund 15/16), Lauf `app.yml` „beide“ → Build 4, interner Test/TestFlight | **ja** | neues Icon auf beiden Geräten, nahtloser Übergang Startbildschirm → Animation |
+
+Reihenfolge: Schritt 1 kann sofort nach Freigabe gebaut werden, unabhängig vom iPhone. Schritt 2, sobald das neue Icon
+feststeht; das iPhone ist dafür nicht nötig (der Simulator zeigt Icon und Übergang).
+
+**Abnahme 1:** Im Simulator und auf dem Xiaomi: Animation beim Kaltstart, nicht nach Zurückholen aus dem Hintergrund,
+nicht beim Start über einen Link; Antippen überspringt; keine Fußzeile, Pflichtlinks auf der Profil-Seite; Konto-Hinweis
+beim ersten Start als Gast, nicht angemeldet, nicht ein zweites Mal am selben Tag; im Browser (Safari/Chrome) keine
+Änderung. **Abnahme 2:** neues Icon auf Homescreen und in den Store-Testversionen; kein sichtbarer Sprung zwischen
+Startbildschirm und Animation.
+
+**Rückweg:** Schritt 1 ist ein normaler Website-Deploy und lässt sich mit dem nächsten Deploy zurücknehmen. Schritt 2:
+alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
+
+## 4. Historie
+- 14.12.2026: Entwurf nach Wünschen des Auftraggebers (Claude).
+- 14.12.2026: Befunde der Geräteprüfung auf dem Xiaomi (Abschnitt 2a), Spalte „Wo“ (nur App oder auch mobile Website), Schritt 0. G1/G2 gehören zu den Guide-Sitzungen.
+- 14.12.2026: Startanimation als **Vorschau zur Abstimmung** (Branch `claude/app-startanimation-104d1d`, noch nicht eingebaut):
+  `app/vorschau/startanimation.vorlage.html` (CSS/SVG, Logo aus den Pfaden der Wortmarke, Symbole aus der Icon-Schrift
+  der Website), daraus erzeugt `node app/vorschau/bauen.mjs` die eigenständige `app/vorschau/startanimation.html` mit
+  eingebetteten Schriften (≈ 2,8 MB, nicht eingecheckt). Drei Varianten (nebeneinander, untereinander, durchlaufend),
+  Gold oder Kategoriefarben, hell/dunkel, iPhone/Android, Bewegung reduzieren, Tempo, natives Startbild davor. Einbau in
+  `web/` erst nach Freigabe der Vorschau.
+- 14.12.2026: Auftraggeber gibt die Vorschau frei: **Nebeneinander, Gold, 5,5 s** (E4 angepasst; Antippen überspringt).
+  Vorlage steht auf diese Werte (`--f: 2.5`). Einbau, Tests und Simulator-Prüfung übernimmt die App-Sitzung.
+- 14.12.2026: Startanimation in `web/` eingebaut (Branch `claude/fork-app-885097`, noch nicht live): Kopf-Skript setzt
+  beim Kaltstart `html[data-start="warten"]` (Logo auf Navy als Abdeckung, nach 4 s spätestens weg),
+  `components/startanimation.tsx` lädt nur dann die Animation (`startanimation-ebene.tsx` + CSS-Modul, Browser laden
+  nichts nach), blendet beim Start den nativen Startbildschirm aus (SplashScreen.hide, kein Release nötig) und lässt die
+  Animation bei einem App-Link-Start weg. Tests `web/tests/startanimation.test.tsx`. Offen: Simulator-Prüfung, Deploy.
+- 14.12.2026: Schritt 0 gebaut (Auftraggeber: „Schritt 0 und neues Icon & Logo, alles gemeinsam deployen“): 7a/7b
+  (Guide-Regel nur für die sichtbare Guide-Seite, App-Regel `top: 0` auf Guide-Seiten), 17a (WhatsApp in der App direkt
+  über `wa.me`), 17c (Kopier-Knopf mit fester Breite), 19 (Tab-Leiste 76 px plus unterer Rand, ohne Punkt, 5 px Luft
+  oben – gilt auch im Browser), 22 (`/datenauskunft` als Ziel von `/im-browser`, kein App-Link, in der iOS-Liste
+  ausgeschlossen). Schritt 2 vorgezogen: neues Icon in alle App-Bilder (`app/werkzeuge/bilder_erzeugen.py`, auch
+  Startbilder), Wortmarke als SVG auf der Fehlerseite. Kürzerer nativer Startbildschirm (E5) entfällt vorerst: Die
+  Website blendet ihn beim Start der Animation selbst aus. Offen: Deploy, App-Build (Build 4), Prüfung auf den Geräten.
+- 14.12.2026: Live (Deploy 49340405193, 2b2a1b8): Startanimation, Schritt 0, `/datenauskunft`, neue iOS-Link-Liste.
+  App-Build `beide` 49340772623: Build 4 mit neuem Icon und Fehlerseiten-Logo, iOS nach App Store Connect, Android als
+  Entwurf im internen Play-Test. Offen: Entwurf einführen, Prüfung auf den Geräten.
+- 15.12.2026: Navigation (Abschnitt 2b, N1–N5) nach Rückfrage gebaut, Auftraggeber „Ja, wie empfohlen“: `--kleben-oben`
+  in `globals.css` (unter 1200 px Leiste EVENTS/GUIDES 45 px, darüber Kopfzeile 72 px, jeweils plus `--app-oben`),
+  Kopfzeile klebt am Desktop, Chip-Leiste rollt weg, Events-Menü mit zweiter Spalte „Kategorien“, am Handy klebt die
+  Leiste auch auf Guide-Seiten, Empfehlungsleiste rollt am Handy weg; Sonderregel aus Befund 7a entfällt. Geprüft im
+  Dev-Server (1400 px, 400 px, App-Ansicht mit Rand 38 px). Live seit 15.12. (Deploy 49503874891, live geprüft).
+- 15.12.2026: Nachträgliche Cursor-Prüfung (`docs/cursor-pruefung-app-erlebnis-2026-12-15.md`): freigabefähig, keine
+  hohen Befunde. Mittlere Befunde 1–3 eingearbeitet (Sticky-Spalten an `--kleben-oben`, globales `scroll-padding-top`,
+  Filter-Sprung und kompakte Filterleiste der Guides unter den klebenden Leisten, jeder App-Link-Start ohne Animation).
+- 15.12.2026: Cursor-Prüfung 2 der Nacharbeit (`docs/cursor-pruefung2-app-erlebnis-2026-12-15.md`): deploybereit,
+  nur niedrige Befunde; 2 und 3 eingearbeitet (versteckte Seiten in der Guide-Filterleiste, Tests), 1 begründet offen.
+- 15.12.2026: Nacharbeit beider Cursor-Prüfungen live (252108f, Deploy 49518005467); live geprüft: Filter-Sprung und
+  kompakte Leiste unter EVENTS/GUIDES, `scroll-padding-top` 57 px am Handy.
+- 15.12.2026: Website-Wünsche W1, W2, W4 (Abschnitt 2c) gebaut; Cursor-Prüfung 3 (`docs/cursor-pruefung3-app-erlebnis-2026-12-15.md`)
+  deploybereit, Befunde 1–3 eingearbeitet (Wochenende am Sonntag, Tests, Alter-Tab abwählbar). W3 zurückgestellt bis zum
+  Test auf dem iPhone des Auftraggebers.
+- 15.12.2026: W1, W2, W4 live (3980da5, Deploy 49532235560); live geprüft: Claim „morgen“/„am Wochenende“/„heute“
+  im Server-HTML, „33 Clubs“, kompakte Filterleiste auf den Spielplätzen.
+- 15.12.2026: U1–U7 gebaut (Auftraggeber: „mit U1–U8 weitermachen“): U1 Fußzeile in der App aus, „Über dies.das“ mit
+  Pflichtlinks, Social-Profilen und App-Version auf `/konto` (`components/app-ueber.tsx`, auch ohne Konten sichtbar);
+  U2 Brotkrumen in der App aus (im HTML bleiben sie); U3 Bedienelemente/Bilder nicht markierbar, kein Lang-Drücken-Menü;
+  U4 keine Tipp-Hervorhebung, Knöpfe drücken sich ein (Touch, beide); U5 Überscroll-Hintergrund = Seitenhintergrund
+  (beide); U6 Eingabefelder ≥ 16 px auf Touch-Geräten (beide); U7 Ladebalken beim Seitenwechsel
+  (`components/ladebalken.tsx`, beide). U8: Einen Store-Hinweis gibt es auf der Website noch nicht (kommt mit A15, dann
+  mit `nur-browser`); Newsletter-Box in der App: Entscheidung des Auftraggebers offen. Noch nicht live.
+- 15.12.2026: Cursor-Prüfung 4 (`docs/cursor-pruefung4-app-erlebnis-2026-12-15.md`) deploybereit; Befunde 1–2 behoben
+  (Ladebalken bei Zurück nur bei Seitenwechsel, Tests), 3 bewusst belassen (U3). Merkregel Store-Hinweis → `nur-browser`
+  in U8 eingetragen.
+
+## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
+
+Prüfe bitte die bereits live geschaltete Umsetzung im Repo `YannickFetsch89/dda`, Hauptbranch
+`claude/setup-project-structure-5QNOf` (Stand `e9c25fc`). Grundlage ist `docs/plan-app-erlebnis-2026-12-14.md`
+(Abschnitte 2a, 2b und Historie) und `CLAUDE.md`. Die Änderungen sind ohne Cursor-Prüfung deployt worden. Prüfe sie
+deshalb gegen den Plan und auf Fehler. Ändere keinen Code, sondern schreibe einen Bericht nach
+`docs/cursor-pruefung-app-erlebnis-2026-12-15.md` mit Befunden (Schwere hoch/mittel/niedrig, Datei:Zeile, Ursache,
+Vorschlag) und am Ende einem Fazit „freigabefähig ja/nein“.
+
+**Teil 1 – Navigation (Commit `e9c25fc`, Plan 2b, N1–N5):**
+Dateien `web/app/globals.css`, `web/components/client.tsx` (`KopfMenue`, `KopfNav`, `LeisteVerhalten`),
+`web/components/rahmen.tsx`.
+1. Stimmt die Umsetzung mit N1–N5 überein? Ab 1200 px klebt `.kopf`, `.katleiste` rollt weg; unter 1200 px klebt
+   `.katleiste` überall (auch auf Guide-Seiten), `.fb-leiste` rollt am Handy weg.
+2. Ist `--kleben-oben` (45 px bzw. 72 px plus `--app-oben`) überall richtig eingesetzt: `.gd-sticky`,
+   `.fb-leiste`, `.gd-seite--leiste .gd-sticky`, `.gd-detail__seite`, `.konto-nav`? Stimmen die angenommenen Höhen
+   (eingeklappte Leiste 45 px, Kopf 72 px ab 1200 px, auch zwischen 1200 und 1379 px)? Was ist, wenn die Leiste am
+   Handy oben noch **aufgeklappt** ist (höher als 45 px) und die Filterleiste schon erscheint?
+3. Gibt es weitere klebende Elemente oder Sprungmarken (`scroll-margin-top`, `top:` in `position: sticky`, z. B.
+   `.detail-seite` 96 px, `.stadtteil-raster` 90 px, `.mz-text h2`, `.bezirk`, `.sp-naehe`, `.os-gruppe`), die jetzt
+   unter der klebenden Kopfzeile bzw. Leiste verschwinden? Fehlt ein globales `scroll-padding-top`?
+4. z-index-Reihenfolge: `.kopf` 50, `.katleiste` 30 (aufgeklappt 45), `.gd-sticky` 40, `.fb-leiste` 41, Popover und
+   Kopf-Menüs 60, Suchklappe 70, Dialoge, Cookie-Banner, Tab-Leiste der App. Überdeckt etwas etwas Falsches?
+5. Klebende Kopfzeile am Desktop: bleiben die Suchklappe (`.kopf__suchklappe`, 1200–1599 px) und die Menüs
+   Events/Guides nutzbar? Passt das zweispaltige Events-Menü in 1200 px Breite?
+6. App (`html[data-app]`, `--app-oben`): Wurden durch das Entfernen der Regeln aus Befund 7a/7b und der App-Regel
+   `html[data-app] .gd-seite--leiste .gd-sticky` Fälle verloren? Next.js hält zuletzt besuchte Seiten versteckt im DOM
+   (`style="display: none"`): Gibt es noch Selektoren, die dadurch falsch greifen?
+7. `LeisteVerhalten`: Einklappen setzt `position: sticky` voraus – stimmt das jetzt auf allen Seiten unter 1200 px?
+8. Dark Mode, Barrierefreiheit (Menü per Tastatur, `aria`), kein Kategorie-Code im Browser-Bundle.
+
+**Teil 2 – Startanimation und Schritt 0 (Commits `3a62c00`, `2b2a1b8`, Plan 2a und E4):**
+Dateien `web/lib/app-kopf-skript.ts`, `web/lib/app.ts`, `web/components/startanimation*.{tsx,css}`,
+`web/app/layout.tsx`, `web/app/globals.css` (Abdeckung `html[data-app][data-start="warten"]`, Tab-Leiste, Teilen),
+`web/app/datenauskunft/page.tsx`, `web/components/konto-bereich.tsx`,
+`web/public/.well-known/apple-app-site-association`, `app/www/fehler.html`.
+1. Kann die Abdeckung (`data-start="warten"`) je hängen bleiben und die Seite verdecken (Skriptfehler, langsames
+   Laden, Start über einen App-Link, Zurück-Navigation, `sessionStorage` gesperrt)? Greift der 4-s-Notausgang immer?
+2. Erscheint die Animation wirklich nur in der App und nur beim Kaltstart, nie im Browser? Wird ihr Code im
+   Browser geladen?
+3. `/datenauskunft`: Ist sie weder Android-App-Link noch iOS-Universal-Link, und hat sie die gleichen robots-Regeln
+   wie `/konto/datenschutz`?
+4. Tab-Leiste (Höhe, Abstände `main`/`.fuss`), WhatsApp-Teilen in der App, Knopf „Link kopieren“ ohne
+   Breitensprung.
+
+Beachte: Tests (`cd web; npm test`) und Lint laufen grün; lokal fehlt die Supabase-Verbindung, `npm run build`
+scheitert deshalb beim Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang B. Prompt für die Cursor-Prüfung der Nacharbeit (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die Nacharbeit zur Cursor-Prüfung vom 15.12. im Repo `YannickFetsch89/dda`, Branch
+`claude/fork-app-885097` (Stand `7d33cc6`; hole ihn mit `git fetch origin claude/fork-app-885097`). Zu prüfen ist der
+Unterschied zum Live-Stand: `git diff e9c25fc..7d33cc6 -- web`. Grundlage: `docs/cursor-pruefung-app-erlebnis-2026-12-15.md`
+(dein Bericht, unten Abschnitt „Einarbeitung“), `docs/plan-app-erlebnis-2026-12-14.md` (2b, E3) und `CLAUDE.md`.
+Ändere keinen Code, sondern schreibe einen Bericht nach `docs/cursor-pruefung2-app-erlebnis-2026-12-15.md` mit Befunden
+(Schwere hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Befund 1** (`web/app/globals.css`): `.detail-seite` und `.stadtteil-raster > :first-child` kleben jetzt unter
+   `calc(var(--kleben-oben) + 24px)` bzw. `+ 18px`. Gleiche Werte wie vorher am Browser-Desktop (96/90 px)? Gelten die
+   Regeln nur ab 1200 px, wo `--kleben-oben` 72 px ist?
+2. **Befund 2** (`web/app/globals.css`): `html { scroll-padding-top: calc(var(--kleben-oben) + 12px) }`, die festen
+   `scroll-margin-top` sind entfernt. Wirkt sich das ungewollt aus – auf Next.js-Navigation (Sprung nach oben),
+   `scrollIntoView` in `datum-waehler.tsx`, `event-melden-form.tsx`, `guide-karte.tsx` (eigener Scroll-Container),
+   Sprünge auf `/stadtteile#…`, Inhaltsverzeichnis im Magazin, Spielplatz „In der Nähe“, Ortsseiten-Gruppen? Fehlt auf
+   Seiten mit klebender Guide-Filterleiste oder Empfehlungsleiste deren Höhe im Abstand?
+3. **Guide-Filterleiste** (`web/components/guide-sticky.tsx`): Statt IntersectionObserver ein Scroll-Listener mit
+   `requestAnimationFrame`; sichtbar, sobald die Unterkante der großen Filterleiste (`zielId`) die eigene `top`-Kante
+   (aus `getComputedStyle`) erreicht. Der Knopf „Filter“ scrollt die große Leiste auf diese Kante minus 8 px.
+   Prüfe: Aufräumen der Listener, Kosten beim Scrollen, `setState` bei jedem Frame (nur bei Wechsel?), versteckte
+   Seiten im Next-Activity-Speicher (`display: none` → Rechteck 0), Größenwechsel über 1200 px, Seiten mit und ohne
+   Empfehlungsleiste, späte `env(safe-area-inset-top)` in der App, Fokus und `inert`.
+4. **Befund 3** (`web/lib/app.ts`, `web/components/startanimation.tsx`): `startUeberLink(roh)` ersetzt
+   `startLinkFuehrtWeg` – jeder Start-Link auf die eigene Adresse überspringt die Animation. Liefert
+   `App.getLaunchUrl` beim Start über das App-Symbol auf Android und iOS wirklich nichts, auch nach einem früheren
+   Link-Start oder beim Zurückholen? Wird `startLinkFuehrtWeg` noch irgendwo gebraucht?
+5. Tests (`web/tests/startanimation.test.tsx`) passend angepasst? Fehlt ein Test für die neue Logik der Filterleiste?
+
+Beachte: `cd web; npm test` (1090 grün) und Lint laufen; lokal fehlt Supabase, `npm run build` scheitert beim
+Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang C. Prompt für die Cursor-Prüfung der Website-Wünsche W1, W2, W4 (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die Website-Wünsche W1, W2 und W4 aus `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 2c,
+im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (Stand `d44062c`; holen mit
+`git fetch origin claude/fork-app-885097`). Unterschied zum Live-Stand: `git diff 252108f..d44062c -- web`. W3
+(Safari-Rotation) ist zurückgestellt und nicht Teil der Prüfung. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code,
+sondern schreibe einen Bericht nach `docs/cursor-pruefung3-app-erlebnis-2026-12-15.md` mit Befunden (Schwere
+hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **W1 Spielplätze** (`web/app/guides/spielplaetze/page.tsx`, `web/components/guide-sticky.tsx`): Die kompakte
+   Filterleiste soll sich wie bei Restaurants/Kneipen verhalten. Stimmen die Links der Alter-Tabs und der Chips mit ×
+   (Filter entfernen, übrige Filter und Sortierung bleiben erhalten; `filterHref`, `umschalten`)? Stimmt die Sortierung?
+   Passt die Leiste zur Seite ohne goldene Empfehlungsleiste (Desktop `top`) und in der App? Bleiben Server-HTML,
+   Suspense-Grenze und Canonical/robots der Seite unverändert? Leere Daten (0 Spielplätze)?
+2. **W2** (`web/lib/guide-hubs.ts`): Einheit „Clubs“ – passt das überall, wo `einheit` verwendet wird (auch Einzahl
+   bei 1, Texte in Metadaten, JSON-LD)?
+3. **W4 Claim** (`web/lib/datum.ts` `claimZeitraum`, `web/components/client.tsx` `ClaimWort`, `web/app/page.tsx`):
+   Regeln: heute → `null` (Rotation wie bisher, ab „heute“), morgen → „morgen“, 2–6 Tage → Wochentag, ab 7 Tagen
+   „am TT.MM.“, Wochenende „am Wochenende“, Woche „diese Woche“, eigener Zeitraum „vom … bis …“. Prüfe Grenzfälle:
+   Tageswechsel um Mitternacht (Berlin-Zeit, `heute` aus dem Pool), Tage in der Vergangenheit in der URL,
+   Wochenende, das heute beginnt oder an einem Sonntag liegt, Zeitraum über den Jahreswechsel, ungültige `datum`.
+   Steht das Wort im Server-HTML (ohne JavaScript)? Hydration-Abweichung zwischen Server und Browser? Setzt der
+   `key` am `ClaimWort` die Rotation beim Zurückwechseln auf heute sauber zurück? Passen `<title>`/Metadaten der
+   Startseite noch (bleiben unverändert, gefilterte URLs noindex)? Umbruch am Handy bei langen Wendungen
+   („vom 20.12. bis 23.12.“, „Donnerstag“) mit den `claim-umbruch`-Spans?
+4. Tests (`web/tests/claim-zeitraum.test.ts`) ausreichend? Fehlt etwas?
+
+Beachte: `cd web; npm test` (1099 grün) und Lint laufen; lokal fehlt Supabase, `npm run build` scheitert beim
+Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang D. Prompt für die Cursor-Prüfung von U1–U7 (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die App-Unterschiede U1–U7 aus `docs/plan-app-erlebnis-2026-12-14.md` (Abschnitt 2, E7,
+Historie vom 15.12.) im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (holen mit
+`git fetch origin claude/fork-app-885097`, Stand `5c86939`). Unterschied zum Live-Stand:
+`git diff 3980da5..5c86939 -- web`. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code, sondern
+schreibe einen Bericht nach `docs/cursor-pruefung4-app-erlebnis-2026-12-15.md` mit Befunden (Schwere hoch/mittel/niedrig,
+Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Nur App** (`html[data-app]`, im Browser unverändert): U1 Fußzeile aus, U2 Brotkrumen aus, U3 kein Markieren/
+   Lang-Drücken auf Bedienelementen, Kacheln und Bildern (Texte bleiben markierbar). Sind alle Brotkrumen erfasst
+   (`nav[aria-label="Brotkrumen"]`)? Entstehen Lücken oder falsche Abstände, wo Brotkrumen/Fußzeile fehlen (Abstand
+   über der Tab-Leiste, Hero-Bereiche der Guides)? Verhindert U3 etwas Nötiges (Eingabefelder, Kopieren von Adressen,
+   Text in Kacheln, Barrierefreiheit)? Wirkt `-webkit-touch-callout: none` auf Links wie gewünscht?
+2. **„Über dies.das“** (`web/components/app-ueber.tsx`, `app-version.tsx`, `web/app/konto/page.tsx`, `rahmen.tsx`
+   `nachher`): Sind Impressum, Datenschutz, Kontakt in der App immer erreichbar, auch abgemeldet und wenn Konten aus
+   sind? Externe Links (Instagram, Facebook, mailto) in der App korrekt (App-Brücke)? `appVersion()` (App-Plugin
+   `getInfo`) robust, keine Hydration-Abweichung? Server-Komponente importiert `KONTAKT_MAIL` aus `rahmen.tsx` – unbedenklich?
+3. **Beide (App und Website):** U4 `-webkit-tap-highlight-color` und `:active`-Eindrücken nur bei `hover: none` –
+   Konflikte mit bestehenden `transform`/`transition` dieser Klassen? U5 `html { background }` im hellen und dunklen
+   Design. U6 `font-size: max(16px, 1em) !important` für Eingaben bei `pointer: coarse` – bricht das Layouts (Suchfeld
+   im Kopf, Newsletter, Konto-Formulare, Datumswähler)? U7 Ladebalken (`web/components/ladebalken.tsx`, Layout):
+   Start in der Capture-Phase, Ende bei Pfad-/Suchparameter-Wechsel, Notausgang 10 s. Bleibt er je hängen (Link mit
+   eigenem `preventDefault`, Klick auf Knopf in einer Link-Kachel, gleiche Seite, `router.push`, Zurück/Vor, Fehlerseite,
+   App-Brücke mit `webview`-Neuladen)? Suspense um `useSearchParams` korrekt, keine Auswirkung auf das Vorrendern?
+4. Tests (`web/tests/ladebalken.test.ts`) ausreichend?
+
+Beachte: `cd web; npm test` und Lint laufen grün; lokal fehlt Supabase, `npm run build` scheitert beim Vorrendern von
+`/ausblick` (bekannt, nicht Teil der Prüfung).

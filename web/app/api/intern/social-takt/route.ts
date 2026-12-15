@@ -9,6 +9,7 @@ import { metaAusUmgebung } from "@/lib/social/meta";
 import { schnappschussErstellen } from "@/lib/social/schnappschuss";
 import { taktAusfuehren } from "@/lib/social/takt";
 import { taktDb } from "@/lib/social/takt-db";
+import { taktMarkeEntfernen, taktMarkeSetzen } from "@/lib/social/takt-marke";
 import { dienstClient } from "@/lib/supabase-server";
 
 export const maxDuration = 60;
@@ -28,6 +29,8 @@ export async function POST(req: NextRequest) {
   if (!db) return Response.json({ fehler: "Datenbank nicht konfiguriert" }, { status: 503, headers: KOPF });
   if (laeuft) return Response.json({ hinweis: "Takt läuft schon" }, { status: 202, headers: KOPF });
   laeuft = true;
+  // Markierung für website.sh: ein Deploy-Neustart wartet, bis der Takt fertig ist (lib/social/takt-marke.ts)
+  await taktMarkeSetzen();
   try {
     const bericht = await taktAusfuehren({
       db: taktDb(db),
@@ -45,5 +48,6 @@ export async function POST(req: NextRequest) {
     return Response.json({ fehler: "Takt fehlgeschlagen" }, { status: 500, headers: KOPF });
   } finally {
     laeuft = false;
+    await taktMarkeEntfernen();
   }
 }
