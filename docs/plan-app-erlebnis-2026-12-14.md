@@ -145,6 +145,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Filter-Sprung und kompakte Filterleiste der Guides unter den klebenden Leisten, jeder App-Link-Start ohne Animation).
 - 15.12.2026: Cursor-Prüfung 2 der Nacharbeit (`docs/cursor-pruefung2-app-erlebnis-2026-12-15.md`): deploybereit,
   nur niedrige Befunde; 2 und 3 eingearbeitet (versteckte Seiten in der Guide-Filterleiste, Tests), 1 begründet offen.
+- 15.12.2026: Nacharbeit beider Cursor-Prüfungen live (252108f, Deploy 49518005467); live geprüft: Filter-Sprung und
+  kompakte Leiste unter EVENTS/GUIDES, `scroll-padding-top` 57 px am Handy.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

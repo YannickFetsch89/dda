@@ -70,7 +70,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   goldene Empfehlungsleiste rollt am Handy weg. Gemeinsame Höhe `--kleben-oben` in `globals.css` (inkl. `--app-oben`).
   Live geprüft (1400 und 1024 px). Auf dem Gerät noch nicht gesehen. U1–U8 weiterhin nicht freigegeben.
 - **Cursor-Prüfung (15.12.)** dazu und zu Startanimation/Schritt 0: freigabefähig; mittlere Befunde 1–3 auf dem
-  App-Branch eingearbeitet (Bericht mit Abschnitt „Einarbeitung“), Deploy steht aus.
+  App-Branch eingearbeitet (Bericht mit Abschnitt „Einarbeitung“); Cursor-Prüfung 2 deploybereit, eingearbeitet.
+  **Live seit 15.12.** (252108f, Deploy 49518005467). Offen: Kurzcheck in der App (Link auf die Startseite ohne
+  Animation, Guide-Filter, Sprung im Magazin/Stadtteile).
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)
