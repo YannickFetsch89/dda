@@ -197,16 +197,23 @@ export function GoogleKarte({ adresse, routeUrl }: { adresse: string; routeUrl: 
 
 const WOERTER = ["heute", "heute Abend", "am Rhein", "am Wochenende"];
 
-export function ClaimWort() {
+/**
+ * Goldenes Wort im Claim der Startseite. Ohne `fest` (heute gewählt) rotiert es ab „heute“; mit `fest` (anderer Tag
+ * oder Zeitraum gewählt, lib/datum.ts claimZeitraum) steht dort fest dieser Tag (Auftraggeber 15.12.2026).
+ * Die Startseite gibt einen key je Wort mit, damit die Rotation nach einem festen Tag wieder bei „heute“ beginnt.
+ */
+export function ClaimWort({ fest }: { fest?: string | null }) {
   const [i, setI] = useState(0);
   useEffect(() => {
+    if (fest) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setI((x) => (x + 1) % WOERTER.length), 2400);
     return () => clearInterval(t);
-  }, []);
+  }, [fest]);
+  const wort = fest || WOERTER[i];
   return (
-    <span key={WOERTER[i]} className="claim-wort" aria-live="off">
-      {WOERTER[i]}
+    <span key={wort} className="claim-wort" aria-live="off">
+      {wort}
     </span>
   );
 }

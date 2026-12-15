@@ -89,6 +89,15 @@ empfohlen“.
 | **N4** | **Handy (unter 1200 px):** Die Leiste EVENTS/GUIDES klebt überall, auch auf Guide-Seiten (beim Scrollen eingeklappt auf die zwei Wörter). Die Guide-Filterleiste setzt sich darunter. Die goldene Empfehlungsleiste rollt am Handy mit weg (sonst drei Leisten, rund 240 px in der App). |
 | **N5** | App: gleiche Regeln, dazu der obere Rand (Statusleiste); die Sonderregel für Guide-Seiten aus Befund 7a entfällt. |
 
+## 2c. Kleine Website-Wünsche (Auftraggeber 15.12.2026, hier gebaut)
+
+| Nr. | Wunsch | Umsetzung |
+|---|---|---|
+| W1 | Spielplätze: kompakte Filterleiste beim Scrollen wie bei Restaurants/Kneipen (Website und App) | `GuideSticky` in `app/guides/spielplaetze/page.tsx`: Alter als Tabs, aktive Art/Ausstattung/Extras/Stadtteile als Chips mit ×, Sortierung |
+| W2 | `/guides`: „33 Clubs“ statt „33 Tipps“ | `lib/guide-hubs.ts`, Einheit „Clubs“ |
+| W3 | Startseite: In Safari (iPhone eines Kollegen) rotiert das goldene Wort nicht | Nicht nachstellbar (keine WebKit-Engine hier). Mögliche Ursachen: „Bewegung reduzieren“ an (dann bleibt es absichtlich bei „heute“) oder iOS älter als 16.4 (Next.js 16 unterstützt ältere Safari nicht, dann läuft kein Skript der Seite). Klärung über das Gerät; schlimmster Fall laut Auftraggeber: „heute“ steht fest. |
+| W4 | Gewählter Tag steht fest im Claim | `claimZeitraum()` in `lib/datum.ts`, schon im Server-HTML: morgen → „morgen“, bis 6 Tage → Wochentag, danach „am 22.12.“; Wochenende „am Wochenende“, Woche „diese Woche“, eigener Zeitraum „vom … bis …“. Heute: Rotation wie bisher, ab „heute“. |
+
 ## 3. Schritte
 
 | Schritt | Inhalt | Release? | Ergebnis |

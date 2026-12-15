@@ -164,6 +164,24 @@ export function zeitraumImSatz(z: Zeitraum): string {
   return istEigenerZeitraum(z.key) ? z.label : z.label.charAt(0).toLowerCase() + z.label.slice(1);
 }
 
+/**
+ * Festes Wort in „Was geht … in Düsseldorf?“ für den gewählten Zeitraum (Auftraggeber 15.12.2026). null = heute,
+ * dann rotiert das Wort wie bisher (ClaimWort). Morgen → „morgen“, bis 6 Tage → Wochentag, danach „am 22.12.“;
+ * Wochenende/Woche/eigener Zeitraum als kurze Wendung.
+ */
+export function claimZeitraum(z: Zeitraum, heute: string): string | null {
+  if (z.von === z.bis) {
+    const n = tageZwischen(heute, z.von);
+    if (n <= 0) return null;
+    if (n === 1) return "morgen";
+    if (n <= 6) return WT_LANG[wochentag(z.von)];
+    return `am ${kurzDatum(z.von)}`;
+  }
+  if (z.key === "wochenende") return "am Wochenende";
+  if (z.key === "woche") return "diese Woche";
+  return `vom ${kurzDatum(z.von)} bis ${kurzDatum(z.bis)}`;
+}
+
 export function zeitraumAuflösen(eingabe: string | undefined, heute: string): Zeitraum {
   const key: string = eingabe ?? "heute";
   // Vor istGueltigerTag lesen: der Typ-Guard verengt key danach
