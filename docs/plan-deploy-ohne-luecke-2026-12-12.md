@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** Schlussblick und Cursor-Gesamtprüfung (15.12.) eingearbeitet, laut Cursor freigabefähig nach F1 – wartet auf F1 (Platz) und Freigabe · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** Schlussblick und Cursor-Gesamtprüfung (15.12.) eingearbeitet, F1 erfüllt (37 G frei) – wartet auf Freigabe · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -82,7 +82,7 @@ Fließtext ist nur Kurzschreibweise.)
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| F1 | Platz | Bitte im Timme-Kundenbereich ablesen, wie viel Speicher das Paket hat und wie viel belegt ist. **Regel:** Maßzahl ist die Größe von `web/.next` aus dem Diagnose-Lauf (`du -sh web/.next`; hilfsweise Summe von cache+server+static aus V0 – **nicht** Home, **nicht** `node_modules`). Reicht der freie Platz für das **Dreifache dieser Maßzahl** plus 1 GB Puffer, bauen wir E1 so. Reicht er nicht, nimmt jeder Ordner vor dem Build nur noch den Teil, der für den Betrieb nötig ist (ohne `cache`) – das klärt V0. Reicht auch das nicht, ruht der Plan, und Claude legt die Lage vor. Home- und `node_modules`-Größen aus V0 dienen nur der Lagebeschreibung. |
+| F1 | Platz | Bitte im Timme-Kundenbereich ablesen, wie viel Speicher das Paket hat und wie viel belegt ist. **Regel:** Maßzahl ist die Größe von `web/.next` aus dem Diagnose-Lauf (`du -sh web/.next`; hilfsweise Summe von cache+server+static aus V0 – **nicht** Home, **nicht** `node_modules`). Reicht der freie Platz für das **Dreifache dieser Maßzahl** plus 1 GB Puffer, bauen wir E1 so. Reicht er nicht, nimmt jeder Ordner vor dem Build nur noch den Teil, der für den Betrieb nötig ist (ohne `cache`) – das klärt V0. Reicht auch das nicht, ruht der Plan, und Claude legt die Lage vor. Home- und `node_modules`-Größen aus V0 dienen nur der Lagebeschreibung. **Antwort 15.12.2026 (Auftraggeber, Timme-Kundencenter, Daten vom 15.12. 10:24):** `/dev/sda2` (ext4, `/`) 375 G groß, 338 G belegt, **37 G frei** (91 %). Bedarf nach Regel mit dem bisher bekannten Wert (944 MB): 3 × 0,944 + 1 ≈ 3,9 GB – reichlich gedeckt, auch wenn `web/.next` bis V0 deutlich gewachsen sein sollte (Grenze: Maßzahl bis etwa 12 GB). **F1 erfüllt, volle Variante E1 (ohne S)**; V0 bestätigt nur noch die Maßzahl. Die 91 % Belegung betreffen den ganzen Server und sind nicht Teil dieses Plans; V0 zeigt zusätzlich die Größe des Home-Ordners zur Einordnung. |
 | F2 | Zeitpunkt | Bau und Push an einem Werktag zwischen 10 und 12 Uhr (wie Ausfallsicherheit B3). |
 
 ## 4. Schritte
@@ -244,6 +244,9 @@ Angaben in der Historie einmal aktualisiert.
   E1–E9 um, Deploy-Teile werden lokal nur als Trockenlauf geprüft, Rest in Anhang C/V4; Anhang C mit Prüfliste.
   (7) Risiko `git pull`/`public/` benannt. (8) Checklisten „`website.sh` je Start“ und „Reihenfolge im Deploy“ unter
   der Tabelle (keine Sachänderung). Bewusste Restlücken in den Risiken gesammelt. Keine neue Frage außer F1/F2.
+- 15.12.2026: **F1 beantwortet** (Auftraggeber, Timme-Kundencenter): 375 G, davon 338 G belegt, 37 G frei. Regel
+  3 × `web/.next` + 1 GB ≈ 3,9 GB erfüllt → volle Variante, Variante S nicht nötig. Offen nur noch die Freigabe
+  (und F2 Zeitpunkt).
 
 ---
 
