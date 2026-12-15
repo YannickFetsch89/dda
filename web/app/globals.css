@@ -107,6 +107,9 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
    seitliche Spalten setzen sich darunter. --app-oben ist der obere Rand in der App (Statusleiste), im Browser 0. */
 :root { --kleben-oben: calc(var(--app-oben, 0px) + 45px); }
 @media (min-width: 1200px) { :root { --kleben-oben: calc(var(--app-oben, 0px) + 72px); } }
+/* Sprungmarken (#…), Fokus und scrollIntoView landen unter den klebenden Leisten statt darunter (Cursor-Prüfung
+   15.12.2026, Befund 2); ersetzt die festen scroll-margin-top-Werte einzelner Abschnitte */
+html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
 .kopf { background: var(--ddd-surface); }
 .kopf__inner { height: 60px; display: flex; align-items: center; gap: 28px; }
 .wortmarke { font-family: var(--font-display); font-style: italic; font-size: 21px; white-space: nowrap; color: var(--ddd-text); flex-shrink: 0; }
@@ -810,7 +813,7 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
 @media (min-width: 1200px) {
   .detail-raster { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: start; }
   .detail__titel { font-size: 52px; }
-  .detail-seite { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 16px; }
+  .detail-seite { position: sticky; top: calc(var(--kleben-oben) + 24px); display: flex; flex-direction: column; gap: 16px; }
 }
 
 /* ---------- Tagesplaner ---------- */
@@ -872,10 +875,10 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
 .karte-schema__blase:hover circle.voll { fill: var(--ddd-gold); }
 .karte-schema__legende { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: var(--ddd-text-muted); }
 .stadtteil-raster { display: grid; gap: 24px; }
-@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: 1fr 1.2fr; align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: 90px; } }
+@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: 1fr 1.2fr; align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: calc(var(--kleben-oben) + 18px); } }
 .bezirke { display: grid; gap: 16px; }
 @media (min-width: 768px) and (max-width: 1199px) { .bezirke { grid-template-columns: 1fr 1fr; } }
-.bezirk { background: var(--ddd-surface); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 96px; }
+.bezirk { background: var(--ddd-surface); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .bezirk:target { box-shadow: 0 0 0 2px var(--ddd-gold); }
 .bezirk__kopf { display: flex; align-items: center; gap: 12px; }
 .bezirk__nr { width: 36px; height: 36px; border-radius: 50%; background: var(--ddd-navy); color: var(--ddd-gold); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-style: italic; font-size: 18px; flex-shrink: 0; }
@@ -2101,7 +2104,7 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .sp-seitenpanel__adresse { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: var(--ddd-text-body); }
 .sp-seitenpanel__adresse .icon { font-size: 18px; color: var(--ddd-text-muted); }
 .sp-detail .gd-knopf { min-height: 44px; }
-.sp-naehe { margin-top: 48px; scroll-margin-top: 80px; }
+.sp-naehe { margin-top: 48px; }
 .sp-naehe > h2 { font-size: 30px; }
 .sp-naehe__block { margin-top: 24px; }
 .sp-naehe__titel { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--ddd-text); }
@@ -2511,7 +2514,7 @@ html:not([data-konto="1"]) .tabbar--konto { display: none; }
   .mz-paar__karten .mz-ort__text { padding: 12px 14px 14px; gap: 2px; }
   .mz-paar__karten .mz-ort__pfeil { position: absolute; right: 14px; bottom: 14px; }
 }
-.mz-text h2 { font-size: 28px; line-height: 1.2; margin: 32px 0 10px; color: var(--ddd-text); scroll-margin-top: 90px; }
+.mz-text h2 { font-size: 28px; line-height: 1.2; margin: 32px 0 10px; color: var(--ddd-text); }
 .mz-text h3 { font-size: 19px; margin: 24px 0 8px; color: var(--ddd-text); }
 .mz-text p { margin: 0 0 14px; }
 .mz-text a { color: var(--ddd-link); text-decoration: underline; text-underline-offset: 2px; }
@@ -2646,7 +2649,7 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 .os-az { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
 .os-az a { min-width: 32px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--ddd-surface);
   border: 1px solid var(--ddd-border); color: var(--ddd-text); text-decoration: none; font-weight: 700; }
-.os-gruppe { margin: 0 0 18px; scroll-margin-top: 80px; }
+.os-gruppe { margin: 0 0 18px; }
 .os-gruppe__buchstabe { font-size: 20px; margin: 0 0 6px; color: var(--ddd-gold); }
 .os-orte { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .os-orte--saele { margin: 2px 0 6px 34px; font-size: 14px; }

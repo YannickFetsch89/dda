@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { APP_SCRIPT, KALTSTART_MERKER, START_HOECHSTENS } from "@/lib/app-kopf-skript";
-import { startLinkFuehrtWeg } from "@/lib/app";
+import { startUeberLink } from "@/lib/app";
 import StartanimationEbene from "@/components/startanimation-ebene";
 
 const APP = "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/142.0.0.0 Mobile Safari/537.36 DiesDasApp/1.0.0 (android)";
@@ -75,17 +75,16 @@ describe("Kopf-Skript: Kaltstart (Plan App-Erlebnis E3)", () => {
 });
 
 describe("Start über einen App-Link", () => {
-  const start = "https://diesdas.events/";
-  it("andere eigene Seite → keine Animation", () => {
-    expect(startLinkFuehrtWeg("https://diesdas.events/event/abc", start)).toBe(true);
-    expect(startLinkFuehrtWeg("https://diesdas.events/?a=1", start)).toBe(true);
+  it("jede eigene Adresse → keine Animation, auch die Startseite (Cursor-Prüfung 15.12.2026, Befund 3)", () => {
+    expect(startUeberLink("https://diesdas.events/event/abc")).toBe(true);
+    expect(startUeberLink("https://diesdas.events/?a=1")).toBe(true);
+    expect(startUeberLink("https://diesdas.events/")).toBe(true);
   });
-  it("kein Link, dieselbe Seite oder fremde Adresse → Animation", () => {
-    expect(startLinkFuehrtWeg(undefined, start)).toBe(false);
-    expect(startLinkFuehrtWeg("", start)).toBe(false);
-    expect(startLinkFuehrtWeg("https://diesdas.events/", start)).toBe(false);
-    expect(startLinkFuehrtWeg("https://example.org/event/abc", start)).toBe(false);
-    expect(startLinkFuehrtWeg("kein link", start)).toBe(false);
+  it("kein Link oder fremde Adresse → Animation", () => {
+    expect(startUeberLink(undefined)).toBe(false);
+    expect(startUeberLink("")).toBe(false);
+    expect(startUeberLink("https://example.org/event/abc")).toBe(false);
+    expect(startUeberLink("kein link")).toBe(false);
   });
 });
 

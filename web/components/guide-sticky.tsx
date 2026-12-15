@@ -3,7 +3,7 @@
 // aus dem Bild gescrollt ist. Zeigt Typ-Tabs, aktive Filter als Chips mit ×, "Filter"-Button
 // (springt zurück zur vollständigen Leiste) und die Sortierung.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface StickyLink {
   label: string;
@@ -28,28 +28,46 @@ export function GuideSticky({
   ansichten?: StickyLink[];
 }) {
   const [sichtbar, setSichtbar] = useState(false);
+  const leiste = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ziel = document.getElementById(zielId);
     if (!ziel) return;
-    const beobachter = new IntersectionObserver(
-      ([eintrag]) => setSichtbar(!eintrag.isIntersecting && eintrag.boundingClientRect.top < 0),
-      { threshold: 0 },
-    );
-    beobachter.observe(ziel);
-    return () => beobachter.disconnect();
+    // Erscheinen, sobald die große Leiste hinter den klebenden Leisten verschwindet, nicht erst am oberen Rand.
+    // Deren Unterkante ist die eigene top-Kante (--kleben-oben …); sie wird bei jedem Prüfen neu gelesen, weil der
+    // obere Rand der App (env(safe-area-inset-top)) auf iOS erst nach dem Laden kommt.
+    let bild = 0;
+    const pruefen = () => {
+      bild = 0;
+      const oben = leiste.current ? parseFloat(getComputedStyle(leiste.current).top) || 0 : 0;
+      setSichtbar(ziel.getBoundingClientRect().bottom <= oben);
+    };
+    const planen = () => {
+      if (!bild) bild = requestAnimationFrame(pruefen);
+    };
+    window.addEventListener("scroll", planen, { passive: true });
+    window.addEventListener("resize", planen);
+    pruefen();
+    return () => {
+      window.removeEventListener("scroll", planen);
+      window.removeEventListener("resize", planen);
+      if (bild) cancelAnimationFrame(bild);
+    };
   }, [zielId]);
 
   const zurFilterleiste = () => {
     const ziel = document.getElementById(zielId);
     if (!ziel) return;
-    window.scrollTo({ top: ziel.getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" });
+    // Die große Leiste soll unter den klebenden Leisten (Kopf/EVENTS-GUIDES, Empfehlungsleiste) stehen: deren Unterkante
+    // ist genau die obere Kante dieser Leiste (top: --kleben-oben …, Plan App-Erlebnis 2b)
+    const oben = leiste.current ? parseFloat(getComputedStyle(leiste.current).top) || 0 : 0;
+    window.scrollTo({ top: ziel.getBoundingClientRect().top + window.scrollY - oben - 8, behavior: "smooth" });
     // Der Knopf wird gleich inert (Leiste verschwindet) – Fokus in die große Filterleiste mitnehmen
     ziel.focus({ preventScroll: true });
   };
 
   return (
-    <div className={`gd-sticky ${sichtbar ? "gd-sticky--an" : ""}`} aria-hidden={!sichtbar} inert={!sichtbar}>
+    <div ref={leiste} className={`gd-sticky ${sichtbar ? "gd-sticky--an" : ""}`} aria-hidden={!sichtbar} inert={!sichtbar}>
       <div className="gd-sticky__innen container">
         <div className="gd-sticky__typen">
           {typen.map((t) => (

@@ -69,6 +69,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   Kopfzeile, Events-Menü mit Spalte „Kategorien“; darunter klebt EVENTS/GUIDES überall, auch auf Guide-Seiten, die
   goldene Empfehlungsleiste rollt am Handy weg. Gemeinsame Höhe `--kleben-oben` in `globals.css` (inkl. `--app-oben`).
   Live geprüft (1400 und 1024 px). Auf dem Gerät noch nicht gesehen. U1–U8 weiterhin nicht freigegeben.
+- **Cursor-Prüfung (15.12.)** dazu und zu Startanimation/Schritt 0: freigabefähig; mittlere Befunde 1–3 auf dem
+  App-Branch eingearbeitet (Bericht mit Abschnitt „Einarbeitung“), Deploy steht aus.
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)

@@ -90,30 +90,26 @@ export async function appTeilen(titel: string, adresse: string): Promise<boolean
 }
 
 /**
- * Führt der Start-Link (getLaunchUrl) auf eine andere eigene Seite als die offene? Dann springt die Brücke gleich dorthin
- * und die Startanimation entfällt (Plan App-Erlebnis E3). Reine Funktion für Tests.
+ * Ist der Start-Link (getLaunchUrl) eine eigene Adresse? Dann kam man über einen Link, und die Startanimation entfällt
+ * (Plan App-Erlebnis E3) – auch wenn der Link genau auf die gerade offene Seite zeigt (Cursor-Prüfung 15.12.2026,
+ * Befund 3). Beim Start über das App-Symbol gibt es keinen Start-Link. Reine Funktion für Tests.
  */
-export function startLinkFuehrtWeg(roh: unknown, aktuell: string): boolean {
+export function startUeberLink(roh: unknown): boolean {
   if (typeof roh !== "string") return false;
-  let url: URL;
-  let jetzt: URL;
   try {
-    url = new URL(roh);
-    jetzt = new URL(aktuell);
+    return eigeneAdresse(new URL(roh));
   } catch {
     return false;
   }
-  if (!eigeneAdresse(url)) return false;
-  return url.pathname + url.search + url.hash !== jetzt.pathname + jetzt.search + jetzt.hash;
 }
 
-/** Wurde die App über einen App-Link gestartet, der woanders hinführt? Höchstens `warten` ms, sonst nein. */
+/** Wurde die App über einen App-Link gestartet? Höchstens `warten` ms, sonst nein. */
 export async function appUeberLinkGestartet(warten = 400): Promise<boolean> {
   if (!istApp()) return false;
   const frist = new Promise<undefined>((ok) => setTimeout(() => ok(undefined), warten));
   try {
     const r = (await Promise.race([aufrufen("App", "getLaunchUrl"), frist])) as { url?: unknown } | undefined;
-    return startLinkFuehrtWeg(r?.url, window.location.href);
+    return startUeberLink(r?.url);
   } catch {
     return false;
   }
