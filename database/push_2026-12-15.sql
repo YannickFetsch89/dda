@@ -188,5 +188,6 @@ FROM (VALUES
     ('authenticated: push_freigeben',            'false', has_function_privilege('authenticated', 'public.push_freigeben(bigint,text,date,date)', 'EXECUTE')::text),
     ('service_role: push_erinnerung_kandidaten', 'true',  has_function_privilege('service_role', 'public.push_erinnerung_kandidaten(date)', 'EXECUTE')::text),
     ('service_role: push_beanspruchen',          'true',  has_function_privilege('service_role', 'public.push_beanspruchen(bigint,text,date)', 'EXECUTE')::text),
+    ('service_role: push_freigeben',             'true',  has_function_privilege('service_role', 'public.push_freigeben(bigint,text,date,date)', 'EXECUTE')::text),
     ('Kandidaten-Abfrage läuft',                 'true',  ((SELECT count(*) FROM public.push_erinnerung_kandidaten(current_date + 1)) >= 0)::text)
 ) AS k (pruefung, soll, ist);

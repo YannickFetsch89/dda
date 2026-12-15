@@ -56,6 +56,7 @@ export type Plan =
   | { aktion: "einfuegen"; felder: Record<string, unknown> }
   | { aktion: "aendern"; id: number; felder: Record<string, unknown> }
   | { aktion: "loeschen"; id: number }
+  | { aktion: "keine" } // kein Gerät und kein Schalter an: nichts speichern (P5, Cursor-Prüfung Schritt 5 Befund 1)
   | { aktion: "ungueltig" };
 
 export interface Zustand {
@@ -76,7 +77,9 @@ export interface Zustand {
  * - Anonyme Route ändert nutzer_id nie und ignoriert erinnerungen.
  * - Konto-Route trägt die nutzer_id ein; wechselt sie, wird erinnerungen false (auch wenn der Body true sagt).
  * - wochenende true: Zeitpunkt und Fassung aus dem Code (bleiben, wenn schon an). false: Nachweis weg.
- * - Schaltet ein Aufruf etwas aus und sind danach beide Schalter aus, wird die Zeile gelöscht.
+ * - Eine Zeile gibt es nur mit mindestens einem Schalter an (P5): Ohne Zeile legt nur ein Aufruf an, der einen
+ *   Schalter einschaltet (sonst „keine“); sind nach einem Aufruf beide Schalter aus, wird die Zeile gelöscht – auch nach
+ *   Lebenszeichen, Token-Wechsel oder Kontowechsel.
  */
 export function meldungPlanen(m: Meldung, zeile: GeraetZeile | null, alt: GeraetZeile | null, nutzerId: string | null, jetzt: string): Plan {
   const schalterAufruf = !m.vorher && (m.wochenende !== null || (nutzerId !== null && m.erinnerungen !== null));
@@ -84,14 +87,14 @@ export function meldungPlanen(m: Meldung, zeile: GeraetZeile | null, alt: Geraet
 
   if (!basis) {
     if (!m.plattform) return { aktion: "ungueltig" };
+    const schaltetEin = schalterAufruf && (m.wochenende === true || (nutzerId !== null && m.erinnerungen === true));
+    if (!schaltetEin) return { aktion: "keine" };
     const felder: Record<string, unknown> = {
       token: m.token, plattform: m.plattform, nutzer_id: nutzerId, erinnerungen: false, wochenende: false,
       zuletzt_gesehen_am: jetzt,
     };
-    if (schalterAufruf) {
-      if (m.wochenende === true) Object.assign(felder, wochenendeAn(jetzt));
-      if (nutzerId && m.erinnerungen === true) felder.erinnerungen = true;
-    }
+    if (m.wochenende === true) Object.assign(felder, wochenendeAn(jetzt));
+    if (nutzerId && m.erinnerungen === true) felder.erinnerungen = true;
     return { aktion: "einfuegen", felder };
   }
 
@@ -119,10 +122,8 @@ export function meldungPlanen(m: Meldung, zeile: GeraetZeile | null, alt: Geraet
       erinnerungen = m.erinnerungen;
       felder.erinnerungen = m.erinnerungen;
     }
-    // Löschen nur, wenn dieser Aufruf etwas ausgeschaltet hat (nicht, wenn nur der Kontowechsel erinnerungen zurücksetzt)
-    const ausgeschaltet = m.wochenende === false || (!kontoGewechselt && nutzerId !== null && m.erinnerungen === false);
-    if (!wochenende && !erinnerungen && ausgeschaltet) return { aktion: "loeschen", id: basis.id };
   }
+  if (!wochenende && !erinnerungen) return { aktion: "loeschen", id: basis.id };
   return { aktion: "aendern", id: basis.id, felder };
 }
 
@@ -132,7 +133,7 @@ function wochenendeAn(jetzt: string) {
 
 /** Zustand nach dem Plan (für die Antwort an die App) */
 export function zustandNach(plan: Plan, basis: GeraetZeile | null): Zustand {
-  if (plan.aktion === "loeschen" || plan.aktion === "ungueltig") return { wochenende: false, erinnerungen: false, mit_konto: false };
+  if (plan.aktion === "loeschen" || plan.aktion === "keine" || plan.aktion === "ungueltig") return { wochenende: false, erinnerungen: false, mit_konto: false };
   const f = plan.felder;
   const wert = <T>(k: string, sonst: T): T => (k in f ? (f[k] as T) : sonst);
   return {

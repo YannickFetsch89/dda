@@ -417,6 +417,17 @@ class FcmTest(unittest.TestCase):
         self.assertEqual(kopf["Authorization"], "Bearer zugriff-123")
         self.assertEqual(body["message"]["android"]["notification"]["channel_id"], "wochenende")
 
+    def test_zugang_pruefen_validate_only(self):
+        token_falsch = {"error": {"status": "INVALID_ARGUMENT", "message": "The registration token is not a valid FCM registration token"}}
+        client = _HttpClient(_HttpAntwort(400, token_falsch))
+        s = p.FcmSender({}, "ddd-projekt", client=client, zugang=_Zugang())
+        self.assertEqual(s.zugang_pruefen(), p.OK)
+        _, body, _ = client.posts[0]
+        self.assertIs(body["validate_only"], True)
+        self.assertEqual(body["message"]["token"], p.PRUEF_TOKEN)
+        verweigert = _HttpClient(_HttpAntwort(403, {"error": {"status": "PERMISSION_DENIED"}}))
+        self.assertEqual(p.FcmSender({}, "x", client=verweigert, zugang=_Zugang()).zugang_pruefen(), p.FEHLER)
+
     def test_sender_netzfehler_ist_fehler(self):
         class Kaputt(_HttpClient):
             def post(self, *a, **k):

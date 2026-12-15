@@ -31,6 +31,13 @@ const pushMoeglich = () => APP_PUSH && istApp() && pushVerfuegbar();
 // ── /konto/mitteilungen ──────────────────────────────────────────────────────
 type Laden = { art: "laden" } | { art: "fertig"; erlaubnis: PushErlaubnis | null; zustand: PushZustand };
 
+/**
+ * Hinweis auf den Abschnitt „App“ der Datenschutzerklärung: erst an, wenn der Abschnitt live ist (Plan App Schritt 6,
+ * Entwurf docs/entwurf-datenschutz-app-2026-12-15.md; Cursor-Prüfung Schritt 5 Befund 4). Bis dahin informiert der
+ * Einwilligungstext selbst über Kennung und Firebase.
+ */
+const DATENSCHUTZ_APP_LIVE = false;
+
 export function MitteilungenSeite() {
   const hydriert = useHydriert();
   const angemeldet = useKontoZustand() === "1";
@@ -113,9 +120,11 @@ export function MitteilungenSeite() {
         </div>
       </section>
       {fehler && <Meldung art="fehler">{fehler}</Meldung>}
-      <p className="push-hinweis">
-        Was wir dafür speichern, steht in der <Link href="/datenschutz">Datenschutzerklärung</Link>.
-      </p>
+      {DATENSCHUTZ_APP_LIVE && (
+        <p className="push-hinweis">
+          Was wir dafür speichern, steht in der <Link href="/datenschutz#app">Datenschutzerklärung</Link>.
+        </p>
+      )}
     </div>
   );
 }

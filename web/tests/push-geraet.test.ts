@@ -98,9 +98,15 @@ describe("Anonyme Route", () => {
     expect(r.status).toBe(413);
   });
 
-  it("legt eine Zeile mit allen Schaltern aus an; Lebenszeichen lässt Schalter und nutzer_id", async () => {
-    expect((await anonym(anfrage({ token: T1, plattform: "android" }))).status).toBe(200);
-    expect(zeile(T1)).toMatchObject({ wochenende: false, erinnerungen: false, nutzer_id: null, plattform: "android" });
+  it("Lebenszeichen ohne Zeile legt nichts an (P5); Lebenszeichen lässt Schalter und nutzer_id", async () => {
+    const r0 = await anonym(anfrage({ token: T1, plattform: "android" }));
+    expect(r0.status).toBe(200);
+    expect(await r0.json()).toMatchObject({ wochenende: false, erinnerungen: false });
+    expect(tabelle).toHaveLength(0);
+    await anonym(anfrage({ token: T1, plattform: "android", wochenende: false }));
+    expect(tabelle).toHaveLength(0);
+    await anonym(anfrage({ token: T1, plattform: "android", wochenende: true }));
+    expect(zeile(T1)).toMatchObject({ wochenende: true, erinnerungen: false, nutzer_id: null, plattform: "android" });
     Object.assign(zeile(T1)!, { nutzer_id: NUTZER_A, erinnerungen: true, zuletzt_gesehen_am: "2026-01-01T00:00:00Z" });
     const r = await anonym(anfrage({ token: T1, plattform: "android", erinnerungen: false }));
     expect(await r.json()).toMatchObject({ erinnerungen: true, mit_konto: true });
@@ -130,21 +136,21 @@ describe("Anonyme Route", () => {
     expect(tabelle).toHaveLength(1);
   });
 
-  it("unbekanntes vorher: neue Zeile mit allen Schaltern aus, keine andere Zeile ändert sich", async () => {
+  it("unbekanntes vorher: keine neue Zeile (ein Wechsel ist keine Einwilligung), keine andere Zeile ändert sich", async () => {
     await anonym(anfrage({ token: T1, plattform: "ios", wochenende: true }));
     const vorherT1 = { ...zeile(T1)! };
     await anonym(anfrage({ token: T2, vorher: "tok_unbekannt_xxxxxxxxxxxxxxxxxxxx", plattform: "ios", wochenende: true }));
-    expect(zeile(T2)).toMatchObject({ wochenende: false, erinnerungen: false });
+    expect(zeile(T2)).toBeUndefined();
     expect(zeile(T1)).toEqual(vorherT1);
   });
 
   it("der elfte neue Token derselben IP wird abgelehnt, eine Meldung zu einer vorhandenen Zeile danach nicht", async () => {
     const ip = "10.9.9.9";
     for (let i = 0; i < 10; i++) {
-      const r = await anonym(anfrage({ token: `tok_neu_${String(i).padStart(20, "0")}`, plattform: "ios" }, { ip }));
+      const r = await anonym(anfrage({ token: `tok_neu_${String(i).padStart(20, "0")}`, plattform: "ios", wochenende: true }, { ip }));
       expect(r.status).toBe(200);
     }
-    expect((await anonym(anfrage({ token: "tok_neu_elf_000000000000000000", plattform: "ios" }, { ip }))).status).toBe(429);
+    expect((await anonym(anfrage({ token: "tok_neu_elf_000000000000000000", plattform: "ios", wochenende: true }, { ip }))).status).toBe(429);
     expect((await anonym(anfrage({ token: `tok_neu_${"0".repeat(20)}`, plattform: "ios" }, { ip }))).status).toBe(200);
   });
 });
@@ -188,6 +194,15 @@ describe("Konto-Meldung (Regeln)", () => {
       wochenende_einwilligung_am: null, wochenende_textversion: null };
     const p = meldungPlanen(meldungLesen({ token: T2, vorher: T1, plattform: "ios", erinnerungen: false })!, z, null, NUTZER_A, "jetzt");
     expect(p).toEqual({ aktion: "aendern", id: 1, felder: { zuletzt_gesehen_am: "jetzt" } });
+  });
+
+  it("nie eine Zeile ohne Schalter (P5, Cursor Befund 1): Kontowechsel ohne Wochenend-Tipps löscht, Altbestand ohne Schalter auch", () => {
+    const z: GeraetZeile = { id: 1, token: T1, plattform: "ios", nutzer_id: NUTZER_A, erinnerungen: true, wochenende: false,
+      wochenende_einwilligung_am: null, wochenende_textversion: null };
+    expect(meldungPlanen(meldungLesen({ token: T1, plattform: "ios" })!, z, null, NUTZER_B, "jetzt")).toEqual({ aktion: "loeschen", id: 1 });
+    const leer = { ...z, erinnerungen: false, nutzer_id: null };
+    expect(meldungPlanen(meldungLesen({ token: T1, plattform: "ios" })!, leer, null, null, "jetzt")).toEqual({ aktion: "loeschen", id: 1 });
+    expect(meldungPlanen(meldungLesen({ token: T2, plattform: "ios", erinnerungen: false })!, null, null, NUTZER_A, "jetzt")).toEqual({ aktion: "keine" });
   });
 
   it("Erinnerungen aus und keine Wochenend-Tipps: Zeile weg", async () => {

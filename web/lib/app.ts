@@ -192,6 +192,25 @@ function merker(name: string): string | null {
     return null;
   }
 }
+function vergessen(...namen: string[]): void {
+  try {
+    for (const n of namen) localStorage.removeItem(n);
+  } catch {
+    // localStorage gesperrt: nichts zu tun
+  }
+}
+/**
+ * Merker nach einer Antwort der Push-Route: Gerät gespeichert (ein Schalter an) → merken; beide aus (Zeile gelöscht
+ * oder nie angelegt) → vergessen, damit Lebenszeichen und tokenReceived danach nichts mehr melden (P5, Cursor Befund 1).
+ */
+function merkerNachAntwort(token: string, daten: Record<string, unknown>): void {
+  if (daten.wochenende === true || daten.erinnerungen === true) {
+    merken(PUSH_TOKEN_MERKER, token);
+    merken(PUSH_GESEHEN_MERKER, berlinHeute());
+  } else {
+    vergessen(PUSH_TOKEN_MERKER, PUSH_GESEHEN_MERKER);
+  }
+}
 function merken(name: string, wert: string): void {
   try {
     localStorage.setItem(name, wert);
@@ -273,9 +292,8 @@ async function tokenMelden(token: string): Promise<boolean> {
   if (!plattform) return false;
   const alt = merker(PUSH_TOKEN_MERKER);
   const r = await pushMelden(alt && alt !== token ? { token, plattform, vorher: alt } : { token, plattform });
-  if (r.status < 200 || r.status >= 300) return false; // z. B. 429: kein Merker, nächster Start versucht es wieder
-  merken(PUSH_TOKEN_MERKER, token);
-  merken(PUSH_GESEHEN_MERKER, berlinHeute());
+  if (r.status < 200 || r.status >= 300) return false; // z. B. 429: Merker bleibt, nächster Start versucht es wieder
+  merkerNachAntwort(token, r.daten);
   return true;
 }
 
@@ -329,8 +347,7 @@ export async function pushSchalten(art: "wochenende" | "erinnerungen", an: boole
   if (r.status < 200 || r.status >= 300) {
     return { fehler: typeof r.daten.fehler === "string" ? r.daten.fehler : "Das hat leider nicht geklappt. Bitte versuch es später noch einmal." };
   }
-  merken(PUSH_TOKEN_MERKER, token);
-  merken(PUSH_GESEHEN_MERKER, berlinHeute());
+  merkerNachAntwort(token, r.daten);
   return { zustand: { wochenende: r.daten.wochenende === true, erinnerungen: r.daten.erinnerungen === true, mit_konto: r.daten.mit_konto === true } };
 }
 

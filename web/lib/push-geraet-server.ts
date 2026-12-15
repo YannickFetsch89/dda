@@ -67,6 +67,8 @@ export async function meldungAusfuehren(db: SupabaseClient, m: Meldung, nutzerId
       console.error(`Push-Gerät: Anlegen fehlgeschlagen (${error.code ?? "fehler"})`);
       return nichtVerfuegbar;
     }
+  } else if (plan.aktion === "keine") {
+    // nichts zu speichern: Gerät ohne Zeile und ohne Schalter (z. B. Lebenszeichen nach dem Abschalten)
   } else if (plan.aktion === "aendern") {
     const { error } = await db.from("push_geraete").update(plan.felder).eq("id", plan.id);
     if (error) {

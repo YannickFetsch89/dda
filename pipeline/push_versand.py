@@ -14,7 +14,7 @@ Zeitplan (.github/workflows/push.yml): 16:20, 17:20 und 18:20 UTC. Gesendet wird
 Europe/Berlin (A5). Der erste Lauf im Fenster sendet, spätere finden die Geräte beansprucht (push_beanspruchen).
 
 Aufrufe:
-    python -m pipeline.push_versand aufraeumen        # löscht Geräte, 90 Tage nicht gesehen (ohne Schalter)
+    python -m pipeline.push_versand aufraeumen        # löscht jedes Gerät, 90 Tage nicht gesehen (unabhängig von PUSH_AKTIV)
     python -m pipeline.push_versand senden            # echter Versand, nur mit PUSH_AKTIV=1 und im Fenster
     python -m pipeline.push_versand probe             # zählt nur, schreibt und löscht nichts
     python -m pipeline.push_versand test --erinnerung # nur an PUSH_TESTGERAETE, schreibt kein Datum
@@ -51,6 +51,8 @@ DONNERSTAG = 3                       # date.weekday()
 
 FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 FCM_URL = "https://fcm.googleapis.com/v1/projects/{projekt}/messages:send"
+# Kennung, die es nicht gibt: nur für die Zugangsprüfung im Probelauf (validate_only, es wird nichts zugestellt)
+PRUEF_TOKEN = "dda-zugangspruefung-keine-echte-kennung"
 FCM_TIMEOUT = 30.0
 
 # Android-Kanäle wie in app/android/app/src/main/res/values/strings.xml (kanal_erinnerungen, kanal_wochenende)
@@ -371,6 +373,29 @@ class FcmSender:
         if ergebnis == FEHLER:
             logger.warning(f"Push: FCM antwortet {r.status_code}")
         return ergebnis
+
+    def zugang_pruefen(self) -> str:
+        """
+        Prüft Anmeldung und Berechtigung, ohne etwas zuzustellen: FCM `validate_only` an eine Kennung, die es nicht gibt.
+        OK = Google nimmt den Zugang an (die Kennung wird erwartungsgemäß als ungültig abgelehnt); sonst FEHLER.
+        """
+        nachricht = fcm_nachricht(PRUEF_TOKEN, WOCHENENDE, KANAL_WOCHENENDE)
+        nachricht["validate_only"] = True
+        try:
+            zugriff = self.zugriffstoken()
+            r = self.client.post(FCM_URL.format(projekt=self.projekt_id), json=nachricht,
+                                 headers={"Authorization": f"Bearer {zugriff}"}, timeout=FCM_TIMEOUT)
+        except Exception as e:
+            logger.warning(f"Push: Prüfung bei FCM gescheitert ({type(e).__name__})")
+            return FEHLER
+        try:
+            antwort = r.json()
+        except ValueError:
+            antwort = None
+        if fcm_ergebnis(r.status_code, antwort) in (OK, UNGUELTIG):
+            return OK
+        logger.warning(f"Push: FCM-Prüfung antwortet {r.status_code} – Dienstkonto, Rolle oder Projekt-ID prüfen")
+        return FEHLER
 
     def schliessen(self) -> None:
         try:
@@ -698,7 +723,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         logger.info(f"Push Probelauf: Fenster {z['fenster']}, {z['events']} fällige Merkungen in {z['konten']} Konten, "
                     f"{z['erinnerung_geraete']} Geräte für Erinnerungen, {z['wochenende_geraete']} Geräte für "
                     f"Wochenend-Tipps ({woche}); nichts gesendet, nichts geschrieben")
-        return 0
+        # Zugang zu Firebase prüfen, wenn die Secrets da sind (validate_only: nichts wird zugestellt)
+        if not os.getenv("FIREBASE_DIENSTKONTO_JSON"):
+            logger.info("Push Probelauf: Firebase nicht geprüft (FIREBASE_DIENSTKONTO_JSON fehlt)")
+            return 0
+        sender = _sender_aus_umgebung()
+        try:
+            ok = sender.zugang_pruefen() == OK
+        finally:
+            sender.schliessen()
+        logger.info("Push Probelauf: Firebase-Zugang ok (Anmeldung und Berechtigung, nichts zugestellt)" if ok
+                    else "Push Probelauf: Firebase-Zugang FEHLT")
+        return 0 if ok else 1
 
     if a.aufgabe == "test":
         art_wahl = ART_ERINNERUNG if a.erinnerung else ART_WOCHENENDE

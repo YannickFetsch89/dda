@@ -1,7 +1,7 @@
 # Push-Mitteilungen der App (Plan docs/plan-app-2026-11-25.md Schritt 5, A5, Abschnitt 4; pipeline/push_versand.py)
 # Dreimal täglich, nicht zur vollen Minute: 16:20, 17:20, 18:20 UTC. Gesendet wird nur im Fenster 17:30–21:00
 # Europe/Berlin; der erste Lauf im Fenster sendet, die späteren finden die Geräte schon beansprucht.
-# Geplanter Lauf: zuerst „aufraeumen“ (Geräte 90 Tage nicht gesehen, ohne Schalter), danach „senden“ (nur mit der
+# Geplanter Lauf: zuerst „aufraeumen“ (jedes Gerät, 90 Tage nicht gesehen, unabhängig von PUSH_AKTIV), danach „senden“ (nur mit der
 # Variable PUSH_AKTIV=1, Wochenend-Tipps nur donnerstags).
 # Manuell: „probe“ (zählt nur), „test-erinnerung“ / „test-wochenende“ (nur an PUSH_TESTGERAETE, schreibt kein Datum),
 # „senden“. Bewusst keine Eingaben mit Token oder Nutzer-ID: Das Repository ist öffentlich (Plan Abschnitt 4).
@@ -65,11 +65,14 @@ jobs:
           PUSH_AKTIV: ${{ vars.PUSH_AKTIV }}
         run: python -m pipeline.push_versand senden
 
+      # Zählt nur; prüft außerdem den Firebase-Zugang mit validate_only (nichts wird zugestellt)
       - name: Probelauf
         if: env.AUFGABE == 'probe'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          FIREBASE_DIENSTKONTO_JSON: ${{ secrets.FIREBASE_DIENSTKONTO_JSON }}
+          FIREBASE_PROJEKT_ID: ${{ secrets.FIREBASE_PROJEKT_ID }}
         run: python -m pipeline.push_versand probe
 
       - name: Testlauf an die Testgeräte
