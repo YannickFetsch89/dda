@@ -75,6 +75,20 @@ nachgestellten Android-Ansicht (Chrome, 400 px, `data-app`, Rand 38 px) bestäti
 | G1 | Spielplätze (und andere Guides): nach „Zurück“ steht man oben in der Liste aller 347 Einträge | Die Liste lädt immer alle Einträge (Seite ≈ 52.000 px hoch, ~700 Links); die Scroll-Position geht beim Zurück verloren | zuerst ~24 Einträge, weitere beim Scrollen bzw. „Mehr anzeigen“; beim Zurück an dieselbe Stelle | **beide** | nein | **Guide-Sitzungen** (Spielplatz/Orte) |
 | G2 | Karte: Infos eines Pins weit oben werden abgeschnitten, man kann nicht weiter nach oben | Das Info-Fenster steht immer über dem Pin und wird am Kartenrand abgeschnitten | Karte so verschieben, dass das Fenster ganz sichtbar ist (bzw. unter dem Pin anzeigen, wenn oben kein Platz) | **beide** | nein | **Guide-Sitzungen** |
 
+## 2b. Navigation: klebende Leisten (Website und App, freigegeben 15.12.2026)
+
+Wunsch des Auftraggebers: am Desktop immer Zugang zu Events **und** Guides, am Handy immer die Zeile EVENTS/GUIDES.
+Claudes Einwände (Kategorien am Desktop, Höhe auf Guide-Seiten am Handy) sind in N2 und N4 gelöst; freigegeben „wie
+empfohlen“.
+
+| Nr. | Entscheidung |
+|---|---|
+| **N1** | **Desktop (ab 1200 px):** Die Kopfzeile (Logo, Events ▾, Guides ▾, Magazin, Suche, Konto; 72 px) klebt oben. Die Chip-Leiste der Kategorien rollt mit weg. |
+| **N2** | Das Menü **Events ▾** der Kopfzeile bekommt eine zweite Spalte mit allen Kategorien, damit sie auch weit unten einen Klick entfernt sind. |
+| **N3** | Desktop: Die klebenden Guide-Leisten (goldene Empfehlungsleiste, Filterleiste) und seitliche Spalten (Detail, Konto-Navigation) setzen sich unter die Kopfzeile; Sprungmarken landen nicht darunter. |
+| **N4** | **Handy (unter 1200 px):** Die Leiste EVENTS/GUIDES klebt überall, auch auf Guide-Seiten (beim Scrollen eingeklappt auf die zwei Wörter). Die Guide-Filterleiste setzt sich darunter. Die goldene Empfehlungsleiste rollt am Handy mit weg (sonst drei Leisten, rund 240 px in der App). |
+| **N5** | App: gleiche Regeln, dazu der obere Rand (Statusleiste); die Sonderregel für Guide-Seiten aus Befund 7a entfällt. |
+
 ## 3. Schritte
 
 | Schritt | Inhalt | Release? | Ergebnis |
@@ -121,3 +135,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 14.12.2026: Live (Deploy 49340405193, 2b2a1b8): Startanimation, Schritt 0, `/datenauskunft`, neue iOS-Link-Liste.
   App-Build `beide` 49340772623: Build 4 mit neuem Icon und Fehlerseiten-Logo, iOS nach App Store Connect, Android als
   Entwurf im internen Play-Test. Offen: Entwurf einführen, Prüfung auf den Geräten.
+- 15.12.2026: Navigation (Abschnitt 2b, N1–N5) nach Rückfrage gebaut, Auftraggeber „Ja, wie empfohlen“: `--kleben-oben`
+  in `globals.css` (unter 1200 px Leiste EVENTS/GUIDES 45 px, darüber Kopfzeile 72 px, jeweils plus `--app-oben`),
+  Kopfzeile klebt am Desktop, Chip-Leiste rollt weg, Events-Menü mit zweiter Spalte „Kategorien“, am Handy klebt die
+  Leiste auch auf Guide-Seiten, Empfehlungsleiste rollt am Handy weg; Sonderregel aus Befund 7a entfällt. Geprüft im
+  Dev-Server (1400 px, 400 px, App-Ansicht mit Rand 38 px). Noch nicht live.

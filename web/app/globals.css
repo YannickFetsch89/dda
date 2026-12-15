@@ -102,6 +102,11 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
 @media (min-width: 1200px) { .overline { font-size: 12px; } }
 
 /* ---------- Header ---------- */
+/* Klebende Leisten (Plan App-Erlebnis 2b, 15.12.2026): unter 1200 px klebt die Leiste EVENTS/GUIDES (eingeklappt 45 px),
+   ab 1200 px die Kopfzeile (72 px). --kleben-oben ist die Unterkante davon; Guide-Filterleiste, Empfehlungsleiste und
+   seitliche Spalten setzen sich darunter. --app-oben ist der obere Rand in der App (Statusleiste), im Browser 0. */
+:root { --kleben-oben: calc(var(--app-oben, 0px) + 45px); }
+@media (min-width: 1200px) { :root { --kleben-oben: calc(var(--app-oben, 0px) + 72px); } }
 .kopf { background: var(--ddd-surface); }
 .kopf__inner { height: 60px; display: flex; align-items: center; gap: 28px; }
 .wortmarke { font-family: var(--font-display); font-style: italic; font-size: 21px; white-space: nowrap; color: var(--ddd-text); flex-shrink: 0; }
@@ -133,6 +138,10 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
 .kopf__suchklappe > summary { list-style: none; cursor: pointer; }
 .kopf__suchklappe > summary::-webkit-details-marker { display: none; }
 .kopf:has(.kopf__suchklappe[open]) { position: relative; z-index: 70; }
+@media (min-width: 1200px) {
+  .kopf { position: sticky; top: var(--app-oben, 0px); z-index: 50; border-bottom: 1px solid var(--ddd-border); }
+  .kopf:has(.kopf__suchklappe[open]) { position: sticky; }
+}
 .kopf__suchpanel { position: absolute; left: 0; right: 0; top: 100%; background: var(--ddd-surface); border-top: 1px solid var(--ddd-border); border-bottom: 1px solid var(--ddd-border); box-shadow: var(--sh-m); padding: 14px 0; }
 .kopf__suchpanel-form { display: flex; align-items: center; gap: 12px; }
 .kopf__suchpanel-form > .icon { color: var(--ddd-text-muted); font-size: 24px; }
@@ -197,7 +206,10 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
 .btn[aria-disabled="true"] { background: var(--ddd-disabled-bg); color: var(--ddd-disabled-fg); pointer-events: none; }
 
 /* ---------- Kategorie-Leiste ---------- */
-.katleiste { position: sticky; top: 0; z-index: 30; background: var(--ddd-surface); border-bottom: 1px solid var(--ddd-border); }
+.katleiste { position: sticky; top: var(--app-oben, 0px); z-index: 30; background: var(--ddd-surface); border-bottom: 1px solid var(--ddd-border); }
+/* Aufgeklappt (Tipp auf EVENTS/GUIDES) liegt sie über der Guide-Filterleiste */
+.katleiste.is-offen { z-index: 45; }
+@media (min-width: 1200px) { .katleiste { position: relative; top: auto; } }
 .katleiste__inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 4px 12px 12px; }
 .katleiste__inner::-webkit-scrollbar { display: none; }
 .katitem { flex: 0 0 66px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ddd-text-body); }
@@ -1154,7 +1166,7 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
 
 /* Sticky-Filterleiste (Ansicht 15) */
 .gd-sticky {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: var(--ddd-surface);
+  position: fixed; top: var(--kleben-oben); left: 0; right: 0; z-index: 40; background: var(--ddd-surface);
   border-bottom: 1px solid var(--ddd-border); box-shadow: 0 12px 24px -14px rgba(27, 37, 64, 0.35);
   transform: translateY(-110%); transition: transform 0.22s ease; visibility: hidden;
 }
@@ -1253,17 +1265,13 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-
   .gd-detail__haupt { gap: 22px; }
   .gd-detail__haupt h1 { font-size: 36px; margin-top: -8px; }
   .gd-details__zeile { grid-template-columns: 180px 1fr; }
-  .gd-detail__seite { position: sticky; top: 80px; }
+  .gd-detail__seite { position: sticky; top: calc(var(--kleben-oben) + 24px); }
   .gd-abschnitt { padding-top: 64px; }
   .gd-abschnitt + .gd-abschnitt { padding-top: 56px; }
   .gd-abschnitt__kopf h2 { font-size: 32px; }
 }
 
-/* Auf Guide-Seiten scrollt die Event-Kategorieleiste mit (sonst überlagert sie die Sticky-Filterleiste) */
-/* Nur die sichtbare Guide-Seite: Next hält die zuletzt besuchte Seite versteckt im Speicher (style="display: none"),
-   sonst klebte die Leiste danach auch auf anderen Seiten nicht mehr (Xiaomi-Prüfung 14.12.2026, Befund 7b) */
-body:has(.gd-seite:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste { position: relative; }
-@media (min-width: 768px) { .gd-seite .gd-detail__seite { top: 24px; } }
+@media (min-width: 768px) { .gd-seite .gd-detail__seite { top: calc(var(--kleben-oben) + 24px); } }
 /* Ansicht 17: Event-Reihe auf dem Handy mit 220 px breiten Karten (Desktop 258 px) */
 @media (max-width: 767px) { .gd-abschnitt .reihe > * { flex-basis: 220px; } }
 
@@ -1496,11 +1504,13 @@ a.gd-hub:hover .gd-hub__motiv { transform: scale(1.05); }
 /* Schmale Leiste unter dem Hero – bleibt beim Scrollen oben hängen */
 /* Schmale Leiste unter dem Hero – auffällig invertiert (Gold, dunkelblaue Schrift, weißer Knopf), bleibt beim Scrollen oben */
 .gd-seite--leiste { --fb-leiste-h: 56px; }
-.fb-leiste { position: sticky; top: 0; z-index: 41; background: var(--ddd-gold); color: var(--ddd-navy); }
+.fb-leiste { position: relative; z-index: 41; background: var(--ddd-gold); color: var(--ddd-navy); }
+/* Am Handy rollt sie mit weg (sonst drei Leisten übereinander, Plan App-Erlebnis N4); am Desktop klebt sie unter dem Kopf */
+@media (min-width: 1200px) { .fb-leiste { position: sticky; top: var(--kleben-oben); } }
 .fb-leiste__innen { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--fb-leiste-h); }
 .fb-leiste__text { margin: 0; min-width: 0; font-size: 15px; font-weight: 700; color: var(--ddd-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Die kompakte Filterleiste erscheint unterhalb der Empfehlungs-Leiste */
-.gd-seite--leiste .gd-sticky { top: var(--fb-leiste-h); }
+/* Am Desktop erscheint die kompakte Filterleiste unterhalb der Empfehlungs-Leiste */
+@media (min-width: 1200px) { .gd-seite--leiste .gd-sticky { top: calc(var(--kleben-oben) + var(--fb-leiste-h)); } }
 .fb-start {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px;
   border: none; border-radius: var(--r-pill); background: #ffffff; color: var(--ddd-navy);
@@ -2379,7 +2389,7 @@ html:not([data-konto="1"]) .tabbar--konto { display: none; }
 .konto-nav a[aria-current="page"] .icon { color: var(--ddd-gold); font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 @media (min-width: 1024px) {
   html[data-konto="1"] .konto-raster { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; }
-  html[data-konto="1"] .konto-nav { display: block; position: sticky; top: 24px; padding-top: 24px; }
+  html[data-konto="1"] .konto-nav { display: block; position: sticky; top: var(--kleben-oben); padding-top: 24px; }
 }
 @media (min-width: 1200px) { html[data-konto="1"] .konto-nav { padding-top: 40px; } }
 @media (max-width: 1023px) {
@@ -2757,6 +2767,11 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 /* ---------- Events und Guides gleichwertig (Auftraggeber 27.11.2026) ---------- */
 /* Kopf am Desktop: „Events ▾“ steht ganz links, sein Menü klappt nach rechts auf */
 .kopf__guides--links .kopf__guides-menue { left: 0; right: auto; }
+/* Events-Menü mit zweiter Spalte „Kategorien“ (Plan App-Erlebnis N2) */
+.kopf__guides-menue--zwei { flex-direction: row; gap: 6px; }
+.kopf__menue-spalte { display: flex; flex-direction: column; min-width: 220px; }
+.kopf__menue-spalte + .kopf__menue-spalte { border-left: 1px solid var(--ddd-border); padding-left: 6px; }
+.kopf__menue-titel { padding: 8px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ddd-text-muted); }
 .kopf__menue-trenner { display: block; height: 1px; margin: 6px 8px; background: var(--ddd-border); }
 /* Umschalter oben auf den Event-Seiten (unter 1200 px, siehe components/events-umschalter.tsx) */
 .ev-umschalter { padding: 12px 0; }
@@ -2844,12 +2859,7 @@ html[data-app] body::before {
   content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--app-oben); background: var(--ddd-navy);
   z-index: 1000; pointer-events: none;
 }
-html[data-app] .katleiste, html[data-app] .fb-leiste, html[data-app] .gd-sticky { top: var(--app-oben); }
-/* Auf Guide-Seiten klebt die Kategorie-Leiste nicht (position: relative); dort würde top sie nach unten schieben
-   (Lücke unter der Kopfzeile, Leiste über dem Inhalt; Xiaomi-Prüfung 14.12.2026, Befund 7a) */
-html[data-app] body:has(.gd-seite:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste { top: 0; }
-/* Unter der goldenen Empfehlungsleiste der Guides (gd-seite--leiste) bleibt deren Höhe dazu (Cursor-Prüfung Schritt 2, Befund 2) */
-html[data-app] .gd-seite--leiste .gd-sticky { top: calc(var(--app-oben) + var(--fb-leiste-h)); }
+/* Klebende Leisten rechnen den oberen Rand über var(--app-oben, 0px) selbst ein (Plan App-Erlebnis 2b) */
 html[data-app] .cookie-banner { display: none !important; }
 
 /* Startanimation (Plan docs/plan-app-erlebnis-2026-12-14.md, E2–E6): Beim Kaltstart deckt das Kopf-Skript die Seite mit

@@ -38,7 +38,7 @@ export function Kopf() {
           </label>
           <input id="kopf-suche" name="q" type="search" placeholder="Events, Orte, Künstler …" />
         </form>
-        <KopfNav />
+        <KopfNav kategorien={KATEGORIEN.map((k) => ({ href: `/kategorie/${k.slug}`, label: k.name, icon: k.icon }))} />
         <div className="kopf__aktionen">
           {/* Ohne #suche: Der Sprung zum Suchfeld schob es unter die klebende Leiste – man landet ganz oben auf Entdecken (Auftraggeber 02.12.2026) */}
           <Link href="/entdecken" className="icon-btn nur-mobil" aria-label="Suche">

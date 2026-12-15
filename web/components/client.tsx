@@ -401,7 +401,7 @@ const NAV = [
   ...(MAGAZIN_VERLINKT ? [{ href: "/magazin", label: "Magazin" }] : []),
 ];
 
-type MenueLink = { href: string; label: string; icon: string; trenner?: boolean };
+export type MenueLink = { href: string; label: string; icon: string; trenner?: boolean };
 
 export const EVENT_LINKS: MenueLink[] = [
   { href: "/entdecken", label: "Alle Events", icon: "event" },
@@ -424,44 +424,70 @@ export const GUIDE_LINKS: MenueLink[] = [
 ];
 
 /** Aufklappmenü im Kopf (Events, Guides): gleiche Form, damit beide Welten gleich viel Gewicht haben */
-function KopfMenue({ titel, aktiv, links, pfad, links_buendig = false }: {
+function MenueLinks({ links, pfad }: { links: MenueLink[]; pfad: string | null }) {
+  return links.map((g) => (
+    <Fragment key={g.href}>
+      {g.trenner && <span className="kopf__menue-trenner" aria-hidden />}
+      <Link href={g.href} aria-current={pfad === g.href ? "page" : undefined}>
+        <span className="icon" aria-hidden data-icon={g.icon} />{g.label}
+      </Link>
+    </Fragment>
+  ));
+}
+
+/**
+ * Aufklappmenü im Kopf (Events, Guides): gleiche Form, damit beide Welten gleich viel Gewicht haben.
+ * spalte2: zweite Spalte mit Überschrift (Events: alle Kategorien, seit die Chip-Leiste am Desktop wegrollt,
+ * Plan App-Erlebnis N2).
+ */
+function KopfMenue({ titel, aktiv, links, pfad, links_buendig = false, spalte2 }: {
   titel: string; aktiv: boolean; links: MenueLink[]; pfad: string | null; links_buendig?: boolean;
+  spalte2?: { titel: string; links: MenueLink[] };
 }) {
   return (
     <details className={links_buendig ? "kopf__guides kopf__guides--links" : "kopf__guides"}>
       <summary className={aktiv ? "is-aktiv" : ""}>
         {titel}<span className="icon" aria-hidden data-icon="expand_more" />
       </summary>
-      <div className="kopf__guides-menue">
-        {links.map((g) => (
-          <Fragment key={g.href}>
-            {g.trenner && <span className="kopf__menue-trenner" aria-hidden />}
-            <Link href={g.href} aria-current={pfad === g.href ? "page" : undefined}>
-              <span className="icon" aria-hidden data-icon={g.icon} />{g.label}
-            </Link>
-          </Fragment>
-        ))}
-      </div>
+      {spalte2 ? (
+        <div className="kopf__guides-menue kopf__guides-menue--zwei">
+          <div className="kopf__menue-spalte">
+            <MenueLinks links={links} pfad={pfad} />
+          </div>
+          <div className="kopf__menue-spalte">
+            <span className="kopf__menue-titel">{spalte2.titel}</span>
+            <MenueLinks links={spalte2.links} pfad={pfad} />
+          </div>
+        </div>
+      ) : (
+        <div className="kopf__guides-menue">
+          <MenueLinks links={links} pfad={pfad} />
+        </div>
+      )}
     </details>
   );
 }
 
-function KopfNavMitPfad() {
-  return <KopfNavListe pfad={usePathname()} />;
+function KopfNavMitPfad({ kategorien }: { kategorien: MenueLink[] }) {
+  return <KopfNavListe pfad={usePathname()} kategorien={kategorien} />;
 }
 
-export function KopfNav() {
+/** kategorien: kommen vom Server (rahmen.tsx), damit die Kategorie-Daten nicht im Browser-Code landen */
+export function KopfNav({ kategorien = [] }: { kategorien?: MenueLink[] }) {
   return (
-    <Suspense fallback={<KopfNavListe pfad={null} />}>
-      <KopfNavMitPfad />
+    <Suspense fallback={<KopfNavListe pfad={null} kategorien={kategorien} />}>
+      <KopfNavMitPfad kategorien={kategorien} />
     </Suspense>
   );
 }
 
-function KopfNavListe({ pfad }: { pfad: string | null }) {
+function KopfNavListe({ pfad, kategorien }: { pfad: string | null; kategorien: MenueLink[] }) {
   return (
     <nav className="kopf__nav" aria-label="Bereiche">
-      <KopfMenue titel="Events" aktiv={istEventSeite(pfad)} links={EVENT_LINKS} pfad={pfad} links_buendig />
+      <KopfMenue
+        titel="Events" aktiv={istEventSeite(pfad)} links={EVENT_LINKS} pfad={pfad} links_buendig
+        spalte2={kategorien.length ? { titel: "Kategorien", links: kategorien } : undefined}
+      />
       <KopfMenue titel="Guides" aktiv={istGuideSeite(pfad)} links={GUIDE_LINKS} pfad={pfad} />
       {NAV.map((n) => (
         <Link key={n.href} href={n.href} aria-current={istAktiv(pfad, n.href) ? "page" : undefined}>
@@ -478,8 +504,8 @@ function KopfNavListe({ pfad }: { pfad: string | null }) {
  * Unter 1200 px klappt die Leiste (rahmen.tsx, #katleiste) beim Runterscrollen auf die goldenen Wörter
  * „EVENTS · GUIDES“ ein. „Events“ klappt sie am Anfang auf, „Guides“ klappt sie auf und schiebt sie zu den Guides.
  * Ein zweiter Tipp oder weiteres Scrollen klappt sie wieder ein; ganz oben ist sie immer offen.
- * Nur wenn die Leiste klebt (nicht auf den Guide-Seiten, dort hat sie position: relative) – sonst würde das
- * Einklappen außerhalb des Blickfelds nur den Inhalt verschieben.
+ * Nur wenn die Leiste klebt (unter 1200 px überall, auch auf den Guide-Seiten, Plan App-Erlebnis N4) – sonst würde
+ * das Einklappen außerhalb des Blickfelds nur den Inhalt verschieben.
  */
 export function LeisteVerhalten() {
   useEffect(() => {
