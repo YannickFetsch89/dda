@@ -182,6 +182,12 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: U1–U7 live (5d28e1e, Deploy 49535481975, zusammen mit dem Hauptbranch-Stand „Deploy ohne Fehlerlücke“);
   live geprüft: „Über dies.das“ auf /konto, App-Regeln für Fußzeile/Brotkrumen/Cookie-Banner, Ladebalken- und Tipp-CSS.
 - 15.12.2026: U8 entschieden: Newsletter-Box bleibt auch in der App (Auftraggeber „Nein, bleibt“). U1–U8 damit erledigt.
+- 15.12.2026: **Guides-Navigation (2d, G1–G3) und Konto-Hinweis (E9–E11) gebaut** (a70b1d1, nicht deployt). Leiste am
+  Handy startet in den Guides auf dem Guides-Teil (Skript `lib/leiste-skript.ts` direkt nach der Leiste, `GuideBereich`
+  beim Wechsel), am Desktop Guide-Kacheln statt Kategorien (Marker in `app/guides/layout.tsx`, CSS `:has`). Konto-Hinweis:
+  `components/konto-hinweis.tsx` (Blatt), Regeln in `lib/konto-hinweis.ts`, ausgelöst am Ende der Startanimation; Text wie
+  freigegeben, ohne den Punkt „Erinnerung“ (kommt mit Push). Lokal geprüft (400 px und 1400 px, hell/dunkel, Wischen,
+  Tippen daneben); 1.128 Tests grün. Cursor-Prüfung: Anhang E.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -322,3 +328,38 @@ Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
 
 Beachte: `cd web; npm test` und Lint laufen grün; lokal fehlt Supabase, `npm run build` scheitert beim Vorrendern von
 `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang E. Prompt für die Cursor-Prüfung von Guides-Navigation und Konto-Hinweis (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy zwei Änderungen aus `docs/plan-app-erlebnis-2026-12-14.md` im Repo `YannickFetsch89/dda`,
+Branch `claude/fork-app-885097` (holen mit `git fetch origin claude/fork-app-885097`, Stand `a70b1d1`). Unterschied zum
+Live-Stand: `git diff 5d28e1e..a70b1d1 -- web`. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code, sondern schreibe einen
+Bericht nach `docs/cursor-pruefung5-app-erlebnis-2026-12-15.md` mit Befunden (Schwere hoch/mittel/niedrig, Datei:Zeile,
+Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Guides-Navigation (Abschnitt 2d, G1–G3), Website und App:**
+   - Am Handy (< 1200 px) steht die Leiste EVENTS/GUIDES auf allen Seiten unter `/guides` beim Laden auf dem Guides-Teil.
+     Läuft `LEISTE_GUIDES_SKRIPT` (`lib/leiste-skript.ts`, eingebunden in `components/rahmen.tsx` direkt nach der Leiste)
+     sicher vor dem ersten Zeichnen? Rechnet es gleich wie `leisteGuidesStart` in `components/client.tsx`? Stört es das
+     Hydrieren (React-Warnung wegen geändertem `scrollLeft`)?
+   - Beim Wechsel ohne Neuladen gleitet die Leiste per `GuideBereich` (`components/guide-bereich.tsx`, im Segment-Layout
+     `app/guides/layout.tsx`) hin und zurück. Next hält verlassene Seiten versteckt im DOM (Activity): Läuft der
+     Aufräum-Effekt zuverlässig, auch beim Zurückgehen und bei Wechseln innerhalb von `/guides`? Verträgt es sich mit
+     `LeisteVerhalten` (Einklappen beim Scrollen, Knöpfe Events/Guides)?
+   - Am Desktop (≥ 1200 px) zeigt die zweite Kopfzeile auf Guide-Seiten nur die Guide-Kacheln, sonst nur die Kategorien
+     (`globals.css`, Regeln mit `.bereich-marke` und `:has`). Greift das schon im Server-HTML (kein Flackern)? Wirkt eine
+     versteckt gehaltene Guide-Seite (`style="display: none"`) fälschlich weiter? Ist die Leiste in den Guides am Desktop
+     sinnvoll bedienbar (Abstände, Trennstrich, senkrechtes „GUIDES“)?
+2. **Konto-Hinweis (E9–E11), nur App:**
+   - Erscheint nur in der App, nur mit aktiven Konten, nur ohne Anmeldung, nur direkt nach der Startanimation (also nie
+     beim Start über einen Link), höchstens einmal je App-Start und frühestens 28 Tage nach dem letzten Mal
+     (`lib/konto-hinweis.ts`, `components/startanimation.tsx`). Stimmt die Erkennung „angemeldet“ (`html[data-konto]`)
+     auch, wenn der Cookie fehlt oder veraltet ist? Was passiert bei gesperrtem `localStorage`?
+   - Blatt (`components/konto-hinweis.tsx`, CSS `.konto-blatt…`): Schließen per „Später“, Tippen daneben, Wischen nach
+     unten, Escape. Barrierefreiheit (Dialog-Rolle, Fokus, Fokusfalle, Vorlesen), sichere Ränder unten (iPhone),
+     dunkles Design, „Bewegung reduzieren“. Stört das Blatt die Tab-Leiste, den Ladebalken oder die Startanimation?
+   - Ziele: „Account erstellen“ → `/konto/anmelden?neu=1&weiter=…`, „Ich habe schon einen“ → `/konto/anmelden?weiter=…`.
+     Passt das zu `weiterPruefen` und zum Modus „neu“ in `components/konto-zugang.tsx`?
+   - Text wie freigegeben (E11), ohne den Punkt „Erinnerung an deine Events“ (kommt erst mit Push).
+3. Tests: `web/tests/konto-hinweis.test.ts`. Fehlen wichtige Fälle?
+

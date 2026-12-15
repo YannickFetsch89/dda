@@ -92,6 +92,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   (Auftraggeber 15.12.). Offen: Geräteprüfung auf Xiaomi/iPhone. Hinweis: `tests/social-jetzt-posten.test.ts` (Social) läuft in der
   vollen Testreihe lokal in den 5-s-Timeout, einzeln grün.
 
+- **Guides-Navigation und Konto-Hinweis gebaut (15.12., a70b1d1, nicht deployt):** Plan Abschnitt 2d (G1–G3) und E9–E11
+  (Text freigegeben). Wartet auf die Cursor-Prüfung (Plan Anhang E), dann Deploy nach OK.
+
 ## Merkregeln
 
 - **Store-Hinweis nie in der App (Auftraggeber 15.12.2026):** Jeder Hinweis „App herunterladen“, jedes Store-Abzeichen
