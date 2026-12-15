@@ -119,7 +119,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
    - Offen vor dem Einschalten: Cursor-Prüfung (Plan Anhang B), Befunde einarbeiten.
    - Weiter (P6): SQL ✓ → Deploy ✓ → Firebase-Dienstkonto anlegen (Firebase-Konsole →
      Projekteinstellungen → Dienstkonten → neuen privaten Schlüssel; Datei nur nach `C:\diesdas-app-schluessel`), als
-     Secret `FIREBASE_DIENSTKONTO_JSON` (Base64) und `FIREBASE_PROJEKT_ID` = `diesdas-app` setzen → `APP_PUSH` an
+     Secret `FIREBASE_DIENSTKONTO_JSON` (Base64) und `FIREBASE_PROJEKT_ID` (Projekt-ID aus der Firebase-Konsole, = `project_id` im JSON) setzen → `APP_PUSH` an
      (Commit + Deploy) → auf dem Xiaomi Wochenend-Tipps einschalten → Token aus `push_geraete` als Secret
      `PUSH_TESTGERAETE` → Workflow „Push-Mitteilungen“ mit `test-wochenende` (nur nach Rückfrage) → `PUSH_AKTIV` = 1.
    - Datenschutz-Entwurf: `docs/entwurf-datenschutz-app-2026-12-15.md` (live erst in Schritt 6).
