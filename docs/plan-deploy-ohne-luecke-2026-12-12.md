@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** Schlussblick und Cursor-Gesamtprüfung (15.12.) eingearbeitet, F1 erfüllt (37 G frei) – wartet auf Freigabe · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** Eigene Gesamtprüfung 15.12. eingearbeitet (K1–K7, u. a. E6 neu), F1 erfüllt – wartet auf Freigabe · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -43,10 +43,10 @@ Port und eine Umschaltung in nginx – die nginx-Konfiguration können wir auf d
 | E3 | Wann wird umgeschaltet? | Erst nach **erfolgreichem** Build: `next-ordner` auf den neuen Ordner setzen, dann `website.sh neustart`. Scheitert der Build, bleibt `next-ordner` unverändert, die laufende Website merkt nichts. „Erfolgreich“ heißt: `npm run build` endet mit 0 **und** `<neuer Ordner>/BUILD_ID` existiert. `BUILD_ID` allein reicht nicht: Next schreibt sie mitten im Build (`build/index.js` Z. 1720), lange vor dessen Ende – umgeschaltet wird nur, wenn `npm run build` mit Exit 0 **beendet** ist und danach `BUILD_ID` liegt. Welcher Ordner inaktiv ist: aktiv `.next-a` → bauen nach `.next-b`, aktiv `.next-b` → `.next-a`, aktiv `.next` oder unbekannt → `.next-a`. |
 | E4 | Was, wenn die neue Version nicht startet? | Die Prüfung nach dem Neustart (`curl` auf `/`, `deploy.yml` Z. 328) bekommt einen **Rückfall**: antwortet die neue Version nicht, schreibt der Deploy den **vorigen** Ordnernamen atomar zurück, startet neu, prüft erneut. Antwortet der Rückfall: Log „Rückfall auf `<voriger>` ok“, Deploy endet mit **Fehler** (Exit 1, GitHub-Mail), damit klar ist, dass der neue Build unbrauchbar war. Antwortet auch der Rückfall nicht: `next-ordner` bleibt auf dem vorigen Namen, Log mit beiden Fehlern, Exit 1; kein weiteres Umschalten. Der Wächter/Anstoß versucht weiter den vorigen Ordner – manuelles Eingreifen (Diagnose, ggf. Not-Deploy). Der vorige Ordner ist durch A/B noch vollständig da; ein dritter Notfall-Pfad (z. B. `.next`) ist nicht nötig und nach E8 ohnehin weg. **Prüfung mit Geduld:** Nach dem Neustart wie heute 5 s warten, dann bis zu 6 Versuche: jeweils `curl -sf -m 10` auf `/`, bei Misserfolg `sleep 5`, dann der nächste Versuch; erst danach Rückfall (Gesamtdauer höchstens etwa 1,5 min). Sonst löst ein langsamer erster Seitenaufruf nach dem Kaltstart einen falschen Rückfall aus. Die Prüf-URL bleibt bewusst `/` (wie heute im Deploy), nicht `/robots.txt` wie der Wächter in `website.sh` (`laeuft`): Der Deploy soll die echte Startseite sehen, die mit `cacheComponents` nach dem Kaltstart deutlich schwerer ist – deshalb sind Timeout und Wiederholungen Pflicht. **Grenze:** Hat dieser Deploy `npm ci` ausgeführt (E5), läuft der Rückfall-Build gegen die **neuen** Pakete und startet womöglich nicht; der Rückfall wird trotzdem versucht, das Log sagt dann „Rückfall nach Paketwechsel – unsicher“. |
 | E5 | `npm ci` ersetzt `node_modules` unter der laufenden Website | `npm ci` läuft nur, wenn sich etwas geändert hat. Prüfwert = SHA-256 des Inhalts von `web/package-lock.json` plus Ausgabe von `node -v`, eine Zeile, Datei `web/node_modules/.dda-stand`. **Schreiben nur nach erfolgreichem** `npm ci` (Exit 0). Gleicher Wert und `node_modules/.bin/next` ausführbar → `npm ci` überspringen; sonst `npm ci`, danach Stand-Datei neu schreiben. Fehlt die Stand-Datei oder `.bin/next` → immer `npm ci`. Bei geänderten Paketen bleibt die Lücke für diesen einen Deploy bestehen (selten; in der Historie zählen). `prebuild` (Karte-Worker) läuft weiter vor jedem `npm run build`. Ein zweiter `node_modules`-Ordner lohnt den Platz nicht. Die SHA-256 rechnet wie bei Node 22 die Python-Umgebung des Servers (`sha256sum` fehlt, Diagnose B0 der Ausfallsicherheit); Aufruf wie `deploy.yml` Z. 259 über `dda/venv/bin/python` und `hashlib`. Schlägt die Hash-Berechnung fehl → wie bei abweichendem Stand: `npm ci` ausführen (kein Überspringen). |
-| E6 | `tsconfig.json` | `next build` trägt für einen anderen `distDir` selbst `<ordner>/types/**/*.ts` und `<ordner>/dev/types/**/*.ts` in `web/tsconfig.json` ein (nachgelesen in `node_modules/next/dist/lib/typescript/writeConfigurationDefaults.js` Z. 302–317 mit den Mustern aus `type-paths.js` Z. 29–39: nur wenn der Eintrag fehlt; `next-env.d.ts`, das Next ebenfalls schreibt, ist bereits gitignored). Auf dem Server wäre `tsconfig.json` dann geändert, und `git pull` könnte beim nächsten Deploy scheitern. Deshalb stehen die Einträge für `.next-a` und `.next-b` **vorab im Repo**. Abnahme prüft `git status` auf dem Server. |
-| E7 | Weitere Stellen | `web/.gitignore`: `/.next-a/` und `/.next-b/`. `web/eslint.config.mjs`: beide Ordner ignorieren. Diagnose-Zeile im Deploy (Z. 73) und `diagnose.yml`: aktiven Ordner und Größe beider Ordner zeigen, außerdem `~/bin/next-baut` (Inhalt oder „fehlt“) und eine Warnung, wenn die letzte Startzeile im Log einen anderen Ordner nennt als `next-ordner` (Ausweichen nach E2). Der Deploy merkt sich vor `npm ci` die Zeilenzahl von `logs/website.log` und gibt nach dem Build, vor dem Neustart, die Zahl neuer Zeilen mit `Error` oder `⨯` aus (für Abnahme 2). Wurde das Log dazwischen gekürzt (`log_rotieren`, ab 20 MB), steht das dabei – dann ist die Zahl nicht aussagekräftig. `deploy.yml`: am SSH-Schritt (`appleboy/ssh-action@v1.0.3`, heute ohne Angabe, Standard 10 min) `command_timeout: 20m` setzen. Heutige Deploys dauern 1–1,5 min; im ungünstigsten Fall kommen `npm ci`, ein Build ohne Cache, bis 120 s Social-Takt-Warten (`neustart`) und bis 1,5 min E4 plus Rückfall zusammen. 20 statt 30 min, weil ein hängender Deploy die Concurrency-Gruppe `website-server` hält und damit auch den Wächter sperrt. |
+| E6 | `tsconfig.json` und Typprüfung | **Eigene tsconfig je A/B-Ordner** über `typescript.tsconfigPath` in `next.config.ts`: bei `DDA_NEXT_ORDNER=.next-a` → `tsconfig.next-a.json`, bei `.next-b` → `tsconfig.next-b.json`, sonst wie bisher `tsconfig.json`. Beide Dateien liegen im Repo, erben per `"extends": "./tsconfig.json"` alle Einstellungen und ersetzen nur `include`: `next-env.d.ts`, `**/*.ts`, `**/*.tsx`, `**/*.mts` und **nur die eigenen** `<ordner>/types/**/*.ts` und `<ordner>/dev/types/**/*.ts`. `tsconfig.json` bleibt unverändert (nur `.next`). **Warum:** `next build` prüft die Typen aller Dateien, die die tsconfig einschließt, und filtert nur seinen **eigenen** `dev/types` heraus (`node_modules/next/dist/lib/typescript/runTypeCheck.js` Z. 31–40). Stünden `.next-a` und `.next-b` (und `.next`) zusammen in einer tsconfig, würde beim Bau von `.next-b` die **veraltete** `validator.ts` aus `.next-a` mitgeprüft – sie importiert jede Seite (`../../app/…/page.js`). Wurde seit dem letzten Build eine Seite gelöscht oder umbenannt, scheitert der Build (lokal nachgestellt 15.12.2026: `TS2307 Cannot find module '../../app/admin/geloeschte-seite/page.js'`). Die Website bliebe heil, aber jeder weitere Deploy scheiterte. `tsconfigPath` gilt in Next 16.4.6 für Typprüfung und das Schreiben fehlender Einträge (`lib/verify-typescript-setup.js` Z. 108) und für die Pfad-Aliase `@/*` (`build/load-jsconfig.js` Z. 106). Next trägt eigene Einträge nur ein, wenn sie fehlen (`writeConfigurationDefaults.js` Z. 302–317) – sie stehen schon drin, also bleibt `git status` sauber. `next-env.d.ts` schreibt Next je Build neu (verweist dann auf den Bau-Ordner), ist gitignored. `*.tsbuildinfo` legt Next im `cache` ab (`runTypeCheck.js` Z. 106) und ist ohnehin gitignored. Abnahme prüft `git status` auf dem Server. |
+| E7 | Weitere Stellen | `web/.gitignore`: `/.next-a/` und `/.next-b/`. `web/eslint.config.mjs`: beide Ordner ignorieren. Diagnose-Zeile im Deploy (Z. 73) und `diagnose.yml`: aktiven Ordner und Größe beider Ordner zeigen, außerdem `~/bin/next-baut` (Inhalt oder „fehlt“) und eine Warnung, wenn die letzte Startzeile im Log einen anderen Ordner nennt als `next-ordner` (Ausweichen nach E2). Der Deploy merkt sich vor `npm ci` die Zeilenzahl von `logs/website.log` und gibt nach dem Build, vor dem Neustart, die Zahl neuer Zeilen mit `Error` oder `⨯` aus (für Abnahme 2). Wurde das Log dazwischen gekürzt (`log_rotieren`, ab 20 MB), steht das dabei – dann ist die Zahl nicht aussagekräftig. `deploy.yml`: am SSH-Schritt (`appleboy/ssh-action@v1.0.3`, heute ohne Angabe, Standard 10 min) `command_timeout: 20m` setzen. Heutige Deploys dauern 1–1,5 min; im ungünstigsten Fall kommen `npm ci`, ein Build ohne Cache, bis 120 s Social-Takt-Warten (`neustart`) und bis 1,5 min E4 plus Rückfall zusammen. 20 statt 30 min, weil ein hängender Deploy die Concurrency-Gruppe `website-server` hält und damit auch den Wächter sperrt. **Admin „Technik“** (`web/app/api/admin/technik/route.ts` Z. 60, Anzeige `web/app/admin/technik/ansicht.tsx` Z. 71) misst heute fest `web/.next` – nach E8 stünde dort „–“. Künftig misst die Route den aktiven Ordner aus `process.env.DDA_NEXT_ORDNER` (von `website.sh` gesetzt, dieselbe Allowlist, sonst `.next`) und zeigt seinen Namen; Test in `web/tests`. **Regeln für den Deploy-Code** (`set -e` ab `deploy.yml` Z. 96): Befehle, die regulär mit Code ≠ 0 enden, dürfen den Deploy nicht abbrechen – `grep -c` bei null Treffern (Fehlerzählung E7) mit `|| true`, Hash-Berechnung (E5) und Prüfschleife (E4) in `if`-Bedingungen. Nur POSIX-sh im Deploy-Skript (heute ohne `[[`/`((`; die Login-Shell des Jails ist nicht festgelegt); Bash-Eigenheiten wie `printf '%(%s)T'` nur in `website.sh` (`#!/bin/bash`). |
 | E8 | Alter Ordner `.next` | Nach dem ersten erfolgreichen Umschalten bleibt `.next` noch genau einen Deploy lang als Rückfall liegen. Der **zweite** Deploy löscht ihn **vor** seinem Build (spart Platz), aber nur, wenn der aktive Ordner `.next-a` oder `.next-b` ist und dort `BUILD_ID` liegt; danach gibt es `.next-a` und `.next-b`. |
-| E9 | Platz | `web/.next` ist heute **944 MB** groß (Deploy-Log 48975779071). `next build` leert seinen Ordner zu Beginn bis auf `cache`, `dev`, `diagnostics`, `lock`, `trace` (`node_modules/next/dist/build/index.js` Z. 625–632). Deshalb liegen auf Dauer zwei Ordner nebeneinander (aktiv + Rückfall), jeder mit eigenem `cache`: etwa das **Doppelte**. Die Regel F1 verlangt das Dreifache als Reserve, weil die Caches beider Ordner wachsen. Ob der Platz reicht, ist **unbekannt** (`df`/`quota` liefern im Jail nichts, Diagnose B0) – deshalb V0 vor dem Bau, mit Regel F1. **Abgespeckte Variante (S):** (1) **Vor** dem Build den **inaktiven** Ordner ganz löschen (auch seinen `cache`) – inaktiv nach derselben Regel wie E3; nie den Ordner aus `next-ordner`, nie einen Ordner ohne klare Inaktiv-Zuordnung. (2) **Nach** dem Umschalten **und** bestandener Prüfung der neuen Version (E4, HTTP ok) nur das Verzeichnis `cache` des nun inaktiven (vorher aktiven) Ordners löschen – nicht früher und nie den ganzen Ordner. Scheitert E4, wird kein Cache des Rückfall-Ordners gelöscht. Dann liegt nur ein Ordner mit Cache auf der Platte; der Rückfall-Ordner startet auch ohne Cache. Preis: längerer Build und ein neu aufzubauender Bild-Cache nach jedem Wechsel. |
+| E9 | Platz | `web/.next` ist heute **944 MB** groß (Deploy-Log 48975779071). `next build` leert seinen Ordner zu Beginn bis auf `cache`, `dev`, `diagnostics`, `lock`, `trace` (`node_modules/next/dist/build/index.js` Z. 625–632). Deshalb liegen auf Dauer zwei Ordner nebeneinander (aktiv + Rückfall), jeder mit eigenem `cache`: etwa das **Doppelte**. Die Regel F1 verlangt das Dreifache als Reserve, weil die Caches beider Ordner wachsen. `df`/`quota` liefern im Jail nichts (Diagnose B0); der Platz ist über F1 geklärt (37 G frei, 15.12.2026), die Maßzahl steht in jedem Deploy-Log. **Abgespeckte Variante (S):** (1) **Vor** dem Build den **inaktiven** Ordner ganz löschen (auch seinen `cache`) – inaktiv nach derselben Regel wie E3; nie den Ordner aus `next-ordner`, nie einen Ordner ohne klare Inaktiv-Zuordnung. (2) **Nach** dem Umschalten **und** bestandener Prüfung der neuen Version (E4, HTTP ok) nur das Verzeichnis `cache` des nun inaktiven (vorher aktiven) Ordners löschen – nicht früher und nie den ganzen Ordner. Scheitert E4, wird kein Cache des Rückfall-Ordners gelöscht. Dann liegt nur ein Ordner mit Cache auf der Platte; der Rückfall-Ordner startet auch ohne Cache. Preis: längerer Build und ein neu aufzubauender Bild-Cache nach jedem Wechsel. |
 
 **Pfade:** Überall fest, wie `node-pfad` in `website.sh` – nie `$HOME` oder `~` im Code:
 `/home/dies_das_duesseldorfadmin/bin/next-ordner`, `/home/dies_das_duesseldorfadmin/bin/next-baut`. (`~/bin/…` im
@@ -82,7 +82,7 @@ Fließtext ist nur Kurzschreibweise.)
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| F1 | Platz | Bitte im Timme-Kundenbereich ablesen, wie viel Speicher das Paket hat und wie viel belegt ist. **Regel:** Maßzahl ist die Größe von `web/.next` aus dem Diagnose-Lauf (`du -sh web/.next`; hilfsweise Summe von cache+server+static aus V0 – **nicht** Home, **nicht** `node_modules`). Reicht der freie Platz für das **Dreifache dieser Maßzahl** plus 1 GB Puffer, bauen wir E1 so. Reicht er nicht, nimmt jeder Ordner vor dem Build nur noch den Teil, der für den Betrieb nötig ist (ohne `cache`) – das klärt V0. Reicht auch das nicht, ruht der Plan, und Claude legt die Lage vor. Home- und `node_modules`-Größen aus V0 dienen nur der Lagebeschreibung. **Antwort 15.12.2026 (Auftraggeber, Timme-Kundencenter, Daten vom 15.12. 10:24):** `/dev/sda2` (ext4, `/`) 375 G groß, 338 G belegt, **37 G frei** (91 %). Bedarf nach Regel mit dem bisher bekannten Wert (944 MB): 3 × 0,944 + 1 ≈ 3,9 GB – reichlich gedeckt, auch wenn `web/.next` bis V0 deutlich gewachsen sein sollte (Grenze: Maßzahl bis etwa 12 GB). **F1 erfüllt, volle Variante E1 (ohne S)**; V0 bestätigt nur noch die Maßzahl. Die 91 % Belegung betreffen den ganzen Server und sind nicht Teil dieses Plans; V0 zeigt zusätzlich die Größe des Home-Ordners zur Einordnung. |
+| F1 | Platz | Bitte im Timme-Kundenbereich ablesen, wie viel Speicher das Paket hat und wie viel belegt ist. **Regel:** Maßzahl ist die Größe von `web/.next` aus dem Diagnose-Lauf (`du -sh web/.next`; hilfsweise Summe von cache+server+static aus V0 – **nicht** Home, **nicht** `node_modules`). Reicht der freie Platz für das **Dreifache dieser Maßzahl** plus 1 GB Puffer, bauen wir E1 so. Reicht er nicht, nimmt jeder Ordner vor dem Build nur noch den Teil, der für den Betrieb nötig ist (ohne `cache`) – das klärt V0. Reicht auch das nicht, ruht der Plan, und Claude legt die Lage vor. Home- und `node_modules`-Größen aus V0 dienen nur der Lagebeschreibung. **Antwort 15.12.2026 (Auftraggeber, Timme-Kundencenter, Daten vom 15.12. 10:24):** `/dev/sda2` (ext4, `/`) 375 G groß, 338 G belegt, **37 G frei** (91 %). Bedarf nach Regel mit dem bisher bekannten Wert (944 MB): 3 × 0,944 + 1 ≈ 3,9 GB – reichlich gedeckt, auch wenn `web/.next` bis V0 deutlich gewachsen sein sollte (Grenze: Maßzahl bis etwa 12 GB). **F1 erfüllt, volle Variante E1 (ohne S)**. Maßzahl laut Deploy-Log vom 14.12. (49340405193): 1023 MB → Bedarf ≈ 4,1 GB. Die 91 % Belegung betreffen den ganzen Server und sind nicht Teil dieses Plans; V0 zeigt zusätzlich die Größe des Home-Ordners zur Einordnung. |
 | F2 | Zeitpunkt | Bau und Push an einem Werktag zwischen 10 und 12 Uhr (wie Ausfallsicherheit B3). |
 
 ## 4. Schritte
@@ -91,24 +91,19 @@ Zeilenangaben zu `deploy.yml` und `website.sh` in diesem Plan beziehen sich auf 
 Umsetzung und spätere Prüfungen richten sich nach den Schritten der Checklisten in Abschnitt 3; nach V3 werden die
 Angaben in der Historie einmal aktualisiert.
 
-- **V0 (Claude):** `diagnose.yml` um Größen ergänzen: `du -sh` von `web/.next` (Maßzahl für F1), `web/.next/cache`,
-  `web/.next/server`, `web/.next/static`, `web/node_modules` und des ganzen Home-Ordners
-  (zusätzlich die bestehenden Diagnose-Zeilen). Push auf den Hauptbranch = **voller Deploy**
-  (wie jeder andere Push: `npm ci`/`build`/`neustart` mit der heutigen Lücke) – das ist bewusst
-  und wird in der Historie als solcher vermerkt. Danach Diagnose-Lauf (`workflow_dispatch`) und
-  Werte in die Historie. Der Auftraggeber liest den Speicher im Kundenbereich ab (F1).
-  Ohne F1-OK kein V3.
+- **V0 – entfällt (15.12.2026):** Gedacht war ein eigener Diagnose-Push nur für Größen. Nicht mehr nötig: F1 ist beantwortet, und die Maßzahl steht in **jedem** Deploy-Log (`deploy.yml` Z. 73, `du -sh logs web/.next`) – am 14.12.2026 (Deploy 49340405193) **1023 MB**; 3 × 1,023 + 1 ≈ 4,1 GB bei 37 G frei. Das spart einen Deploy mit der heutigen Lücke. Die Größen-Zeilen für A/B kommen mit E7 in V1.
 - **V1 (Claude, lokal, nichts live):** Umsetzung E1–E9 auf dem Hauptbranch lokal, nicht gepusht. Die Deploy-Logik
   (E3–E5, E8, E4, `next-baut`-Trap) wird lokal nur als herausgelöster Shell-Teil im Trockenlauf geprüft (Schritte 5
   und 7); E8, Variante S und `command_timeout` werden in Anhang C (Umsetzungsprüfung) und in der Abnahme V4 gegen den
-  echten `deploy.yml`-Block abgenommen. Lokaler Test in `web/`:
+  echten `deploy.yml`-Block abgenommen. Lokaler Test in `web/`, **in Git Bash** (die Schreibweise `VAR=wert befehl` gibt es in PowerShell nicht):
   1. `npm run build` ohne Variable → baut wie bisher nach `.next`, `git status` sauber.
   2. `DDA_NEXT_ORDNER=.next-a npm run build` → baut nach `.next-a`, `.next` unverändert (Zeitstempel), `git status`
      sauber (E6).
   3. `DDA_NEXT_ORDNER=.next-a npx next start -p 3999` → Startseite, `/magazin`, `/tag/<heute>`, `/api/events`,
      ein Ort, ein Guide antworten 200. (Der lokale Build liest die Live-Datenbank nur lesend über `web/.env.local`;
      die Datei ist vorhanden, `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_SERVICE_KEY`, `SITE_URL` gesetzt.)
-  4. Während 3 läuft: `DDA_NEXT_ORDNER=.next-b npm run build` → die Website auf 3999 antwortet währenddessen
+  4. Vorher in `.next-a/types/validator.ts` einen Import auf eine nicht vorhandene Seite umbiegen (veralteter Ordner nach gelöschter Seite, E6).
+     Während 3 läuft: `DDA_NEXT_ORDNER=.next-b npm run build` – muss trotzdem durchlaufen → die Website auf 3999 antwortet währenddessen
      weiter fehlerfrei (Schleife mit `curl` jede Sekunde, Ergebnis zählen) – das ist der eigentliche Beweis.
      Zusätzlich: `.next-a/BUILD_ID` und `.next` sind danach unverändert (Zeitstempel und Inhalt).
   5. `website.sh`-Änderung: Lesen von `next-ordner` mit `bash -n` und einem kleinen Trockenlauf der Lese-Funktion
@@ -119,19 +114,21 @@ Angaben in der Historie einmal aktualisiert.
      dieser startet trotzdem; nirgends `BUILD_ID` → Warte-Meldung statt Start; `next-ordner` danach unverändert.
      Außerdem im Deploy-Teil: `next-baut` ist nach erfolgreichem Build weg, **bevor** `next-ordner` umgeschrieben
      wird, und nach einem absichtlich scheiternden Build ebenfalls (Trap).
-  6. `npm test`, `npm run lint`.
+  6. `npm test` (inkl. neuem Test der Technik-Route, E7), `npm run lint`, `npx tsc --noEmit` (Standard-tsconfig unverändert grün).
   7. Rückfall E4 als Trockenlauf: den Prüf- und Rückfall-Teil des Deploy-Skripts lokal (Git Bash) gegen einen
      absichtlich leeren Ordner laufen lassen – erwartet: Rückschreiben des vorigen Namens, zweiter Start, Abbruch mit
      Fehlermeldung.
-  8. Aufräumen: lokale `.next-a` und `.next-b` löschen (Platz, und damit lokal wieder alles wie vorher ist).
+  8. Aufräumen: lokale `.next-a` und `.next-b` löschen, danach einmal `npm run build` ohne Variable – Next schreibt `next-env.d.ts` dabei wieder
+     auf `.next` zurück (nach Schritt 2/4 verweist sie auf den A/B-Ordner, IDE und `tsc` meldeten sonst Fehler). `git status` sauber.
   9. Prüfauftrag für Cursor zur **Umsetzung** als Anhang C schreiben (Anhang A war der Plan). Er prüft ausdrücklich:
      feste Pfade statt `$HOME`, `next-baut` unlesbar/veraltet, Löschen von `next-baut` vor dem Umschalten,
      E4-Schleife, `command_timeout`, E8-Schutzregel, Variante S (2) nur nach bestandenem E4, beide Checklisten aus
-     Abschnitt 3 Schritt für Schritt gegen den Code.
+     Abschnitt 3 Schritt für Schritt gegen den Code, eigene tsconfig je Ordner (E6, auch Pfad-Aliase), Technik-Route (E7) und die
+     `set -e`-Regeln (kein Abbruch durch `grep -c` ohne Treffer, nur POSIX-sh im Deploy-Skript).
 - **V2 (Cursor):** Prüfung der Umsetzung (Anhang C, entsteht in V1 Schritt 9). Befunde einarbeiten, im Plan vermerken.
-- **V3 (Claude, nach Freigabe):** Nur nach F1-OK (freier Platz ≥ 3 × Größe von `web/.next` laut V0/Diagnose + 1 GB, oder
-  Freigabe der abgespeckten Variante ohne `cache`). Push in der Reihenfolge, die keinen halben Zustand erlaubt: `website.sh` und
-  `next.config.ts` kommen im selben Commit wie die `deploy.yml`-Änderung. Der Deploy kopiert `website.sh` vor dem
+- **V3 (Claude, nach Freigabe):** F1 ist erfüllt (15.12.2026); kurz vor dem Push die Größe aus dem letzten Deploy-Log noch einmal gegen die
+  Regel halten (≥ 3 × `web/.next` + 1 GB frei). Push in der Reihenfolge, die keinen halben Zustand erlaubt: `website.sh`,
+  `next.config.ts` und `tsconfig.next-a/b.json` kommen im selben Commit wie die `deploy.yml`-Änderung. Der Deploy kopiert `website.sh` vor dem
   Build (Z. 308), baut nach `.next-a` (aktiv ist beim ersten Mal `.next`, weil `next-ordner` fehlt), schaltet um.
 - **V4 (Claude):** Abnahme (Abschnitt 5), danach ein **zweiter** Deploy (z. B. mit der Historie) als Probe für
   `.next-b`, das Löschen von `.next` (E8) und das Überspringen von `npm ci` (E5).
@@ -140,8 +137,9 @@ Angaben in der Historie einmal aktualisiert.
 
 1. Deploy-Log zeigt: aktiver Ordner vorher/nachher, „npm ci übersprungen“ bzw. „npm ci ausgeführt (Grund)“, Build
    in den inaktiven Ordner, Umschalten, Neustart, Website antwortet.
-2. Während des Builds keine neuen Fehler im Website-Log (zwischen „Website wird gestartet“ des alten und des neuen
-   Prozesses: keine Zeile mit `Error`/`⨯`).
+2. Während des Builds keine neuen Fehler im Website-Log, die vom Deploy kommen (zwischen „Website wird gestartet“ des alten und des neuen
+   Prozesses keine Zeile zu fehlendem Manifest, `ENOENT` unter `.next*`, `Cannot find module` oder fehlenden Chunks). Andere `Error`/`⨯`-Zeilen
+   (z. B. Zeitüberschreitung bei Supabase) werden einzeln genannt und bewertet, sie sperren die Abnahme nicht automatisch.
 3. `git status --porcelain` auf dem Server leer (Diagnose-Lauf).
 4. Diagnose: `~/bin/next-ordner` = neuer Ordner, letzte Startzeile im Log nennt denselben Ordner, `next-baut`
    fehlt, Next und Schleife leben, HTTP 200. Nennt die Startzeile einen anderen Ordner (Ausweichen nach E2), zeigt
@@ -167,6 +165,10 @@ Angaben in der Historie einmal aktualisiert.
   `schleife()` vollständig eingelesen, die Schleife kehrt nie zurück. Stürzt Next während des Builds ab, startet die
   alte Schleife es aus `.next` – der bleibt beim ersten Umstell-Deploy unberührt (Build geht nach `.next-a`).
 - **Paketwechsel:** siehe E4 (Rückfall unsicher) und E5 (Lücke bleibt für diesen Deploy).
+- **Alte Browser-Tabs nach dem Umschalten:** Eine noch offene Seite der alten Version lädt beim Weiterklicken Chunks nach, die der neue
+  Ordner nicht hat (404) – Next lädt die Seite dann neu. Das ist heute genauso (der Build löscht die alten Chunks), also nicht schlechter.
+  Geprüft 15.12.2026: nginx liefert `/_next/static` **nicht** selbst aus dem Ordner, sondern reicht an Next weiter (Antwort-Kopf `ETag`
+  im Format von Node `send`, `W/"<größe>-<zeit>"`) – ein anderer `distDir` braucht also keine nginx-Änderung.
 - **`git pull` und `public/`:** A/B schützt nur den Build-Ordner von Next. Dateien unter `web/public/` (und der
   Quelltext auf der Platte) können sich schon durch `git pull` ändern, während die alte Version noch läuft – wie
   heute. Bewusst akzeptiert, kein zweiter `public`-Ordner.
@@ -247,6 +249,22 @@ Angaben in der Historie einmal aktualisiert.
 - 15.12.2026: **F1 beantwortet** (Auftraggeber, Timme-Kundencenter): 375 G, davon 338 G belegt, 37 G frei. Regel
   3 × `web/.next` + 1 GB ≈ 3,9 GB erfüllt → volle Variante, Variante S nicht nötig. Offen nur noch die Freigabe
   (und F2 Zeitpunkt).
+- 15.12.2026: **Eigene Gesamtprüfung (Claude)** auf Wunsch des Auftraggebers, Plan gegen `deploy.yml`, `website.sh`, `next.config.ts`,
+  `tsconfig.json`, Admin-Technik-Route und Next 16.4.6 (`runTypeCheck.js`, `type-paths.js`, `verify-typescript-setup.js`, `load-jsconfig.js`),
+  dazu lokale Versuche mit `tsc` und eine Live-Prüfung der Antwort-Köpfe. Befunde:
+  **(K1, hoch)** E6 hätte jeden Deploy nach dem Löschen oder Umbenennen einer Seite scheitern lassen: Next prüft die veraltete `validator.ts`
+  des anderen A/B-Ordners mit (nur der eigene `dev/types` wird gefiltert); lokal nachgestellt (TS2307). Ohne Seitenänderung fiel es nicht auf
+  (doppelte `declare global` in `routes.d.ts` verdeckt `skipLibCheck`). E6 neu: eigene tsconfig je Ordner über `typescript.tsconfigPath`;
+  V1 Schritt 4 stellt den Fall nach. Keine der vier Cursor-Prüfungen hatte das gefunden.
+  **(K2, mittel)** Admin „Technik“ misst fest `web/.next` – nach E8 leer. E7: aktiver Ordner aus `DDA_NEXT_ORDNER`.
+  **(K3, mittel)** `set -e` im Deploy: `grep -c` ohne Treffer endet mit 1 und hätte jeden fehlerfreien Deploy nach dem Build abgebrochen;
+  Regeln für den Deploy-Code in E7 (auch: nur POSIX-sh).
+  **(K4, niedrig)** V0 entfällt: Maßzahl steht in jedem Deploy-Log (1023 MB am 14.12.), F1 beantwortet – ein Deploy weniger.
+  **(K5, niedrig)** Abnahme 2 unterscheidet Deploy-Fehler von anderen Logzeilen.
+  **(K6, niedrig)** V1 in Git Bash; `next-env.d.ts` nach den A/B-Tests zurückbauen; `tsc` mit Standard-tsconfig.
+  **(K7, niedrig)** Risiko „alte Browser-Tabs“ benannt (wie heute). Geprüft und unkritisch: nginx liefert `/_next/static` nicht aus dem
+  Ordner (Antwort-Köpfe von Next), `prebuild` schreibt nur `public/karte/maplibre-gl-worker.mjs` (fällt unter „`git pull` und `public/`“),
+  kein anderer Workflow baut auf dem Server (`waechter.yml` ruft nur `website.sh`), kein bestehender `trap` im Deploy-Skript.
 
 ---
 
