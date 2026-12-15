@@ -191,6 +191,9 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: Cursor-Prüfung 5 (`docs/cursor-pruefung5-app-erlebnis-2026-12-15.md`, deploybereit ja mit Nacharbeit)
   eingearbeitet: Leiste folgt dem sichtbaren Pfad (`LeisteBereich` statt `GuideBereich`), Fokusfalle im Konto-Blatt
   (Portal + `inert`), Escape-Hörer einmal gebunden. 1.135 Tests grün.
+- 15.12.2026: **Guides-Navigation und Konto-Hinweis live** (1743e81, Deploy 49551735417). Live geprüft: Marker und
+  Leisten-Skript auf `/guides/clubs`, kein Marker auf `/heute`, CSS für G3 und `.konto-blatt` ausgeliefert. Offen:
+  Gerätecheck (Kaltstart als Gast: Blatt nach der Animation; Leiste in den Guides am Handy).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

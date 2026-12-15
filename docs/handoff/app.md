@@ -92,8 +92,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   (Auftraggeber 15.12.). Offen: Geräteprüfung auf Xiaomi/iPhone. Hinweis: `tests/social-jetzt-posten.test.ts` (Social) läuft in der
   vollen Testreihe lokal in den 5-s-Timeout, einzeln grün.
 
-- **Guides-Navigation und Konto-Hinweis gebaut (15.12., a70b1d1, nicht deployt):** Plan Abschnitt 2d (G1–G3) und E9–E11
-  (Text freigegeben). Wartet auf die Cursor-Prüfung (Plan Anhang E), dann Deploy nach OK.
+- **Guides-Navigation und Konto-Hinweis live (15.12., 1743e81):** Plan Abschnitt 2d (G1–G3) und E9–E11 (Text
+  freigegeben, Punkt „Erinnerung“ kommt mit Push). Cursor-Prüfung 5 eingearbeitet. Offen: Gerätecheck (Kaltstart als
+  Gast, Leiste in den Guides).
 
 ## Merkregeln
 
