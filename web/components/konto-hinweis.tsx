@@ -1,5 +1,6 @@
 "use client";
-// Konto-Hinweis als Blatt von unten (Plan docs/plan-app-erlebnis-2026-12-14.md, E9–E11; Text freigegeben 15.12.2026).
+// Konto-Hinweis als Blatt von unten (Plan docs/plan-app-erlebnis-2026-12-14.md, E9–E11; Text freigegeben 15.12.2026,
+// dritter Vorteil „Tickets“ und Gestaltung „Variante G“ vom Auftraggeber gewählt, Vorlage app/vorschau/konto-hinweis.vorlage.html).
 // Erscheint nur in der App direkt nach der Startanimation (components/startanimation.tsx entscheidet, ob er fällig ist).
 // Schließen: „Später“, Tippen daneben, nach unten Wischen oder Escape. Modal: Das Blatt hängt per Portal direkt in <body>,
 // alles andere in <body> ist solange `inert` (Fokusfalle, Cursor-Prüfung 5 Befund 2). Der Punkt „Erinnerung an deine Events“ kommt erst
@@ -10,10 +11,22 @@ import { useEffect, useRef, useState, type PointerEvent as ZeigerEreignis } from
 import { createPortal } from "react-dom";
 import { Icon } from "./karten";
 import { kontoHinweisZiel } from "@/lib/konto-hinweis";
+import { katStil } from "@/lib/kategorien";
 
 const VORTEILE = [
   { icon: "bookmark", text: "Merkliste auf all deinen Geräten" },
   { icon: "auto_awesome", text: "Tipps nach deinen Interessen" },
+  { icon: "confirmation_number", text: "Tickets noch einfacher kaufen" },
+];
+
+/** Schwebende Kategorie-Kreise um das goldene Herz: Lage in % der Breite, Größe in px, Versatz der Schwebe-Bewegung */
+const WOLKE = [
+  { k: "musik", icon: "music_note", links: 14.4, oben: 12, groesse: 44, verz: -0.4 },
+  { k: "kultur", icon: "theater_comedy", links: 23, oben: 70, groesse: 38, verz: -1.6 },
+  { k: "food", icon: "ramen_dining", links: 62.5, oben: 6, groesse: 40, verz: -2.1 },
+  { k: "nightlife", icon: "nightlife", links: 67.2, oben: 64, groesse: 44, verz: -1 },
+  { k: "familie", icon: "family_restroom", links: 3.6, oben: 56, groesse: 34, verz: -2.6 },
+  { k: "outdoor", icon: "park", links: 79.5, oben: 22, groesse: 32, verz: -0.9 },
 ];
 const WISCH_SCHWELLE = 80;
 const SCHLIESSEN_MS = 220;
@@ -99,7 +112,19 @@ export default function KontoHinweis({ onEnde }: { onEnde: () => void }) {
         onPointerCancel={los}
       >
         <div className="konto-blatt__griff" aria-hidden />
-        <h2 id="konto-blatt-titel" className="konto-blatt__titel">Düsseldorf noch persönlicher</h2>
+        <div className="konto-blatt__wolke" aria-hidden>
+          {WOLKE.map((w) => (
+            <span
+              key={w.k}
+              className="konto-blatt__kreis"
+              style={{ ...katStil(w.k), left: `${w.links}%`, top: w.oben, width: w.groesse, height: w.groesse, animationDelay: `${w.verz}s` }}
+            >
+              <Icon name={w.icon} />
+            </span>
+          ))}
+          <span className="konto-blatt__herz"><Icon name="favorite" /></span>
+        </div>
+        <h2 id="konto-blatt-titel" className="konto-blatt__titel">Düsseldorf noch <em>persönlicher</em></h2>
         <p className="konto-blatt__unter">mit deinem eigenen Account – kostenlos</p>
         <ul className="konto-blatt__vorteile">
           {VORTEILE.map((v) => (
@@ -113,8 +138,8 @@ export default function KontoHinweis({ onEnde }: { onEnde: () => void }) {
           <Link ref={erster} href={kontoHinweisZiel(true, pfad)} className="btn btn--gold" onClick={schliessen}>
             Account erstellen
           </Link>
-          <Link href={kontoHinweisZiel(false, pfad)} className="btn btn--outline" onClick={schliessen}>
-            Ich habe schon einen
+          <Link href={kontoHinweisZiel(false, pfad)} className="konto-blatt__anmelden" onClick={schliessen}>
+            Ich habe schon einen – <b>Anmelden</b>
           </Link>
           <button type="button" className="konto-blatt__spaeter" onClick={schliessen}>Später</button>
         </div>

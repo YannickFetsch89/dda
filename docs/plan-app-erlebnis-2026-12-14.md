@@ -29,7 +29,7 @@ Wünsche des Auftraggebers (14.12.2026):
 | **E8** | Weitere Unterschiede App ↔ Website (alles nur unter `html[data-app]`, Website unverändert) | Siehe Abschnitt 2, je Punkt **ja/nein** durch den Auftraggeber. | Apple prüft bei Web-Apps besonders, ob sie sich wie eine App anfühlen (Richtlinie 4.2 „Minimum Functionality“) – jeder Punkt hilft auch bei der Prüfung. |
 | **E9** | Konto-Hinweis: Form | Ein **Hinweis-Blatt von unten** (kein Vollbild-Popup), mit „Account erstellen“, „Ich habe schon einen“ (Anmelden) und „Später“. Schließen per Wischen oder Tippen daneben. | Blockiert nichts, wirkt wie in nativen Apps. Apple erlaubt Hinweise auf ein Konto, solange man die App ohne Konto nutzen kann (5.1.1). |
 | **E10** | Konto-Hinweis: wann | Nur in der App, nur wenn **nicht angemeldet** und Konten aktiv. Zum ersten Mal beim ersten Start **direkt nach der Startanimation**, danach frühestens **28 Tage** nach dem letzten Mal. Nicht beim Start über einen Link oder eine Mitteilung, nie zweimal in einer Sitzung, nie gleichzeitig mit einem anderen Hinweis (z. B. später der Push-Frage). | Merker in `localStorage` (Datum der letzten Anzeige), kein Server nötig. |
-| **E11** | Konto-Hinweis: Text (**freigegeben 15.12.2026**, Punkt „Erinnerung“ erst mit Push) | Überschrift „Düsseldorf noch persönlicher“, Unterzeile „mit deinem eigenen Account – kostenlos“, drei Vorteile mit Symbol: Merkliste auf all deinen Geräten · Tipps nach deinen Interessen · Erinnerung an deine Events (sobald Push live ist). Endgültiger Text durch den Auftraggeber. | Vorteile statt Aufforderung, passend zur Tonalität (du, locker, kein Clickbait). |
+| **E11** | Konto-Hinweis: Text (**freigegeben 15.12.2026**, Punkt „Erinnerung“ erst mit Push; dritter Vorteil „Tickets noch einfacher kaufen“ und Gestaltung Variante G vom Auftraggeber am 15.12.2026 ergänzt) | Überschrift „Düsseldorf noch persönlicher“, Unterzeile „mit deinem eigenen Account – kostenlos“, drei Vorteile mit Symbol: Merkliste auf all deinen Geräten · Tipps nach deinen Interessen · Erinnerung an deine Events (sobald Push live ist). Endgültiger Text durch den Auftraggeber. | Vorteile statt Aufforderung, passend zur Tonalität (du, locker, kein Clickbait). |
 
 ## 2. Vorschläge: Was die App anders macht als die Website (E8)
 
@@ -205,6 +205,10 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Auftraggeber), als mittiges Popup mit 16 px Rand statt Blatt über die volle Breite. Einbau nach Freigabe von F.
 - 15.12.2026: F nachgeschärft (Goldverläufe von oben rechts und unten links weit in die Fläche); **Variante G** zum
   Vergleich: Inhalt und Gestaltung wie F, aber als Blatt unten über die volle Breite (mit Griff). Wahl F oder G offen.
+- 15.12.2026: **Auftraggeber wählt Variante G** → eingebaut in `components/konto-hinweis.tsx` und `globals.css`
+  (`.konto-blatt…`): Markenblau mit Goldverläufen, schwebende Kategorie-Kreise (Farben aus `lib/kategorien.ts`) um ein
+  goldenes Herz, Überschrift in DM Serif mit „persönlicher“ in Gold, drei Vorteile, „Account erstellen“ in Gold,
+  „Ich habe schon einen – Anmelden“ als Textlink, „Später“. Bei „Bewegung reduzieren“ schweben die Kreise nicht.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
