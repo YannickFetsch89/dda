@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 fertig · V2 (Cursor) „pushfähig: ja“, Befunde eingearbeitet · als Nächstes V3 (Push, nur mit OK, F2: Werktag 10–12 Uhr) · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 fertig · V2 (Cursor) „pushfähig: ja“, Befunde eingearbeitet · V3 Push 15.12.2026 auf Anweisung des Auftraggebers · V4 (Abnahme) läuft · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -309,6 +309,9 @@ Angaben in der Historie einmal aktualisiert.
   Prüfungen, alle ok. (2) Diagnose in `deploy.yml` nennt jetzt immer die letzte Startzeile (wie `diagnose.yml`).
   (3) Der Deploy entfernt Leerzeichen/Zeilenumbrüche aus `next-ordner` wie `website.sh` (`tr -d '[:space:]'`, POSIX) –
   sonst hätte ein von Hand bearbeitetes „.next-a “ in den laufenden Ordner gebaut. Tests 1.095/1.095, `dash -n` ok.
+- 15.12.2026: Rebase auf den GitHub-Stand (9 Commits der App-Sitzung, ohne Konflikte); danach Tests 1.108/1.108, Build,
+  `tsc` und beide Trockenläufe grün. **V3 – Push am 15.12.2026 gegen 13 Uhr** auf ausdrückliche Anweisung des Auftraggebers
+  („Jetzt pushen“), also außerhalb des F2-Fensters (Werktag 10–12 Uhr); der Auftraggeber ist erreichbar. F1 unverändert erfüllt.
 
 ---
 
