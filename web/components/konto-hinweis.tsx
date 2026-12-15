@@ -29,7 +29,8 @@ const WOLKE = [
   { k: "outdoor", icon: "park", links: 79.5, oben: 22, groesse: 32, verz: -0.9 },
 ];
 const WISCH_SCHWELLE = 80;
-const SCHLIESSEN_MS = 220;
+/** So lange gleitet das Blatt beim Schließen nach unten (CSS-Transition 0,45 s), erst dann aushängen (Cursor-Prüfung 6, Befund 1) */
+const SCHLIESSEN_MS = 450;
 
 export default function KontoHinweis({ onEnde }: { onEnde: () => void }) {
   const pfad = usePathname() ?? "/";
@@ -55,7 +56,8 @@ export default function KontoHinweis({ onEnde }: { onEnde: () => void }) {
     zu.current = true;
     setOffen(false);
     setZug(0);
-    setTimeout(onEnde, SCHLIESSEN_MS);
+    const ruhig = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(onEnde, ruhig ? 0 : SCHLIESSEN_MS);
   }
 
   // Aktuelle Schließen-Funktion für den einmal gebundenen Escape-Hörer (nach dem Rendern setzen, nicht währenddessen)

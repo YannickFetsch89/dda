@@ -2922,6 +2922,7 @@ html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .ko
     #1b2540;
   box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   transform: translateY(105%); transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1); touch-action: none;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px); overflow-y: auto;
 }
 .konto-blatt.is-offen .konto-blatt__hinter { opacity: 1; }
 .konto-blatt.is-offen .konto-blatt__blatt { transform: translateY(0); }
@@ -2958,12 +2959,21 @@ html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .ko
 .konto-blatt__symbol .icon { font-size: 20px; }
 .konto-blatt__knoepfe { display: flex; flex-direction: column; gap: 6px; }
 .konto-blatt__knoepfe .btn { justify-content: center; width: 100%; height: 48px; font-size: 15px; }
-.konto-blatt__anmelden { text-align: center; padding: 10px; font-size: 15px; color: #c4cbe0; }
+/* Tippflächen mindestens 44 px hoch (Cursor-Prüfung 6, Befund 3) */
+.konto-blatt__anmelden { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 10px; font-size: 15px; color: #c4cbe0; }
 .konto-blatt__anmelden b {
   color: #fff; text-decoration: underline; text-decoration-color: var(--ddd-gold);
   text-underline-offset: 3px; text-decoration-thickness: 2px;
 }
-.konto-blatt__spaeter { padding: 8px; font: inherit; font-size: 15px; font-weight: 600; color: #9aa3bd; background: none; border: none; }
+.konto-blatt__spaeter { min-height: 44px; padding: 6px 8px; font: inherit; font-size: 15px; font-weight: 600; color: #9aa3bd; background: none; border: none; }
+/* Niedrige Bildschirme (z. B. iPhone SE): Wolke und Abstände stauchen, damit das Blatt oben nicht anstößt (Befund 2) */
+@media (max-height: 700px) {
+  .konto-blatt__wolke { transform: scale(0.75); transform-origin: 50% 0; margin-bottom: -27px; }
+  .konto-blatt__titel { font-size: 30px; }
+  .konto-blatt__unter { margin: 6px 0 12px; }
+  .konto-blatt__vorteile { padding-top: 12px; margin-bottom: 14px; gap: 8px; }
+  .konto-blatt__symbol { flex-basis: 34px; height: 34px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .konto-blatt__hinter, .konto-blatt__blatt { transition: none; }
   .konto-blatt__kreis { animation: none; }

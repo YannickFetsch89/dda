@@ -209,6 +209,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   (`.konto-blatt…`): Markenblau mit Goldverläufen, schwebende Kategorie-Kreise (Farben aus `lib/kategorien.ts`) um ein
   goldenes Herz, Überschrift in DM Serif mit „persönlicher“ in Gold, drei Vorteile, „Account erstellen“ in Gold,
   „Ich habe schon einen – Anmelden“ als Textlink, „Später“. Bei „Bewegung reduzieren“ schweben die Kreise nicht.
+- 15.12.2026: Cursor-Prüfung 6 (`docs/cursor-pruefung6-app-erlebnis-2026-12-15.md`, deploybereit ja mit Nacharbeit)
+  eingearbeitet: Schließen wartet die Gleit-Animation ab (450 ms), niedrige Bildschirme gestaucht, Tippflächen 44 px.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
