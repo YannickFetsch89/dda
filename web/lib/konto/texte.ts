@@ -41,6 +41,13 @@ export const TEXT = {
     "Ich möchte an meinem Geburtstag eine Mail von dies.das bekommen, mit Glückwünschen und Event-Tipps für den Tag. " +
     "Dafür nutzt dies.das mein Geburtsdatum aus meinem Konto. Du kannst das jederzeit im Konto oder über den " +
     "Abmeldelink in jeder Mail widerrufen.",
+  // Wochenend-Tipps per Push (Plan App Schritt 5, P2) – ENTWURF, Freigabe durch den Auftraggeber (und Anwalt, F2)
+  // steht aus. Steht als Erklärung direkt am Schalter (Seite „Mitteilungen“, Kasten auf Start und Wochenende).
+  pushWochenende:
+    "Ich möchte donnerstags eine Mitteilung von dies.das mit Event-Tipps fürs Wochenende in Düsseldorf auf diesem " +
+    "Gerät bekommen. Dafür speichert dies.das eine Kennung dieses Geräts; zugestellt werden die Mitteilungen über " +
+    "Firebase Cloud Messaging von Google. Du kannst das jederzeit unter „Mitteilungen“ oder in den Einstellungen " +
+    "deines Handys abschalten.",
   // Art.-13-Hinweis zu den Pflichtangaben (E16), Schritt „Über dich“ und Konto-Seite
   stammdaten: {
     titel: "Noch kurz zu dir",
@@ -106,5 +113,9 @@ export const NACHWEIS_TEXT = {
   geburtstagsmail: {
     zweck: "Einwilligung (d) nach Art. 6 Abs. 1 lit. a DSGVO und § 7 Abs. 2 UWG: Geburtstagsmail (Geburtsdatum ist Pflichtangabe, E16)",
     text: TEXT.geburtstag,
+  },
+  push_wochenende: {
+    zweck: "Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und § 7 Abs. 2 UWG: Wochenend-Tipps per Push-Mitteilung in der App (auch ohne Konto, Nachweis in push_geraete)",
+    text: TEXT.pushWochenende,
   },
 } as const;
