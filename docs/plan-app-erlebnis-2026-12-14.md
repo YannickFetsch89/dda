@@ -203,6 +203,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Serifenschrift, „persönlicher“ in Gold), schwebende Kategorie-Kreise und Knöpfe von C („Ich habe schon einen –
   Anmelden“ als Textlink), dritter Vorteil **„Tickets noch einfacher kaufen“** (Textänderung zu E11 durch den
   Auftraggeber), als mittiges Popup mit 16 px Rand statt Blatt über die volle Breite. Einbau nach Freigabe von F.
+- 15.12.2026: F nachgeschärft (Goldverläufe von oben rechts und unten links weit in die Fläche); **Variante G** zum
+  Vergleich: Inhalt und Gestaltung wie F, aber als Blatt unten über die volle Breite (mit Griff). Wahl F oder G offen.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

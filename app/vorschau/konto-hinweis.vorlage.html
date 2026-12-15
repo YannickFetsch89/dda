@@ -194,43 +194,50 @@ body.dunkel .v-d .buehne { background: linear-gradient(180deg, rgba(201, 168, 76
 .v-e li .icon { color: var(--gold); font-size: 24px; }
 body.dunkel .v-e .btn--navy { background: #F7F8FA; color: var(--navy); }
 
-/* ===== F: Mix aus B und C als Popup (Auftraggeber 15.12.2026) ===== */
-.v-f .hinter { background: rgba(5, 8, 14, 0.6); }
-.v-f .blatt {
+/* ===== F: Mix aus B und C als Popup, G: dasselbe als Blatt unten (Auftraggeber 15.12.2026) ===== */
+:is(.v-f, .v-g) .hinter { background: rgba(5, 8, 14, 0.6); }
+:is(.v-f, .v-g) .blatt {
   left: 16px; right: 16px; top: 50%; bottom: auto; transform: translateY(-50%); border-radius: 28px;
-  padding: 6px 22px 16px; background: var(--navy); color: #F7F8FA; overflow: hidden;
+  padding: 6px 22px 16px; color: #F7F8FA; overflow: hidden;
+  /* Gold läuft von oben rechts und von unten links weit in die Fläche (Auftraggeber 15.12.2026) */
+  background:
+    radial-gradient(120% 75% at 100% 0%, rgba(201, 168, 76, 0.55) 0%, rgba(201, 168, 76, 0.18) 38%, rgba(201, 168, 76, 0) 68%),
+    radial-gradient(110% 60% at 0% 100%, rgba(201, 168, 76, 0.42) 0%, rgba(201, 168, 76, 0.12) 40%, rgba(201, 168, 76, 0) 70%),
+    var(--navy);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   animation: auftauchen 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
 }
 @keyframes auftauchen { from { opacity: 0; transform: translateY(-46%) scale(0.92); } to { opacity: 1; transform: translateY(-50%) scale(1); } }
-.v-f .blatt::before {
-  content: ""; position: absolute; right: -80px; top: -80px; width: 240px; height: 240px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(201, 168, 76, 0.32), rgba(201, 168, 76, 0) 70%); pointer-events: none;
-}
-.v-f .wolke { position: relative; height: 124px; margin: 0 -22px 4px; }
-.v-f .wolke .kreis { position: absolute; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); animation: schweben 3.2s ease-in-out infinite; }
-.v-f .wolke .mitte {
+:is(.v-f, .v-g) .wolke { position: relative; height: 124px; margin: 0 -22px 4px; }
+:is(.v-f, .v-g) .wolke .kreis { position: absolute; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); animation: schweben 3.2s ease-in-out infinite; }
+:is(.v-f, .v-g) .wolke .mitte {
   position: absolute; left: 50%; top: 18px; width: 82px; height: 82px; margin-left: -41px; border-radius: 50%;
   background: var(--gold); color: var(--navy); display: flex; align-items: center; justify-content: center;
   box-shadow: 0 0 0 8px rgba(201, 168, 76, 0.18), 0 12px 30px rgba(201, 168, 76, 0.35);
 }
-.v-f .wolke .mitte .icon { font-size: 40px; }
-.v-f h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 36px; line-height: 1.02; margin: 0; text-align: center; letter-spacing: -0.01em; }
-.v-f h3 em { color: var(--gold); font-style: italic; }
-.v-f .unter { margin: 8px 0 18px; color: #c4cbe0; font-size: 15px; text-align: center; }
-.v-f ul { list-style: none; margin: 0 0 20px; padding: 16px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; gap: 12px; }
-.v-f li { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 15px; }
-.v-f li .rund { flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--gold); color: var(--gold); }
-.v-f li .rund .icon { font-size: 20px; }
-.v-f .zweit { text-align: center; font-size: 15px; color: #c4cbe0; padding: 6px; }
-.v-f .zweit b { color: #fff; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 2px; }
-.v-f .spaeter { color: #9aa3bd; }
+:is(.v-f, .v-g) .wolke .mitte .icon { font-size: 40px; }
+:is(.v-f, .v-g) h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 36px; line-height: 1.02; margin: 0; text-align: center; letter-spacing: -0.01em; }
+:is(.v-f, .v-g) h3 em { color: var(--gold); font-style: italic; }
+:is(.v-f, .v-g) .unter { margin: 8px 0 18px; color: #c4cbe0; font-size: 15px; text-align: center; }
+:is(.v-f, .v-g) ul { list-style: none; margin: 0 0 20px; padding: 16px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; gap: 12px; }
+:is(.v-f, .v-g) li { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 15px; }
+:is(.v-f, .v-g) li .rund { flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--gold); color: var(--gold); }
+:is(.v-f, .v-g) li .rund .icon { font-size: 20px; }
+:is(.v-f, .v-g) .zweit { text-align: center; font-size: 15px; color: #c4cbe0; padding: 6px; }
+:is(.v-f, .v-g) .zweit b { color: #fff; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+:is(.v-f, .v-g) .spaeter { color: #9aa3bd; }
+/* G: unten ausgerichtet, volle Breite, mit Griff */
+.v-g .blatt {
+  left: 0; right: 0; top: auto; bottom: 0; transform: none; border-radius: 26px 26px 0 0;
+  padding: 10px 24px calc(16px + var(--sab)); animation: rein 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.v-g .griff { background: rgba(255, 255, 255, 0.25); margin-bottom: 4px; }
 </style>
 </head>
 <body>
 <div class="kopf">
   <h1>Konto-Hinweis: Varianten</h1>
-  <p>A–E: freigegebener Text, nur die Gestaltung ändert sich. F: Wunsch-Mix mit drittem Vorteil „Tickets noch einfacher kaufen“. Tippen auf ein Handy spielt das Einblenden erneut ab.</p>
+  <p>A–E: freigegebener Text, nur die Gestaltung ändert sich. F/G: Wunsch-Mix mit drittem Vorteil „Tickets noch einfacher kaufen“, als Popup (F) und als Blatt unten (G). Tippen auf ein Handy spielt das Einblenden erneut ab.</p>
   <button type="button" id="dunkel">Dunkles Design</button>
   <button type="button" id="nochmal">Alle neu einblenden</button>
 </div>
@@ -380,13 +387,36 @@ body.dunkel .v-e .btn--navy { background: #F7F8FA; color: var(--navy); }
     <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="zweit">Ich habe schon einen – <b>Anmelden</b></span><span class="spaeter">Später</span></div>
   </div>
 </template>
+<!-- G: wie F, aber unten ausgerichtet über die volle Breite -->
+<template data-variante="g" data-titel="G · wie F, als Blatt unten" data-text="Gleicher Inhalt wie F, unten ausgerichtet über die volle Breite, mit Griff zum Wegwischen">
+  <div class="blatt">
+    <div class="griff"></div>
+    <div class="wolke">
+      <span class="kreis" data-k="musik" style="left:56px;top:12px;animation-delay:-.4s"><span class="icon" data-icon="music_note"></span></span>
+      <span class="kreis" data-k="kultur" style="left:90px;top:70px;width:38px;height:38px;animation-delay:-1.6s"><span class="icon" data-icon="theater_comedy"></span></span>
+      <span class="kreis" data-k="food" style="left:238px;top:6px;width:40px;height:40px;animation-delay:-2.1s"><span class="icon" data-icon="ramen_dining"></span></span>
+      <span class="kreis" data-k="nightlife" style="left:262px;top:64px;animation-delay:-1s"><span class="icon" data-icon="nightlife"></span></span>
+      <span class="kreis" data-k="familie" style="left:14px;top:56px;width:34px;height:34px;animation-delay:-2.6s"><span class="icon" data-icon="family_restroom" style="font-size:18px"></span></span>
+      <span class="kreis" data-k="outdoor" style="left:310px;top:22px;width:32px;height:32px;animation-delay:-.9s"><span class="icon" data-icon="park" style="font-size:17px"></span></span>
+      <span class="mitte"><span class="icon icon--voll" data-icon="favorite"></span></span>
+    </div>
+    <h3>Düsseldorf noch <em>persönlicher</em></h3>
+    <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    <ul>
+      <li><span class="rund"><span class="icon" data-icon="bookmark"></span></span>Merkliste auf all deinen Geräten</li>
+      <li><span class="rund"><span class="icon" data-icon="auto_awesome"></span></span>Tipps nach deinen Interessen</li>
+      <li><span class="rund"><span class="icon" data-icon="confirmation_number"></span></span>Tickets noch einfacher kaufen</li>
+    </ul>
+    <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="zweit">Ich habe schon einen – <b>Anmelden</b></span><span class="spaeter">Später</span></div>
+  </div>
+</template>
 
 <script>
   // Baut je Variante ein Handy: gemeinsame Seite dahinter + Blatt der Variante. Nur Vorschau.
   const reihe = document.getElementById("reihe");
   const seite = document.getElementById("seite");
-  // Neueste Variante (F, Wunsch des Auftraggebers) zuerst, danach A–E zum Vergleich
-  const vorlagen = [...document.querySelectorAll("template[data-variante]")].sort((x, y) => (y.dataset.variante === "f") - (x.dataset.variante === "f"));
+  // Neueste Varianten (F, G – Wunsch des Auftraggebers) zuerst, danach A–E zum Vergleich
+  const vorlagen = [...document.querySelectorAll("template[data-variante]")].sort((x, y) => "fg".includes(y.dataset.variante) - "fg".includes(x.dataset.variante));
   for (const t of vorlagen) {
     const spalte = document.createElement("div");
     spalte.className = "spalte";
@@ -399,7 +429,7 @@ body.dunkel .v-e .btn--navy { background: #F7F8FA; color: var(--navy); }
   function neu(bs) { bs.classList.add("neu"); void bs.offsetWidth; bs.classList.remove("neu"); }
   // Zoom so wählen, dass mehrere Handys nebeneinander passen
   function zoom() {
-    const z = Math.max(0.5, Math.min(0.78, (window.innerWidth - 48 - 5 * 28) / (6 * 414)));
+    const z = Math.max(0.5, Math.min(0.78, (window.innerWidth - 48 - 6 * 28) / (7 * 414)));
     document.documentElement.style.setProperty("--zoom", z.toFixed(3));
   }
   zoom();
