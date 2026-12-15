@@ -117,11 +117,12 @@ function Ansicht({ alle, f }: { alle: DddOrt[]; f: SpielplatzFilter }) {
   const gefiltert = !!f.alter || f.typen.length > 0 || f.geraete.length > 0 || f.extras.length > 0 || f.stadtteile.length > 0;
   const sortLabel = SORTIERUNGEN.find((s) => s.wert === f.sort)?.label ?? "Empfohlen";
   const abfrage = href({}).split("?")[1] ?? "";
-  // Kompakte Filterleiste beim Scrollen wie bei Restaurants/Kneipen (Auftraggeber 15.12.2026): Alter als Tabs,
+  // Kompakte Filterleiste beim Scrollen wie bei Restaurants/Kneipen (Auftraggeber 15.12.2026): Alter als Tabs
+  // (erneuter Tipp hebt die Auswahl auf wie in der großen Leiste),
   // die übrigen aktiven Filter als Chips mit ×
   const alterTabs: StickyLink[] = [
     { label: "Alle Alter", href: href({ alter: null }), aktiv: !f.alter },
-    ...ALTERSGRUPPEN.map((g) => ({ label: g.wert === "alle" ? "Für alle" : g.label, href: href({ alter: g.wert }), aktiv: f.alter === g.wert })),
+    ...ALTERSGRUPPEN.map((g) => ({ label: g.wert === "alle" ? "Für alle" : g.label, href: href({ alter: f.alter === g.wert ? null : g.wert }), aktiv: f.alter === g.wert })),
   ];
   const aktiv: StickyLink[] = [
     ...TYPEN.filter((t) => f.typen.includes(t.wert)).map((t) => ({ label: t.mehrzahl, href: href({ typen: umschalten(f.typen, t.wert) }) })),

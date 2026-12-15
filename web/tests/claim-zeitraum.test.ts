@@ -32,3 +32,24 @@ describe("claimZeitraum – eigener Zeitraum", () => {
     expect(wort("2026-12-20_2026-12-23")).toBe("vom 20.12. bis 23.12.");
   });
 });
+
+describe("claimZeitraum – Grenzfälle (Cursor-Prüfung 3)", () => {
+  const am = (tag: string, eingabe?: string) => claimZeitraum(zeitraumAuflösen(eingabe, tag), tag);
+  it("Wochenende auch am Samstag und Sonntag", () => {
+    expect(am("2026-12-19", "wochenende")).toBe("am Wochenende"); // Samstag
+    expect(am("2026-12-20", "wochenende")).toBe("am Wochenende"); // Sonntag: nur noch ein Tag
+  });
+  it("Tag in der Vergangenheit oder ungültige Eingabe → Rotation", () => {
+    expect(wort("2026-12-10")).toBeNull();
+    expect(wort("quatsch")).toBeNull();
+  });
+  it("30 und 60 Tage", () => {
+    expect(wort("monat")).toBe("in den nächsten 30 Tagen");
+    expect(wort("alle")).toBe("in den nächsten 60 Tagen");
+  });
+  it("Zeitraum über den Jahreswechsel und morgen am Silvesterabend", () => {
+    expect(wort("2026-12-30_2027-01-02")).toBe("vom 30.12. bis 02.01.");
+    expect(am("2026-12-31", "2027-01-01")).toBe("morgen");
+    expect(am("2026-12-31", "2027-01-07")).toBe("am 07.01.");
+  });
+});

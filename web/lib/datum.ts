@@ -170,6 +170,11 @@ export function zeitraumImSatz(z: Zeitraum): string {
  * Wochenende/Woche/eigener Zeitraum als kurze Wendung.
  */
 export function claimZeitraum(z: Zeitraum, heute: string): string | null {
+  // Benannte Zeiträume zuerst: am Sonntag ist „Dieses Wochenende“ nur noch ein Tag (Cursor-Prüfung 3, Befund 1)
+  if (z.key === "wochenende") return "am Wochenende";
+  if (z.key === "woche") return "diese Woche";
+  if (z.key === "monat") return "in den nächsten 30 Tagen";
+  if (z.key === "alle") return "in den nächsten 60 Tagen";
   if (z.von === z.bis) {
     const n = tageZwischen(heute, z.von);
     if (n <= 0) return null;
@@ -177,8 +182,6 @@ export function claimZeitraum(z: Zeitraum, heute: string): string | null {
     if (n <= 6) return WT_LANG[wochentag(z.von)];
     return `am ${kurzDatum(z.von)}`;
   }
-  if (z.key === "wochenende") return "am Wochenende";
-  if (z.key === "woche") return "diese Woche";
   return `vom ${kurzDatum(z.von)} bis ${kurzDatum(z.bis)}`;
 }
 

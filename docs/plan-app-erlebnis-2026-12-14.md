@@ -156,6 +156,9 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   nur niedrige Befunde; 2 und 3 eingearbeitet (versteckte Seiten in der Guide-Filterleiste, Tests), 1 begründet offen.
 - 15.12.2026: Nacharbeit beider Cursor-Prüfungen live (252108f, Deploy 49518005467); live geprüft: Filter-Sprung und
   kompakte Leiste unter EVENTS/GUIDES, `scroll-padding-top` 57 px am Handy.
+- 15.12.2026: Website-Wünsche W1, W2, W4 (Abschnitt 2c) gebaut; Cursor-Prüfung 3 (`docs/cursor-pruefung3-app-erlebnis-2026-12-15.md`)
+  deploybereit, Befunde 1–3 eingearbeitet (Wochenende am Sonntag, Tests, Alter-Tab abwählbar). W3 zurückgestellt bis zum
+  Test auf dem iPhone des Auftraggebers.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
