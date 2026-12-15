@@ -314,6 +314,9 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   schaltet erst nach erfolgreichem Build um und fällt zurück, wenn die neue Version nicht antwortet; `npm ci` nur bei
   geändertem Lockfile/Node. Ausfall je Deploy ≈ 2–3 s statt ≈ 1 min. Lokal ändert sich nichts (`.next`). Trockenläufe:
   `web/deploy/ordnerwahl-trockenlauf.sh`, `web/deploy/deploy-trockenlauf.sh`.
+- **15.12.: Reisefilter gebaut, noch nicht live** (Plan `docs/plan-reise-filter-2026-12-15.md`): Reisen mit Düsseldorfer
+  Firmenadresse (z. B. „Uniflucht“ über AllEvents.in) fliegen über Regel 6 im Gebietsfilter und eine KI-Frage in der
+  Kategorisierung raus; 19 Reisen im Bestand von Hand ausgeblendet. Offen: Cursor-Prüfung (Anhang A), dann Push.
 - **13.12.: Sitemap aufgeteilt** (Plan `docs/plan-sitemap-indexierung-2026-12-11.md`, Schalter `SITEMAP_AUFGETEILT`
   an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
   nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).

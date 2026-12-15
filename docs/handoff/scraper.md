@@ -21,6 +21,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Timeout) und StartupDorf (keine kommenden Termine) lösen keinen Fehlalarm mehr aus (Plan Anhang C, 09.12.).
 - Admin-Meldungen: eigenes Bild hochladen/ersetzen (`162f9e5`, live 09.12.; kein Scraper-Thema, in dieser Sitzung gebaut).
 - Kategorisierung: Rückstand abgebaut (Läufe 03./06.12.: 370/404 Events); seit 08.12. dauerhaft 600 je Lauf (`3e03613`).
+- **Reisefilter** (15.12., Plan `docs/plan-reise-filter-2026-12-15.md`, Hauptsitzung): Reisen mit Düsseldorfer
+  Firmenadresse (Uniflucht über AllEvents.in) aussortieren – Stufe 1 Regel 6 „Reiseangebot“ in `pipeline/gebiet.py`
+  (nur Sammelquellen), Stufe 2 Frage „REISE“ in `pipeline/categorizer.py` (blendet aus, Warnzeile im Log). Notaus
+  `REISE_FILTER_AUS` / `REISE_KI_AUS`. 19 Reisen im Bestand von Hand ausgeblendet. Neue Reiseanbieter → `REISE_ANBIETER`.
 
 ## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
 - **Kunstpalast und Meetup:** am 10.12. vom Auftraggeber im Admin abgeschaltet (stehen weiter in `QUELLEN`, laufen als
