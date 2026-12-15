@@ -24,3 +24,19 @@ export function eventBildUrl(e: DddEvent): string | null {
   if (!e.bild_url || !/^[0-9a-f-]{36}$/i.test(e.id)) return null;
   return `/bild/event/${e.id}`;
 }
+
+/** Gepflegte Bildausschnitte eines Event-Bilds (Spalte events.bild_fokus) als CSS object-position */
+export const EVENT_BILD_FOKUS: Record<string, string> = {
+  links: "left center",
+  rechts: "right center",
+  oben: "center top",
+  unten: "center bottom",
+};
+
+/**
+ * Welcher Teil eines Event-Bilds in beschnittenen Karten (4:3, 1:1) sichtbar bleibt – z. B. „rechts“, wenn Titel und
+ * Personen eines Veranstalter-Plakats rechts stehen (Capitol Theater, 15.12.2026). Unbekannte Werte → Mitte.
+ */
+export function eventBildFokus(e: Pick<DddEvent, "bild_fokus">): string | undefined {
+  return (e.bild_fokus && EVENT_BILD_FOKUS[e.bild_fokus]) || undefined;
+}

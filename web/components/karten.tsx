@@ -1,7 +1,7 @@
 // Event-Darstellungen: Standard-Card, Rang-Card, Kompakt-Card, Listenzeilen
 import Link from "next/link";
 import { BildImg, HerzButton } from "./client";
-import { eventBildUrl } from "@/lib/bilder";
+import { eventBildFokus, eventBildUrl } from "@/lib/bilder";
 import { katStil, kategorie } from "@/lib/kategorien";
 import { metaZeile, monatsLabel } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
@@ -43,7 +43,7 @@ export function Bild({
 }) {
   return (
     <div className={`bild ${e.abgesagt ? "bild--abgesagt" : ""} ${className}`} style={katStil(e.kategorie)}>
-      <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt={alt} symbolAlt={symbolAlt} icon={kategorie(e.kategorie).icon} eager={eager} vollstaendig={vollstaendig} />
+      <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt={alt} symbolAlt={symbolAlt} icon={kategorie(e.kategorie).icon} eager={eager} vollstaendig={vollstaendig} fokus={eventBildFokus(e)} />
       {e.abgesagt && <AbgesagtTag className="bild__abgesagt" />}
       {!e.abgesagt && istOnline(e) && <OnlineTag className="bild__online" />}
       {children}
