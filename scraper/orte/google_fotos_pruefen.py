@@ -171,7 +171,8 @@ def foto_schreiben(c: httpx.Client, sb_url: str, sb_key: str, ort_id: str, rolle
     """Neues Google-Foto in extras eintragen – nur wenn der gespeicherte Name noch der alte ist (sonst hat inzwischen
     jemand anders gewählt). Übrige extras bleiben unverändert. True = geschrieben."""
     extras = json.loads(json.dumps(extras))
-    foto = {k: neu.get(k) for k in ("name", "breite", "hoehe", "autor", "autor_url")}
+    # kennung immer mitschreiben (auch leer): eine alte Kennung darf nie neben einem anderen Foto stehen bleiben
+    foto = {k: neu.get(k) for k in ("name", "kennung", "breite", "hoehe", "autor", "autor_url")}
     if foto.get("autor_url") and not str(foto["autor_url"]).startswith("https://"):
         foto["autor_url"] = None
     if rolle == "titel":

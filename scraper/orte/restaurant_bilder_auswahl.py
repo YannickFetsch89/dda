@@ -48,6 +48,7 @@ from dotenv import load_dotenv
 load_dotenv(Path("web/.env.local"))
 load_dotenv()
 
+from scraper.orte.foto_kennung import foto_kennung  # noqa: E402
 from scraper.orte.ortsbilder import abrufen, umwandeln  # noqa: E402
 from scraper.orte.restaurant_bilder import ALLE, ERGEBNIS, TYPEN, VORSCHAU, auswaehlen, ist_inhaber, vorschau_speichern  # noqa: E402
 
@@ -327,7 +328,7 @@ def google_fotos_laden(ort_id: str) -> list[int]:
             vorschau_speichern(m.content, datei)
             e["kandidaten"].append({
                 "quelle": "google_inhaber" if ist_inhaber(autor.get("displayName") or "", ort["name"]) else "google_nutzer",
-                "google_foto": f["name"], "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
+                "google_foto": f["name"], "kennung": foto_kennung(f), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
                 "autor": autor.get("displayName"), "autor_url": autor.get("uri"), "nachweis": autor.get("displayName"),
                 "ki": {}, "punkte": 0, "vorschau": f"bilder/{datei.name}", "nachgeladen": True})
             neu.append(len(e["kandidaten"]) - 1)
@@ -388,7 +389,8 @@ def bild_daten(k: dict) -> dict:
         return {"art": "eigen", "bild_url": k["url"], "nachweis": (k.get("nachweis") or "")[:200],
                 "link": seite if seite.startswith("https://") else None}
     autor_url = k.get("autor_url") if (k.get("autor_url") or "").startswith("https://") else None
-    return {"art": "google", "google_foto": {"name": k["google_foto"], "breite": k.get("breite"), "hoehe": k.get("hoehe"),
+    # kennung immer mitschreiben (auch leer, ältere Kandidaten-Dateien haben keine) – nie eine alte stehen lassen
+    return {"art": "google", "google_foto": {"name": k["google_foto"], "kennung": k.get("kennung"), "breite": k.get("breite"), "hoehe": k.get("hoehe"),
                                              "autor": k.get("autor"), "autor_url": autor_url}, "nachweis": (k.get("autor") or "")[:200]}
 
 

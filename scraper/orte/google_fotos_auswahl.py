@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, quote, urlparse
 import httpx
 from dotenv import dotenv_values
 
+from scraper.orte.foto_kennung import foto_kennung
 from scraper.orte.google_fotos_pruefen import ORDNER, PAUSE, foto_schreiben, fotos_heute, orte_laden, protokoll
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -48,7 +49,7 @@ ENV: dict = {}
 
 def info(f: dict) -> dict:
     a = (f.get("authorAttributions") or [{}])[0]
-    return {"name": f.get("name"), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
+    return {"name": f.get("name"), "kennung": foto_kennung(f), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
             "autor": a.get("displayName"), "autor_url": a.get("uri")}
 
 
