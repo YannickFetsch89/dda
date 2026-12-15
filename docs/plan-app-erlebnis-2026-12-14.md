@@ -384,3 +384,24 @@ Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
    - Text wie freigegeben (E11), ohne den Punkt „Erinnerung an deine Events“ (kommt erst mit Push).
 3. Tests: `web/tests/konto-hinweis.test.ts`. Fehlen wichtige Fälle?
 
+## Anhang F. Prompt für die Cursor-Prüfung des Konto-Hinweises in Variante G (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die neue Gestaltung des Konto-Hinweises aus `docs/plan-app-erlebnis-2026-12-14.md` (E9–E11,
+Historie vom 15.12.: Varianten A–G, Wahl G) im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (holen mit
+`git fetch origin claude/fork-app-885097`, Stand `fa1d3fc`). Unterschied zum Live-Stand: `git diff 6c21846..fa1d3fc -- web`.
+Vorlage der Gestaltung: `app/vorschau/konto-hinweis.vorlage.html` (Variante G). Grundlage außerdem `CLAUDE.md`. Ändere
+keinen Code, sondern schreibe einen Bericht nach `docs/cursor-pruefung6-app-erlebnis-2026-12-15.md` mit Befunden (Schwere
+hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. Entspricht `components/konto-hinweis.tsx` mit dem CSS `.konto-blatt…` in `web/app/globals.css` der Variante G
+   (Markenblau mit Goldverläufen oben rechts und unten links, schwebende Kategorie-Kreise um ein goldenes Herz,
+   Überschrift DM Serif mit „persönlicher“ in Gold, drei Vorteile inkl. „Tickets noch einfacher kaufen“, Gold-Knopf,
+   Textlink „Ich habe schon einen – Anmelden“, „Später“)?
+2. Darstellung auf schmalen (360 px) und breiten (430 px) Handys, kleinen Höhen (z. B. 640 px: passt das Blatt, ohne
+   oben anzustoßen?), sichere Ränder unten, dunkles Design, „Bewegung reduzieren“ (keine Schwebe-Bewegung, kein Gleiten).
+3. Kontraste (Text auf Navy und auf den Goldverläufen, Textlink, „Später“), Tippflächen (Textlink, „Später“ ≥ 44 px?),
+   Vorlesen (Kreise und Herz `aria-hidden`, Dialog-Titel ohne Zerreißen durch `<em>`).
+4. Bleiben Verhalten und Regeln aus Cursor-Prüfung 5 unverändert (Fokusfalle mit `inert`, Escape, Wischen, Tippen
+   daneben, Ziele der Links, wann der Hinweis erscheint)?
+5. Leistung: Schwebe-Animation von sechs Kreisen nur, solange das Blatt offen ist; keine Last danach.
+
