@@ -191,3 +191,35 @@ Dateien `web/lib/app-kopf-skript.ts`, `web/lib/app.ts`, `web/components/startani
 
 Beachte: Tests (`cd web; npm test`) und Lint laufen grün; lokal fehlt die Supabase-Verbindung, `npm run build`
 scheitert deshalb beim Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang B. Prompt für die Cursor-Prüfung der Nacharbeit (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die Nacharbeit zur Cursor-Prüfung vom 15.12. im Repo `YannickFetsch89/dda`, Branch
+`claude/fork-app-885097` (Stand `7d33cc6`; hole ihn mit `git fetch origin claude/fork-app-885097`). Zu prüfen ist der
+Unterschied zum Live-Stand: `git diff e9c25fc..7d33cc6 -- web`. Grundlage: `docs/cursor-pruefung-app-erlebnis-2026-12-15.md`
+(dein Bericht, unten Abschnitt „Einarbeitung“), `docs/plan-app-erlebnis-2026-12-14.md` (2b, E3) und `CLAUDE.md`.
+Ändere keinen Code, sondern schreibe einen Bericht nach `docs/cursor-pruefung2-app-erlebnis-2026-12-15.md` mit Befunden
+(Schwere hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Befund 1** (`web/app/globals.css`): `.detail-seite` und `.stadtteil-raster > :first-child` kleben jetzt unter
+   `calc(var(--kleben-oben) + 24px)` bzw. `+ 18px`. Gleiche Werte wie vorher am Browser-Desktop (96/90 px)? Gelten die
+   Regeln nur ab 1200 px, wo `--kleben-oben` 72 px ist?
+2. **Befund 2** (`web/app/globals.css`): `html { scroll-padding-top: calc(var(--kleben-oben) + 12px) }`, die festen
+   `scroll-margin-top` sind entfernt. Wirkt sich das ungewollt aus – auf Next.js-Navigation (Sprung nach oben),
+   `scrollIntoView` in `datum-waehler.tsx`, `event-melden-form.tsx`, `guide-karte.tsx` (eigener Scroll-Container),
+   Sprünge auf `/stadtteile#…`, Inhaltsverzeichnis im Magazin, Spielplatz „In der Nähe“, Ortsseiten-Gruppen? Fehlt auf
+   Seiten mit klebender Guide-Filterleiste oder Empfehlungsleiste deren Höhe im Abstand?
+3. **Guide-Filterleiste** (`web/components/guide-sticky.tsx`): Statt IntersectionObserver ein Scroll-Listener mit
+   `requestAnimationFrame`; sichtbar, sobald die Unterkante der großen Filterleiste (`zielId`) die eigene `top`-Kante
+   (aus `getComputedStyle`) erreicht. Der Knopf „Filter“ scrollt die große Leiste auf diese Kante minus 8 px.
+   Prüfe: Aufräumen der Listener, Kosten beim Scrollen, `setState` bei jedem Frame (nur bei Wechsel?), versteckte
+   Seiten im Next-Activity-Speicher (`display: none` → Rechteck 0), Größenwechsel über 1200 px, Seiten mit und ohne
+   Empfehlungsleiste, späte `env(safe-area-inset-top)` in der App, Fokus und `inert`.
+4. **Befund 3** (`web/lib/app.ts`, `web/components/startanimation.tsx`): `startUeberLink(roh)` ersetzt
+   `startLinkFuehrtWeg` – jeder Start-Link auf die eigene Adresse überspringt die Animation. Liefert
+   `App.getLaunchUrl` beim Start über das App-Symbol auf Android und iOS wirklich nichts, auch nach einem früheren
+   Link-Start oder beim Zurückholen? Wird `startLinkFuehrtWeg` noch irgendwo gebraucht?
+5. Tests (`web/tests/startanimation.test.tsx`) passend angepasst? Fehlt ein Test für die neue Logik der Filterleiste?
+
+Beachte: `cd web; npm test` (1090 grün) und Lint laufen; lokal fehlt Supabase, `npm run build` scheitert beim
+Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
