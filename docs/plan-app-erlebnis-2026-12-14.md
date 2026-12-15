@@ -140,3 +140,51 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Kopfzeile klebt am Desktop, Chip-Leiste rollt weg, Events-Menü mit zweiter Spalte „Kategorien“, am Handy klebt die
   Leiste auch auf Guide-Seiten, Empfehlungsleiste rollt am Handy weg; Sonderregel aus Befund 7a entfällt. Geprüft im
   Dev-Server (1400 px, 400 px, App-Ansicht mit Rand 38 px). Live seit 15.12. (Deploy 49503874891, live geprüft).
+
+## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
+
+Prüfe bitte die bereits live geschaltete Umsetzung im Repo `YannickFetsch89/dda`, Hauptbranch
+`claude/setup-project-structure-5QNOf` (Stand `e9c25fc`). Grundlage ist `docs/plan-app-erlebnis-2026-12-14.md`
+(Abschnitte 2a, 2b und Historie) und `CLAUDE.md`. Die Änderungen sind ohne Cursor-Prüfung deployt worden. Prüfe sie
+deshalb gegen den Plan und auf Fehler. Ändere keinen Code, sondern schreibe einen Bericht nach
+`docs/cursor-pruefung-app-erlebnis-2026-12-15.md` mit Befunden (Schwere hoch/mittel/niedrig, Datei:Zeile, Ursache,
+Vorschlag) und am Ende einem Fazit „freigabefähig ja/nein“.
+
+**Teil 1 – Navigation (Commit `e9c25fc`, Plan 2b, N1–N5):**
+Dateien `web/app/globals.css`, `web/components/client.tsx` (`KopfMenue`, `KopfNav`, `LeisteVerhalten`),
+`web/components/rahmen.tsx`.
+1. Stimmt die Umsetzung mit N1–N5 überein? Ab 1200 px klebt `.kopf`, `.katleiste` rollt weg; unter 1200 px klebt
+   `.katleiste` überall (auch auf Guide-Seiten), `.fb-leiste` rollt am Handy weg.
+2. Ist `--kleben-oben` (45 px bzw. 72 px plus `--app-oben`) überall richtig eingesetzt: `.gd-sticky`,
+   `.fb-leiste`, `.gd-seite--leiste .gd-sticky`, `.gd-detail__seite`, `.konto-nav`? Stimmen die angenommenen Höhen
+   (eingeklappte Leiste 45 px, Kopf 72 px ab 1200 px, auch zwischen 1200 und 1379 px)? Was ist, wenn die Leiste am
+   Handy oben noch **aufgeklappt** ist (höher als 45 px) und die Filterleiste schon erscheint?
+3. Gibt es weitere klebende Elemente oder Sprungmarken (`scroll-margin-top`, `top:` in `position: sticky`, z. B.
+   `.detail-seite` 96 px, `.stadtteil-raster` 90 px, `.mz-text h2`, `.bezirk`, `.sp-naehe`, `.os-gruppe`), die jetzt
+   unter der klebenden Kopfzeile bzw. Leiste verschwinden? Fehlt ein globales `scroll-padding-top`?
+4. z-index-Reihenfolge: `.kopf` 50, `.katleiste` 30 (aufgeklappt 45), `.gd-sticky` 40, `.fb-leiste` 41, Popover und
+   Kopf-Menüs 60, Suchklappe 70, Dialoge, Cookie-Banner, Tab-Leiste der App. Überdeckt etwas etwas Falsches?
+5. Klebende Kopfzeile am Desktop: bleiben die Suchklappe (`.kopf__suchklappe`, 1200–1599 px) und die Menüs
+   Events/Guides nutzbar? Passt das zweispaltige Events-Menü in 1200 px Breite?
+6. App (`html[data-app]`, `--app-oben`): Wurden durch das Entfernen der Regeln aus Befund 7a/7b und der App-Regel
+   `html[data-app] .gd-seite--leiste .gd-sticky` Fälle verloren? Next.js hält zuletzt besuchte Seiten versteckt im DOM
+   (`style="display: none"`): Gibt es noch Selektoren, die dadurch falsch greifen?
+7. `LeisteVerhalten`: Einklappen setzt `position: sticky` voraus – stimmt das jetzt auf allen Seiten unter 1200 px?
+8. Dark Mode, Barrierefreiheit (Menü per Tastatur, `aria`), kein Kategorie-Code im Browser-Bundle.
+
+**Teil 2 – Startanimation und Schritt 0 (Commits `3a62c00`, `2b2a1b8`, Plan 2a und E4):**
+Dateien `web/lib/app-kopf-skript.ts`, `web/lib/app.ts`, `web/components/startanimation*.{tsx,css}`,
+`web/app/layout.tsx`, `web/app/globals.css` (Abdeckung `html[data-app][data-start="warten"]`, Tab-Leiste, Teilen),
+`web/app/datenauskunft/page.tsx`, `web/components/konto-bereich.tsx`,
+`web/public/.well-known/apple-app-site-association`, `app/www/fehler.html`.
+1. Kann die Abdeckung (`data-start="warten"`) je hängen bleiben und die Seite verdecken (Skriptfehler, langsames
+   Laden, Start über einen App-Link, Zurück-Navigation, `sessionStorage` gesperrt)? Greift der 4-s-Notausgang immer?
+2. Erscheint die Animation wirklich nur in der App und nur beim Kaltstart, nie im Browser? Wird ihr Code im
+   Browser geladen?
+3. `/datenauskunft`: Ist sie weder Android-App-Link noch iOS-Universal-Link, und hat sie die gleichen robots-Regeln
+   wie `/konto/datenschutz`?
+4. Tab-Leiste (Höhe, Abstände `main`/`.fuss`), WhatsApp-Teilen in der App, Knopf „Link kopieren“ ohne
+   Breitensprung.
+
+Beachte: Tests (`cd web; npm test`) und Lint laufen grün; lokal fehlt die Supabase-Verbindung, `npm run build`
+scheitert deshalb beim Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
