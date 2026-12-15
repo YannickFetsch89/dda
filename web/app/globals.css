@@ -42,6 +42,25 @@
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* U5 (Plan App-Erlebnis, App und Website): Überscrollen zeigt den Seitenhintergrund statt eines weißen Rands, auch im dunklen Design */
+html { background: var(--ddd-bg); }
+/* U4: keine graue/blaue Tipp-Hervorhebung; stattdessen drücken sich Knöpfe beim Antippen kurz ein (nur Touch) */
+html { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  :is(.btn, .chip, .icon-btn, .gd-chip, .gd-typ-tab, .gd-filterknopf, .tabbar a, .katleiste__wort, .fb-start) { transition: transform 0.12s ease; }
+  :is(.btn, .chip, .icon-btn, .gd-chip, .gd-typ-tab, .gd-filterknopf, .tabbar a, .katleiste__wort, .fb-start):active { transform: scale(0.96); }
+  .katitem:active .katitem__kreis { transform: scale(0.92); }
+}
+/* U6: Eingabefelder auf Touch-Geräten mindestens 16 px, sonst zoomt iOS beim Antippen hinein */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: max(16px, 1em) !important; }
+}
+/* U7: dünner Ladebalken beim Seitenwechsel (components/ladebalken.tsx) */
+.ladebalken { position: fixed; top: var(--app-oben, 0px); left: 0; height: 3px; width: 0; z-index: 1200; background: var(--ddd-gold); opacity: 0; pointer-events: none; }
+.ladebalken--laeuft { opacity: 1; animation: ladebalken 8s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
+.ladebalken--fertig { opacity: 0; width: 100%; transition: width 0.2s ease, opacity 0.3s ease 0.15s; }
+@keyframes ladebalken { from { width: 0; } to { width: 90%; } }
+@media (prefers-reduced-motion: reduce) { .ladebalken--laeuft { animation-duration: 0.01s; width: 90%; } }
 body {
   margin: 0;
   background: var(--ddd-bg);
@@ -2864,6 +2883,20 @@ html[data-app] body::before {
 }
 /* Klebende Leisten rechnen den oberen Rand über var(--app-oben, 0px) selbst ein (Plan App-Erlebnis 2b) */
 html[data-app] .cookie-banner { display: none !important; }
+/* U1: keine Fußzeile in der App; Pflichtlinks und Social-Profile stehen auf der Profil-Seite (components/app-ueber.tsx) */
+html[data-app] .fuss { display: none !important; }
+/* U2: keine Brotkrumen in der App (Zurück-Pfeil und Tab-Leiste übernehmen); im HTML bleiben sie für Suchmaschinen */
+html[data-app] nav[aria-label="Brotkrumen"] { display: none !important; }
+/* U3: Bedienelemente, Kacheln und Bilder nicht markieren, kein Lang-Drücken-Menü; Texte bleiben markierbar */
+html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .kopf, .gd-sticky, .chip, .btn) {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* Abschnitt „Über dies.das“ auf der Profil-Seite (nur App) */
+.app-ueber { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--ddd-border); }
+.app-ueber__titel { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ddd-text-muted); margin: 0 0 8px; }
+.app-ueber__liste { display: flex; flex-direction: column; }
+.app-ueber__liste a { padding: 13px 0; border-bottom: 1px solid var(--ddd-border); font-weight: 600; color: var(--ddd-text); }
+.app-ueber__version { margin: 16px 0 0; font-size: 13px; color: var(--ddd-text-muted); }
 
 /* Startanimation (Plan docs/plan-app-erlebnis-2026-12-14.md, E2–E6): Beim Kaltstart deckt das Kopf-Skript die Seite mit
    dem Logo auf Navy ab (html[data-start="warten"]), bis components/startanimation.tsx die Animation zeigt; deren erstes

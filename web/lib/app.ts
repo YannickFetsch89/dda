@@ -115,6 +115,17 @@ export async function appUeberLinkGestartet(warten = 400): Promise<boolean> {
   }
 }
 
+/** Version und Build der App-Hülle (App-Plugin getInfo), z. B. „1.0.0 (4)“; außerhalb der App oder bei Fehler null. */
+export async function appVersion(): Promise<string | null> {
+  try {
+    const r = (await aufrufen("App", "getInfo")) as { version?: unknown; build?: unknown } | undefined;
+    if (typeof r?.version !== "string") return null;
+    return typeof r.build === "string" && r.build ? `${r.version} (${r.build})` : r.version;
+  } catch {
+    return null;
+  }
+}
+
 /** Nativen Startbildschirm sofort ausblenden (SplashScreen-Plugin der Hülle); ohne Plugin ohne Wirkung. */
 export function startbildAusblenden(): void {
   void aufrufen("SplashScreen", "hide", { fadeOutDuration: 150 }).catch(() => {});

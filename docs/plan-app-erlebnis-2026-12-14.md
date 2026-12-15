@@ -161,6 +161,13 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Test auf dem iPhone des Auftraggebers.
 - 15.12.2026: W1, W2, W4 live (3980da5, Deploy 49532235560); live geprüft: Claim „morgen“/„am Wochenende“/„heute“
   im Server-HTML, „33 Clubs“, kompakte Filterleiste auf den Spielplätzen.
+- 15.12.2026: U1–U7 gebaut (Auftraggeber: „mit U1–U8 weitermachen“): U1 Fußzeile in der App aus, „Über dies.das“ mit
+  Pflichtlinks, Social-Profilen und App-Version auf `/konto` (`components/app-ueber.tsx`, auch ohne Konten sichtbar);
+  U2 Brotkrumen in der App aus (im HTML bleiben sie); U3 Bedienelemente/Bilder nicht markierbar, kein Lang-Drücken-Menü;
+  U4 keine Tipp-Hervorhebung, Knöpfe drücken sich ein (Touch, beide); U5 Überscroll-Hintergrund = Seitenhintergrund
+  (beide); U6 Eingabefelder ≥ 16 px auf Touch-Geräten (beide); U7 Ladebalken beim Seitenwechsel
+  (`components/ladebalken.tsx`, beide). U8: Einen Store-Hinweis gibt es auf der Website noch nicht (kommt mit A15, dann
+  mit `nur-browser`); Newsletter-Box in der App: Entscheidung des Auftraggebers offen. Noch nicht live.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -271,3 +278,33 @@ hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deployb
 
 Beachte: `cd web; npm test` (1099 grün) und Lint laufen; lokal fehlt Supabase, `npm run build` scheitert beim
 Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang D. Prompt für die Cursor-Prüfung von U1–U7 (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die App-Unterschiede U1–U7 aus `docs/plan-app-erlebnis-2026-12-14.md` (Abschnitt 2, E7,
+Historie vom 15.12.) im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (holen mit
+`git fetch origin claude/fork-app-885097`, Stand: letzter Commit „App: U1–U7 …“). Unterschied zum Live-Stand:
+`git diff 3980da5..origin/claude/fork-app-885097 -- web`. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code, sondern
+schreibe einen Bericht nach `docs/cursor-pruefung4-app-erlebnis-2026-12-15.md` mit Befunden (Schwere hoch/mittel/niedrig,
+Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Nur App** (`html[data-app]`, im Browser unverändert): U1 Fußzeile aus, U2 Brotkrumen aus, U3 kein Markieren/
+   Lang-Drücken auf Bedienelementen, Kacheln und Bildern (Texte bleiben markierbar). Sind alle Brotkrumen erfasst
+   (`nav[aria-label="Brotkrumen"]`)? Entstehen Lücken oder falsche Abstände, wo Brotkrumen/Fußzeile fehlen (Abstand
+   über der Tab-Leiste, Hero-Bereiche der Guides)? Verhindert U3 etwas Nötiges (Eingabefelder, Kopieren von Adressen,
+   Text in Kacheln, Barrierefreiheit)? Wirkt `-webkit-touch-callout: none` auf Links wie gewünscht?
+2. **„Über dies.das“** (`web/components/app-ueber.tsx`, `app-version.tsx`, `web/app/konto/page.tsx`, `rahmen.tsx`
+   `nachher`): Sind Impressum, Datenschutz, Kontakt in der App immer erreichbar, auch abgemeldet und wenn Konten aus
+   sind? Externe Links (Instagram, Facebook, mailto) in der App korrekt (App-Brücke)? `appVersion()` (App-Plugin
+   `getInfo`) robust, keine Hydration-Abweichung? Server-Komponente importiert `KONTAKT_MAIL` aus `rahmen.tsx` – unbedenklich?
+3. **Beide (App und Website):** U4 `-webkit-tap-highlight-color` und `:active`-Eindrücken nur bei `hover: none` –
+   Konflikte mit bestehenden `transform`/`transition` dieser Klassen? U5 `html { background }` im hellen und dunklen
+   Design. U6 `font-size: max(16px, 1em) !important` für Eingaben bei `pointer: coarse` – bricht das Layouts (Suchfeld
+   im Kopf, Newsletter, Konto-Formulare, Datumswähler)? U7 Ladebalken (`web/components/ladebalken.tsx`, Layout):
+   Start in der Capture-Phase, Ende bei Pfad-/Suchparameter-Wechsel, Notausgang 10 s. Bleibt er je hängen (Link mit
+   eigenem `preventDefault`, Klick auf Knopf in einer Link-Kachel, gleiche Seite, `router.push`, Zurück/Vor, Fehlerseite,
+   App-Brücke mit `webview`-Neuladen)? Suspense um `useSearchParams` korrekt, keine Auswirkung auf das Vorrendern?
+4. Tests (`web/tests/ladebalken.test.ts`) ausreichend?
+
+Beachte: `cd web; npm test` und Lint laufen grün; lokal fehlt Supabase, `npm run build` scheitert beim Vorrendern von
+`/ausblick` (bekannt, nicht Teil der Prüfung).
