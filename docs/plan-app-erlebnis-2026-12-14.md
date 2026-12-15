@@ -283,8 +283,8 @@ Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
 
 Prüfe bitte vor dem Deploy die App-Unterschiede U1–U7 aus `docs/plan-app-erlebnis-2026-12-14.md` (Abschnitt 2, E7,
 Historie vom 15.12.) im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (holen mit
-`git fetch origin claude/fork-app-885097`, Stand: letzter Commit „App: U1–U7 …“). Unterschied zum Live-Stand:
-`git diff 3980da5..origin/claude/fork-app-885097 -- web`. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code, sondern
+`git fetch origin claude/fork-app-885097`, Stand `5c86939`). Unterschied zum Live-Stand:
+`git diff 3980da5..5c86939 -- web`. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code, sondern
 schreibe einen Bericht nach `docs/cursor-pruefung4-app-erlebnis-2026-12-15.md` mit Befunden (Schwere hoch/mittel/niedrig,
 Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
 
