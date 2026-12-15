@@ -514,9 +514,9 @@ function leisteGuidesStart(reihe: HTMLElement, anker: HTMLElement): number {
 
 /**
  * Leiste am Handy auf den Guides-Teil (`guides` true) oder an den Anfang schieben. Am Desktop ohne Wirkung.
- * Für den Wechsel zwischen Events und Guides ohne Neuladen (GuideBereich in app/guides/layout.tsx).
+ * Für den Wechsel zwischen Events und Guides ohne Neuladen (LeisteBereich unten).
  */
-export function leisteBereich(guides: boolean, verhalten: ScrollBehavior = "smooth"): void {
+function leisteBereich(guides: boolean, verhalten: ScrollBehavior = "smooth"): void {
   const nav = document.getElementById("katleiste");
   const reihe = nav?.querySelector<HTMLElement>(".katleiste__inner");
   const anker = nav?.querySelector<HTMLElement>('[data-anker="guides"]');
@@ -533,7 +533,42 @@ export function leisteBereich(guides: boolean, verhalten: ScrollBehavior = "smoo
  * Nur wenn die Leiste klebt (unter 1200 px überall, auch auf den Guide-Seiten, Plan App-Erlebnis N4) – sonst würde
  * das Einklappen außerhalb des Blickfelds nur den Inhalt verschieben.
  */
+/**
+ * Wechsel zwischen Events und Guides ohne Neuladen (Plan App-Erlebnis G2): Die Leiste folgt dem sichtbaren Pfad, nicht dem
+ * Ein-/Aushängen einer Seite – Next hält verlassene Seiten versteckt im DOM (Cursor-Prüfung 5, Befund 1). Beim ersten
+ * Laden hat LEISTE_GUIDES_SKRIPT (lib/leiste-skript.ts) die Position schon gesetzt; bewegt wird nur bei einem Wechsel.
+ */
+export function bereichGewechselt(vorher: string | null, jetzt: string): boolean | null {
+  const neu = istGuideSeite(jetzt);
+  if (vorher === null || istGuideSeite(vorher) === neu) return null;
+  return neu;
+}
+
+function LeisteBereich() {
+  const pfad = usePathname();
+  const vorher = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pfad) return;
+    const wechsel = bereichGewechselt(vorher.current, pfad);
+    vorher.current = pfad;
+    if (wechsel !== null) leisteBereich(wechsel);
+  }, [pfad]);
+  return null;
+}
+
 export function LeisteVerhalten() {
+  return (
+    <>
+      {/* Suspense: usePathname würde sonst das Prerendering blockieren (wie bei der Tab-Leiste) */}
+      <Suspense fallback={null}>
+        <LeisteBereich />
+      </Suspense>
+      <LeisteEinklappen />
+    </>
+  );
+}
+
+function LeisteEinklappen() {
   useEffect(() => {
     const nav = document.getElementById("katleiste");
     const reihe = nav?.querySelector<HTMLElement>(".katleiste__inner");

@@ -188,6 +188,9 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   `components/konto-hinweis.tsx` (Blatt), Regeln in `lib/konto-hinweis.ts`, ausgelöst am Ende der Startanimation; Text wie
   freigegeben, ohne den Punkt „Erinnerung“ (kommt mit Push). Lokal geprüft (400 px und 1400 px, hell/dunkel, Wischen,
   Tippen daneben); 1.128 Tests grün. Cursor-Prüfung: Anhang E.
+- 15.12.2026: Cursor-Prüfung 5 (`docs/cursor-pruefung5-app-erlebnis-2026-12-15.md`, deploybereit ja mit Nacharbeit)
+  eingearbeitet: Leiste folgt dem sichtbaren Pfad (`LeisteBereich` statt `GuideBereich`), Fokusfalle im Konto-Blatt
+  (Portal + `inert`), Escape-Hörer einmal gebunden. 1.135 Tests grün.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
