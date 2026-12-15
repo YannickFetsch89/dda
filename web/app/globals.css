@@ -2806,6 +2806,17 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 .ev-umschalter__leiste .chip { flex: 0 0 auto; white-space: nowrap; }
 /* Guide-Kreise in der Kategorie-Leiste (unter 1200 px): Trennstrich, goldener Rand, „Guide“ statt Anzahl */
 .katleiste__trenner { flex: 0 0 1px; align-self: center; height: 40px; margin: 0 6px; background: var(--ddd-border); }
+/* Guides am Desktop (Plan App-Erlebnis G3): sonst nur die Kategorien; auf Guide-Seiten nur die Guide-Kacheln.
+   Marker aus app/guides/layout.tsx; Next hält verlassene Seiten versteckt im DOM (style="display: none"), die zählen nicht. */
+.bereich-marke { display: none; }
+@media (min-width: 1200px) {
+  .katleiste .katitem--guide { display: none; }
+  body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem:not(.katitem--guide) { display: none; }
+  body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem--guide { display: flex; }
+  /* Guide-Pillen so breit wie ihr Inhalt, Rest der Zeile bleibt frei (Auftraggeber 15.12.2026; weitere Guides folgen) */
+  .katleiste .katitem--guide { flex: 0 0 auto; }
+  .katleiste .katitem--guide .katitem__anzahl { margin-left: 4px; }
+}
 .katitem--guide .katitem__kreis { background: var(--ddd-surface); color: var(--ddd-text); box-shadow: inset 0 0 0 2px var(--ddd-gold); }
 /* Guide-Reihe auf der Startseite */
 .st-guide-li { display: flex; min-width: 0; }
@@ -2897,6 +2908,76 @@ html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .ko
 .app-ueber__liste { display: flex; flex-direction: column; }
 .app-ueber__liste a { padding: 13px 0; border-bottom: 1px solid var(--ddd-border); font-weight: 600; color: var(--ddd-text); }
 .app-ueber__version { margin: 16px 0 0; font-size: 13px; color: var(--ddd-text-muted); }
+
+/* Konto-Hinweis in der App (Plan App-Erlebnis E9–E11, Gestaltung „Variante G“ aus app/vorschau/konto-hinweis.vorlage.html):
+   Blatt von unten über allem außer der Startanimation, Markenblau mit Goldverläufen, in Hell und Dunkel gleich. */
+.konto-blatt { position: fixed; inset: 0; z-index: 1400; }
+.konto-blatt__hinter { position: absolute; inset: 0; background: rgba(5, 8, 14, 0.6); opacity: 0; transition: opacity 0.25s ease; }
+.konto-blatt__blatt {
+  position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; overflow: hidden;
+  color: #f7f8fa; border-radius: 26px 26px 0 0; padding: 10px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 75% at 100% 0%, rgba(201, 168, 76, 0.55) 0%, rgba(201, 168, 76, 0.18) 38%, rgba(201, 168, 76, 0) 68%),
+    radial-gradient(110% 60% at 0% 100%, rgba(201, 168, 76, 0.42) 0%, rgba(201, 168, 76, 0.12) 40%, rgba(201, 168, 76, 0) 70%),
+    #1b2540;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transform: translateY(105%); transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1); touch-action: none;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px); overflow-y: auto;
+}
+.konto-blatt.is-offen .konto-blatt__hinter { opacity: 1; }
+.konto-blatt.is-offen .konto-blatt__blatt { transform: translateY(0); }
+.konto-blatt__griff { width: 40px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.25); margin: 0 auto 4px; }
+.konto-blatt__wolke { position: relative; height: 124px; margin: 0 -24px 4px; }
+.konto-blatt__kreis {
+  position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--k-tint); color: var(--k-deep); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: konto-blatt-schweben 3.2s ease-in-out infinite;
+}
+.konto-blatt__kreis .icon { font-size: 20px; }
+.konto-blatt__herz {
+  position: absolute; left: 50%; top: 18px; width: 82px; height: 82px; margin-left: -41px; border-radius: 50%;
+  background: var(--ddd-gold); color: #1b2540; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 8px rgba(201, 168, 76, 0.18), 0 12px 30px rgba(201, 168, 76, 0.35);
+}
+.konto-blatt__herz .icon { font-size: 40px; font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 40; }
+@keyframes konto-blatt-schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.konto-blatt__titel {
+  font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 36px; line-height: 1.02;
+  letter-spacing: -0.01em; margin: 0; text-align: center; color: #f7f8fa;
+}
+.konto-blatt__titel em { color: var(--ddd-gold); font-style: italic; }
+.konto-blatt__unter { margin: 8px 0 18px; color: #c4cbe0; font-size: 15px; text-align: center; }
+.konto-blatt__vorteile {
+  list-style: none; margin: 0 0 20px; padding: 16px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.konto-blatt__vorteile li { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 15px; }
+.konto-blatt__symbol {
+  flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--ddd-gold); color: var(--ddd-gold);
+}
+.konto-blatt__symbol .icon { font-size: 20px; }
+.konto-blatt__knoepfe { display: flex; flex-direction: column; gap: 6px; }
+.konto-blatt__knoepfe .btn { justify-content: center; width: 100%; height: 48px; font-size: 15px; }
+/* Tippflächen mindestens 44 px hoch (Cursor-Prüfung 6, Befund 3) */
+.konto-blatt__anmelden { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 10px; font-size: 15px; color: #c4cbe0; }
+.konto-blatt__anmelden b {
+  color: #fff; text-decoration: underline; text-decoration-color: var(--ddd-gold);
+  text-underline-offset: 3px; text-decoration-thickness: 2px;
+}
+.konto-blatt__spaeter { min-height: 44px; padding: 6px 8px; font: inherit; font-size: 15px; font-weight: 600; color: #9aa3bd; background: none; border: none; }
+/* Niedrige Bildschirme (z. B. iPhone SE): Wolke und Abstände stauchen, damit das Blatt oben nicht anstößt (Befund 2) */
+@media (max-height: 700px) {
+  .konto-blatt__wolke { transform: scale(0.75); transform-origin: 50% 0; margin-bottom: -27px; }
+  .konto-blatt__titel { font-size: 30px; }
+  .konto-blatt__unter { margin: 6px 0 12px; }
+  .konto-blatt__vorteile { padding-top: 12px; margin-bottom: 14px; gap: 8px; }
+  .konto-blatt__symbol { flex-basis: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .konto-blatt__hinter, .konto-blatt__blatt { transition: none; }
+  .konto-blatt__kreis { animation: none; }
+}
 
 /* Startanimation (Plan docs/plan-app-erlebnis-2026-12-14.md, E2–E6): Beim Kaltstart deckt das Kopf-Skript die Seite mit
    dem Logo auf Navy ab (html[data-start="warten"]), bis components/startanimation.tsx die Animation zeigt; deren erstes

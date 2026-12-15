@@ -86,6 +86,19 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Android Studio ist per winget installiert (keytool unter `…\Android Studio\jbr\bin`); SDK beim ersten Start noch laden.
 - Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
 
+- **U1–U7 live (15.12., 5d28e1e):** Fußzeile/Brotkrumen in der App aus, „Über dies.das“ mit Pflichtlinks und
+  App-Version auf `/konto`, Bedienelemente nicht markierbar; für App und Website: Tipp-Rückmeldung, Überscroll-Hintergrund,
+  16-px-Eingaben, Ladebalken. Cursor-Prüfung 4 eingearbeitet. U8: Newsletter-Box bleibt in der App
+  (Auftraggeber 15.12.). Offen: Geräteprüfung auf Xiaomi/iPhone. Hinweis: `tests/social-jetzt-posten.test.ts` (Social) läuft in der
+  vollen Testreihe lokal in den 5-s-Timeout, einzeln grün.
+
+- **Guides-Navigation und Konto-Hinweis live (15.12., 1743e81):** Plan Abschnitt 2d (G1–G3) und E9–E11 (Text
+  freigegeben, Punkt „Erinnerung“ kommt mit Push). Cursor-Prüfung 5 eingearbeitet. Offen: Gerätecheck (Kaltstart als
+  Gast, Leiste in den Guides).
+
+- **Konto-Hinweis in Variante G gebaut (15.12., fa1d3fc, nicht deployt):** Gestaltung aus der Vorschau
+  `app/vorschau/konto-hinweis.vorlage.html` (A–G, Wahl G), dritter Vorteil „Tickets“. Wartet auf Cursor (Plan Anhang F).
+
 ## Merkregeln
 
 - **Store-Hinweis nie in der App (Auftraggeber 15.12.2026):** Jeder Hinweis „App herunterladen“, jedes Store-Abzeichen

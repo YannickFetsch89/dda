@@ -29,7 +29,7 @@ Wünsche des Auftraggebers (14.12.2026):
 | **E8** | Weitere Unterschiede App ↔ Website (alles nur unter `html[data-app]`, Website unverändert) | Siehe Abschnitt 2, je Punkt **ja/nein** durch den Auftraggeber. | Apple prüft bei Web-Apps besonders, ob sie sich wie eine App anfühlen (Richtlinie 4.2 „Minimum Functionality“) – jeder Punkt hilft auch bei der Prüfung. |
 | **E9** | Konto-Hinweis: Form | Ein **Hinweis-Blatt von unten** (kein Vollbild-Popup), mit „Account erstellen“, „Ich habe schon einen“ (Anmelden) und „Später“. Schließen per Wischen oder Tippen daneben. | Blockiert nichts, wirkt wie in nativen Apps. Apple erlaubt Hinweise auf ein Konto, solange man die App ohne Konto nutzen kann (5.1.1). |
 | **E10** | Konto-Hinweis: wann | Nur in der App, nur wenn **nicht angemeldet** und Konten aktiv. Zum ersten Mal beim ersten Start **direkt nach der Startanimation**, danach frühestens **28 Tage** nach dem letzten Mal. Nicht beim Start über einen Link oder eine Mitteilung, nie zweimal in einer Sitzung, nie gleichzeitig mit einem anderen Hinweis (z. B. später der Push-Frage). | Merker in `localStorage` (Datum der letzten Anzeige), kein Server nötig. |
-| **E11** | Konto-Hinweis: Text | Überschrift „Düsseldorf noch persönlicher“, Unterzeile „mit deinem eigenen Account – kostenlos“, drei Vorteile mit Symbol: Merkliste auf all deinen Geräten · Tipps nach deinen Interessen · Erinnerung an deine Events (sobald Push live ist). Endgültiger Text durch den Auftraggeber. | Vorteile statt Aufforderung, passend zur Tonalität (du, locker, kein Clickbait). |
+| **E11** | Konto-Hinweis: Text (**freigegeben 15.12.2026**, Punkt „Erinnerung“ erst mit Push; dritter Vorteil „Tickets noch einfacher kaufen“ und Gestaltung Variante G vom Auftraggeber am 15.12.2026 ergänzt) | Überschrift „Düsseldorf noch persönlicher“, Unterzeile „mit deinem eigenen Account – kostenlos“, drei Vorteile mit Symbol: Merkliste auf all deinen Geräten · Tipps nach deinen Interessen · Erinnerung an deine Events (sobald Push live ist). Endgültiger Text durch den Auftraggeber. | Vorteile statt Aufforderung, passend zur Tonalität (du, locker, kein Clickbait). |
 
 ## 2. Vorschläge: Was die App anders macht als die Website (E8)
 
@@ -45,7 +45,7 @@ Website im Browser (dann ein normaler Website-Deploy für alle). Alles ohne App-
 | U5 | Kein heller Rand beim Überscrollen (Hintergrund passend zum Design) | im dunklen Design sonst ein weißer Blitz, auch in Safari | beide | **ja** |
 | U6 | Eingabefelder mindestens 16 px Schrift | iOS zoomt sonst beim Antippen hinein – in Safari genauso | beide | **ja** |
 | U7 | Dünner Ladebalken oben beim Seitenwechsel | zeigt, dass etwas passiert; im Handy-Browser bei schwachem Netz ebenso hilfreich | beide | **ja** |
-| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); Newsletter: Auftraggeber · **Merkregel (Auftraggeber 15.12.2026):** Jeder künftige Hinweis „App herunterladen“/Store-Abzeichen auf der Website bekommt die Klasse `nur-browser` und erscheint in der App nie. |
+| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); **Newsletter-Box bleibt in der App (Auftraggeber 15.12.2026)** · **Merkregel (Auftraggeber 15.12.2026):** Jeder künftige Hinweis „App herunterladen“/Store-Abzeichen auf der Website bekommt die Klasse `nur-browser` und erscheint in der App nie. |
 | U9 | Kopfzeile in der App schlanker | mehr Platz für Inhalt | App | **prüfen** nach dem iPhone-Test |
 | U10 | Ziehen zum Aktualisieren | Standard in Apps | App | **später** (Release) |
 | U11 | Leichtes Vibrieren beim Merken | wertig | App | **später** (Release) |
@@ -97,6 +97,14 @@ empfohlen“.
 | W2 | `/guides`: „33 Clubs“ statt „33 Tipps“ | `lib/guide-hubs.ts`, Einheit „Clubs“ |
 | W3 | Startseite: In Safari (iPhone eines Kollegen) rotiert das goldene Wort nicht | Nicht nachstellbar (keine WebKit-Engine hier). Mögliche Ursachen: „Bewegung reduzieren“ an (dann bleibt es absichtlich bei „heute“) oder iOS älter als 16.4 (Next.js 16 unterstützt ältere Safari nicht, dann läuft kein Skript der Seite). Klärung über das Gerät; schlimmster Fall laut Auftraggeber: „heute“ steht fest. |
 | W4 | Gewählter Tag steht fest im Claim | `claimZeitraum()` in `lib/datum.ts`, schon im Server-HTML: morgen → „morgen“, bis 6 Tage → Wochentag, danach „am 22.12.“; Wochenende „am Wochenende“, Woche „diese Woche“, eigener Zeitraum „vom … bis …“. Heute: Rotation wie bisher, ab „heute“. |
+
+## 2d. Navigation in den Guides (Website und App, freigegeben 15.12.2026)
+
+| Nr. | Entscheidung |
+|---|---|
+| **G1** | „Guides“ = alle Seiten unter `/guides/…` (Übersicht, Guide-Listen, Detailseiten). Veranstaltungsorte und Stadtteile bleiben Events. |
+| **G2** | **Handy:** Die Leiste EVENTS/GUIDES behält ihre Reihenfolge, steht in den Guides aber beim Öffnen auf dem Guides-Teil (Events per Wisch nach links). Beim ersten Laden setzt ein kleines Skript direkt nach der Leiste die Position vor dem Zeichnen (kein Sprung); beim Wechsel zwischen Events und Guides gleitet sie dorthin. |
+| **G3** | **Desktop:** Auf Guide-Seiten zeigt die zweite Zeile die Guide-Kacheln mit Anzahl statt der Kategorien, schon im Server-HTML (Marker im Segment-Layout `app/guides/layout.tsx`, CSS `:has`). Events bleiben über „Events ▾“ in der klebenden Kopfzeile erreichbar. |
 
 ## 3. Schritte
 
@@ -171,6 +179,38 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: Cursor-Prüfung 4 (`docs/cursor-pruefung4-app-erlebnis-2026-12-15.md`) deploybereit; Befunde 1–2 behoben
   (Ladebalken bei Zurück nur bei Seitenwechsel, Tests), 3 bewusst belassen (U3). Merkregel Store-Hinweis → `nur-browser`
   in U8 eingetragen.
+- 15.12.2026: U1–U7 live (5d28e1e, Deploy 49535481975, zusammen mit dem Hauptbranch-Stand „Deploy ohne Fehlerlücke“);
+  live geprüft: „Über dies.das“ auf /konto, App-Regeln für Fußzeile/Brotkrumen/Cookie-Banner, Ladebalken- und Tipp-CSS.
+- 15.12.2026: U8 entschieden: Newsletter-Box bleibt auch in der App (Auftraggeber „Nein, bleibt“). U1–U8 damit erledigt.
+- 15.12.2026: **Guides-Navigation (2d, G1–G3) und Konto-Hinweis (E9–E11) gebaut** (a70b1d1, nicht deployt). Leiste am
+  Handy startet in den Guides auf dem Guides-Teil (Skript `lib/leiste-skript.ts` direkt nach der Leiste, `GuideBereich`
+  beim Wechsel), am Desktop Guide-Kacheln statt Kategorien (Marker in `app/guides/layout.tsx`, CSS `:has`). Konto-Hinweis:
+  `components/konto-hinweis.tsx` (Blatt), Regeln in `lib/konto-hinweis.ts`, ausgelöst am Ende der Startanimation; Text wie
+  freigegeben, ohne den Punkt „Erinnerung“ (kommt mit Push). Lokal geprüft (400 px und 1400 px, hell/dunkel, Wischen,
+  Tippen daneben); 1.128 Tests grün. Cursor-Prüfung: Anhang E.
+- 15.12.2026: Cursor-Prüfung 5 (`docs/cursor-pruefung5-app-erlebnis-2026-12-15.md`, deploybereit ja mit Nacharbeit)
+  eingearbeitet: Leiste folgt dem sichtbaren Pfad (`LeisteBereich` statt `GuideBereich`), Fokusfalle im Konto-Blatt
+  (Portal + `inert`), Escape-Hörer einmal gebunden. 1.135 Tests grün.
+- 15.12.2026: **Guides-Navigation und Konto-Hinweis live** (1743e81, Deploy 49551735417). Live geprüft: Marker und
+  Leisten-Skript auf `/guides/clubs`, kein Marker auf `/heute`, CSS für G3 und `.konto-blatt` ausgeliefert. Offen:
+  Gerätecheck (Kaltstart als Gast: Blatt nach der Animation; Leiste in den Guides am Handy).
+- 15.12.2026: Nachanpassung G3 (Auftraggeber): Guide-Pillen am Desktop nur so breit wie ihr Inhalt, Rest der Zeile frei;
+  live mit 6c21846 (Deploy 49553281427).
+- 15.12.2026: Konto-Hinweis wirkt dem Auftraggeber zu schlicht: Vorschau mit dem heutigen Stand (A) und vier Alternativen
+  (B Navy & Gold, C Kategorie-Wolke, D Merkliste überall, E Goldband), gleicher freigegebener Text:
+  `app/vorschau/konto-hinweis.vorlage.html` (`node app/vorschau/bauen.mjs konto-hinweis`). Auswahl durch den Auftraggeber offen.
+- 15.12.2026: Auftraggeber wünscht einen Mix aus B und C → **Variante F** in der Vorschau: Gestaltung von B (Markenblau,
+  Serifenschrift, „persönlicher“ in Gold), schwebende Kategorie-Kreise und Knöpfe von C („Ich habe schon einen –
+  Anmelden“ als Textlink), dritter Vorteil **„Tickets noch einfacher kaufen“** (Textänderung zu E11 durch den
+  Auftraggeber), als mittiges Popup mit 16 px Rand statt Blatt über die volle Breite. Einbau nach Freigabe von F.
+- 15.12.2026: F nachgeschärft (Goldverläufe von oben rechts und unten links weit in die Fläche); **Variante G** zum
+  Vergleich: Inhalt und Gestaltung wie F, aber als Blatt unten über die volle Breite (mit Griff). Wahl F oder G offen.
+- 15.12.2026: **Auftraggeber wählt Variante G** → eingebaut in `components/konto-hinweis.tsx` und `globals.css`
+  (`.konto-blatt…`): Markenblau mit Goldverläufen, schwebende Kategorie-Kreise (Farben aus `lib/kategorien.ts`) um ein
+  goldenes Herz, Überschrift in DM Serif mit „persönlicher“ in Gold, drei Vorteile, „Account erstellen“ in Gold,
+  „Ich habe schon einen – Anmelden“ als Textlink, „Später“. Bei „Bewegung reduzieren“ schweben die Kreise nicht.
+- 15.12.2026: Cursor-Prüfung 6 (`docs/cursor-pruefung6-app-erlebnis-2026-12-15.md`, deploybereit ja mit Nacharbeit)
+  eingearbeitet: Schließen wartet die Gleit-Animation ab (450 ms), niedrige Bildschirme gestaucht, Tippflächen 44 px.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -311,3 +351,59 @@ Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
 
 Beachte: `cd web; npm test` und Lint laufen grün; lokal fehlt Supabase, `npm run build` scheitert beim Vorrendern von
 `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang E. Prompt für die Cursor-Prüfung von Guides-Navigation und Konto-Hinweis (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy zwei Änderungen aus `docs/plan-app-erlebnis-2026-12-14.md` im Repo `YannickFetsch89/dda`,
+Branch `claude/fork-app-885097` (holen mit `git fetch origin claude/fork-app-885097`, Stand `a70b1d1`). Unterschied zum
+Live-Stand: `git diff 5d28e1e..a70b1d1 -- web`. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code, sondern schreibe einen
+Bericht nach `docs/cursor-pruefung5-app-erlebnis-2026-12-15.md` mit Befunden (Schwere hoch/mittel/niedrig, Datei:Zeile,
+Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Guides-Navigation (Abschnitt 2d, G1–G3), Website und App:**
+   - Am Handy (< 1200 px) steht die Leiste EVENTS/GUIDES auf allen Seiten unter `/guides` beim Laden auf dem Guides-Teil.
+     Läuft `LEISTE_GUIDES_SKRIPT` (`lib/leiste-skript.ts`, eingebunden in `components/rahmen.tsx` direkt nach der Leiste)
+     sicher vor dem ersten Zeichnen? Rechnet es gleich wie `leisteGuidesStart` in `components/client.tsx`? Stört es das
+     Hydrieren (React-Warnung wegen geändertem `scrollLeft`)?
+   - Beim Wechsel ohne Neuladen gleitet die Leiste per `GuideBereich` (`components/guide-bereich.tsx`, im Segment-Layout
+     `app/guides/layout.tsx`) hin und zurück. Next hält verlassene Seiten versteckt im DOM (Activity): Läuft der
+     Aufräum-Effekt zuverlässig, auch beim Zurückgehen und bei Wechseln innerhalb von `/guides`? Verträgt es sich mit
+     `LeisteVerhalten` (Einklappen beim Scrollen, Knöpfe Events/Guides)?
+   - Am Desktop (≥ 1200 px) zeigt die zweite Kopfzeile auf Guide-Seiten nur die Guide-Kacheln, sonst nur die Kategorien
+     (`globals.css`, Regeln mit `.bereich-marke` und `:has`). Greift das schon im Server-HTML (kein Flackern)? Wirkt eine
+     versteckt gehaltene Guide-Seite (`style="display: none"`) fälschlich weiter? Ist die Leiste in den Guides am Desktop
+     sinnvoll bedienbar (Abstände, Trennstrich, senkrechtes „GUIDES“)?
+2. **Konto-Hinweis (E9–E11), nur App:**
+   - Erscheint nur in der App, nur mit aktiven Konten, nur ohne Anmeldung, nur direkt nach der Startanimation (also nie
+     beim Start über einen Link), höchstens einmal je App-Start und frühestens 28 Tage nach dem letzten Mal
+     (`lib/konto-hinweis.ts`, `components/startanimation.tsx`). Stimmt die Erkennung „angemeldet“ (`html[data-konto]`)
+     auch, wenn der Cookie fehlt oder veraltet ist? Was passiert bei gesperrtem `localStorage`?
+   - Blatt (`components/konto-hinweis.tsx`, CSS `.konto-blatt…`): Schließen per „Später“, Tippen daneben, Wischen nach
+     unten, Escape. Barrierefreiheit (Dialog-Rolle, Fokus, Fokusfalle, Vorlesen), sichere Ränder unten (iPhone),
+     dunkles Design, „Bewegung reduzieren“. Stört das Blatt die Tab-Leiste, den Ladebalken oder die Startanimation?
+   - Ziele: „Account erstellen“ → `/konto/anmelden?neu=1&weiter=…`, „Ich habe schon einen“ → `/konto/anmelden?weiter=…`.
+     Passt das zu `weiterPruefen` und zum Modus „neu“ in `components/konto-zugang.tsx`?
+   - Text wie freigegeben (E11), ohne den Punkt „Erinnerung an deine Events“ (kommt erst mit Push).
+3. Tests: `web/tests/konto-hinweis.test.ts`. Fehlen wichtige Fälle?
+
+## Anhang F. Prompt für die Cursor-Prüfung des Konto-Hinweises in Variante G (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die neue Gestaltung des Konto-Hinweises aus `docs/plan-app-erlebnis-2026-12-14.md` (E9–E11,
+Historie vom 15.12.: Varianten A–G, Wahl G) im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (holen mit
+`git fetch origin claude/fork-app-885097`, Stand `fa1d3fc`). Unterschied zum Live-Stand: `git diff 6c21846..fa1d3fc -- web`.
+Vorlage der Gestaltung: `app/vorschau/konto-hinweis.vorlage.html` (Variante G). Grundlage außerdem `CLAUDE.md`. Ändere
+keinen Code, sondern schreibe einen Bericht nach `docs/cursor-pruefung6-app-erlebnis-2026-12-15.md` mit Befunden (Schwere
+hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. Entspricht `components/konto-hinweis.tsx` mit dem CSS `.konto-blatt…` in `web/app/globals.css` der Variante G
+   (Markenblau mit Goldverläufen oben rechts und unten links, schwebende Kategorie-Kreise um ein goldenes Herz,
+   Überschrift DM Serif mit „persönlicher“ in Gold, drei Vorteile inkl. „Tickets noch einfacher kaufen“, Gold-Knopf,
+   Textlink „Ich habe schon einen – Anmelden“, „Später“)?
+2. Darstellung auf schmalen (360 px) und breiten (430 px) Handys, kleinen Höhen (z. B. 640 px: passt das Blatt, ohne
+   oben anzustoßen?), sichere Ränder unten, dunkles Design, „Bewegung reduzieren“ (keine Schwebe-Bewegung, kein Gleiten).
+3. Kontraste (Text auf Navy und auf den Goldverläufen, Textlink, „Später“), Tippflächen (Textlink, „Später“ ≥ 44 px?),
+   Vorlesen (Kreise und Herz `aria-hidden`, Dialog-Titel ohne Zerreißen durch `<em>`).
+4. Bleiben Verhalten und Regeln aus Cursor-Prüfung 5 unverändert (Fokusfalle mit `inert`, Escape, Wischen, Tippen
+   daneben, Ziele der Links, wann der Hinweis erscheint)?
+5. Leistung: Schwebe-Animation von sechs Kreisen nur, solange das Blatt offen ist; keine Last danach.
+

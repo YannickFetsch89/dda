@@ -314,6 +314,19 @@ jobs:
               rm -f logs/dashboard.pid
             fi
             rm -f /home/dies_das_duesseldorfadmin/bin/dashboard.sh
+            # Startskript des alten Dashboards im Projektordner (nie im Repo, 15.12.2026 bei der Abnahme „Deploy ohne
+            # Fehlerlücke“ in git status gefunden): nur löschen, wenn es wirklich Streamlit startet. Das Repo ist öffentlich,
+            # also zeigt das Log nur die Streamlit-Zeilen und macht Werte nach „=“ unkenntlich.
+            if [ -f start_dashboard.sh ]; then
+              echo "--- start_dashboard.sh: $(wc -l < start_dashboard.sh) Zeilen, Streamlit-Zeilen (Werte unkenntlich):"
+              grep -i streamlit start_dashboard.sh | sed -e 's/=[^ ]*/=…/g' | head -5 || true
+              if grep -qi streamlit start_dashboard.sh; then
+                rm -f start_dashboard.sh
+                echo "start_dashboard.sh gelöscht (Rest des alten Streamlit-Dashboards)"
+              else
+                echo "start_dashboard.sh NICHT gelöscht – startet kein Streamlit, bitte von Hand ansehen"
+              fi
+            fi
 
             # Website (Next.js) bauen und neu starten
             # Start-Skript und /proc-Shim liegen im Repo, Cron ruft ~/bin/website.sh auf
