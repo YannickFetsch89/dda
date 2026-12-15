@@ -14,6 +14,7 @@ import anthropic
 from dotenv import load_dotenv
 
 from database.client import get_supabase_client
+from pipeline.gebiet import REISE_QUELLEN
 
 load_dotenv()
 
@@ -28,6 +29,19 @@ GUELTIGE_KATEGORIEN = {
 # Kategorien, die eine Quelle bewusst setzt und die die KI nicht überschreiben soll
 # (Stadtführungs-Anbieter liefern ausschließlich Führungen)
 FESTE_KATEGORIEN = {"stadtfuehrung"}
+
+
+
+def _reise_ki_aktiv() -> bool:
+    """Stufe 2 des Reisefilters (Plan docs/plan-reise-filter-2026-12-15.md, E4/E6); Notaus REISE_KI_AUS=1."""
+    return os.getenv("REISE_KI_AUS", "").strip() != "1"
+
+
+def _ist_ja(wert: str) -> bool:
+    """Erstes Wort einer KI-Antwort als ja/nein lesen: „ja“, „Ja.“, „JA!“, „yes“, „true“, „1“ → True."""
+    worte = wert.strip().lower().split()
+    return bool(worte) and worte[0].strip(".,!;:\"'*()") in ("ja", "yes", "true", "1")
+
 
 # Wartezeit zwischen Claude API Aufrufen (Rate Limiting)
 API_WARTEZEIT_SEKUNDEN = 1
@@ -54,7 +68,7 @@ def _claude_client_erstellen() -> anthropic.Anthropic:
 def _event_kategorisieren_und_beschreiben(
     client: anthropic.Anthropic,
     event: dict
-) -> tuple[str, str, bool] | tuple[None, None, None]:
+) -> tuple[str, str, bool, bool] | tuple[None, None, None, None]:
     """
     Nutzt Claude Haiku um Kategorie, Beschreibung und Wiederkehrend-Status zu bestimmen.
 
@@ -68,13 +82,26 @@ def _event_kategorisieren_und_beschreiben(
         event: Event-Dict mit Pflichtfeldern
 
     Returns:
-        Tuple (kategorie, beschreibung, ist_wiederkehrend) oder (None, None, None) bei Fehler
+        Tuple (kategorie, beschreibung, ist_wiederkehrend, ist_reise) oder (None, None, None, None) bei Fehler.
+        ist_reise: Reiseangebot laut KI (Plan Reisefilter, Stufe 2) – immer False, wenn REISE_KI_AUS=1.
     """
     titel = event.get("titel", "")
     ort = event.get("ort", "")
     aktuelle_kategorie = event.get("kategorie", "sonstiges")
     preis = event.get("preis", "")
     datum = event.get("datum", "")
+
+    reise_frage = _reise_ki_aktiv()
+    # Stufe 2 des Reisefilters (Plan docs/plan-reise-filter-2026-12-15.md, E4): Reisen, die hier nur beginnen
+    reise_aufgabe = (
+        "\n3. Ist das ein Reiseangebot – eine Reise, ein Ausflug oder Trip in eine andere Stadt, Region oder ins Ausland,\n"
+        "   der hier nur beginnt oder gebucht wird (z. B. Busreise, Städtetrip, Wochenendtrip, „Paris Escape“)? → ja\n"
+        "   Findet das Event hier statt und handelt nur vom Reisen oder von einem anderen Land (Reise-Diashow, Vortrag,\n"
+        "   Konzert, Länderabend, Stadtführung durch Düsseldorf, Neuss oder Ratingen) → nein"
+        if reise_frage else ""
+    )
+    format_reise = "\nREISE: ja/nein" if reise_frage else ""
+    zeilen_anzahl = "drei Zeilen" if reise_frage else "zwei Zeilen"
 
     # Keine Beschreibung mehr aus Titel/Ort/Preis erfinden (bis 12.11.2026: „ein intensives Theatererlebnis …“).
     # Echte Texte kommen aus der Veranstalter-Seite (pipeline/beschreibung_quellen.py). Hier nur Kategorie und
@@ -92,16 +119,16 @@ Aufgabe:
 1. Bestimme die beste Kategorie aus dieser Liste: kultur, musik, food, sport, outdoor, stadtfuehrung, community, nightlife, family, dating, sonstiges
    (stadtfuehrung = geführte Stadt-, Viertel-, kulinarische und Kneipentouren, Stadtrundgänge und -rundfahrten;
    Führungen durch eine Ausstellung im Museum bleiben kultur)
-2. Ist das ein wiederkehrendes oder langfristiges Event? (z.B. Ausstellung, Dauerveranstaltung, Konzertreihe, wöchentlicher Markt → ja | Einzelkonzert, einmaliges Event → nein)
+2. Ist das ein wiederkehrendes oder langfristiges Event? (z.B. Ausstellung, Dauerveranstaltung, Konzertreihe, wöchentlicher Markt → ja | Einzelkonzert, einmaliges Event → nein){reise_aufgabe}
 
-Antworte NUR in diesem Format (zwei Zeilen):
+Antworte NUR in diesem Format ({zeilen_anzahl}):
 KATEGORIE: [eine Kategorie aus der Liste]
-WIEDERKEHREND: ja/nein"""
+WIEDERKEHREND: ja/nein{format_reise}"""
 
     try:
         antwort = client.messages.create(
             model="claude-haiku-4-5-20251001",
-            max_tokens=60,
+            max_tokens=80,
             messages=[
                 {"role": "user", "content": prompt}
             ]
@@ -114,10 +141,18 @@ WIEDERKEHREND: ja/nein"""
         # Leer statt None: markiert „kategorisiert“ (sonst wählte kategorisieren() das Event bei jedem Lauf erneut aus)
         beschreibung = ""
         ist_wiederkehrend = False
+        ist_reise = False
 
-        for zeile in zeilen:
-            if zeile.startswith("KATEGORIE:"):
-                rohe_kategorie = zeile.replace("KATEGORIE:", "").strip().lower()
+        for roh in zeilen:
+            # Robust lesen (Cursor-Prüfung Reisefilter, Befund 1): Leerzeichen, Groß-/Kleinschreibung, „Ja.“/„JA!“
+            zeile = roh.strip()
+            schluessel, trenner, wert = zeile.partition(":")
+            if not trenner:
+                continue
+            # auch „**REISE: ja**“ oder „- REISE: ja“ (Markdown) lesen
+            schluessel = schluessel.strip(" *#-_").upper()
+            if schluessel == "KATEGORIE":
+                rohe_kategorie = wert.strip().lower().rstrip(".,!;:")
                 if rohe_kategorie in GUELTIGE_KATEGORIEN:
                     kategorie = rohe_kategorie
                 else:
@@ -126,30 +161,31 @@ WIEDERKEHREND: ja/nein"""
                         rohe_kategorie, aktuelle_kategorie
                     )
                     kategorie = aktuelle_kategorie
-            elif zeile.startswith("WIEDERKEHREND:"):
-                wiederkehrend_text = zeile.replace("WIEDERKEHREND:", "").strip().lower()
-                ist_wiederkehrend = wiederkehrend_text in ("ja", "yes", "true", "1")
+            elif schluessel == "WIEDERKEHREND":
+                ist_wiederkehrend = _ist_ja(wert)
+            elif schluessel == "REISE" and reise_frage:
+                ist_reise = _ist_ja(wert)
 
         if not kategorie or aktuelle_kategorie in FESTE_KATEGORIEN:
             kategorie = aktuelle_kategorie
 
-        return kategorie, beschreibung, ist_wiederkehrend
+        return kategorie, beschreibung, ist_wiederkehrend, ist_reise
 
     except anthropic.RateLimitError:
         logger.error(
             "Claude API Rate Limit erreicht bei Event '%s' – warte 30 Sekunden", titel
         )
         time.sleep(30)
-        return None, None, None
+        return None, None, None, None
     except anthropic.APIStatusError as e:
         logger.error(
             "Claude API Fehler (Status %s) bei Event '%s': %s",
             e.status_code, titel, str(e)
         )
-        return None, None, None
+        return None, None, None, None
     except Exception as e:
         logger.error("Unerwarteter Fehler bei KI-Kategorisierung von '%s': %s", titel, str(e))
-        return None, None, None
+        return None, None, None, None
 
 
 def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int:
@@ -189,7 +225,7 @@ def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int
             bis = min(von + seite, limit) - 1
             ergebnis = (
                 db.table("events")
-                .select("id, titel, ort, datum, datum_bis, preis, kategorie, redaktion_felder")
+                .select("id, titel, ort, datum, datum_bis, preis, kategorie, redaktion_felder, quelle_name")
                 .eq("status", "neu")
                 .is_("beschreibung", "null")
                 # Nächste Events zuerst, vergangene nicht mehr kategorisieren; id als zweiter Schlüssel,
@@ -231,7 +267,7 @@ def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int
         if verarbeitet > 0:
             time.sleep(API_WARTEZEIT_SEKUNDEN)
 
-        kategorie, beschreibung, ist_wiederkehrend_ki = _event_kategorisieren_und_beschreiben(client, event)
+        kategorie, beschreibung, ist_wiederkehrend_ki, ist_reise = _event_kategorisieren_und_beschreiben(client, event)
 
         if beschreibung is None:
             # Fehler bei diesem Event – Status auf 'fehler' setzen und weitermachen
@@ -271,6 +307,19 @@ def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int
                     "Kategorie korrigiert: '%s' → '%s' für Event '%s'",
                     event.get("kategorie"), kategorie, titel
                 )
+
+            # Reisefilter Stufe 2 (Plan docs/plan-reise-filter-2026-12-15.md, E3/E4): nur Sammelquellen ausblenden; eine
+            # Redaktionsentscheidung über „abgelehnt“ (redaktion_felder) bleibt. Kein Eintrag in redaktion_felder.
+            if ist_reise:
+                if (event.get("quelle_name") or "") not in REISE_QUELLEN:
+                    logger.info("Reiseangebot laut KI, aber Haus-Quelle – bleibt sichtbar: '%s' (%s)",
+                                titel, event.get("quelle_name"))
+                elif "abgelehnt" in (event.get("redaktion_felder") or []):
+                    logger.info("Reiseangebot laut KI, aber von der Redaktion freigegeben – bleibt: '%s'", titel)
+                else:
+                    aktualisierung["abgelehnt"] = True
+                    logger.warning("Reiseangebot erkannt (KI) – ausgeblendet: '%s' (%s, %s)",
+                                   titel, event.get("ort"), event.get("quelle_name"))
 
             db.table("events").update(aktualisierung).eq("id", event_id).execute()
             verarbeitet += 1

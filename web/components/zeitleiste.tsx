@@ -6,7 +6,7 @@ import { BildImg } from "./client";
 import { katStil, kategorie } from "@/lib/kategorien";
 import { minutenBerlin } from "@/lib/datum";
 import { symbolbild } from "@/lib/symbolbild";
-import { eventBildUrl } from "@/lib/bilder";
+import { eventBildFokus, eventBildUrl } from "@/lib/bilder";
 import { eventPfad } from "@/lib/pfade";
 import type { DddEvent } from "@/lib/typen";
 import { anzeigeTitel, zeitKurz } from "@/lib/termine";
@@ -56,7 +56,7 @@ function Zeile({ e, abschnitt }: { e: DddEvent; abschnitt: Pick<Abschnitt, "von"
       </span>
       <article className="tl__karte">
         <div className={`bild ${e.abgesagt ? "bild--abgesagt" : ""}`} style={katStil(e.kategorie)}>
-          <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt="" icon={k.icon} />
+          <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt="" icon={k.icon} fokus={eventBildFokus(e)} />
           {e.abgesagt && <span className="abgesagt-tag bild__abgesagt">Abgesagt</span>}
         </div>
         <div className="tl__karte-text">

@@ -34,6 +34,10 @@ jobs:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
           TICKETMASTER_BILDER_OK: ${{ vars.TICKETMASTER_BILDER_OK }}
           VORSCHAU_NOTAUS: ${{ vars.VORSCHAU_NOTAUS }}
+          # Reisefilter (Plan docs/plan-reise-filter-2026-12-15.md, E6): 1 = Regel „Reiseangebot“ im Gebietsfilter aus
+          REISE_FILTER_AUS: ${{ vars.REISE_FILTER_AUS }}
+          # 1 = KI fragt bei der Kategorisierung nicht mehr nach Reiseangeboten
+          REISE_KI_AUS: ${{ vars.REISE_KI_AUS }}
           TZ: Europe/Berlin
         run: |
           python - <<'PY'
