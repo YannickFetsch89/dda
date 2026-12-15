@@ -199,6 +199,10 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: Konto-Hinweis wirkt dem Auftraggeber zu schlicht: Vorschau mit dem heutigen Stand (A) und vier Alternativen
   (B Navy & Gold, C Kategorie-Wolke, D Merkliste überall, E Goldband), gleicher freigegebener Text:
   `app/vorschau/konto-hinweis.vorlage.html` (`node app/vorschau/bauen.mjs konto-hinweis`). Auswahl durch den Auftraggeber offen.
+- 15.12.2026: Auftraggeber wünscht einen Mix aus B und C → **Variante F** in der Vorschau: Gestaltung von B (Markenblau,
+  Serifenschrift, „persönlicher“ in Gold), schwebende Kategorie-Kreise und Knöpfe von C („Ich habe schon einen –
+  Anmelden“ als Textlink), dritter Vorteil **„Tickets noch einfacher kaufen“** (Textänderung zu E11 durch den
+  Auftraggeber), als mittiges Popup mit 16 px Rand statt Blatt über die volle Breite. Einbau nach Freigabe von F.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
