@@ -159,6 +159,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: Website-Wünsche W1, W2, W4 (Abschnitt 2c) gebaut; Cursor-Prüfung 3 (`docs/cursor-pruefung3-app-erlebnis-2026-12-15.md`)
   deploybereit, Befunde 1–3 eingearbeitet (Wochenende am Sonntag, Tests, Alter-Tab abwählbar). W3 zurückgestellt bis zum
   Test auf dem iPhone des Auftraggebers.
+- 15.12.2026: W1, W2, W4 live (3980da5, Deploy 49532235560); live geprüft: Claim „morgen“/„am Wochenende“/„heute“
+  im Server-HTML, „33 Clubs“, kompakte Filterleiste auf den Spielplätzen.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

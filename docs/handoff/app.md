@@ -73,6 +73,10 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   App-Branch eingearbeitet (Bericht mit Abschnitt „Einarbeitung“); Cursor-Prüfung 2 deploybereit, eingearbeitet.
   **Live seit 15.12.** (252108f, Deploy 49518005467). Offen: Kurzcheck in der App (Link auf die Startseite ohne
   Animation, Guide-Filter, Sprung im Magazin/Stadtteile).
+- **Website-Wünsche (15.12., Plan App-Erlebnis 2c) live** (3980da5): Spielplätze mit kompakter Filterleiste,
+  „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **Offen W3:** Claim rotiert in Safari beim
+  Kollegen nicht – Auftraggeber testet auf dem eigenen iPhone (klappt EVENTS/GUIDES ein? → „Bewegung reduzieren“;
+  sonst iOS < 16.4).
 - Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
 
 ## Hinweise aus dieser Sitzung (Windows)
