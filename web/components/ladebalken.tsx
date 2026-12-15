@@ -26,15 +26,31 @@ export function linkWechseltSeite(
   return ziel.pathname + ziel.search !== hier.pathname + hier.search;
 }
 
+/** Vergleichswert für „andere Seite“: Pfad und Suchparameter ohne Sprungmarke. Reine Funktion für Tests. */
+export function seitenStand(pfad: string, suche: string): string {
+  return `${pfad}?${new URLSearchParams(suche).toString()}`;
+}
+
+/** Liegt der angeklickte Knopf (Herz, Teilen …) innerhalb des Links? Dann kein Seitenwechsel. Reine Funktion für Tests. */
+export function knopfImLink(ziel: { closest(s: string): unknown } | null, link: { contains(x: never): boolean }): boolean {
+  const knopf = ziel?.closest("button, input, select, textarea, summary, label");
+  return !!knopf && link.contains(knopf as never);
+}
+
 function Balken() {
   const pfad = usePathname();
   const suche = useSearchParams();
   const [zustand, setZustand] = useState<"aus" | "laeuft" | "fertig">("aus");
   const frist = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const stand = `${pfad}?${suche.toString()}`;
+  const stand = seitenStand(pfad, suche.toString());
   const letzterStand = useRef(stand);
 
   useEffect(() => {
+    // Zurück/Vor: nur, wenn sich mehr als die Sprungmarke ändert (sonst lief der Balken bis zum Notausgang,
+    // Cursor-Prüfung 4, Befund 1)
+    const zurueck = () => {
+      if (seitenStand(location.pathname, location.search) !== letzterStand.current) starten();
+    };
     const starten = () => {
       setZustand("laeuft");
       clearTimeout(frist.current);
@@ -45,18 +61,17 @@ function Balken() {
       const a = ziel?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a) return;
       // Knopf in einer Link-Kachel (z. B. Herz zum Merken): kein Seitenwechsel
-      const knopf = ziel?.closest?.("button, input, select, textarea, summary, label");
-      if (knopf && a.contains(knopf)) return;
+      if (knopfImLink(ziel, a)) return;
       const taste = { button: e.button, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey, alt: e.altKey };
       if (linkWechseltSeite({ href: a.href, target: a.target, download: a.hasAttribute("download") }, location.href, taste)) starten();
     };
     // Capture-Phase: Next.js' Link verhindert den Standard-Klick (Navigation im Browser), danach wäre er nicht mehr
     // vom Fall „kein Seitenwechsel“ zu unterscheiden. Fremde Adressen (App-Brücke) schließt linkWechseltSeite aus.
     document.addEventListener("click", klick, true);
-    window.addEventListener("popstate", starten);
+    window.addEventListener("popstate", zurueck);
     return () => {
       document.removeEventListener("click", klick, true);
-      window.removeEventListener("popstate", starten);
+      window.removeEventListener("popstate", zurueck);
       clearTimeout(frist.current);
     };
   }, []);

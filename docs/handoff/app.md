@@ -86,6 +86,14 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Android Studio ist per winget installiert (keytool unter `…\Android Studio\jbr\bin`); SDK beim ersten Start noch laden.
 - Play Console: App-Signatur steht jetzt unter „Mit Google Play geschützt“ → Google Play Store-Schutz.
 
+## Merkregeln
+
+- **Store-Hinweis nie in der App (Auftraggeber 15.12.2026):** Jeder Hinweis „App herunterladen“, jedes Store-Abzeichen
+  und jeder Link auf App Store/Google Play auf der Website bekommt die Klasse `nur-browser` (`globals.css`: unter
+  `html[data-app]` ausgeblendet). Gilt auch, wenn ein anderer Bereich (Magazin, Guides, Social, Newsletter) so einen
+  Hinweis baut.
+- Nur-App-Elemente bekommen `nur-app` (im Browser ausgeblendet), App-Regeln stehen in `globals.css` unter `html[data-app]`.
+
 ## Nächste Schritte
 1. Live seit 14.12. (2b2a1b8); Build 4 (Lauf 49340772623) liegt als Entwurf im internen Play-Test und in App Store
    Connect. Auftraggeber: Entwurf einführen, App aktualisieren; Prüfung: Startanimation (Kaltstart, Link-Start,

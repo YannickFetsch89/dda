@@ -45,7 +45,7 @@ Website im Browser (dann ein normaler Website-Deploy für alle). Alles ohne App-
 | U5 | Kein heller Rand beim Überscrollen (Hintergrund passend zum Design) | im dunklen Design sonst ein weißer Blitz, auch in Safari | beide | **ja** |
 | U6 | Eingabefelder mindestens 16 px Schrift | iOS zoomt sonst beim Antippen hinein – in Safari genauso | beide | **ja** |
 | U7 | Dünner Ladebalken oben beim Seitenwechsel | zeigt, dass etwas passiert; im Handy-Browser bei schwachem Netz ebenso hilfreich | beide | **ja** |
-| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); Newsletter: Auftraggeber |
+| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); Newsletter: Auftraggeber · **Merkregel (Auftraggeber 15.12.2026):** Jeder künftige Hinweis „App herunterladen“/Store-Abzeichen auf der Website bekommt die Klasse `nur-browser` und erscheint in der App nie. |
 | U9 | Kopfzeile in der App schlanker | mehr Platz für Inhalt | App | **prüfen** nach dem iPhone-Test |
 | U10 | Ziehen zum Aktualisieren | Standard in Apps | App | **später** (Release) |
 | U11 | Leichtes Vibrieren beim Merken | wertig | App | **später** (Release) |
@@ -168,6 +168,9 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   (beide); U6 Eingabefelder ≥ 16 px auf Touch-Geräten (beide); U7 Ladebalken beim Seitenwechsel
   (`components/ladebalken.tsx`, beide). U8: Einen Store-Hinweis gibt es auf der Website noch nicht (kommt mit A15, dann
   mit `nur-browser`); Newsletter-Box in der App: Entscheidung des Auftraggebers offen. Noch nicht live.
+- 15.12.2026: Cursor-Prüfung 4 (`docs/cursor-pruefung4-app-erlebnis-2026-12-15.md`) deploybereit; Befunde 1–2 behoben
+  (Ladebalken bei Zurück nur bei Seitenwechsel, Tests), 3 bewusst belassen (U3). Merkregel Store-Hinweis → `nur-browser`
+  in U8 eingetragen.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
