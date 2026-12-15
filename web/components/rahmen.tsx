@@ -1,6 +1,7 @@
 // Seitenrahmen: Header, Kategorie-Leiste, Footer
 import Link from "next/link";
 import { KopfNav, LeisteVerhalten, ThemeToggle } from "./client";
+import { LEISTE_GUIDES_SKRIPT } from "@/lib/leiste-skript";
 import { Icon } from "./karten";
 import { KATEGORIEN, katStil } from "@/lib/kategorien";
 import { eventPoolLaden } from "@/lib/daten";
@@ -160,12 +161,12 @@ export async function KategorieLeiste() {
           <span className="katitem__name">Kostenlos</span>
           <span className="katitem__anzahl">{gratis}</span>
         </Link>
-        {/* Guides in derselben Leiste, abgesetzt durch Trennstrich, senkrechtes „GUIDES“ und goldenen Rand;
-            nur unter 1200 px – am Desktop steht das Menü „Guides ▾“ im Kopf */}
+        {/* Guides in derselben Leiste, abgesetzt durch Trennstrich, senkrechtes „GUIDES“ und goldenen Rand.
+            Am Desktop nur auf Guide-Seiten, dort statt der Kategorien (Plan App-Erlebnis G3, CSS in globals.css) */}
         <span className="katleiste__trenner nur-mobil" aria-hidden />
         <span className="katleiste__senkrecht nur-mobil" data-anker="guides" aria-hidden><span>Guides</span></span>
         {LEISTEN_GUIDES.map((g) => (
-          <Link key={g.zahl} href={g.href} className="katitem katitem--guide nur-mobil">
+          <Link key={g.zahl} href={g.href} className="katitem katitem--guide">
             <span className="katitem__kreis">
               <Icon name={g.icon} />
             </span>
@@ -176,6 +177,8 @@ export async function KategorieLeiste() {
       </div>
       </div>
       </div>
+      {/* In den Guides steht die Leiste am Handy gleich auf dem Guides-Teil – vor dem Zeichnen, ohne Sprung (G2) */}
+      <script dangerouslySetInnerHTML={{ __html: LEISTE_GUIDES_SKRIPT }} />
       <LeisteVerhalten />
     </nav>
   );

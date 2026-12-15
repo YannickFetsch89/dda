@@ -505,6 +505,25 @@ function KopfNavListe({ pfad, kategorien }: { pfad: string | null; kategorien: M
   );
 }
 
+// ---------- Leiste in den Guides (Plan App-Erlebnis 2d) ----------
+
+/** Scrollstand der Leiste, an dem der Guides-Teil beginnt (12 px Luft davor; gleiche Rechnung in lib/leiste-skript.ts) */
+function leisteGuidesStart(reihe: HTMLElement, anker: HTMLElement): number {
+  return Math.max(0, anker.getBoundingClientRect().left - reihe.getBoundingClientRect().left + reihe.scrollLeft - 12);
+}
+
+/**
+ * Leiste am Handy auf den Guides-Teil (`guides` true) oder an den Anfang schieben. Am Desktop ohne Wirkung.
+ * Für den Wechsel zwischen Events und Guides ohne Neuladen (GuideBereich in app/guides/layout.tsx).
+ */
+export function leisteBereich(guides: boolean, verhalten: ScrollBehavior = "smooth"): void {
+  const nav = document.getElementById("katleiste");
+  const reihe = nav?.querySelector<HTMLElement>(".katleiste__inner");
+  const anker = nav?.querySelector<HTMLElement>('[data-anker="guides"]');
+  if (!reihe || !anker || !window.matchMedia("(max-width: 1199px)").matches) return;
+  reihe.scrollTo({ left: guides ? leisteGuidesStart(reihe, anker) : 0, behavior: verhalten });
+}
+
 // ---------- Leiste unter dem Kopf: einklappen beim Scrollen (Mockup-Variante 3, Auftraggeber 27.11.2026) ----------
 
 /**
@@ -527,7 +546,7 @@ export function LeisteVerhalten() {
     let offenBeiY = 0; // Scrollstand beim Aufklappen
 
     const aktiv = () => schmal.matches && getComputedStyle(nav).position === "sticky";
-    const guidesStart = () => Math.max(0, anker.getBoundingClientRect().left - reihe.getBoundingClientRect().left + reihe.scrollLeft - 12);
+    const guidesStart = () => leisteGuidesStart(reihe, anker);
     const zeichnen = () => {
       nav.classList.toggle("is-zu", zu);
       nav.classList.toggle("is-offen", zu && offen);

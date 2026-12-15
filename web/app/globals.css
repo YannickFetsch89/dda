@@ -2806,6 +2806,14 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 .ev-umschalter__leiste .chip { flex: 0 0 auto; white-space: nowrap; }
 /* Guide-Kreise in der Kategorie-Leiste (unter 1200 px): Trennstrich, goldener Rand, „Guide“ statt Anzahl */
 .katleiste__trenner { flex: 0 0 1px; align-self: center; height: 40px; margin: 0 6px; background: var(--ddd-border); }
+/* Guides am Desktop (Plan App-Erlebnis G3): sonst nur die Kategorien; auf Guide-Seiten nur die Guide-Kacheln.
+   Marker aus app/guides/layout.tsx; Next hält verlassene Seiten versteckt im DOM (style="display: none"), die zählen nicht. */
+.bereich-marke { display: none; }
+@media (min-width: 1200px) {
+  .katleiste .katitem--guide { display: none; }
+  body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem:not(.katitem--guide) { display: none; }
+  body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem--guide { display: flex; }
+}
 .katitem--guide .katitem__kreis { background: var(--ddd-surface); color: var(--ddd-text); box-shadow: inset 0 0 0 2px var(--ddd-gold); }
 /* Guide-Reihe auf der Startseite */
 .st-guide-li { display: flex; min-width: 0; }
@@ -2897,6 +2905,28 @@ html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .ko
 .app-ueber__liste { display: flex; flex-direction: column; }
 .app-ueber__liste a { padding: 13px 0; border-bottom: 1px solid var(--ddd-border); font-weight: 600; color: var(--ddd-text); }
 .app-ueber__version { margin: 16px 0 0; font-size: 13px; color: var(--ddd-text-muted); }
+
+/* Konto-Hinweis in der App (Plan App-Erlebnis E9–E11): Blatt von unten über allem außer der Startanimation */
+.konto-blatt { position: fixed; inset: 0; z-index: 1400; }
+.konto-blatt__hinter { position: absolute; inset: 0; background: rgba(13, 17, 23, 0.45); opacity: 0; transition: opacity 0.22s ease; }
+.konto-blatt__blatt {
+  position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto;
+  background: var(--ddd-surface); color: var(--ddd-text); border-radius: 20px 20px 0 0;
+  padding: 10px 24px calc(20px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
+  transform: translateY(105%); transition: transform 0.22s ease; touch-action: none;
+}
+.konto-blatt.is-offen .konto-blatt__hinter { opacity: 1; }
+.konto-blatt.is-offen .konto-blatt__blatt { transform: translateY(0); }
+.konto-blatt__griff { width: 40px; height: 5px; border-radius: 3px; background: var(--ddd-border); margin: 0 auto 18px; }
+.konto-blatt__titel { font-size: 24px; line-height: 1.2; margin: 0; }
+.konto-blatt__unter { margin: 6px 0 18px; color: var(--ddd-text-muted); }
+.konto-blatt__vorteile { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.konto-blatt__vorteile li { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.konto-blatt__symbol { flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ddd-gold-tint); color: var(--ddd-navy); }
+.konto-blatt__knoepfe { display: flex; flex-direction: column; gap: 10px; }
+.konto-blatt__knoepfe .btn { justify-content: center; width: 100%; }
+.konto-blatt__spaeter { padding: 10px; font-weight: 600; color: var(--ddd-text-muted); }
+@media (prefers-reduced-motion: reduce) { .konto-blatt__hinter, .konto-blatt__blatt { transition: none; } }
 
 /* Startanimation (Plan docs/plan-app-erlebnis-2026-12-14.md, E2–E6): Beim Kaltstart deckt das Kopf-Skript die Seite mit
    dem Logo auf Navy ab (html[data-start="warten"]), bis components/startanimation.tsx die Animation zeigt; deren erstes

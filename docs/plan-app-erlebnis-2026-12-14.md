@@ -29,7 +29,7 @@ Wünsche des Auftraggebers (14.12.2026):
 | **E8** | Weitere Unterschiede App ↔ Website (alles nur unter `html[data-app]`, Website unverändert) | Siehe Abschnitt 2, je Punkt **ja/nein** durch den Auftraggeber. | Apple prüft bei Web-Apps besonders, ob sie sich wie eine App anfühlen (Richtlinie 4.2 „Minimum Functionality“) – jeder Punkt hilft auch bei der Prüfung. |
 | **E9** | Konto-Hinweis: Form | Ein **Hinweis-Blatt von unten** (kein Vollbild-Popup), mit „Account erstellen“, „Ich habe schon einen“ (Anmelden) und „Später“. Schließen per Wischen oder Tippen daneben. | Blockiert nichts, wirkt wie in nativen Apps. Apple erlaubt Hinweise auf ein Konto, solange man die App ohne Konto nutzen kann (5.1.1). |
 | **E10** | Konto-Hinweis: wann | Nur in der App, nur wenn **nicht angemeldet** und Konten aktiv. Zum ersten Mal beim ersten Start **direkt nach der Startanimation**, danach frühestens **28 Tage** nach dem letzten Mal. Nicht beim Start über einen Link oder eine Mitteilung, nie zweimal in einer Sitzung, nie gleichzeitig mit einem anderen Hinweis (z. B. später der Push-Frage). | Merker in `localStorage` (Datum der letzten Anzeige), kein Server nötig. |
-| **E11** | Konto-Hinweis: Text | Überschrift „Düsseldorf noch persönlicher“, Unterzeile „mit deinem eigenen Account – kostenlos“, drei Vorteile mit Symbol: Merkliste auf all deinen Geräten · Tipps nach deinen Interessen · Erinnerung an deine Events (sobald Push live ist). Endgültiger Text durch den Auftraggeber. | Vorteile statt Aufforderung, passend zur Tonalität (du, locker, kein Clickbait). |
+| **E11** | Konto-Hinweis: Text (**freigegeben 15.12.2026**, Punkt „Erinnerung“ erst mit Push) | Überschrift „Düsseldorf noch persönlicher“, Unterzeile „mit deinem eigenen Account – kostenlos“, drei Vorteile mit Symbol: Merkliste auf all deinen Geräten · Tipps nach deinen Interessen · Erinnerung an deine Events (sobald Push live ist). Endgültiger Text durch den Auftraggeber. | Vorteile statt Aufforderung, passend zur Tonalität (du, locker, kein Clickbait). |
 
 ## 2. Vorschläge: Was die App anders macht als die Website (E8)
 
@@ -97,6 +97,14 @@ empfohlen“.
 | W2 | `/guides`: „33 Clubs“ statt „33 Tipps“ | `lib/guide-hubs.ts`, Einheit „Clubs“ |
 | W3 | Startseite: In Safari (iPhone eines Kollegen) rotiert das goldene Wort nicht | Nicht nachstellbar (keine WebKit-Engine hier). Mögliche Ursachen: „Bewegung reduzieren“ an (dann bleibt es absichtlich bei „heute“) oder iOS älter als 16.4 (Next.js 16 unterstützt ältere Safari nicht, dann läuft kein Skript der Seite). Klärung über das Gerät; schlimmster Fall laut Auftraggeber: „heute“ steht fest. |
 | W4 | Gewählter Tag steht fest im Claim | `claimZeitraum()` in `lib/datum.ts`, schon im Server-HTML: morgen → „morgen“, bis 6 Tage → Wochentag, danach „am 22.12.“; Wochenende „am Wochenende“, Woche „diese Woche“, eigener Zeitraum „vom … bis …“. Heute: Rotation wie bisher, ab „heute“. |
+
+## 2d. Navigation in den Guides (Website und App, freigegeben 15.12.2026)
+
+| Nr. | Entscheidung |
+|---|---|
+| **G1** | „Guides“ = alle Seiten unter `/guides/…` (Übersicht, Guide-Listen, Detailseiten). Veranstaltungsorte und Stadtteile bleiben Events. |
+| **G2** | **Handy:** Die Leiste EVENTS/GUIDES behält ihre Reihenfolge, steht in den Guides aber beim Öffnen auf dem Guides-Teil (Events per Wisch nach links). Beim ersten Laden setzt ein kleines Skript direkt nach der Leiste die Position vor dem Zeichnen (kein Sprung); beim Wechsel zwischen Events und Guides gleitet sie dorthin. |
+| **G3** | **Desktop:** Auf Guide-Seiten zeigt die zweite Zeile die Guide-Kacheln mit Anzahl statt der Kategorien, schon im Server-HTML (Marker im Segment-Layout `app/guides/layout.tsx`, CSS `:has`). Events bleiben über „Events ▾“ in der klebenden Kopfzeile erreichbar. |
 
 ## 3. Schritte
 
