@@ -96,8 +96,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   freigegeben, Punkt „Erinnerung“ kommt mit Push). Cursor-Prüfung 5 eingearbeitet. Offen: Gerätecheck (Kaltstart als
   Gast, Leiste in den Guides).
 
-- **Konto-Hinweis in Variante G gebaut (15.12., fa1d3fc, nicht deployt):** Gestaltung aus der Vorschau
-  `app/vorschau/konto-hinweis.vorlage.html` (A–G, Wahl G), dritter Vorteil „Tickets“. Wartet auf Cursor (Plan Anhang F).
+- **Konto-Hinweis in Variante G live (15.12., 74d53da):** Gestaltung aus der Vorschau
+  `app/vorschau/konto-hinweis.vorlage.html` (A–G, Wahl G), dritter Vorteil „Tickets“, Cursor-Prüfung 6 eingearbeitet.
+  Offen: Blick auf dem Gerät (Kaltstart als Gast; zum erneuten Zeigen App-Daten löschen).
 
 ## Merkregeln
 

@@ -211,6 +211,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   „Ich habe schon einen – Anmelden“ als Textlink, „Später“. Bei „Bewegung reduzieren“ schweben die Kreise nicht.
 - 15.12.2026: Cursor-Prüfung 6 (`docs/cursor-pruefung6-app-erlebnis-2026-12-15.md`, deploybereit ja mit Nacharbeit)
   eingearbeitet: Schließen wartet die Gleit-Animation ab (450 ms), niedrige Bildschirme gestaucht, Tippflächen 44 px.
+- 15.12.2026: **Konto-Hinweis in Variante G live** (74d53da, Deploy 49569281054); CSS live bestätigt. Offen: Blick auf dem Gerät
+  (Kaltstart als Gast).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
