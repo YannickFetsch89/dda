@@ -99,7 +99,16 @@ export function BildImg({
       {/* Externe Bilder aus vielen Quellen, daher kein next/image */}
       {vollstaendig && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={`${aktuell}-hg`} className="bild__unscharf" src={aktuell} alt="" aria-hidden referrerPolicy="no-referrer" />
+        <img
+          key={`${aktuell}-hg`}
+          className="bild__unscharf"
+          src={aktuell}
+          alt=""
+          aria-hidden
+          referrerPolicy="no-referrer"
+          // Unscharfer Füllrand mit demselben Ausschnitt wie das Bild (Cursor-Prüfung Event-Bild-Fokus, Befund 1)
+          style={fokus && !istSymbol ? { objectPosition: fokus } : undefined}
+        />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

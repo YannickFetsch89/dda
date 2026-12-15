@@ -38,5 +38,8 @@ export const EVENT_BILD_FOKUS: Record<string, string> = {
  * Personen eines Veranstalter-Plakats rechts stehen (Capitol Theater, 15.12.2026). Unbekannte Werte → Mitte.
  */
 export function eventBildFokus(e: Pick<DddEvent, "bild_fokus">): string | undefined {
-  return (e.bild_fokus && EVENT_BILD_FOKUS[e.bild_fokus]) || undefined;
+  // Nur eigene Schlüssel der Liste (Cursor-Prüfung Event-Bild-Fokus, Befund 3)
+  const k = e.bild_fokus;
+  if (!k || !Object.hasOwn(EVENT_BILD_FOKUS, k)) return undefined;
+  return EVENT_BILD_FOKUS[k];
 }

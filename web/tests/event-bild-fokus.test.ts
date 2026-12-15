@@ -11,7 +11,9 @@ describe("eventBildFokus", () => {
     expect(eventBildFokus({ bild_fokus: "unten" })).toBe("center bottom");
   });
   it("leer, fehlend oder unbekannt → Mitte (undefined)", () => {
-    for (const f of [null, undefined, "", "mitte", "right; background:red"]) expect(eventBildFokus({ bild_fokus: f })).toBeUndefined();
+    for (const f of [null, undefined, "", "mitte", "right; background:red", "__proto__", "toString", "constructor"]) {
+      expect(eventBildFokus({ bild_fokus: f })).toBeUndefined();
+    }
   });
 });
 
