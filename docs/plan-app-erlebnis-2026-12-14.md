@@ -236,3 +236,33 @@ Unterschied zum Live-Stand: `git diff e9c25fc..7d33cc6 -- web`. Grundlage: `docs
 
 Beachte: `cd web; npm test` (1090 grün) und Lint laufen; lokal fehlt Supabase, `npm run build` scheitert beim
 Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
+
+## Anhang C. Prompt für die Cursor-Prüfung der Website-Wünsche W1, W2, W4 (vor dem Deploy, 15.12.2026)
+
+Prüfe bitte vor dem Deploy die Website-Wünsche W1, W2 und W4 aus `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 2c,
+im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (Stand `d44062c`; holen mit
+`git fetch origin claude/fork-app-885097`). Unterschied zum Live-Stand: `git diff 252108f..d44062c -- web`. W3
+(Safari-Rotation) ist zurückgestellt und nicht Teil der Prüfung. Grundlage außerdem `CLAUDE.md`. Ändere keinen Code,
+sondern schreibe einen Bericht nach `docs/cursor-pruefung3-app-erlebnis-2026-12-15.md` mit Befunden (Schwere
+hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **W1 Spielplätze** (`web/app/guides/spielplaetze/page.tsx`, `web/components/guide-sticky.tsx`): Die kompakte
+   Filterleiste soll sich wie bei Restaurants/Kneipen verhalten. Stimmen die Links der Alter-Tabs und der Chips mit ×
+   (Filter entfernen, übrige Filter und Sortierung bleiben erhalten; `filterHref`, `umschalten`)? Stimmt die Sortierung?
+   Passt die Leiste zur Seite ohne goldene Empfehlungsleiste (Desktop `top`) und in der App? Bleiben Server-HTML,
+   Suspense-Grenze und Canonical/robots der Seite unverändert? Leere Daten (0 Spielplätze)?
+2. **W2** (`web/lib/guide-hubs.ts`): Einheit „Clubs“ – passt das überall, wo `einheit` verwendet wird (auch Einzahl
+   bei 1, Texte in Metadaten, JSON-LD)?
+3. **W4 Claim** (`web/lib/datum.ts` `claimZeitraum`, `web/components/client.tsx` `ClaimWort`, `web/app/page.tsx`):
+   Regeln: heute → `null` (Rotation wie bisher, ab „heute“), morgen → „morgen“, 2–6 Tage → Wochentag, ab 7 Tagen
+   „am TT.MM.“, Wochenende „am Wochenende“, Woche „diese Woche“, eigener Zeitraum „vom … bis …“. Prüfe Grenzfälle:
+   Tageswechsel um Mitternacht (Berlin-Zeit, `heute` aus dem Pool), Tage in der Vergangenheit in der URL,
+   Wochenende, das heute beginnt oder an einem Sonntag liegt, Zeitraum über den Jahreswechsel, ungültige `datum`.
+   Steht das Wort im Server-HTML (ohne JavaScript)? Hydration-Abweichung zwischen Server und Browser? Setzt der
+   `key` am `ClaimWort` die Rotation beim Zurückwechseln auf heute sauber zurück? Passen `<title>`/Metadaten der
+   Startseite noch (bleiben unverändert, gefilterte URLs noindex)? Umbruch am Handy bei langen Wendungen
+   („vom 20.12. bis 23.12.“, „Donnerstag“) mit den `claim-umbruch`-Spans?
+4. Tests (`web/tests/claim-zeitraum.test.ts`) ausreichend? Fehlt etwas?
+
+Beachte: `cd web; npm test` (1099 grün) und Lint laufen; lokal fehlt Supabase, `npm run build` scheitert beim
+Vorrendern von `/ausblick` (bekannt, nicht Teil der Prüfung).
