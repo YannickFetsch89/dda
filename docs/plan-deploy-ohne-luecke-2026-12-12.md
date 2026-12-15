@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** Eigene Gesamtprüfung (K1–K7) und Cursor-Prüfung dazu eingearbeitet, F1 erfüllt – wartet auf Freigabe (danach nur noch F2) · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 (lokale Umsetzung) läuft · offen vor dem Push nur F2 · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -174,7 +174,7 @@ Angaben in der Historie einmal aktualisiert.
   heute. Bewusst akzeptiert, kein zweiter `public`-Ordner.
 - **Bewusst bleibende Restlücken** (laut Gesamtprüfung kein Planfehler, nicht wegoptimieren): `npm ci` bei
   geändertem Lockfile oder `node -v` (E5), das Neustart-Fenster selbst (kein zweiter Port, nginx nicht änderbar),
-  der unsichere Rückfall nach Paketwechsel (E4), Platz erst nach F1 bekannt.
+  der unsichere Rückfall nach Paketwechsel (E4). (Platz ist seit F1 geklärt, 37 G frei.)
 - **Rückweg:** Commit zurücknehmen und pushen. Der alte Deploy baut dann wieder nach `.next`
   und startet `website.sh` ohne `next-ordner`-Logik – `.next` muss dafür nicht mehr existieren,
   der Build legt ihn an. Nach dem Revert-Deploy: Diagnose – aktiver Build ist wieder
@@ -271,6 +271,11 @@ Angaben in der Historie einmal aktualisiert.
   lesen (E7, Checkliste Schritt 3), ebenso `du`/`rm -f`. Niedrig: (2) V0-Reste in F1 gestrichen; (4) Turbopack-Beleg in E6.
   **Nicht übernommen:** (3) Technik-Route soll `next-ordner` lesen – sie bleibt bei `DDA_NEXT_ORDNER`, weil die Variable den
   tatsächlich laufenden Ordner nennt (auch nach Ausweichen), die Datei nur den gewünschten; Begründung in E7.
+- 15.12.2026: **Cursor-Schlussurteil** zur Einarbeitung (vom Auftraggeber weitergegeben): „freigabefähig: ja, bulletproof: nein – und das
+  ist ok“; Befunde 1/2/4 richtig eingearbeitet, Befund 3 bei `DDA_NEXT_ORDNER` zu lassen richtig. Nachgezogen: veralteter Satz „Platz
+  erst nach F1 bekannt“ in den Risiken. Hinweise für die Umsetzung: Anhang C prüft die Checklisten 1:1 gegen den Code; der Plan
+  beschreibt den Sollzustand, `deploy.yml`/`website.sh`/`next.config.ts` bleiben bis V1/V3 im Altstand.
+- 15.12.2026: **Plan vom Auftraggeber freigegeben.** Beginn V1 (lokal, nichts live).
 
 ---
 
