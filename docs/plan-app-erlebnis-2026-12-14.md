@@ -143,6 +143,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: Nachträgliche Cursor-Prüfung (`docs/cursor-pruefung-app-erlebnis-2026-12-15.md`): freigabefähig, keine
   hohen Befunde. Mittlere Befunde 1–3 eingearbeitet (Sticky-Spalten an `--kleben-oben`, globales `scroll-padding-top`,
   Filter-Sprung und kompakte Filterleiste der Guides unter den klebenden Leisten, jeder App-Link-Start ohne Animation).
+- 15.12.2026: Cursor-Prüfung 2 der Nacharbeit (`docs/cursor-pruefung2-app-erlebnis-2026-12-15.md`): deploybereit,
+  nur niedrige Befunde; 2 und 3 eingearbeitet (versteckte Seiten in der Guide-Filterleiste, Tests), 1 begründet offen.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

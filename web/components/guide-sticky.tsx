@@ -12,6 +12,21 @@ export interface StickyLink {
   icon?: string;
 }
 
+/**
+ * Soll die kompakte Leiste zu sehen sein? Ja, sobald die Unterkante der großen Filterleiste die Unterkante der klebenden
+ * Leisten (`oben`) erreicht. null = nicht entscheidbar (große Leiste ohne Layout, z. B. in einer von Next versteckt
+ * gehaltenen Seite mit display: none) – dann bleibt der Zustand, wie er ist (Cursor-Prüfung 2, Befund 2). Für Tests.
+ */
+export function kompaktZeigen(ziel: { bottom: number; height: number }, oben: number): boolean | null {
+  if (ziel.height <= 0) return null;
+  return ziel.bottom <= oben;
+}
+
+/** Scrollziel des Knopfs „Filter“: große Leiste 8 px unter den klebenden Leisten (`oben`). Für Tests. */
+export function filterSprungZiel(zielOben: number, scrollY: number, oben: number): number {
+  return Math.max(0, zielOben + scrollY - oben - 8);
+}
+
 export function GuideSticky({
   zielId,
   typen,
@@ -40,7 +55,8 @@ export function GuideSticky({
     const pruefen = () => {
       bild = 0;
       const oben = leiste.current ? parseFloat(getComputedStyle(leiste.current).top) || 0 : 0;
-      setSichtbar(ziel.getBoundingClientRect().bottom <= oben);
+      const zeigen = kompaktZeigen(ziel.getBoundingClientRect(), oben);
+      if (zeigen !== null) setSichtbar(zeigen);
     };
     const planen = () => {
       if (!bild) bild = requestAnimationFrame(pruefen);
@@ -61,7 +77,7 @@ export function GuideSticky({
     // Die große Leiste soll unter den klebenden Leisten (Kopf/EVENTS-GUIDES, Empfehlungsleiste) stehen: deren Unterkante
     // ist genau die obere Kante dieser Leiste (top: --kleben-oben …, Plan App-Erlebnis 2b)
     const oben = leiste.current ? parseFloat(getComputedStyle(leiste.current).top) || 0 : 0;
-    window.scrollTo({ top: ziel.getBoundingClientRect().top + window.scrollY - oben - 8, behavior: "smooth" });
+    window.scrollTo({ top: filterSprungZiel(ziel.getBoundingClientRect().top, window.scrollY, oben), behavior: "smooth" });
     // Der Knopf wird gleich inert (Leiste verschwindet) – Fokus in die große Filterleiste mitnehmen
     ziel.focus({ preventScroll: true });
   };
