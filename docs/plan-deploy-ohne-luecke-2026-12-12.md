@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 fertig · V2 (Cursor) „pushfähig: ja“, Befunde eingearbeitet · V3 Push 15.12.2026 auf Anweisung des Auftraggebers · V4 (Abnahme) läuft · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 fertig · V2 (Cursor) „pushfähig: ja“, Befunde eingearbeitet · V3 Push 15.12.2026 · **V4 abgenommen 15.12.2026** (Rest: alte Datei `start_dashboard.sh` auf dem Server) · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -324,6 +324,18 @@ Angaben in der Historie einmal aktualisiert.
   Wächters (Ausfallsicherheit), älter als dieser Plan; `.gitignore` ignorierte nur `logs/*.log`. Nachgezogen: `logs/waechter.txt`
   in `.gitignore`, kommt mit dem zweiten Deploy (Abnahme 6). Nebenbei im Website-Log: viele Zeilen „Ort-Foto für … nicht
   geladen: HTTP 400“ – unabhängig von diesem Plan, an die Orte-Sitzung weitergegeben.
+- 15.12.2026: **V4 – zweiter Deploy** (Run 49534338555, grün): „npm ci übersprungen (package-lock.json und Node unverändert)“,
+  „Aktiver Build-Ordner: .next-a – gebaut wird nach .next-b“, „Alter Build-Ordner .next gelöscht (E8)“, 0 Fehlerzeilen,
+  „Umgeschaltet: .next-a → .next-b“, „Website antwortet (Ordner .next-b)“ – **Abnahme 6 erfüllt**. Live-Abfrage jede Sekunde
+  von außen, schon vor dem Push gestartet: 58 Abfragen, nur zwei im Neustart-Fenster (12:57:13 `/magazin` 502, 12:57:15 `/` 502),
+  sonst 200 – die Lücke ist von rund einer Minute auf etwa 2–3 Sekunden geschrumpft. Diagnose danach (Run 49534637482):
+  `next-ordner` = `.next-b`, Startzeile `.next-b`, `next-baut` fehlt, BUILD_ID nur in `.next-a`/`.next-b`, keine Warnung.
+  Größen: `.next-a` 308 MB, `.next-b` 309 MB (das alte `.next` hatte 1,1 GB samt Build-Cache) – Platzbedarf weit unter F1.
+  Abnahme 3 (`git status` leer): nach `logs/waechter.txt` zeigte die Diagnose noch `logs/website.pid`,
+  `logs/website-schleife.pid` (von `website.sh`, ebenfalls alt) und `start_dashboard.sh` (nie im Repo, vermutlich Rest des
+  früheren Streamlit-Dashboards). `logs/*.pid` steht jetzt in `.gitignore` (geht mit dem nächsten Push raus);
+  `start_dashboard.sh` bleibt bis zur Entscheidung des Auftraggebers liegen. Keine dieser Dateien stammt vom A/B-Bau –
+  **Plan abgenommen.** Zeilenangaben zu `deploy.yml` in diesem Plan sind Altstand (Abschnitt 4); maßgeblich ist der Code.
 
 ---
 

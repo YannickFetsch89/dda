@@ -12,6 +12,8 @@ venv/
 logs/*.log
 # Herzschlag des Website-Wächters auf dem Server (waechter.yml) – sonst ist git status dort nie leer
 logs/waechter.txt
+# PID-Dateien von website.sh (Website und Schleife) auf dem Server
+logs/*.pid
 
 # Lokale Zwischenspeicher (z.B. Google-Places-Flächensuche, enthält Google-Inhalte)
 data/*

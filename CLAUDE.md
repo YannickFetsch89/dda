@@ -309,6 +309,11 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - **08.12.:** Kategorisierung dauerhaft 600 Events je Lauf (`KATEGORIEN_LIMIT`, Commit 3e03613); Social-Aufräum-SQL 2a
   und Löschen der Test-Posts durch den Auftraggeber ausgeführt; `story_auto` bleibt aus; Anwalt hat keine Bedenken zum
   Social-Vorhaben geäußert.
+- **15.12.: Deploy ohne Fehlerlücke live und abgenommen** (Plan `docs/plan-deploy-ohne-luecke-2026-12-12.md`): Der Deploy
+  baut abwechselnd nach `web/.next-a`/`.next-b` neben der laufenden Website (aktiver Ordner in `~/bin/next-ordner`),
+  schaltet erst nach erfolgreichem Build um und fällt zurück, wenn die neue Version nicht antwortet; `npm ci` nur bei
+  geändertem Lockfile/Node. Ausfall je Deploy ≈ 2–3 s statt ≈ 1 min. Lokal ändert sich nichts (`.next`). Trockenläufe:
+  `web/deploy/ordnerwahl-trockenlauf.sh`, `web/deploy/deploy-trockenlauf.sh`.
 - **13.12.: Sitemap aufgeteilt** (Plan `docs/plan-sitemap-indexierung-2026-12-11.md`, Schalter `SITEMAP_AUFGETEILT`
   an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
   nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).
