@@ -32,6 +32,8 @@ case "$1" in
     [ -n "${LOG_ANHANG:-}" ] && printf "$LOG_ANHANG" >> "$TESTLOG"
     [ -n "${LOG_KUERZEN:-}" ] && : > "$TESTLOG"
     [ -f "$BIN_T/next-baut" ] && echo "[next-baut während Build: $(cut -d' ' -f1 "$BIN_T/next-baut")]"
+    # Abbruch ohne EXIT-Trap (z. B. command_timeout/SSH weg): die Shell des Deploys hart beenden
+    if [ "$BUILD_SOLL" = abbruch ]; then mkdir -p "$DDA_NEXT_ORDNER"; echo halb > "$DDA_NEXT_ORDNER/BUILD_ID"; kill -9 "$PPID"; sleep 1; exit 1; fi
     if [ "$BUILD_SOLL" = fehler ]; then mkdir -p "$DDA_NEXT_ORDNER"; echo halb > "$DDA_NEXT_ORDNER/BUILD_ID"; exit 1; fi
     rm -rf "$DDA_NEXT_ORDNER"; mkdir -p "$DDA_NEXT_ORDNER"; echo neu > "$DDA_NEXT_ORDNER/BUILD_ID" ;;
 esac
@@ -80,5 +82,29 @@ echo '{"lock":2}' > "$T/web/package-lock.json"
 lauf "H Paketwechsel: npm ci ausgeführt" 0 .next-a "npm ci ausgeführt (package-lock.json oder Node geändert)"
 echo '{"lock":3}' > "$T/web/package-lock.json"
 lauf "I Paketwechsel, neue Version kaputt: Rückfall unsicher" 1 .next-a "Rückfall nach Paketwechsel – unsicher" ok ".next-b"
+
+# J: Deploy wird mitten im Build hart abgebrochen (kein EXIT-Trap) → next-baut bleibt stehen, next-ordner unverändert.
+#    Die Ordnerwahl von website.sh muss den halb gebauten Zielordner dann meiden (echte website.sh, nur Funktionen).
+VOR=$(cat "$T/home/bin/next-ordner")
+{ ( PATH="$T/stubs:$PATH" TESTWEB="$T/web" BIN_T="$T/home/bin" TESTLOG="$T/home/dda/logs/website.log" BUILD_SOLL=abbruch \
+  "$SH" "$T/block.sh" ) > /dev/null 2>&1; } 2>/dev/null
+BAUT=$(cut -d' ' -f1 "$T/home/bin/next-baut" 2>/dev/null)
+if [ "$(cat "$T/home/bin/next-ordner")" = "$VOR" ] && [ -n "$BAUT" ] && [ "$BAUT" != "$VOR" ] && [ -f "$T/web/$BAUT/BUILD_ID" ]; then
+  echo "ok     J harter Abbruch im Build: next-ordner bleibt $VOR, next-baut nennt $BAUT (mit halber BUILD_ID)"
+else
+  echo "FEHLER J harter Abbruch (next-ordner $(cat "$T/home/bin/next-ordner"), next-baut ${BAUT:-fehlt})"; FEHLER=1
+fi
+# Primärordner ohne BUILD_ID → website.sh muss ausweichen, aber nicht in den halb gebauten $BAUT
+mv "$T/web/$VOR/BUILD_ID" "$T/web/$VOR/BUILD_ID.weg"
+WAHL=$(WEBSITE_BIN="$T/home/bin" WEBSITE_DIR="$T/web" WEBSITE_LOGDIR="$T/home/dda/logs" WEBSITE_NUR_LADEN=1 \
+  bash -c 'source "$1"; ordner_waehlen && echo "$WAHL" || echo KEINER' _ "$WURZEL/web/deploy/website.sh" 2>/dev/null | tail -1)
+mv "$T/web/$VOR/BUILD_ID.weg" "$T/web/$VOR/BUILD_ID"
+if [ "$WAHL" != "$BAUT" ]; then echo "ok     J website.sh meidet den halb gebauten $BAUT (wählt $WAHL)"; else echo "FEHLER J website.sh wählt den halb gebauten $BAUT"; FEHLER=1; fi
+# K: nächster Deploy nach dem Abbruch überschreibt die stehengebliebene Markierung und läuft normal durch
+lauf "K Deploy nach hartem Abbruch läuft normal" 0 "$BAUT" "Website antwortet"
+# L: von Hand bearbeitetes next-ordner mit Leerzeichen/Zeilenumbruch wird wie in website.sh gelesen
+printf ' %s \n\n' "$BAUT" > "$T/home/bin/next-ordner"
+lauf "L next-ordner mit Leerzeichen: baut nicht in den laufenden Ordner" 0 "$VOR" "Aktiver Build-Ordner: $BAUT"
+
 echo; [ "$FEHLER" = 0 ] && echo "Alle Fälle wie im Plan." || echo "Mindestens ein Fall weicht ab."
 exit "$FEHLER"

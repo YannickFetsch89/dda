@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 (lokale Umsetzung) fertig, lokal committet · als Nächstes V2 (Cursor, Anhang C) · offen vor dem Push nur F2 · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 fertig · V2 (Cursor) „pushfähig: ja“, Befunde eingearbeitet · als Nächstes V3 (Push, nur mit OK, F2: Werktag 10–12 Uhr) · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -301,6 +301,14 @@ Angaben in der Historie einmal aktualisiert.
   8. `.next-a`/`.next-b` gelöscht, Build ohne Variable → `next-env.d.ts` zeigt wieder auf `.next`, `git status` sauber.
   Nebenbei gefunden: Turbopack warnte bei `path.join(web, nextName)` in der Technik-Route („Dynamic filesystem access causes
   tracing of the whole project“) → `/* turbopackIgnore: true */` gesetzt, Warnung weg. Variante S ist nicht gebaut (F1 erfüllt).
+- 15.12.2026: **V2 – Cursor-Prüfung der Umsetzung** (`docs/cursor-pruefung-umsetzung-deploy-ohne-luecke-2026-12-15.md`):
+  „Umsetzung pushfähig: ja“, beide Checklisten Schritt für Schritt belegt, beide Trockenläufe selbst ausgeführt. Drei
+  Befunde, alle niedrig, alle eingearbeitet: (1) Trockenlauf ohne Fall „harter Abbruch mitten im Build“ → neue Fälle J
+  (Deploy-Shell hart beendet, kein Trap: `next-ordner` bleibt, `next-baut` bleibt stehen, die echte Ordnerwahl aus
+  `website.sh` meidet den halb gebauten Ordner), K (nächster Deploy läuft danach normal) und L (siehe 3); jetzt 14
+  Prüfungen, alle ok. (2) Diagnose in `deploy.yml` nennt jetzt immer die letzte Startzeile (wie `diagnose.yml`).
+  (3) Der Deploy entfernt Leerzeichen/Zeilenumbrüche aus `next-ordner` wie `website.sh` (`tr -d '[:space:]'`, POSIX) –
+  sonst hätte ein von Hand bearbeitetes „.next-a “ in den laufenden Ordner gebaut. Tests 1.095/1.095, `dash -n` ok.
 
 ---
 

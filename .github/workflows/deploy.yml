@@ -80,6 +80,7 @@ jobs:
             echo "--- Bau-Markierung next-baut:"; cat /home/dies_das_duesseldorfadmin/bin/next-baut 2>/dev/null || echo "fehlt"
             LETZTER_ORDNER=$(grep "Website wird gestartet (Ordner" logs/website.log 2>/dev/null | tail -1 | sed -n 's/.*(Ordner \(.*\))$/\1/p')
             SOLL_ORDNER=$(cat /home/dies_das_duesseldorfadmin/bin/next-ordner 2>/dev/null || echo .next)
+            echo "--- Letzte Startzeile nennt: ${LETZTER_ORDNER:-– (noch keine Startzeile mit Ordner)}"
             if [ -n "$LETZTER_ORDNER" ] && [ "$LETZTER_ORDNER" != "$SOLL_ORDNER" ]; then
               echo "WARNUNG: Website läuft aus $LETZTER_ORDNER, next-ordner nennt $SOLL_ORDNER (website.sh ist ausgewichen)"
             fi
@@ -373,6 +374,9 @@ jobs:
 
             # 3. Aktiven Ordner sicher lesen (fehlt beim ersten Mal) und Zielordner bestimmen (E3)
             AKTIV=$(cat "$BIN/next-ordner" 2>/dev/null || true)
+            # Leerzeichen/Zeilenumbrüche entfernen wie website.sh – sonst würde ein von Hand bearbeitetes „.next-a “ als
+            # unbekannt gewertet und ausgerechnet in den laufenden Ordner .next-a gebaut (Cursor-Prüfung Umsetzung, Befund 3)
+            AKTIV=$(printf '%s' "$AKTIV" | tr -d '[:space:]')
             case "$AKTIV" in
               .next-a | .next-b) ;;
               *) AKTIV=.next ;;
