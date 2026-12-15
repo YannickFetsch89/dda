@@ -1,6 +1,6 @@
 # Plan: Deploy ohne Fehlerlücke (Bauen neben der laufenden Website)
 
-**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 fertig · V2 (Cursor) „pushfähig: ja“, Befunde eingearbeitet · V3 Push 15.12.2026 · **V4 abgenommen 15.12.2026** (Rest: alte Datei `start_dashboard.sh` auf dem Server) · **Bereich:** Server/Deploy
+**Stand:** 15.12.2026 · **Status:** **Freigegeben 15.12.2026** (Auftraggeber) · V1 fertig · V2 (Cursor) „pushfähig: ja“, Befunde eingearbeitet · V3 Push 15.12.2026 · **V4 abgenommen 15.12.2026** · **Bereich:** Server/Deploy
 (Hauptsitzung) · Anschluss an `docs/plan-server-ausfallsicherheit-2026-12-11.md` (Teil B, Beobachtung bei B3)
 
 ---
@@ -336,6 +336,9 @@ Angaben in der Historie einmal aktualisiert.
   früheren Streamlit-Dashboards). `logs/*.pid` steht jetzt in `.gitignore` (geht mit dem nächsten Push raus);
   `start_dashboard.sh` bleibt bis zur Entscheidung des Auftraggebers liegen. Keine dieser Dateien stammt vom A/B-Bau –
   **Plan abgenommen.** Zeilenangaben zu `deploy.yml` in diesem Plan sind Altstand (Abschnitt 4); maßgeblich ist der Code.
+- 15.12.2026: `start_dashboard.sh` auf Wunsch des Auftraggebers entfernt: einmalige Regel im Deploy (nach dem Aufräumen des alten
+  Streamlit-Dashboards), die die Datei nur löscht, wenn sie Streamlit startet, und im Log nur die Streamlit-Zeilen mit
+  unkenntlichen Werten zeigt (Repo öffentlich). Lokal mit `dash` unter `set -e` geprüft (Streamlit-Datei, fremde Datei, keine Datei).
 
 ---
 
