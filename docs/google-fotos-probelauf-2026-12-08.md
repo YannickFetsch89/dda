@@ -182,3 +182,7 @@ mit Kennung, keine doppelt; zwei Abrufe nacheinander → gleiche Kennung, andere
 **Übergang:** Im Lauf am 28.12. bekommen alle über Fotograf + Maße gefundenen Bilder ihre Kennung (kostenlos); die
 ~240 mehrdeutigen bekommen sie nach und nach mit ihrem Bildvergleich (≈ 500 /media je Lauf → Ende Januar durch).
 Danach kostet der Job nur noch Place Details plus Vergleiche für neu gewählte Fotos ohne Kennung.
+
+**Cursor-Prüfung 15.12.2026** (`docs/cursor-pruefung-google-fotos-kennung-2026-12-15.md`): abnahmefähig, ein geringer
+Befund – eigenes Titelbild im Admin lässt `google_foto` (samt Kennung) stehen. Entscheidung Auftraggeber: so lassen, das
+Google-Foto ist der gewollte Rückfall, wenn das eigene Bild wieder entfernt wird.
