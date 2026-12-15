@@ -45,7 +45,7 @@ Website im Browser (dann ein normaler Website-Deploy für alle). Alles ohne App-
 | U5 | Kein heller Rand beim Überscrollen (Hintergrund passend zum Design) | im dunklen Design sonst ein weißer Blitz, auch in Safari | beide | **ja** |
 | U6 | Eingabefelder mindestens 16 px Schrift | iOS zoomt sonst beim Antippen hinein – in Safari genauso | beide | **ja** |
 | U7 | Dünner Ladebalken oben beim Seitenwechsel | zeigt, dass etwas passiert; im Handy-Browser bei schwachem Netz ebenso hilfreich | beide | **ja** |
-| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); Newsletter: Auftraggeber · **Merkregel (Auftraggeber 15.12.2026):** Jeder künftige Hinweis „App herunterladen“/Store-Abzeichen auf der Website bekommt die Klasse `nur-browser` und erscheint in der App nie. |
+| U8 | Hinweise „Newsletter“/„App herunterladen“ in der App ausblenden bzw. durch Push ersetzen (ab Schritt 5) | in der App überflüssig | App | ja für Store-Hinweis (A15); **Newsletter-Box bleibt in der App (Auftraggeber 15.12.2026)** · **Merkregel (Auftraggeber 15.12.2026):** Jeder künftige Hinweis „App herunterladen“/Store-Abzeichen auf der Website bekommt die Klasse `nur-browser` und erscheint in der App nie. |
 | U9 | Kopfzeile in der App schlanker | mehr Platz für Inhalt | App | **prüfen** nach dem iPhone-Test |
 | U10 | Ziehen zum Aktualisieren | Standard in Apps | App | **später** (Release) |
 | U11 | Leichtes Vibrieren beim Merken | wertig | App | **später** (Release) |
@@ -173,6 +173,7 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   in U8 eingetragen.
 - 15.12.2026: U1–U7 live (5d28e1e, Deploy 49535481975, zusammen mit dem Hauptbranch-Stand „Deploy ohne Fehlerlücke“);
   live geprüft: „Über dies.das“ auf /konto, App-Regeln für Fußzeile/Brotkrumen/Cookie-Banner, Ladebalken- und Tipp-CSS.
+- 15.12.2026: U8 entschieden: Newsletter-Box bleibt auch in der App (Auftraggeber „Nein, bleibt“). U1–U8 damit erledigt.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
