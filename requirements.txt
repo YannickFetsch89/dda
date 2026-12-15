@@ -8,5 +8,7 @@ apscheduler==3.10.4
 fuzzywuzzy==0.18.0
 python-Levenshtein==0.25.1
 Pillow==10.3.0
+# google-auth: OAuth für den FCM-Versand (pipeline/push_versand.py, Plan docs/plan-app-2026-11-25.md P1)
+google-auth==2.63.6
 # Hinweis: ffmpeg (für Reels im Social-Job, Plan docs/plan-social-2026-11-25.md) ist eine Systemabhängigkeit
 # und wird im Workflow per apt-get installiert, nicht via pip.

@@ -102,7 +102,7 @@ export function EventKarte({ e, heute, variante = "standard", rang, gross = fals
         {variante !== "reihe" && <KatBadge slug={e.kategorie} />}
         {rang !== undefined && <span className="rang">{rang}</span>}
       </Bild>
-      <HerzButton id={e.id} titel={e.titel} />
+      <HerzButton id={e.id} titel={e.titel} laufzeit={e.datum_bis && e.datum_bis > e.datum ? { datum: e.datum, datumBis: e.datum_bis } : undefined} />
       <div className="karte__text">
         <span className="meta">
           <MonatsLabel datum={e.datum} heute={heute} />

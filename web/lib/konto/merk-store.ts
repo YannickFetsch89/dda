@@ -7,10 +7,15 @@
 //   ddd-merkliste-warteschlange Herz-Klicks, die noch zum Server müssen
 //   ddd-merkliste-geraet        Merkungen, die nur auf diesem Gerät liegen dürfen (neutral benannt, E13)
 // Kontomodus = Hinweis-Cookie ddd_konto=1 (vom Server gesetzt, Plan 3.2).
+import { pushTokenFuerAbmelden } from "../app";
+import { APP_PUSH } from "../schalter";
 import {
   geraetelisteNachUebernahme, herzAntwortEinordnen, herzImKonto, offeneLoeschungen, sichtbareListe,
   uebernahmeEntscheiden, vereinigen, warteschlangeAnwenden, type UebernahmeAntwort, type WarteEintrag,
 } from "./merk-logik";
+
+/** Fenster-Ereignis nach einem Merken, das der Server bestätigt hat: detail { id, gespeichert: "konto" | "geraet" } */
+export const MERKEN_GESPEICHERT_EVENT = "ddd-merken-gespeichert";
 
 export const SCHLUESSEL = {
   geraet: "ddd-merkliste",
@@ -249,7 +254,9 @@ function offeneLoeschungenEinreihen() {
  */
 export async function abmelden(ueberall: boolean): Promise<boolean> {
   if (kontomodus()) await mitSperre(schlangeSenden);
-  const r = await abruf("/api/konto/abmelden", json({ ueberall }));
+  // In der App das Push-Token mitschicken: die Route nimmt dieses Gerät aus dem Konto (Plan App Abschnitt 3 Punkt 5)
+  const pushToken = APP_PUSH ? pushTokenFuerAbmelden() : null;
+  const r = await abruf("/api/konto/abmelden", json(pushToken ? { ueberall, push_token: pushToken } : { ueberall }));
   if (r.status === 200 || r.status === 401 || r.status === 404) {
     lokalAbmelden();
     return true;
@@ -309,6 +316,10 @@ async function schlangeSenden(): Promise<void> {
     if (i >= 0) rest.splice(i, 1);
     if (art.art === "ok") {
       const spiegel = liste(SCHLUESSEL.spiegel).filter((x) => x !== e.id);
+      // Fenster „Wann willst du hin?“ (Plan App A19) erst, wenn das Merken im Konto gespeichert ist
+      if (e.op === "merken") {
+        window.dispatchEvent(new CustomEvent(MERKEN_GESPEICHERT_EVENT, { detail: { id: e.id, gespeichert: art.gespeichert } }));
+      }
       if (e.op === "merken" && art.gespeichert === "geraet") {
         schreiben(SCHLUESSEL.nurGeraet, vereinigen(liste(SCHLUESSEL.nurGeraet), [e.id]));
         schreiben(SCHLUESSEL.spiegel, spiegel);

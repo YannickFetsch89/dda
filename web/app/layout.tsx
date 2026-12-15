@@ -12,6 +12,8 @@ import { jsonLdText } from "@/lib/json-ld";
 import { KONTO_SCRIPT } from "@/lib/konto/kopf-skript";
 import { APP_SCRIPT } from "@/lib/app-kopf-skript";
 import { AppBruecke, AppPause } from "@/components/app-bruecke";
+import { APP_PUSH } from "@/lib/schalter";
+import { WannWillstDuHin } from "@/components/push";
 import { Startanimation } from "@/components/startanimation";
 import { Ladebalken } from "@/components/ladebalken";
 import "./globals.css";
@@ -78,6 +80,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <CookieBanner />
         <AppBruecke />
+        {/* „Wann willst du hin?“ nach dem Merken mehrtägiger Events (Plan App A19, nur mit APP_PUSH in der App) */}
+        {APP_PUSH && kontenAktiv() && <WannWillstDuHin />}
         {/* Startanimation beim Kaltstart der App (Plan App-Erlebnis E2–E6); im Browser ohne Wirkung */}
         <Startanimation />
         {/* Dünner Balken oben beim Seitenwechsel (Plan App-Erlebnis U7) */}

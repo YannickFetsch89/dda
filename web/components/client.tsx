@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { MAGAZIN_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { APP_PUSH, MAGAZIN_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { heuteBerlin } from "@/lib/datum";
+import { wannVormerken } from "@/lib/wann";
 import { appTeilen, externOeffnen, istApp } from "@/lib/app";
 import {
   KONTO_EVENT, angemeldetOhneAlter, kontomodus, merkAbonnieren, merkenUmschalten, merkSnapshot, SCHLUESSEL, type KontoZustand,
@@ -31,7 +33,13 @@ function erstesMerkenMelden() {
   window.dispatchEvent(new Event(ERSTES_MERKEN_EVENT));
 }
 
-export function HerzButton({ id, titel, gross = false }: { id: string; titel: string; gross?: boolean }) {
+/**
+ * Herz. laufzeit nur bei mehrtägigen Events: In der App mit Konto öffnet danach „Wann willst du hin?“ (Plan App A19,
+ * Schalter APP_PUSH), sobald der Server das Merken im Konto bestätigt hat.
+ */
+export function HerzButton({
+  id, titel, gross = false, laufzeit,
+}: { id: string; titel: string; gross?: boolean; laufzeit?: { datum: string; datumBis: string | null } }) {
   const gemerkt = useMerkliste().includes(id);
   return (
     <button
@@ -42,7 +50,11 @@ export function HerzButton({ id, titel, gross = false }: { id: string; titel: st
       onClick={(ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        if (merkenUmschalten(id)) erstesMerkenMelden();
+        const jetztGemerkt = merkenUmschalten(id);
+        if (jetztGemerkt) erstesMerkenMelden();
+        if (jetztGemerkt && APP_PUSH && laufzeit?.datumBis && istApp() && kontomodus()) {
+          wannVormerken({ id, titel, datum: laufzeit.datum, datumBis: laufzeit.datumBis }, heuteBerlin());
+        }
       }}
     >
       <span className="icon" aria-hidden data-icon="favorite" />
@@ -319,7 +331,7 @@ function istAktiv(pfad: string | null, href: string) {
 }
 
 // Profil-Tab: Übersicht und Unterseiten von Mein dies.das samt „Für dich“; für Gäste auch Anmelden & Co.
-const PROFIL_PFADE = new Set(["/konto", "/konto/einstellungen", "/konto/datenschutz", "/konto/interessen", "/konto/erlebt", "/konto/willkommen", "/konto/fuer-dich"]);
+const PROFIL_PFADE = new Set(["/konto", "/konto/einstellungen", "/konto/datenschutz", "/konto/interessen", "/konto/erlebt", "/konto/willkommen", "/konto/fuer-dich", "/konto/mitteilungen"]);
 export function istAktivKonto(pfad: string | null, href: string) {
   if (pfad === null) return false;
   if (href === "/konto") return PROFIL_PFADE.has(pfad);

@@ -3,12 +3,13 @@
 // das Kopf-Skript einen Kaltstart gemeldet hat (html[data-start="warten"], lib/app-kopf-skript.ts), und lädt erst dann
 // die eigentliche Animation (startanimation-ebene.tsx mit CSS-Modul). Im Browser lädt er nichts nach.
 // Kein Start bei: App-Link-Start (die Brücke springt gleich zur Zielseite), Zurückholen aus dem Hintergrund (Seite wird
-// nicht neu geladen), Seitenwechseln (Merker in sessionStorage). Start über eine Mitteilung: mit Schritt 5 (Push) ergänzen.
+// nicht neu geladen), Seitenwechseln (Merker in sessionStorage), Start über eine Mitteilung (Push, Schritt 5: die Brücke
+// meldet MITTEILUNG_START_EVENT und springt gleich zur Zielseite – die Animation bricht ab, ohne Konto-Hinweis).
 // Danach, wenn fällig, der Konto-Hinweis (E9–E11): nur nach der Animation, also nie beim Start über einen Link und höchstens
 // einmal je App-Start.
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { appUeberLinkGestartet, istApp } from "@/lib/app";
+import { appUeberLinkGestartet, istApp, MITTEILUNG_START_EVENT } from "@/lib/app";
 import { KONTO_HINWEIS_MERKER, kontoHinweisErlaubt, kontoHinweisFaellig } from "@/lib/konto-hinweis";
 
 const Ebene = dynamic(() => import("./startanimation-ebene"), { ssr: false });
@@ -40,6 +41,12 @@ export function Startanimation() {
   useEffect(() => {
     if (document.documentElement.dataset.start !== "warten") return;
     let abgebrochen = false;
+    const mitteilung = () => {
+      abgebrochen = true;
+      setAn(false);
+      abdeckungWeg();
+    };
+    window.addEventListener(MITTEILUNG_START_EVENT, mitteilung);
     void appUeberLinkGestartet().then((link) => {
       if (abgebrochen) return;
       // Inzwischen hat das Kopf-Skript die Abdeckung selbst entfernt (zu langsam): dann keine Animation mehr
@@ -48,6 +55,7 @@ export function Startanimation() {
     });
     return () => {
       abgebrochen = true;
+      window.removeEventListener(MITTEILUNG_START_EVENT, mitteilung);
     };
   }, []);
 

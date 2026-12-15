@@ -1,11 +1,12 @@
 "use client";
 import { useEffect } from "react";
 import { appBrueckeStarten } from "@/lib/app";
+import { APP_PUSH } from "@/lib/schalter";
 
 /** Startet die Brücke zur App-Hülle (lib/app.ts). Im Browser ohne Wirkung. Rendert nichts. */
 export function AppBruecke() {
   useEffect(() => {
-    appBrueckeStarten();
+    appBrueckeStarten(APP_PUSH);
   }, []);
   return null;
 }

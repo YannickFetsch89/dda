@@ -2995,3 +2995,43 @@ html[data-app] .app-pause {
 }
 html[data-app] .app-pause p { max-width: 320px; margin: 0; font-size: 17px; line-height: 1.5; }
 html[data-app] .app-pause__marke { color: var(--ddd-gold); font-weight: 700; font-size: 22px; }
+
+/* ── Push-Mitteilungen der App (Plan App Schritt 5, components/push.tsx; nur mit APP_PUSH) ───────────────────── */
+.push-kasten {
+  display: flex; gap: 14px; align-items: flex-start; margin-top: 24px; padding: 20px;
+  background: var(--ddd-navy); color: var(--ddd-on-navy); border-radius: 22px;
+}
+.push-kasten__symbol { font-size: 30px; color: var(--ddd-gold); flex: 0 0 auto; }
+.push-kasten__text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.push-kasten__text p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ddd-on-navy-muted); }
+.push-kasten__titel { margin: 0; font-size: 24px; line-height: 1.1; color: var(--ddd-on-navy); }
+p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
+.push-kasten__knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.push-kasten .konto-textknopf { color: var(--ddd-on-navy); min-height: 44px; }
+.push-widerruf { margin: 16px 0 0; font-size: 14px; color: var(--ddd-text-muted); }
+.push-widerruf .konto-textknopf { min-height: 44px; }
+.push-hinweis { margin: 8px 0 0; font-size: 14px; color: var(--ddd-text-muted); }
+.push-seite .konto-einw .formular__check span { line-height: 1.5; }
+
+.wann-dialog {
+  width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 22px; padding: 22px 20px;
+  background: var(--ddd-surface); color: var(--ddd-text-body);
+}
+.wann-dialog::backdrop { background: rgba(5, 8, 14, 0.55); }
+.wann-dialog h2 { margin: 0 0 6px; font-size: 26px; color: var(--ddd-text); }
+.wann-dialog p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.wann-dialog__event { font-weight: 700; color: var(--ddd-text); }
+.wann-dialog input[type="date"] {
+  width: 100%; height: 48px; padding: 0 12px; font: inherit; border: 1px solid var(--ddd-border);
+  border-radius: var(--r-md); background: var(--ddd-surface); color: var(--ddd-text);
+}
+.wann-dialog__knoepfe { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.wann-dialog__knoepfe .btn { height: 48px; }
+
+.geplante-tage { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--ddd-border); border-radius: var(--r-md); background: var(--ddd-surface); }
+.geplante-tage__titel { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--ddd-text); }
+.geplante-tage ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.geplante-tage li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.geplante-tage__name { font-weight: 600; color: var(--ddd-text); flex: 1 1 100%; }
+.geplante-tage__tag { font-size: 14px; color: var(--ddd-text-muted); }
+.geplante-tage .konto-textknopf { min-height: 44px; }

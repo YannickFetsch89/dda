@@ -78,15 +78,17 @@ CREATE POLICY "Eigene Merkliste planen" ON public.merkliste
 -- Gemerkte Events von Konten mit mindestens einem Gerät „Erinnerungen an“, die morgen Erinnerungstag sein können:
 -- Beginn, letzter Tag oder gewählter Tag ist morgen. Die genaue Regel (eintägig / gewählter Tag in der Laufzeit /
 -- sonst letzter Tag, A19) wendet pipeline/push_versand.py an. Abgesagte und abgelehnte Events nie.
-CREATE OR REPLACE FUNCTION public.push_erinnerung_kandidaten(morgen DATE)
+-- DROP vorher: Bei einer Wiederholung mit geänderten Spalten kann CREATE OR REPLACE den Rückgabetyp nicht ändern.
+DROP FUNCTION IF EXISTS public.push_erinnerung_kandidaten(DATE);
+CREATE FUNCTION public.push_erinnerung_kandidaten(morgen DATE)
 RETURNS TABLE (nutzer_id UUID, event_id UUID, titel TEXT, ort TEXT, uhrzeit TEXT, datum DATE, datum_bis DATE,
-               geplant_am DATE, sensibel BOOLEAN)
+               geplant_am DATE, sensibel BOOLEAN, slug TEXT, kategorie TEXT)
 LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
     SELECT m.nutzer_id, e.id, e.titel, e.ort, to_char(e.uhrzeit, 'HH24:MI'), e.datum, e.datum_bis, m.geplant_am,
-           EXISTS (SELECT 1 FROM public.event_sensibel s WHERE s.event_id = e.id)
+           EXISTS (SELECT 1 FROM public.event_sensibel s WHERE s.event_id = e.id), e.slug::text, e.kategorie::text
       FROM public.merkliste m
       JOIN public.events e ON e.id = m.event_id
      WHERE NOT e.abgesagt
@@ -95,7 +97,7 @@ AS $$
             OR e.datum_bis = push_erinnerung_kandidaten.morgen
             OR m.geplant_am = push_erinnerung_kandidaten.morgen)
        AND EXISTS (SELECT 1 FROM public.push_geraete g WHERE g.nutzer_id = m.nutzer_id AND g.erinnerungen)
-     ORDER BY m.nutzer_id, e.datum, e.uhrzeit NULLS LAST
+     ORDER BY m.nutzer_id, e.datum, e.uhrzeit NULLS LAST, e.id   -- eindeutig: der Job liest seitenweise
      LIMIT 50000
 $$;
 
