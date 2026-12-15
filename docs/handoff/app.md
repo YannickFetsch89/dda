@@ -114,11 +114,10 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
    Überspringen), Befunde 7/17/19/22, neues Icon, Fehlerseite (Flugmodus) auf dem Xiaomi.
 2. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
 3. Geräteprüfung (Schritt 4) abschließen.
-4. **Push (Schritt 5) gebaut** (de61a2b, nicht deployt, Schalter `APP_PUSH` aus; Plan „Umsetzung Schritt 5“ P1–P7):
-   - Wartet auf Cursor (Plan Anhang B) und auf die Freigabe des Wortlauts „Wochenend-Tipps“ (`web/lib/konto/texte.ts`,
-     `TEXT.pushWochenende`, Entwurf; bei Änderung neue Version und SQL neu erzeugen).
-   - Reihenfolge Livegang (P6): Auftraggeber führt `database/push_2026-12-15.sql`, dann
-     `database/einwilligungstexte_2026-12-15.sql` aus → Deploy → Firebase-Dienstkonto anlegen (Firebase-Konsole →
+4. **Push (Schritt 5) deployt mit Schalter `APP_PUSH` aus** (Merge 9a212aa, Lauf 49580988512, 15.12.; Plan „Umsetzung
+   Schritt 5“ P1–P7). Beide SQL-Dateien sind ausgeführt (alles „ok“), Wortlaut `push-wochenende-2026-12` damit freigegeben.
+   - Offen vor dem Einschalten: Cursor-Prüfung (Plan Anhang B), Befunde einarbeiten.
+   - Weiter (P6): SQL ✓ → Deploy ✓ → Firebase-Dienstkonto anlegen (Firebase-Konsole →
      Projekteinstellungen → Dienstkonten → neuen privaten Schlüssel; Datei nur nach `C:\diesdas-app-schluessel`), als
      Secret `FIREBASE_DIENSTKONTO_JSON` (Base64) und `FIREBASE_PROJEKT_ID` = `diesdas-app` setzen → `APP_PUSH` an
      (Commit + Deploy) → auf dem Xiaomi Wochenend-Tipps einschalten → Token aus `push_geraete` als Secret
