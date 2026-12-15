@@ -196,6 +196,9 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Gerätecheck (Kaltstart als Gast: Blatt nach der Animation; Leiste in den Guides am Handy).
 - 15.12.2026: Nachanpassung G3 (Auftraggeber): Guide-Pillen am Desktop nur so breit wie ihr Inhalt, Rest der Zeile frei;
   live mit 6c21846 (Deploy 49553281427).
+- 15.12.2026: Konto-Hinweis wirkt dem Auftraggeber zu schlicht: Vorschau mit dem heutigen Stand (A) und vier Alternativen
+  (B Navy & Gold, C Kategorie-Wolke, D Merkliste überall, E Goldband), gleicher freigegebener Text:
+  `app/vorschau/konto-hinweis.vorlage.html` (`node app/vorschau/bauen.mjs konto-hinweis`). Auswahl durch den Auftraggeber offen.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
