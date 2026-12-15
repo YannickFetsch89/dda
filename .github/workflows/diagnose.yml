@@ -25,7 +25,18 @@ jobs:
             echo "--- Herzschlag-Fallback /tmp:"; tail -5 /tmp/dda-waechter.txt 2>/dev/null || echo "keiner"
             echo "--- Starts/Abstürze laut Log:"; grep -n "wird gestartet\|beendet (Code\|Wächter:" logs/website.log 2>/dev/null | tail -10 || true
             echo "--- Speicher-Fehler im Log:"; grep -c "heap out of memory" logs/website.log logs/website.log.1 2>/dev/null || true
-            echo "--- Größe Logs:"; du -sh logs 2>/dev/null || true
+            echo "--- Größe Logs/Build-Ordner:"; du -sh logs web/.next web/.next-a web/.next-b 2>/dev/null || true
+            # Bauen neben der laufenden Website (Plan Deploy ohne Fehlerlücke, E7): aktiver Ordner, Bau-Markierung, Ausweichen
+            echo "--- Build-Ordner laut next-ordner:"; cat /home/dies_das_duesseldorfadmin/bin/next-ordner 2>/dev/null || echo "fehlt (.next)"
+            echo "--- Bau-Markierung next-baut:"; cat /home/dies_das_duesseldorfadmin/bin/next-baut 2>/dev/null || echo "fehlt"
+            echo "--- BUILD_ID je Ordner:"; for O in .next .next-a .next-b; do echo "$O: $(cat "web/$O/BUILD_ID" 2>/dev/null || echo –)"; done
+            LETZTER_ORDNER=$(grep "Website wird gestartet (Ordner" logs/website.log 2>/dev/null | tail -1 | sed -n 's/.*(Ordner \(.*\))$/\1/p')
+            SOLL_ORDNER=$(cat /home/dies_das_duesseldorfadmin/bin/next-ordner 2>/dev/null || echo .next)
+            echo "--- Letzte Startzeile nennt: ${LETZTER_ORDNER:-– (noch keine Startzeile mit Ordner)}"
+            if [ -n "$LETZTER_ORDNER" ] && [ "$LETZTER_ORDNER" != "$SOLL_ORDNER" ]; then
+              echo "WARNUNG: Website läuft aus $LETZTER_ORDNER, next-ordner nennt $SOLL_ORDNER (website.sh ist ausgewichen)"
+            fi
+            echo "--- git status (soll leer sein):"; git status --porcelain 2>/dev/null | head -20 || true
             echo "--- Letzte 30 Zeilen website.log:"; tail -30 logs/website.log 2>/dev/null || echo "Log fehlt"
             # Voraussetzungen für Node 22 im Home (Plan Ausfallsicherheit, Schritt B0) – nur lesen; einzige Ausnahme ist
             # eine Test-Kopie von /usr/bin/true, die sofort wieder gelöscht wird.

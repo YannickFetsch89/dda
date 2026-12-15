@@ -129,7 +129,8 @@ describe("Testlücken aus Cursor-Prüfung 7", () => {
     const wf = join(process.cwd(), "..", ".github", "workflows");
     const deploy = readFileSync(join(wf, "deploy.yml"), "utf8");
     const unset = deploy.search(/unset META_TOKEN META_PAGE_ID META_IG_ID SOCIAL_JOB_SCHLUESSEL SOCIAL_TAKT_SCHLUESSEL/);
-    const build = deploy.search(/^\s*npm run build\s*$/m);
+    // Seit „Deploy ohne Fehlerlücke“ baut der Deploy mit DDA_NEXT_ORDNER=<Ordner> vor npm run build
+    const build = deploy.search(/^\s*(?:DDA_NEXT_ORDNER=\S+\s+)?npm run build\b/m);
     expect(unset).toBeGreaterThan(0);
     expect(build).toBeGreaterThan(unset);
     expect(deploy).not.toMatch(/echo[^\n]*\$META_TOKEN|echo[^\n]*\$\{?WERT\}?"?\s*$/m);
