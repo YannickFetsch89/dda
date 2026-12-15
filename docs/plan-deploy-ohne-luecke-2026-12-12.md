@@ -401,3 +401,30 @@ Schreibe den Bericht nach docs/cursor-schlussblick-deploy-ohne-luecke-2026-12-12
 Schwere (hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan umsetzungsreif: ja/nein“ – „ja“ nur,
 wenn kein Befund mit Schwere hoch oder mittel offen ist.
 ```
+
+## Anhang G – Prüfauftrag für Cursor (eigene Gesamtprüfung K1–K7)
+
+```text
+Du prüfst im Projekt DiesDasDüsseldorf (Ordner C:\Claude_DDD) die Änderungen aus Claudes eigener Gesamtprüfung im Plan
+docs/plan-deploy-ohne-luecke-2026-12-12.md (Historie, Eintrag „Eigene Gesamtprüfung (Claude)“ 15.12.2026; geändert: E6, E7,
+E9, F1, V0, V1, V3, Abnahme 2, Risiken). Ändere nichts außer deinem Bericht. Jeder Befund braucht einen Beleg (Datei und
+Zeile, Next-Quelltext unter web/node_modules/next, Version 16.4.6).
+
+Prüfe:
+1. K1/E6: Stimmt, dass next build nur den eigenen <distDir>/dev/types aus der Typprüfung filtert
+   (lib/typescript/runTypeCheck.js) und eine veraltete validator.ts eines anderen eingeschlossenen Ordners den Build
+   scheitern lässt? Trägt die Lösung typescript.tsconfigPath mit tsconfig.next-a.json / tsconfig.next-b.json
+   („extends“ + eigenes include)? Gilt tsconfigPath wirklich für Typprüfung, das Nachtragen fehlender Einträge und die
+   Pfad-Aliase @/* – auch unter Turbopack (prüfe, woher Turbopack die Aliase liest)? Bleibt git status sauber? Was
+   passiert mit next-env.d.ts?
+2. K2/E7: Admin-Technik-Route (web/app/api/admin/technik/route.ts) – ist DDA_NEXT_ORDNER zur Laufzeit im Next-Prozess
+   verfügbar (website.sh exportiert sie vor next start)?
+3. K3/E7: Sind die set -e-Regeln vollständig? Gibt es im geplanten Deploy-Block weitere Befehle, die regulär mit
+   Code ≠ 0 enden (z. B. [ … ] && … als letzter Befehl, grep ohne Treffer, kill auf tote PID, cmp)?
+4. K4: Ist der Wegfall von V0 vertretbar (Maßzahl aus deploy.yml Z. 73 in jedem Deploy-Log)?
+5. Neue Widersprüche oder offene Fragen außer F2?
+
+Schreibe den Bericht nach docs/cursor-pruefung-k1-k7-deploy-ohne-luecke-2026-12-15.md: nummerierte Befunde mit Schwere
+(hoch/mittel/niedrig), Beleg und wörtlichem Ersatztext, am Ende „Plan freigabefähig: ja/nein“ – „ja“ nur, wenn kein
+Befund mit Schwere hoch oder mittel offen ist.
+```
