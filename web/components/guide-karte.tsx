@@ -110,7 +110,7 @@ const POPUP_VERSATZ: maplibregl.Offset = {
 };
 
 /** Schiebt die Karte so, dass das Popup ganz sichtbar ist (8 px Rand); am Rand des Kartenausschnitts hilft der Anker. */
-function popupInSicht(map: maplibregl.Map, popup: maplibregl.Popup) {
+function popupInSicht(map: maplibregl.Map, popup: maplibregl.Popup, runde = 0) {
   if (!popup.isOpen()) return;
   // Bild noch nicht geladen: nach dem Laden noch einmal prüfen (Höhe kann sich ändern, z. B. Bild fällt weg)
   const bild = popup.getElement().querySelector("img");
@@ -133,7 +133,11 @@ function popupInSicht(map: maplibregl.Map, popup: maplibregl.Popup) {
   else if (p.bottom > k.bottom - rand) dy = p.bottom - (k.bottom - rand);
   if (p.left < k.left + rand) dx = p.left - (k.left + rand);
   else if (p.right > k.right - rand) dx = p.right - (k.right - rand);
-  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 250 });
+  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+    map.panBy([dx, dy], { duration: 250 });
+    // Wechselt MapLibre beim Schieben die Seite des Fensters, einmal nachprüfen (höchstens zwei Runden, kein Pendeln)
+    if (runde < 1) map.once("moveend", () => popupInSicht(map, popup, runde + 1));
+  }
 }
 
 /** Popup-Inhalt per DOM (Texte über textContent – keine HTML-Injektion aus Datenbankwerten). */

@@ -268,6 +268,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Bildladen schiebt `popupInSicht` die Karte um den Rest, oben gerechnet ab der Unterkante klebender Leisten. Spitze in
   allen Richtungen in Flächenfarbe (`globals.css`). Lokal mit Live-Daten geprüft (Pin oben/Mitte/unten/links/rechts,
   Fenster bis 348 px, Karte halb unter den Leisten): Fenster immer ganz sichtbar, mindestens 8 px Rand.
+- 16.12.2026: Cursor-Prüfung 8 (`docs/cursor-pruefung8-app-erlebnis-2026-12-16.md`, Anhang H): deploybereit ja, drei
+  geringe Befunde; Befund 1 umgesetzt (zweite Sichtprüfung nach `panBy`), 2 und 3 ohne Änderung (begründet im Bericht).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
