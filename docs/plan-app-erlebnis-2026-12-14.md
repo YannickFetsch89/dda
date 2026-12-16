@@ -487,3 +487,32 @@ Vorschlag) und einem Fazit „deploybereit ja/nein“.
    `#a0aec0`/`#f7f8fa` auf Navy-Glas)?
 5. Rückweg: Mit `TABLEISTE_SCHWEBEND = false` exakt die bisherige Leiste und die bisherigen Abstände?
 
+## Anhang H. Prompt für die Cursor-Prüfung: Seitenbreite und Guide-Karte G2 (vor dem Deploy, 16.12.2026)
+
+Prüfe bitte vor dem Deploy zwei Korrekturen im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097`
+(holen mit `git fetch origin claude/fork-app-885097`). Grundlage: `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 4
+(Historie, Einträge vom 16.12.2026 zu `/kategorie/food` und zu G2). Unterschiede: `git show 0bbdcaa` (Seitenbreite) und
+`git show db8cdc7` (Guide-Karte). Ändere keinen Code, sondern schreibe einen Bericht nach
+`docs/cursor-pruefung8-app-erlebnis-2026-12-16.md` mit Befunden (Schwere kritisch/mittel/gering, Datei:Zeile, Ursache,
+Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+**A. Seitenbreite (0bbdcaa, `web/app/globals.css`)**
+1. `.zeile .preis` kürzt lange Preise mit „…“ (höchstens 30 %). Wirkt das überall, wo `ListenZeile` bzw. `.zeile`
+   vorkommt (Startseite, Wochenende, Kategorie-Seiten, Stadtteile, Band-Bereiche `.band`), ohne kurze Preise wie
+   „kostenlos“ oder „ab 12 €“ unnötig abzuschneiden? Bleibt der Titel ausreichend breit?
+2. `.stadtteil-raster` und `.bezirke` mit `minmax(0, 1fr)` (Handy, Tablet 768–1199 px, Desktop ab 1200 px mit
+   `minmax(0, 1fr) minmax(0, 1.2fr)` und klebender Karte): gleiche Optik wie vorher, nur ohne Überbreite?
+3. Gibt es weitere Stellen mit `white-space: nowrap` in Flex- oder Grid-Elementen ohne `min-width: 0`/`minmax(0, …)`,
+   die bei langen Daten (Titel, Orte, Preise) die Seite auf dem Handy verbreitern können? Bitte als Liste.
+
+**B. Guide-Karte G2 (db8cdc7, `web/components/guide-karte.tsx`, Popup-Spitze in `globals.css`)**
+4. Popup ohne festen Anker mit `POPUP_VERSATZ` je Seite: Stimmen die Abstände zum Pin (Tropfen ~40 px, Spitze auf dem
+   Ort) für alle acht Anker, ohne dass das Fenster den Pin verdeckt?
+5. `easeTo` mit `zoom: Math.max(map.getZoom(), 13)` beim Tippen auf einen Pin: Nebenwirkungen auf „In diesem Bereich
+   suchen“ (`bewegt`, `bereich`), Standort-Ansicht, Spielplatz-/Weihnachtsmarkt-/Club-Karten?
+6. `popupInSicht`: Rechenweg (Vorzeichen von `panBy`, `oben` aus klebenden Leisten `.kopf`, `.katleiste`,
+   `.gd-sticky`, Rückfall auf den Kartenrand bei zu wenig Platz, Nachprüfung nach dem Bildladen). Gibt es Fälle mit
+   Endlosschleife oder Springen (Anker wechselt nach `panBy`), oder ein `moveend` eines alten Flugs, der zu früh prüft?
+7. Desktop ab 1200 px (Liste neben der Karte, eigener Scrollbereich): unverändertes Verhalten außer dem Mindest-Zoom?
+8. Dunkler Modus: Spitze des Fensters in allen Richtungen in `--ddd-surface`?
+
