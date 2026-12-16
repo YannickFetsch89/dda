@@ -1,7 +1,8 @@
 # Plan: Instagram-Handles der Häuser in `orte.instagram` (16.12.2026)
 
 Status: **freigegeben 16.12.2026** (F1–F6 beantwortet, Abschnitt 5); Cursor-Prüfung „freigabefähig: ja“, Befunde
-eingearbeitet (Abschnitt 10). Nächster Schritt: Meta-Recht `instagram_manage_insights` klären, dann Schritt 0. Nichts gebaut.
+eingearbeitet (Abschnitt 10); Nachprüfung des kompletten Plans „freigabefähig: ja“, Punkte A–D eingearbeitet.
+Nächster Schritt: Schritt 0 (Rechte des vorhandenen Tokens auslesen + Abgleich testen). Nichts gebaut.
 Auftrag: Auftraggeber über die Social-Sitzung (Briefing im Notizordner, 16.12.2026): „Wir müssen viel mehr mit
 Verlinkungen, Collabs und Mentions arbeiten. Dafür brauchen wir für jeden Veranstalter das Instagram-Handle …“
 Nutzung der Handles (Erwähnungen, später Markierungen und Collabs): Social-Sitzung, `docs/handoff/social.md`,
@@ -46,9 +47,10 @@ Benutzername): **noch nicht getestet** – die lokale `secrets/meta.env` ist sei
 nur als GitHub-Secret (`META_TOKEN`, `META_IG_ID`). Laut Meta-Doku braucht der Abruf `instagram_basic`,
 `pages_read_engagement` **und `instagram_manage_insights`** (bei Rolle über Business Manager zusätzlich `ads_read`). Die
 ersten drei ohne Insights hat unser Systembenutzer-Token (`tools/meta_pruefen.py`, `PFLICHT_RECHTE`);
-**`instagram_manage_insights` fehlt dort voraussichtlich** (Cursor-Befund 1) – der Auftraggeber muss es beim
-Systembenutzer-Token im Business Manager ergänzen und das GitHub-Secret `META_TOKEN` neu setzen (Anleitung kommt mit
-Schritt 0). Risiko: Für fremde Konten könnte Meta später „Advanced Access“ (App-Prüfung) verlangen – Schritt 0 klärt das;
+**`instagram_manage_insights` fehlt dort voraussichtlich** (Cursor-Befund 1). Schritt 0 liest deshalb zuerst die
+Rechte des vorhandenen Tokens aus und testet den Abgleich; nur wenn das Recht wirklich fehlt, ergänzt der Auftraggeber
+es beim Systembenutzer-Token im Business Manager und setzt das GitHub-Secret `META_TOKEN` neu (Anleitung kommt mit dem
+Ergebnis), dann folgt ein zweiter Test (Nachprüfung A). Risiko: Für fremde Konten könnte Meta später „Advanced Access“ (App-Prüfung) verlangen – Schritt 0 klärt das;
 kein Blocker, der Plan läuft notfalls ohne Abgleich (alles „prüfen“). Private Konten liefert die API nicht (dann „prüfen“).
 
 **Instagram selbst wird nicht abgerufen** (Nutzungsbedingungen verbieten Scraping, Sperrgefahr für unser Konto).
@@ -60,7 +62,9 @@ kein Blocker, der Plan läuft notfalls ohne Abgleich (alles „prüfen“). Priv
 - Website: `orte.webseite`; fehlt sie, die häufigste Domain aus `events.quelle_url` des Orts, **nur** wenn sie in einer
   festen **Allowlist** (Host → Haus-Scraper, gepflegt im Modul, nur Tier-2/3-Quellen aus `main.py` `QUELLEN`) steht.
   Tier-1-Hosts und Ticketshops sind **hart gesperrt** (Rausgegangen, Ticketmaster, visitduesseldorf, AllEvents, Meetup,
-  PRINZ, Stagedates, Kulturportal, RA, Eventim, neanderticket …). Hosts werden normalisiert (`www.` weg, nur Host).
+  PRINZ, Stagedates, Kulturportal, RA, Eventim, neanderticket …). Die Sperrliste im Code ist **vollständig**: alle
+  Tier-1-Hosts aus `QUELLEN` plus alle Anbieter aus `scraper/utils/ticket_link.py` (`ANBIETER`, z. B. Reservix,
+  ADticket, pretix, Live Nation, ticket.io …; Nachprüfung B). Hosts werden normalisiert (`www.` weg, nur Host).
   Nicht in der Allowlist → keine Ableitung, Ort geht in die Handarbeit (Cursor-Befund 2).
 - Abruf: Startseite; ohne Treffer bis zu 2 Unterseiten, deren Link „Kontakt“, „Impressum“, „Social“ o. Ä. heißt.
   Scraping-Regeln aus CLAUDE.md: robots.txt, ≥ 2 s je Anfrage und Domain, realistischer User-Agent, Backoff bei 429.
@@ -68,7 +72,10 @@ kein Blocker, der Plan läuft notfalls ohne Abgleich (alles „prüfen“). Priv
 - Auslesen: Links `instagram.com/<handle>` mit **eigenem Extraktor** (`profil_links` in `scraper/orte/clubs_profil.py`
   nur als Vorbild, nicht 1:1 – er liefert auch RA-Links und filtert nichts; Cursor-Befund 4): ohne `/p/`, `/reel/`,
   `/reels/`, `/explore`, `/stories`, `/tv`, `/accounts`, ohne unser eigenes Konto; Handle-Muster `^[A-Za-z0-9._]{1,30}$`
-  wie Social.
+  wie Social. Hosts `instagram.com`, `www.`, `m.` gelten; `l.instagram.com` (Weiterleitung) wird verworfen, nicht
+  verfolgt; bei `instagram.com/_u/<handle>` zählt das zweite Pfadsegment; Query und Fragment werden ignoriert.
+  Gespeichert wird das Handle **kleingeschrieben** (Instagram unterscheidet nicht; Nachprüfung C). Derselbe
+  `_u`-Schutz kommt in die Normalisierung im Admin (4.4).
   Mehrere Handles → alle als Kandidaten (häufigstes/Footer zuerst).
 - Ein Handle bei mehreren Orten (z. B. alle Stadtbüchereien → `stadtbuechereien_duesseldorf`) ist erlaubt, aber nur
   als Rückfall (F6): Hat ein Haus ein **eigenes** Konto, geht dieses vor. Der Bericht fasst Orte mit gleichem Handle zu
@@ -102,7 +109,7 @@ Keine Schemaänderung. `orte.instagram` bleibt unberührt, außer nach F3. Ein v
   speichern nur ein Handle nach `^[A-Za-z0-9._]{1,30}$`; anderes wird mit Fehlermeldung abgelehnt.
 
 ### 4.5 Wiederholen
-Monatlich (oder von Hand): neue Orte und Orte ohne Handle; vorhandene Handles per Business Discovery nachprüfen
+Von Hand (F5); ein monatlicher Zeitplan erst nach Welle 2 (Nachprüfung D): neue Orte und Orte ohne Handle; vorhandene Handles per Business Discovery nachprüfen
 (Konto weg/umbenannt → Hinweis im Admin, nicht still löschen).
 
 ## 5. Entscheidungen (bitte beantworten)
@@ -126,8 +133,11 @@ Antworten des Auftraggebers (16.12.2026): F1–F5 wie vorgeschlagen; F6 ja, mit 
 ## 6. Schritte
 
 0. **Test Business Discovery** über einen kleinen manuellen GitHub-Workflow (5 bekannte Handles, nichts schreiben) –
-   klärt Rechte und Antwortfelder. Vorher: `instagram_manage_insights` am Token ergänzen (Auftraggeber, siehe 3) und in
-   `PFLICHT_RECHTE` von `tools/meta_pruefen.py` aufnehmen. Geht der Abgleich nicht, läuft der Plan ohne ihn (alles „prüfen“).
+   klärt Rechte und Antwortfelder. Ablauf (Nachprüfung A): (1) Rechte des vorhandenen Tokens auslesen und den Abgleich
+   testen; (2) nur bei fehlendem Recht ergänzt der Auftraggeber `instagram_manage_insights` am Token und setzt
+   `META_TOKEN` neu; (3) erneut testen. Parallel kommt das Recht in `PFLICHT_RECHTE` von `tools/meta_pruefen.py`.
+   Ein Fehler wegen „Advanced Access“ wird vom fehlenden Recht getrennt gemeldet. Geht der Abgleich nicht, läuft der
+   Plan ohne ihn (alles „prüfen“).
    Hinweis: GitHub startet einen Workflow von Hand nur, wenn die Datei auf dem Hauptbranch liegt – Schritt 0 braucht
    also einen kleinen Push (nur die Workflow-Datei und das Prüfskript, schreibt nichts) nach OK.
 1. Sammeln + Abgleich als Probe (nichts schreiben): Bericht je Ort (Kandidaten, Bewertung) als Artefakt des Laufs.
@@ -151,7 +161,7 @@ Vor dem Livegang von 2–4: Cursor-Prüfung der Umsetzung; Push nur nach OK.
 
 ## 9. Abnahme
 - Welle 1: für ≥ 80 % der 61 Häuser mit ≥ 10 Events ist `orte.instagram` gesetzt (automatisch gefunden oder von Hand).
-- Kein ungeprüftes Handle in `orte.instagram` (außer nach F3).
+- Kein ungeprüftes Handle in `orte.instagram` (F3: alles wird bestätigt).
 - Im nächsten Social-Post mit einem dieser Häuser erscheint die @-Erwähnung.
 
 ## 10. Cursor-Prüfung des Plans (16.12.2026)
@@ -161,12 +171,20 @@ Bericht `docs/cursor-pruefung-plan-orte-instagram-2026-12-16.md`, Urteil „frei
 - Befund 3 (gering, Handle-Muster im Admin-Feld): eingearbeitet in 4.4.
 - Befund 4 (gering, `profil_links` nicht 1:1): eingearbeitet in 4.1.
 
+Nachprüfung des kompletten Plans: `docs/cursor-nachpruefung-plan-orte-instagram-2026-12-16.md`, Befunde 1–4 erledigt,
+Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
+- A (Schritt 0 zuerst Rechte lesen und testen, Token erst bei Bedarf neu): 3 und Schritt 0.
+- B (Sperrliste vollständig aus Tier 1 + `ticket_link.ANBIETER`): 4.1.
+- C (`_u/`, `l.instagram.com`, Query, Kleinschreibung): 4.1 und 4.4.
+- D (Abnahme und 4.5 an F3/F5 angepasst): 4.5 und 9.
+
 ## Historie
 - 16.12.2026: Entwurf nach Briefing der Social-Sitzung; Bestand gezählt, Stichprobe Websites (9/15), Business Discovery
   noch ungetestet.
 - 16.12.2026: Freigabe; F1–F5 wie vorgeschlagen, F6 mit Gruppenprüfung (eigenes Konto vor übergeordnetem).
 - 16.12.2026: Cursor-Prüfung des Plans (`docs/cursor-pruefung-plan-orte-instagram-2026-12-16.md`, „freigabefähig: ja“),
   Befunde 1–4 eingearbeitet (Abschnitt 10).
+- 16.12.2026: Cursor-Nachprüfung des kompletten Plans „freigabefähig: ja“; Punkte A–D eingearbeitet.
 
 ---
 
