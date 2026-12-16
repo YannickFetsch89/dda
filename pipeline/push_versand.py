@@ -255,6 +255,9 @@ def wochenend_mitteilung() -> Mitteilung:
 
 # ── FCM HTTP v1 ────────────────────────────────────────────────────────────────────────────────────
 
+MITTEILUNG_FARBE = "#1B2540"  # Navy der Marke
+
+
 def fcm_nachricht(token: str, m: Mitteilung, kanal: str) -> dict:
     """Notification-Payload mit data.pfad, Android-Kanal und APNs ohne badge (Plan Abschnitt 4 „Mitteilung“)."""
     return {
@@ -262,7 +265,8 @@ def fcm_nachricht(token: str, m: Mitteilung, kanal: str) -> dict:
             "token": token,
             "notification": {"title": m.titel, "body": m.text},
             "data": {"pfad": m.pfad},
-            "android": {"notification": {"channel_id": kanal}},
+            # Farbe des Symbolkreises (Navy, Auftraggeber 16.12.2026); wirkt sofort, auch in App-Versionen mit Gold im Manifest
+            "android": {"notification": {"channel_id": kanal, "color": MITTEILUNG_FARBE}},
             "apns": {"payload": {"aps": {"sound": "default"}}},
         }
     }

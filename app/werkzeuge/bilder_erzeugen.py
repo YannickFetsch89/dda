@@ -67,6 +67,27 @@ def speichern(bild: Image.Image, ziel: Path, ohne_alpha: bool = False) -> None:
     print(f"  {ziel.relative_to(APP)} {bild.size[0]}×{bild.size[1]}")
 
 
+def einpassen(bild: Image.Image, kante: int, anteil: float) -> Image.Image:
+    """Sichtbaren Inhalt (Alpha) ausschneiden und mittig auf kante×kante einpassen, Inhalt höchstens anteil der Kante.
+    Für das Mitteilungssymbol: Android zeichnet es klein in einen Kreis, Ränder im SVG machen es nur kleiner."""
+    inhalt = bild.convert("RGBA").crop(bild.convert("RGBA").getchannel("A").getbbox())
+    ziel = kante * anteil
+    f = min(ziel / inhalt.width, ziel / inhalt.height)
+    inhalt = inhalt.resize((max(1, round(inhalt.width * f)), max(1, round(inhalt.height * f))), Image.LANCZOS)
+    flaeche = Image.new("RGBA", (kante, kante), (0, 0, 0, 0))
+    flaeche.paste(inhalt, ((kante - inhalt.width) // 2, (kante - inhalt.height) // 2), inhalt)
+    return flaeche
+
+
+def mitteilungssymbole(seite, symbol_weiss: str) -> None:
+    """Mitteilungssymbol: 24 dp, weiß auf transparent; das „d.“ füllt 20 dp (Android-Vorgabe 2 dp Rand).
+    Auftraggeber 16.12.2026: vorher füllte es nur gut ein Drittel und war in der Vorschau sehr klein."""
+    gross = rendern(seite, symbol_weiss, 1024, 1024, None, 1.0)
+    for dichte, f in DICHTEN.items():
+        klein = round(24 * f)
+        speichern(einpassen(gross, klein, 20 / 24), ANDROID_RES / f"drawable-{dichte}/ic_stat_diesdas.png")
+
+
 def main() -> None:
     standard = APP.parent / "web/public/logo"
     parser = argparse.ArgumentParser()
@@ -103,9 +124,8 @@ def main() -> None:
             # Adaptives Icon: 108 dp, sichtbarer Kreis 66 dp → das 512er-Logo auf 66/108 der Fläche
             vorder = round(108 * f)
             speichern(rendern(seite, icon_inhalt, vorder, vorder, None, 66 / 108), ANDROID_RES / f"mipmap-{dichte}/ic_launcher_foreground.png")
-            # Mitteilungssymbol: 24 dp, weiß auf transparent
-            klein = round(24 * f)
-            speichern(rendern(seite, symbol_weiss, klein, klein, None, 1.25), ANDROID_RES / f"drawable-{dichte}/ic_stat_diesdas.png")
+
+        mitteilungssymbole(seite, symbol_weiss)
 
         # Startbildschirm (Android bis 11 und Capacitor-Splash): nur Navy ohne Logo (App-Erlebnis E5, 16.12.2026)
         for ordner in sorted(ANDROID_RES.glob("drawable*")):
