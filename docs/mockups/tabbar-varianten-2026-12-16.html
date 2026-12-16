@@ -140,6 +140,19 @@
   html.dunkel [data-v="d"] .leiste a.aktiv { color: #f7f8fa; }
   html.dunkel [data-v="d"] .leiste a.aktiv .icon { background: #c9a84c; color: #1b2540; }
 
+  /* E/F – wie C, aber inaktiv Navy, aktiv Gold (E: Markengold #c9a84c, F: dunkleres Gold #8f7024 für Lesbarkeit) */
+  :is([data-v="e"], [data-v="f"]) .leiste { height: 58px; padding: 4px 6px; border-radius: 29px; background: rgba(255,255,255,.74);
+    border: 1px solid rgba(27,37,64,.08); box-shadow: 0 8px 28px rgba(27,37,64,.18), 0 1px 3px rgba(27,37,64,.08); }
+  :is([data-v="e"], [data-v="f"]) .leiste a { color: #1b2540; font-weight: 500; }
+  [data-v="e"] .leiste a.aktiv { color: #c9a84c; }
+  [data-v="f"] .leiste a.aktiv { color: #8f7024; }
+  :is([data-v="e"], [data-v="f"]) .leiste a.aktiv::before { content: ""; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
+    width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: #c9a84c; }
+  /* Dunkel: Navy wäre auf dunkler Pille unsichtbar – inaktiv hell, aktiv Gold */
+  html.dunkel :is([data-v="e"], [data-v="f"]) .leiste { background: rgba(22,27,38,.72); border-color: rgba(255,255,255,.09); box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+  html.dunkel :is([data-v="e"], [data-v="f"]) .leiste a { color: #e4e7ef; }
+  html.dunkel :is([data-v="e"], [data-v="f"]) .leiste a.aktiv { color: #c9a84c; }
+
   /* Lage je System */
   .rahmen--android .leiste, .ausschnitt .leiste { bottom: calc(48px + 10px); }
   .rahmen--ios .leiste { bottom: 20px; }
@@ -168,7 +181,7 @@
 
   <h2 class="zwischen">In voller Größe</h2>
   <div class="schalter" id="wahl"></div>
-  <div class="buehne" id="geraete" data-v="b">
+  <div class="buehne" id="geraete" data-v="e">
     <div class="geraet">
       <div class="geraet__titel">Android (Xiaomi, mit Navigationstasten)</div>
       <div class="rahmen rahmen--android"><div class="bildschirm">
@@ -198,6 +211,8 @@
     ["a", "Erster Entwurf (Kapsel)", "Hell, halbtransparent; der aktive Tab bekommt eine hellgraue Kapsel. 66 px hoch."],
     ["b", "Navy & Gold", "Dunkelblaue, leicht durchscheinende Pille mit feinem Goldrand. Aktiv: Symbol gefüllt und Beschriftung in Gold. 58 px."],
     ["c", "Hell mit Goldstrich", "Hell wie A, aber ohne Kapsel. Aktiv: Symbol gefüllt in Navy, darüber ein kurzer goldener Strich an der Oberkante. 58 px."],
+    ["e", "C in Navy & Gold", "Wie C. Inaktiv: Symbole und Schrift in Dunkelblau. Aktiv: gefülltes Symbol und Schrift im Markengold #c9a84c, goldener Strich oben. Achtung: Markengold auf Weiß hat nur etwa 2,6 : 1 Kontrast. 58 px."],
+    ["f", "C in Navy & dunklerem Gold", "Wie E, aktiv aber in einem dunkleren Gold (#8f7024, etwa 4,6 : 1 auf Weiß, erfüllt die Lesbarkeitsregel für kleine Schrift). Der Strich oben bleibt Markengold. 58 px."],
     ["d", "Hell mit Goldrand", "Helle Pille mit goldenem Rand. Aktiv: nur das Symbol sitzt in einer kleinen Navy-Kapsel mit Gold-Symbol, die Beschriftung bleibt frei. 58 px."],
   ];
   const bild = (n) => `https://diesdas.events/fallback/${n}.webp`;
@@ -240,7 +255,7 @@
   });
   const wahl = document.getElementById("wahl");
   const geraete = document.getElementById("geraete");
-  wahl.innerHTML = VARIANTEN.map(([v, name]) => `<button type="button" data-wahl="${v}" aria-pressed="${v==="b"}">${v.toUpperCase()} · ${name}</button>`).join("");
+  wahl.innerHTML = VARIANTEN.map(([v, name]) => `<button type="button" data-wahl="${v}" aria-pressed="${v==="e"}">${v.toUpperCase()} · ${name}</button>`).join("");
   wahl.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
     geraete.dataset.v = b.dataset.wahl;
