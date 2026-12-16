@@ -252,6 +252,13 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   (`0 8px 28px`, dunkel mit 45 % Schwarz), der in der iOS-App bis zur Unterkante reichte. Abweichung von T3/Variante C:
   hell nur noch eine feine Kante `0 1px 3px rgba(27,37,64,.08)`, dunkel kein Schatten (Rand genügt). Gilt für App und
   Browser. **Live seit 16.12.** (`c2d3837`, Lauf 49773099484, Auftraggeber: „Ja, deployen“), live nachgemessen.
+- 16.12.2026: Auftraggeber (Xiaomi): auf `/kategorie/food` fehlt die Leiste beim Öffnen, kommt erst beim Scrollen und ist zu
+  breit. Ursache (nicht die Leiste selbst): die Seite war 512 statt 375 px breit, weil ein langer Preistext in der
+  Terminzeile (`.zeile .preis`, `white-space: nowrap`) nicht schrumpfte; Android vergrößert dann den Layout-Bereich, die
+  feste Leiste wird mitverbreitert und sitzt 287 px unter dem sichtbaren Bereich. Probe über 32 Seiten (375 px): betroffen
+  nur `/kategorie/food` und `/stadtteile` (726 px, auf dem Tablet 1.276 px; Grid-Spalten ohne `minmax(0, …)` wuchsen mit
+  langen Terminzeilen). Behoben in `globals.css`: Preis kürzt mit „…“ (höchstens 30 % der Zeile), Stadtteil-Raster und
+  Bezirke mit `minmax(0, 1fr)`. Bestand schon vor der neuen Leiste (alte Leiste: Profil-Tab abgeschnitten).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

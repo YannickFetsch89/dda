@@ -457,7 +457,9 @@ body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz
 .zeile__titel { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zeile__titel a::after { content: ""; position: absolute; inset: 0; }
 .zeile__sub { font-size: 12px; color: var(--ddd-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zeile .preis { font-size: 12px; }
+/* Langer Preistext (z. B. „Classic 89 € oder vegetarisch 79 € …“) darf die Zeile nicht verbreitern: sonst wird die ganze
+   Seite breiter als das Handy und die feste Tab-Leiste rutscht aus dem Bild (16.12.2026, /kategorie/food) */
+.zeile .preis { font-size: 12px; flex-shrink: 1; min-width: 0; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 .zeile__thumb { width: 44px; height: 44px; border-radius: var(--r-tile); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .zeile__thumb .bild__platzhalter .icon { font-size: 18px; }
 @media (min-width: 1200px) { .zeile__zeit { font-size: 14px; } .zeile__thumb { width: 48px; height: 48px; } }
@@ -946,10 +948,11 @@ body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz
 .karte-schema__blase circle { transition: fill 0.15s ease-out; }
 .karte-schema__blase:hover circle.voll { fill: var(--ddd-gold); }
 .karte-schema__legende { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: var(--ddd-text-muted); }
-.stadtteil-raster { display: grid; gap: 24px; }
-@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: 1fr 1.2fr; align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: calc(var(--kleben-oben) + 18px); } }
-.bezirke { display: grid; gap: 16px; }
-@media (min-width: 768px) and (max-width: 1199px) { .bezirke { grid-template-columns: 1fr 1fr; } }
+/* minmax(0, …): Spalten nicht breiter als die Seite, auch wenn Terminzeilen lange Titel haben (16.12.2026, /stadtteile) */
+.stadtteil-raster { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: calc(var(--kleben-oben) + 18px); } }
+.bezirke { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) and (max-width: 1199px) { .bezirke { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bezirk { background: var(--ddd-surface); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .bezirk:target { box-shadow: 0 0 0 2px var(--ddd-gold); }
 .bezirk__kopf { display: flex; align-items: center; gap: 12px; }
