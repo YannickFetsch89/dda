@@ -279,6 +279,56 @@ html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
 .tabbar a[aria-current="page"] .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 @media (min-width: 768px) { .tabbar { display: none; } }
 
+/* ---------- Schwebende Tab-Leiste (Plan App-Erlebnis 2e, Variante C; Schalter TABLEISTE_SCHWEBEND) ----------
+   Pille mit 12 px Luft zu den Seiten, 58 px hoch, Milchglas (halbtransparent + Weichzeichner). Lage unten: iOS-App fest
+   20 px über der Unterkante (Home-Balken frei darunter), sonst 10 px über dem unteren Rand (Android-Tasten/Gestenleiste,
+   im Browser meist 0). --leiste-platz = Platz, den die Leiste unten belegt; danach richten sich Seite, Fußzeile, Hinweise. */
+body[data-tableiste="schwebend"] {
+  --leiste-hoehe: 58px;
+  --leiste-unten: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  --leiste-platz: calc(var(--leiste-hoehe) + var(--leiste-unten));
+}
+html[data-app="ios"] body[data-tableiste="schwebend"] { --leiste-unten: 20px; }
+body[data-tableiste="schwebend"] .tabbar {
+  left: 12px; right: 12px; bottom: var(--leiste-unten); height: var(--leiste-hoehe); padding: 4px 6px; gap: 2px;
+  border-radius: 29px; border: 1px solid rgba(27, 37, 64, 0.08); border-top-color: rgba(27, 37, 64, 0.08);
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 8px 28px rgba(27, 37, 64, 0.18), 0 1px 3px rgba(27, 37, 64, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+body[data-tableiste="schwebend"] .tabbar a { position: relative; color: #6b7488; font-size: 10.5px; font-weight: 600; }
+body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: var(--ddd-navy); font-weight: 700; }
+/* Aktiv: goldener Strich an der Oberkante der Pille (statt einer Kapsel, spart Höhe) */
+body[data-tableiste="schwebend"] .tabbar a[aria-current="page"]::before {
+  content: ""; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ddd-gold);
+}
+/* Dunkel: Navy-Glas (Hintergrund wie Variante B), sonst wie C */
+:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar {
+  background: rgba(27, 37, 64, 0.78); border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a { color: #a0aec0; }
+:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: #f7f8fa; }
+/* Ohne Weichzeichner oder mit „Transparenz reduzieren“: deckend */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-surface); }
+  :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-navy); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-navy); }
+}
+/* Abhängige Abstände: Platz der Leiste statt der festen 76 px */
+body[data-tableiste="schwebend"] main { padding-bottom: calc(var(--leiste-platz) + 24px); }
+body[data-tableiste="schwebend"] .fuss { padding-bottom: calc(40px + var(--leiste-platz)); }
+body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz) + 12px); }
+@media (min-width: 768px) {
+  body[data-tableiste="schwebend"] main { padding-bottom: 0; }
+  body[data-tableiste="schwebend"] .fuss { padding-bottom: 48px; }
+  body[data-tableiste="schwebend"] .merk-hinweis { bottom: 24px; }
+}
+
 /* ---------- Bild / Platzhalter ---------- */
 .bild { position: relative; overflow: hidden; background: repeating-linear-gradient(135deg, var(--k-tint) 0 10px, var(--ddd-surface) 10px 20px); }
 :root[data-theme="dark"] .bild { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--k-tint) 14%, var(--ddd-surface)) 0 10px, var(--ddd-surface) 10px 20px); }

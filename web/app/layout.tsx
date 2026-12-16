@@ -12,7 +12,7 @@ import { jsonLdText } from "@/lib/json-ld";
 import { KONTO_SCRIPT } from "@/lib/konto/kopf-skript";
 import { APP_SCRIPT } from "@/lib/app-kopf-skript";
 import { AppBruecke, AppPause } from "@/components/app-bruecke";
-import { APP_PUSH } from "@/lib/schalter";
+import { APP_PUSH, TABLEISTE_SCHWEBEND } from "@/lib/schalter";
 import { WannWillstDuHin } from "@/components/push";
 import { Startanimation } from "@/components/startanimation";
 import { Ladebalken } from "@/components/ladebalken";
@@ -63,8 +63,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {kontenAktiv() && <script dangerouslySetInnerHTML={{ __html: KONTO_SCRIPT }} />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(markeJsonLd(process.env.SITE_URL ?? "https://diesdas.events")) }} />
       </head>
-      {/* data-konten: Schalter KONTEN_AKTIV beim Build, für Client-Bausteine (Hinweis nach dem ersten Merken) */}
-      <body data-konten={kontenAktiv() ? "1" : undefined}>
+      {/* data-konten: Schalter KONTEN_AKTIV beim Build, für Client-Bausteine (Hinweis nach dem ersten Merken);
+          data-tableiste: schwebende Tab-Leiste (Schalter TABLEISTE_SCHWEBEND, Plan App-Erlebnis 2e) */}
+      <body data-konten={kontenAktiv() ? "1" : undefined} data-tableiste={TABLEISTE_SCHWEBEND ? "schwebend" : undefined}>
         <DatenHinweis />
         <Kopf />
         <KategorieLeiste />
