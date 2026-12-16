@@ -5,13 +5,15 @@ import Link from "next/link";
 import { AppVersion } from "./app-version";
 import { KONTAKT_MAIL } from "./rahmen";
 import { kontenAktiv } from "@/lib/konto/konfig";
-import { FACEBOOK_URL, INSTAGRAM_URL, SOCIAL_PROFILE_VERLINKT } from "@/lib/schalter";
+import { APP_PUSH, FACEBOOK_URL, INSTAGRAM_URL, SOCIAL_PROFILE_VERLINKT } from "@/lib/schalter";
 
 export function AppUeber() {
   return (
     <section className="app-ueber nur-app" aria-labelledby="app-ueber-titel">
       <h2 id="app-ueber-titel" className="app-ueber__titel">Über dies.das</h2>
       <nav className="app-ueber__liste" aria-label="Über dies.das">
+        {/* Auch für Gäste: Wochenend-Tipps gehen ohne Konto (Plan App Abschnitt 4 Punkt 1) */}
+        {APP_PUSH && <Link href="/konto/mitteilungen">Mitteilungen</Link>}
         <Link href="/ueber">Über uns</Link>
         <a href={`mailto:${KONTAKT_MAIL}`}>Kontakt</a>
         <Link href="/event-melden">Event melden</Link>

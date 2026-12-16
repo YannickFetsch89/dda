@@ -154,3 +154,84 @@ class MeetupAdresseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReiseangebotTest(unittest.TestCase):
+    """Regel 6 (Plan docs/plan-reise-filter-2026-12-15.md): Reiseangebote mit Düsseldorfer Firmenadresse als Ort."""
+
+    ROCHUS = "Rochusstraße 44, 40479 Düsseldorf"
+
+    def t(self, titel, ort=ROCHUS, quelle="AllEvents.in Düsseldorf", adresse=None):
+        return grund_ausserhalb({"titel": titel, "ort": ort, "adresse": adresse, "quelle_name": quelle})
+
+    def test_draussen(self):
+        # echte Titel aus dem Bestand (15.12.2026)
+        for titel in [
+            "Christmas Special: Interlaken, Lauterbrunnen, Grindelwald, Chamonix & Geneva 🇨🇭🇫🇷",
+            "Christmas Special: Norway, Sweden & Denmark Adventure 24-28 December 2026 by Uniflucht\"",
+            "First Adventure of 2027: Zurich, Lucerne & Rhine Falls 🏔️",
+            "New Year Special: Paris Escape (1 Night Stay) by Uniflucht\"",
+            "Light Festival Getaway: Amsterdam & Zaanse Schans ✨",
+            "Carnival Special: Como, Milan, Florence, Pisa & Venice ✨🎭",
+            "Dream Town Escape: Hallstatt & Salzburg – An Austrian Fairytale 🏔️🇦🇹",
+            "Christmas Special: Prague Christmas Escape 28 November 2026 by Uniflucht\" 🎁🇨🇿",
+            "Christmas Special: Colmar & Strasbourg 05 December 2026 by Uniflucht\" 🎄🇫🇷",
+            # ein Reiseziel + Merkmal, ohne Anbieter
+            "Paris Escape (1 Night Stay)",
+            "Day Trip to Cologne Christmas Markets",
+            "Wochenendtrip nach Prag",
+            "Tagesfahrt zum Weihnachtsmarkt in Straßburg",
+        ]:
+            with self.subTest(titel=titel):
+                grund = self.t(titel)
+                self.assertIsNotNone(grund)
+                self.assertTrue(grund.startswith("Reiseangebot"), grund)
+        grund = self.t("Christmas Under the Northern Lights: Finland to Norway Arctic Roadtrip",
+                       "Düsseldorf International Airport", "Meetup.com")
+        self.assertTrue(grund and grund.startswith("Reiseangebot"), grund)
+        # Anbieter auch ohne Ziel im Titel, auch über den Ort
+        self.assertIsNotNone(self.t("Silvester Special by Uniflucht"))
+        self.assertIsNotNone(self.t("Winter Special", "Uniflucht GmbH, Rochusstraße 44"))
+
+    def test_drin(self):
+        for titel, ort, quelle in [
+            # hier stattfindend, nur ein Ziel ohne Reisemerkmal
+            ("Musikalische Reise nach Italien", "Tonhalle Düsseldorf", "Rausgegangen"),
+            ("Eine Reise nach Paris – Chansonabend", "Savoy Theater", "Rausgegangen"),
+            ("London Symphony Orchestra in Düsseldorf", "Tonhalle Düsseldorf", "AllEvents.in Düsseldorf"),
+            ("London Grammar – Tour 2027", "Mitsubishi Electric HALLE", "Ticketmaster"),
+            ("Escape Room: Mission Paris", "Escape Game Düsseldorf", "AllEvents.in Düsseldorf"),
+            ("Wiener Kaffeehaus-Abend", "Café", "Rausgegangen"),
+            ("Italienischer Abend mit Pasta", "Trattoria", "PRINZ.de Düsseldorf"),
+            # Titel nennt Düsseldorf → keine Ziel-Regel
+            ("Christmas Market Day Trip to Düsseldorf from Amsterdam", "Düsseldorf", "AllEvents.in Düsseldorf"),
+            ("Düsseldorf – Paris – London: Fotoausstellung", "NRW-Forum", "Kulturportal Düsseldorf"),
+            # Häuser (keine Sammelquelle): auch zwei Ziele bleiben
+            ("Von Paris nach London – ein Chansonabend", "Savoy Theater", "Savoy Theater"),
+            ("GRENZGANG Live-Show – Nordwegs – Die etwas andere Reise nach Skandinavien", "Savoy Theater", "Savoy Theater"),
+            # zwei Städte ohne Reisemerkmal (Cursor-Prüfung Reisefilter, Befund 2) – Events hier
+            ("Berlin meets Hamburg: Indie Night", "zakk", "Rausgegangen"),
+            ("Paris / London Double Feature", "Bambi Filmstudio", "AllEvents.in Düsseldorf"),
+            # Tourneen mit Datumsspanne, aber ohne Reiseziel
+            ("Weihnachtscircus 20-30 Dezember", "Roncalli", "AllEvents.in Düsseldorf"),
+        ]:
+            with self.subTest(titel=titel):
+                self.assertIsNone(self.t(titel, ort, quelle))
+
+    def test_ohne_quelle_nicht(self):
+        """Andere Aufrufer von grund_ausserhalb (ohne quelle_name) sind nicht betroffen."""
+        self.assertIsNone(grund_ausserhalb({"titel": "Paris Escape (1 Night Stay)", "ort": self.ROCHUS}))
+
+    def test_notaus(self):
+        from unittest import mock
+        with mock.patch.dict("os.environ", {"REISE_FILTER_AUS": "1"}):
+            self.assertIsNone(self.t("Light Festival Getaway: Amsterdam & Zaanse Schans ✨"))
+        self.assertIsNotNone(self.t("Light Festival Getaway: Amsterdam & Zaanse Schans ✨"))
+
+    def test_filtern_zaehlt(self):
+        events = [
+            {"titel": "Light Festival Getaway: Amsterdam & Zaanse Schans", "ort": self.ROCHUS,
+             "adresse": None, "quelle_name": "AllEvents.in Düsseldorf"},
+            {"titel": "Konzert", "ort": "zakk", "adresse": None, "quelle_name": "zakk"},
+        ]
+        self.assertEqual([e["titel"] for e in gebiet_filtern(events)], ["Konzert"])

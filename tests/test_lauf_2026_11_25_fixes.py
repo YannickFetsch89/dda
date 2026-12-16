@@ -170,7 +170,7 @@ class KategorisierungSeitenweise(unittest.TestCase):
         with mock.patch.object(categorizer, "get_supabase_client", return_value=db), \
                 mock.patch.object(categorizer, "_claude_client_erstellen", return_value=object()), \
                 mock.patch.object(categorizer, "_event_kategorisieren_und_beschreiben",
-                                  side_effect=ki or (lambda c, e: (None, None, None))), \
+                                  side_effect=ki or (lambda c, e: (None, None, None, None))), \
                 mock.patch.object(categorizer.time, "sleep"):
             categorizer.kategorisieren(limit=limit, max_sekunden=max_sekunden)
         return bereiche
@@ -190,7 +190,7 @@ class KategorisierungSeitenweise(unittest.TestCase):
 
         def ki(client, event):
             aufrufe.append(event["id"])
-            return None, None, None
+            return None, None, None, None
 
         with mock.patch.object(categorizer.time, "monotonic", side_effect=lambda: next(uhr)):
             self.laden(gesamt=5, limit=10, max_sekunden=60, ki=ki)

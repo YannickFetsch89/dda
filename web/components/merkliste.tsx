@@ -13,9 +13,12 @@ import {
   statusAbonnieren, statusSnapshot,
 } from "@/lib/konto/merk-store";
 import { merklisteAufteilen } from "@/lib/konto/merk-logik";
+import { GeplanteTage } from "./push";
 import type { DddEvent } from "@/lib/typen";
 
-type Zustand = { status: "laden" } | { status: "fehler" } | { status: "fertig"; heute: string; events: DddEvent[] };
+type Geplant = Record<string, string | null>;
+type Zustand = { status: "laden" } | { status: "fehler" } | { status: "fertig"; heute: string; events: DddEvent[]; geplant: Geplant };
+const KEIN_TAG: Geplant = {};
 
 const useMerkStatus = () => useSyncExternalStore(statusAbonnieren, statusSnapshot, () => STATUS_LEER);
 
@@ -24,21 +27,21 @@ export function MerklisteUntertitel() {
   return <span>{useKontomodus() ? "In deinem Konto gespeichert" : "Nur auf diesem Gerät gespeichert"}</span>;
 }
 
-async function eventsLaden(ids: string[], konto: boolean): Promise<{ heute: string; events: DddEvent[] }> {
+async function eventsLaden(ids: string[], konto: boolean): Promise<{ heute: string; events: DddEvent[]; geplant?: Geplant }> {
   if (!ids.length) return { heute: "", events: [] };
   if (konto) {
     const r = await fetch("/api/konto/merkliste?mit=events", { cache: "no-store" });
     // Läuft weder über konto() noch über abruf(): bei 403 setzt der Server ddd_konto=0 (Plan Mein Bereich 3.0)
     kontoAttributAbgleichen();
     if (!r.ok) throw new Error(String(r.status));
-    const d = (await r.json()) as { heute?: string; events?: DddEvent[] };
+    const d = (await r.json()) as { heute?: string; events?: DddEvent[]; geplant?: Geplant };
     const gefunden = new Set((d.events ?? []).map((e) => e.id));
     // Merkungen, die nur auf diesem Gerät liegen, über die öffentliche Route nachladen
     const rest = ids.filter((id) => !gefunden.has(id)).slice(0, 100);
-    if (!rest.length) return { heute: d.heute ?? "", events: d.events ?? [] };
+    if (!rest.length) return { heute: d.heute ?? "", events: d.events ?? [], geplant: d.geplant };
     const r2 = await fetch(`/api/events?ids=${encodeURIComponent(rest.join(","))}`);
     const d2 = r2.ok ? ((await r2.json()) as { heute: string; events: DddEvent[] }) : { heute: d.heute ?? "", events: [] };
-    return { heute: d.heute || d2.heute, events: [...(d.events ?? []), ...d2.events] };
+    return { heute: d.heute || d2.heute, events: [...(d.events ?? []), ...d2.events], geplant: d.geplant };
   }
   const r = await fetch(`/api/events?ids=${encodeURIComponent(ids.join(","))}`);
   if (!r.ok) throw new Error(String(r.status));
@@ -65,7 +68,7 @@ export function MerklisteInhalt({ kontenAn }: { kontenAn: boolean }) {
     let abgebrochen = false;
     eventsLaden(schluessel.split(","), konto)
       .then((d) => {
-        if (!abgebrochen) setZustand({ status: "fertig", heute: d.heute, events: d.events });
+        if (!abgebrochen) setZustand({ status: "fertig", heute: d.heute, events: d.events, geplant: d.geplant ?? KEIN_TAG });
       })
       .catch(() => {
         if (!abgebrochen) setZustand({ status: "fehler" });
@@ -132,6 +135,8 @@ export function MerklisteInhalt({ kontenAn }: { kontenAn: boolean }) {
   return (
     <>
       {kopf}
+      {/* Gewählte Tage bei mehrtägigen Events (Plan App A19): Browser nur Text, App mit „Tag ändern“ */}
+      {konto && <GeplanteTage events={kommend} geplant={zustand.geplant} heute={zustand.heute} />}
       {kommend.length > 0 ? (
         <div className="raster" role="list">
           {kommend.map((e) => <EventKarte key={e.id} e={e} heute={zustand.heute} variante="grid" />)}

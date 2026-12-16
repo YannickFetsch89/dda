@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: schwebende Tab-Leiste (Android und iOS) · 16.12.2026</title>
+<!-- Nur Mockup, nicht Teil der Website. Schriften und Symbole wie auf diesdas.events (DM Serif Display, Inter, Material Symbols Rounded). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
+<style>
+  :root {
+    --ddd-navy: #1b2540; --ddd-navy-tint: #e4e7ef; --ddd-gold: #c9a84c; --ddd-gold-tint: #f5eedb;
+    --ddd-bg: #f7f8fa; --ddd-surface: #ffffff; --ddd-border: #e2e8f0;
+    --ddd-text: #1b2540; --ddd-text-body: #2d3748; --ddd-text-muted: #718096;
+    /* Leiste hell */
+    --leiste-bg: rgba(255, 255, 255, 0.72); --leiste-rand: rgba(27, 37, 64, 0.08);
+    --leiste-schatten: 0 8px 28px rgba(27, 37, 64, 0.18), 0 1px 3px rgba(27, 37, 64, 0.08);
+    --leiste-aktiv: rgba(27, 37, 64, 0.09); --leiste-text: #5a6478; --leiste-text-aktiv: #1b2540;
+    --sys-leiste: rgba(247, 248, 250, 0.82); --sys-symbol: #1b2540;
+  }
+  html.dunkel {
+    --ddd-bg: #0d1117; --ddd-surface: #161b26; --ddd-border: #2d3748;
+    --ddd-text: #f7f8fa; --ddd-text-body: #f7f8fa; --ddd-text-muted: #a0aec0; --ddd-navy-tint: #1f2533;
+    --leiste-bg: rgba(22, 27, 38, 0.70); --leiste-rand: rgba(255, 255, 255, 0.09);
+    --leiste-schatten: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --leiste-aktiv: rgba(255, 255, 255, 0.12); --leiste-text: #a0aec0; --leiste-text-aktiv: #f7f8fa;
+    --sys-symbol: #f7f8fa; --sys-leiste: rgba(13, 17, 23, 0.82);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #e9ebf0; color: #1b2540; }
+  html.dunkel body { background: #05070b; color: #f7f8fa; }
+  .icon { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; display: inline-block; }
+
+  /* Seite des Mockups */
+  .kopfzeile { max-width: 1000px; margin: 0 auto; padding: 28px 20px 8px; }
+  .kopfzeile h1 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 32px; margin: 0 0 6px; }
+  .kopfzeile p { margin: 0; font-size: 14px; line-height: 1.55; max-width: 760px; color: inherit; opacity: .8; }
+  .schalter { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .schalter button { font: 600 13px Inter, sans-serif; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(27,37,64,.2);
+    background: #fff; color: #1b2540; cursor: pointer; }
+  html.dunkel .schalter button { background: #161b26; color: #f7f8fa; border-color: rgba(255,255,255,.2); }
+  .schalter button[aria-pressed="true"] { background: #1b2540; color: #f7f8fa; border-color: #1b2540; }
+  html.dunkel .schalter button[aria-pressed="true"] { background: #c9a84c; color: #1b2540; border-color: #c9a84c; }
+
+  .buehne { display: flex; flex-wrap: wrap; justify-content: center; gap: 48px; padding: 24px 20px 48px; }
+  .geraet { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .geraet__titel { font: 700 15px Inter, sans-serif; }
+  .geraet__notiz { max-width: 390px; font-size: 13px; line-height: 1.5; opacity: .85; }
+  .geraet__notiz b { font-weight: 700; }
+  .geraet__notiz ul { margin: 6px 0 0; padding-left: 18px; }
+
+  /* Gehäuse */
+  .rahmen { padding: 12px; background: #0b0d12; border-radius: 56px; box-shadow: 0 30px 60px rgba(0,0,0,.25); }
+  .rahmen--android { border-radius: 44px; }
+  .bildschirm { position: relative; width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: var(--ddd-bg); }
+  .rahmen--android .bildschirm { width: 393px; height: 852px; border-radius: 34px; }
+
+  /* Statusleiste */
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 47px; z-index: 30; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 30px; font: 600 15px Inter, sans-serif; color: #f7f8fa; background: var(--ddd-navy); }
+  .status .icon { font-size: 17px; }
+  .status__rechts { display: flex; gap: 5px; align-items: center; }
+  .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 160px; height: 31px; background: #0b0d12;
+    border-radius: 0 0 20px 20px; z-index: 31; }
+  .rahmen--android .status { height: 36px; padding: 0 22px; font-size: 13px; }
+  .kamera { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 13px; height: 13px; border-radius: 50%;
+    background: #0b0d12; z-index: 31; }
+
+  /* Inhalt (scrollt unter der Leiste durch) */
+  .inhalt { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding-top: 47px; }
+  .rahmen--android .inhalt { padding-top: 36px; }
+  .inhalt::-webkit-scrollbar { display: none; }
+  .kopf { background: var(--ddd-surface); border-bottom: 1px solid var(--ddd-border); height: 58px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 16px; position: sticky; top: 0; z-index: 5; }
+  .kopf__logo { font-family: "DM Serif Display", serif; font-style: italic; font-size: 22px; color: var(--ddd-text); }
+  .kopf__knoepfe { display: flex; gap: 16px; color: var(--ddd-text); }
+  .kat { display: flex; gap: 14px; padding: 14px 16px 6px; overflow: hidden; background: var(--ddd-surface); }
+  .kat__eintrag { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--ddd-text); }
+  .kat__kreis { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .claim { padding: 22px 16px 6px; }
+  .claim h2 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 34px; line-height: 1.05; margin: 0;
+    color: var(--ddd-text); }
+  .claim h2 span { color: var(--ddd-gold); }
+  .tage { display: flex; gap: 8px; padding: 14px 16px; overflow: hidden; }
+  .tag { flex: 0 0 58px; height: 64px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--ddd-surface); border: 1px solid var(--ddd-border); font-size: 11px; font-weight: 600; color: var(--ddd-text-muted); }
+  .tag b { font-size: 20px; color: var(--ddd-text); }
+  .tag--aktiv { background: var(--ddd-navy); border-color: var(--ddd-navy); color: #c9cfdc; }
+  .tag--aktiv b { color: #f7f8fa; }
+  .abschnitt { padding: 8px 16px 2px; font: 700 13px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--ddd-text-muted); }
+  .karte { margin: 12px 16px 0; background: var(--ddd-surface); border: 1px solid var(--ddd-border); border-radius: 20px; overflow: hidden; }
+  .karte img { display: block; width: 100%; height: 190px; object-fit: cover; }
+  .karte__text { padding: 12px 14px 14px; }
+  .karte__chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    background: var(--ddd-gold-tint); color: #7a5f1c; }
+  .karte h3 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 22px; margin: 8px 0 4px; color: var(--ddd-text); }
+  .karte p { margin: 0; font-size: 13px; color: var(--ddd-text-muted); }
+  .platz { height: 40px; }
+
+  /* Neue schwebende Tab-Leiste */
+  .leiste { position: absolute; left: 12px; right: 12px; z-index: 40; height: 66px; padding: 6px; border-radius: 33px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    background: var(--leiste-bg); border: 1px solid var(--leiste-rand); box-shadow: var(--leiste-schatten);
+    -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+  .leiste a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 27px;
+    text-decoration: none; color: var(--leiste-text); font-size: 10.5px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .leiste a.aktiv { background: var(--leiste-aktiv); color: var(--leiste-text-aktiv); font-weight: 700; }
+  .leiste a.aktiv .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+  html.ohne-text .leiste { height: 58px; border-radius: 29px; }
+  html.ohne-text .leiste a { border-radius: 23px; }
+  html.ohne-text .leiste a span:not(.icon) { display: none; }
+  html.ohne-text .leiste .icon { font-size: 26px; }
+
+  /* Lage je System */
+  .rahmen--android .leiste { bottom: calc(48px + 10px); }          /* über den drei Android-Tasten */
+  .rahmen--ios .leiste { bottom: 20px; }                            /* tief, Home-Balken darunter */
+  html.alt .leiste { left: 0; right: 0; border-radius: 0; border-width: 1px 0 0; box-shadow: none; padding: 5px 0 0; height: 76px;
+    background: var(--ddd-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.alt .leiste a { border-radius: 0; background: none; }
+  html.alt .rahmen--android .leiste { bottom: 48px; }
+  html.alt .rahmen--ios .leiste { bottom: 0; height: calc(76px + 34px); padding-bottom: 34px; }
+
+  /* Systemleisten */
+  .android-tasten { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; z-index: 45; display: flex; align-items: center;
+    justify-content: space-around; padding: 0 60px; color: var(--sys-symbol); background: var(--sys-leiste);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .android-tasten .icon { font-size: 22px; opacity: .85; }
+  .home-balken { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px;
+    background: #0b0d12; z-index: 45; }
+  html.dunkel .home-balken { background: #f7f8fa; }
+
+  /* Maßlinien */
+  .mass { position: absolute; z-index: 50; right: 4px; width: 0; border-right: 1.5px dashed #e63946; pointer-events: none; }
+  .mass span { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 700 10px Inter, sans-serif;
+    color: #fff; background: #e63946; padding: 2px 5px; border-radius: 4px; }
+  .mass--links { right: auto; left: 4px; border-right: 0; border-left: 1.5px dashed #e63946; }
+  .mass--links span { right: auto; left: 6px; }
+  html.ohne-masse .mass { display: none; }
+</style>
+</head>
+<body>
+<div class="kopfzeile">
+  <h1>Schwebende Tab-Leiste – Mockup</h1>
+  <p>Vorschlag für die Tab-Leiste in der App: eine abgerundete „Pille“ mit Luft zu den Seiten, halbtransparent mit
+    Weichzeichner, sodass die Seite darunter durchscheint. <b>Android</b> sitzt die Leiste über den Navigationstasten,
+    <b>iOS</b> sitzt sie tief, nur der Home-Balken liegt darunter. Im Fenster scrollen, um den Durchschein-Effekt zu sehen.</p>
+  <div class="schalter">
+    <button type="button" data-klasse="dunkel" aria-pressed="false">Dunkler Modus</button>
+    <button type="button" data-klasse="ohne-text" aria-pressed="false">Ohne Beschriftung (wie Instagram)</button>
+    <button type="button" data-klasse="ohne-masse" aria-pressed="false">Maße ausblenden</button>
+    <button type="button" data-klasse="alt" aria-pressed="false">Zum Vergleich: heutige Leiste</button>
+  </div>
+</div>
+
+<div class="buehne">
+  <!-- Android -->
+  <div class="geraet">
+    <div class="geraet__titel">Android (Xiaomi, mit Navigationstasten)</div>
+    <div class="rahmen rahmen--android">
+      <div class="bildschirm">
+        <div class="kamera"></div>
+        <div class="status"><span>19:42</span><span class="status__rechts"><span class="icon">wifi</span><span class="icon">battery_5_bar</span></span></div>
+        <div class="inhalt" data-inhalt></div>
+        <nav class="leiste" data-leiste></nav>
+        <div class="android-tasten"><span class="icon">change_history</span><span class="icon">radio_button_unchecked</span><span class="icon">crop_square</span></div>
+        <div class="mass" style="bottom:48px;height:10px"><span>10 px</span></div>
+        <div class="mass mass--links" style="bottom:0;height:48px"><span>Systemleiste</span></div>
+      </div>
+    </div>
+    <div class="geraet__notiz">
+      <b>Android:</b> Leiste 66 px hoch, 12 px Abstand zu den Seiten, 10 px über der Systemleiste
+      (Tasten oder Gestenleiste, Höhe liefert das Handy). Die Systemleiste bekommt wie bei Android üblich einen leicht durchscheinenden Hintergrund.
+    </div>
+  </div>
+
+  <!-- iOS -->
+  <div class="geraet">
+    <div class="geraet__titel">iOS (iPhone, Home-Balken)</div>
+    <div class="rahmen rahmen--ios">
+      <div class="bildschirm">
+        <div class="notch"></div>
+        <div class="status"><span>19:42</span><span class="status__rechts"><span class="icon">wifi</span><span class="icon">battery_5_bar</span></span></div>
+        <div class="inhalt" data-inhalt></div>
+        <nav class="leiste" data-leiste></nav>
+        <div class="home-balken"></div>
+        <div class="mass" style="bottom:0;height:20px"><span>20 px</span></div>
+      </div>
+    </div>
+    <div class="geraet__notiz">
+      <b>iOS:</b> gleiche Leiste, sitzt aber nur 20 px über der Unterkante statt über dem ganzen Sicherheitsbereich
+      (heute 34 px Rand + 76 px Leiste). Der Home-Balken liegt frei darunter, wie bei Instagram.
+      <ul><li>Platzgewinn unten: etwa 44 px mehr sichtbare Seite.</li></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Inhalt und Leiste in beide Geräte schreiben (nur Mockup)
+  const bild = (n) => `https://diesdas.events/fallback/${n}.webp`;
+  const karten = [
+    ["weihnachten-2", "Weihnachtsmarkt", "Engelchenmarkt am Heinrich-Heine-Platz", "Heute · 11:00–21:00 · Altstadt"],
+    ["candlelight-klassik-3", "Musik", "Candlelight: Vivaldis Vier Jahreszeiten", "Heute · 20:30 · Johanneskirche"],
+    ["film-1", "Kultur", "Black Box: Film-Klassiker im Original", "Heute · 19:00 · Filmmuseum"],
+    ["spieleabend-2", "Community", "Brettspielabend für alle", "Heute · 19:00 · Bilk"],
+    ["theater-4", "Kultur", "Premiere im Schauspielhaus", "Morgen · 19:30 · Gustaf-Gründgens-Platz"],
+  ];
+  const kat = [["Kultur","theater_comedy","#f1e4f3"],["Musik","music_note","#fde6e8"],["Food","restaurant","#fdf0dc"],["Sport","sports_soccer","#e1f3ef"],["Outdoor","park","#e4f4e5"]];
+  const inhalt = `
+    <div class="kopf"><span class="kopf__logo">dies.das.düsseldorf</span><span class="kopf__knoepfe"><span class="icon">search</span><span class="icon">menu</span></span></div>
+    <div class="kat">${kat.map(([t,i,f]) => `<span class="kat__eintrag"><span class="kat__kreis" style="background:${f};color:#1b2540"><span class="icon">${i}</span></span>${t}</span>`).join("")}</div>
+    <div class="claim"><h2>Was geht <span>heute</span><br>in Düsseldorf?</h2></div>
+    <div class="tage">${["Mi|16","Do|17","Fr|18","Sa|19","So|20"].map((t,i) => { const [w,d]=t.split("|"); return `<span class="tag ${i===0?"tag--aktiv":""}">${w}<b>${d}</b></span>`; }).join("")}</div>
+    <div class="abschnitt">Heute empfohlen</div>
+    ${karten.map(([b,c,t,m]) => `<div class="karte"><img src="${bild(b)}" alt=""><div class="karte__text"><span class="karte__chip">${c}</span><h3>${t}</h3><p>${m}</p></div></div>`).join("")}
+    <div class="platz"></div><div style="height:110px"></div>`;
+  const tabs = [["home","Start",true],["event","Events"],["explore","Guides"],["favorite","Merkliste"],["person","Profil"]];
+  const leiste = tabs.map(([i,t,a]) => `<a class="${a?"aktiv":""}"><span class="icon">${i}</span><span>${t}</span></a>`).join("");
+  document.querySelectorAll("[data-inhalt]").forEach((e) => { e.innerHTML = inhalt; });
+  document.querySelectorAll("[data-leiste]").forEach((e) => {
+    e.innerHTML = leiste;
+    e.addEventListener("click", (ev) => {
+      const a = ev.target.closest("a"); if (!a) return;
+      document.querySelectorAll("[data-leiste] a").forEach((x, i) => x.classList.toggle("aktiv", i % 5 === [...e.children].indexOf(a)));
+    });
+  });
+  document.querySelectorAll(".schalter button").forEach((b) => b.addEventListener("click", () => {
+    const an = document.documentElement.classList.toggle(b.dataset.klasse);
+    b.setAttribute("aria-pressed", String(an));
+  }));
+</script>
+</body>
+</html>

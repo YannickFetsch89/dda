@@ -279,6 +279,59 @@ html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
 .tabbar a[aria-current="page"] .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 @media (min-width: 768px) { .tabbar { display: none; } }
 
+/* ---------- Schwebende Tab-Leiste (Plan App-Erlebnis 2e, Variante C; Schalter TABLEISTE_SCHWEBEND) ----------
+   Pille mit 12 px Luft zu den Seiten, 58 px hoch, Milchglas (halbtransparent + Weichzeichner). Lage unten: iOS-App fest
+   20 px über der Unterkante (Home-Balken frei darunter), sonst 10 px über dem unteren Rand (Android-Tasten/Gestenleiste,
+   im Browser meist 0). --leiste-platz = Platz, den die Leiste unten belegt; danach richten sich Seite, Fußzeile, Hinweise. */
+body[data-tableiste="schwebend"] {
+  --leiste-hoehe: 58px;
+  --leiste-unten: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  --leiste-platz: calc(var(--leiste-hoehe) + var(--leiste-unten));
+}
+html[data-app="ios"] body[data-tableiste="schwebend"] { --leiste-unten: 20px; }
+body[data-tableiste="schwebend"] .tabbar {
+  left: 12px; right: 12px; bottom: var(--leiste-unten); height: var(--leiste-hoehe); padding: 4px 6px; gap: 2px;
+  border-radius: 29px; border: 1px solid rgba(27, 37, 64, 0.08); border-top-color: rgba(27, 37, 64, 0.08);
+  background: rgba(255, 255, 255, 0.74);
+  /* Kein großer Schlagschatten: der wirkte unter der Leiste wie ein Verlauf bis zur Unterkante (iPhone, 16.12.) */
+  box-shadow: 0 1px 3px rgba(27, 37, 64, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+body[data-tableiste="schwebend"] .tabbar a { position: relative; color: #6b7488; font-size: 10.5px; font-weight: 600; }
+body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: var(--ddd-navy); font-weight: 700; }
+/* Aktiv: goldener Strich an der Oberkante der Pille (statt einer Kapsel, spart Höhe) */
+body[data-tableiste="schwebend"] .tabbar a[aria-current="page"]::before {
+  content: ""; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ddd-gold);
+}
+/* Dunkel: Navy-Glas (Hintergrund wie Variante B), sonst wie C */
+:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar {
+  background: rgba(27, 37, 64, 0.78); border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: none;
+}
+:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a { color: #a0aec0; }
+:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: #f7f8fa; }
+/* Ohne Weichzeichner oder mit „Transparenz reduzieren“: deckend */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-surface); }
+  :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-navy); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-navy); }
+}
+/* Abhängige Abstände: Platz der Leiste statt der festen 76 px. Bewusst ohne --leiste-platz: Filter-Blätter
+   (.filter-dd .popover, .bottom-sheet, z-index 60), Cookie-Banner (9999, nur Browser) und Konto-Blatt liegen über der
+   Leiste (z-index 50) und dürfen sie überdecken (Cursor-Prüfung 7, Befund 1). */
+body[data-tableiste="schwebend"] main { padding-bottom: calc(var(--leiste-platz) + 24px); }
+body[data-tableiste="schwebend"] .fuss { padding-bottom: calc(40px + var(--leiste-platz)); }
+body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz) + 12px); }
+@media (min-width: 768px) {
+  body[data-tableiste="schwebend"] main { padding-bottom: 0; }
+  body[data-tableiste="schwebend"] .fuss { padding-bottom: 48px; }
+  body[data-tableiste="schwebend"] .merk-hinweis { bottom: 24px; }
+}
+
 /* ---------- Bild / Platzhalter ---------- */
 .bild { position: relative; overflow: hidden; background: repeating-linear-gradient(135deg, var(--k-tint) 0 10px, var(--ddd-surface) 10px 20px); }
 :root[data-theme="dark"] .bild { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--k-tint) 14%, var(--ddd-surface)) 0 10px, var(--ddd-surface) 10px 20px); }
@@ -404,7 +457,9 @@ html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
 .zeile__titel { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zeile__titel a::after { content: ""; position: absolute; inset: 0; }
 .zeile__sub { font-size: 12px; color: var(--ddd-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zeile .preis { font-size: 12px; }
+/* Langer Preistext (z. B. „Classic 89 € oder vegetarisch 79 € …“) darf die Zeile nicht verbreitern: sonst wird die ganze
+   Seite breiter als das Handy und die feste Tab-Leiste rutscht aus dem Bild (16.12.2026, /kategorie/food) */
+.zeile .preis { font-size: 12px; flex-shrink: 1; min-width: 0; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 .zeile__thumb { width: 44px; height: 44px; border-radius: var(--r-tile); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .zeile__thumb .bild__platzhalter .icon { font-size: 18px; }
 @media (min-width: 1200px) { .zeile__zeit { font-size: 14px; } .zeile__thumb { width: 48px; height: 48px; } }
@@ -893,10 +948,11 @@ html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
 .karte-schema__blase circle { transition: fill 0.15s ease-out; }
 .karte-schema__blase:hover circle.voll { fill: var(--ddd-gold); }
 .karte-schema__legende { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: var(--ddd-text-muted); }
-.stadtteil-raster { display: grid; gap: 24px; }
-@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: 1fr 1.2fr; align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: calc(var(--kleben-oben) + 18px); } }
-.bezirke { display: grid; gap: 16px; }
-@media (min-width: 768px) and (max-width: 1199px) { .bezirke { grid-template-columns: 1fr 1fr; } }
+/* minmax(0, …): Spalten nicht breiter als die Seite, auch wenn Terminzeilen lange Titel haben (16.12.2026, /stadtteile) */
+.stadtteil-raster { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: calc(var(--kleben-oben) + 18px); } }
+.bezirke { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) and (max-width: 1199px) { .bezirke { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bezirk { background: var(--ddd-surface); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .bezirk:target { box-shadow: 0 0 0 2px var(--ddd-gold); }
 .bezirk__kopf { display: flex; align-items: center; gap: 12px; }
@@ -1361,6 +1417,10 @@ html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
 /* Popup (.ddd-pop): Radius 16, Breite 220, ohne Schließen-Knopf */
 .ddd-pop-huelle .maplibregl-popup-content { padding: 0; border-radius: 16px; overflow: hidden; box-shadow: var(--sh-l); background: var(--ddd-surface); }
 .ddd-pop-huelle .maplibregl-popup-tip { border-top-color: var(--ddd-surface); }
+/* Popup unter oder neben dem Pin (MapLibre wählt die Seite, wenn oben kein Platz ist): Spitze in derselben Farbe */
+.ddd-pop-huelle:is(.maplibregl-popup-anchor-top, .maplibregl-popup-anchor-top-left, .maplibregl-popup-anchor-top-right) .maplibregl-popup-tip { border-bottom-color: var(--ddd-surface); }
+.ddd-pop-huelle.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--ddd-surface); }
+.ddd-pop-huelle.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--ddd-surface); }
 .ddd-pop { display: block; width: 220px; color: var(--ddd-text); }
 .ddd-pop:hover { color: var(--ddd-text); }
 .ddd-pop img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
@@ -2995,3 +3055,43 @@ html[data-app] .app-pause {
 }
 html[data-app] .app-pause p { max-width: 320px; margin: 0; font-size: 17px; line-height: 1.5; }
 html[data-app] .app-pause__marke { color: var(--ddd-gold); font-weight: 700; font-size: 22px; }
+
+/* ── Push-Mitteilungen der App (Plan App Schritt 5, components/push.tsx; nur mit APP_PUSH) ───────────────────── */
+.push-kasten {
+  display: flex; gap: 14px; align-items: flex-start; margin-top: 24px; padding: 20px;
+  background: var(--ddd-navy); color: var(--ddd-on-navy); border-radius: 22px;
+}
+.push-kasten__symbol { font-size: 30px; color: var(--ddd-gold); flex: 0 0 auto; }
+.push-kasten__text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.push-kasten__text p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ddd-on-navy-muted); }
+.push-kasten__titel { margin: 0; font-size: 24px; line-height: 1.1; color: var(--ddd-on-navy); }
+p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
+.push-kasten__knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.push-kasten .konto-textknopf { color: var(--ddd-on-navy); min-height: 44px; }
+.push-widerruf { margin: 16px 0 0; font-size: 14px; color: var(--ddd-text-muted); }
+.push-widerruf .konto-textknopf { min-height: 44px; }
+.push-hinweis { margin: 8px 0 0; font-size: 14px; color: var(--ddd-text-muted); }
+.push-seite .konto-einw .formular__check span { line-height: 1.5; }
+
+.wann-dialog {
+  width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 22px; padding: 22px 20px;
+  background: var(--ddd-surface); color: var(--ddd-text-body);
+}
+.wann-dialog::backdrop { background: rgba(5, 8, 14, 0.55); }
+.wann-dialog h2 { margin: 0 0 6px; font-size: 26px; color: var(--ddd-text); }
+.wann-dialog p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.wann-dialog__event { font-weight: 700; color: var(--ddd-text); }
+.wann-dialog input[type="date"] {
+  width: 100%; height: 48px; padding: 0 12px; font: inherit; border: 1px solid var(--ddd-border);
+  border-radius: var(--r-md); background: var(--ddd-surface); color: var(--ddd-text);
+}
+.wann-dialog__knoepfe { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.wann-dialog__knoepfe .btn { height: 48px; }
+
+.geplante-tage { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--ddd-border); border-radius: var(--r-md); background: var(--ddd-surface); }
+.geplante-tage__titel { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--ddd-text); }
+.geplante-tage ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.geplante-tage li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.geplante-tage__name { font-weight: 600; color: var(--ddd-text); flex: 1 1 100%; }
+.geplante-tage__tag { font-size: 14px; color: var(--ddd-text-muted); }
+.geplante-tage .konto-textknopf { min-height: 44px; }

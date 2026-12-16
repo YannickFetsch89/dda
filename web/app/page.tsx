@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { hatParameter, seitenMetadaten } from "@/lib/seo";
 import { ClaimWort, NewsletterForm, Reihe } from "@/components/client";
+import { PushKasten } from "@/components/push";
+import { APP_PUSH } from "@/lib/schalter";
 import { KalenderToggle } from "@/components/datum-waehler";
 import { Datumsleiste } from "@/components/datumsleiste";
 import { WochenendTag } from "@/components/wochenend-tag";
@@ -373,6 +375,9 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
         <Suspense fallback={null}>
           <MagazinStartBox />
         </Suspense>
+
+        {/* Wochenend-Tipps per Push, nur in der App (Plan App Abschnitt 4 Punkt 1, Schalter APP_PUSH) */}
+        {APP_PUSH && <PushKasten />}
 
         <section id="newsletter" className="newsletter" style={{ marginTop: 24 }}>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>

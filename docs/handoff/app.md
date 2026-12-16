@@ -27,7 +27,11 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   `web/tests/startanimation.test.tsx`; Vorschau zum Anschauen `app/vorschau/` (`node app/vorschau/bauen.mjs`)
 - `web/public/logo/app-icon.svg` – neues Icon (14.12.2026, Vorlage des Auftraggebers), erzeugt von `tools/logo_svg.py`
 
-## Aktueller Stand (14.12.2026)
+## Aktueller Stand (16.12.2026)
+- **16.12.:** iPhone eingerichtet, App über TestFlight (Gruppe „DiesDas Tester“, Build 4) installiert. **Schwebende
+  Tab-Leiste live** (Plan App-Erlebnis 2e, Variante C, App und mobile Website, Schalter `TABLEISTE_SCHWEBEND`,
+  `072f850`, Lauf 49769178219, Cursor-Prüfung 7 „deploybereit ja“). Kein App-Build nötig. Offen: Abnahme auf iPhone
+  (20 px über der Unterkante, Home-Balken frei) und Xiaomi (10 px über den Tasten). Mockups unter `docs/mockups/`.
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.
@@ -96,8 +100,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   freigegeben, Punkt „Erinnerung“ kommt mit Push). Cursor-Prüfung 5 eingearbeitet. Offen: Gerätecheck (Kaltstart als
   Gast, Leiste in den Guides).
 
-- **Konto-Hinweis in Variante G gebaut (15.12., fa1d3fc, nicht deployt):** Gestaltung aus der Vorschau
-  `app/vorschau/konto-hinweis.vorlage.html` (A–G, Wahl G), dritter Vorteil „Tickets“. Wartet auf Cursor (Plan Anhang F).
+- **Konto-Hinweis in Variante G live (15.12., 74d53da):** Gestaltung aus der Vorschau
+  `app/vorschau/konto-hinweis.vorlage.html` (A–G, Wahl G), dritter Vorteil „Tickets“, Cursor-Prüfung 6 eingearbeitet.
+  Offen: Blick auf dem Gerät (Kaltstart als Gast; zum erneuten Zeigen App-Daten löschen).
 
 ## Merkregeln
 
@@ -112,4 +117,18 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
    Connect. Auftraggeber: Entwurf einführen, App aktualisieren; Prüfung: Startanimation (Kaltstart, Link-Start,
    Überspringen), Befunde 7/17/19/22, neues Icon, Fehlerseite (Flugmodus) auf dem Xiaomi.
 2. TestFlight: interne Gruppe anlegen, iPhone (gebraucht, A18) über TestFlight installieren.
-3. Geräteprüfung (Schritt 4) abschließen, danach Push (Schritt 5; dort auch: keine Startanimation beim Start über eine Mitteilung).
+3. Geräteprüfung (Schritt 4) abschließen.
+4. **Push (Schritt 5) deployt mit Schalter `APP_PUSH` aus** (Merge 9a212aa, Lauf 49580988512, 15.12.; Plan „Umsetzung
+   Schritt 5“ P1–P7). Beide SQL-Dateien sind ausgeführt (alles „ok“), Wortlaut `push-wochenende-2026-12` damit freigegeben.
+   - Cursor-Prüfung eingearbeitet (fcf687a), Nachprüfung: deploybereit ja (P8 im Plan); **live seit 15.12.** (2fcf8d0,
+     Lauf 49618017566, `APP_PUSH` aus). Nächster Schritt: `APP_PUSH` an (eigener Deploy), dann Test auf Xiaomi und iPhone.
+   - Firebase-Dienstkonto und Secrets gesetzt; Probelauf (`push.yml`, Aufgabe `probe`, prüft jetzt auch den Zugang mit
+     `validate_only`) am 15.12. ok.
+   - Weiter (P6): SQL ✓ → Deploy ✓ → Firebase-Dienstkonto anlegen (Firebase-Konsole →
+     Projekteinstellungen → Dienstkonten → neuen privaten Schlüssel; Datei nur nach `C:\diesdas-app-schluessel`), als
+     Secret `FIREBASE_DIENSTKONTO_JSON` (Base64) und `FIREBASE_PROJEKT_ID` (Projekt-ID aus der Firebase-Konsole, = `project_id` im JSON) setzen → `APP_PUSH` an
+     (Commit + Deploy) → auf dem Xiaomi Wochenend-Tipps einschalten → Token aus `push_geraete` als Secret
+     `PUSH_TESTGERAETE` → Workflow „Push-Mitteilungen“ mit `test-wochenende` (nur nach Rückfrage) → `PUSH_AKTIV` = 1.
+   - Datenschutz-Entwurf: `docs/entwurf-datenschutz-app-2026-12-15.md` (live erst in Schritt 6).
+   - Lokal prüfen: `.claude/launch.json` hat „web-dev-konten“ (Port 3124, `KONTEN_AKTIV=1`); App-Hülle im Browser per
+     `data-app` und einem Ersatz für `window.Capacitor.Plugins.FirebaseMessaging` nachspielen.

@@ -106,6 +106,30 @@ empfohlen“.
 | **G2** | **Handy:** Die Leiste EVENTS/GUIDES behält ihre Reihenfolge, steht in den Guides aber beim Öffnen auf dem Guides-Teil (Events per Wisch nach links). Beim ersten Laden setzt ein kleines Skript direkt nach der Leiste die Position vor dem Zeichnen (kein Sprung); beim Wechsel zwischen Events und Guides gleitet sie dorthin. |
 | **G3** | **Desktop:** Auf Guide-Seiten zeigt die zweite Zeile die Guide-Kacheln mit Anzahl statt der Kategorien, schon im Server-HTML (Marker im Segment-Layout `app/guides/layout.tsx`, CSS `:has`). Events bleiben über „Events ▾“ in der klebenden Kopfzeile erreichbar. |
 
+## 2e. Schwebende Tab-Leiste (Auftraggeber 16.12.2026, Variante C – live seit 16.12.2026)
+
+Anlass: Auf dem iPhone sitzt die Tab-Leiste zu hoch (76 px Leiste **plus** 34 px Rand für den Home-Balken, Befund 19
+hatte den Rand für die Android-Tasten nach außen gelegt). Wunsch: eine schwebende Leiste wie bei Instagram, mit Luft zu
+den Seiten, halbtransparent mit Weichzeichner. Mockups: `docs/mockups/tabbar-schwebend-2026-12-16.html` (erster Entwurf)
+und `docs/mockups/tabbar-varianten-2026-12-16.html` (Varianten A–F, gewählt **C**).
+
+| Nr. | Entscheidung |
+|---|---|
+| **T1** | **Wo:** App **und** mobile Website (unter 768 px) gleich, nur die Lage unten unterscheidet sich (T4). Entschieden vom Auftraggeber am 16.12.2026. |
+| **T2** | **Form (Variante C):** Pille, links/rechts 12 px Abstand, 58 px hoch, Radius 29 px, Innenabstand 4 px/6 px, fünf gleich breite Tabs, Beschriftung bleibt (10,5 px). Kein Hintergrund hinter dem aktiven Tab. |
+| **T3** | **Farben und Glas:** Hell: Hintergrund `rgba(255,255,255,.74)`, Rand `rgba(27,37,64,.08)`, Schatten `0 8px 28px rgba(27,37,64,.18)`; inaktiv `#6b7488`, aktiv `#1b2540` fett mit gefülltem Symbol und goldenem Strich (28 × 3 px, `--ddd-gold`) an der Oberkante. Dunkel: Hintergrund Navy `rgba(27,37,64,.78)` (wie Variante B), sonst wie C: Rand `rgba(255,255,255,.09)`, inaktiv `#a0aec0`, aktiv `#f7f8fa`, Strich Gold. Weichzeichner `backdrop-filter: blur(20px) saturate(180%)` (mit `-webkit-`), die Seite scheint durch. Ohne Unterstützung von `backdrop-filter` oder mit `prefers-reduced-transparency: reduce`: deckender Hintergrund (Hell `--ddd-surface`, Dunkel `#1b2540`). |
+| **T4** | **Lage unten:** iOS-App (`html[data-app="ios"]`): fest **20 px** über der Unterkante, der Home-Balken liegt frei darunter (kein Sicherheitsbereich mehr). Android-App und Browser: **10 px über dem unteren Rand** (`calc(env(safe-area-inset-bottom, 0px) + 10px)`), also über den Android-Tasten oder der Gestenleiste; im Browser ist der Rand meist 0. |
+| **T5** | **Abhängige Abstände über eine Variable:** neue CSS-Variablen `--leiste-platz` (Höhe der Leiste + Abstand unten + Luft) statt der festen 76 px in `main` (Abstand unten), `.fuss` (Fußzeile) und `.merk-hinweis` (Hinweis nach dem Merken, heute `88px`); dazu prüfen, was sonst unten fest sitzt (Filter-Blätter `.filter-dd .popover`, `.bottom-sheet`, Cookie-Banner, Startanimation, Konto-Blatt). |
+| **T6** | **Unverändert:** Tabs, Ziele, `aria-current`, Gast/Konto-Leiste, Wischgeste und Kurz-Druck-Animation, Ausblenden ab 768 px. Tippflächen bleiben ≥ 44 px (je Tab etwa 70 × 50 px). |
+| **T7** | **Kein App-Build nötig:** reine Website-Änderung, wirkt in der installierten App nach dem Deploy. |
+
+**Abnahme 2e:** Mockup-Werte im Browser (Pixel-Maße, hell/dunkel); im iOS-Simulator (`app-simulator.yml`) Leiste 20 px
+über der Unterkante, Home-Balken frei, nichts Wichtiges verdeckt; auf dem Xiaomi über den Tasten; auf dem iPhone durch den
+Auftraggeber; Fußzeile, Merken-Hinweis und Filter-Blätter nicht verdeckt; Safari/Chrome mobil (je nach T1).
+
+**Rückweg:** normaler Website-Deploy; die alte Leiste bleibt bis dahin per Schalter `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`)
+erreichbar.
+
 ## 3. Schritte
 
 | Schritt | Inhalt | Release? | Ergebnis |
@@ -211,6 +235,41 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   „Ich habe schon einen – Anmelden“ als Textlink, „Später“. Bei „Bewegung reduzieren“ schweben die Kreise nicht.
 - 15.12.2026: Cursor-Prüfung 6 (`docs/cursor-pruefung6-app-erlebnis-2026-12-15.md`, deploybereit ja mit Nacharbeit)
   eingearbeitet: Schließen wartet die Gleit-Animation ab (450 ms), niedrige Bildschirme gestaucht, Tippflächen 44 px.
+- 15.12.2026: **Konto-Hinweis in Variante G live** (74d53da, Deploy 49569281054); CSS live bestätigt. Offen: Blick auf dem Gerät
+  (Kaltstart als Gast).
+- 16.12.2026: Abschnitt 2e (schwebende Tab-Leiste) nach Mockups, Variante C gewählt (Auftraggeber), dunkel mit Navy-Hintergrund aus B; T1 offen.
+- 16.12.2026: T1 entschieden (App und Website), 2e gebaut (`bf5eab8`): `body[data-tableiste="schwebend"]` aus dem Schalter
+  `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`, `app/layout.tsx`), CSS in `app/globals.css` (Abschnitt „Schwebende Tab-Leiste“)
+  mit `--leiste-hoehe`/`--leiste-unten`/`--leiste-platz`; `main`, `.fuss`, `.merk-hinweis` richten sich danach (Desktop
+  unverändert). Lokal geprüft (375 × 812): Browser 12/12/10 px, 58 px hoch; iOS-App (`data-app="ios"`) 20 px über der
+  Unterkante; dunkel Navy-Glas, inaktiv `#a0aec0`, aktiv `#f7f8fa`, Goldstrich 28 px; letzter Inhalt 24 px über der Leiste.
+  Web-Tests 1.161 grün. Wartet auf Cursor (Anhang G).
+- 16.12.2026: Cursor-Prüfung 7 (`docs/cursor-pruefung7-app-erlebnis-2026-12-16.md`): deploybereit ja, zwei geringe
+  Befunde eingearbeitet (`072f850`: dunkler Schatten wie Mockup; Sheets/Cookie-Banner bewusst über der Leiste,
+  kommentiert). **Live seit 16.12.** (Lauf 49769178219, Auftraggeber: „bitte einarbeiten, dann deploy“); live gemessen
+  (375 × 812): 12/12/10 px, 58 px, Milchglas. Offen: Abnahme auf iPhone, Xiaomi und im Simulator (Abschnitt 2e).
+- 16.12.2026: Auftraggeber (iPhone): „Verlauf“ unter der Leiste entfernen. Ursache war der weiche Schlagschatten aus T3
+  (`0 8px 28px`, dunkel mit 45 % Schwarz), der in der iOS-App bis zur Unterkante reichte. Abweichung von T3/Variante C:
+  hell nur noch eine feine Kante `0 1px 3px rgba(27,37,64,.08)`, dunkel kein Schatten (Rand genügt). Gilt für App und
+  Browser. **Live seit 16.12.** (`c2d3837`, Lauf 49773099484, Auftraggeber: „Ja, deployen“), live nachgemessen.
+- 16.12.2026: Auftraggeber (Xiaomi): auf `/kategorie/food` fehlt die Leiste beim Öffnen, kommt erst beim Scrollen und ist zu
+  breit. Ursache (nicht die Leiste selbst): die Seite war 512 statt 375 px breit, weil ein langer Preistext in der
+  Terminzeile (`.zeile .preis`, `white-space: nowrap`) nicht schrumpfte; Android vergrößert dann den Layout-Bereich, die
+  feste Leiste wird mitverbreitert und sitzt 287 px unter dem sichtbaren Bereich. Probe über 32 Seiten (375 px): betroffen
+  nur `/kategorie/food` und `/stadtteile` (726 px, auf dem Tablet 1.276 px; Grid-Spalten ohne `minmax(0, …)` wuchsen mit
+  langen Terminzeilen). Behoben in `globals.css`: Preis kürzt mit „…“ (höchstens 30 % der Zeile), Stadtteil-Raster und
+  Bezirke mit `minmax(0, 1fr)`. Bestand schon vor der neuen Leiste (alte Leiste: Profil-Tab abgeschnitten).
+- 16.12.2026: **G2 (Karte, Info-Fenster oben abgeschnitten) hier behoben**, Auftraggeber: „immer noch nicht wirklich gelöst“
+  (Android und iOS). Live nachgestellt (Restaurants & Cafés, 375 px, Karte 406 px, Fenster 222 px): Pin in der Mitte
+  10 px, oberster Pin 177 px abgeschnitten. Ursachen: Fenster fest über dem Pin; auf der Stadt-Übersicht stößt die Karte
+  an `maxBounds` und lässt sich nicht verschieben; klebende Leisten können den oberen Kartenteil verdecken. Lösung in
+  `components/guide-karte.tsx` (gilt für alle Guide-Karten): Tippen auf einen Pin zoomt auf mindestens Stufe 13; MapLibre
+  wählt die Seite des Fensters selbst (über/unter/neben dem Pin, Abstände je Seite); nach der Bewegung und nach dem
+  Bildladen schiebt `popupInSicht` die Karte um den Rest, oben gerechnet ab der Unterkante klebender Leisten. Spitze in
+  allen Richtungen in Flächenfarbe (`globals.css`). Lokal mit Live-Daten geprüft (Pin oben/Mitte/unten/links/rechts,
+  Fenster bis 348 px, Karte halb unter den Leisten): Fenster immer ganz sichtbar, mindestens 8 px Rand.
+- 16.12.2026: Cursor-Prüfung 8 (`docs/cursor-pruefung8-app-erlebnis-2026-12-16.md`, Anhang H): deploybereit ja, drei
+  geringe Befunde; Befund 1 umgesetzt (zweite Sichtprüfung nach `panBy`), 2 und 3 ohne Änderung (begründet im Bericht).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -406,4 +465,56 @@ hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deployb
 4. Bleiben Verhalten und Regeln aus Cursor-Prüfung 5 unverändert (Fokusfalle mit `inert`, Escape, Wischen, Tippen
    daneben, Ziele der Links, wann der Hinweis erscheint)?
 5. Leistung: Schwebe-Animation von sechs Kreisen nur, solange das Blatt offen ist; keine Last danach.
+
+## Anhang G. Prompt für die Cursor-Prüfung der schwebenden Tab-Leiste (vor dem Deploy, 16.12.2026)
+
+Prüfe bitte vor dem Deploy die schwebende Tab-Leiste aus `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 2e (T1–T7), im
+Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (Stand `bf5eab8`; holen mit
+`git fetch origin claude/fork-app-885097`). Unterschied: `git show bf5eab8`. Mockup zum Vergleich:
+`docs/mockups/tabbar-varianten-2026-12-16.html`, Variante C. Ändere keinen Code, sondern schreibe einen Bericht nach
+`docs/cursor-pruefung7-app-erlebnis-2026-12-16.md` mit Befunden (Schwere kritisch/mittel/gering, Datei:Zeile, Ursache,
+Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. Stimmen Maße, Farben und Glas mit T2–T4 und Variante C überein (hell und dunkel, Navy-Glas im dunklen Modus)? Greift
+   der deckende Rückfall ohne `backdrop-filter` und bei `prefers-reduced-transparency`?
+2. Lage unten: iOS-App 20 px fest (`html[data-app="ios"]`), Android-App und Browser 10 px über
+   `env(safe-area-inset-bottom)`. Gibt es Fälle (iOS-Safari mit eingeklappter Leiste, Android mit Gestenleiste, quer), in
+   denen die Leiste mit System-Elementen kollidiert?
+3. Abhängige Abstände (T5): Verdeckt die Leiste irgendwo Inhalt oder Bedienelemente? Prüfe alle unten festen oder
+   klebenden Elemente (`.merk-hinweis`, Filter-Blätter `.filter-dd .popover`, `.bottom-sheet`, Cookie-Banner,
+   Konto-Blatt, Startanimation, Kalender, `.gd-sticky`, Spielplatz-/Guide-Karten) und die Fußzeile im Browser. Bleibt der
+   Desktop (ab 768 px) unverändert, auch durch die höhere Spezifität der neuen Regeln?
+4. Bleiben Verhalten, Barrierefreiheit und Tippflächen wie bisher (T6): `aria-current`, Gast/Konto-Leiste mit `hidden`,
+   Kurz-Druck-Animation, Fokus sichtbar, Kontrast der Beschriftungen (hell `#6b7488`/`#1b2540` auf Milchglas, dunkel
+   `#a0aec0`/`#f7f8fa` auf Navy-Glas)?
+5. Rückweg: Mit `TABLEISTE_SCHWEBEND = false` exakt die bisherige Leiste und die bisherigen Abstände?
+
+## Anhang H. Prompt für die Cursor-Prüfung: Seitenbreite und Guide-Karte G2 (vor dem Deploy, 16.12.2026)
+
+Prüfe bitte vor dem Deploy zwei Korrekturen im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097`
+(holen mit `git fetch origin claude/fork-app-885097`). Grundlage: `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 4
+(Historie, Einträge vom 16.12.2026 zu `/kategorie/food` und zu G2). Unterschiede: `git show 0bbdcaa` (Seitenbreite) und
+`git show db8cdc7` (Guide-Karte). Ändere keinen Code, sondern schreibe einen Bericht nach
+`docs/cursor-pruefung8-app-erlebnis-2026-12-16.md` mit Befunden (Schwere kritisch/mittel/gering, Datei:Zeile, Ursache,
+Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+**A. Seitenbreite (0bbdcaa, `web/app/globals.css`)**
+1. `.zeile .preis` kürzt lange Preise mit „…“ (höchstens 30 %). Wirkt das überall, wo `ListenZeile` bzw. `.zeile`
+   vorkommt (Startseite, Wochenende, Kategorie-Seiten, Stadtteile, Band-Bereiche `.band`), ohne kurze Preise wie
+   „kostenlos“ oder „ab 12 €“ unnötig abzuschneiden? Bleibt der Titel ausreichend breit?
+2. `.stadtteil-raster` und `.bezirke` mit `minmax(0, 1fr)` (Handy, Tablet 768–1199 px, Desktop ab 1200 px mit
+   `minmax(0, 1fr) minmax(0, 1.2fr)` und klebender Karte): gleiche Optik wie vorher, nur ohne Überbreite?
+3. Gibt es weitere Stellen mit `white-space: nowrap` in Flex- oder Grid-Elementen ohne `min-width: 0`/`minmax(0, …)`,
+   die bei langen Daten (Titel, Orte, Preise) die Seite auf dem Handy verbreitern können? Bitte als Liste.
+
+**B. Guide-Karte G2 (db8cdc7, `web/components/guide-karte.tsx`, Popup-Spitze in `globals.css`)**
+4. Popup ohne festen Anker mit `POPUP_VERSATZ` je Seite: Stimmen die Abstände zum Pin (Tropfen ~40 px, Spitze auf dem
+   Ort) für alle acht Anker, ohne dass das Fenster den Pin verdeckt?
+5. `easeTo` mit `zoom: Math.max(map.getZoom(), 13)` beim Tippen auf einen Pin: Nebenwirkungen auf „In diesem Bereich
+   suchen“ (`bewegt`, `bereich`), Standort-Ansicht, Spielplatz-/Weihnachtsmarkt-/Club-Karten?
+6. `popupInSicht`: Rechenweg (Vorzeichen von `panBy`, `oben` aus klebenden Leisten `.kopf`, `.katleiste`,
+   `.gd-sticky`, Rückfall auf den Kartenrand bei zu wenig Platz, Nachprüfung nach dem Bildladen). Gibt es Fälle mit
+   Endlosschleife oder Springen (Anker wechselt nach `panBy`), oder ein `moveend` eines alten Flugs, der zu früh prüft?
+7. Desktop ab 1200 px (Liste neben der Karte, eigener Scrollbereich): unverändertes Verhalten außer dem Mindest-Zoom?
+8. Dunkler Modus: Spitze des Fensters in allen Richtungen in `--ddd-surface`?
 
