@@ -97,7 +97,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **Website-Wünsche (15.12., Plan App-Erlebnis 2c) live** (3980da5): Spielplätze mit kompakter Filterleiste,
   „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **W3 erledigt:** Claim rotierte in Safari beim
   Kollegen nicht – auf dem iPhone des Auftraggebers sauber (16.12.), erledigt.
-- Schritte 4 und 5 abgenommen, Schritt 6 (Store) in Vorbereitung, 7 offen. Anwaltsfragen F1–F9: Abgleich durch den Auftraggeber (16.12.). 8-Tage-Messung: Auftraggeber reicht nach, Einreichung wartet nicht darauf (Plan App §12, 16.12.).
+- Schritte 4 und 5 abgenommen, Schritt 6 (Store) in Vorbereitung (Entwurf `docs/store-auftritt-2026-12-16.md`), 7 offen. Anwaltsfragen F1–F9: Abgleich durch den Auftraggeber (16.12.). 8-Tage-Messung: Auftraggeber reicht nach, Einreichung wartet nicht darauf (Plan App §12, 16.12.).
 
 ## Hinweise aus dieser Sitzung (Windows)
 - Der Auftraggeber nutzt die **PowerShell ISE**: Externe Programme (`openssl`, `keytool`, `gh` ohne `--body`) können dort
