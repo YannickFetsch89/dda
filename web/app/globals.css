@@ -293,7 +293,8 @@ body[data-tableiste="schwebend"] .tabbar {
   left: 12px; right: 12px; bottom: var(--leiste-unten); height: var(--leiste-hoehe); padding: 4px 6px; gap: 2px;
   border-radius: 29px; border: 1px solid rgba(27, 37, 64, 0.08); border-top-color: rgba(27, 37, 64, 0.08);
   background: rgba(255, 255, 255, 0.74);
-  box-shadow: 0 8px 28px rgba(27, 37, 64, 0.18), 0 1px 3px rgba(27, 37, 64, 0.08);
+  /* Kein großer Schlagschatten: der wirkte unter der Leiste wie ein Verlauf bis zur Unterkante (iPhone, 16.12.) */
+  box-shadow: 0 1px 3px rgba(27, 37, 64, 0.08);
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
 }
 body[data-tableiste="schwebend"] .tabbar a { position: relative; color: #6b7488; font-size: 10.5px; font-weight: 600; }
@@ -306,7 +307,7 @@ body[data-tableiste="schwebend"] .tabbar a[aria-current="page"]::before {
 /* Dunkel: Navy-Glas (Hintergrund wie Variante B), sonst wie C */
 :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar {
   background: rgba(27, 37, 64, 0.78); border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
 }
 :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a { color: #a0aec0; }
 :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: #f7f8fa; }

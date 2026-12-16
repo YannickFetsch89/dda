@@ -248,6 +248,9 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Befunde eingearbeitet (`072f850`: dunkler Schatten wie Mockup; Sheets/Cookie-Banner bewusst über der Leiste,
   kommentiert). **Live seit 16.12.** (Lauf 49769178219, Auftraggeber: „bitte einarbeiten, dann deploy“); live gemessen
   (375 × 812): 12/12/10 px, 58 px, Milchglas. Offen: Abnahme auf iPhone, Xiaomi und im Simulator (Abschnitt 2e).
+- 16.12.2026: Auftraggeber (iPhone): „Verlauf“ unter der Leiste entfernen. Ursache war der weiche Schlagschatten aus T3
+  (`0 8px 28px`, dunkel mit 45 % Schwarz), der in der iOS-App bis zur Unterkante reichte. Abweichung von T3/Variante C:
+  hell nur noch eine feine Kante `0 1px 3px rgba(27,37,64,.08)`, dunkel kein Schatten (Rand genügt).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
