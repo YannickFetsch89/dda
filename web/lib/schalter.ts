@@ -56,6 +56,10 @@ export const FACEBOOK_URL = "https://www.facebook.com/dies.das.duesseldorf";
  */
 export const APP_PUSH = true; // an seit 16.12.2026 (Plan App Schritt 5, Schritt 4 der Push-Anleitung); Versand weiter nur mit PUSH_AKTIV = 1
 
+// Rundgang durch die App beim ersten Kaltstart und aus dem Profil (Plan App-Erlebnis 2f, R7). Aus: kein Rundgang, kein
+// Punkt im Profil, Konto-Hinweis wie bisher direkt nach der Startanimation.
+export const APP_RUNDGANG = true;
+
 /**
  * Schwebende Tab-Leiste (Plan docs/plan-app-erlebnis-2026-12-14.md, Abschnitt 2e, Variante C; App und mobile Website):
  * Pille mit Luft zu den Seiten, Milchglas, aktiver Tab mit goldenem Strich; in der iOS-App 20 px über der Unterkante,

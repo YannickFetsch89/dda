@@ -3030,6 +3030,85 @@ html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .ko
   text-underline-offset: 3px; text-decoration-thickness: 2px;
 }
 .konto-blatt__spaeter { min-height: 44px; padding: 6px 8px; font: inherit; font-size: 15px; font-weight: 600; color: #9aa3bd; background: none; border: none; }
+
+/* Rundgang durch die App (Plan docs/plan-app-erlebnis-2026-12-14.md, 2f; components/rundgang.tsx): über allem außer
+   Startanimation (1500), unter ihr der Konto-Hinweis (1400) – beide erscheinen nie gleichzeitig mit dem Rundgang. */
+.rundgang { position: fixed; inset: 0; z-index: 1450; pointer-events: none; }
+.rundgang > * { pointer-events: auto; }
+.rundgang__dimm { position: absolute; inset: 0; pointer-events: none !important; }
+.rundgang__loch { transition: x .4s cubic-bezier(.2,.9,.25,1), y .4s cubic-bezier(.2,.9,.25,1), width .4s cubic-bezier(.2,.9,.25,1), height .4s cubic-bezier(.2,.9,.25,1), rx .4s, ry .4s; }
+.rundgang__sperre { position: absolute; touch-action: none; }
+.rundgang__sperre--ganz { inset: 0; background: rgba(5, 8, 14, 0.75); }
+.rundgang__rahmen {
+  position: absolute; pointer-events: none !important; box-shadow: 0 0 0 3px var(--ddd-gold);
+  transition: left .4s cubic-bezier(.2,.9,.25,1), top .4s cubic-bezier(.2,.9,.25,1), width .4s cubic-bezier(.2,.9,.25,1), height .4s cubic-bezier(.2,.9,.25,1), border-radius .4s;
+}
+.rundgang__rahmen::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 3px solid var(--ddd-gold); animation: rundgang-puls 1.6s ease-out infinite; }
+@keyframes rundgang-puls { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18); } }
+.rundgang__blase {
+  position: absolute; left: 14px; right: 14px; max-width: 520px; margin: 0 auto; padding: 16px 18px 12px; border-radius: 20px;
+  background: var(--ddd-surface); color: var(--ddd-text); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  transition: top .4s cubic-bezier(.2,.9,.25,1); animation: rundgang-ein .25s ease both;
+}
+@keyframes rundgang-ein { from { opacity: 0; } to { opacity: 1; } }
+.rundgang__pfeil { position: absolute; width: 16px; height: 16px; background: var(--ddd-surface); transform: rotate(45deg); border-radius: 3px; transition: left .4s cubic-bezier(.2,.9,.25,1); }
+.rundgang__blase.is-unter .rundgang__pfeil { top: -7px; }
+.rundgang__blase.is-ueber .rundgang__pfeil { bottom: -7px; }
+.rundgang__kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rundgang__schritt { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ddd-gold); }
+.rundgang__schritt .icon { font-size: 16px; }
+.rundgang__punkte { display: flex; gap: 5px; }
+.rundgang__punkte i { width: 6px; height: 6px; border-radius: 3px; background: var(--ddd-border); transition: width .25s, background .25s; }
+.rundgang__punkte i.is-an { width: 18px; background: var(--ddd-gold); }
+.rundgang__titel { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 24px; line-height: 1.1; margin: 4px 0 6px; color: var(--ddd-text); }
+.rundgang__text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ddd-text-body); }
+.rundgang__text b { color: var(--ddd-text); }
+.rundgang__tipp { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--ddd-text-muted); }
+.rundgang__tipp .icon { font-size: 16px; color: var(--ddd-gold); flex-shrink: 0; }
+.rundgang__fuss { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
+.rundgang__luecke { flex: 1; }
+.rundgang__leise { min-height: 44px; padding: 6px 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ddd-text-muted); background: none; border: none; }
+.rundgang__weiter { min-height: 44px; padding: 0 18px; white-space: nowrap; }
+:root[data-theme="dark"] .rundgang__weiter { background: var(--ddd-gold); color: var(--ddd-navy); }
+/* Willkommen: ganzer Bildschirm Navy mit goldenem Schimmer wie das Konto-Blatt */
+.rundgang__willkommen {
+  position: absolute; inset: 0; display: flex; flex-direction: column; color: #f7f8fa; overflow-y: auto;
+  padding: calc(var(--app-oben, 0px) + 40px) 28px calc(24px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(201, 168, 76, 0.45), rgba(201, 168, 76, 0) 65%),
+    radial-gradient(110% 55% at 0% 100%, rgba(201, 168, 76, 0.35), rgba(201, 168, 76, 0) 70%), #1b2540;
+  animation: rundgang-ein .35s ease both;
+}
+.rundgang__marke { font-family: var(--font-display); font-style: italic; font-size: 26px; }
+.rundgang__marke em { color: var(--ddd-gold); }
+.rundgang__kreise { position: relative; height: 230px; margin: 28px -8px 10px; flex-shrink: 0; }
+.rundgang__kreis {
+  position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--t); color: var(--d); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); animation: konto-blatt-schweben 3.2s ease-in-out infinite;
+}
+.rundgang__mitte {
+  position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--ddd-gold); color: #1b2540;
+  box-shadow: 0 0 0 10px rgba(201, 168, 76, 0.18), 0 14px 34px rgba(201, 168, 76, 0.35);
+}
+.rundgang__mitte .icon { font-size: 46px; font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 40; }
+.rundgang__w-titel { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 40px; line-height: 1.02; margin: 0 0 12px; color: #f7f8fa; }
+.rundgang__w-titel em { color: var(--ddd-gold); }
+.rundgang__w-text { margin: 0; font-size: 16px; line-height: 1.5; color: #c4cbe0; }
+.rundgang__w-knoepfe { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 6px; }
+.rundgang__w-knoepfe .btn { justify-content: center; width: 100%; height: 50px; font-size: 15px; }
+.rundgang__willkommen .rundgang__leise { color: #9aa3bd; font-size: 15px; }
+/* Hinweis nach dem Rundgang aus dem Profil (R6) */
+.rundgang-hinweis {
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--leiste-platz, 90px) + 12px); z-index: 1300; max-width: 520px; margin: 0 auto;
+  display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-radius: 16px; background: var(--ddd-navy); color: #f7f8fa;
+  font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); animation: rundgang-ein .3s ease both;
+}
+.rundgang-hinweis .icon { color: var(--ddd-gold); }
+@media (prefers-reduced-motion: reduce) {
+  .rundgang__loch, .rundgang__rahmen, .rundgang__blase, .rundgang__pfeil { transition: none; }
+  .rundgang__rahmen::after, .rundgang__kreis { animation: none; }
+}
 /* Niedrige Bildschirme (z. B. iPhone SE): Wolke und Abstände stauchen, damit das Blatt oben nicht anstößt (Befund 2) */
 @media (max-height: 700px) {
   .konto-blatt__wolke { transform: scale(0.75); transform-origin: 50% 0; margin-bottom: -27px; }

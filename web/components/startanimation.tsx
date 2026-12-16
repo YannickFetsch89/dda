@@ -5,15 +5,65 @@
 // Kein Start bei: App-Link-Start (die Brücke springt gleich zur Zielseite), Zurückholen aus dem Hintergrund (Seite wird
 // nicht neu geladen), Seitenwechseln (Merker in sessionStorage), Start über eine Mitteilung (Push, Schritt 5: die Brücke
 // meldet MITTEILUNG_START_EVENT und springt gleich zur Zielseite – die Animation bricht ab, ohne Konto-Hinweis).
-// Danach, wenn fällig, der Konto-Hinweis (E9–E11): nur nach der Animation, also nie beim Start über einen Link und höchstens
-// einmal je App-Start.
+// Danach beim ersten Kaltstart der Rundgang durch die App (Plan 2f, R1–R2), dann, wenn fällig, der Konto-Hinweis (E9–E11):
+// nur nach der Animation, also nie beim Start über einen Link und höchstens einmal je App-Start. Der Profil-Punkt
+// „Rundgang durch die App“ startet den Rundgang über RUNDGANG_WUNSCH_EVENT, ohne Konto-Hinweis, und führt zurück ins Profil.
+
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "./karten";
 import { appUeberLinkGestartet, istApp, MITTEILUNG_START_EVENT } from "@/lib/app";
 import { KONTO_HINWEIS_MERKER, kontoHinweisErlaubt, kontoHinweisFaellig } from "@/lib/konto-hinweis";
+import { RUNDGANG_FERTIG_MERKER, RUNDGANG_MERKER, RUNDGANG_WUNSCH_EVENT, RUNDGANG_WUNSCH_MERKER, rundgangFaellig } from "@/lib/rundgang";
+import { APP_RUNDGANG } from "@/lib/schalter";
 
 const Ebene = dynamic(() => import("./startanimation-ebene"), { ssr: false });
 const KontoHinweis = dynamic(() => import("./konto-hinweis"), { ssr: false });
+const Rundgang = dynamic(() => import("./rundgang"), { ssr: false });
+/** So lange steht der Hinweis nach dem Rundgang aus dem Profil */
+const HINWEIS_MS = 4000;
+
+/** Merker in sessionStorage nur lesen (gesperrter Speicher: false) */
+function merkerDa(name: string): boolean {
+  try {
+    return sessionStorage.getItem(name) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Merker in sessionStorage lesen und entfernen (gesperrter Speicher: false) */
+function merkerNehmen(name: string): boolean {
+  try {
+    const da = sessionStorage.getItem(name) === "1";
+    if (da) sessionStorage.removeItem(name);
+    return da;
+  } catch {
+    return false;
+  }
+}
+
+function merkerSetzen(name: string): void {
+  try {
+    sessionStorage.setItem(name, "1");
+  } catch {
+    // ohne sessionStorage geht der Hinweis bei einem Neuladen verloren
+  }
+}
+
+/** Rundgang jetzt zeigen (erster Kaltstart)? Merkt sich den Start gleich mit, ein Abbruch zeigt ihn nicht erneut (R1). */
+function rundgangJetzt(): boolean {
+  if (!APP_RUNDGANG || !istApp()) return false;
+  try {
+    if (!rundgangFaellig(localStorage.getItem(RUNDGANG_MERKER), window.location.pathname, window.innerWidth)) return false;
+    localStorage.setItem(RUNDGANG_MERKER, String(Date.now()));
+    return true;
+  } catch {
+    // localStorage gesperrt: lieber kein Rundgang als bei jedem Start einer
+    return false;
+  }
+}
 
 /** Konto-Hinweis jetzt zeigen? Merkt sich die Anzeige gleich mit (E10: 28 Tage Abstand). */
 function kontoHinweisJetzt(): boolean {
@@ -35,8 +85,59 @@ function abdeckungWeg(): void {
 }
 
 export function Startanimation() {
+  const router = useRouter();
   const [an, setAn] = useState(false);
   const [hinweis, setHinweis] = useState(false);
+  const [rundgang, setRundgang] = useState<null | "erst" | "profil">(null);
+  const [fertigHinweis, setFertigHinweis] = useState(false);
+  const rundgangModus = useRef<null | "erst" | "profil">(null);
+  useEffect(() => {
+    rundgangModus.current = rundgang;
+  }, [rundgang]);
+
+  // Profil-Punkt „Rundgang durch die App“ (R6): Er wechselt selbst auf die Startseite und meldet sich hier – per Ereignis
+  // (Wechsel ohne Neuladen) oder per Merker (Seite neu geladen; dann beim Einhängen auf der Startseite)
+  useEffect(() => {
+    if (!APP_RUNDGANG) return;
+    const wunsch = () => {
+      // Merker bleibt stehen, bis der Rundgang endet: Lädt der Wechsel die Seite neu, startet ihn der neue Einhängevorgang
+      if (!istApp() || rundgangModus.current) return;
+      setHinweis(false);
+      setRundgang("profil");
+    };
+    window.addEventListener(RUNDGANG_WUNSCH_EVENT, wunsch);
+    let t = 0;
+    // Nur lesen: Entfernt werden die Merker erst am Ende (Rundgang bzw. Hinweis), so übersteht der Start auch ein
+    // doppeltes Einhängen
+    if (window.location.pathname === "/" && merkerDa(RUNDGANG_WUNSCH_MERKER) && istApp()) t = window.setTimeout(() => setRundgang("profil"), 0);
+    else if (merkerDa(RUNDGANG_FERTIG_MERKER)) t = window.setTimeout(() => setFertigHinweis(true), 0);
+    return () => {
+      window.removeEventListener(RUNDGANG_WUNSCH_EVENT, wunsch);
+      window.clearTimeout(t);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!fertigHinweis) return;
+    const t = window.setTimeout(() => {
+      setFertigHinweis(false);
+      merkerNehmen(RUNDGANG_FERTIG_MERKER);
+    }, HINWEIS_MS);
+    return () => window.clearTimeout(t);
+  }, [fertigHinweis]);
+
+  const rundgangEnde = useCallback(() => {
+    const modus = rundgangModus.current;
+    merkerNehmen(RUNDGANG_WUNSCH_MERKER);
+    setRundgang(null);
+    if (modus === "erst") setHinweis(kontoHinweisJetzt());
+    if (modus === "profil") {
+      // Merker für den Fall, dass der Wechsel ins Profil die Seite neu lädt; sonst zeigt der Zustand den Hinweis
+      merkerSetzen(RUNDGANG_FERTIG_MERKER);
+      router.push("/konto");
+      setFertigHinweis(true);
+    }
+  }, [router]);
 
   useEffect(() => {
     if (document.documentElement.dataset.start !== "warten") return;
@@ -64,9 +165,17 @@ export function Startanimation() {
       <Ebene
         onEnde={() => {
           setAn(false);
-          setHinweis(kontoHinweisJetzt());
+          if (rundgangJetzt()) setRundgang("erst");
+          else setHinweis(kontoHinweisJetzt());
         }}
       />
     );
-  return hinweis ? <KontoHinweis onEnde={() => setHinweis(false)} /> : null;
+  if (rundgang) return <Rundgang modus={rundgang} onEnde={rundgangEnde} />;
+  if (hinweis) return <KontoHinweis onEnde={() => setHinweis(false)} />;
+  return fertigHinweis ? (
+    <div className="rundgang-hinweis" role="status">
+      <Icon name="check_circle" />
+      Das war&apos;s! Den Rundgang findest du jederzeit hier im Profil.
+    </div>
+  ) : null;
 }

@@ -130,6 +130,29 @@ Auftraggeber; Fußzeile, Merken-Hinweis und Filter-Blätter nicht verdeckt; Safa
 **Rückweg:** normaler Website-Deploy; die alte Leiste bleibt bis dahin per Schalter `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`)
 erreichbar.
 
+## 2f. Rundgang durch die App (Auftraggeber 16.12.2026, nach Entwurf freigegeben)
+
+Wunsch: eine interaktive Ersteinführung („was kann die App, wo finde ich was“), nur einmal beim ersten Öffnen, am Ende der
+Konto-Hinweis wie bisher; außerdem aus dem Profil startbar, als erster Punkt unter „Über dies.das“. Entwurf zum
+Durchklicken: `docs/mockups/app-rundgang-2026-12-16.html` (Auftraggeber: „danach kann das so in die App gepusht werden.
+Vor dem Publish bitte einmal Check durch Cursor“).
+
+| Nr. | Entscheidung |
+|---|---|
+| **R1** | **Wann:** nur in der App, nur beim Kaltstart **nach der Startanimation**, nur auf der Startseite `/` und unter 1200 px. Einmal je Gerät: Merker `ddd_rundgang` in `localStorage` wird beim Start des Rundgangs gesetzt (ein Abbruch zeigt ihn nicht erneut). Gilt auch für schon installierte Apps: Sie sehen ihn einmal beim nächsten Kaltstart. Kein Rundgang beim Start über einen Link oder eine Mitteilung (dann gibt es auch keine Animation). Gesperrter `localStorage`: kein Rundgang. |
+| **R2** | **Ablauf erster Start:** Startanimation → Willkommen (Navy, schwebende Kreise, „Schön, dass du da bist!“, „Rundgang starten“ / „Überspringen“) → sechs Stationen → Konto-Hinweis nach den bisherigen Regeln (E9–E11; nicht angemeldet, Konten aktiv, 28 Tage). Auch nach „Überspringen“ kommt der Konto-Hinweis. |
+| **R3** | **Stationen** (Texte wie im Entwurf, Station 6 mit dem Satz des Auftraggebers): 1 Tage (`.datumsleiste-rahmen`), 2 Kategorien mit Wischen zu den Guides (`#katleiste .katleiste__inner`), 3 Herz der ersten sichtbaren Event-Karte (`main .herz`, nicht in `[inert]`), 4 Lupe im Kopf (`.kopf a[aria-label="Suche"]`), 5 Tab-Leiste Start bis Merkliste, 6 Profil-Tab. Fehlt ein Ziel auf der Seite (z. B. keine Karte mit Herz), wird die Station übersprungen. |
+| **R4** | **Darstellung:** Abdunklung als SVG-Maske mit Loch (75 % `#05080e`), goldener Rahmen mit Puls um das Ziel, Blase (Fläche `--ddd-surface`, hell und dunkel) mit „n von 6“, Punkten, „Überspringen“, „Zurück“, „Weiter“ (letzte Station: „Los geht's“ bzw. „Fertig“). Die Blase sitzt unter dem Ziel, wenn es in der oberen Hälfte liegt, sonst darüber; Pfeil zeigt auf das Ziel. Ziele außerhalb des Blicks werden ins Bild gescrollt, Lage folgt Scrollen und Drehen. `prefers-reduced-motion`: ohne Gleiten und Puls. |
+| **R5** | **Bedienen:** Nur Station 2 (Leiste wischen) und 3 (Herz) sind im Loch bedienbar; Wischen bis zu den Guides bzw. Tippen aufs Herz geht nach kurzer Pause von selbst weiter. Das Herz merkt das Event wirklich. Bei allen anderen Stationen und außerhalb des Lochs sperrt eine Fläche jedes Tippen (kein Seitenwechsel mitten im Rundgang). Escape = Überspringen, Fokus liegt auf „Weiter“, die Blase ist `role="dialog"` mit `aria-modal`. |
+| **R6** | **Aus dem Profil:** In „Über dies.das“ (`components/app-ueber.tsx`, nur App) als **erster** Punkt „Rundgang durch die App“. Tippen merkt den Wunsch in `sessionStorage` und wechselt auf `/`; dort startet der Rundgang mit Willkommen, aber **ohne** Konto-Hinweis. Am Ende zurück nach `/konto` mit kurzem Hinweis „Das war's! Den Rundgang findest du jederzeit hier im Profil.“ (4 s). |
+| **R7** | **Schalter** `APP_RUNDGANG` in `web/lib/schalter.ts` (an zum Deploy). Aus: kein Rundgang, kein Punkt im Profil, Konto-Hinweis wie bisher direkt nach der Animation. |
+| **R8** | **Kein App-Build nötig:** reine Website-Änderung, wirkt in der installierten App nach dem Deploy. |
+
+**Abnahme 2f:** Lokal mit App-Kennung im User-Agent: erster Kaltstart zeigt Animation → Willkommen → 6 Stationen → Konto-Hinweis;
+zweiter Kaltstart nur Animation (und Konto-Hinweis nur nach 28 Tagen); Profil → „Rundgang durch die App“ → Rundgang ohne
+Konto-Hinweis → zurück im Profil mit Hinweis; Überspringen an jeder Stelle; hell/dunkel; im Browser nichts davon (kein Punkt,
+kein Rundgang). Danach auf Xiaomi und iPhone durch den Auftraggeber.
+
 ## 3. Schritte
 
 | Schritt | Inhalt | Release? | Ergebnis |
