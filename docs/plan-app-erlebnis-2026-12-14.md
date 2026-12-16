@@ -325,6 +325,11 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Befund): In Station 2 konnte ein Tipp auf eine Kategorie/einen Guide die Seite wechseln (R5) – jetzt abgefangen, nur
   Wischen bleibt. Dazu Tab-Fokus im Rundgang gehalten und der „Das war's!“-Hinweis nur noch im Profil; „Gemerkt!“ unter
   der Abdunklung bewusst gelassen (Begründung im Bericht, Abschnitt Einarbeitung). Auftraggeber: erst Cursor nachprüfen → Prompt Anhang I.2.
+- 16.12.2026: **Cursor-Nachprüfung 9: „deploybereit: ja“** (keine neuen Befunde). **Rundgang live** (Deploy-Lauf
+  49824727876, Commit 4348f50, erfolgreich). Live mit App-Kennung geprüft: Willkommen → 6 Stationen (Station 6 mit dem
+  Satz des Auftraggebers) → Konto-Hinweis, Profil-Punkt „Rundgang durch die App“ an erster Stelle; im Browser weder
+  Rundgang noch Profil-Punkt. Offen: Abnahme 2f auf iPhone und Xiaomi (vorher in der App-Datenspeicherung den Merker
+  zurücksetzen bzw. den Rundgang aus dem Profil starten).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
