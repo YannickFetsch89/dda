@@ -38,8 +38,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **Push:** `APP_PUSH` **live seit 16.12.** (Merge d27bf92, Lauf 49790403571, Auftraggeber: „push kannst du gerne
   deployen“). `PUSH_AKTIV = 1` hat der Auftraggeber schon gesetzt (vor dem Test-Push). Offen: Schalter auf Xiaomi und
   iPhone, Tokens → `PUSH_TESTGERAETE`, Test-Mitteilung (`push.yml`, nur nach Rückfrage).
-- **Offen (Auftraggeber 16.12.):** iPhone zeigt beim Start ~1,5 s das kleine Logo des nativen Startbildschirms, dann die
-  Animation (E5 war vertagt). Vorschlag: Startbild nur Navy ohne Logo (App-Build 5). Kurz-Druck auf Kacheln: Vorschlag offen.
+- **16.12. (Branch):** Startbild nur Navy (Website-Abdeckung + native Bilder, E5 neu) und Kacheln 98 % beim Antippen
+  gebaut. Offen: Deploy, App-Build 5, Test-Push (`PUSH_TESTGERAETE` gesetzt, 2 Geräte). iPhone-Prüfliste abgehakt.
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.

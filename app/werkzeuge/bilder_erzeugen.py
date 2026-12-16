@@ -85,8 +85,9 @@ def main() -> None:
 
         print("iOS")
         speichern(rendern(seite, icon_voll, 1024, 1024, NAVY), IOS_ASSETS / "AppIcon.appiconset/AppIcon-512@2x.png", ohne_alpha=True)
+        # Startbildschirm: nur Navy ohne Logo (App-Erlebnis E5, 16.12.2026) – das Logo kommt erst mit der Startanimation
         for name in ("splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"):
-            speichern(rendern(seite, icon_inhalt, 2732, 2732, NAVY, 0.22), IOS_ASSETS / "Splash.imageset" / name, ohne_alpha=True)
+            speichern(Image.new("RGB", (2732, 2732), NAVY), IOS_ASSETS / "Splash.imageset" / name, ohne_alpha=True)
 
         print("Android")
         for dichte, f in DICHTEN.items():
@@ -106,12 +107,12 @@ def main() -> None:
             klein = round(24 * f)
             speichern(rendern(seite, symbol_weiss, klein, klein, None, 1.25), ANDROID_RES / f"drawable-{dichte}/ic_stat_diesdas.png")
 
-        # Startbildschirm (Android bis 11 und Capacitor-Splash): Navy mit Logo in der Mitte
+        # Startbildschirm (Android bis 11 und Capacitor-Splash): nur Navy ohne Logo (App-Erlebnis E5, 16.12.2026)
         for ordner in sorted(ANDROID_RES.glob("drawable*")):
             ziel = ordner / "splash.png"
             if ziel.exists():
                 b, h = Image.open(ziel).size
-                speichern(rendern(seite, icon_inhalt, b, h, NAVY, 0.45), ziel, ohne_alpha=True)
+                speichern(Image.new("RGB", (b, h), NAVY), ziel, ohne_alpha=True)
 
         browser.close()
 

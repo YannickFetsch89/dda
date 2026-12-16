@@ -276,6 +276,16 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   iPhone (auch Fenster unter/neben dem Pin und Spitze im dunklen Modus).
 - 16.12.2026: **Abnahme auf Xiaomi und iPhone durch den Auftraggeber:** schwebende Tab-Leiste, Seitenbreite und G2 „schaut
   super aus“. Abschnitt 2e und G2 erledigt.
+- 16.12.2026: **E5 neu entschieden** (Auftraggeber: „nur navy ohne logo … sowohl im browser als auch in der app“; iPhone
+  zeigte ~1,5 s ein kleines Logo, dann die Animation): Bis die Animation startet, nur Navy. Website: Abdeckung
+  `html[data-app][data-start="warten"]::after` ohne Wortmarke (`globals.css`). App: native Startbilder iOS
+  (`Splash.imageset`) und Android (`drawable*/splash.png`) reines Navy, ab Android 12 leeres Symbol
+  (`drawable/startbild_leer.xml`, `windowSplashScreenAnimatedIcon`), Werkzeug `app/werkzeuge/bilder_erzeugen.py` erzeugt
+  es künftig so. Website-Teil per Deploy, App-Teil braucht Build 5 (`app.yml` „beide“).
+- 16.12.2026: **Kacheln geben beim Antippen nach** (Auftraggeber: „bitte das verkleinern auf 98 % der Kacheln einbauen …
+  in der Praxis testen“, Browser und App): in `@media (hover: none)` zu U4 `.karte, .kompakt, .kachel, .gd-karte,
+  .cl-karte, .wm-startkarte, .mz-karte, .mzf-karte, .mzt-kachel` mit `scale(0.98)`, nicht bei Druck auf einen Knopf in
+  der Kachel (`:not(:has(button:active))`, Merken-Herz). iPhone-Prüfliste sonst vollständig abgehakt (Auftraggeber).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

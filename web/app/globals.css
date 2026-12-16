@@ -50,6 +50,10 @@ html { -webkit-tap-highlight-color: transparent; }
   :is(.btn, .chip, .icon-btn, .gd-chip, .gd-typ-tab, .gd-filterknopf, .tabbar a, .katleiste__wort, .fb-start) { transition: transform 0.12s ease; }
   :is(.btn, .chip, .icon-btn, .gd-chip, .gd-typ-tab, .gd-filterknopf, .tabbar a, .katleiste__wort, .fb-start):active { transform: scale(0.96); }
   .katitem:active .katitem__kreis { transform: scale(0.92); }
+  /* Kacheln (Events, Orte, Magazin, Stadtteile) geben dezenter nach als Knöpfe (98 %), Browser und App, Auftraggeber
+     16.12.2026; nicht, wenn der Druck auf einem Knopf in der Kachel liegt (z. B. Merken-Herz) */
+  :is(.karte, .kompakt, .kachel, .gd-karte, .cl-karte, .wm-startkarte, .mz-karte, .mzf-karte, .mzt-kachel) { transition: transform 0.12s ease, box-shadow 0.25s ease; }
+  :is(.karte, .kompakt, .kachel, .gd-karte, .cl-karte, .wm-startkarte, .mz-karte, .mzf-karte, .mzt-kachel):active:not(:has(button:active)) { transform: scale(0.98); }
 }
 /* U6: Eingabefelder auf Touch-Geräten mindestens 16 px, sonst zoomt iOS beim Antippen hinein */
 @media (pointer: coarse) {
@@ -3040,11 +3044,12 @@ html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .ko
 }
 
 /* Startanimation (Plan docs/plan-app-erlebnis-2026-12-14.md, E2–E6): Beim Kaltstart deckt das Kopf-Skript die Seite mit
-   dem Logo auf Navy ab (html[data-start="warten"]), bis components/startanimation.tsx die Animation zeigt; deren erstes
-   Bild ist genau dieses. Die Animation selbst steht im CSS-Modul components/startanimation.module.css. */
+   reinem Navy ab (html[data-start="warten"]), bis components/startanimation.tsx die Animation zeigt. Ohne Logo
+   (Auftraggeber 16.12.2026, E5 neu): wie das native Startbild nur Navy, das Logo erscheint erst mit der Animation.
+   Die Animation selbst steht im CSS-Modul components/startanimation.module.css. */
 html[data-app][data-start="warten"]::after {
   content: ""; position: fixed; inset: 0; z-index: 1500;
-  background: #1B2540 url(/logo/logo-wortmarke-dunkel.svg) center / 300px 150px no-repeat;
+  background: #1B2540;
 }
 
 /* Pausenseite der App (Plan App, Abschnitt 6): nur gerendert bei APP_PAUSE=1, nur in der App sichtbar */
