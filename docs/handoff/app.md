@@ -45,7 +45,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   „deploybereit: ja“; Deploy-Lauf 49824727876, Commit 4348f50). Nur in der App: beim ersten Kaltstart nach der
   Startanimation, danach Konto-Hinweis; erneut über Profil → „Über dies.das“ → „Rundgang durch die App“. Geräteabnahme
   16.12.: klappt, zwei Befunde (Weiter nach Wischen, Rahmen daneben) behoben, Cursor „ja“, **live** (Deploy
-  49834899097, Commit 48acc57). Offen: kurzer Gerätetest (Wischen Station 2, Zurück, Herz auf dem iPhone). Wer die App schon installiert hat, sieht ihn beim nächsten Kaltstart einmal (Merker
+  49834899097, Commit 48acc57). Gerätetest durch den Auftraggeber: alles sauber. Wer die App schon installiert hat, sieht ihn beim nächsten Kaltstart einmal (Merker
   `ddd_rundgang` fehlt dort noch).
 - **16.12.:** Android-Mitteilungssymbol größer, Kreis Navy; Farbe live (`1d4c2aa`), zweiter Test-Push 2/2. Größe mit
   Android-Build 6 (Lauf 49796084186, Play-Entwurf; Auftraggeber führt ein). iOS-App-Icon bleibt (Auftraggeber: „nur für Android“).
@@ -95,10 +95,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   **Live seit 15.12.** (252108f, Deploy 49518005467). Offen: Kurzcheck in der App (Link auf die Startseite ohne
   Animation, Guide-Filter, Sprung im Magazin/Stadtteile).
 - **Website-Wünsche (15.12., Plan App-Erlebnis 2c) live** (3980da5): Spielplätze mit kompakter Filterleiste,
-  „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **Offen W3:** Claim rotiert in Safari beim
-  Kollegen nicht – Auftraggeber testet auf dem eigenen iPhone (klappt EVENTS/GUIDES ein? → „Bewegung reduzieren“;
-  sonst iOS < 16.4).
-- Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
+  „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **W3 erledigt:** Claim rotierte in Safari beim
+  Kollegen nicht – auf dem iPhone des Auftraggebers sauber (16.12.), erledigt.
+- Schritte 4 und 5 abgenommen, Schritt 6 (Store) in Vorbereitung, 7 offen. Anwaltsfragen F1–F9: Abgleich durch den Auftraggeber (16.12.). 8-Tage-Messung: Auftraggeber reicht nach, Einreichung wartet nicht darauf (Plan App §12, 16.12.).
 
 ## Hinweise aus dieser Sitzung (Windows)
 - Der Auftraggeber nutzt die **PowerShell ISE**: Externe Programme (`openssl`, `keytool`, `gh` ohne `--body`) können dort

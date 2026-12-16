@@ -104,7 +104,7 @@ h1, h2, h3, p { margin: 0; }
 .sektion { margin-top: var(--sektion); }
 @media (max-width: 1199px) { .nur-desktop { display: none !important; } }
 @media (min-width: 1200px) { .nur-mobil { display: none !important; } }
-main { min-height: 60vh; padding-bottom: calc(76px + 24px + env(safe-area-inset-bottom, 0px)); }
+main { min-height: 60vh; padding-bottom: calc(var(--leiste-platz) + 24px); } /* Platz für die Tab-Leiste */
 @media (min-width: 768px) { main { padding-bottom: 0; } }
 
 .sektionskopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
@@ -270,71 +270,54 @@ html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
   .katitem__anzahl { display: none; }
 }
 
-/* ---------- Tab-Bar mobil ---------- */
-/* Höhe 76 px plus unterer Rand (Home-Balken, Android-Tasten/Gestenleiste): vorher lag der Rand innerhalb der 76 px und
-   die Android-Tasten deckten die Symbole ab (Xiaomi-Prüfung 14.12.2026, Befund 19). Im Browser ist der Rand meist 0. */
-.tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: calc(76px + env(safe-area-inset-bottom, 0px));
-  padding: 5px 0 env(safe-area-inset-bottom, 0px);
-  background: var(--ddd-surface); border-top: 1px solid var(--ddd-border); display: grid; grid-template-columns: repeat(5, 1fr);
-}
-.tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ddd-text-muted); font-size: 11px; font-weight: 500; }
-.tabbar a[aria-current="page"] { color: var(--ddd-text); font-weight: 700; }
-.tabbar a[aria-current="page"] .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
-@media (min-width: 768px) { .tabbar { display: none; } }
-
-/* ---------- Schwebende Tab-Leiste (Plan App-Erlebnis 2e, Variante C; Schalter TABLEISTE_SCHWEBEND) ----------
+/* ---------- Tab-Leiste mobil (schwebend, Plan App-Erlebnis 2e, Variante C; fest seit 16.12.2026) ----------
    Pille mit 12 px Luft zu den Seiten, 58 px hoch, Milchglas (halbtransparent + Weichzeichner). Lage unten: iOS-App fest
    20 px über der Unterkante (Home-Balken frei darunter), sonst 10 px über dem unteren Rand (Android-Tasten/Gestenleiste,
-   im Browser meist 0). --leiste-platz = Platz, den die Leiste unten belegt; danach richten sich Seite, Fußzeile, Hinweise. */
-body[data-tableiste="schwebend"] {
+   im Browser meist 0; Xiaomi-Prüfung 14.12.2026, Befund 19). --leiste-platz = Platz, den die Leiste unten belegt; danach
+   richten sich Seite (main), Fußzeile, Merk-Hinweis und Rundgang-Hinweis. */
+:root {
   --leiste-hoehe: 58px;
   --leiste-unten: calc(env(safe-area-inset-bottom, 0px) + 10px);
   --leiste-platz: calc(var(--leiste-hoehe) + var(--leiste-unten));
 }
-html[data-app="ios"] body[data-tableiste="schwebend"] { --leiste-unten: 20px; }
-body[data-tableiste="schwebend"] .tabbar {
-  left: 12px; right: 12px; bottom: var(--leiste-unten); height: var(--leiste-hoehe); padding: 4px 6px; gap: 2px;
-  border-radius: 29px; border: 1px solid rgba(27, 37, 64, 0.08); border-top-color: rgba(27, 37, 64, 0.08);
+html[data-app="ios"] { --leiste-unten: 20px; }
+.tabbar {
+  position: fixed; left: 12px; right: 12px; bottom: var(--leiste-unten); z-index: 50; height: var(--leiste-hoehe);
+  padding: 4px 6px; gap: 2px; display: grid; grid-template-columns: repeat(5, 1fr);
+  border-radius: 29px; border: 1px solid rgba(27, 37, 64, 0.08);
   background: rgba(255, 255, 255, 0.74);
   /* Kein großer Schlagschatten: der wirkte unter der Leiste wie ein Verlauf bis zur Unterkante (iPhone, 16.12.) */
   box-shadow: 0 1px 3px rgba(27, 37, 64, 0.08);
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
 }
-body[data-tableiste="schwebend"] .tabbar a { position: relative; color: #6b7488; font-size: 10.5px; font-weight: 600; }
-body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: var(--ddd-navy); font-weight: 700; }
+.tabbar a {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: #6b7488; font-size: 10.5px; font-weight: 600;
+}
+.tabbar a[aria-current="page"] { color: var(--ddd-navy); font-weight: 700; }
+.tabbar a[aria-current="page"] .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 /* Aktiv: goldener Strich an der Oberkante der Pille (statt einer Kapsel, spart Höhe) */
-body[data-tableiste="schwebend"] .tabbar a[aria-current="page"]::before {
+.tabbar a[aria-current="page"]::before {
   content: ""; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
   width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ddd-gold);
 }
-/* Dunkel: Navy-Glas (Hintergrund wie Variante B), sonst wie C */
-:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar {
-  background: rgba(27, 37, 64, 0.78); border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: none;
-}
-:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a { color: #a0aec0; }
-:root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: #f7f8fa; }
+/* Dunkel: Navy-Glas */
+:root[data-theme="dark"] .tabbar { background: rgba(27, 37, 64, 0.78); border-color: rgba(255, 255, 255, 0.09); box-shadow: none; }
+:root[data-theme="dark"] .tabbar a { color: #a0aec0; }
+:root[data-theme="dark"] .tabbar a[aria-current="page"] { color: #f7f8fa; }
 /* Ohne Weichzeichner oder mit „Transparenz reduzieren“: deckend */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-surface); }
-  :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-navy); }
+  .tabbar { background: var(--ddd-surface); }
+  :root[data-theme="dark"] .tabbar { background: var(--ddd-navy); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-navy); }
+  .tabbar { background: var(--ddd-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-theme="dark"] .tabbar { background: var(--ddd-navy); }
 }
-/* Abhängige Abstände: Platz der Leiste statt der festen 76 px. Bewusst ohne --leiste-platz: Filter-Blätter
-   (.filter-dd .popover, .bottom-sheet, z-index 60), Cookie-Banner (9999, nur Browser) und Konto-Blatt liegen über der
-   Leiste (z-index 50) und dürfen sie überdecken (Cursor-Prüfung 7, Befund 1). */
-body[data-tableiste="schwebend"] main { padding-bottom: calc(var(--leiste-platz) + 24px); }
-body[data-tableiste="schwebend"] .fuss { padding-bottom: calc(40px + var(--leiste-platz)); }
-body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz) + 12px); }
-@media (min-width: 768px) {
-  body[data-tableiste="schwebend"] main { padding-bottom: 0; }
-  body[data-tableiste="schwebend"] .fuss { padding-bottom: 48px; }
-  body[data-tableiste="schwebend"] .merk-hinweis { bottom: 24px; }
-}
+@media (min-width: 768px) { .tabbar { display: none; } }
+/* Abhängige Abstände (main, .fuss, .merk-hinweis) stehen bei den jeweiligen Regeln und nutzen --leiste-platz. Bewusst
+   ohne --leiste-platz: Filter-Blätter (.filter-dd .popover, .bottom-sheet, z-index 60), Cookie-Banner (9999, nur
+   Browser) und Konto-Blatt liegen über der Leiste (z-index 50) und dürfen sie überdecken (Cursor-Prüfung 7, Befund 1). */
 
 /* ---------- Bild / Platzhalter ---------- */
 .bild { position: relative; overflow: hidden; background: repeating-linear-gradient(135deg, var(--k-tint) 0 10px, var(--ddd-surface) 10px 20px); }
@@ -726,7 +709,7 @@ body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz
 }
 
 /* ---------- Footer ---------- */
-.fuss { margin-top: 56px; background: var(--ddd-navy); color: var(--ddd-on-navy); padding: 40px 0 calc(40px + 76px + env(safe-area-inset-bottom, 0px)); }
+.fuss { margin-top: 56px; background: var(--ddd-navy); color: var(--ddd-on-navy); padding: 40px 0 calc(40px + var(--leiste-platz)); }
 .fuss__raster { display: grid; gap: 28px; grid-template-columns: 1fr 1fr; }
 .fuss__marke { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .fuss__marke .wortmarke { color: var(--ddd-on-navy); font-size: 28px; }
@@ -2293,7 +2276,7 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .merk-vorbei > summary { cursor: pointer; font-weight: 700; font-size: 15px; padding: 8px 0; color: var(--ddd-text); }
 .merk-vorbei .raster { margin-top: 12px; opacity: 0.8; }
 .merk-hinweis {
-  position: fixed; left: 12px; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center;
+  position: fixed; left: 12px; right: 12px; bottom: calc(var(--leiste-platz) + 12px); z-index: 60; display: flex; align-items: center;
   gap: 10px; padding: 12px 12px 12px 16px; border-radius: var(--r-card); background: var(--ddd-navy); color: var(--ddd-on-navy, #fff);
   font-size: 14px; line-height: 1.4; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); animation: merk-hinweis-ein 0.25s ease-out;
 }
@@ -3100,7 +3083,7 @@ html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .ko
 .rundgang__willkommen .rundgang__leise { color: #9aa3bd; font-size: 15px; }
 /* Hinweis nach dem Rundgang aus dem Profil (R6) */
 .rundgang-hinweis {
-  position: fixed; left: 16px; right: 16px; bottom: calc(var(--leiste-platz, 90px) + 12px); z-index: 1300; max-width: 520px; margin: 0 auto;
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--leiste-platz) + 12px); z-index: 1300; max-width: 520px; margin: 0 auto;
   display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-radius: 16px; background: var(--ddd-navy); color: #f7f8fa;
   font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); animation: rundgang-ein .3s ease both;
 }

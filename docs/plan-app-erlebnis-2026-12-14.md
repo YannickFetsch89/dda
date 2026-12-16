@@ -341,6 +341,13 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Auf-/Zuklappen der Leiste kurz hinterher – bewusst gelassen, beim Gerätetest ansehen). **Korrektur live** (Deploy-Lauf
   49834899097, Commit 48acc57). Live geprüft: dreimal gewischt → bleibt Station 2; Rahmen beim Herz und nach „Zurück“
   0 px daneben; Browser ohne Rundgang und ohne Profil-Punkt.
+- 16.12.2026: **Abnahmen des Auftraggebers:** Rundgang auf iPhone und Xiaomi „getestet, alles sauber“ (Abnahme 2f
+  erledigt); **W3** (Laufschrift der Startseite in Safari/iOS) „ebenfalls sauber“ – erledigt.
+- 16.12.2026: **Schalter `TABLEISTE_SCHWEBEND` aufgeräumt** (Auftraggeber: „tabbleiste schwebend bitte aufräumen“): Die
+  schwebende Leiste steht jetzt fest in den Grundregeln von `globals.css` (`.tabbar`, `main`, `.fuss`, `.merk-hinweis`,
+  Variablen `--leiste-*` an `:root`), `body[data-tableiste]` und der Schalter sind weg. Vergleich der berechneten Werte
+  lokal gegen live (iOS-App hell, Android-App dunkel, Browser): Lage, Farben, Glas, aktiver Strich, Abstände von Seite
+  und Fußzeile identisch. Rückweg zur alten vollen Leiste nur noch über Git.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

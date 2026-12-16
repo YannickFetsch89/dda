@@ -60,11 +60,4 @@ export const APP_PUSH = true; // an seit 16.12.2026 (Plan App Schritt 5, Schritt
 // Punkt im Profil, Konto-Hinweis wie bisher direkt nach der Startanimation.
 export const APP_RUNDGANG = true;
 
-/**
- * Schwebende Tab-Leiste (Plan docs/plan-app-erlebnis-2026-12-14.md, Abschnitt 2e, Variante C; App und mobile Website):
- * Pille mit Luft zu den Seiten, Milchglas, aktiver Tab mit goldenem Strich; in der iOS-App 20 px über der Unterkante,
- * sonst 10 px über dem unteren Rand. Setzt body[data-tableiste="schwebend"]; aus = die bisherige volle Leiste (Rückweg).
- */
-export const TABLEISTE_SCHWEBEND = true;
-
 export const SITEMAP_AUFGETEILT = true; // an seit 13.12.2026 (Auftraggeber: „Ja, Schalter an“)
