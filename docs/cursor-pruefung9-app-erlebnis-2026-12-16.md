@@ -136,3 +136,59 @@ Wischen zu den Guides geht weiter zu Station 3, Tipp auf einen Guide wechselt di
 Überspringen/Zurück/Weiter; nach dem Rundgang öffnet ein Tipp auf eine Kategorie wieder `/kategorie/kultur`;
 Fertig-Merker auf `/heute` → kein Hinweis, Merker weg, auf `/konto` → Hinweis. Web 1.171 Tests grün, tsc und Lint der
 geänderten Dateien sauber.
+
+## Nachprüfung (Cursor, 16.12.2026)
+
+Grundlage: Anhang I.2; Diff `git diff 5f3c23a af5360b -- web` (Branch `claude/fork-app-885097`, Tip inkl.
+`9a25992` nur Prompt). Kein Code geändert.
+
+### 1. Befund 1 – `tippSperren`
+
+`rundgang.tsx:171–179`: `window.addEventListener("click", tippSperren, true)` nur bei `bedienbar === "wischen"`.
+Filter: Ziel im Loch-Element und `closest("a, button")` → `preventDefault` + `stopImmediatePropagation`.
+
+Reihenfolge Einfangphase: **window** (dieser Hörer) vor **document** (`ladebalken.tsx:70`, `app.ts:173`) und vor
+Ziel/Next-`Link`. Propagation bricht auf `window` ab – Ladebalken und App-Brücke sehen den Klick nicht; keine
+Client-Navigation.
+
+Wischen: löst typischerweise kein `click` aus (auch kurzes Wischen auf iOS: falls doch ein `click` folgt, wird nur
+die Navigation unterbunden, Scroll bleibt). Enter/Space auf einem fokussierten Link feuern `click` – würden
+mitgefangen; während Stationen/Willkommen hält der Tab-Kreis den Fokus auf den Rundgang-Knöpfen, Links sind per Tab
+nicht erreichbar.
+
+Entfernen: Cleanup des Station-`useLayoutEffect` (`:182–183`) bei Stationswechsel, Zurück (`nr`), Phasenwechsel und
+Aushängen (Überspringen/Escape/`beenden` → Unmount). Danach normale Links wieder aktiv – stimmig mit der lokalen
+Prüfung in der Einarbeitung.
+
+### 2. Befund 3 – Tab-Kreis
+
+`rundgang.tsx:102–118`: Tab/Shift+Tab nur wenn `wurzel` Knöpfe hat; sonst early `return` (Phase „warten“: nur
+Vollsperre, keine Knöpfe – kein `preventDefault`, kein Fehler). Willkommen: Los/Überspringen im Kreis. Stationen:
+Überspringen/Zurück/Weiter. Listener nur solange `<Rundgang>` gemountet – ohne offenen Rundgang keine Wirkung.
+
+### 3. Befund 4 – Fertig-Hinweis
+
+`startanimation.tsx:114–117`: Merker nur bei `pathname === "/konto"` → Toast; sonst `merkerNehmen`. Keine Lücke im
+Normalfall: Soft-Nav setzt `setFertigHinweis(true)` sofort in `rundgangEnde` (`:140–142`); Hard-Reload auf `/konto`
+über den Merker.
+
+### 4. Befund 2 – „Gemerkt!“ unter Abdunklung
+
+Begründung in der Einarbeitung vertretbar: Toast über der Maske würde Station 5 (Tab-Leiste) stören; dasselbe Angebot
+folgt im Konto-Hinweis. Merken selbst bleibt wirksam.
+
+### 5. Neue Nebenwirkungen gegenüber 5f3c23a?
+
+Keine beanstandenswerten. Kurz „warten“ ohne Tab-Trap ist unkritisch (Vollfläche, kurze Dauer). Keine Änderung an
+CSS/Schalter/Profil-Link über den gezielten Fix hinaus.
+
+### Nachprüfung – Befunde
+
+Keine neuen Befunde (kritisch/mittel/gering).
+
+### Nachprüfung – Fazit
+
+**deploybereit: ja**
+
+Befunde 1, 3 und 4 sind korrekt eingearbeitet; Befund 2 bewusst und vertretbar offen. Abnahme auf Xiaomi und iPhone
+laut Plan 2f bleibt nach dem Deploy sinnvoll.
