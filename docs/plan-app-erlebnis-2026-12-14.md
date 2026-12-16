@@ -106,6 +106,30 @@ empfohlen“.
 | **G2** | **Handy:** Die Leiste EVENTS/GUIDES behält ihre Reihenfolge, steht in den Guides aber beim Öffnen auf dem Guides-Teil (Events per Wisch nach links). Beim ersten Laden setzt ein kleines Skript direkt nach der Leiste die Position vor dem Zeichnen (kein Sprung); beim Wechsel zwischen Events und Guides gleitet sie dorthin. |
 | **G3** | **Desktop:** Auf Guide-Seiten zeigt die zweite Zeile die Guide-Kacheln mit Anzahl statt der Kategorien, schon im Server-HTML (Marker im Segment-Layout `app/guides/layout.tsx`, CSS `:has`). Events bleiben über „Events ▾“ in der klebenden Kopfzeile erreichbar. |
 
+## 2e. Schwebende Tab-Leiste (Auftraggeber 16.12.2026, Variante C – zur Freigabe)
+
+Anlass: Auf dem iPhone sitzt die Tab-Leiste zu hoch (76 px Leiste **plus** 34 px Rand für den Home-Balken, Befund 19
+hatte den Rand für die Android-Tasten nach außen gelegt). Wunsch: eine schwebende Leiste wie bei Instagram, mit Luft zu
+den Seiten, halbtransparent mit Weichzeichner. Mockups: `docs/mockups/tabbar-schwebend-2026-12-16.html` (erster Entwurf)
+und `docs/mockups/tabbar-varianten-2026-12-16.html` (Varianten A–F, gewählt **C**).
+
+| Nr. | Entscheidung |
+|---|---|
+| **T1** | **Wo:** offen – Vorschlag Claude: App **und** mobile Website (unter 768 px) gleich, nur die Lage unten unterscheidet sich (T4). Alternative: nur App (`html[data-app]`), die Website behält die heutige Leiste. |
+| **T2** | **Form (Variante C):** Pille, links/rechts 12 px Abstand, 58 px hoch, Radius 29 px, Innenabstand 4 px/6 px, fünf gleich breite Tabs, Beschriftung bleibt (10,5 px). Kein Hintergrund hinter dem aktiven Tab. |
+| **T3** | **Farben und Glas:** Hell: Hintergrund `rgba(255,255,255,.74)`, Rand `rgba(27,37,64,.08)`, Schatten `0 8px 28px rgba(27,37,64,.18)`; inaktiv `#6b7488`, aktiv `#1b2540` fett mit gefülltem Symbol und goldenem Strich (28 × 3 px, `--ddd-gold`) an der Oberkante. Dunkel: Hintergrund Navy `rgba(27,37,64,.78)` (wie Variante B), sonst wie C: Rand `rgba(255,255,255,.09)`, inaktiv `#a0aec0`, aktiv `#f7f8fa`, Strich Gold. Weichzeichner `backdrop-filter: blur(20px) saturate(180%)` (mit `-webkit-`), die Seite scheint durch. Ohne Unterstützung von `backdrop-filter` oder mit `prefers-reduced-transparency: reduce`: deckender Hintergrund (Hell `--ddd-surface`, Dunkel `#1b2540`). |
+| **T4** | **Lage unten:** iOS-App (`html[data-app="ios"]`): fest **20 px** über der Unterkante, der Home-Balken liegt frei darunter (kein Sicherheitsbereich mehr). Android-App und Browser: **10 px über dem unteren Rand** (`calc(env(safe-area-inset-bottom, 0px) + 10px)`), also über den Android-Tasten oder der Gestenleiste; im Browser ist der Rand meist 0. |
+| **T5** | **Abhängige Abstände über eine Variable:** neue CSS-Variablen `--leiste-platz` (Höhe der Leiste + Abstand unten + Luft) statt der festen 76 px in `main` (Abstand unten), `.fuss` (Fußzeile) und `.merk-hinweis` (Hinweis nach dem Merken, heute `88px`); dazu prüfen, was sonst unten fest sitzt (Filter-Blätter `.filter-dd .popover`, `.bottom-sheet`, Cookie-Banner, Startanimation, Konto-Blatt). |
+| **T6** | **Unverändert:** Tabs, Ziele, `aria-current`, Gast/Konto-Leiste, Wischgeste und Kurz-Druck-Animation, Ausblenden ab 768 px. Tippflächen bleiben ≥ 44 px (je Tab etwa 70 × 50 px). |
+| **T7** | **Kein App-Build nötig:** reine Website-Änderung, wirkt in der installierten App nach dem Deploy. |
+
+**Abnahme 2e:** Mockup-Werte im Browser (Pixel-Maße, hell/dunkel); im iOS-Simulator (`app-simulator.yml`) Leiste 20 px
+über der Unterkante, Home-Balken frei, nichts Wichtiges verdeckt; auf dem Xiaomi über den Tasten; auf dem iPhone durch den
+Auftraggeber; Fußzeile, Merken-Hinweis und Filter-Blätter nicht verdeckt; Safari/Chrome mobil (je nach T1).
+
+**Rückweg:** normaler Website-Deploy; die alte Leiste bleibt bis dahin per Schalter `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`)
+erreichbar.
+
 ## 3. Schritte
 
 | Schritt | Inhalt | Release? | Ergebnis |
@@ -213,6 +237,7 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   eingearbeitet: Schließen wartet die Gleit-Animation ab (450 ms), niedrige Bildschirme gestaucht, Tippflächen 44 px.
 - 15.12.2026: **Konto-Hinweis in Variante G live** (74d53da, Deploy 49569281054); CSS live bestätigt. Offen: Blick auf dem Gerät
   (Kaltstart als Gast).
+- 16.12.2026: Abschnitt 2e (schwebende Tab-Leiste) nach Mockups, Variante C gewählt (Auftraggeber), dunkel mit Navy-Hintergrund aus B; T1 offen.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
