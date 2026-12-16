@@ -27,7 +27,11 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   `web/tests/startanimation.test.tsx`; Vorschau zum Anschauen `app/vorschau/` (`node app/vorschau/bauen.mjs`)
 - `web/public/logo/app-icon.svg` – neues Icon (14.12.2026, Vorlage des Auftraggebers), erzeugt von `tools/logo_svg.py`
 
-## Aktueller Stand (14.12.2026)
+## Aktueller Stand (16.12.2026)
+- **16.12.:** iPhone eingerichtet, App über TestFlight (Gruppe „DiesDas Tester“, Build 4) installiert. **Schwebende
+  Tab-Leiste live** (Plan App-Erlebnis 2e, Variante C, App und mobile Website, Schalter `TABLEISTE_SCHWEBEND`,
+  `072f850`, Lauf 49769178219, Cursor-Prüfung 7 „deploybereit ja“). Kein App-Build nötig. Offen: Abnahme auf iPhone
+  (20 px über der Unterkante, Home-Balken frei) und Xiaomi (10 px über den Tasten). Mockups unter `docs/mockups/`.
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.

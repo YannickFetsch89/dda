@@ -106,7 +106,7 @@ empfohlen“.
 | **G2** | **Handy:** Die Leiste EVENTS/GUIDES behält ihre Reihenfolge, steht in den Guides aber beim Öffnen auf dem Guides-Teil (Events per Wisch nach links). Beim ersten Laden setzt ein kleines Skript direkt nach der Leiste die Position vor dem Zeichnen (kein Sprung); beim Wechsel zwischen Events und Guides gleitet sie dorthin. |
 | **G3** | **Desktop:** Auf Guide-Seiten zeigt die zweite Zeile die Guide-Kacheln mit Anzahl statt der Kategorien, schon im Server-HTML (Marker im Segment-Layout `app/guides/layout.tsx`, CSS `:has`). Events bleiben über „Events ▾“ in der klebenden Kopfzeile erreichbar. |
 
-## 2e. Schwebende Tab-Leiste (Auftraggeber 16.12.2026, Variante C – freigegeben, gebaut)
+## 2e. Schwebende Tab-Leiste (Auftraggeber 16.12.2026, Variante C – live seit 16.12.2026)
 
 Anlass: Auf dem iPhone sitzt die Tab-Leiste zu hoch (76 px Leiste **plus** 34 px Rand für den Home-Balken, Befund 19
 hatte den Rand für die Android-Tasten nach außen gelegt). Wunsch: eine schwebende Leiste wie bei Instagram, mit Luft zu
@@ -244,6 +244,10 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   unverändert). Lokal geprüft (375 × 812): Browser 12/12/10 px, 58 px hoch; iOS-App (`data-app="ios"`) 20 px über der
   Unterkante; dunkel Navy-Glas, inaktiv `#a0aec0`, aktiv `#f7f8fa`, Goldstrich 28 px; letzter Inhalt 24 px über der Leiste.
   Web-Tests 1.161 grün. Wartet auf Cursor (Anhang G).
+- 16.12.2026: Cursor-Prüfung 7 (`docs/cursor-pruefung7-app-erlebnis-2026-12-16.md`): deploybereit ja, zwei geringe
+  Befunde eingearbeitet (`072f850`: dunkler Schatten wie Mockup; Sheets/Cookie-Banner bewusst über der Leiste,
+  kommentiert). **Live seit 16.12.** (Lauf 49769178219, Auftraggeber: „bitte einarbeiten, dann deploy“); live gemessen
+  (375 × 812): 12/12/10 px, 58 px, Milchglas. Offen: Abnahme auf iPhone, Xiaomi und im Simulator (Abschnitt 2e).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
