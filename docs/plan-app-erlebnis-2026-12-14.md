@@ -324,7 +324,7 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 16.12.2026: **Cursor-Prüfung 9** (`docs/cursor-pruefung9-app-erlebnis-2026-12-16.md`, „deploybereit: nein“, ein mittlerer
   Befund): In Station 2 konnte ein Tipp auf eine Kategorie/einen Guide die Seite wechseln (R5) – jetzt abgefangen, nur
   Wischen bleibt. Dazu Tab-Fokus im Rundgang gehalten und der „Das war's!“-Hinweis nur noch im Profil; „Gemerkt!“ unter
-  der Abdunklung bewusst gelassen (Begründung im Bericht, Abschnitt Einarbeitung).
+  der Abdunklung bewusst gelassen (Begründung im Bericht, Abschnitt Einarbeitung). Auftraggeber: erst Cursor nachprüfen → Prompt Anhang I.2.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -600,3 +600,25 @@ kritisch/mittel/gering, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „depl
    (`LeisteEinklappen`, Leiste wird am Ende auf den Anfang zurückgeschoben)? Bleibt im Browser ohne App-Kennung alles wie
    bisher (kein Punkt im Profil, kein Rundgang, keine zusätzlichen Kosten beim Laden – Komponente nur per `dynamic`)?
 6. **Rückweg (R7):** Mit `APP_RUNDGANG = false` exakt das bisherige Verhalten?
+
+### Anhang I.2 Prompt für die Nachprüfung (nach Einarbeitung der Cursor-Prüfung 9, 16.12.2026)
+
+Prüfe bitte nach, ob die Befunde aus `docs/cursor-pruefung9-app-erlebnis-2026-12-16.md` richtig eingearbeitet sind.
+Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (`git fetch origin claude/fork-app-885097`), Unterschied zur
+geprüften Fassung: `git diff 5f3c23a af5360b -- web`. Die Einarbeitung steht am Ende des Berichts. Ändere keinen Code,
+sondern hänge an den Bericht einen Abschnitt „Nachprüfung“ an (Befunde mit Schwere, Datei:Zeile, Vorschlag) und ein Fazit
+„deploybereit ja/nein“.
+
+1. **Befund 1 (mittel):** Verhindert der Hörer `tippSperren` in `web/components/rundgang.tsx` in Station 2 zuverlässig
+   jeden Seitenwechsel über Kategorie- und Guide-Links (Tippen auf iOS-WebView und Android-WebView, Klick, Tastatur
+   Enter auf einem fokussierten Link)? Läuft er vor Next-`Link`, `components/ladebalken.tsx` (Einfangphase auf
+   `document`) und dem Link-Abfang in `web/lib/app.ts`? Bleibt Wischen in der Leiste möglich (kein `click` beim Wischen,
+   auch nicht bei kurzem Wischen auf iOS)? Wird der Hörer beim Wechsel der Station, bei „Zurück“, „Überspringen“, Escape
+   und beim Aushängen sicher entfernt, sodass Links danach wieder gehen?
+2. **Befund 3:** Tab/Umschalt+Tab im Kreis über die Knöpfe des Rundgangs – auch auf der Willkommensseite und während
+   „warten“ (keine Knöpfe) ohne Fehler? Stört das Abfangen von Tab andere Eingaben, solange der Rundgang nicht offen ist?
+3. **Befund 4:** Hinweis „Das war's!“ aus dem Merker nur auf `/konto`, sonst Merker verworfen – keine Lücke, in der der
+   Hinweis nach dem Rundgang aus dem Profil gar nicht erscheint (Wechsel ohne Neuladen über den Zustand, mit Neuladen
+   über den Merker)?
+4. **Befund 2:** Ist die Begründung, „Gemerkt!“ unter der Abdunklung zu lassen, vertretbar?
+5. Neue Nebenwirkungen der Änderungen gegenüber 5f3c23a?
