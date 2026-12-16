@@ -190,3 +190,31 @@ Bitte den folgenden Text vollständig an Cursor geben. Cursor ändert nichts und
 >    dem freien Feld „Instagram“.
 > 5. Fehlt etwas für die Wirkung (Events ohne `ort_id`, ein Konto für mehrere Orte, Wiederholung)?
 > 6. Rechtliche Hinweise (Nutzungsbedingungen Instagram/Meta, DSGVO) – als Hinweis, kein Gutachten.
+
+## Anhang B – Nachprüfauftrag für Cursor (kompletter Plan nach Einarbeitung)
+
+Bitte den folgenden Text vollständig an Cursor geben. Cursor ändert nichts und schreibt nur den Bericht.
+
+> Du prüfst **noch einmal den kompletten Plan** `docs/plan-orte-instagram-2026-12-16.md` (Branch
+> `claude/fork-orte-guide-935048`, Stand Commit nach e317f19) im Projekt DiesDasDüsseldorf – nicht nur die Änderungen.
+> Deine erste Prüfung steht in `docs/cursor-pruefung-plan-orte-instagram-2026-12-16.md`; eingearbeitet wurden die
+> Befunde 1–4 (Abschnitt 10 des Plans zeigt, wo). Schreibe den Bericht nach
+> `docs/cursor-nachpruefung-plan-orte-instagram-2026-12-16.md` (Deutsch; je früherem Befund „erledigt / teilweise /
+> offen“ mit Stelle; danach neue Befunde mit Schwere kritisch/mittel/gering, Stelle, Fehlerfall, „Vorschlag:“; dann
+> „Geprüft, ohne Befund“; Gesamturteil „freigabefähig: ja/nein“). Regeln: `CLAUDE.md`. Bitte besonders prüfen:
+> 1. **Befund 1:** Ist die Darstellung der Meta-Rechte jetzt richtig und vollständig (`instagram_basic`,
+>    `pages_read_engagement`, `instagram_manage_insights`, ggf. `ads_read`; Advanced Access als Risiko)? Ist der Ablauf
+>    für den Auftraggeber klar (Recht am Systembenutzer-Token ergänzen, Secret `META_TOKEN` neu setzen)? Ist es sinnvoll,
+>    dass Schritt 0 zuerst die vorhandenen Rechte des Tokens ausliest und den Abgleich testet, bevor der Token neu
+>    erstellt wird?
+> 2. **Befund 2:** Reicht die beschriebene Allowlist (Host → Haus-Scraper, nur Tier-2/3 aus `main.py` `QUELLEN`,
+>    Tier-1-Hosts und Ticketshops hart gesperrt, Host-Normalisierung)? Fehlen Hosts in der Sperrliste (Abgleich mit
+>    `main.py` `QUELLEN` und `scraper/utils/ticket_link.py`)?
+> 3. **Befund 3:** Gleiche Handle-Prüfung in SQL-Funktion und Stammdaten-Feld wie `handleAus` – widerspricht das
+>    vorhandenen Werten oder dem bisherigen Verhalten von `stammdatenPruefen` (`web/lib/admin/orte.ts`)?
+> 4. **Befund 4:** Ist die Filterliste des eigenen Extraktors vollständig (z. B. `/p/`, `/reel/`, `/reels/`, `/explore`,
+>    `/stories`, `/tv`, `/accounts`, eigenes Konto; was ist mit `instagram.com/_u/<handle>`, `l.instagram.com`,
+>    Großschreibung, Links mit Query)?
+> 5. **Gesamter Plan:** Passen Ziel, Bestand, Vorgehen 4.1–4.5, Entscheidungen F1–F6 (insbesondere F6 mit
+>    Gruppenprüfung: eigenes Konto vor übergeordnetem), Schritte 0–5, Abgrenzung, Recht/Kosten und Abnahme noch
+>    zusammen? Widersprüche zwischen Abschnitten, fehlende Schritte, unklare Zuständigkeiten?
