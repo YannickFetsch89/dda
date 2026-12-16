@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { hatParameter, seitenMetadaten } from "@/lib/seo";
 import { ClaimWort, NewsletterForm, Reihe } from "@/components/client";
+import { PushKasten } from "@/components/push";
+import { APP_PUSH } from "@/lib/schalter";
 import { KalenderToggle } from "@/components/datum-waehler";
 import { Datumsleiste } from "@/components/datumsleiste";
 import { WochenendTag } from "@/components/wochenend-tag";
@@ -18,7 +20,7 @@ import { EventKarte, Icon, KompaktKarte, Leer, ListenZeile, ThumbZeile, Bild, Gr
 import { eventPoolLaden, vergangeneWochenendEvents } from "@/lib/daten";
 import { jeEventEinmal, filtern, istKostenlos, unterkategorienZaehlen, nachBeliebtheit, nachNeu, nachZeit, neuSeit, stadtteileZaehlen, startrasterKlasse, themenZaehlen, uhrzeitenVon } from "@/lib/ableitungen";
 import { startseitenAuswahl } from "@/lib/startseite";
-import { MONATE, WT_KURZ, kostenlosKennzahl, plusTage, tagesleistenLaenge, tagKurz, tagMonat, wochentag, zeitraumImSatz, metaZeile } from "@/lib/datum";
+import { MONATE, WT_KURZ, claimZeitraum, kostenlosKennzahl, plusTage, tagesleistenLaenge, tagKurz, tagMonat, wochentag, zeitraumImSatz, metaZeile } from "@/lib/datum";
 import { kategorie, katStil } from "@/lib/kategorien";
 import { stadtteilName } from "@/lib/stadtteile";
 import type { DddEvent } from "@/lib/typen";
@@ -69,6 +71,7 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
   const { pool, z, imZeitraum, woche, tipp, picks, vonRedaktion, beliebt, wochenende } = auswahl;
   const { heute } = pool;
   const istHeute = z.von === heute && z.bis === heute;
+  const claimFest = claimZeitraum(z, heute);
 
   // Hero
   const neu = neuSeit(pool.events, pool.jetzt).sort(nachNeu);
@@ -113,7 +116,7 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
           <div className="hero__oben">
             <h1 className="hero__claim d">
               Was geht <span className="claim-umbruch nur-mobil" />
-              <ClaimWort />
+              <ClaimWort key={claimFest ?? "rotation"} fest={claimFest} />
               <span className="claim-umbruch nur-mobil" /> in Düsseldorf?
             </h1>
             <div className="kennzahlen">
@@ -372,6 +375,9 @@ async function StartInhalt({ searchParams }: Pick<PageProps<"/">, "searchParams"
         <Suspense fallback={null}>
           <MagazinStartBox />
         </Suspense>
+
+        {/* Wochenend-Tipps per Push, nur in der App (Plan App Abschnitt 4 Punkt 1, Schalter APP_PUSH) */}
+        {APP_PUSH && <PushKasten />}
 
         <section id="newsletter" className="newsletter" style={{ marginTop: 24 }}>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>

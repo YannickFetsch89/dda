@@ -242,7 +242,7 @@ def speichern(c: httpx.Client, k: dict, wert: str | None, eigene: str | None) ->
         ex["foto_version"] = int(ex.get("foto_version") or 0) + 1
         if art == "google":
             autor_url = b.get("autor_url") if (b.get("autor_url") or "").startswith("https://") else None
-            ex["google_foto"] = {**{x: b.get(x) for x in ("name", "breite", "hoehe", "autor")}, "autor_url": autor_url}
+            ex["google_foto"] = {**{x: b.get(x) for x in ("name", "kennung", "breite", "hoehe", "autor")}, "autor_url": autor_url}
             ex.pop("bild_link", None)
             neu.update(bild_url=None, bild_attribution=(b.get("autor") or "")[:200] or None)
         else:
@@ -255,7 +255,7 @@ def speichern(c: httpx.Client, k: dict, wert: str | None, eigene: str | None) ->
         if art == "google":
             autor_url = b.get("autor_url") if (b.get("autor_url") or "").startswith("https://") else None
             ex["bild_zweit"] = {"art": "google", "nachweis": (b.get("autor") or "")[:200],
-                                "google_foto": {**{x: b.get(x) for x in ("name", "breite", "hoehe", "autor")}, "autor_url": autor_url}}
+                                "google_foto": {**{x: b.get(x) for x in ("name", "kennung", "breite", "hoehe", "autor")}, "autor_url": autor_url}}
         else:
             ex["bild_zweit"] = {kk: v for kk, v in {"art": "eigen", "bild_url": b["url"], "nachweis": b.get("host"),
                                                     "link": link}.items() if v}

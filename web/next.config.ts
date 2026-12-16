@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
+// Bauen neben der laufenden Website (Plan docs/plan-deploy-ohne-luecke-2026-12-12.md, E1/E6): Der Deploy baut abwechselnd
+// nach web/.next-a und web/.next-b, website.sh startet Next mit demselben Ordner. Erlaubt sind nur diese drei Namen
+// (gleiche Liste wie lib/next-ordner.ts); fehlt die Variable oder steht etwas anderes darin → .next, lokal wie bisher.
+const NEXT_ORDNER_ERLAUBT = [".next", ".next-a", ".next-b"] as const;
+const nextOrdnerWert = process.env.DDA_NEXT_ORDNER;
+const nextOrdner = (NEXT_ORDNER_ERLAUBT as readonly string[]).includes(nextOrdnerWert ?? "") ? nextOrdnerWert! : ".next";
+
 const nextConfig: NextConfig = {
+  distDir: nextOrdner,
+  // Eigene tsconfig je A/B-Ordner (E6): Sie schließt nur die Typen dieses Ordners ein. Sonst prüfte der Build die
+  // veraltete validator.ts des anderen Ordners mit und scheiterte, sobald eine Seite gelöscht oder umbenannt wurde.
+  typescript: nextOrdner === ".next" ? {} : { tsconfigPath: `tsconfig${nextOrdner}.json` },
   cacheComponents: true,
   partialPrefetching: true,
   // HSTS (SEO-/GEO-Plan, Maßnahme 10): Browser rufen die Domain ein Jahr lang nur noch per HTTPS auf.

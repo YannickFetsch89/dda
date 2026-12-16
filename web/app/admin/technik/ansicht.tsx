@@ -10,7 +10,7 @@ interface Ordner {
 
 interface Antwort {
   platte: { gesamt: number; frei: number } | null;
-  ordner: { logs: Ordner | null; next: Ordner | null };
+  ordner: { logs: Ordner | null; next: Ordner | null; next_name?: string };
   magazin_kosten: { summe_usd: number; je_monat: { monat: string; usd: number; laeufe: number }[] } | null;
   schalter: { art: "ok"; werte: Record<string, string | null>; link: string } | { art: "kein_token" } | { art: "fehler"; meldung: string };
   hinweis_kosten: string;
@@ -68,7 +68,7 @@ export function TechnikAnsicht() {
           {d.ordner.logs && !d.ordner.logs.vollstaendig && <small> (mindestens)</small>}
         </div>
         <div className="admin-karte">
-          <strong>{d.ordner.next ? groesse(d.ordner.next.bytes) : "–"}</strong> web/.next
+          <strong>{d.ordner.next ? groesse(d.ordner.next.bytes) : "–"}</strong> web/{d.ordner.next_name ?? ".next"}
           {d.ordner.next && !d.ordner.next.vollstaendig && <small> (mindestens)</small>}
         </div>
         <div className="admin-karte">

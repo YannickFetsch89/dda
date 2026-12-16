@@ -60,7 +60,7 @@ async function googleFotoAdresse(name: string, slug: string): Promise<Ergebnis> 
       { headers: { "X-Goog-Api-Key": key } },
     );
     if (!antwort.ok) {
-      // 400/403/404: Foto-Name abgelaufen o.ä. → mit "google_places --aktualisieren" erneuern
+      // 400/403/404: Foto-Name abgelaufen o.ä. → erneuert der Job scraper/orte/google_fotos_erneuern.py (alle 2 Wochen)
       console.warn(`Ort-Foto für '${slug}' nicht geladen: HTTP ${antwort.status}`);
       return { adresse: null, voruebergehend: antwort.status === 429 || antwort.status >= 500 };
     }

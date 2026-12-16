@@ -1,7 +1,7 @@
 // Event-Darstellungen: Standard-Card, Rang-Card, Kompakt-Card, Listenzeilen
 import Link from "next/link";
 import { BildImg, HerzButton } from "./client";
-import { eventBildUrl } from "@/lib/bilder";
+import { eventBildFokus, eventBildUrl } from "@/lib/bilder";
 import { katStil, kategorie } from "@/lib/kategorien";
 import { metaZeile, monatsLabel } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
@@ -43,7 +43,7 @@ export function Bild({
 }) {
   return (
     <div className={`bild ${e.abgesagt ? "bild--abgesagt" : ""} ${className}`} style={katStil(e.kategorie)}>
-      <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt={alt} symbolAlt={symbolAlt} icon={kategorie(e.kategorie).icon} eager={eager} vollstaendig={vollstaendig} />
+      <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt={alt} symbolAlt={symbolAlt} icon={kategorie(e.kategorie).icon} eager={eager} vollstaendig={vollstaendig} fokus={eventBildFokus(e)} />
       {e.abgesagt && <AbgesagtTag className="bild__abgesagt" />}
       {!e.abgesagt && istOnline(e) && <OnlineTag className="bild__online" />}
       {children}
@@ -102,7 +102,7 @@ export function EventKarte({ e, heute, variante = "standard", rang, gross = fals
         {variante !== "reihe" && <KatBadge slug={e.kategorie} />}
         {rang !== undefined && <span className="rang">{rang}</span>}
       </Bild>
-      <HerzButton id={e.id} titel={e.titel} />
+      <HerzButton id={e.id} titel={e.titel} laufzeit={e.datum_bis && e.datum_bis > e.datum ? { datum: e.datum, datumBis: e.datum_bis } : undefined} />
       <div className="karte__text">
         <span className="meta">
           <MonatsLabel datum={e.datum} heute={heute} />

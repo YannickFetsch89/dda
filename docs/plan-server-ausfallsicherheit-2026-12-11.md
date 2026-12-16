@@ -1,6 +1,6 @@
 # Plan: Ausfallsicherheit der Website (Wächter-Anstoß über pg_cron) und Node 22 auf dem Server
 
-**Stand:** 11.12.2026 · **Status:** Teil A live und abgenommen (12.12.2026) · Teil B: B0 ausgewertet, B2 gebaut und geprüft (Befund 1 eingearbeitet), Push nach B3 offen ·
+**Stand:** 11.12.2026 · **Status:** Teil A live und abgenommen (12.12.2026) · Teil B live seit 12.12.2026 (Node 22.24.0); Abnahme B über eine Woche läuft ·
 Hauptsitzung
 
 ## 1. Anlass
@@ -299,6 +299,20 @@ Website dann laufend. `website.sh` startet nie eine laufende, antwortende Websit
   bzw. strenger bewertet. Niedrig: F3 nennt jetzt beide Werte fürs Update; Releasedatum auf 09.12. korrigiert;
   Zeitfenster B3 (werktags 10–12 Uhr) bleibt. CLAUDE.md-Termin für Node-Updates und das Supportende von Node 22
   (30.04.2027) ergänzt. Mit Befund 1 erfüllt B2 nach dem Maßstab des Berichts die Bedingung für „pushbereit: ja“.
+- 12.12.2026: **B3** – auf Wunsch des Auftraggebers sofort gepusht (Samstag, außerhalb des Fensters werktags 10–12 Uhr;
+  vorher keine laufenden Jobs). Commit `4697d67`, Deploy 48975779071 grün. Deploy-Log: „Lade Node 22.24.0 (x64)“,
+  „installiert“, „Node für Build und Website: v22.24.0“, `node-pfad` → `~/node/v22.24.0/bin`; `npm ci` ohne
+  EBADENGINE (nur der bekannte Hinweis zu eslint 9), Build ok (145 Seiten), „Deployment abgeschlossen“. Diagnose-Lauf
+  48975955135: Website HTTP 200, Next und Wächter-Schleife leben, Neustart 13:45:55 MEZ; seither **keine
+  Supabase-Warnung zu Node 20 mehr** im Log. Von außen 200: `/`, `/magazin`, `/api/events`, `/robots.txt`,
+  admin.diesdas.events (→ Anmeldung). **Beobachtung:** Während des Builds warf der noch laufende alte Prozess
+  (Node 20) drei Fehler „client reference manifest for /tag/[datum] does not exist“ und fand `500.html` nicht – Anfragen
+  trafen ihn, während `next build` den Ordner `.next` neu schrieb. Das hängt am Bauen im laufenden Ordner, nicht an
+  Node 22; nicht Teil dieses Plans. Offen für die Abnahme B: eine Woche Jobs (Social-Takt, Magazin, Newsletter) ohne
+  Node-Fehler beobachten.
+- 12.12.2026: **A4.5 erfüllt** – Schlussblick 13:22 UTC: 11.12. 13:20 bis 12.12. 13:20 UTC 289 Prüfungen ohne Lücke,
+  alle mit HTTP 200, auch während der drei Deploys (12:26, 12:29, 12:45 UTC); kein Anstoß wegen Ausfall, nur der
+  Test-Anstoß aus A4.3. **Teil A damit vollständig abgenommen.**
 
 ## Anhang B – Cursor-Befunde und Umgang
 

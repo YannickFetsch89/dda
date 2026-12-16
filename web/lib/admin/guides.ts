@@ -5,6 +5,8 @@
 /** Google-Foto, wie es in extras.google_foto steht (nie eine URL mit Key) */
 export interface GoogleFoto {
   name: string;
+  /** feste Kennung des Fotos aus googleMapsUri (scraper/orte/foto_kennung.py) – der Name ändert sich, sie nicht */
+  kennung: string | null;
   breite: number | null;
   hoehe: number | null;
   autor: string | null;
@@ -13,6 +15,12 @@ export interface GoogleFoto {
 
 export const FOTO_NAME = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
 export const PLACE_ID = /^[A-Za-z0-9_-]{10,300}$/;
+const KENNUNG_IN_LINK = /!1e2!3m2!1s([A-Za-z0-9_-]{8,200})!2e10/;
+
+/** Feste Foto-Kennung aus dem googleMapsUri eines Fotos (wie foto_kennung in scraper/orte/foto_kennung.py) */
+export function fotoKennung(googleMapsUri: unknown): string | null {
+  return typeof googleMapsUri === "string" ? (KENNUNG_IN_LINK.exec(googleMapsUri)?.[1] ?? null) : null;
+}
 
 /** Kandidaten aus der Antwort der Places API (photos mit authorAttributions), höchstens 10 */
 export function googleKandidaten(antwort: unknown): GoogleFoto[] {
@@ -20,12 +28,16 @@ export function googleKandidaten(antwort: unknown): GoogleFoto[] {
   if (!Array.isArray(fotos)) return [];
   const aus: GoogleFoto[] = [];
   for (const f of fotos) {
-    const x = f as { name?: unknown; widthPx?: unknown; heightPx?: unknown; authorAttributions?: { displayName?: unknown; uri?: unknown }[] };
+    const x = f as {
+      name?: unknown; widthPx?: unknown; heightPx?: unknown; googleMapsUri?: unknown;
+      authorAttributions?: { displayName?: unknown; uri?: unknown }[];
+    };
     if (typeof x.name !== "string" || !FOTO_NAME.test(x.name)) continue;
     const autor = Array.isArray(x.authorAttributions) ? x.authorAttributions[0] : undefined;
     const uri = typeof autor?.uri === "string" && autor.uri.startsWith("https://") ? autor.uri : null;
     aus.push({
       name: x.name,
+      kennung: fotoKennung(x.googleMapsUri),
       breite: typeof x.widthPx === "number" ? x.widthPx : null,
       hoehe: typeof x.heightPx === "number" ? x.heightPx : null,
       autor: typeof autor?.displayName === "string" ? autor.displayName.slice(0, 200) : null,

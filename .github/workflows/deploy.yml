@@ -60,6 +60,10 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
+          # Standard der Action sind 10 min. Ungünstigster Fall (npm ci, Build ohne Cache, bis 120 s Social-Takt, Prüfung
+          # und Rückfall) bleibt darunter, aber knapp. Nicht länger: ein hängender Deploy hält die Gruppe website-server
+          # und sperrt damit auch den Wächter (Plan Deploy ohne Fehlerlücke, E7).
+          command_timeout: 20m
           envs: SUPABASE_SERVICE_KEY,GOOGLE_PLACES_API_KEY,KONTEN_AKTIV,MAGAZIN_JOB_SCHLUESSEL,GEBURTSTAG_TOKEN_SCHLUESSEL,GEBURTSTAG_JOB_SCHLUESSEL,ADMIN_GITHUB_TOKEN,NEWSLETTER_TOKEN_SCHLUESSEL,PARTNERLINKS_AKTIV,TICKETMASTER_PARTNER_OK,AWIN_PUBLISHER_ID,TICKETMASTER_PARTNER_VORLAGE,TIQETS_PARTNER_ID,GYG_PARTNER_ID,APP_PAUSE,META_TOKEN,META_PAGE_ID,META_IG_ID,SOCIAL_JOB_SCHLUESSEL,SOCIAL_TAKT_SCHLUESSEL,ANTHROPIC_API_KEY,SOCIAL_BEFEHL_AKTIV
           script: |
             cd /home/dies_das_duesseldorfadmin/dda
@@ -70,7 +74,16 @@ jobs:
             echo "--- PID-Datei:"; cat logs/website.pid 2>/dev/null || echo "fehlt"
             echo "--- Prozess zur PID lebt?"; kill -0 "$(cat logs/website.pid 2>/dev/null)" 2>/dev/null && echo "ja" || echo "nein"
             echo "--- Speicherplatz:"; df -h . 2>/dev/null || true
-            echo "--- Größe Logs/.next:"; du -sh logs web/.next 2>/dev/null || true
+            echo "--- Größe Logs/Build-Ordner:"; du -sh logs web/.next web/.next-a web/.next-b 2>/dev/null || true
+            # Bauen neben der laufenden Website (Plan Deploy ohne Fehlerlücke, E7): aktiver Ordner, Bau-Markierung, Ausweichen
+            echo "--- Build-Ordner laut next-ordner:"; cat /home/dies_das_duesseldorfadmin/bin/next-ordner 2>/dev/null || echo "fehlt (.next)"
+            echo "--- Bau-Markierung next-baut:"; cat /home/dies_das_duesseldorfadmin/bin/next-baut 2>/dev/null || echo "fehlt"
+            LETZTER_ORDNER=$(grep "Website wird gestartet (Ordner" logs/website.log 2>/dev/null | tail -1 | sed -n 's/.*(Ordner \(.*\))$/\1/p')
+            SOLL_ORDNER=$(cat /home/dies_das_duesseldorfadmin/bin/next-ordner 2>/dev/null || echo .next)
+            echo "--- Letzte Startzeile nennt: ${LETZTER_ORDNER:-– (noch keine Startzeile mit Ordner)}"
+            if [ -n "$LETZTER_ORDNER" ] && [ "$LETZTER_ORDNER" != "$SOLL_ORDNER" ]; then
+              echo "WARNUNG: Website läuft aus $LETZTER_ORDNER, next-ordner nennt $SOLL_ORDNER (website.sh ist ausgewichen)"
+            fi
             echo "--- Arbeitsspeicher:"; free -m 2>/dev/null || cat /proc/meminfo 2>/dev/null | head -3 || echo "nicht verfügbar (Jail)"
             echo "--- Uptime:"; uptime 2>/dev/null || true
             echo "--- Crontab (Wächter):"; crontab -l 2>/dev/null || echo "crontab nicht lesbar"
@@ -301,6 +314,19 @@ jobs:
               rm -f logs/dashboard.pid
             fi
             rm -f /home/dies_das_duesseldorfadmin/bin/dashboard.sh
+            # Startskript des alten Dashboards im Projektordner (nie im Repo, 15.12.2026 bei der Abnahme „Deploy ohne
+            # Fehlerlücke“ in git status gefunden): nur löschen, wenn es wirklich Streamlit startet. Das Repo ist öffentlich,
+            # also zeigt das Log nur die Streamlit-Zeilen und macht Werte nach „=“ unkenntlich.
+            if [ -f start_dashboard.sh ]; then
+              echo "--- start_dashboard.sh: $(wc -l < start_dashboard.sh) Zeilen, Streamlit-Zeilen (Werte unkenntlich):"
+              grep -i streamlit start_dashboard.sh | sed -e 's/=[^ ]*/=…/g' | head -5 || true
+              if grep -qi streamlit start_dashboard.sh; then
+                rm -f start_dashboard.sh
+                echo "start_dashboard.sh gelöscht (Rest des alten Streamlit-Dashboards)"
+              else
+                echo "start_dashboard.sh NICHT gelöscht – startet kein Streamlit, bitte von Hand ansehen"
+              fi
+            fi
 
             # Website (Next.js) bauen und neu starten
             # Start-Skript und /proc-Shim liegen im Repo, Cron ruft ~/bin/website.sh auf
@@ -321,11 +347,131 @@ jobs:
             unset GEBURTSTAG_JOB_SCHLUESSEL ADMIN_GITHUB_TOKEN NEWSLETTER_TOKEN_SCHLUESSEL NL_SCHLUESSEL WERT
             unset PARTNERLINKS_AKTIV TICKETMASTER_PARTNER_OK AWIN_PUBLISHER_ID TICKETMASTER_PARTNER_VORLAGE TIQETS_PARTNER_ID GYG_PARTNER_ID NAME
             unset META_TOKEN META_PAGE_ID META_IG_ID SOCIAL_JOB_SCHLUESSEL SOCIAL_TAKT_SCHLUESSEL ANTHROPIC_API_KEY SOCIAL_BEFEHL_AKTIV
-            npm ci --no-audit --no-fund
-            npm run build
+            # --- Bauen neben der laufenden Website (Plan docs/plan-deploy-ohne-luecke-2026-12-12.md) ---
+            # Gebaut wird in den gerade NICHT aktiven Ordner (.next-a/.next-b); die laufende Website bleibt währenddessen
+            # unberührt. Umgeschaltet wird erst nach erfolgreichem Build, startet die neue Version nicht, geht es zurück.
+            # Nur POSIX-sh, und unter „set -e“ dürfen Befehle, die regulär mit Code ≠ 0 enden, nicht abbrechen (E7).
+            BIN=/home/dies_das_duesseldorfadmin/bin
+            WEBLOG=/home/dies_das_duesseldorfadmin/dda/logs/website.log
+
+            # 1. Zeilenzahl des Website-Logs merken (Fehlerzählung während npm ci/Build, E7)
+            LOG_ZEILEN_VORHER=$(( $(wc -l < "$WEBLOG" 2>/dev/null || echo 0) + 0 ))
+
+            # 2. npm ci nur, wenn sich package-lock.json oder Node geändert hat (E5) – es ersetzt node_modules unter der
+            #    laufenden Website. Prüfwert per Python (sha256sum fehlt auf dem Server), geschrieben nur nach Erfolg.
+            STAND_NEU=$(/home/dies_das_duesseldorfadmin/dda/venv/bin/python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" package-lock.json 2>/dev/null || true)
+            if [ -n "$STAND_NEU" ]; then
+              STAND_NEU="$STAND_NEU $(node -v)"
+            fi
+            STAND_ALT=$(cat node_modules/.dda-stand 2>/dev/null || true)
+            if [ -n "$STAND_NEU" ] && [ "$STAND_NEU" = "$STAND_ALT" ] && [ -x node_modules/.bin/next ]; then
+              echo "npm ci übersprungen (package-lock.json und Node unverändert)"
+              NPM_CI=nein
+            else
+              if [ -z "$STAND_NEU" ]; then
+                NPM_GRUND="Prüfwert nicht berechenbar"
+              elif [ -z "$STAND_ALT" ]; then
+                NPM_GRUND="keine Stand-Datei"
+              elif [ ! -x node_modules/.bin/next ]; then
+                NPM_GRUND="next fehlt in node_modules"
+              else
+                NPM_GRUND="package-lock.json oder Node geändert"
+              fi
+              echo "npm ci ausgeführt ($NPM_GRUND)"
+              npm ci --no-audit --no-fund
+              if [ -n "$STAND_NEU" ]; then
+                echo "$STAND_NEU" > node_modules/.dda-stand
+              fi
+              NPM_CI=ja
+            fi
+
+            # 3. Aktiven Ordner sicher lesen (fehlt beim ersten Mal) und Zielordner bestimmen (E3)
+            AKTIV=$(cat "$BIN/next-ordner" 2>/dev/null || true)
+            # Leerzeichen/Zeilenumbrüche entfernen wie website.sh – sonst würde ein von Hand bearbeitetes „.next-a “ als
+            # unbekannt gewertet und ausgerechnet in den laufenden Ordner .next-a gebaut (Cursor-Prüfung Umsetzung, Befund 3)
+            AKTIV=$(printf '%s' "$AKTIV" | tr -d '[:space:]')
+            case "$AKTIV" in
+              .next-a | .next-b) ;;
+              *) AKTIV=.next ;;
+            esac
+            case "$AKTIV" in
+              .next-a) ZIEL=.next-b ;;
+              *) ZIEL=.next-a ;;
+            esac
+            echo "Aktiver Build-Ordner: $AKTIV – gebaut wird nach $ZIEL"
+            # E8: Der alte Ordner .next wird gelöscht, sobald A/B sicher läuft (aktiv .next-a/.next-b mit BUILD_ID)
+            if [ "$AKTIV" != .next ] && [ -f "$AKTIV/BUILD_ID" ] && [ -d .next ]; then
+              rm -rf .next
+              echo "Alter Build-Ordner .next gelöscht (E8)"
+            fi
+
+            # 4. Bau-Markierung (E2): Next schreibt BUILD_ID schon mitten im Build – website.sh soll nie auf einen halb
+            #    gebauten Ordner ausweichen. Der Trap räumt sie auch bei Abbruch weg.
+            trap 'rm -f /home/dies_das_duesseldorfadmin/bin/next-baut' EXIT
+            echo "$ZIEL $(date +%s)" > "$BIN/next-baut.tmp"
+            mv -f "$BIN/next-baut.tmp" "$BIN/next-baut"
+
+            # 5. Bauen in den Zielordner (eigene tsconfig je Ordner über next.config.ts, E6)
+            BUILD_OK=ja
+            DDA_NEXT_ORDNER=$ZIEL npm run build || BUILD_OK=nein
+
+            # 6. Markierung sofort weg – vor dem Umschalten
+            rm -f "$BIN/next-baut"
+
+            # 7. Erfolg = Exit 0 und BUILD_ID (BUILD_ID allein reicht nicht, E3)
+            if [ "$BUILD_OK" != ja ] || [ ! -f "$ZIEL/BUILD_ID" ]; then
+              echo "Build fehlgeschlagen – die laufende Website ($AKTIV) bleibt unverändert"
+              exit 1
+            fi
+
+            # 8. Neue Fehlerzeilen im Website-Log während npm ci/Build (Abnahme 2)
+            LOG_ZEILEN_NACHHER=$(( $(wc -l < "$WEBLOG" 2>/dev/null || echo 0) + 0 ))
+            if [ "$LOG_ZEILEN_NACHHER" -lt "$LOG_ZEILEN_VORHER" ]; then
+              echo "Website-Log wurde während des Builds gekürzt (log_rotieren) – Fehlerzählung nicht aussagekräftig"
+            else
+              FEHLER_ZAHL=$(tail -n +"$((LOG_ZEILEN_VORHER + 1))" "$WEBLOG" 2>/dev/null | grep -c -e "Error" -e "⨯" || true)
+              echo "Neue Fehlerzeilen im Website-Log während npm ci/Build: ${FEHLER_ZAHL:-0}"
+              tail -n +"$((LOG_ZEILEN_VORHER + 1))" "$WEBLOG" 2>/dev/null | grep -e "Error" -e "⨯" | tail -10 || true
+            fi
+
+            # 9. Umschalten (atomar) und neu starten
+            echo "$ZIEL" > "$BIN/next-ordner.tmp"
+            mv -f "$BIN/next-ordner.tmp" "$BIN/next-ordner"
+            echo "Umgeschaltet: $AKTIV → $ZIEL"
             /home/dies_das_duesseldorfadmin/bin/website.sh neustart
-            sleep 5
-            curl -sf -o /dev/null -m 10 http://127.0.0.1:3847/ || { echo "Website antwortet nicht"; tail -20 /home/dies_das_duesseldorfadmin/dda/logs/website.log; exit 1; }
+
+            # 10. Prüfung mit Geduld (E4): 5 s, dann bis zu 6 Versuche im Abstand von 5 s. Bewusst „/“ statt /robots.txt.
+            website_antwortet() {
+              sleep 5
+              for VERSUCH in 1 2 3 4 5 6; do
+                if curl -sf -o /dev/null -m 10 http://127.0.0.1:3847/; then
+                  return 0
+                fi
+                if [ "$VERSUCH" -lt 6 ]; then
+                  sleep 5
+                fi
+              done
+              return 1
+            }
+            if website_antwortet; then
+              echo "Website antwortet (Ordner $ZIEL)"
+            else
+              echo "Neue Version ($ZIEL) antwortet nicht – Rückfall auf $AKTIV"
+              tail -20 "$WEBLOG" 2>/dev/null || true
+              if [ "$NPM_CI" = ja ]; then
+                echo "Rückfall nach Paketwechsel – unsicher (der vorige Build läuft gegen die neuen Pakete)"
+              fi
+              echo "$AKTIV" > "$BIN/next-ordner.tmp"
+              mv -f "$BIN/next-ordner.tmp" "$BIN/next-ordner"
+              /home/dies_das_duesseldorfadmin/bin/website.sh neustart
+              if website_antwortet; then
+                echo "Rückfall auf $AKTIV ok – der neue Build war unbrauchbar, Deploy endet mit Fehler"
+              else
+                echo "Auch der Rückfall auf $AKTIV antwortet nicht – bitte Diagnose (diagnose.yml) und ggf. Not-Deploy"
+                tail -20 "$WEBLOG" 2>/dev/null || true
+              fi
+              exit 1
+            fi
 
             # Kartendaten (nicht im Git, per scp hochgeladen) – fehlt die Datei, zeigt die Kartenansicht nur einen Hinweis
             if [ ! -s public/karte/region.pmtiles ]; then

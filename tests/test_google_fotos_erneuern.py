@@ -9,7 +9,12 @@ from datetime import date, timedelta
 from scraper.orte.google_fotos_erneuern import (GRENZE, Lauf, abstand, bester_treffer, bilder_des_orts, deckel_je_lauf,
                                                 fingerabdruck, gleiche_masse, laufwoche, startpunkt,
                                                 veraltete_markierungen, vergleiche_erlaubt, vom_fotografen)
-from scraper.orte.google_places import foto_behalten
+from scraper.orte.foto_kennung import foto_kennung
+from scraper.orte.google_fotos_erneuern import NICHT_MEHR_BEI_GOOGLE, foto_info
+from scraper.orte.google_fotos_pruefen import foto_schreiben
+from scraper.orte.google_places import _foto_info, foto_behalten
+
+LINK = "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1s{}!2e10!4m2!3m1!1s0x47b8ca19f3281d19:0x1fdef3b10cb619ad"
 
 
 def _bild(muster: int, groesse=(400, 300)) -> bytes:
@@ -100,6 +105,55 @@ class Wiederfinden(unittest.TestCase):
     def test_name_unveraendert(self):
         neu, grund = self.lauf({}).wiederfinden(_foto("n1"), [_foto("n1")])
         self.assertEqual(grund, "Name unverändert")
+
+    def test_kennung_findet_foto_ohne_bildabruf_auch_bei_gleichen_massen(self):
+        l = self.lauf({})
+        l.vorschau = lambda name: self.fail("darf nicht abrufen")
+        heute = [{**_foto("n1"), "kennung": "KENNUNG_A1"}, {**_foto("n2"), "kennung": "KENNUNG_B2"}]
+        neu, grund = l.wiederfinden({**_foto("alt"), "kennung": "KENNUNG_B2"}, heute)
+        self.assertEqual((neu["name"], grund), ("n2", "Kennung"))
+
+    def test_kennung_fehlt_in_der_liste_dann_markieren_statt_raten(self):
+        l = self.lauf({})
+        l.vorschau = lambda name: self.fail("darf nicht abrufen")
+        # genau ein Foto gleicher Fotograf + Maße – trotzdem nicht nehmen: das gespeicherte Foto ist weg
+        neu, grund = l.wiederfinden({**_foto("alt"), "kennung": "KENNUNG_WEG"}, [{**_foto("n1"), "kennung": "KENNUNG_A1"}])
+        self.assertEqual((neu, grund), (None, NICHT_MEHR_BEI_GOOGLE))
+
+    def test_ungueltige_kennung_zaehlt_als_keine(self):
+        neu, grund = self.lauf({}).wiederfinden({**_foto("alt"), "kennung": "<b>"}, [_foto("n1")])
+        self.assertEqual(grund, "Fotograf und Maße")
+
+
+class Kennung(unittest.TestCase):
+    """Feste Foto-Kennung aus googleMapsUri (15.12.2026)."""
+
+    def test_aus_dem_link(self):
+        self.assertEqual(foto_kennung({"googleMapsUri": LINK.format("CIHM0ogKEICAgIC6lJGFPQ")}), "CIHM0ogKEICAgIC6lJGFPQ")
+        self.assertIsNone(foto_kennung({"googleMapsUri": LINK.format("<b>")}))
+        self.assertIsNone(foto_kennung({}))
+        self.assertIsNone(foto_kennung(None))
+
+    def test_alle_leser_uebernehmen_sie(self):
+        roh = {"name": "places/p/photos/x", "widthPx": 4, "heightPx": 3, "googleMapsUri": LINK.format("CIHM0ogKEICAgIC6lJGFPQ"),
+               "authorAttributions": [{"displayName": "A", "uri": "https://maps.google.com/maps/contrib/1"}]}
+        self.assertEqual(foto_info(roh)["kennung"], "CIHM0ogKEICAgIC6lJGFPQ")
+        self.assertEqual(_foto_info([roh])[0]["kennung"], "CIHM0ogKEICAgIC6lJGFPQ")
+
+    def test_auswahl_ohne_kennung_loescht_die_alte(self):
+        # eine alte Kennung darf nie neben einem anderen Foto stehen bleiben (sonst fände der Job das alte wieder)
+        gesendet = {}
+        class Client:
+            def patch(self, *a, json=None, **k):
+                gesendet.update(json)
+                class A:
+                    def raise_for_status(self): pass
+                    def json(self): return [{"id": "1"}]
+                return A()
+        extras = {"google_foto": {"name": "alt", "kennung": "KENNUNG_ALT", "foto_fokus": "x"}}
+        self.assertTrue(foto_schreiben(Client(), "https://x", "k", "1", "titel", "alt", _foto("neu"), extras))
+        self.assertIsNone(gesendet["extras"]["google_foto"]["kennung"])
+        self.assertEqual(gesendet["extras"]["google_foto"]["name"], "neu")
 
 
 def _gueltig(j, m, d) -> bool:
@@ -218,6 +272,10 @@ class Markierungen(unittest.TestCase):
         # Cursor-Prüfung 09.12.2026, Befund 6: trifft das PATCH (Bedingung alter Name) keine Zeile, gilt „nicht geschrieben“
         self.schreiben(self.ort(), {"titel": (_foto("t2"), "Fotograf und Maße")}, {"titel": "t1"}, treffer=0, erwartet=False)
         self.assertEqual(self.bedingung["extras->google_foto->>name"], "eq.t1")
+
+    def test_erneuern_schreibt_kennung(self):
+        ex = self.schreiben(self.ort(), {"titel": ({**_foto("t2"), "kennung": "KENNUNG_T2"}, "Bildvergleich")}, {"titel": "t1"})
+        self.assertEqual((ex["google_foto"]["name"], ex["google_foto"]["kennung"]), ("t2", "KENNUNG_T2"))
 
     def test_nur_veraltete_markierung_wird_entfernt(self):
         ex = self.schreiben(self.ort(markierung={"zweit": {"name": "alt"}}), {}, {})

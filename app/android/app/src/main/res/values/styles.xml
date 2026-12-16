@@ -15,10 +15,12 @@
         <item name="android:background">@null</item>
     </style>
 
-    <!-- Startbildschirm (Plan App, Abschnitt 5): Navy, ab Android 12 mit dem App-Icon in der Mitte -->
+    <!-- Startbildschirm (Plan App, Abschnitt 5; App-Erlebnis E5, 16.12.2026): nur Navy ohne Logo, auch ab Android 12
+         (statt des App-Icons ein leeres Symbol); das Logo erscheint erst mit der Startanimation der Website -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">@color/ddd_navy</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/startbild_leer</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
