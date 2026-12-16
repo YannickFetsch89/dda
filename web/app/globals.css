@@ -306,7 +306,7 @@ body[data-tableiste="schwebend"] .tabbar a[aria-current="page"]::before {
 /* Dunkel: Navy-Glas (Hintergrund wie Variante B), sonst wie C */
 :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar {
   background: rgba(27, 37, 64, 0.78); border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a { color: #a0aec0; }
 :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar a[aria-current="page"] { color: #f7f8fa; }
@@ -319,7 +319,9 @@ body[data-tableiste="schwebend"] .tabbar a[aria-current="page"]::before {
   body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   :root[data-theme="dark"] body[data-tableiste="schwebend"] .tabbar { background: var(--ddd-navy); }
 }
-/* Abhängige Abstände: Platz der Leiste statt der festen 76 px */
+/* Abhängige Abstände: Platz der Leiste statt der festen 76 px. Bewusst ohne --leiste-platz: Filter-Blätter
+   (.filter-dd .popover, .bottom-sheet, z-index 60), Cookie-Banner (9999, nur Browser) und Konto-Blatt liegen über der
+   Leiste (z-index 50) und dürfen sie überdecken (Cursor-Prüfung 7, Befund 1). */
 body[data-tableiste="schwebend"] main { padding-bottom: calc(var(--leiste-platz) + 24px); }
 body[data-tableiste="schwebend"] .fuss { padding-bottom: calc(40px + var(--leiste-platz)); }
 body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz) + 12px); }
