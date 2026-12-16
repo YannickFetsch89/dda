@@ -1,6 +1,7 @@
 # Plan: Instagram-Handles der Häuser in `orte.instagram` (16.12.2026)
 
-Status: **Entwurf – wartet auf Freigabe.** Nichts gebaut.
+Status: **freigegeben 16.12.2026** (F1–F6 beantwortet, Abschnitt 5). Nächster Schritt: Cursor-Prüfung des Plans (Anhang A),
+dann Schritt 0. Nichts gebaut.
 Auftrag: Auftraggeber über die Social-Sitzung (Briefing im Notizordner, 16.12.2026): „Wir müssen viel mehr mit
 Verlinkungen, Collabs und Mentions arbeiten. Dafür brauchen wir für jeden Veranstalter das Instagram-Handle …“
 Nutzung der Handles (Erwähnungen, später Markierungen und Collabs): Social-Sitzung, `docs/handoff/social.md`,
@@ -60,7 +61,11 @@ nur als GitHub-Secret (`META_TOKEN`, `META_IG_ID`). Laut Meta-Doku braucht der A
 - Auslesen: Links `instagram.com/<handle>` (Baustein wie `profil_links` in `scraper/orte/clubs_profil.py`), ohne
   `/p/`, `/reel/`, `/explore`, `/stories`, ohne unser eigenes Konto; Handle-Muster `^[A-Za-z0-9._]{1,30}$` wie Social.
   Mehrere Handles → alle als Kandidaten (häufigstes/Footer zuerst).
-- Ein Handle bei mehreren Orten (z. B. alle Stadtbüchereien → `stadtbuechereien_duesseldorf`) ist erlaubt.
+- Ein Handle bei mehreren Orten (z. B. alle Stadtbüchereien → `stadtbuechereien_duesseldorf`) ist erlaubt, aber nur
+  als Rückfall (F6): Hat ein Haus ein **eigenes** Konto, geht dieses vor. Der Bericht fasst Orte mit gleichem Handle zu
+  einer **Gruppe** zusammen und zeigt je Gruppe, wie viele Häuser ein eigenes Konto haben. Haben die meisten ein eigenes,
+  bekommen alle ihr eigenes (Häuser ohne eigenes bleiben leer oder bekommen nach Prüfung das übergeordnete); haben die
+  meisten keins, bekommt die Gruppe das übergeordnete Konto. Entschieden wird bei der Bestätigung im Admin.
 
 ### 4.2 Abgleich – Meta Business Discovery
 Je Kandidat ein Abruf: `username`, `name`, `website`, `followers_count`. Bewertung:
@@ -89,23 +94,28 @@ Monatlich (oder von Hand): neue Orte und Orte ohne Handle; vorhandene Handles pe
 
 ## 5. Entscheidungen (bitte beantworten)
 
+Antworten des Auftraggebers (16.12.2026): F1–F5 wie vorgeschlagen; F6 ja, mit Prüfung je Gruppe (siehe unten).
+
 - **F1 Umfang:** (a) nur die 135 Häuser mit kommenden Events · (b) zusätzlich alle aktiven Guide-Orte (~730 mit Website,
-  für Guide- und Magazin-Posts) · (c) (a) jetzt, (b) als zweite Welle. *Vorschlag: (c).*
-- **F2 Fehlende Website:** Domain aus den Quellen unserer Haus-Scraper ableiten (4.1)? *Vorschlag: ja.*
+  für Guide- und Magazin-Posts) · (c) (a) jetzt, (b) als zweite Welle. *Vorschlag: (c).* → **(c)**
+- **F2 Fehlende Website:** Domain aus den Quellen unserer Haus-Scraper ableiten (4.1)? *Vorschlag: ja.* → **ja**
 - **F3 Automatisch übernehmen:** Kandidaten mit Bewertung „sicher“ direkt nach `orte.instagram` schreiben (im Admin
   sichtbar und rücknehmbar) oder **alles** bestätigen? *Vorschlag: alles bestätigen in Welle 1 (~135, eine Stunde
-  Arbeit); nach Erfahrung ggf. „sicher“ automatisch.*
+  Arbeit); nach Erfahrung ggf. „sicher“ automatisch.* → **alles bestätigen**
 - **F4 Wo läuft der Abgleich:** (a) GitHub-Workflow von Hand (Token liegt dort, nichts lokal) · (b) lokal mit
-  ausgefüllter `secrets/meta.env`. *Vorschlag: (a)*, Sammeln und Abgleich in einem Lauf.
+  ausgefüllter `secrets/meta.env`. *Vorschlag: (a)*, Sammeln und Abgleich in einem Lauf. → **(a)**
 - **F5 Wiederholung:** monatlicher Zeitplan hinter Schalter `INSTAGRAM_HANDLES_AKTIV` oder nur von Hand?
-  *Vorschlag: von Hand, Zeitplan nach Welle 2.*
+  *Vorschlag: von Hand, Zeitplan nach Welle 2.* → **von Hand**
 - **F6 Mehrere Häuser, ein Konto** (Stadtbüchereien, Theaterhaus mit mehreren Bühnen): zulassen. *Vorschlag: ja* – Social
-  nennt ein Handle je Post ohnehin nur einmal.
+  nennt ein Handle je Post ohnehin nur einmal. → **ja, aber je Gruppe prüfen, ob es Sinn ergibt:** Haben z. B. viele
+  Stadtbüchereien ein eigenes Konto, nehmen wir diese; haben die meisten keins, nehmen wir das übergeordnete (4.1).
 
 ## 6. Schritte
 
 0. **Test Business Discovery** über einen kleinen manuellen GitHub-Workflow (5 bekannte Handles, nichts schreiben) –
    klärt Rechte und Antwortfelder. Geht der Abgleich nicht, läuft der Plan ohne ihn (alles „prüfen“).
+   Hinweis: GitHub startet einen Workflow von Hand nur, wenn die Datei auf dem Hauptbranch liegt – Schritt 0 braucht
+   also einen kleinen Push (nur die Workflow-Datei und das Prüfskript, schreibt nichts) nach OK.
 1. Sammeln + Abgleich als Probe (nichts schreiben): Bericht je Ort (Kandidaten, Bewertung) als Artefakt des Laufs.
 2. SQL `database/orte_instagram_<datum>.sql` (Admin-Funktion) – Auftraggeber führt aus.
 3. Admin: Filter, Cockpit-Aufgabe, Kandidaten auf der Ortsseite.
@@ -133,6 +143,7 @@ Vor dem Livegang von 2–4: Cursor-Prüfung der Umsetzung; Push nur nach OK.
 ## Historie
 - 16.12.2026: Entwurf nach Briefing der Social-Sitzung; Bestand gezählt, Stichprobe Websites (9/15), Business Discovery
   noch ungetestet.
+- 16.12.2026: Freigabe; F1–F5 wie vorgeschlagen, F6 mit Gruppenprüfung (eigenes Konto vor übergeordnetem).
 
 ---
 
