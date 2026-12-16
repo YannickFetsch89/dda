@@ -241,10 +241,26 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
     // Gültig: mindestens eine Inhaltsfolie, oder R6 mit genau einer Zahl- bzw. Plakat-Folie (F12)
     const r6 = neu.length === 1 && (neu[0].art === "zahl" || neu[0].art === "plakat");
     if (!neu.some((f) => INHALT_ARTEN.has(f.art)) && !r6) return { ok: false, fehler: "Mindestens eine Inhaltsfolie (Event, Collage, Liste oder Zeitleiste)." };
+    // Zahl der Tipps (Titel-, Collage-, Plakat-Unterzeile, Auftraggeber 16.12.2026): Die Vorlagen des Jobs schreiben
+    // „N Tipps“ mit N = Zahl der Events. Fällt eine Event-Folie weg, passt die Zahl sich an – nur genau dieser Ausdruck.
+    if (eventsAlt.length && eventsNeu.length !== eventsAlt.length) {
+      for (const f of neu) tippZahlAnpassen(f, eventsAlt.length, eventsNeu.length);
+    }
     werte.folien = neu;
     werte.event_ids = postEvents(neu);
   }
   return { ok: true, werte };
+}
+
+const tippText = (n: number) => (n === 1 ? "1 Tipp" : `${n} Tipps`);
+
+/** Ersetzt „<alt> Tipp(s)“ in den Textfeldern einer Folie durch die neue Zahl (nur ganze Wörter, sonst nichts). */
+export function tippZahlAnpassen(f: Folie, alt: number, neu: number): void {
+  const muster = new RegExp(`(?<![\\d.,])${alt} Tipps?\\b`, "g");
+  const o = f as unknown as Record<string, unknown>;
+  for (const feld of ["unter", "titel", "kicker"]) {
+    if (typeof o[feld] === "string") o[feld] = (o[feld] as string).replace(muster, tippText(neu));
+  }
 }
 
 /**
