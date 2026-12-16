@@ -11,6 +11,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BildImg } from "@/components/client";
 import { GuideKarteLazy } from "@/components/guide-karte-lazy";
+import { GuideSticky, type StickyLink } from "@/components/guide-sticky";
 import { GuideEinleitung, GuideSeoText } from "@/components/guide-text";
 import { MagazinLesetipp } from "@/components/magazin-verweise";
 import { Icon } from "@/components/karten";
@@ -116,9 +117,25 @@ function Ansicht({ alle, f }: { alle: DddOrt[]; f: SpielplatzFilter }) {
   const gefiltert = !!f.alter || f.typen.length > 0 || f.geraete.length > 0 || f.extras.length > 0 || f.stadtteile.length > 0;
   const sortLabel = SORTIERUNGEN.find((s) => s.wert === f.sort)?.label ?? "Empfohlen";
   const abfrage = href({}).split("?")[1] ?? "";
+  // Kompakte Filterleiste beim Scrollen wie bei Restaurants/Kneipen (Auftraggeber 15.12.2026): Alter als Tabs
+  // (erneuter Tipp hebt die Auswahl auf wie in der großen Leiste),
+  // die übrigen aktiven Filter als Chips mit ×
+  const alterTabs: StickyLink[] = [
+    { label: "Alle Alter", href: href({ alter: null }), aktiv: !f.alter },
+    ...ALTERSGRUPPEN.map((g) => ({ label: g.wert === "alle" ? "Für alle" : g.label, href: href({ alter: f.alter === g.wert ? null : g.wert }), aktiv: f.alter === g.wert })),
+  ];
+  const aktiv: StickyLink[] = [
+    ...TYPEN.filter((t) => f.typen.includes(t.wert)).map((t) => ({ label: t.mehrzahl, href: href({ typen: umschalten(f.typen, t.wert) }) })),
+    ...GERAETE.filter((g) => f.geraete.includes(g.wert)).map((g) => ({ label: g.label, href: href({ geraete: umschalten(f.geraete, g.wert) }) })),
+    ...EXTRAS.filter((e) => f.extras.includes(e.wert)).map((e) => ({ label: e.label, href: href({ extras: umschalten(f.extras, e.wert) }) })),
+    ...f.stadtteile.map((st) => ({ label: stadtteilAnzeige(st), href: href({ stadtteile: umschalten(f.stadtteile, st) }) })),
+  ];
+  const sortOptionen = SORTIERUNGEN.map((so) => ({ label: so.label, href: href({ sort: so.wert }), aktiv: so.wert === f.sort }));
 
   return (
     <>
+      <GuideSticky zielId="gd-filter" typen={alterTabs} chips={aktiv} sortLabel={sortLabel} sortOptionen={sortOptionen} />
+
       <div className="gd-filter sp-filter" id="gd-filter" tabIndex={-1}>
         <div className="container gd-filter__innen">
           <div className="gd-zeile">

@@ -49,6 +49,9 @@ export const TEXTVERSIONEN = {
   analyse: "analyse-hinweis-2026-11",
   // -2: Datum ist seit E16 Pflichtangabe und bleibt beim Widerruf stehen (17.11.2026); -3: Widerrufssatz per du (19.11.2026)
   geburtstagsmail: "geburtstagsmail-2026-11-3",
+  // Wochenend-Tipps per Push in der App (Plan App Schritt 5, P2). ENTWURF bis zur Freigabe durch den Auftraggeber.
+  // Kein Konto-Schalter: Der Nachweis steht in push_geraete (auch ohne Konto), nicht in einwilligungen.
+  push_wochenende: "push-wochenende-2026-12",
 } as const;
 
 export type EinwilligungArt = keyof typeof TEXTVERSIONEN;

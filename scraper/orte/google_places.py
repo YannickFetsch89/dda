@@ -46,6 +46,7 @@ from config import (
 )
 from database.client import get_supabase_client
 from pipeline.slug_generator import _slugify
+from scraper.orte.foto_kennung import foto_kennung
 from pipeline.stadtteil_mapper import stadtteil_ermitteln
 from scraper.orte.imbiss import typ_verfeinern
 
@@ -207,6 +208,7 @@ def _foto_info(fotos: list[dict]) -> tuple[dict | None, str | None]:
     autor = autoren[0] if autoren else {}
     info = {
         "name": foto.get("name"),
+        "kennung": foto_kennung(foto),   # feste Foto-Kennung (scraper/orte/foto_kennung.py)
         "breite": foto.get("widthPx"),
         "hoehe": foto.get("heightPx"),
         "autor": autor.get("displayName"),

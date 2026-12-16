@@ -22,6 +22,8 @@ export interface DddEvent {
   uhrzeit: string | null; // HH:MM
   /** Zeitfenster statt fester Uhrzeit, z. B. „zwischen 09:00–23:00 Uhr“ (database/uhrzeit_hinweis_2026-11-26.sql) */
   uhrzeit_hinweis?: string | null;
+  /** Bildausschnitt in beschnittenen Karten: links, rechts, oben, unten; leer = Mitte (database/event_bild_fokus_2026-12-15.sql) */
+  bild_fokus?: string | null;
   ort: string;
   adresse: string | null;
   kategorie: KategorieSlug;
@@ -36,6 +38,8 @@ export interface DddEvent {
   /** Feinfilter innerhalb der Kategorie (Slug aus lib/unterkategorien.json, „keine“ = geprüft, nichts passt) */
   unterkategorie?: string | null;
   erstellt_am: string | null;
+  /** Letzte Änderung eines sichtbaren Felds (Trigger, database/sitemap_lastmod_2026-12-12.sql); fehlt die Spalte: null */
+  inhalt_geaendert_am?: string | null;
   tipp_des_tages: boolean;
   highlight_der_woche: boolean;
   top_event_des_monats: boolean;
@@ -94,6 +98,8 @@ export interface DddOrt {
   sortierung: number;
   erstellt_am: string | null;
   aktualisiert_am: string | null;
+  /** Letzte Änderung eines sichtbaren Felds (Trigger, database/sitemap_lastmod_2026-12-12.sql) – lastmod der Sitemap */
+  inhalt_geaendert_am?: string | null;
 }
 
 /** Alle Events eines Ladevorgangs plus Zeitbezug (in Europe/Berlin). */

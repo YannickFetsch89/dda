@@ -14,6 +14,7 @@ interface Event {
   datum_bis: string | null;
   uhrzeit: string | null;
   uhrzeit_hinweis?: string | null;
+  bild_fokus?: string | null;
   ort: string;
   adresse: string | null;
   stadtteil: string | null;
@@ -60,6 +61,7 @@ const TEXTFELDER: { feld: keyof Event; text: string; lang?: boolean; typ?: strin
   { feld: "unterkategorie", text: "Unterkategorie" },
   { feld: "preis", text: "Preis" },
   { feld: "bild_url", text: "Bild-Adresse" },
+  { feld: "bild_fokus", text: "Bildausschnitt in Website-Karten (links, rechts, oben, unten; leer = Mitte) – Social-Folien: Ausschnitt im Social-Admin" },
   { feld: "ticket_url", text: "Ticket-Link (des Hauses)" },
   { feld: "ort_id", text: "Ortszuordnung (ID)" },
   { feld: "beschreibung", text: "Beschreibung", lang: true },

@@ -11,7 +11,8 @@ import { MELDUNG, TEXTVERSIONEN, type EinwilligungArt } from "@/lib/konto/konfig
 import { einwilligungSetzen } from "@/lib/konto/einwilligungen";
 import { kontoAntwort, kontoRoute, ZEIT } from "@/lib/konto/route";
 
-const ARTEN = new Set(Object.keys(TEXTVERSIONEN).filter((a) => a !== "nutzungsbedingungen"));
+// push_wochenende ist kein Konto-Schalter (Nachweis je Gerät in push_geraete, Plan App A6)
+const ARTEN = new Set(Object.keys(TEXTVERSIONEN).filter((a) => a !== "nutzungsbedingungen" && a !== "push_wochenende"));
 
 export const PUT = kontoRoute(
   {

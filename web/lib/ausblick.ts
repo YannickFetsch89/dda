@@ -27,12 +27,18 @@ function nachDatum(a: DddEvent, b: DddEvent): number {
   return a.datum.localeCompare(b.datum) || (a.uhrzeit ?? "").localeCompare(b.uhrzeit ?? "") || a.titel.localeCompare(b.titel);
 }
 
-/** Auswahl für den Ausblick: nicht abgesagt, Rang ≤ 2, Ort mit Ortsseite, Grundstufe 3 ohne Stammformat; nach Datum. */
+/**
+ * Gehört ein Event zum Ausblick? Nicht abgesagt, Rang ≤ 2, Ort mit Ortsseite, Grundstufe 3 ohne Stammformat. Dieselbe
+ * Regel für die Seite /ausblick, die Startseiten-Box und die Teil-Sitemap `ausblick` (Plan Sitemap-Indexierung E4) –
+ * ändert sich die Regel hier, ändert sich die Sitemap mit.
+ */
+export function istAusblickEvent(e: DddEvent, ortIds: ReadonlySet<string>): boolean {
+  return !e.abgesagt && rangGespeichert(e) <= TICKETVERKAUF && !!e.ort_id && ortIds.has(e.ort_id) && grundstufe(e) === 3 && !istStamm(e);
+}
+
+/** Auswahl für den Ausblick (istAusblickEvent), nach Datum. */
 export function ausblickAuswahl(events: DddEvent[], ortIds: ReadonlySet<string>): DddEvent[] {
-  return events
-    .filter((e) => !e.abgesagt && rangGespeichert(e) <= TICKETVERKAUF && !!e.ort_id && ortIds.has(e.ort_id))
-    .filter((e) => grundstufe(e) === 3 && !istStamm(e))
-    .sort(nachDatum);
+  return events.filter((e) => istAusblickEvent(e, ortIds)).sort(nachDatum);
 }
 
 /** Gleicher Titel (ohne Uhrzeit im Titel, normalisiert) am gleichen Ort → ein Eintrag mit dem ersten Termin. */

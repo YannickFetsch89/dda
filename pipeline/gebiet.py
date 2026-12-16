@@ -19,6 +19,9 @@ Ein Event fällt heraus, wenn
    PLZ im Gebiet hat und der Titel nicht selbst Düsseldorf/Neuss/Ratingen nennt („Fortuna Düsseldorf – 1. FC Köln“
    bleibt): „Duisburg im Winterzauber“, „Hackathon … Köln“, „… in Wuppertal“, „Leipziger Weihnachtsmarkt“,
    „House of Banksy Hanau | Ticket“. Essen und Frankfurt zählen im Titel nicht (Wort bzw. Vereinsname).
+6. es ein Reiseangebot ist (Nachtrag 15.12.2026, Plan docs/plan-reise-filter-2026-12-15.md): Reisen, die hier nur
+   beginnen oder gebucht werden („Christmas Special: Interlaken, Lauterbrunnen …“, „Paris Escape (1 Night Stay)“) –
+   nur bei Sammelquellen, siehe reiseangebot(). Notaus: REISE_FILTER_AUS=1.
 Online-Events bleiben, wenn sie keine andere Stadt nennen.
 
 Bestand bereinigen (nur lesend, schreibt eine SQL-Datei, die der Auftraggeber ausführt):
@@ -26,6 +29,7 @@ Bestand bereinigen (nur lesend, schreibt eine SQL-Datei, die der Auftraggeber au
 """
 import argparse
 import logging
+import os
 import re
 from collections import Counter
 from typing import Optional
@@ -75,6 +79,75 @@ AUSWAERTIGE_ORTE = {
     # Nachtrag 20.11.2026: „Grefrather EisSport & EventPark“ (Stadt nur als Adjektiv im Namen)
     "grefrather eissport",
 }
+
+# --- Regel 6: Reiseangebote (Plan docs/plan-reise-filter-2026-12-15.md, E2/E3) ---
+# Nur Sammelquellen: Häuser (Tier 2/3) verkaufen keine Reisen, so fällt ein Theaterabend „Von Paris nach London“ nie heraus
+REISE_QUELLEN = {
+    "AllEvents.in Düsseldorf", "Meetup.com", "PRINZ.de Düsseldorf", "Rausgegangen", "Kulturportal Düsseldorf",
+    "VisitDüsseldorf", "Stagedates", "Ticketmaster", "Resident Advisor",
+    # abgeschaltet, für den Fall, dass sie wiederkommen
+    "Eventbrite", "eventfinder.de", "meinestadt.de", "Bandsintown", "Songkick",
+}
+# Reiseanbieter, deren Angebote immer Reisen sind (Titel oder Ort, z. B. „… by Uniflucht“)
+REISE_ANBIETER = ["Uniflucht"]
+# Reiseziele außerhalb der Region (deutsch und englisch). Bewusst ohne mehrdeutige Wörter („Nice“, „Holland“ als Name).
+REISE_ZIELE = [
+    # Städte
+    "Paris", "Amsterdam", "Rotterdam", "Brüssel", "Brussels", "Brügge", "Bruges", "Brugge", "Antwerpen", "Antwerp",
+    "Maastricht", "London", "Edinburgh", "Prag", "Prague", "Wien", "Vienna", "Salzburg", "Hallstatt", "Innsbruck",
+    "Vaduz", "Zürich", "Zurich", "Luzern", "Lucerne", "Interlaken", "Genf", "Geneva", "Basel", "Chamonix", "Grindelwald",
+    "Lauterbrunnen", "Zermatt", "Rom", "Rome", "Venedig", "Venice", "Florenz", "Florence", "Pisa", "Mailand", "Milan",
+    "Como", "Verona", "Warschau", "Warsaw", "Krakau", "Kraków", "Krakow", "Budapest", "Colmar", "Straßburg", "Strasbourg",
+    "Kopenhagen", "Copenhagen", "Stockholm", "Oslo", "Barcelona", "Lissabon", "Lisbon", "Zaanse Schans", "Giethoorn",
+    "Keukenhof", "Berlin", "Hamburg", "München", "Munich", "Dresden", "Leipzig", "Köln", "Cologne", "Aachen", "Bremen",
+    "Nürnberg", "Heidelberg",
+    # Länder und Regionen
+    "Norwegen", "Norway", "Schweden", "Sweden", "Dänemark", "Denmark", "Finnland", "Finland", "Schweiz", "Switzerland",
+    "Österreich", "Austria", "Italien", "Italy", "Frankreich", "France", "Polen", "Poland", "Niederlande", "Netherlands",
+    "Belgien", "Belgium", "Spanien", "Spain", "Skandinavien", "Scandinavia", "Lappland", "Lapland", "Alpen", "Alps",
+    "Rheinfall", "Rhine Falls", "Toskana", "Tuscany", "Elsass", "Alsace",
+]
+_REISE_ZIEL = re.compile(
+    r"(?<![\w-])(" + "|".join(re.escape(z) for z in sorted(REISE_ZIELE, key=len, reverse=True)) + r")(?![\w-])", re.I)
+# Reisemerkmale – bewusst NICHT „Reise“ allein („Musikalische Reise nach Italien“) und nicht „Tour“ (Tourneen)
+_REISE_MERKMAL = re.compile(
+    r"\b(?:getaway|escape(?!\s*(?:room|game|raum|spiel))|day\s*trip|trip\s+to|road\s*trip|weekend\s+trip|adventure|"
+    r"journey|rundreise|busreise|städtereise|tagesfahrt|tagesausflug|kurztrip|wochenendtrip|night\s+stay|"
+    r"\d\s*(?:nights?|nächte|übernachtung(?:en)?))\b"
+    r"|\b\d{1,2}\.?\s*[-–]\s*\d{1,2}\.?\s+(?:jan|feb|mär|mar|apr|mai|may|jun|jul|aug|sep|okt|oct|nov|dez|dec)",
+    re.I,
+)
+_REISE_ANBIETER = re.compile(r"(?<!\w)(" + "|".join(re.escape(a) for a in REISE_ANBIETER) + r")(?!\w)", re.I)
+
+
+def reiseangebot(event: dict) -> Optional[str]:
+    """
+    Regel 6: Ist das Event ein Reiseangebot (Reise/Ausflug, der hier nur beginnt)? Grund oder None.
+    Anbieter aus REISE_ANBIETER immer; sonst – wenn der Titel nicht selbst Düsseldorf/Neuss/Ratingen nennt – drei
+    verschiedene Reiseziele oder ein Reiseziel mit Reisemerkmal. Nur für Sammelquellen (REISE_QUELLEN).
+    """
+    if os.getenv("REISE_FILTER_AUS", "").strip() == "1":
+        return None
+    if (event.get("quelle_name") or "") not in REISE_QUELLEN:
+        return None
+    titel = (event.get("titel") or "").strip()
+    ort = (event.get("ort") or "").strip()
+    m = _REISE_ANBIETER.search(titel) or _REISE_ANBIETER.search(ort)
+    if m:
+        return f"Reiseanbieter {m.group(1)}"
+    if not titel or _GEBIET_IM_TITEL.search(titel):
+        return None
+    ziele = {z.group(1).lower(): z.group(1) for z in _REISE_ZIEL.finditer(titel)}
+    # Drei Ziele ohne Reisemerkmal: eine Reiseroute („Como, Milan, Florence …“). Zwei reichen nicht – „Berlin meets
+    # Hamburg – Indie Night“ fände hier statt (Cursor-Prüfung Reisefilter, Befund 2).
+    if len(ziele) >= 3:
+        return "Reiseziele " + ", ".join(sorted(ziele.values(), key=str.lower))
+    if ziele:
+        merkmal = _REISE_MERKMAL.search(titel)
+        if merkmal:
+            return f"Reiseziel {next(iter(ziele.values()))} + „{merkmal.group(0)}“"
+    return None
+
 
 _PLZ = re.compile(r"(?<!\d)(\d{5})(?!\d)")
 # Ort endet mit Köln/Frankfurt als eigenem letzten Wort („Lanxess Arena Köln“); „Köln-Düsseldorfer“ trifft nicht
@@ -177,6 +250,10 @@ def grund_ausserhalb(event: dict) -> Optional[str]:
     # Ganzes Wort bzw. Wortfolge irgendwo im Namen („LUTZ, theaterhagen“, „Grugahalle Essen“)
     if any(re.search(r"(^|\s)" + re.escape(o) + r"(\s|$)", n) for o in AUSWAERTIGE_ORTE):
         return "auswärtiger Ort"
+    # Regel 6 zuletzt: Reiseangebote haben oft eine Düsseldorfer Firmenadresse als Ort
+    grund = reiseangebot(event)
+    if grund:
+        return f"Reiseangebot ({grund})"
     return None
 
 
@@ -213,7 +290,8 @@ def sql_erzeugen(pfad: str) -> int:
     treffer = [(e, g) for e, g in treffer if g]
     with open(pfad, "w", encoding="utf-8") as f:
         f.write(f"-- {pfad.split('/')[-1]} – DiesDasDüsseldorf\n")
-        f.write("-- Events außerhalb von Düsseldorf, Neuss und Ratingen löschen (Plan Locations E3, 18.11.2026).\n")
+        f.write("-- Events außerhalb von Düsseldorf, Neuss und Ratingen löschen (Plan Locations E3, 18.11.2026), dazu\n")
+        f.write("-- Reiseangebote aus Sammelquellen (Regel 6, Plan docs/plan-reise-filter-2026-12-15.md).\n")
         f.write("-- ERZEUGT von pipeline/gebiet.py (python -m pipeline.gebiet --sql). Abhängige Zeilen (Merkliste,\n")
         f.write("-- Sensibel-Kennzeichnung, SEO-Entscheidungen) löschen sich mit (ON DELETE CASCADE), Meldungen behalten\n")
         f.write("-- ihre Daten (SET NULL). Ausführen als postgres im Supabase-SQL-Editor, nicht während eines Pipeline-Laufs.\n")

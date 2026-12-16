@@ -1,7 +1,7 @@
 // Event-Darstellungen: Standard-Card, Rang-Card, Kompakt-Card, Listenzeilen
 import Link from "next/link";
 import { BildImg, HerzButton } from "./client";
-import { eventBildUrl } from "@/lib/bilder";
+import { eventBildFokus, eventBildUrl } from "@/lib/bilder";
 import { katStil, kategorie } from "@/lib/kategorien";
 import { metaZeile, monatsLabel } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
@@ -43,7 +43,7 @@ export function Bild({
 }) {
   return (
     <div className={`bild ${e.abgesagt ? "bild--abgesagt" : ""} ${className}`} style={katStil(e.kategorie)}>
-      <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt={alt} symbolAlt={symbolAlt} icon={kategorie(e.kategorie).icon} eager={eager} vollstaendig={vollstaendig} />
+      <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt={alt} symbolAlt={symbolAlt} icon={kategorie(e.kategorie).icon} eager={eager} vollstaendig={vollstaendig} fokus={eventBildFokus(e)} />
       {e.abgesagt && <AbgesagtTag className="bild__abgesagt" />}
       {!e.abgesagt && istOnline(e) && <OnlineTag className="bild__online" />}
       {children}
@@ -93,15 +93,16 @@ export function preisText(e: DddEvent) {
 type Variante = "standard" | "reihe" | "grid" | "rang";
 
 /** grund: kleine Zeile unter der Karte, z. B. die Begründung eines persönlichen Vorschlags (Mein Bereich 3.3) */
-export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string }) {
+/** mitKategorie: data-kategorie am <article> für den Kategorie-Filter im Browser (/ausblick, Plan Sitemap-Indexierung 6a) */
+export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund, mitKategorie = false }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean }) {
   const klassen = ["karte", variante !== "standard" && `karte--${variante}`, gross && "karte--gross"].filter(Boolean).join(" ");
   return (
-    <article className={klassen} role="listitem">
+    <article className={klassen} role="listitem" data-kategorie={mitKategorie ? e.kategorie : undefined}>
       <Bild e={e}>
         {variante !== "reihe" && <KatBadge slug={e.kategorie} />}
         {rang !== undefined && <span className="rang">{rang}</span>}
       </Bild>
-      <HerzButton id={e.id} titel={e.titel} />
+      <HerzButton id={e.id} titel={e.titel} laufzeit={e.datum_bis && e.datum_bis > e.datum ? { datum: e.datum, datumBis: e.datum_bis } : undefined} />
       <div className="karte__text">
         <span className="meta">
           <MonatsLabel datum={e.datum} heute={heute} />

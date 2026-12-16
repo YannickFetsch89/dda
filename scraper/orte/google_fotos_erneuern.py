@@ -10,14 +10,18 @@ Je aktivem Ort (ohne Spielplätze und Spielstätten) und je genutztem Google-Bil
 zweites Bild mit art = google):
 1. heutige Fotoliste holen (Place Details, nur Feld photos – ein Abruf je Ort),
 2. das gespeicherte Foto wiederfinden:
-   a) genau ein Foto mit gleichem Fotografen (autor_url, sonst Name) und gleichen Maßen → dieses,
+   0) über die feste Kennung (extras.google_foto.kennung aus googleMapsUri, scraper/orte/foto_kennung.py, 15.12.2026):
+      steht sie in der heutigen Liste → dieses Foto, ohne Bildabruf. Fehlt sie dort, ist genau dieses Foto nicht mehr
+      unter Googles 10 → Markierung (kein Raten über Fotograf + Maße, das träfe ein anderes Foto),
+   a) ohne gespeicherte Kennung: genau ein Foto mit gleichem Fotografen (autor_url, sonst Name) und gleichen Maßen,
    b) sonst Bildvergleich im Arbeitsspeicher: altes Foto über den noch gültigen Namen laden, Kandidaten laden,
       Fingerabdruck (dHash 16×16) vergleichen; eindeutig nur bei kleinem Abstand und klarem Vorsprung.
       Die Bilder werden nirgends gespeichert und gleich wieder verworfen.
    c) klappt beides nicht → Markierung extras.foto_neu_waehlen[<rolle>] = {datum, grund, name}, Bild bleibt unverändert.
       Der Admin zeigt sie (Orte-Liste, Filter „Foto neu wählen“, Cockpit, Ortsseite; web/lib/admin/orte.ts
       fotoMarkierungen), solange `name` noch das gespeicherte Foto ist. Nach einer Neuwahl entfernt der nächste Lauf sie.
-3. neuen Namen eintragen (nur Name, Maße, Fotograf; Auswahl, foto_manuell, Fokus usw. bleiben).
+3. neuen Namen eintragen (nur Name, Kennung, Maße, Fotograf; Auswahl, foto_manuell, Fokus usw. bleiben). Ab dann hat
+   das Bild eine Kennung – ein Bildvergleich ist je Bild höchstens einmal nötig.
    Geschrieben wird nur, wenn der gespeicherte Name noch der gelesene ist.
 
 Schalter: geschrieben wird nur mit --schreiben UND GOOGLE_FOTOS_ERNEUERN=1 (GitHub-Variable). Sonst Probe: alles wird
@@ -55,6 +59,8 @@ import httpx
 from dotenv import dotenv_values
 from PIL import Image
 
+from scraper.orte.foto_kennung import KENNUNG, foto_kennung
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -67,14 +73,24 @@ MAX_ABSTAND = 24                  # gleiches Bild: Abstand höchstens 24 von 256
 MIN_VORSPRUNG = 16                # zweitbester Kandidat muss mindestens 16 Bit weiter weg sein
 DECKEL_MONAT = 1000               # höchstens so viele /media-Abrufe für den Bildvergleich je Monat
 GRENZE = "Grenze für Bildvergleiche erreicht"
+NICHT_MEHR_BEI_GOOGLE = "Foto nicht mehr bei Google (Kennung fehlt in der Liste)"
+FELDER = ("name", "kennung", "breite", "hoehe", "autor")   # schreibt der Job; alles andere bleibt
 
 
 # ── reine Hilfsfunktionen (getestet in tests/test_google_fotos_erneuern.py) ──────────────────────
 
 def foto_info(f: dict) -> dict:
     a = (f.get("authorAttributions") or [{}])[0]
-    return {"name": f.get("name"), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
+    return {"name": f.get("name"), "kennung": foto_kennung(f), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
             "autor": a.get("displayName"), "autor_url": a.get("uri")}
+
+
+def nach_kennung(alt: dict, heute: list[dict]) -> int | None | bool:
+    """Index des heutigen Fotos mit der gespeicherten Kennung; False, wenn das Bild keine (gültige) Kennung hat."""
+    k = alt.get("kennung")
+    if not (isinstance(k, str) and KENNUNG.match(k)):
+        return False
+    return next((i for i, f in enumerate(heute) if f.get("kennung") == k), None)
 
 
 def vom_fotografen(alt: dict, heute: list[dict]) -> list[int]:
@@ -251,6 +267,9 @@ class Lauf:
         namen = [f["name"] for f in heute]
         if alt.get("name") in namen:
             return heute[namen.index(alt["name"])], "Name unverändert"
+        i = nach_kennung(alt, heute)
+        if i is not False:
+            return (heute[i], "Kennung") if i is not None else (None, NICHT_MEHR_BEI_GOOGLE)
         fotograf = vom_fotografen(alt, heute)
         exakt = gleiche_masse(alt, heute, fotograf)
         if len(exakt) == 1:
@@ -287,7 +306,7 @@ class Lauf:
                 logger.info("%s (%s): inzwischen geändert – übersprungen", o["slug"], rolle)
                 return False
             if neu:
-                foto = {**ziel, **{k: neu[k] for k in ("name", "breite", "hoehe", "autor")},
+                foto = {**ziel, **{k: neu.get(k) for k in FELDER},
                         "autor_url": neu["autor_url"] if (neu.get("autor_url") or "").startswith("https://") else None}
                 if rolle == "titel":
                     ex["google_foto"] = foto
@@ -360,7 +379,8 @@ class Lauf:
             aenderungen = {}
             for rolle, alt in bilder.items():
                 neu, grund = self.wiederfinden(alt, heute)
-                if neu and neu["name"] == alt["name"]:
+                # gleicher Name: nur schreiben, wenn die Kennung noch fehlt
+                if neu and neu["name"] == alt["name"] and (alt.get("kennung") or not neu.get("kennung")):
                     self.ergebnis["unverändert"] += 1
                     continue
                 if not neu and grund == GRENZE:

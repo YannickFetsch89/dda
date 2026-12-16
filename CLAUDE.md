@@ -19,7 +19,7 @@ DiesDasDüsseldorf ist ein vollautomatisiertes Event-Aggregations- und Publishin
 - **KI Bild:** nur für Magazin-Aufmacher (`docs/plan-magazin-aufmacher-2026-12-02.md`, `pipeline/magazin_bild.py`): xAI Grok Imagine (GitHub-Secret `X_API_KEY_MAGAZIN`, im Job `XAI_API_KEY`), fester Stil je Rubrik, Schrift im Bild von Claude geprüft (sonst setzt die Website sie), fotorealistische Bilder werden verworfen, eigener Monatsdeckel 10 $ (Posten „bild“), Schalter `MAGAZIN_BILD_AKTIV`; eigenes Foto geht vor. Sonst keine automatische Bildgenerierung; feste KI-Symbolbilder unter `web/public/fallback/` (`docs/fallback-bilder.md`)
 - **Scraping:** Playwright (für dynamische Seiten), httpx + BeautifulSoup (für statische Seiten)
 - **Social-Grafiken und Reels:** Plan `docs/plan-social-2026-11-25.md` (Folien per `next/og` + `sharp` auf der Website, Reels per ffmpeg im GitHub-Job)
-- **Scheduling:** GitHub Actions (`.github/workflows/`): Scraper täglich 05:00 UTC (lässt nur jeden 3. Tag durch), Magazin, Social, Newsletter-Bestätigung, Meldungs-Mail, Geburtstagsmail, Website-Wächter; Social-Takt zusätzlich über pg_cron in Supabase
+- **Scheduling:** GitHub Actions (`.github/workflows/`): Scraper täglich 05:00 UTC (lässt nur jeden 3. Tag durch), Magazin, Social, Newsletter-Bestätigung, Meldungs-Mail, Geburtstagsmail, Website-Wächter; Social-Takt zusätzlich über pg_cron in Supabase. Weil GitHub geplante Läufe oft auslässt, prüft Supabase die Website alle 5 Minuten selbst und stößt den Wächter bei Ausfall per `workflow_dispatch` an (pg_cron + pg_net, `database/waechter_anstoss_2026-12-11.sql`, Plan `docs/plan-server-ausfallsicherheit-2026-12-11.md`)
 - **Posting:** Instagram- und Facebook-Graph-API (direkt, kein Drittanbieter), siehe Social-Plan
 - **Hosting:** Timme Hosting Managed VServer (Website per `next start` auf 127.0.0.1:3847 hinter nginx, kein root, Python über `uv`); Deploy per `.github/workflows/deploy.yml` über SSH
 - **Versionskontrolle:** GitHub, Repo `YannickFetsch89/dda` (öffentlich), Hauptbranch `claude/setup-project-structure-5QNOf`. **Jeder Push auf diesen Branch ist ein Live-Deploy.**
@@ -309,9 +309,31 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - **08.12.:** Kategorisierung dauerhaft 600 Events je Lauf (`KATEGORIEN_LIMIT`, Commit 3e03613); Social-Aufräum-SQL 2a
   und Löschen der Test-Posts durch den Auftraggeber ausgeführt; `story_auto` bleibt aus; Anwalt hat keine Bedenken zum
   Social-Vorhaben geäußert.
+- **15.12.: Deploy ohne Fehlerlücke live und abgenommen** (Plan `docs/plan-deploy-ohne-luecke-2026-12-12.md`): Der Deploy
+  baut abwechselnd nach `web/.next-a`/`.next-b` neben der laufenden Website (aktiver Ordner in `~/bin/next-ordner`),
+  schaltet erst nach erfolgreichem Build um und fällt zurück, wenn die neue Version nicht antwortet; `npm ci` nur bei
+  geändertem Lockfile/Node. Ausfall je Deploy ≈ 2–3 s statt ≈ 1 min. Lokal ändert sich nichts (`.next`). Trockenläufe:
+  `web/deploy/ordnerwahl-trockenlauf.sh`, `web/deploy/deploy-trockenlauf.sh`.
+- **15.12.: Reisefilter live** (Plan `docs/plan-reise-filter-2026-12-15.md`, Cursor-Prüfung und Nachprüfung „pushfähig:
+  ja“): Reisen mit Düsseldorfer Firmenadresse (z. B. „Uniflucht“ über AllEvents.in) fliegen über Regel 6 im
+  Gebietsfilter und eine KI-Frage in der Kategorisierung raus; 19 Reisen im Bestand von Hand ausgeblendet. Notaus
+  `REISE_FILTER_AUS` / `REISE_KI_AUS`. Beim nächsten Scraper-Lauf die Warnzeilen „Reiseangebot erkannt (KI)“ ansehen.
+- **15.12.: Bildausschnitt für Event-Bilder** (`events.bild_fokus`: links/rechts/oben/unten, SQL
+  `database/event_bild_fokus_2026-12-15.sql` ausgeführt, Cursor `docs/cursor-pruefung-event-bild-fokus-2026-12-15.md`):
+  im Admin unter Events → Bearbeiten pflegbar, wirkt auf Website-Karten (nicht auf Social-Folien). Anlass: neue Plakate
+  des Capitol Theaters (4 Konzerte 21./22.01.2027) per Mail des Veranstalters, Friends of Floyd mit Fokus rechts.
+- **13.12.: Sitemap aufgeteilt** (Plan `docs/plan-sitemap-indexierung-2026-12-11.md`, Schalter `SITEMAP_AUFGETEILT`
+  an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
+  nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).
+  Rückweg: Schalter aus + Deploy.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social).
-- **Termine:** Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
-  Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später.
+- **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
+  28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Node 22 im Home des Servers
+  (`deploy.yml`, `NODE_VERSION` + `NODE_SHA256`): vierteljährlich auf Sicherheitsversionen prüfen, Supportende Node 22
+  am 30.04.2027 → Umstieg auf Node 24 im März 2027 planen; Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
+  Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später; Sitemap: ab 27.12.2026 bei zwei Wochen ohne Befund
+  alten Code (`web/lib/sitemap-alt.ts`) und Schalter `SITEMAP_AUFGETEILT` entfernen, am 10.01.2027 Indexierung je
+  Teil-Sitemap in der Search Console notieren und `EVENTS_NAH_TAGE` (60) prüfen (Plan Schritt 7, Abschnitt 8).
 - **Bewusst nicht gemacht:** Toubiz-Abgleich der Weihnachtsmärkte (eigene, geprüfte Daten gehen vor);
   Spielplatz-Typ-Illustrationen (dauerhaft verworfen).
 - **Offene Grundsatzfrage:** Repo öffentlich → privat? Kosten der Actions-Minuten privat ≈ 2.900 min/Monat (davon ~2.200

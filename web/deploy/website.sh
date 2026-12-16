@@ -12,8 +12,11 @@
 #   website.sh stopp      alles beenden
 #   website.sh _schleife  intern: die Wächter-Schleife selbst (startet starten() im Hintergrund)
 PORT=3847
-DIR=/home/dies_das_duesseldorfadmin/dda/web
-LOGDIR=/home/dies_das_duesseldorfadmin/dda/logs
+# Feste Pfade (nie $HOME). Die WEBSITE_*-Variablen gibt es nur für den lokalen Trockenlauf (Plan Deploy ohne
+# Fehlerlücke, V1 Schritt 5); Cron und Deploy setzen sie nicht.
+BIN=${WEBSITE_BIN:-/home/dies_das_duesseldorfadmin/bin}
+DIR=${WEBSITE_DIR:-/home/dies_das_duesseldorfadmin/dda/web}
+LOGDIR=${WEBSITE_LOGDIR:-/home/dies_das_duesseldorfadmin/dda/logs}
 LOG=$LOGDIR/website.log
 PIDDATEI=$LOGDIR/website.pid          # PID des Next-Prozesses
 SCHLEIFE_PID=$LOGDIR/website-schleife.pid
@@ -28,7 +31,7 @@ export NEXT_TELEMETRY_DISABLED=1 NODE_ENV=production
 
 # Cron hat einen sehr kargen PATH. Der Deploy legt in ~/bin/node-pfad das Verzeichnis ab, in dem
 # „node“ liegt (wie in der SSH-Sitzung) – damit findet auch der Cron-Aufruf node und npm.
-NODE_PFAD_DATEI=/home/dies_das_duesseldorfadmin/bin/node-pfad
+NODE_PFAD_DATEI=$BIN/node-pfad
 if [ -s "$NODE_PFAD_DATEI" ]; then
   PATH="$(cat "$NODE_PFAD_DATEI"):$PATH"
 fi
@@ -48,6 +51,64 @@ herzschlag() {
   else
     echo "$zeile PATH=$PATH" >> /tmp/dda-waechter.txt 2>/dev/null
   fi
+}
+
+# Bauen neben der laufenden Website (Plan docs/plan-deploy-ohne-luecke-2026-12-12.md, E2): Der Deploy baut abwechselnd
+# nach .next-a und .next-b und schreibt den aktiven Ordner nach ~/bin/next-ordner. Während eines Builds steht in
+# ~/bin/next-baut „<ordner> <sekunden seit 1970>“ – Next schreibt BUILD_ID schon mitten im Build, ein halb gebauter
+# Ordner sähe also fertig aus. next-ordner schreibt nur der Deploy, nie dieses Skript.
+NEXT_ORDNER_DATEI=$BIN/next-ordner
+NEXT_BAUT_DATEI=$BIN/next-baut
+NEXT_BAUT_MAX_SEK=$((45 * 60))   # älter → Markierung liegengeblieben (z. B. abgerissene SSH-Sitzung)
+
+ordner_erlaubt() {
+  case "$1" in
+    .next | .next-a | .next-b) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Wählt den Ordner für den nächsten Start und legt ihn in WAHL ab; Rückgabe 1, wenn kein Ordner gebaut ist.
+# Reihenfolge: Ordner aus next-ordner (mit BUILD_ID, auch wenn er in next-baut steht) → der andere A/B-Ordner →
+# .next; beim Ausweichen nur Ordner mit BUILD_ID und nie der gerade gebaute aus next-baut.
+ordner_waehlen() {
+  local gewuenscht zeile baut_ordner="" baut_zeit="" jetzt kandidaten kandidat
+  gewuenscht=$(cat "$NEXT_ORDNER_DATEI" 2>/dev/null)
+  gewuenscht=${gewuenscht//[[:space:]]/}
+  ordner_erlaubt "$gewuenscht" || gewuenscht=.next
+
+  if [ -f "$NEXT_BAUT_DATEI" ]; then
+    zeile=$(cat "$NEXT_BAUT_DATEI" 2>/dev/null)
+    read -r baut_ordner baut_zeit _ <<< "$zeile"
+    printf -v jetzt '%(%s)T' -1
+    if ! ordner_erlaubt "$baut_ordner" || ! [[ "$baut_zeit" =~ ^[0-9]+$ ]]; then
+      echo "$(date "+%F %T") Bau-Markierung unlesbar – ignoriert" >> "$LOG"
+      baut_ordner=""
+    elif (( jetzt - baut_zeit > NEXT_BAUT_MAX_SEK )); then
+      echo "$(date "+%F %T") Bau-Markierung veraltet ($baut_ordner) – ignoriert" >> "$LOG"
+      baut_ordner=""
+    fi
+  fi
+
+  if [ -f "$DIR/$gewuenscht/BUILD_ID" ]; then
+    WAHL=$gewuenscht
+    return 0
+  fi
+  echo "$(date "+%F %T") Warnung: $gewuenscht hat keine BUILD_ID – weiche aus" >> "$LOG"
+  case "$gewuenscht" in
+    .next-a) kandidaten=".next-b .next" ;;
+    .next-b) kandidaten=".next-a .next" ;;
+    *) kandidaten=".next-a .next-b" ;;
+  esac
+  for kandidat in $kandidaten; do
+    [ "$kandidat" = "$baut_ordner" ] && continue
+    if [ -f "$DIR/$kandidat/BUILD_ID" ]; then
+      echo "$(date "+%F %T") Ausweichen auf $kandidat" >> "$LOG"
+      WAHL=$kandidat
+      return 0
+    fi
+  done
+  return 1
 }
 
 # Antwortet die Website? Zweiter Versuch nach 5 s, damit eine kurz ausgelastete Website nicht neu startet
@@ -117,7 +178,15 @@ schleife() {
   local rotpid=$!
   trap 'kill "$rotpid" 2>/dev/null; exit 0' TERM INT
   while true; do
-    echo "$(date "+%F %T") Website wird gestartet" >> "$LOG"
+    if ! ordner_waehlen; then
+      # Kein gebauter Ordner: nicht alle 3 s ins Leere starten – reparieren muss ein Deploy
+      echo "$(date "+%F %T") Kein gebauter Ordner gefunden – warte 60 s" >> "$LOG"
+      sleep 60 &
+      wait $!
+      continue
+    fi
+    export DDA_NEXT_ORDNER="$WAHL"
+    echo "$(date "+%F %T") Website wird gestartet (Ordner $WAHL)" >> "$LOG"
     ./node_modules/.bin/next start -H 127.0.0.1 -p "$PORT" >> "$LOG" 2>&1 < /dev/null &
     echo $! > "$PIDDATEI"
     wait $!
@@ -135,6 +204,9 @@ starten() {
   echo $! > "$SCHLEIFE_PID"
   disown
 }
+
+# Nur Funktionen laden (lokaler Trockenlauf mit „source“), nichts ausführen
+[ "${WEBSITE_NUR_LADEN:-}" = 1 ] && return 0 2>/dev/null
 
 case "$1" in
   _schleife)

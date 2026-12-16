@@ -105,6 +105,7 @@ export const ROBOTS_GESPERRT = [
   "/wochenende?",
   "/stadtteile?",
   "/guides/*?", // Filter der Guides (?genre=, ?stadtteil=, ?tag=, …)
+  "/ausblick?", // Kategorie-Filter (?kategorie=) – filtert seit Plan Sitemap-Indexierung 6a nur im Browser
 ];
 
 export function seitenMetadaten({ pfad, titel, beschreibung, bild, bildAlt, noindex = false, artikel }: SeitenAngaben): Metadata {

@@ -71,8 +71,11 @@ Stand 09.12.2026:
   Filter „Foto neu wählen“, Hinweis im Bild-Abschnitt, Cockpit-Aufgabe), solange das markierte Foto noch gespeichert ist.
   Cursor-Prüfung `docs/cursor-pruefung-google-fotos-2026-12-09.md`: abnahmefähig hinter dem Schalter, Befunde 2, 3, 6
   eingearbeitet (siehe Probelauf-Bericht, Abschnitt „Cursor-Prüfung“). Deploy nur nach OK des Auftraggebers.
-  Scharfschalten: erst Workflow „Google-Fotos erneuern“ einmal als `probe`, Stichprobe „Fotograf und Maße“ im Admin,
-  dann Variable `GOOGLE_FOTOS_ERNEUERN=1`; ersten Lauf am 14.12.2026 beobachten.
+  Live seit 09.12. (a9a7d87). Probe auf GitHub sauber, Stichprobe „Fotograf und Maße“ 12/12 gleiches Bild.
+  Variable `GOOGLE_FOTOS_ERNEUERN=1` gesetzt (09.12.). Erster Lauf 14.12.: 674 erneuert, 36 markiert, 130 verschoben.
+  15.12.: feste Foto-Kennung (`google_foto.kennung` aus `googleMapsUri`, `scraper/orte/foto_kennung.py`) – Job findet Fotos
+  ohne Bildabruf wieder, Werkzeuge und Admin speichern sie mit (SQL `database/orte_foto_kennung_2026-12-15.sql`).
+  Prüfauftrag `docs/cursor-auftrag-google-fotos-kennung-2026-12-15.md`; Deploy und SQL nach Prüfung und OK.
 - Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,

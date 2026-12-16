@@ -39,3 +39,32 @@ export const SOCIAL_PROFILE_VERLINKT = true;
 /** Adressen der Profile (CLAUDE.md, Plan O1) */
 export const INSTAGRAM_URL = "https://www.instagram.com/dies.das.duesseldorf";
 export const FACEBOOK_URL = "https://www.facebook.com/dies.das.duesseldorf";
+
+/**
+ * Sitemap aufgeteilt (Plan docs/plan-sitemap-indexierung-2026-12-11.md, E10)? Aus: /sitemap.xml liefert die bisherige
+ * Sitemap unverändert (lib/sitemap-alt.ts). An: /sitemap.xml ist ein Sitemap-Index auf die zehn Teil-Sitemaps
+ * /sitemaps/<gruppe>.xml. Die Teil-Sitemaps werden in beiden Stellungen ausgeliefert (bei aus verweist nur nichts auf
+ * sie), damit sie vor dem Umlegen live geprüft und gezählt werden können (Schritt 7). Rückweg: aus + Deploy.
+ */
+/**
+ * Push-Mitteilungen der App (Plan docs/plan-app-2026-11-25.md, Schritt 5, P3)? Aus: /api/app/push-geraet*,
+ * /api/konto/push-geraet und PATCH /api/konto/merkliste/[id] antworten 404, Abmelden und Auskunft lesen push_geraete
+ * und geplant_am nicht, die Seite „Mitteilungen“, der Kasten „Wochenend-Tipps aufs Handy?“ und das Fenster „Wann willst
+ * du hin?“ erscheinen nicht, lib/app.ts fasst Push nicht an. An erst, wenn database/push_2026-12-15.sql und
+ * database/einwilligungstexte_2026-12-15.sql gelaufen sind. Echte Mitteilungen verschickt der Job erst mit der
+ * GitHub-Variable PUSH_AKTIV = 1.
+ */
+export const APP_PUSH = true; // an seit 16.12.2026 (Plan App Schritt 5, Schritt 4 der Push-Anleitung); Versand weiter nur mit PUSH_AKTIV = 1
+
+// Rundgang durch die App beim ersten Kaltstart und aus dem Profil (Plan App-Erlebnis 2f, R7). Aus: kein Rundgang, kein
+// Punkt im Profil, Konto-Hinweis wie bisher direkt nach der Startanimation.
+export const APP_RUNDGANG = true;
+
+/**
+ * Schwebende Tab-Leiste (Plan docs/plan-app-erlebnis-2026-12-14.md, Abschnitt 2e, Variante C; App und mobile Website):
+ * Pille mit Luft zu den Seiten, Milchglas, aktiver Tab mit goldenem Strich; in der iOS-App 20 px über der Unterkante,
+ * sonst 10 px über dem unteren Rand. Setzt body[data-tableiste="schwebend"]; aus = die bisherige volle Leiste (Rückweg).
+ */
+export const TABLEISTE_SCHWEBEND = true;
+
+export const SITEMAP_AUFGETEILT = true; // an seit 13.12.2026 (Auftraggeber: „Ja, Schalter an“)

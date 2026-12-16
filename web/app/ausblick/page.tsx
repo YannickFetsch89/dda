@@ -1,16 +1,20 @@
 // Ausblick (Plan docs/plan-quellen-ausbau-2026-11-23.md, 6.1/6.4, Schritt W2): große Events von Tag 61 bis 365,
 // nach Monaten, Filter Kategorie. Nur Quellen mit Rang 1–2, Orte mit Ortsseite und große Events; gleiche Titel am
 // gleichen Ort gebündelt (lib/ausblick.ts).
+// Seit Plan Sitemap-Indexierung 6a (E12): Die Liste wird nur einmal gerendert (vorher Standardansicht als
+// Suspense-Fallback plus Filter-Variante, 2,6 MB). Der Kategorie-Filter läuft im Browser (components/ausblick-filter.tsx);
+// die Seite liest keine searchParams, /ausblick? steht in ROBOTS_GESPERRT, das Canonical zeigt auf /ausblick.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { AusblickFilter } from "@/components/ausblick-filter";
 import { EventKarte, Icon, Leer } from "@/components/karten";
-import { type AusblickEintrag, ausblickKategorien, ausblickLaden, termineHinweis } from "@/lib/ausblick";
+import { ausblickKategorien, ausblickLaden, termineHinweis } from "@/lib/ausblick";
+import { filterRegeln } from "@/lib/ausblick-filter";
 import { monatName, nachMonat } from "@/lib/datum";
 import { jsonLdText } from "@/lib/json-ld";
 import { kategorie as kategorieInfo } from "@/lib/kategorien";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
-import { hatParameter, seitenMetadaten } from "@/lib/seo";
+import { seitenMetadaten } from "@/lib/seo";
 import { EventsUmschalter } from "@/components/events-umschalter";
 
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
@@ -20,46 +24,28 @@ function seitenTitel(letzter: string | null): string {
   return letzter ? `Ausblick: Große Events in Düsseldorf bis ${monatName(letzter)}` : "Ausblick: Große Events in Düsseldorf";
 }
 
-export async function generateMetadata(props: PageProps<"/ausblick">): Promise<Metadata> {
+export async function generateMetadata(): Promise<Metadata> {
   const { letzter, eintraege } = await ausblickLaden();
   return seitenMetadaten({
     pfad: PFAD,
     titel: seitenTitel(letzter),
     beschreibung: "Konzerte, Shows, Theater und Sport in Düsseldorf, Neuss und Ratingen in den nächsten Monaten – zum Vormerken, nach Monat sortiert.",
-    // Gefilterte Ansicht (?kategorie=) und eine leere Seite nicht indexieren
-    noindex: hatParameter(await props.searchParams) || eintraege.length === 0,
+    // Eine leere Seite nicht indexieren (Filter-Adressen: robots.txt und Canonical)
+    noindex: eintraege.length === 0,
   });
 }
 
-// Standardansicht (ohne Filter) im ersten HTML aus dem Cache; nur die Filter-Variante wartet auf searchParams
-// (Muster wie /wochenende).
-export default async function Ausblick(props: PageProps<"/ausblick">) {
-  const daten = await ausblickLaden();
-  return (
-    <Suspense fallback={<AusblickAnsicht {...daten} />}>
-      <MitFilter searchParams={props.searchParams} daten={daten} />
-    </Suspense>
-  );
-}
-
-type Daten = Awaited<ReturnType<typeof ausblickLaden>>;
-
-async function MitFilter({ searchParams, daten }: Pick<PageProps<"/ausblick">, "searchParams"> & { daten: Daten }) {
-  const sp = await searchParams;
-  return <AusblickAnsicht {...daten} filter={typeof sp.kategorie === "string" ? sp.kategorie : undefined} />;
-}
-
-function AusblickAnsicht({ heute, eintraege, letzter, filter }: Daten & { filter?: string }) {
+export default async function Ausblick() {
+  const { heute, eintraege, letzter } = await ausblickLaden();
   const kategorien = ausblickKategorien(eintraege);
-  const aktiv = filter && kategorien.some((k) => k.slug === filter) ? filter : undefined;
-  const liste: AusblickEintrag[] = aktiv ? eintraege.filter((x) => x.e.kategorie === aktiv) : eintraege;
-  const nachEvent = new Map(liste.map((x) => [x.e.id, x]));
+  const nachEvent = new Map(eintraege.map((x) => [x.e.id, x]));
   const titel = seitenTitel(letzter);
-  const jsonLd = eventListeJsonLd(SITE_URL, titel, [{ name: "Start", pfad: "/" }, { name: "Ausblick", pfad: PFAD }], liste.map((x) => x.e));
+  const jsonLd = eventListeJsonLd(SITE_URL, titel, [{ name: "Start", pfad: "/" }, { name: "Ausblick", pfad: PFAD }], eintraege.map((x) => x.e));
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
+      <style dangerouslySetInnerHTML={{ __html: filterRegeln(kategorien.map((k) => k.slug)) }} />
       <EventsUmschalter aktiv="ausblick" />
       <section className="wk-hero">
         <div className="container">
@@ -73,32 +59,30 @@ function AusblickAnsicht({ heute, eintraege, letzter, filter }: Daten & { filter
       </section>
 
       <div className="container">
-        {kategorien.length > 1 && (
-          <nav className="chip-wolke ausblick-filter" aria-label="Kategorie wählen">
-            <Link href={PFAD} className="chip" aria-current={!aktiv ? "true" : undefined} scroll={false}>
-              Alle <small>{eintraege.length}</small>
-            </Link>
-            {kategorien.map((k) => (
-              <Link key={k.slug} href={`${PFAD}?kategorie=${encodeURIComponent(k.slug)}`} className="chip" aria-current={k.slug === aktiv ? "true" : undefined} scroll={false}>
-                {kategorieInfo(k.slug).name} <small>{k.anzahl}</small>
-              </Link>
+        {eintraege.length ? (
+          <AusblickFilter
+            pfad={PFAD}
+            gesamt={eintraege.length}
+            kategorien={kategorien.map((k) => ({ ...k, name: kategorieInfo(k.slug).name }))}
+          >
+            {nachMonat(eintraege.map((x) => x.e)).map((g) => (
+              <section
+                key={g.monat}
+                className="sektion"
+                aria-labelledby={`ab-${g.termine[0].datum.slice(0, 7)}`}
+                data-kategorien={[...new Set(g.termine.map((e) => e.kategorie))].join(" ")}
+              >
+                <div className="sektionskopf">
+                  <h2 className="d" id={`ab-${g.termine[0].datum.slice(0, 7)}`}>{g.monat}</h2>
+                </div>
+                <div className="raster" role="list">
+                  {g.termine.map((e) => (
+                    <EventKarte key={e.id} e={e} heute={heute} variante="grid" mitKategorie grund={termineHinweis(nachEvent.get(e.id)!) ?? undefined} />
+                  ))}
+                </div>
+              </section>
             ))}
-          </nav>
-        )}
-
-        {liste.length ? (
-          nachMonat(liste.map((x) => x.e)).map((g) => (
-            <section key={g.monat} className="sektion" aria-labelledby={`ab-${g.termine[0].datum.slice(0, 7)}`}>
-              <div className="sektionskopf">
-                <h2 className="d" id={`ab-${g.termine[0].datum.slice(0, 7)}`}>{g.monat}</h2>
-              </div>
-              <div className="raster" role="list">
-                {g.termine.map((e) => (
-                  <EventKarte key={e.id} e={e} heute={heute} variante="grid" grund={termineHinweis(nachEvent.get(e.id)!) ?? undefined} />
-                ))}
-              </div>
-            </section>
-          ))
+          </AusblickFilter>
         ) : (
           <div className="sektion">
             <Leer titel="Gerade stehen hier noch keine Termine.">

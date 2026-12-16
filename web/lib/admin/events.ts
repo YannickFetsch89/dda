@@ -20,6 +20,7 @@ export const BEARBEITBAR = [
   "preis",
   "beschreibung",
   "bild_url",
+  "bild_fokus", // Bildausschnitt in Karten: links, rechts, oben, unten (15.12.2026)
   "ticket_url", // Ticket-Link des Hauses (Plan Quellen-Ausbau 5.5.2, P1)
   "ort_id",
   "abgesagt",
@@ -96,6 +97,15 @@ export function eingabenPruefen(eingabe: Record<string, unknown>): { ok: true; f
         const t = text(wert, 1000, false);
         if (!t.ok || (t.wert !== null && !/^(https:\/\/|\/)/.test(t.wert))) return { ok: false, fehler: "bild_url: https-Adresse oder eigener Pfad." };
         felder[feld] = t.wert;
+        break;
+      }
+      case "bild_fokus": {
+        const t = text(wert, 10, false);
+        const w = t.ok && t.wert !== null ? t.wert.toLowerCase() : null;
+        if (!t.ok || (w !== null && !["links", "rechts", "oben", "unten"].includes(w))) {
+          return { ok: false, fehler: "bild_fokus: links, rechts, oben, unten oder leer (Mitte)." };
+        }
+        felder[feld] = w;
         break;
       }
       case "ticket_url": {

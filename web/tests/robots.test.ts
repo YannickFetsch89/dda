@@ -19,6 +19,7 @@ describe("robots.txt", () => {
       "/guides/clubs?genre=techno",
       "/guides/weihnachtsmaerkte?tag=2026-12-24",
       "/guides/restaurants-cafes?typ=alle",
+      "/ausblick?kategorie=musik", // Filter läuft im Browser (Plan Sitemap-Indexierung 6a)
       "/api/konto",
     ]) expect(gesperrt(p), p).toBe(true);
   });
@@ -26,6 +27,7 @@ describe("robots.txt", () => {
     for (const p of [
       "/",
       "/entdecken",
+      "/ausblick",
       "/wochenende",
       "/stadtteile",
       "/guides",
