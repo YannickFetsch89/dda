@@ -259,6 +259,15 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   nur `/kategorie/food` und `/stadtteile` (726 px, auf dem Tablet 1.276 px; Grid-Spalten ohne `minmax(0, …)` wuchsen mit
   langen Terminzeilen). Behoben in `globals.css`: Preis kürzt mit „…“ (höchstens 30 % der Zeile), Stadtteil-Raster und
   Bezirke mit `minmax(0, 1fr)`. Bestand schon vor der neuen Leiste (alte Leiste: Profil-Tab abgeschnitten).
+- 16.12.2026: **G2 (Karte, Info-Fenster oben abgeschnitten) hier behoben**, Auftraggeber: „immer noch nicht wirklich gelöst“
+  (Android und iOS). Live nachgestellt (Restaurants & Cafés, 375 px, Karte 406 px, Fenster 222 px): Pin in der Mitte
+  10 px, oberster Pin 177 px abgeschnitten. Ursachen: Fenster fest über dem Pin; auf der Stadt-Übersicht stößt die Karte
+  an `maxBounds` und lässt sich nicht verschieben; klebende Leisten können den oberen Kartenteil verdecken. Lösung in
+  `components/guide-karte.tsx` (gilt für alle Guide-Karten): Tippen auf einen Pin zoomt auf mindestens Stufe 13; MapLibre
+  wählt die Seite des Fensters selbst (über/unter/neben dem Pin, Abstände je Seite); nach der Bewegung und nach dem
+  Bildladen schiebt `popupInSicht` die Karte um den Rest, oben gerechnet ab der Unterkante klebender Leisten. Spitze in
+  allen Richtungen in Flächenfarbe (`globals.css`). Lokal mit Live-Daten geprüft (Pin oben/Mitte/unten/links/rechts,
+  Fenster bis 348 px, Karte halb unter den Leisten): Fenster immer ganz sichtbar, mindestens 8 px Rand.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

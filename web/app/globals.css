@@ -1417,6 +1417,10 @@ body[data-tableiste="schwebend"] .merk-hinweis { bottom: calc(var(--leiste-platz
 /* Popup (.ddd-pop): Radius 16, Breite 220, ohne Schließen-Knopf */
 .ddd-pop-huelle .maplibregl-popup-content { padding: 0; border-radius: 16px; overflow: hidden; box-shadow: var(--sh-l); background: var(--ddd-surface); }
 .ddd-pop-huelle .maplibregl-popup-tip { border-top-color: var(--ddd-surface); }
+/* Popup unter oder neben dem Pin (MapLibre wählt die Seite, wenn oben kein Platz ist): Spitze in derselben Farbe */
+.ddd-pop-huelle:is(.maplibregl-popup-anchor-top, .maplibregl-popup-anchor-top-left, .maplibregl-popup-anchor-top-right) .maplibregl-popup-tip { border-bottom-color: var(--ddd-surface); }
+.ddd-pop-huelle.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--ddd-surface); }
+.ddd-pop-huelle.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--ddd-surface); }
 .ddd-pop { display: block; width: 220px; color: var(--ddd-text); }
 .ddd-pop:hover { color: var(--ddd-text); }
 .ddd-pop img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
