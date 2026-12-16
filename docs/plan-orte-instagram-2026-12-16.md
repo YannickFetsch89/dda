@@ -1,7 +1,7 @@
 # Plan: Instagram-Handles der Häuser in `orte.instagram` (16.12.2026)
 
-Status: **freigegeben 16.12.2026** (F1–F6 beantwortet, Abschnitt 5). Nächster Schritt: Cursor-Prüfung des Plans (Anhang A),
-dann Schritt 0. Nichts gebaut.
+Status: **freigegeben 16.12.2026** (F1–F6 beantwortet, Abschnitt 5); Cursor-Prüfung „freigabefähig: ja“, Befunde
+eingearbeitet (Abschnitt 10). Nächster Schritt: Meta-Recht `instagram_manage_insights` klären, dann Schritt 0. Nichts gebaut.
 Auftrag: Auftraggeber über die Social-Sitzung (Briefing im Notizordner, 16.12.2026): „Wir müssen viel mehr mit
 Verlinkungen, Collabs und Mentions arbeiten. Dafür brauchen wir für jeden Veranstalter das Instagram-Handle …“
 Nutzung der Handles (Erwähnungen, später Markierungen und Collabs): Social-Sitzung, `docs/handoff/social.md`,
@@ -43,9 +43,13 @@ Stadtbüchereien (Link evtl. per JavaScript, im Impressum oder gar nicht). Schle
 
 **Meta Business Discovery** (offizielle Graph-API: Name, Website, Follower eines Business-/Creator-Kontos per
 Benutzername): **noch nicht getestet** – die lokale `secrets/meta.env` ist seit dem Neuaufsetzen leer, der Token steht
-nur als GitHub-Secret (`META_TOKEN`, `META_IG_ID`). Laut Meta-Doku braucht der Abruf `instagram_basic` und
-`pages_read_engagement` (bei Rolle über Business Manager zusätzlich `ads_read`) – alle drei hat unser Systembenutzer-Token
-(`tools/meta_pruefen.py`, `PFLICHT_RECHTE`). Private Konten liefert die API nicht (dann „prüfen“). Test ist Schritt 0.
+nur als GitHub-Secret (`META_TOKEN`, `META_IG_ID`). Laut Meta-Doku braucht der Abruf `instagram_basic`,
+`pages_read_engagement` **und `instagram_manage_insights`** (bei Rolle über Business Manager zusätzlich `ads_read`). Die
+ersten drei ohne Insights hat unser Systembenutzer-Token (`tools/meta_pruefen.py`, `PFLICHT_RECHTE`);
+**`instagram_manage_insights` fehlt dort voraussichtlich** (Cursor-Befund 1) – der Auftraggeber muss es beim
+Systembenutzer-Token im Business Manager ergänzen und das GitHub-Secret `META_TOKEN` neu setzen (Anleitung kommt mit
+Schritt 0). Risiko: Für fremde Konten könnte Meta später „Advanced Access“ (App-Prüfung) verlangen – Schritt 0 klärt das;
+kein Blocker, der Plan läuft notfalls ohne Abgleich (alles „prüfen“). Private Konten liefert die API nicht (dann „prüfen“).
 
 **Instagram selbst wird nicht abgerufen** (Nutzungsbedingungen verbieten Scraping, Sperrgefahr für unser Konto).
 
@@ -53,13 +57,18 @@ nur als GitHub-Secret (`META_TOKEN`, `META_IG_ID`). Laut Meta-Doku braucht der A
 
 ### 4.1 Kandidaten sammeln – `scraper/orte/instagram_handles.py` (neu)
 - Reihenfolge: Orte nach Zahl kommender Events (absteigend), dann übrige nach F1.
-- Website: `orte.webseite`; fehlt sie, die häufigste Domain aus `events.quelle_url` des Orts, **nur** wenn sie zu einem
-  unserer Haus-Scraper gehört (keine Aggregatoren wie Rausgegangen, Ticketmaster, visitduesseldorf, AllEvents).
+- Website: `orte.webseite`; fehlt sie, die häufigste Domain aus `events.quelle_url` des Orts, **nur** wenn sie in einer
+  festen **Allowlist** (Host → Haus-Scraper, gepflegt im Modul, nur Tier-2/3-Quellen aus `main.py` `QUELLEN`) steht.
+  Tier-1-Hosts und Ticketshops sind **hart gesperrt** (Rausgegangen, Ticketmaster, visitduesseldorf, AllEvents, Meetup,
+  PRINZ, Stagedates, Kulturportal, RA, Eventim, neanderticket …). Hosts werden normalisiert (`www.` weg, nur Host).
+  Nicht in der Allowlist → keine Ableitung, Ort geht in die Handarbeit (Cursor-Befund 2).
 - Abruf: Startseite; ohne Treffer bis zu 2 Unterseiten, deren Link „Kontakt“, „Impressum“, „Social“ o. Ä. heißt.
   Scraping-Regeln aus CLAUDE.md: robots.txt, ≥ 2 s je Anfrage und Domain, realistischer User-Agent, Backoff bei 429.
   Kein Playwright (JavaScript-Seiten bleiben ohne Treffer → Handarbeit).
-- Auslesen: Links `instagram.com/<handle>` (Baustein wie `profil_links` in `scraper/orte/clubs_profil.py`), ohne
-  `/p/`, `/reel/`, `/explore`, `/stories`, ohne unser eigenes Konto; Handle-Muster `^[A-Za-z0-9._]{1,30}$` wie Social.
+- Auslesen: Links `instagram.com/<handle>` mit **eigenem Extraktor** (`profil_links` in `scraper/orte/clubs_profil.py`
+  nur als Vorbild, nicht 1:1 – er liefert auch RA-Links und filtert nichts; Cursor-Befund 4): ohne `/p/`, `/reel/`,
+  `/reels/`, `/explore`, `/stories`, `/tv`, `/accounts`, ohne unser eigenes Konto; Handle-Muster `^[A-Za-z0-9._]{1,30}$`
+  wie Social.
   Mehrere Handles → alle als Kandidaten (häufigstes/Footer zuerst).
 - Ein Handle bei mehreren Orten (z. B. alle Stadtbüchereien → `stadtbuechereien_duesseldorf`) ist erlaubt, aber nur
   als Rückfall (F6): Hat ein Haus ein **eigenes** Konto, geht dieses vor. Der Bericht fasst Orte mit gleichem Handle zu
@@ -86,7 +95,11 @@ Keine Schemaänderung. `orte.instagram` bleibt unberührt, außer nach F3. Ein v
 - Ortsseite, Abschnitt Stammdaten: Kandidaten mit Bewertung, Name/Follower aus dem Abgleich, Link zum Profil (öffnet
   Instagram im neuen Tab zum Ansehen), Knöpfe **Übernehmen** / **Verwerfen**; das Feld „Instagram“ bleibt frei editierbar.
 - Schreiben über eine neue SQL-Funktion `admin_ort_instagram(p_id, p_aktion, p_handle)` (SECURITY DEFINER,
-  `admin_pflicht()`, Protokoll in `admin_protokoll`) – SQL führt der Auftraggeber aus.
+  `admin_pflicht()`, Protokoll in `admin_protokoll`) – SQL führt der Auftraggeber aus. „Übernehmen“ setzt
+  `orte.instagram` und räumt die Kandidaten des Orts.
+- Handle-Prüfung überall gleich (Cursor-Befund 3): die SQL-Funktion **und** das freie Stammdaten-Feld
+  (`stammdatenPruefen` in `web/lib/admin/orte.ts`) normalisieren wie `handleAus` (Profil-Link → Handle, `@` weg) und
+  speichern nur ein Handle nach `^[A-Za-z0-9._]{1,30}$`; anderes wird mit Fehlermeldung abgelehnt.
 
 ### 4.5 Wiederholen
 Monatlich (oder von Hand): neue Orte und Orte ohne Handle; vorhandene Handles per Business Discovery nachprüfen
@@ -113,7 +126,8 @@ Antworten des Auftraggebers (16.12.2026): F1–F5 wie vorgeschlagen; F6 ja, mit 
 ## 6. Schritte
 
 0. **Test Business Discovery** über einen kleinen manuellen GitHub-Workflow (5 bekannte Handles, nichts schreiben) –
-   klärt Rechte und Antwortfelder. Geht der Abgleich nicht, läuft der Plan ohne ihn (alles „prüfen“).
+   klärt Rechte und Antwortfelder. Vorher: `instagram_manage_insights` am Token ergänzen (Auftraggeber, siehe 3) und in
+   `PFLICHT_RECHTE` von `tools/meta_pruefen.py` aufnehmen. Geht der Abgleich nicht, läuft der Plan ohne ihn (alles „prüfen“).
    Hinweis: GitHub startet einen Workflow von Hand nur, wenn die Datei auf dem Hauptbranch liegt – Schritt 0 braucht
    also einen kleinen Push (nur die Workflow-Datei und das Prüfskript, schreibt nichts) nach OK.
 1. Sammeln + Abgleich als Probe (nichts schreiben): Bericht je Ort (Kandidaten, Bewertung) als Artefakt des Laufs.
@@ -140,10 +154,19 @@ Vor dem Livegang von 2–4: Cursor-Prüfung der Umsetzung; Push nur nach OK.
 - Kein ungeprüftes Handle in `orte.instagram` (außer nach F3).
 - Im nächsten Social-Post mit einem dieser Häuser erscheint die @-Erwähnung.
 
+## 10. Cursor-Prüfung des Plans (16.12.2026)
+Bericht `docs/cursor-pruefung-plan-orte-instagram-2026-12-16.md`, Urteil „freigabefähig: ja“.
+- Befund 1 (mittel, Recht `instagram_manage_insights`): eingearbeitet in 3 und Schritt 0.
+- Befund 2 (mittel, Allowlist für die Domain-Ableitung): eingearbeitet in 4.1.
+- Befund 3 (gering, Handle-Muster im Admin-Feld): eingearbeitet in 4.4.
+- Befund 4 (gering, `profil_links` nicht 1:1): eingearbeitet in 4.1.
+
 ## Historie
 - 16.12.2026: Entwurf nach Briefing der Social-Sitzung; Bestand gezählt, Stichprobe Websites (9/15), Business Discovery
   noch ungetestet.
 - 16.12.2026: Freigabe; F1–F5 wie vorgeschlagen, F6 mit Gruppenprüfung (eigenes Konto vor übergeordnetem).
+- 16.12.2026: Cursor-Prüfung des Plans (`docs/cursor-pruefung-plan-orte-instagram-2026-12-16.md`, „freigabefähig: ja“),
+  Befunde 1–4 eingearbeitet (Abschnitt 10).
 
 ---
 
