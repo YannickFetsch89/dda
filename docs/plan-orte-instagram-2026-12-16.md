@@ -1,0 +1,158 @@
+# Plan: Instagram-Handles der Häuser in `orte.instagram` (16.12.2026)
+
+Status: **Entwurf – wartet auf Freigabe.** Nichts gebaut.
+Auftrag: Auftraggeber über die Social-Sitzung (Briefing im Notizordner, 16.12.2026): „Wir müssen viel mehr mit
+Verlinkungen, Collabs und Mentions arbeiten. Dafür brauchen wir für jeden Veranstalter das Instagram-Handle …“
+Nutzung der Handles (Erwähnungen, später Markierungen und Collabs): Social-Sitzung, `docs/handoff/social.md`,
+Social-Plan E15.
+
+## 1. Ziel
+
+Für jedes Haus, das wir zeigen, steht das richtige Instagram-Handle in `orte.instagram`. Social nutzt es dann ohne
+weitere Änderung: `web/app/api/intern/social-auswahl/route.ts` liest `orte.instagram` über `events.ort_id`
+(`handleAus`, `web/lib/social/konfig.ts`, nimmt Handle oder Profil-Link), `pipeline/social.py` erlaubt in Captions nur
+diese Handles, höchstens 3. Der Admin kann das Feld schon heute von Hand pflegen (Ortsseite → Bearbeiten → „Instagram“).
+
+Grundsatz: Ein falsches Handle ist schlimmer als keins (wir würden fremde Konten erwähnen). Deshalb sammelt die Maschine
+nur **Kandidaten**; übernommen wird nach Bestätigung im Admin (Ausnahme nur nach F3).
+
+## 2. Bestand (gezählt 16.12.2026, nur gelesen)
+
+- `orte`: 2.572 Zeilen, `instagram` **überall leer**.
+- Kommende Events: 5.035, davon **2.115 ohne `ort_id`** (42 %).
+- **135 Orte haben kommende Events** (113 Spielstätten, 12 Clubs, 7 Kneipen, 3 Restaurants/Cafés); 108 davon mit
+  `webseite`. Die 61 Orte mit ≥ 10 Events tragen 2.702 der 2.920 zugeordneten Events (93 %), die 34 mit ≥ 20 noch 2.318.
+  Spitze: Kunsthalle (196), Apollo Varieté (134), Kunstpalast (128), Theater an der Kö, KaBARett FLiN, Opernhaus,
+  Schloss Benrath, Kom(m)ödchen, Savoy, Comedy Club …
+- Ohne `webseite` u. a. das Schauspielhaus (Großes Haus) und das Theater an der Luegallee – dort lässt sich die Domain aus
+  der Quelle unserer eigenen Haus-Scraper ableiten (`events.quelle_url`, z. B. dhaus.de).
+- Guide-Orte (aktiv, ohne Spielplätze): 870, davon 728 mit `webseite` – Restaurants, Cafés, Kneipen, Clubs.
+- Häufigste Orte **ohne** `ort_id`: Treffpunkte von Stadtführungen (Neanderkirche, Schlossturm, U-Bahnhöfe), aber auch
+  echte Häuser: Rheinisches Landestheater (125), KAI 10 (112), Theater am Schlachthof (65). Lücken der Ortszuordnung –
+  nicht Teil dieses Plans, aber wichtig für die Wirkung (siehe 7).
+
+## 3. Machbarkeit (Stichprobe 16.12.2026)
+
+**Website der Häuser:** 15 zufällige Häuser aus den Top 60, nur die Startseite (robots.txt geprüft, 2 s Pause):
+**9 Treffer** (z. B. `tanzhausnrw`, `duesseldorfer.schauspielhaus`, `kommoedchen_duesseldorf`, `apollovariete`,
+`aquazooduesseldorf`, `stadtbuechereien_duesseldorf`). Ohne Treffer u. a. Tonhalle, NRW-Forum, KIT, kleine
+Stadtbüchereien (Link evtl. per JavaScript, im Impressum oder gar nicht). Schleuse Zwei lieferte **zwei** Handles
+(`bilkerbunker`, `schleuse_zwei`) – mehrere Kandidaten sind normal. Erwartung mit Unterseiten (Kontakt/Impressum):
+~70 % automatisch gefunden, Rest von Hand.
+
+**Meta Business Discovery** (offizielle Graph-API: Name, Website, Follower eines Business-/Creator-Kontos per
+Benutzername): **noch nicht getestet** – die lokale `secrets/meta.env` ist seit dem Neuaufsetzen leer, der Token steht
+nur als GitHub-Secret (`META_TOKEN`, `META_IG_ID`). Laut Meta-Doku braucht der Abruf `instagram_basic` und
+`pages_read_engagement` (bei Rolle über Business Manager zusätzlich `ads_read`) – alle drei hat unser Systembenutzer-Token
+(`tools/meta_pruefen.py`, `PFLICHT_RECHTE`). Private Konten liefert die API nicht (dann „prüfen“). Test ist Schritt 0.
+
+**Instagram selbst wird nicht abgerufen** (Nutzungsbedingungen verbieten Scraping, Sperrgefahr für unser Konto).
+
+## 4. Vorgehen
+
+### 4.1 Kandidaten sammeln – `scraper/orte/instagram_handles.py` (neu)
+- Reihenfolge: Orte nach Zahl kommender Events (absteigend), dann übrige nach F1.
+- Website: `orte.webseite`; fehlt sie, die häufigste Domain aus `events.quelle_url` des Orts, **nur** wenn sie zu einem
+  unserer Haus-Scraper gehört (keine Aggregatoren wie Rausgegangen, Ticketmaster, visitduesseldorf, AllEvents).
+- Abruf: Startseite; ohne Treffer bis zu 2 Unterseiten, deren Link „Kontakt“, „Impressum“, „Social“ o. Ä. heißt.
+  Scraping-Regeln aus CLAUDE.md: robots.txt, ≥ 2 s je Anfrage und Domain, realistischer User-Agent, Backoff bei 429.
+  Kein Playwright (JavaScript-Seiten bleiben ohne Treffer → Handarbeit).
+- Auslesen: Links `instagram.com/<handle>` (Baustein wie `profil_links` in `scraper/orte/clubs_profil.py`), ohne
+  `/p/`, `/reel/`, `/explore`, `/stories`, ohne unser eigenes Konto; Handle-Muster `^[A-Za-z0-9._]{1,30}$` wie Social.
+  Mehrere Handles → alle als Kandidaten (häufigstes/Footer zuerst).
+- Ein Handle bei mehreren Orten (z. B. alle Stadtbüchereien → `stadtbuechereien_duesseldorf`) ist erlaubt.
+
+### 4.2 Abgleich – Meta Business Discovery
+Je Kandidat ein Abruf: `username`, `name`, `website`, `followers_count`. Bewertung:
+- **sicher:** die bei Instagram eingetragene Website hat dieselbe Domain wie die Website des Hauses;
+- **wahrscheinlich:** Konto existiert, Link stand auf der eigenen Website, Domain fehlt oder weicht ab;
+- **prüfen:** mehrere Kandidaten, Konto nicht abrufbar (privat/gelöscht/kein Business-Konto) oder Name passt nicht.
+Rate-Limit der Graph-API großzügig (≈ 200 Abrufe je Stunde und Nutzer); der Job verteilt die Abrufe und bricht bei
+Code 4/17/32 sauber ab. Läuft dort, wo der Token ist (F4).
+
+### 4.3 Speichern – nur Kandidaten
+`orte.extras.instagram_kandidaten = [{handle, quelle (Seite), bewertung, name, website, follower, datum}]`, höchstens 5.
+Keine Schemaänderung. `orte.instagram` bleibt unberührt, außer nach F3. Ein verworfenes Handle merkt sich der Ort
+(`extras.instagram_verworfen`), damit es nicht wiederkommt.
+
+### 4.4 Admin – bestätigen
+- Orte-Liste: Filter-Chip „Instagram prüfen“ (Kandidaten da, `instagram` leer); Cockpit-Aufgabe mit Anzahl
+  (wie „Foto neu wählen“).
+- Ortsseite, Abschnitt Stammdaten: Kandidaten mit Bewertung, Name/Follower aus dem Abgleich, Link zum Profil (öffnet
+  Instagram im neuen Tab zum Ansehen), Knöpfe **Übernehmen** / **Verwerfen**; das Feld „Instagram“ bleibt frei editierbar.
+- Schreiben über eine neue SQL-Funktion `admin_ort_instagram(p_id, p_aktion, p_handle)` (SECURITY DEFINER,
+  `admin_pflicht()`, Protokoll in `admin_protokoll`) – SQL führt der Auftraggeber aus.
+
+### 4.5 Wiederholen
+Monatlich (oder von Hand): neue Orte und Orte ohne Handle; vorhandene Handles per Business Discovery nachprüfen
+(Konto weg/umbenannt → Hinweis im Admin, nicht still löschen).
+
+## 5. Entscheidungen (bitte beantworten)
+
+- **F1 Umfang:** (a) nur die 135 Häuser mit kommenden Events · (b) zusätzlich alle aktiven Guide-Orte (~730 mit Website,
+  für Guide- und Magazin-Posts) · (c) (a) jetzt, (b) als zweite Welle. *Vorschlag: (c).*
+- **F2 Fehlende Website:** Domain aus den Quellen unserer Haus-Scraper ableiten (4.1)? *Vorschlag: ja.*
+- **F3 Automatisch übernehmen:** Kandidaten mit Bewertung „sicher“ direkt nach `orte.instagram` schreiben (im Admin
+  sichtbar und rücknehmbar) oder **alles** bestätigen? *Vorschlag: alles bestätigen in Welle 1 (~135, eine Stunde
+  Arbeit); nach Erfahrung ggf. „sicher“ automatisch.*
+- **F4 Wo läuft der Abgleich:** (a) GitHub-Workflow von Hand (Token liegt dort, nichts lokal) · (b) lokal mit
+  ausgefüllter `secrets/meta.env`. *Vorschlag: (a)*, Sammeln und Abgleich in einem Lauf.
+- **F5 Wiederholung:** monatlicher Zeitplan hinter Schalter `INSTAGRAM_HANDLES_AKTIV` oder nur von Hand?
+  *Vorschlag: von Hand, Zeitplan nach Welle 2.*
+- **F6 Mehrere Häuser, ein Konto** (Stadtbüchereien, Theaterhaus mit mehreren Bühnen): zulassen. *Vorschlag: ja* – Social
+  nennt ein Handle je Post ohnehin nur einmal.
+
+## 6. Schritte
+
+0. **Test Business Discovery** über einen kleinen manuellen GitHub-Workflow (5 bekannte Handles, nichts schreiben) –
+   klärt Rechte und Antwortfelder. Geht der Abgleich nicht, läuft der Plan ohne ihn (alles „prüfen“).
+1. Sammeln + Abgleich als Probe (nichts schreiben): Bericht je Ort (Kandidaten, Bewertung) als Artefakt des Laufs.
+2. SQL `database/orte_instagram_<datum>.sql` (Admin-Funktion) – Auftraggeber führt aus.
+3. Admin: Filter, Cockpit-Aufgabe, Kandidaten auf der Ortsseite.
+4. Schreiblauf Welle 1 (Kandidaten in `extras`), Bestätigung im Admin durch den Auftraggeber.
+5. Welle 2 nach F1, ggf. Zeitplan nach F5.
+Vor dem Livegang von 2–4: Cursor-Prüfung der Umsetzung; Push nur nach OK.
+
+## 7. Nicht in diesem Plan
+- Nutzung über Caption-Erwähnungen hinaus (Markierungen im Bild, Collab-Einladungen): Social-Sitzung.
+- Veranstalter ≠ Ort (Konzertveranstalter, Künstler, Reihen): spätere Stufe.
+- **Events ohne `ort_id` (42 %)**: Ohne Zuordnung gibt es keine Erwähnung, egal wie gut die Handles sind. Größte echte
+  Lücken: Rheinisches Landestheater, KAI 10, Theater am Schlachthof. Vorschlag: eigener kleiner Auftrag an die
+  Scraper-Sitzung (`pipeline/ort_zuordnung.py`), parallel möglich.
+
+## 8. Recht und Kosten
+- Gelesen werden nur öffentliche Websites der Häuser (robots.txt beachtet) und die offizielle Meta-API; Instagram wird
+  nicht gescrapt. Gespeichert werden öffentliche Geschäfts-Handles, Name und Follower-Zahl des Kontos – keine Bilder.
+- Kosten: keine (Business Discovery ist kostenlos, Abrufe der Websites über GitHub-Actions-Minuten, ein Lauf ≈ 15–30 min).
+
+## 9. Abnahme
+- Welle 1: für ≥ 80 % der 61 Häuser mit ≥ 10 Events ist `orte.instagram` gesetzt (automatisch gefunden oder von Hand).
+- Kein ungeprüftes Handle in `orte.instagram` (außer nach F3).
+- Im nächsten Social-Post mit einem dieser Häuser erscheint die @-Erwähnung.
+
+## Historie
+- 16.12.2026: Entwurf nach Briefing der Social-Sitzung; Bestand gezählt, Stichprobe Websites (9/15), Business Discovery
+  noch ungetestet.
+
+---
+
+## Anhang A – Prüfauftrag für Cursor (Plan)
+
+Bitte den folgenden Text vollständig an Cursor geben. Cursor ändert nichts und schreibt nur den Bericht.
+
+> Du prüfst einen **Plan** (noch kein Code) im Projekt DiesDasDüsseldorf: `docs/plan-orte-instagram-2026-12-16.md`
+> auf Branch `claude/fork-orte-guide-935048`. Schreibe den Bericht nach
+> `docs/cursor-pruefung-plan-orte-instagram-2026-12-16.md` (Deutsch; „Befunde“ mit Schwere kritisch/mittel/gering,
+> Stelle, Fehlerfall, „Vorschlag:“; danach „Geprüft, ohne Befund“; Gesamturteil „freigabefähig: ja/nein“). Regeln:
+> `CLAUDE.md`. Bitte besonders prüfen:
+> 1. Stimmen die Annahmen zum Bestand mit dem Code? `orte.instagram` (`database/schema_orte.sql`), Nutzung in
+>    `web/app/api/intern/social-auswahl/route.ts`, `web/lib/social/konfig.ts` (`handleAus`), `pipeline/social.py`
+>    (Erwähnungen nur aus `ort_instagram`, höchstens 3), Admin-Feld (`web/lib/admin/orte.ts`, `bearbeiten.tsx`).
+> 2. Scraping: robots.txt, Pausen, kein Instagram-Abruf, Auswahl der Unterseiten, Ableitung der Domain aus
+>    `events.quelle_url` (Aggregatoren sicher ausgeschlossen?).
+> 3. Meta Business Discovery: Rechte, Rate-Limits, was bei privaten/umbenannten Konten passiert; ist die Bewertung
+>    „sicher/wahrscheinlich/prüfen“ belastbar? Risiko, ein falsches Konto zu erwähnen.
+> 4. Speicherung in `extras` statt eigener Spalte; neue SQL-Funktion für den Admin (Rechte, Protokoll); Zusammenspiel mit
+>    dem freien Feld „Instagram“.
+> 5. Fehlt etwas für die Wirkung (Events ohne `ort_id`, ein Konto für mehrere Orte, Wiederholung)?
+> 6. Rechtliche Hinweise (Nutzungsbedingungen Instagram/Meta, DSGVO) – als Hinweis, kein Gutachten.

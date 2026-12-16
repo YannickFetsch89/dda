@@ -82,3 +82,10 @@ Stand 09.12.2026:
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
   `foto_manuell`, eigenes Titelbild) und setzt nur bei Orten ohne Bild Googles erstes Foto (`foto_behalten`).
+
+## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
+Plan `docs/plan-orte-instagram-2026-12-16.md` (Entwurf, wartet auf Freigabe F1–F6): Kandidaten von den Websites der
+Häuser sammeln, über Meta Business Discovery abgleichen, im Admin bestätigen → `orte.instagram` (Social nutzt das Feld
+schon für @-Erwähnungen, `docs/handoff/social.md`). Bestand: `instagram` überall leer, 135 Orte mit kommenden Events,
+42 % der kommenden Events ohne `ort_id`. Stichprobe Websites 9/15 Treffer; Business Discovery noch ungetestet (lokale
+`secrets/meta.env` leer, Token nur als GitHub-Secret). Nichts gebaut.
