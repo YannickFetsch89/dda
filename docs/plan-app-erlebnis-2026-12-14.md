@@ -274,6 +274,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   `/kategorie/food` und `/stadtteile` 375 px breit (Tablet 800 px: 800), oberster Pin auf Restaurants & Cafés: Fenster
   222 px ganz sichtbar, 8 px unter den klebenden Leisten (vorher 177 px abgeschnitten). Offen: Abnahme auf Xiaomi und
   iPhone (auch Fenster unter/neben dem Pin und Spitze im dunklen Modus).
+- 16.12.2026: **Abnahme auf Xiaomi und iPhone durch den Auftraggeber:** schwebende Tab-Leiste, Seitenbreite und G2 „schaut
+  super aus“. Abschnitt 2e und G2 erledigt.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

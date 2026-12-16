@@ -34,7 +34,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   (20 px über der Unterkante, Home-Balken frei) und Xiaomi (10 px über den Tasten). Mockups unter `docs/mockups/`.
 - **16.12. (später):** Schatten unter der Tab-Leiste entfernt (c2d3837). Seiten zu breit auf dem Handy behoben
   (`/kategorie/food` langer Preis, `/stadtteile` Raster; Leiste fehlte dort beim Öffnen) und Guide-Karten G2 (Info-Fenster
-  immer ganz sichtbar, Zoom ab 13) – Cursor-Prüfung 8, live seit `ed4f866`. Abnahme auf den Geräten offen.
+  immer ganz sichtbar, Zoom ab 13) – Cursor-Prüfung 8, live seit `ed4f866`. Auf Xiaomi und iPhone abgenommen.
+- **Push:** `APP_PUSH = true` auf dem Branch vorbereitet (wartet auf Deploy-OK); danach Schalter auf beiden Geräten,
+  Tokens → `PUSH_TESTGERAETE`, Test-Mitteilung (`push.yml`, nur nach Rückfrage), dann `PUSH_AKTIV = 1`.
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.
