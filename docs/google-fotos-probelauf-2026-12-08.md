@@ -142,3 +142,47 @@ Bewusst so gelassen:
 
 Scharfschalten (Reihenfolge): Deploy nach OK → Workflow einmal als `probe` → Stichprobe → Variable
 `GOOGLE_FOTOS_ERNEUERN=1` → ersten Lauf am 14.12.2026 beobachten.
+
+## Probe auf GitHub und Stichprobe (09.12.2026, nach Deploy a9a7d87)
+
+Workflow „Google-Fotos erneuern“ als `probe` (Lauf 48338089549): 619 Orte, 541 × Place Details, 0 × /media,
+624 Bilder „erneuert: Fotograf und Maße“, 216 „verschoben (Deckel erreicht)“ (Probe ohne Bildvergleich), nichts
+geschrieben. Kein Bild „unverändert“ – Google vergibt bei jedem Abruf neue Namen, der Weg über Fotograf + Maße ist der
+Normalfall.
+
+Stichprobe Befund 1 (lokal, nur gelesen): 12 zufällige Titelbilder mit Zuordnung „Fotograf und Maße“, altes und neues
+Foto per Bildvergleich gegengeprüft – alle 12 Abstand 0 (gleiches Bild). Kosten 24 × /media.
+Damit frei zum Scharfschalten: GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1`, erster Lauf 14.12.2026.
+
+## Erster echter Lauf (14.12.2026) und feste Foto-Kennung (15.12.2026)
+
+**Lauf 14.12.** (GitHub hat ihn erst 21:27 UTC gestartet): 619 Orte, 541 × Place Details, 498 × /media. 607 erneuert über
+Fotograf + Maße, 67 über Bildvergleich, 36 markiert (u. a. 8 × „altes Foto lädt nicht mehr“, sonst „kein ähnliches
+Bild“, meist Essensbilder), 130 verschoben (Deckel). Hinweis der Hauptsitzung 15.12.: viele „Ort-Foto … HTTP 400“ im
+Website-Log. Nachgeprüft: 4 von 5 genannten Orten laden seit dem Lauf wieder; `the-eight` war verschoben.
+
+**Problem:** Rund 240 Bilder sind über Fotograf + Maße nicht eindeutig (ein Lokal mit mehreren eigenen Fotos gleicher
+Größe o. Ä.) und brauchen in **jedem** Lauf wieder einen Bildvergleich – zusammen ~1.800 /media je Lauf, erlaubt sind
+333–500. Ein Teil läuft also immer wieder ab.
+
+**Lösung (Auftraggeber 15.12.2026: „Ja, umbauen“):** Google liefert zu jedem Foto `googleMapsUri` mit einer festen
+Kennung (`…!1e2!3m2!1s<KENNUNG>!2e10…`), die sich anders als der Name nicht ändert. Geprüft: 295 Fotos aus 30 Orten, alle
+mit Kennung, keine doppelt; zwei Abrufe nacheinander → gleiche Kennung, anderer Name.
+
+- `scraper/orte/foto_kennung.py` liest sie; gespeichert als `google_foto.kennung` (Titel und `bild_zweit`).
+- Job: Kennung gespeichert → Foto über sie finden (kein Bildabruf); steht sie nicht mehr in Googles Liste → Markierung
+  „Foto nicht mehr bei Google“ (nicht über Fotograf + Maße raten). Ohne Kennung wie bisher; beim Schreiben kommt die
+  Kennung dazu. Je Bild ist ein Bildvergleich damit höchstens **einmal** nötig.
+- Auswahlwerkzeuge schreiben die Kennung gleich mit (google_places, google_fotos_auswahl, bilder_nachwahl,
+  restaurant_bilder/-auswahl, Admin über `database/orte_foto_kennung_2026-12-15.sql`). Wo keine bekannt ist, wird
+  `kennung` leer geschrieben – eine alte Kennung bleibt nie neben einem anderen Foto stehen.
+- Nicht angefasst: Spielplätze (eigene Sitzung), Weihnachtsmärkte (`google_lauf.py`, Saison-Werkzeug; der Job ergänzt
+  die Kennung bei ihren Bildern im nächsten Lauf).
+
+**Übergang:** Im Lauf am 28.12. bekommen alle über Fotograf + Maße gefundenen Bilder ihre Kennung (kostenlos); die
+~240 mehrdeutigen bekommen sie nach und nach mit ihrem Bildvergleich (≈ 500 /media je Lauf → Ende Januar durch).
+Danach kostet der Job nur noch Place Details plus Vergleiche für neu gewählte Fotos ohne Kennung.
+
+**Cursor-Prüfung 15.12.2026** (`docs/cursor-pruefung-google-fotos-kennung-2026-12-15.md`): abnahmefähig, ein geringer
+Befund – eigenes Titelbild im Admin lässt `google_foto` (samt Kennung) stehen. Entscheidung Auftraggeber: so lassen, das
+Google-Foto ist der gewollte Rückfall, wenn das eigene Bild wieder entfernt wird.
