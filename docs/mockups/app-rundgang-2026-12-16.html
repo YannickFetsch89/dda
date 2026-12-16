@@ -61,8 +61,10 @@
 
   /* Kategorie-Leiste */
   .katleiste { display: flex; gap: 6px; padding: 8px 0 10px 6px; background: var(--surface); border-bottom: 1px solid var(--border); }
-  .welt { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .18em; font-weight: 700; color: var(--gold); border: 0; background: none; padding: 4px 2px; }
-  .kreise { display: flex; gap: 12px; overflow: hidden; padding-right: 10px; }
+  .welt { flex: 0 0 auto; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .18em; font-weight: 700; color: var(--gold); border: 0; background: none; padding: 4px 2px; }
+  .kreise { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-right: 10px; scroll-behavior: smooth; }
+  .kreise::-webkit-scrollbar { display: none; }
+  .kreise .welt { flex: 0 0 auto; margin-left: 6px; }
   .kat { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text); min-width: 54px; }
   .kat i { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--t); color: var(--d); font-style: normal; }
   .kat i .icon { font-size: 22px; }
@@ -159,7 +161,8 @@
   .fokus::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 3px solid var(--gold); animation: puls 1.6s ease-out infinite; }
   @keyframes puls { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18); } }
   /* Klickfänger: alles außer dem Ziel ist gesperrt; das Ziel selbst bleibt antippbar */
-  .sperre { position: absolute; inset: 0; z-index: 54; display: none; }
+  .sperre { position: absolute; inset: 0; z-index: 54; display: none; pointer-events: none; }
+  .sperre i { position: absolute; pointer-events: auto; }
   .sperre.zeigen { display: block; }
   .ueberspringen { position: absolute; top: 54px; right: 14px; z-index: 58; border: 0; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; color: #fff; background: rgba(255,255,255,.16); display: none; }
   .ueberspringen.zeigen { display: block; }
@@ -240,12 +243,12 @@
     </div>
     <div class="ablauf" id="ablauf"></div>
     <p class="hinweis" style="margin-top:14px">Bedienung: „Weiter“, oder direkt auf das hervorgehobene Element tippen
-      (Herz, EVENTS, Tabs reagieren wirklich). „Überspringen“ in der Blase beendet den Rundgang jederzeit – beim ersten
+      (Herz und Tabs reagieren wirklich, die Kategorie-Leiste lässt sich wischen). „Überspringen“ in der Blase beendet den Rundgang jederzeit – beim ersten
       Start kommt danach trotzdem der Konto-Hinweis.</p>
     <p><b>Die sechs Stationen</b></p>
     <ol>
       <li>Tage oben: heute, morgen, Wochenende, Kalender</li>
-      <li>Kategorien und der Wechsel Events ↔ Guides</li>
+      <li>Kategorien: nach links wischen zu den Guides</li>
       <li>Herz: Events merken</li>
       <li>Suche nach Events und Orten</li>
       <li>Tab-Leiste: Start, Events, Guides, Merkliste</li>
@@ -269,7 +272,7 @@
 
         <div id="seite-start">
           <div class="katleiste" id="z-kat">
-            <button type="button" class="welt" id="welt">EVENTS</button>
+            <span class="welt">EVENTS</span>
             <div class="kreise" id="kreise"></div>
           </div>
 
@@ -321,7 +324,7 @@
       <div class="heim"></div>
 
       <!-- Rundgang -->
-      <div class="sperre" id="sperre"></div>
+      <div class="sperre" id="sperre"><i></i><i></i><i></i><i></i></div>
       <svg class="dimm" id="dimm" aria-hidden="true"><defs><mask id="maske"><rect width="100%" height="100%" fill="#fff"/><rect id="loch" fill="#000"/></mask></defs><rect width="100%" height="100%" fill="#05080e" fill-opacity="0.75" mask="url(#maske)"/></svg>
       <div class="fokus" id="fokus"></div>
       <div class="blase" id="blase" role="dialog" aria-live="polite">
@@ -380,10 +383,11 @@ const KAT = {
   events: [["Kultur","theater_comedy","#EFE9F5","#4E3369"],["Musik","music_note","#FDE6E8","#A3202B"],["Food","ramen_dining","#FDEEE2","#8A4A17"],["Sport","sports_soccer","#DFF2EF","#17655C"],["Outdoor","park","#E4F4E5","#2A6B2D"],["Familie","family_restroom","#FFF1DC","#8A5A00"]],
   guides: [["Weihnachts­märkte","park","#F5EEDB","#8A6A12"],["Restaurants","restaurant","#FDEEE2","#8A4A17"],["Cafés","local_cafe","#F5E8E2","#6B3A28"],["Kneipen","sports_bar","#E3EDF3","#2D5670"],["Clubs","nightlife","#E4E7EF","#1B2540"],["Spielplätze","toys","#E4F4E5","#2A6B2D"]],
 };
-let welt = "events";
+const kreis = ([n, i, t, d]) => `<div class="kat" style="--t:${t};--d:${d}"><i><span class="icon">${i}</span></i>${n}</div>`;
 function kreiseZeigen() {
-  $("#welt").textContent = welt === "events" ? "EVENTS" : "GUIDES";
-  $("#kreise").innerHTML = KAT[welt].map(([n, i, t, d]) => `<div class="kat" style="--t:${t};--d:${d}"><i><span class="icon">${i}</span></i>${n}</div>`).join("");
+  $("#kreise").innerHTML = KAT.events.map(kreis).join("") + kreis(["Kostenlos", "savings", "#F5EEDB", "#8A6A12"])
+    + `<span class="welt" id="guides-anker">GUIDES</span>` + KAT.guides.map(kreis).join("");
+  $("#kreise").scrollLeft = 0;
 }
 kreiseZeigen();
 
@@ -397,7 +401,7 @@ $("#w-bilder").innerHTML = WB.map(([i,t,d,l,o,g,v]) => `<span style="--t:${t};--
 // ── Stationen ─────────────────────────────────────────────────────────
 const SCHRITTE = [
   { ziel: "#z-tage", rund: 14, icon: "today", titel: "Was geht heute?", text: "Oben siehst du, was <b>heute</b> los ist. Tipp auf einen anderen Tag – oder öffne den Kalender und plan dein Wochenende.", tipp: "Die Zahl unter dem Datum: so viele Events an dem Tag." },
-  { ziel: "#z-kat", rund: 0, icon: "category", titel: "Events & Guides", text: "Wisch durch die <b>Kategorien</b> – Musik, Food, Familie und mehr. Tipp auf das goldene <b>EVENTS</b>, dann wechselst du zu den <b>Guides</b>.", tipp: "Probier's aus: Tipp auf EVENTS.", tippZiel: "#welt" },
+  { ziel: "#z-kat", rund: 0, icon: "category", titel: "Events & Guides", text: "Hier findest du die <b>Kategorien</b> – Musik, Food, Familie und mehr. <b>Wisch nach links</b>: Danach kommen die <b>Guides</b> mit Restaurants, Cafés, Kneipen, Clubs und Spielplätzen.", tipp: "Beim Runterscrollen klappt die Leiste auf „EVENTS · GUIDES“ zusammen – ein Tipp öffnet sie wieder." },
   { ziel: "#z-herz", rund: 999, pad: 6, icon: "favorite", titel: "Merken mit einem Tipp", text: "Gefällt dir ein Event? Tipp aufs <b>Herz</b> – dann landet es in deiner <b>Merkliste</b>.", tipp: "Probier's aus: Tipp aufs Herz.", tippZiel: "#z-herz" },
   { ziel: "#z-suche", rund: 999, pad: 2, icon: "search", titel: "Gezielt suchen", text: "Du suchst etwas Bestimmtes? Über die <b>Lupe</b> findest du Events und Orte nach Name, Künstler oder Stichwort." },
   { ziel: "#z-tabbar", rund: 29, pad: 4, nurTabs: 4, icon: "space_dashboard", titel: "Unten kommst du überall hin", text: "<b>Events</b>: alles mit Filtern nach Tag und Kategorie. <b>Guides</b>: Restaurants & Cafés, Kneipen & Bars, Clubs, Spielplätze – mit Karte. <b>Merkliste</b>: alles, was du gemerkt hast." },
@@ -431,6 +435,13 @@ function schrittZeigen(i) {
   const loch = $("#loch"), rr = (s.rund === 999 ? (r.h / 2 + pad) : s.rund + pad) + "px";
   Object.assign(loch.style, { x: r.x - pad + "px", y: r.y - pad + "px", width: r.b + 2 * pad + "px", height: r.h + 2 * pad + "px", rx: rr, ry: rr });
   $("#dimm").classList.add("zeigen");
+  // Sperre aus vier Flächen um das Loch: Das hervorgehobene Element bleibt direkt bedienbar (tippen, wischen)
+  const L = r.x - pad, O = r.y - pad, R = r.x + r.b + pad, U = r.y + r.h + pad;
+  const [a, b2, c, d] = $("#sperre").children;
+  Object.assign(a.style, { left: 0, top: 0, right: 0, height: O + "px" });
+  Object.assign(b2.style, { left: 0, top: U + "px", right: 0, bottom: 0 });
+  Object.assign(c.style, { left: 0, top: O + "px", width: L + "px", height: U - O + "px" });
+  Object.assign(d.style, { left: R + "px", top: O + "px", right: 0, height: U - O + "px" });
   $("#sperre").classList.add("zeigen");
 
   // Blase
@@ -481,7 +492,12 @@ $("#zurueck").onclick = () => nr > 0 && schrittZeigen(nr - 1);
 document.querySelectorAll("#konto [data-zu]").forEach((e) => (e.onclick = () => { $("#konto").classList.remove("zeigen"); ablaufZeigen("Start"); }));
 
 // Echte Reaktionen auf die hervorgehobenen Elemente
-$("#welt").onclick = () => { welt = welt === "events" ? "guides" : "events"; kreiseZeigen(); if (nr === 1) setTimeout(() => schrittZeigen(2), 700); };
+// Wischen in der Leiste: sind die Guides erreicht, geht Station 2 von selbst weiter
+let gewischt = false;
+$("#kreise").addEventListener("scroll", () => {
+  const k = $("#kreise"), a = $("#guides-anker");
+  if (nr === 1 && !gewischt && k.scrollLeft >= a.offsetLeft - k.offsetLeft - 40) { gewischt = true; setTimeout(() => schrittZeigen(2), 900); }
+});
 $("#z-herz").onclick = (e) => {
   const h = e.currentTarget; h.classList.toggle("an"); h.classList.add("pop"); setTimeout(() => h.classList.remove("pop"), 160);
   if (nr === 2) setTimeout(() => schrittZeigen(3), 600);
@@ -495,19 +511,10 @@ function tab(name) {
 document.querySelectorAll(".tabbar button").forEach((b) => (b.onclick = () => { if (nr === -1) tab(b.dataset.tab); else if (nr === 5 && b.dataset.tab === "profil") rundgangEnde(); }));
 $("#rundgang-link").onclick = () => { tab("start"); setTimeout(rundgangStarten, 150); };
 
-// Tippen im hervorgehobenen Bereich geht an das Element darunter, überall sonst passiert nichts
-$("#sperre").addEventListener("click", (e) => {
-  const f = $("#fokus").getBoundingClientRect();
-  if (e.clientX < f.left || e.clientX > f.right || e.clientY < f.top || e.clientY > f.bottom) return;
-  const sp = $("#sperre"); sp.style.display = "none";
-  const el = document.elementFromPoint(e.clientX, e.clientY); sp.style.display = "";
-  el?.closest("button, a")?.click();
-});
-
 // ── Steuerung des Entwurfs ───────────────────────────────────────────
 function neuStarten() {
   ["#fokus", "#dimm", "#sperre", "#blase", "#willkommen", "#konto", "#toast"].forEach((x) => $(x).classList.remove("zeigen"));
-  nr = -1; welt = "events"; kreiseZeigen(); $("#z-herz").classList.remove("an");
+  nr = -1; gewischt = false; kreiseZeigen(); $("#z-herz").classList.remove("an");
   const st = $("#start");
   if (modus === "erst") {
     tab("start"); ablaufZeigen("Startanimation");
