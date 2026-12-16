@@ -48,6 +48,15 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
   Upload-Fehler beim Freigeben zeigt der Admin jetzt mit der Meldung des Speichers (Ursache des Story-Fehlers vom
   10.12. mittags noch offen – trat beim nächsten Versuch nicht mehr auf?).
 
+- **11.12., Darts-WM-Reel (von Hand):** Clips mit Grok Imagine Video (`grok-imagine-video-1.5`, 9:16, 1080p, ohne Ton,
+  je 6 s ≈ 0,48 $, Schlüssel `XAI_API_KEY` aus der lokalen `.env`), Folien als transparente Ebenen über `next/og`,
+  Schnitt lokal mit ffmpeg (per winget installiert). Auftraggeber postet in der App (Instagram-Musik, Schalter „KI-Info“,
+  keine KI-Hinweise im Bild). Fotos der Häuser mit deren Okay; Google-Fotos weiter nie. Ein Ausbau ins System
+  (Einstiegsclip am Reel, animierte Folien) bräuchte einen eigenen Plan (Konzept Stufe 2c/2g).
+- **16.12.:** Beim Entfernen einer Event-Folie passt sich „N Tipps“ in Titel-, Collage- und Plakat-Unterzeile an
+  (`tippZahlAnpassen` in `web/lib/admin/social.ts`, live mit 4dcb3f5). Offen, nicht gebaut: Preis-Prüfung meldet das
+  „10 €“ aus dem Serientitel „Unter 10 €“ als fremden Preis (Workaround: Text einmal speichern).
+
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
    Befund 10.12.: Collage-Titel (R2, Reel 11.12.) schneidet das erste Foto ab (Zuschnitt `attention` trifft Bild mit
