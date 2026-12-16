@@ -250,7 +250,8 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   (375 × 812): 12/12/10 px, 58 px, Milchglas. Offen: Abnahme auf iPhone, Xiaomi und im Simulator (Abschnitt 2e).
 - 16.12.2026: Auftraggeber (iPhone): „Verlauf“ unter der Leiste entfernen. Ursache war der weiche Schlagschatten aus T3
   (`0 8px 28px`, dunkel mit 45 % Schwarz), der in der iOS-App bis zur Unterkante reichte. Abweichung von T3/Variante C:
-  hell nur noch eine feine Kante `0 1px 3px rgba(27,37,64,.08)`, dunkel kein Schatten (Rand genügt).
+  hell nur noch eine feine Kante `0 1px 3px rgba(27,37,64,.08)`, dunkel kein Schatten (Rand genügt). Gilt für App und
+  Browser. **Live seit 16.12.** (`c2d3837`, Lauf 49773099484, Auftraggeber: „Ja, deployen“), live nachgemessen.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
