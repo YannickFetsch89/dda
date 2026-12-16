@@ -35,8 +35,11 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **16.12. (später):** Schatten unter der Tab-Leiste entfernt (c2d3837). Seiten zu breit auf dem Handy behoben
   (`/kategorie/food` langer Preis, `/stadtteile` Raster; Leiste fehlte dort beim Öffnen) und Guide-Karten G2 (Info-Fenster
   immer ganz sichtbar, Zoom ab 13) – Cursor-Prüfung 8, live seit `ed4f866`. Auf Xiaomi und iPhone abgenommen.
-- **Push:** `APP_PUSH = true` auf dem Branch vorbereitet (wartet auf Deploy-OK); danach Schalter auf beiden Geräten,
-  Tokens → `PUSH_TESTGERAETE`, Test-Mitteilung (`push.yml`, nur nach Rückfrage), dann `PUSH_AKTIV = 1`.
+- **Push:** `APP_PUSH` **live seit 16.12.** (Merge d27bf92, Lauf 49790403571, Auftraggeber: „push kannst du gerne
+  deployen“). `PUSH_AKTIV = 1` hat der Auftraggeber schon gesetzt (vor dem Test-Push). Offen: Schalter auf Xiaomi und
+  iPhone, Tokens → `PUSH_TESTGERAETE`, Test-Mitteilung (`push.yml`, nur nach Rückfrage).
+- **Offen (Auftraggeber 16.12.):** iPhone zeigt beim Start ~1,5 s das kleine Logo des nativen Startbildschirms, dann die
+  Animation (E5 war vertagt). Vorschlag: Startbild nur Navy ohne Logo (App-Build 5). Kurz-Druck auf Kacheln: Vorschlag offen.
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.
