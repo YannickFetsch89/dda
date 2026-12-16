@@ -130,6 +130,29 @@ Auftraggeber; Fußzeile, Merken-Hinweis und Filter-Blätter nicht verdeckt; Safa
 **Rückweg:** normaler Website-Deploy; die alte Leiste bleibt bis dahin per Schalter `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`)
 erreichbar.
 
+## 2f. Rundgang durch die App (Auftraggeber 16.12.2026, nach Entwurf freigegeben)
+
+Wunsch: eine interaktive Ersteinführung („was kann die App, wo finde ich was“), nur einmal beim ersten Öffnen, am Ende der
+Konto-Hinweis wie bisher; außerdem aus dem Profil startbar, als erster Punkt unter „Über dies.das“. Entwurf zum
+Durchklicken: `docs/mockups/app-rundgang-2026-12-16.html` (Auftraggeber: „danach kann das so in die App gepusht werden.
+Vor dem Publish bitte einmal Check durch Cursor“).
+
+| Nr. | Entscheidung |
+|---|---|
+| **R1** | **Wann:** nur in der App, nur beim Kaltstart **nach der Startanimation**, nur auf der Startseite `/` und unter 1200 px. Einmal je Gerät: Merker `ddd_rundgang` in `localStorage` wird beim Start des Rundgangs gesetzt (ein Abbruch zeigt ihn nicht erneut). Gilt auch für schon installierte Apps: Sie sehen ihn einmal beim nächsten Kaltstart. Kein Rundgang beim Start über einen Link oder eine Mitteilung (dann gibt es auch keine Animation). Gesperrter `localStorage`: kein Rundgang. |
+| **R2** | **Ablauf erster Start:** Startanimation → Willkommen (Navy, schwebende Kreise, „Schön, dass du da bist!“, „Rundgang starten“ / „Überspringen“) → sechs Stationen → Konto-Hinweis nach den bisherigen Regeln (E9–E11; nicht angemeldet, Konten aktiv, 28 Tage). Auch nach „Überspringen“ kommt der Konto-Hinweis. |
+| **R3** | **Stationen** (Texte wie im Entwurf, Station 6 mit dem Satz des Auftraggebers): 1 Tage (`.datumsleiste-rahmen`), 2 Kategorien mit Wischen zu den Guides (`#katleiste .katleiste__inner`), 3 Herz der ersten sichtbaren Event-Karte (`main .herz`, nicht in `[inert]`), 4 Lupe im Kopf (`.kopf a[aria-label="Suche"]`), 5 Tab-Leiste Start bis Merkliste, 6 Profil-Tab. Fehlt ein Ziel auf der Seite (z. B. keine Karte mit Herz), wird die Station übersprungen. |
+| **R4** | **Darstellung:** Abdunklung als SVG-Maske mit Loch (75 % `#05080e`), goldener Rahmen mit Puls um das Ziel, Blase (Fläche `--ddd-surface`, hell und dunkel) mit „n von 6“, Punkten, „Überspringen“, „Zurück“, „Weiter“ (letzte Station: „Los geht's“ bzw. „Fertig“). Die Blase sitzt unter dem Ziel, wenn es in der oberen Hälfte liegt, sonst darüber; Pfeil zeigt auf das Ziel. Ziele außerhalb des Blicks werden ins Bild gescrollt, Lage folgt Scrollen und Drehen. `prefers-reduced-motion`: ohne Gleiten und Puls. |
+| **R5** | **Bedienen:** Nur Station 2 (Leiste wischen) und 3 (Herz) sind im Loch bedienbar; Wischen bis zu den Guides bzw. Tippen aufs Herz geht nach kurzer Pause von selbst weiter. Das Herz merkt das Event wirklich. Bei allen anderen Stationen und außerhalb des Lochs sperrt eine Fläche jedes Tippen (kein Seitenwechsel mitten im Rundgang). Escape = Überspringen, Fokus liegt auf „Weiter“, die Blase ist `role="dialog"` mit `aria-modal`. |
+| **R6** | **Aus dem Profil:** In „Über dies.das“ (`components/app-ueber.tsx`, nur App) als **erster** Punkt „Rundgang durch die App“. Tippen merkt den Wunsch in `sessionStorage` und wechselt auf `/`; dort startet der Rundgang mit Willkommen, aber **ohne** Konto-Hinweis. Am Ende zurück nach `/konto` mit kurzem Hinweis „Das war's! Den Rundgang findest du jederzeit hier im Profil.“ (4 s). |
+| **R7** | **Schalter** `APP_RUNDGANG` in `web/lib/schalter.ts` (an zum Deploy). Aus: kein Rundgang, kein Punkt im Profil, Konto-Hinweis wie bisher direkt nach der Animation. |
+| **R8** | **Kein App-Build nötig:** reine Website-Änderung, wirkt in der installierten App nach dem Deploy. |
+
+**Abnahme 2f:** Lokal mit App-Kennung im User-Agent: erster Kaltstart zeigt Animation → Willkommen → 6 Stationen → Konto-Hinweis;
+zweiter Kaltstart nur Animation (und Konto-Hinweis nur nach 28 Tagen); Profil → „Rundgang durch die App“ → Rundgang ohne
+Konto-Hinweis → zurück im Profil mit Hinweis; Überspringen an jeder Stelle; hell/dunkel; im Browser nichts davon (kein Punkt,
+kein Rundgang). Danach auf Xiaomi und iPhone durch den Auftraggeber.
+
 ## 3. Schritte
 
 | Schritt | Inhalt | Release? | Ergebnis |
@@ -270,6 +293,38 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Fenster bis 348 px, Karte halb unter den Leisten): Fenster immer ganz sichtbar, mindestens 8 px Rand.
 - 16.12.2026: Cursor-Prüfung 8 (`docs/cursor-pruefung8-app-erlebnis-2026-12-16.md`, Anhang H): deploybereit ja, drei
   geringe Befunde; Befund 1 umgesetzt (zweite Sichtprüfung nach `panBy`), 2 und 3 ohne Änderung (begründet im Bericht).
+  **Live seit 16.12.** (`ed4f866`, Lauf 49784988296, Auftraggeber: „bitte einarbeiten dann deploy“). Live gemessen (375 px):
+  `/kategorie/food` und `/stadtteile` 375 px breit (Tablet 800 px: 800), oberster Pin auf Restaurants & Cafés: Fenster
+  222 px ganz sichtbar, 8 px unter den klebenden Leisten (vorher 177 px abgeschnitten). Offen: Abnahme auf Xiaomi und
+  iPhone (auch Fenster unter/neben dem Pin und Spitze im dunklen Modus).
+- 16.12.2026: **Abnahme auf Xiaomi und iPhone durch den Auftraggeber:** schwebende Tab-Leiste, Seitenbreite und G2 „schaut
+  super aus“. Abschnitt 2e und G2 erledigt.
+- 16.12.2026: **E5 neu entschieden** (Auftraggeber: „nur navy ohne logo … sowohl im browser als auch in der app“; iPhone
+  zeigte ~1,5 s ein kleines Logo, dann die Animation): Bis die Animation startet, nur Navy. Website: Abdeckung
+  `html[data-app][data-start="warten"]::after` ohne Wortmarke (`globals.css`). App: native Startbilder iOS
+  (`Splash.imageset`) und Android (`drawable*/splash.png`) reines Navy, ab Android 12 leeres Symbol
+  (`drawable/startbild_leer.xml`, `windowSplashScreenAnimatedIcon`), Werkzeug `app/werkzeuge/bilder_erzeugen.py` erzeugt
+  es künftig so. Website-Teil per Deploy, App-Teil braucht Build 5 (`app.yml` „beide“).
+- 16.12.2026: **Kacheln geben beim Antippen nach** (Auftraggeber: „bitte das verkleinern auf 98 % der Kacheln einbauen …
+  in der Praxis testen“, Browser und App): in `@media (hover: none)` zu U4 `.karte, .kompakt, .kachel, .gd-karte,
+  .cl-karte, .wm-startkarte, .mz-karte, .mzf-karte, .mzt-kachel` mit `scale(0.98)`, nicht bei Druck auf einen Knopf in
+  der Kachel (`:not(:has(button:active))`, Merken-Herz). iPhone-Prüfliste sonst vollständig abgehakt (Auftraggeber).
+- 16.12.2026: Website-Teil von E5 und Kachel-Druck **live** (`7a55669`, Lauf 49792924728; live im CSS `scale(.98)`, keine
+  Wortmarke mehr in der Abdeckung). App-Build 5 (`app.yml` „beide“, Lauf 49793137048) **erfolgreich**: TestFlight und interner Play-Test (Entwurf).
+- 16.12.2026: **Rundgang durch die App gebaut** (Abschnitt 2f, R1–R8; Auftraggeber nach dem Entwurf: „danach kann das so in
+  die App gepusht werden. Vor dem Publish bitte einmal Check durch Cursor“; Station 6 mit seinem Satz „Wenn du ein
+  persönliches Profil hast …“, Station 2 nach seiner Rückfrage auf Wischen korrigiert). Neu: `web/lib/rundgang.ts`,
+  `web/components/rundgang.tsx`, `web/components/rundgang-link.tsx`, Anbindung in `startanimation.tsx` und
+  `app-ueber.tsx`, Stile in `globals.css`, Schalter `APP_RUNDGANG`, Tests `web/tests/rundgang.test.ts`. Lokal mit
+  App-Kennung (Playwright) geprüft: erster Kaltstart Animation → Willkommen → 6 Stationen (Wischen und Herz wirken, Tippen
+  daneben ohne Wirkung) → Konto-Hinweis; zweiter Kaltstart ohne Rundgang; Profil → Rundgang ohne Konto-Hinweis → zurück ins
+  Profil mit Hinweis; Browser ohne App-Kennung ohne Rundgang; Dunkelmodus. Befunde dabei behoben: In der App scrollt der
+  Kopf mit, Station 4 scrollt deshalb nach oben; der Wechsel Profil → Start lädt die Seite neu, der Wunsch steht deshalb in
+  `sessionStorage`. Web 1.171 Tests grün, tsc sauber. Cursor-Prüfung: Anhang I.
+- 16.12.2026: **Cursor-Prüfung 9** (`docs/cursor-pruefung9-app-erlebnis-2026-12-16.md`, „deploybereit: nein“, ein mittlerer
+  Befund): In Station 2 konnte ein Tipp auf eine Kategorie/einen Guide die Seite wechseln (R5) – jetzt abgefangen, nur
+  Wischen bleibt. Dazu Tab-Fokus im Rundgang gehalten und der „Das war's!“-Hinweis nur noch im Profil; „Gemerkt!“ unter
+  der Abdunklung bewusst gelassen (Begründung im Bericht, Abschnitt Einarbeitung). Auftraggeber: erst Cursor nachprüfen → Prompt Anhang I.2.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -518,3 +573,52 @@ Vorschlag) und einem Fazit „deploybereit ja/nein“.
 7. Desktop ab 1200 px (Liste neben der Karte, eigener Scrollbereich): unverändertes Verhalten außer dem Mindest-Zoom?
 8. Dunkler Modus: Spitze des Fensters in allen Richtungen in `--ddd-surface`?
 
+## Anhang I. Prompt für die Cursor-Prüfung des Rundgangs durch die App (vor dem Deploy, 16.12.2026)
+
+Prüfe bitte vor dem Deploy den Rundgang durch die App aus `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 2f (R1–R8), im
+Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (holen mit `git fetch origin claude/fork-app-885097`;
+Unterschied: `git show 5f3c23a`). Entwurf zum Vergleich: `docs/mockups/app-rundgang-2026-12-16.html`. Ändere keinen Code,
+sondern schreibe einen Bericht nach `docs/cursor-pruefung9-app-erlebnis-2026-12-16.md` mit Befunden (Schwere
+kritisch/mittel/gering, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Ablauf und Merker (R1, R2, R6):** Startet der Rundgang wirklich nur einmal je Gerät, nur in der App, nur nach der
+   Startanimation auf `/` unter 1200 px – und nie beim Start über einen App-Link oder eine Mitteilung? Kommt danach der
+   Konto-Hinweis nach den bisherigen Regeln (auch nach „Überspringen“), beim Start aus dem Profil aber nicht? Sind die
+   Merker in `sessionStorage` (`ddd_rundgang_wunsch`, `ddd_rundgang_fertig`) robust gegen Neuladen, doppeltes Einhängen
+   (React StrictMode) und gesperrten Speicher, und können sie hängen bleiben (Rundgang startet später ungewollt erneut)?
+2. **Bedienen und Sperre (R5):** Ist außerhalb des Lochs und bei den nicht bedienbaren Stationen jedes Tippen gesperrt
+   (auch Wischen/Scrollen auf iOS und Android, `touch-action`)? Kann man mitten im Rundgang die Seite wechseln? Funktioniert
+   das Weitergehen nach Wischen (Guides-Anker) und Herz zuverlässig, auch bei „Zurück“ und erneutem Besuch der Station? Ist
+   es vertretbar, dass das Herz das Event wirklich merkt (inkl. „Gemerkt!“-Hinweis und Konto-Sync)?
+3. **Darstellung (R4):** Lage von Loch, Rahmen und Blase bei Scrollen, Drehen, kleiner Höhe (iPhone SE), großer Schrift,
+   sicherem Bereich oben (`--app-oben`) und der schwebenden Tab-Leiste; Ziele, die fehlen oder versteckt sind (Next hält
+   verlassene Seiten im DOM). SVG-Maske mit CSS-Übergang der Maße (`x`, `y`, `width`, `height`, `rx`) in WebKit/iOS – bleibt
+   es ohne Übergang korrekt? Hell und dunkel, `prefers-reduced-motion`.
+4. **Barrierefreiheit:** `role="dialog"`/`aria-modal`, Fokus auf „Weiter“ bzw. „Rundgang starten“, Escape, Vorlesen der
+   Texte, Tippflächen ≥ 44 px, Kontraste der Blase und der Willkommensseite.
+5. **Seiteneffekte:** Stört der Rundgang Startanimation, Konto-Hinweis, Push-Start, Ladebalken oder die Leisten-Logik
+   (`LeisteEinklappen`, Leiste wird am Ende auf den Anfang zurückgeschoben)? Bleibt im Browser ohne App-Kennung alles wie
+   bisher (kein Punkt im Profil, kein Rundgang, keine zusätzlichen Kosten beim Laden – Komponente nur per `dynamic`)?
+6. **Rückweg (R7):** Mit `APP_RUNDGANG = false` exakt das bisherige Verhalten?
+
+### Anhang I.2 Prompt für die Nachprüfung (nach Einarbeitung der Cursor-Prüfung 9, 16.12.2026)
+
+Prüfe bitte nach, ob die Befunde aus `docs/cursor-pruefung9-app-erlebnis-2026-12-16.md` richtig eingearbeitet sind.
+Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (`git fetch origin claude/fork-app-885097`), Unterschied zur
+geprüften Fassung: `git diff 5f3c23a af5360b -- web`. Die Einarbeitung steht am Ende des Berichts. Ändere keinen Code,
+sondern hänge an den Bericht einen Abschnitt „Nachprüfung“ an (Befunde mit Schwere, Datei:Zeile, Vorschlag) und ein Fazit
+„deploybereit ja/nein“.
+
+1. **Befund 1 (mittel):** Verhindert der Hörer `tippSperren` in `web/components/rundgang.tsx` in Station 2 zuverlässig
+   jeden Seitenwechsel über Kategorie- und Guide-Links (Tippen auf iOS-WebView und Android-WebView, Klick, Tastatur
+   Enter auf einem fokussierten Link)? Läuft er vor Next-`Link`, `components/ladebalken.tsx` (Einfangphase auf
+   `document`) und dem Link-Abfang in `web/lib/app.ts`? Bleibt Wischen in der Leiste möglich (kein `click` beim Wischen,
+   auch nicht bei kurzem Wischen auf iOS)? Wird der Hörer beim Wechsel der Station, bei „Zurück“, „Überspringen“, Escape
+   und beim Aushängen sicher entfernt, sodass Links danach wieder gehen?
+2. **Befund 3:** Tab/Umschalt+Tab im Kreis über die Knöpfe des Rundgangs – auch auf der Willkommensseite und während
+   „warten“ (keine Knöpfe) ohne Fehler? Stört das Abfangen von Tab andere Eingaben, solange der Rundgang nicht offen ist?
+3. **Befund 4:** Hinweis „Das war's!“ aus dem Merker nur auf `/konto`, sonst Merker verworfen – keine Lücke, in der der
+   Hinweis nach dem Rundgang aus dem Profil gar nicht erscheint (Wechsel ohne Neuladen über den Zustand, mit Neuladen
+   über den Merker)?
+4. **Befund 2:** Ist die Begründung, „Gemerkt!“ unter der Abdunklung zu lassen, vertretbar?
+5. Neue Nebenwirkungen der Änderungen gegenüber 5f3c23a?

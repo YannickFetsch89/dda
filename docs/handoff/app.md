@@ -32,6 +32,19 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   Tab-Leiste live** (Plan App-Erlebnis 2e, Variante C, App und mobile Website, Schalter `TABLEISTE_SCHWEBEND`,
   `072f850`, Lauf 49769178219, Cursor-Prüfung 7 „deploybereit ja“). Kein App-Build nötig. Offen: Abnahme auf iPhone
   (20 px über der Unterkante, Home-Balken frei) und Xiaomi (10 px über den Tasten). Mockups unter `docs/mockups/`.
+- **16.12. (später):** Schatten unter der Tab-Leiste entfernt (c2d3837). Seiten zu breit auf dem Handy behoben
+  (`/kategorie/food` langer Preis, `/stadtteile` Raster; Leiste fehlte dort beim Öffnen) und Guide-Karten G2 (Info-Fenster
+  immer ganz sichtbar, Zoom ab 13) – Cursor-Prüfung 8, live seit `ed4f866`. Auf Xiaomi und iPhone abgenommen.
+- **Push:** `APP_PUSH` **live seit 16.12.** (Merge d27bf92, Lauf 49790403571, Auftraggeber: „push kannst du gerne
+  deployen“). `PUSH_AKTIV = 1` hat der Auftraggeber schon gesetzt (vor dem Test-Push). Offen: Schalter auf Xiaomi und
+  iPhone, Tokens → `PUSH_TESTGERAETE`, Test-Mitteilung (`push.yml`, nur nach Rückfrage).
+- **16.12.:** Startbild nur Navy (E5 neu) und Kacheln 98 % beim Antippen; Website-Teil live (`7a55669`), App-Build 5 ok
+  (Lauf 49793137048, iOS und Android hochgeladen; Play-Entwurf einführen). **Test-Push ok** (Lauf 49792982599, 2/2 zugestellt), `PUSH_AKTIV = 1` – Push läuft.
+  iPhone-Prüfliste abgehakt.
+- **16.12. (Branch, wartet auf Cursor):** Rundgang durch die App (Plan App-Erlebnis 2f, Schalter `APP_RUNDGANG`),
+  `5f3c23a`; Cursor-Prüfung 9 („nein“, 1 mittlerer Befund: Tipp im Loch von Station 2) eingearbeitet (`af5360b`); Nachprüfung durch Cursor läuft (Plan Anhang I.2), danach Deploy nach OK (kein App-Build nötig).
+- **16.12.:** Android-Mitteilungssymbol größer, Kreis Navy; Farbe live (`1d4c2aa`), zweiter Test-Push 2/2. Größe mit
+  Android-Build 6 (Lauf 49796084186, Play-Entwurf; Auftraggeber führt ein). iOS-App-Icon bleibt (Auftraggeber: „nur für Android“).
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.

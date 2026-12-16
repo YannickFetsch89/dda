@@ -386,6 +386,7 @@ class FcmTest(unittest.TestCase):
         self.assertEqual(n["notification"], {"title": "T", "body": "X"})
         self.assertEqual(n["data"], {"pfad": "/merkliste"})
         self.assertEqual(n["android"]["notification"]["channel_id"], "erinnerungen")
+        self.assertEqual(n["android"]["notification"]["color"], "#1B2540")
         self.assertNotIn("badge", json.dumps(n["apns"]))
         self.assertEqual(p.KANAL_WOCHENENDE, "wochenende")
 

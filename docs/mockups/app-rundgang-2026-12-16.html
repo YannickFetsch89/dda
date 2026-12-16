@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entwurf: Rundgang durch die App · 16.12.2026</title>
+<!-- Nur Entwurf zum Durchklicken, nicht Teil der Website. Schriften und Symbole wie auf diesdas.events
+     (DM Serif Display, Inter, Material Symbols Rounded). Inhalte der Seite sind Beispiele. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
+<style>
+  :root {
+    --navy: #1b2540; --gold: #c9a84c; --gold-tint: #f5eedb;
+    --bg: #f7f8fa; --surface: #fff; --border: #e2e8f0; --text: #1b2540; --body: #2d3748; --muted: #718096;
+    --leiste-bg: rgba(255, 255, 255, 0.74); --leiste-text: #5a6478; --leiste-aktiv: #1b2540;
+    --dimm: rgba(5, 8, 14, 0.72);
+  }
+  html.dunkel {
+    --bg: #0d1117; --surface: #161b26; --border: #2d3748; --text: #f7f8fa; --body: #e2e8f0; --muted: #a0aec0;
+    --leiste-bg: rgba(27, 37, 64, 0.78); --leiste-text: #a0aec0; --leiste-aktiv: #f7f8fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #e9ebf0; color: #1b2540; }
+  html.dunkel body { background: #05070b; color: #f7f8fa; }
+  .icon { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; display: inline-block; user-select: none; }
+  .icon.voll { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ── Seite des Entwurfs ─────────────────────────────────────────── */
+  .rahmen { max-width: 1060px; margin: 0 auto; padding: 28px 20px 40px; display: grid; grid-template-columns: 1fr 410px; gap: 36px; align-items: start; }
+  @media (max-width: 900px) { .rahmen { grid-template-columns: 1fr; } }
+  h1 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 34px; margin: 0 0 6px; }
+  .erkl p, .erkl li { font-size: 15px; line-height: 1.55; color: inherit; opacity: .9; }
+  .erkl ol { padding-left: 20px; }
+  .steuer { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+  .steuer button { border: 1px solid #c8cedb; background: #fff; color: #1b2540; border-radius: 999px; padding: 9px 16px; font-weight: 600; font-size: 14px; }
+  .steuer button.an { background: #1b2540; color: #fff; border-color: #1b2540; }
+  html.dunkel .steuer button { background: #161b26; color: #f7f8fa; border-color: #2d3748; }
+  html.dunkel .steuer button.an { background: #c9a84c; color: #1b2540; border-color: #c9a84c; }
+  .hinweis { font-size: 13px; opacity: .7; }
+  .ablauf { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; margin: 6px 0 0; }
+  .ablauf span { padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid #d5dae4; }
+  html.dunkel .ablauf span { background: #161b26; border-color: #2d3748; }
+  .ablauf span.jetzt { background: #c9a84c; border-color: #c9a84c; color: #1b2540; }
+
+  /* ── Handy ─────────────────────────────────────────────────────── */
+  .handy { width: 390px; height: 844px; border-radius: 52px; padding: 10px; background: #111; box-shadow: 0 30px 80px rgba(0,0,0,.35); position: sticky; top: 20px; }
+  .schirm { position: relative; width: 100%; height: 100%; border-radius: 42px; overflow: hidden; background: var(--bg); }
+  .insel { position: absolute; top: 11px; left: 50%; width: 120px; height: 34px; margin-left: -60px; background: #000; border-radius: 20px; z-index: 50; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 36px; font-weight: 600; font-size: 15px; z-index: 40; color: var(--text); background: var(--surface); }
+  .status .icon { font-size: 17px; }
+  .inhalt { position: absolute; top: 47px; left: 0; right: 0; bottom: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 110px; }
+  .inhalt::-webkit-scrollbar { display: none; }
+
+  /* Kopf */
+  .kopf { height: 52px; display: flex; align-items: center; padding: 0 12px 0 16px; background: var(--surface); position: sticky; top: 0; z-index: 5; }
+  .logo { font-family: "DM Serif Display", serif; font-style: italic; font-size: 22px; color: var(--text); flex: 1; letter-spacing: -.01em; }
+  .kopf button { width: 40px; height: 40px; border: 0; background: none; color: var(--text); display: grid; place-items: center; border-radius: 50%; }
+
+  /* Kategorie-Leiste */
+  .katleiste { display: flex; gap: 6px; padding: 8px 0 10px 6px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .welt { flex: 0 0 auto; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .18em; font-weight: 700; color: var(--gold); border: 0; background: none; padding: 4px 2px; }
+  .kreise { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-right: 10px; scroll-behavior: smooth; }
+  .kreise::-webkit-scrollbar { display: none; }
+  .kreise .welt { flex: 0 0 auto; margin-left: 6px; }
+  .kat { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text); min-width: 54px; }
+  .kat i { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--t); color: var(--d); font-style: normal; }
+  .kat i .icon { font-size: 22px; }
+
+  /* Navy-Bereich */
+  .held { background: var(--navy); color: #fff; padding: 18px 16px 16px; }
+  .held h2 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 32px; line-height: 1.02; margin: 0 0 12px; }
+  .held h2 em { color: var(--gold); }
+  .zahlen { display: flex; gap: 18px; margin-bottom: 14px; }
+  .zahlen b { display: block; font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; color: var(--gold); font-size: 24px; line-height: 1; }
+  .zahlen small { font-size: 11px; color: #c4cbe0; }
+  .tage { display: flex; gap: 8px; }
+  .tag { flex: 0 0 60px; height: 76px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: #c4cbe0; }
+  .tag b { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 26px; color: #fff; line-height: 1.1; }
+  .tag.an { background: var(--gold); border-color: var(--gold); color: #1b2540; }
+  .tag.an b { color: #1b2540; }
+
+  /* Karten */
+  .liste { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .liste h3 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 24px; margin: 4px 0 0; color: var(--text); }
+  .karte { background: var(--surface); border-radius: 18px; overflow: hidden; box-shadow: 0 2px 10px rgba(27,37,64,.08); position: relative; }
+  .karte__bild { height: 130px; background: linear-gradient(135deg, #3d2a5c, #6b4a8e 55%, #c9a84c); position: relative; }
+  .karte__bild.b2 { background: linear-gradient(135deg, #17655c, #2a9d8f 55%, #f4a261); }
+  .karte__bild.b3 { background: linear-gradient(135deg, #8a4a17, #f4a261 60%, #ffd9a8); }
+  .herz { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #1b2540; display: grid; place-items: center; transition: transform .15s; }
+  .herz.an { color: #e63946; }
+  .herz.an .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+  .herz.pop { transform: scale(1.25); }
+  .karte__text { padding: 12px 14px 14px; }
+  .karte__meta { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .karte__titel { font-size: 17px; font-weight: 700; margin: 4px 0; color: var(--text); }
+  .karte__ort { font-size: 13px; color: var(--muted); }
+
+  /* Schwebende Tab-Leiste (wie live, Variante C) */
+  .tabbar { position: absolute; left: 12px; right: 12px; bottom: 20px; height: 58px; border-radius: 29px; display: flex; z-index: 30;
+    background: var(--leiste-bg); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 1px 3px rgba(27,37,64,.08); border: 1px solid rgba(27,37,64,.06); }
+  .tabbar button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: 600; color: var(--leiste-text); position: relative; }
+  .tabbar button.an { color: var(--leiste-aktiv); }
+  .tabbar button.an .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+  .tabbar button.an::before { content: ""; position: absolute; top: 5px; width: 18px; height: 3px; border-radius: 2px; background: var(--gold); }
+  .heim { position: absolute; bottom: 7px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--text); opacity: .85; z-index: 31; }
+
+  /* Profil-Seite */
+  .profil { padding: 18px 16px; display: none; }
+  .profil.zeigen { display: block; }
+  .profil h2 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 30px; margin: 0 0 14px; color: var(--text); }
+  .gastkarte { background: var(--navy); color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 22px; }
+  .gastkarte b { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 22px; display: block; margin-bottom: 6px; }
+  .gastkarte p { margin: 0 0 12px; font-size: 14px; color: #c4cbe0; }
+  .knopf { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; height: 44px; padding: 0 18px; border-radius: 999px; border: 0; font-weight: 700; font-size: 15px; }
+  .knopf--gold { background: var(--gold); color: #1b2540; }
+  .knopf--navy { background: var(--navy); color: #fff; }
+  html.dunkel .knopf--navy { background: var(--gold); color: #1b2540; }
+  .ueber-titel { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .ueber { background: var(--surface); border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
+  .ueber a { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--text); text-decoration: none; font-size: 15px; font-weight: 500; border-top: 1px solid var(--border); cursor: pointer; }
+  .ueber a:first-child { border-top: 0; }
+  .ueber a .icon { font-size: 20px; color: var(--muted); }
+  .ueber a.neu { font-weight: 700; }
+  .ueber a.neu .icon { color: var(--gold); }
+  .ueber a .pfeil { margin-left: auto; }
+  .version { text-align: center; font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+
+  /* ── Rundgang ──────────────────────────────────────────────────── */
+  /* Willkommen: ganzer Bildschirm Navy, wie das Konto-Blatt mit goldenem Schimmer */
+  .willkommen { position: absolute; inset: 0; z-index: 60; color: #fff; display: flex; flex-direction: column; padding: 90px 28px 40px;
+    background: radial-gradient(120% 60% at 100% 0%, rgba(201,168,76,.45), rgba(201,168,76,0) 65%),
+                radial-gradient(110% 55% at 0% 100%, rgba(201,168,76,.35), rgba(201,168,76,0) 70%), #1b2540;
+    opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+  .willkommen.zeigen { opacity: 1; pointer-events: auto; }
+  .willkommen .marke { font-family: "DM Serif Display", serif; font-style: italic; font-size: 26px; color: #fff; }
+  .willkommen .marke em { color: var(--gold); }
+  .w-bilder { position: relative; height: 230px; margin: 34px -8px 10px; }
+  .w-bilder span { position: absolute; border-radius: 50%; display: grid; place-items: center; background: var(--t); color: var(--d); box-shadow: 0 8px 22px rgba(0,0,0,.35); animation: schweben 3.2s ease-in-out infinite; }
+  .w-bilder span.mitte { background: var(--gold); color: #1b2540; box-shadow: 0 0 0 10px rgba(201,168,76,.18), 0 14px 34px rgba(201,168,76,.35); animation: none; }
+  @keyframes schweben { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  .willkommen h2 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 40px; line-height: 1.02; margin: 0 0 12px; }
+  .willkommen h2 em { color: var(--gold); }
+  .willkommen p { margin: 0; font-size: 16px; line-height: 1.5; color: #c4cbe0; }
+  .willkommen .unten { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+  .willkommen .knopf { width: 100%; height: 50px; }
+  .leise { border: 0; background: none; color: #9aa3bd; font-weight: 600; font-size: 15px; min-height: 44px; }
+
+  /* Spotlight: Loch in der Abdunklung über dem Ziel, gleitet von Schritt zu Schritt */
+  .fokus { position: absolute; z-index: 55; border-radius: 16px; pointer-events: none; opacity: 0;
+    box-shadow: 0 0 0 3px var(--gold);
+    transition: left .4s cubic-bezier(.2,.9,.25,1), top .4s cubic-bezier(.2,.9,.25,1), width .4s cubic-bezier(.2,.9,.25,1), height .4s cubic-bezier(.2,.9,.25,1), border-radius .4s, opacity .25s; }
+  .fokus.zeigen { opacity: 1; }
+  /* Abdunklung mit Loch (SVG-Maske; ein riesiger Schatten am Fokus wird oben am Rand nicht überall gezeichnet) */
+  .dimm { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 54; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  .dimm.zeigen { opacity: 1; }
+  .dimm #loch { transition: x .4s cubic-bezier(.2,.9,.25,1), y .4s cubic-bezier(.2,.9,.25,1), width .4s cubic-bezier(.2,.9,.25,1), height .4s cubic-bezier(.2,.9,.25,1), rx .4s, ry .4s; }
+  .fokus::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 3px solid var(--gold); animation: puls 1.6s ease-out infinite; }
+  @keyframes puls { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18); } }
+  /* Klickfänger: alles außer dem Ziel ist gesperrt; das Ziel selbst bleibt antippbar */
+  .sperre { position: absolute; inset: 0; z-index: 54; display: none; pointer-events: none; }
+  .sperre i { position: absolute; pointer-events: auto; }
+  .sperre.zeigen { display: block; }
+  .ueberspringen { position: absolute; top: 54px; right: 14px; z-index: 58; border: 0; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; color: #fff; background: rgba(255,255,255,.16); display: none; }
+  .ueberspringen.zeigen { display: block; }
+
+  .blase { position: absolute; left: 14px; right: 14px; z-index: 57; background: var(--surface); color: var(--text); border-radius: 20px; padding: 16px 18px 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.35); opacity: 0; transform: translateY(8px); transition: opacity .25s ease, transform .25s ease, top .4s cubic-bezier(.2,.9,.25,1); pointer-events: none; }
+  .blase.zeigen { opacity: 1; transform: none; pointer-events: auto; }
+  .blase__pfeil { position: absolute; width: 16px; height: 16px; background: var(--surface); transform: rotate(45deg); border-radius: 3px; transition: left .4s cubic-bezier(.2,.9,.25,1); }
+  .blase.unter .blase__pfeil { top: -7px; }
+  .blase.ueber .blase__pfeil { bottom: -7px; }
+  .blase__schritt { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 6px; }
+  .blase__schritt .icon { font-size: 16px; }
+  .blase h4 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 24px; line-height: 1.1; margin: 4px 0 6px; }
+  .blase p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--body); }
+  .blase p b { color: var(--text); }
+  .blase__tipp { margin-top: 8px !important; font-size: 13px !important; color: var(--muted) !important; display: flex; gap: 6px; align-items: center; }
+  .blase__tipp .icon { font-size: 16px; color: var(--gold); }
+  .blase__fuss { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .blase__kopf { display: flex; align-items: center; justify-content: space-between; }
+  .punkte { display: flex; gap: 5px; }
+  .punkte i { width: 6px; height: 6px; border-radius: 3px; background: var(--border); transition: width .25s, background .25s; }
+  .punkte i.an { width: 18px; background: var(--gold); }
+  .zurueck { border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 8px 6px; }
+  .zurueck[hidden] { display: none; }
+
+  /* Konto-Blatt (wie live, Variante G) */
+  .konto { position: absolute; inset: 0; z-index: 70; pointer-events: none; }
+  .konto__hinter { position: absolute; inset: 0; background: rgba(5,8,14,.6); opacity: 0; transition: opacity .25s; }
+  .konto__blatt { position: absolute; left: 0; right: 0; bottom: 0; color: #f7f8fa; border-radius: 26px 26px 0 0; padding: 10px 24px 30px;
+    background: radial-gradient(120% 75% at 100% 0%, rgba(201,168,76,.55) 0%, rgba(201,168,76,.18) 38%, rgba(201,168,76,0) 68%),
+                radial-gradient(110% 60% at 0% 100%, rgba(201,168,76,.42) 0%, rgba(201,168,76,.12) 40%, rgba(201,168,76,0) 70%), #1b2540;
+    transform: translateY(105%); transition: transform .45s cubic-bezier(.2,.9,.25,1); }
+  .konto.zeigen { pointer-events: auto; }
+  .konto.zeigen .konto__hinter { opacity: 1; }
+  .konto.zeigen .konto__blatt { transform: none; }
+  .griff { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); margin: 0 auto 4px; }
+  .wolke { position: relative; height: 118px; margin: 0 -24px 4px; }
+  .wolke span { position: absolute; border-radius: 50%; display: grid; place-items: center; background: var(--t); color: var(--d); box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: schweben 3.2s ease-in-out infinite; }
+  .wolke span .icon { font-size: 20px; }
+  .wolke .herzkreis { left: 50%; top: 16px; width: 82px; height: 82px; margin-left: -41px; background: var(--gold); color: #1b2540; box-shadow: 0 0 0 8px rgba(201,168,76,.18), 0 12px 30px rgba(201,168,76,.35); animation: none; }
+  .wolke .herzkreis .icon { font-size: 40px; font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 40; }
+  .konto h2 { font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 36px; line-height: 1.02; margin: 0; text-align: center; }
+  .konto h2 em { color: var(--gold); }
+  .konto .unter { margin: 8px 0 18px; color: #c4cbe0; font-size: 15px; text-align: center; }
+  .vorteile { list-style: none; margin: 0 0 20px; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 12px; }
+  .vorteile li { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 15px; }
+  .vorteile i { flex: 0 0 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--gold); color: var(--gold); font-style: normal; }
+  .vorteile i .icon { font-size: 20px; }
+  .konto .knopf { width: 100%; height: 48px; }
+  .anmelden { text-align: center; padding: 12px 0 4px; font-size: 15px; color: #c4cbe0; }
+  .anmelden b { color: #fff; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+  .konto .leise { display: block; margin: 0 auto; }
+
+  /* Abschluss aus dem Profil */
+  .toast { position: absolute; left: 24px; right: 24px; bottom: 96px; z-index: 65; background: var(--navy); color: #fff; border-radius: 16px; padding: 14px 16px; font-size: 14px; font-weight: 600; display: flex; gap: 10px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.3); opacity: 0; transform: translateY(10px); transition: .3s; pointer-events: none; }
+  .toast .icon { color: var(--gold); }
+  .toast.zeigen { opacity: 1; transform: none; }
+
+  /* Startanimation (nur angedeutet) */
+  .start { position: absolute; inset: 0; z-index: 80; background: #1b2540; display: grid; place-items: center; transition: opacity .4s; }
+  .start .marke { font-family: "DM Serif Display", serif; font-style: italic; font-size: 34px; color: #fff; opacity: 0; transform: scale(.92); transition: opacity .5s, transform .8s; }
+  .start .marke em { color: var(--gold); }
+  .start.los .marke { opacity: 1; transform: none; }
+  .start.weg { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="rahmen">
+  <div class="erkl">
+    <h1>Rundgang durch die App</h1>
+    <p>Entwurf zum Durchklicken. Beim <b>ersten Öffnen</b> der App: Startanimation → Willkommen → sechs Stationen direkt
+      auf der echten Startseite → Konto-Hinweis wie bisher. Im Profil steht der Rundgang als <b>erster Punkt unter „Über
+      dies.das“</b>; von dort startet er ohne Konto-Hinweis und endet wieder im Profil.</p>
+    <div class="steuer">
+      <button type="button" data-modus="erst" class="an">Erster Start</button>
+      <button type="button" data-modus="profil">Aus dem Profil</button>
+      <button type="button" id="dunkel">Dunkelmodus</button>
+    </div>
+    <div class="ablauf" id="ablauf"></div>
+    <p class="hinweis" style="margin-top:14px">Bedienung: „Weiter“, oder direkt auf das hervorgehobene Element tippen
+      (Herz und Tabs reagieren wirklich, die Kategorie-Leiste lässt sich wischen). „Überspringen“ in der Blase beendet den Rundgang jederzeit – beim ersten
+      Start kommt danach trotzdem der Konto-Hinweis.</p>
+    <p><b>Die sechs Stationen</b></p>
+    <ol>
+      <li>Tage oben: heute, morgen, Wochenende, Kalender</li>
+      <li>Kategorien: nach links wischen zu den Guides</li>
+      <li>Herz: Events merken</li>
+      <li>Suche nach Events und Orten</li>
+      <li>Tab-Leiste: Start, Events, Guides, Merkliste</li>
+      <li>Profil: Mitteilungen, Account, Rundgang wiederfinden</li>
+    </ol>
+    <p class="hinweis">Alles im Entwurf ist änderbar: Texte, Reihenfolge, Zahl der Stationen, Willkommensbild.</p>
+  </div>
+
+  <div class="handy">
+    <div class="schirm" id="schirm">
+      <div class="insel"></div>
+      <div class="status"><span>9:41</span><span><span class="icon">signal_cellular_alt</span> <span class="icon">wifi</span> <span class="icon">battery_full</span></span></div>
+
+      <div class="inhalt" id="inhalt">
+        <div class="kopf">
+          <span class="logo">dies.das.düsseldorf</span>
+          <button type="button" id="z-suche" aria-label="Suche"><span class="icon">search</span></button>
+          <button type="button" aria-label="Konto"><span class="icon">person</span></button>
+          <button type="button" aria-label="Menü"><span class="icon">menu</span></button>
+        </div>
+
+        <div id="seite-start">
+          <div class="katleiste" id="z-kat">
+            <span class="welt">EVENTS</span>
+            <div class="kreise" id="kreise"></div>
+          </div>
+
+          <div class="held">
+            <h2>Was geht <em>heute</em><br>in Düsseldorf?</h2>
+            <div class="zahlen"><div><b>79</b><small>Events heute</small></div><div><b>19</b><small>kostenlos heute</small></div><div><b>4</b><small>neu seit gestern</small></div></div>
+            <div class="tage" id="z-tage">
+              <div class="tag an">Heute<b>16</b>79</div><div class="tag">Do<b>17</b>117</div><div class="tag">Fr<b>18</b>107</div><div class="tag">Sa<b>19</b>118</div><div class="tag">So<b>20</b>89</div>
+            </div>
+          </div>
+
+          <div class="liste">
+            <article class="karte">
+              <div class="karte__bild"><button type="button" class="herz" id="z-herz" aria-label="Merken"><span class="icon">favorite</span></button></div>
+              <div class="karte__text"><div class="karte__meta">Heute · 20:00 · Kultur</div><div class="karte__titel">Weihnachtskonzert im Kunstpalast</div><div class="karte__ort">Ehrenhof · ab 18 €</div></div>
+            </article>
+            <h3>Tipps fürs Wochenende</h3>
+            <article class="karte"><div class="karte__bild b2"><button type="button" class="herz" aria-label="Merken"><span class="icon">favorite</span></button></div>
+              <div class="karte__text"><div class="karte__meta">Sa · 11:00 · Outdoor</div><div class="karte__titel">Winterwanderung im Grafenberger Wald</div><div class="karte__ort">Grafenberg · kostenlos</div></div></article>
+            <article class="karte"><div class="karte__bild b3"><button type="button" class="herz" aria-label="Merken"><span class="icon">favorite</span></button></div>
+              <div class="karte__text"><div class="karte__meta">So · 12:00 · Food</div><div class="karte__titel">Street-Food-Markt am Rhein</div><div class="karte__ort">Altstadt · Eintritt frei</div></div></article>
+          </div>
+        </div>
+
+        <div class="profil" id="seite-profil">
+          <h2>Profil</h2>
+          <div class="gastkarte"><b>Hallo!</b><p>Mit Account hast du deine Merkliste auf allen Geräten und Tipps nach deinen Interessen.</p><button type="button" class="knopf knopf--gold">Account erstellen</button></div>
+          <p class="ueber-titel">Über dies.das</p>
+          <nav class="ueber">
+            <a class="neu" id="rundgang-link"><span class="icon">tour</span>Rundgang durch die App<span class="icon pfeil">chevron_right</span></a>
+            <a><span class="icon">notifications</span>Mitteilungen<span class="icon pfeil">chevron_right</span></a>
+            <a><span class="icon">info</span>Über uns<span class="icon pfeil">chevron_right</span></a>
+            <a><span class="icon">mail</span>Kontakt<span class="icon pfeil">chevron_right</span></a>
+            <a><span class="icon">add_circle</span>Event melden<span class="icon pfeil">chevron_right</span></a>
+            <a><span class="icon">gavel</span>Impressum<span class="icon pfeil">chevron_right</span></a>
+            <a><span class="icon">shield</span>Datenschutz<span class="icon pfeil">chevron_right</span></a>
+          </nav>
+          <p class="version">Version 1.0 (6)</p>
+        </div>
+      </div>
+
+      <nav class="tabbar" id="z-tabbar">
+        <button type="button" class="an" data-tab="start" id="z-tab-start"><span class="icon">home</span>Start</button>
+        <button type="button" data-tab="events" id="z-tab-events"><span class="icon">event</span>Events</button>
+        <button type="button" data-tab="guides" id="z-tab-guides"><span class="icon">explore</span>Guides</button>
+        <button type="button" data-tab="merkliste" id="z-tab-merk"><span class="icon">favorite</span>Merkliste</button>
+        <button type="button" data-tab="profil" id="z-tab-profil"><span class="icon">person</span>Profil</button>
+      </nav>
+      <div class="heim"></div>
+
+      <!-- Rundgang -->
+      <div class="sperre" id="sperre"><i></i><i></i><i></i><i></i></div>
+      <svg class="dimm" id="dimm" aria-hidden="true"><defs><mask id="maske"><rect width="100%" height="100%" fill="#fff"/><rect id="loch" fill="#000"/></mask></defs><rect width="100%" height="100%" fill="#05080e" fill-opacity="0.75" mask="url(#maske)"/></svg>
+      <div class="fokus" id="fokus"></div>
+      <div class="blase" id="blase" role="dialog" aria-live="polite">
+        <span class="blase__pfeil" id="pfeil"></span>
+        <div class="blase__kopf"><div class="blase__schritt" id="b-schritt"></div><div class="punkte" id="punkte"></div></div>
+        <h4 id="b-titel"></h4>
+        <p id="b-text"></p>
+        <p class="blase__tipp" id="b-tipp"></p>
+        <div class="blase__fuss">
+          <button type="button" class="zurueck" id="ueberspringen">Überspringen</button>
+          <span style="flex:1"></span>
+          <button type="button" class="zurueck" id="zurueck">Zurück</button>
+          <button type="button" class="knopf knopf--navy" id="weiter">Weiter</button>
+        </div>
+      </div>
+
+      <div class="willkommen" id="willkommen">
+        <div class="marke">dies.das.<em>düsseldorf</em></div>
+        <div class="w-bilder" id="w-bilder"></div>
+        <h2>Schön, dass du <em>da</em> bist!</h2>
+        <p>Hier findest du jeden Tag, was in Düsseldorf los ist – und die besten Orte der Stadt. In 30 Sekunden zeigen wir dir, wo du was findest.</p>
+        <div class="unten">
+          <button type="button" class="knopf knopf--gold" id="los">Rundgang starten</button>
+          <button type="button" class="leise" id="w-spaeter">Überspringen</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"><span class="icon voll">check_circle</span>Das war's! Den Rundgang findest du jederzeit hier im Profil.</div>
+
+      <div class="konto" id="konto">
+        <div class="konto__hinter" data-zu></div>
+        <div class="konto__blatt">
+          <div class="griff"></div>
+          <div class="wolke" id="wolke"><span class="herzkreis"><span class="icon">favorite</span></span></div>
+          <h2>Düsseldorf noch <em>persönlicher</em></h2>
+          <p class="unter">mit deinem eigenen Account – kostenlos</p>
+          <ul class="vorteile">
+            <li><i><span class="icon">bookmark</span></i>Merkliste auf all deinen Geräten</li>
+            <li><i><span class="icon">auto_awesome</span></i>Tipps nach deinen Interessen</li>
+            <li><i><span class="icon">confirmation_number</span></i>Tickets noch einfacher kaufen</li>
+          </ul>
+          <button type="button" class="knopf knopf--gold" data-zu>Account erstellen</button>
+          <div class="anmelden">Ich habe schon einen – <b>Anmelden</b></div>
+          <button type="button" class="leise" data-zu>Später</button>
+        </div>
+      </div>
+
+      <div class="start" id="start"><div class="marke">dies.das.<em>düsseldorf</em></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const KAT = {
+  events: [["Kultur","theater_comedy","#EFE9F5","#4E3369"],["Musik","music_note","#FDE6E8","#A3202B"],["Food","ramen_dining","#FDEEE2","#8A4A17"],["Sport","sports_soccer","#DFF2EF","#17655C"],["Outdoor","park","#E4F4E5","#2A6B2D"],["Familie","family_restroom","#FFF1DC","#8A5A00"]],
+  guides: [["Weihnachts­märkte","park","#F5EEDB","#8A6A12"],["Restaurants","restaurant","#FDEEE2","#8A4A17"],["Cafés","local_cafe","#F5E8E2","#6B3A28"],["Kneipen","sports_bar","#E3EDF3","#2D5670"],["Clubs","nightlife","#E4E7EF","#1B2540"],["Spielplätze","toys","#E4F4E5","#2A6B2D"]],
+};
+const kreis = ([n, i, t, d]) => `<div class="kat" style="--t:${t};--d:${d}"><i><span class="icon">${i}</span></i>${n}</div>`;
+function kreiseZeigen() {
+  $("#kreise").innerHTML = KAT.events.map(kreis).join("") + kreis(["Kostenlos", "savings", "#F5EEDB", "#8A6A12"])
+    + `<span class="welt" id="guides-anker">GUIDES</span>` + KAT.guides.map(kreis).join("");
+  $("#kreise").scrollLeft = 0;
+}
+kreiseZeigen();
+
+// Schwebende Kreise auf Willkommen und im Konto-Blatt
+const WOLKE = [["music_note","#FDE6E8","#A3202B",14,12,44,-.4],["theater_comedy","#EFE9F5","#4E3369",23,70,38,-1.6],["ramen_dining","#FDEEE2","#8A4A17",62,6,40,-2.1],["nightlife","#E4E7EF","#1B2540",67,64,44,-1],["family_restroom","#FFF1DC","#8A5A00",4,56,34,-2.6],["park","#E4F4E5","#2A6B2D",80,22,32,-.9]];
+$("#wolke").insertAdjacentHTML("afterbegin", WOLKE.map(([i,t,d,l,o,g,v]) => `<span style="--t:${t};--d:${d};left:${l}%;top:${o}%;width:${g}px;height:${g}px;animation-delay:${v}s"><span class="icon">${i}</span></span>`).join(""));
+const WB = [["music_note","#FDE6E8","#A3202B",8,8,58,-.4],["restaurant","#FDEEE2","#8A4A17",70,4,54,-2.1],["theater_comedy","#EFE9F5","#4E3369",2,62,50,-1.6],["toys","#E4F4E5","#2A6B2D",78,58,46,-.9],["sports_bar","#E3EDF3","#2D5670",24,78,40,-2.6],["park","#DFF2EF","#17655C",64,80,38,-1.2]];
+$("#w-bilder").innerHTML = WB.map(([i,t,d,l,o,g,v]) => `<span style="--t:${t};--d:${d};left:${l}%;top:${o}%;width:${g}px;height:${g}px;animation-delay:${v}s"><span class="icon">${i}</span></span>`).join("")
+  + `<span class="mitte" style="left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px"><span class="icon voll" style="font-size:46px">location_on</span></span>`;
+
+// ── Stationen ─────────────────────────────────────────────────────────
+const SCHRITTE = [
+  { ziel: "#z-tage", rund: 14, icon: "today", titel: "Was geht heute?", text: "Oben siehst du, was <b>heute</b> los ist. Tipp auf einen anderen Tag – oder öffne den Kalender und plan dein Wochenende.", tipp: "Die Zahl unter dem Datum: so viele Events an dem Tag." },
+  { ziel: "#z-kat", rund: 0, icon: "category", titel: "Events & Guides", text: "Hier findest du die <b>Kategorien</b> – Musik, Food, Familie und mehr. <b>Wisch nach links</b>: Danach kommen die <b>Guides</b> mit Restaurants, Cafés, Kneipen, Clubs und Spielplätzen.", tipp: "Beim Runterscrollen klappt die Leiste auf „EVENTS · GUIDES“ zusammen – ein Tipp öffnet sie wieder." },
+  { ziel: "#z-herz", rund: 999, pad: 6, icon: "favorite", titel: "Merken mit einem Tipp", text: "Gefällt dir ein Event? Tipp aufs <b>Herz</b> – dann landet es in deiner <b>Merkliste</b>.", tipp: "Probier's aus: Tipp aufs Herz.", tippZiel: "#z-herz" },
+  { ziel: "#z-suche", rund: 999, pad: 2, icon: "search", titel: "Gezielt suchen", text: "Du suchst etwas Bestimmtes? Über die <b>Lupe</b> findest du Events und Orte nach Name, Künstler oder Stichwort." },
+  { ziel: "#z-tabbar", rund: 29, pad: 4, nurTabs: 4, icon: "space_dashboard", titel: "Unten kommst du überall hin", text: "<b>Events</b>: alles mit Filtern nach Tag und Kategorie. <b>Guides</b>: Restaurants & Cafés, Kneipen & Bars, Clubs, Spielplätze – mit Karte. <b>Merkliste</b>: alles, was du gemerkt hast." },
+  { ziel: "#z-tab-profil", rund: 18, pad: 2, icon: "person", titel: "Dein Profil", text: "Wenn du ein persönliches Profil hast, kannst du hier alle <b>Einstellungen</b> managen, <b>Interessen</b> festlegen und vieles mehr. Und unter „Über dies.das“ findest du <b>diesen Rundgang</b> jederzeit wieder.", letzter: true },
+];
+
+let modus = "erst";   // erst | profil
+let nr = -1;
+const schirm = $("#schirm");
+
+function ablaufZeigen(jetzt) {
+  const teile = modus === "erst" ? ["Startanimation", "Willkommen", "6 Stationen", "Konto-Hinweis", "Start"] : ["Profil", "Willkommen", "6 Stationen", "zurück ins Profil"];
+  $("#ablauf").innerHTML = teile.map((t) => `<span class="${t === jetzt ? "jetzt" : ""}">${t}</span>`).join("<span style='border:0;background:none;padding:0'>→</span>");
+}
+
+function rechteck(el) {
+  const s = schirm.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: r.left - s.left, y: r.top - s.top, b: r.width, h: r.height };
+}
+
+function schrittZeigen(i) {
+  nr = i;
+  const s = SCHRITTE[i];
+  const ziel = $(s.ziel);
+  const pad = s.pad ?? 6;
+  let r = rechteck(ziel);
+  if (s.nurTabs) r = { ...r, b: r.b * s.nurTabs / 5 };   // nur Start bis Merkliste, Profil kommt danach
+  const f = $("#fokus");
+  Object.assign(f.style, { left: r.x - pad + "px", top: r.y - pad + "px", width: r.b + 2 * pad + "px", height: r.h + 2 * pad + "px", borderRadius: (s.rund === 999 ? r.h / 2 + pad : s.rund + pad) + "px" });
+  f.classList.add("zeigen");
+  const loch = $("#loch"), rr = (s.rund === 999 ? (r.h / 2 + pad) : s.rund + pad) + "px";
+  Object.assign(loch.style, { x: r.x - pad + "px", y: r.y - pad + "px", width: r.b + 2 * pad + "px", height: r.h + 2 * pad + "px", rx: rr, ry: rr });
+  $("#dimm").classList.add("zeigen");
+  // Sperre aus vier Flächen um das Loch: Das hervorgehobene Element bleibt direkt bedienbar (tippen, wischen)
+  const L = r.x - pad, O = r.y - pad, R = r.x + r.b + pad, U = r.y + r.h + pad;
+  const [a, b2, c, d] = $("#sperre").children;
+  Object.assign(a.style, { left: 0, top: 0, right: 0, height: O + "px" });
+  Object.assign(b2.style, { left: 0, top: U + "px", right: 0, bottom: 0 });
+  Object.assign(c.style, { left: 0, top: O + "px", width: L + "px", height: U - O + "px" });
+  Object.assign(d.style, { left: R + "px", top: O + "px", right: 0, height: U - O + "px" });
+  $("#sperre").classList.add("zeigen");
+
+  // Blase
+  const b = $("#blase");
+  $("#b-schritt").innerHTML = `<span class="icon">${s.icon}</span>${i + 1} von ${SCHRITTE.length}`;
+  $("#b-titel").textContent = s.titel;
+  $("#b-text").innerHTML = s.text;
+  $("#b-tipp").innerHTML = s.tipp ? `<span class="icon">touch_app</span>${s.tipp}` : "";
+  $("#b-tipp").style.display = s.tipp ? "" : "none";
+  $("#punkte").innerHTML = SCHRITTE.map((_, k) => `<i class="${k === i ? "an" : ""}"></i>`).join("");
+  $("#zurueck").hidden = i === 0;
+  $("#weiter").textContent = s.letzter ? (modus === "erst" ? "Los geht's" : "Fertig") : "Weiter";
+  const hoch = schirm.clientHeight;
+  const mitte = r.y + r.h / 2;
+  b.classList.remove("ueber", "unter");
+  b.classList.add("zeigen");
+  const bh = b.offsetHeight;
+  let top;
+  if (mitte < hoch / 2) { b.classList.add("unter"); top = r.y + r.h + pad + 16; }
+  else { b.classList.add("ueber"); top = r.y - pad - 16 - bh; }
+  b.style.top = Math.max(60, Math.min(top, hoch - bh - 12)) + "px";
+  const px = Math.max(24, Math.min(r.x + r.b / 2 - 14 - 8, schirm.clientWidth - 28 - 40));
+  $("#pfeil").style.left = px + "px";
+}
+
+function rundgangStarten() {
+  $("#inhalt").scrollTop = 0;
+  ablaufZeigen("Willkommen");
+  $("#willkommen").classList.add("zeigen");
+}
+function stationenStarten() {
+  $("#willkommen").classList.remove("zeigen");
+  ablaufZeigen("6 Stationen");
+  setTimeout(() => schrittZeigen(0), 250);
+}
+function rundgangEnde() {
+  ["#fokus", "#dimm", "#sperre", "#blase", "#willkommen"].forEach((x) => $(x).classList.remove("zeigen"));
+  nr = -1;
+  if (modus === "erst") { ablaufZeigen("Konto-Hinweis"); setTimeout(() => $("#konto").classList.add("zeigen"), 200); }
+  else { tab("profil"); ablaufZeigen("zurück ins Profil"); $("#toast").classList.add("zeigen"); setTimeout(() => $("#toast").classList.remove("zeigen"), 3200); }
+}
+
+$("#los").onclick = stationenStarten;
+$("#w-spaeter").onclick = rundgangEnde;
+$("#ueberspringen").onclick = rundgangEnde;
+$("#weiter").onclick = () => (nr >= SCHRITTE.length - 1 ? rundgangEnde() : schrittZeigen(nr + 1));
+$("#zurueck").onclick = () => nr > 0 && schrittZeigen(nr - 1);
+document.querySelectorAll("#konto [data-zu]").forEach((e) => (e.onclick = () => { $("#konto").classList.remove("zeigen"); ablaufZeigen("Start"); }));
+
+// Echte Reaktionen auf die hervorgehobenen Elemente
+// Wischen in der Leiste: sind die Guides erreicht, geht Station 2 von selbst weiter
+let gewischt = false;
+$("#kreise").addEventListener("scroll", () => {
+  const k = $("#kreise"), a = $("#guides-anker");
+  if (nr === 1 && !gewischt && k.scrollLeft >= a.offsetLeft - k.offsetLeft - 40) { gewischt = true; setTimeout(() => schrittZeigen(2), 900); }
+});
+$("#z-herz").onclick = (e) => {
+  const h = e.currentTarget; h.classList.toggle("an"); h.classList.add("pop"); setTimeout(() => h.classList.remove("pop"), 160);
+  if (nr === 2) setTimeout(() => schrittZeigen(3), 600);
+};
+function tab(name) {
+  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("an", b.dataset.tab === name));
+  $("#seite-start").style.display = name === "profil" ? "none" : "";
+  $("#seite-profil").classList.toggle("zeigen", name === "profil");
+  $("#inhalt").scrollTop = 0;
+}
+document.querySelectorAll(".tabbar button").forEach((b) => (b.onclick = () => { if (nr === -1) tab(b.dataset.tab); else if (nr === 5 && b.dataset.tab === "profil") rundgangEnde(); }));
+$("#rundgang-link").onclick = () => { tab("start"); setTimeout(rundgangStarten, 150); };
+
+// ── Steuerung des Entwurfs ───────────────────────────────────────────
+function neuStarten() {
+  ["#fokus", "#dimm", "#sperre", "#blase", "#willkommen", "#konto", "#toast"].forEach((x) => $(x).classList.remove("zeigen"));
+  nr = -1; gewischt = false; kreiseZeigen(); $("#z-herz").classList.remove("an");
+  const st = $("#start");
+  if (modus === "erst") {
+    tab("start"); ablaufZeigen("Startanimation");
+    st.classList.remove("weg", "los"); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.add("los")));
+    setTimeout(() => { st.classList.add("weg"); rundgangStarten(); }, 1600);
+  } else {
+    st.classList.add("weg"); tab("profil"); ablaufZeigen("Profil");
+  }
+}
+document.querySelectorAll("[data-modus]").forEach((b) => (b.onclick = () => {
+  modus = b.dataset.modus;
+  document.querySelectorAll("[data-modus]").forEach((x) => x.classList.toggle("an", x === b));
+  neuStarten();
+}));
+$("#dunkel").onclick = (e) => { document.documentElement.classList.toggle("dunkel"); e.currentTarget.classList.toggle("an"); if (nr >= 0) schrittZeigen(nr); };
+window.addEventListener("resize", () => nr >= 0 && schrittZeigen(nr));
+document.fonts.ready.then(neuStarten);
+</script>
+</body>
+</html>
