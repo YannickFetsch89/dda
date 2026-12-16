@@ -2,7 +2,8 @@
 
 Status: **freigegeben 16.12.2026** (F1–F6 beantwortet, Abschnitt 5); Cursor-Prüfung „freigabefähig: ja“, Befunde
 eingearbeitet (Abschnitt 10); Nachprüfung des kompletten Plans „freigabefähig: ja“, Punkte A–D eingearbeitet.
-Nächster Schritt: Schritt 0 (Rechte des vorhandenen Tokens auslesen + Abgleich testen). Nichts gebaut.
+Schritt 0 gebaut (16.12., nicht gepusht): `scraper/orte/instagram_abgleich.py --test`, Workflow
+`.github/workflows/instagram-handles.yml`; Cursor-Prüfung vor dem Push: `docs/cursor-auftrag-instagram-schritt0-2026-12-16.md`.
 Auftrag: Auftraggeber über die Social-Sitzung (Briefing im Notizordner, 16.12.2026): „Wir müssen viel mehr mit
 Verlinkungen, Collabs und Mentions arbeiten. Dafür brauchen wir für jeden Veranstalter das Instagram-Handle …“
 Nutzung der Handles (Erwähnungen, später Markierungen und Collabs): Social-Sitzung, `docs/handoff/social.md`,
@@ -185,6 +186,8 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
 - 16.12.2026: Cursor-Prüfung des Plans (`docs/cursor-pruefung-plan-orte-instagram-2026-12-16.md`, „freigabefähig: ja“),
   Befunde 1–4 eingearbeitet (Abschnitt 10).
 - 16.12.2026: Cursor-Nachprüfung des kompletten Plans „freigabefähig: ja“; Punkte A–D eingearbeitet.
+- 16.12.2026: Schritt 0 gebaut (Prüfskript, Workflow „Instagram-Handles“ nur von Hand, `instagram_manage_insights` in
+  `PFLICHT_RECHTE`), Tests grün; wartet auf Cursor-Prüfung und Push-OK.
 
 ---
 

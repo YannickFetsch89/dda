@@ -88,4 +88,7 @@ Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes K
 Häuser sammeln, über Meta Business Discovery abgleichen, im Admin bestätigen → `orte.instagram` (Social nutzt das Feld
 schon für @-Erwähnungen, `docs/handoff/social.md`). Bestand: `instagram` überall leer, 135 Orte mit kommenden Events,
 42 % der kommenden Events ohne `ort_id`. Stichprobe Websites 9/15 Treffer; Business Discovery noch ungetestet (lokale
-`secrets/meta.env` leer, Token nur als GitHub-Secret). Nichts gebaut.
+`secrets/meta.env` leer, Token nur als GitHub-Secret). Plan zweimal von Cursor geprüft („freigabefähig: ja“).
+Schritt 0 gebaut, nicht gepusht: `scraper/orte/instagram_abgleich.py --test` + Workflow „Instagram-Handles“ (nur von
+Hand, schreibt nichts); Prüfauftrag `docs/cursor-auftrag-instagram-schritt0-2026-12-16.md`. Nach Push: Workflow starten,
+Ergebnis in der Job-Zusammenfassung; fehlt `instagram_manage_insights`, ergänzt der Auftraggeber es am Token.

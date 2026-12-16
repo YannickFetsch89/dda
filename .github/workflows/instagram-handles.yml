@@ -1,0 +1,47 @@
+# Instagram-Handles der Häuser (Plan docs/plan-orte-instagram-2026-12-16.md).
+# Bisher nur Schritt 0: Rechte des Meta-Tokens auslesen und Business Discovery mit ein paar Handles testen.
+# Schreibt nichts (weder Datenbank noch Meta), ruft Instagram selbst nicht ab – nur graph.facebook.com.
+# Nur von Hand (workflow_dispatch). Ergebnis steht in der Job-Zusammenfassung.
+# Secrets/Variablen: META_TOKEN, META_IG_ID, META_PAGE_ID (wie deploy.yml)
+name: Instagram-Handles
+
+on:
+  workflow_dispatch:
+    inputs:
+      handles:
+        description: "Optional: Handles zum Testen (Leerzeichen/Komma, höchstens 10). Leer = bekannte Häuser."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-handles
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Python-Pakete installieren
+        run: pip install -r requirements.txt
+
+      - name: Business Discovery testen (Schritt 0)
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          META_IG_ID: ${{ vars.META_IG_ID || secrets.META_IG_ID }}
+          META_PAGE_ID: ${{ vars.META_PAGE_ID || secrets.META_PAGE_ID }}
+          # Eingabe nur über die Umgebung, nie direkt in die Shell-Zeile (Schutz vor eingeschleusten Befehlen)
+          INSTAGRAM_TEST_HANDLES: ${{ inputs.handles }}
+        run: python -X utf8 -m scraper.orte.instagram_abgleich --test

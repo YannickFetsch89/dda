@@ -37,10 +37,11 @@ ENV_DATEI = WURZEL / "secrets" / "meta.env"
 # Graph-API-Version: beim Bau des Social-Jobs gegen die aktuelle Meta-Doku prüfen (Plan Abschnitt 8)
 GRAPH = "https://graph.facebook.com/v27.0"
 
-# Rechte aus Plan Abschnitt 9 Punkt 3
+# Rechte aus Plan Abschnitt 9 Punkt 3; instagram_manage_insights für Business Discovery (Instagram-Handles der Häuser,
+# docs/plan-orte-instagram-2026-12-16.md, Cursor-Prüfung Befund 1)
 PFLICHT_RECHTE = [
     "instagram_basic", "instagram_content_publish", "pages_show_list", "pages_read_engagement",
-    "pages_manage_posts", "business_management", "ads_read",
+    "pages_manage_posts", "business_management", "ads_read", "instagram_manage_insights",
 ]
 
 # Reel-Parameter wie Plan E11 (Meta: H.264, 4:2:0, progressiv, geschlossene GOP, moov vorn, keine Edit-List, AAC ≤ 48 kHz)
