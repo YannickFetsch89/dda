@@ -32,6 +32,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   Tab-Leiste live** (Plan App-Erlebnis 2e, Variante C, App und mobile Website, Schalter `TABLEISTE_SCHWEBEND`,
   `072f850`, Lauf 49769178219, Cursor-Prüfung 7 „deploybereit ja“). Kein App-Build nötig. Offen: Abnahme auf iPhone
   (20 px über der Unterkante, Home-Balken frei) und Xiaomi (10 px über den Tasten). Mockups unter `docs/mockups/`.
+- **16.12. (später):** Schatten unter der Tab-Leiste entfernt (c2d3837). Seiten zu breit auf dem Handy behoben
+  (`/kategorie/food` langer Preis, `/stadtteile` Raster; Leiste fehlte dort beim Öffnen) und Guide-Karten G2 (Info-Fenster
+  immer ganz sichtbar, Zoom ab 13) – Cursor-Prüfung 8, live seit `ed4f866`. Abnahme auf den Geräten offen.
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,
   5,5 s) und in `web/` eingebaut, nur auf dem Branch; Simulator-Prüfung und Deploy stehen aus.
