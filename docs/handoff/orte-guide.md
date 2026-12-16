@@ -75,7 +75,9 @@ Stand 09.12.2026:
   Variable `GOOGLE_FOTOS_ERNEUERN=1` gesetzt (09.12.). Erster Lauf 14.12.: 674 erneuert, 36 markiert, 130 verschoben.
   15.12.: feste Foto-Kennung (`google_foto.kennung` aus `googleMapsUri`, `scraper/orte/foto_kennung.py`) – Job findet Fotos
   ohne Bildabruf wieder, Werkzeuge und Admin speichern sie mit (SQL `database/orte_foto_kennung_2026-12-15.sql`).
-  Prüfauftrag `docs/cursor-auftrag-google-fotos-kennung-2026-12-15.md`; Deploy und SQL nach Prüfung und OK.
+  Cursor-Prüfung abnahmefähig (Befund 1 bewusst gelassen: Google-Foto bleibt Rückfall neben eigenem Titelbild). Live
+  seit 16.12. (74f40ac), SQL ausgeführt (4 × ok). Nächster Lauf 28.12.: Kennungen werden nachgetragen; ~240 mehrdeutige
+  Bilder brauchen je einen letzten Bildvergleich (bis etwa Ende Januar). Danach Website-Log auf „Ort-Foto … HTTP 400“ prüfen.
 - Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
