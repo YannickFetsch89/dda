@@ -41,6 +41,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **16.12.:** Startbild nur Navy (E5 neu) und Kacheln 98 % beim Antippen; Website-Teil live (`7a55669`), App-Build 5 ok
   (Lauf 49793137048, iOS und Android hochgeladen; Play-Entwurf einführen). **Test-Push ok** (Lauf 49792982599, 2/2 zugestellt), `PUSH_AKTIV = 1` – Push läuft.
   iPhone-Prüfliste abgehakt.
+- **16.12. (Branch, wartet auf Cursor):** Rundgang durch die App (Plan App-Erlebnis 2f, Schalter `APP_RUNDGANG`),
+  `5f3c23a`; Cursor-Prompt Anhang I → `docs/cursor-pruefung9-app-erlebnis-2026-12-16.md`. Danach Deploy (kein App-Build nötig).
 - **16.12.:** Android-Mitteilungssymbol größer, Kreis Navy; Farbe live (`1d4c2aa`), zweiter Test-Push 2/2. Größe mit
   Android-Build 6 (Lauf 49796084186, Play-Entwurf; Auftraggeber führt ein). iOS-App-Icon bleibt (Auftraggeber: „nur für Android“).
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf

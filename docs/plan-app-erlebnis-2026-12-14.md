@@ -311,6 +311,16 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   der Kachel (`:not(:has(button:active))`, Merken-Herz). iPhone-Prüfliste sonst vollständig abgehakt (Auftraggeber).
 - 16.12.2026: Website-Teil von E5 und Kachel-Druck **live** (`7a55669`, Lauf 49792924728; live im CSS `scale(.98)`, keine
   Wortmarke mehr in der Abdeckung). App-Build 5 (`app.yml` „beide“, Lauf 49793137048) **erfolgreich**: TestFlight und interner Play-Test (Entwurf).
+- 16.12.2026: **Rundgang durch die App gebaut** (Abschnitt 2f, R1–R8; Auftraggeber nach dem Entwurf: „danach kann das so in
+  die App gepusht werden. Vor dem Publish bitte einmal Check durch Cursor“; Station 6 mit seinem Satz „Wenn du ein
+  persönliches Profil hast …“, Station 2 nach seiner Rückfrage auf Wischen korrigiert). Neu: `web/lib/rundgang.ts`,
+  `web/components/rundgang.tsx`, `web/components/rundgang-link.tsx`, Anbindung in `startanimation.tsx` und
+  `app-ueber.tsx`, Stile in `globals.css`, Schalter `APP_RUNDGANG`, Tests `web/tests/rundgang.test.ts`. Lokal mit
+  App-Kennung (Playwright) geprüft: erster Kaltstart Animation → Willkommen → 6 Stationen (Wischen und Herz wirken, Tippen
+  daneben ohne Wirkung) → Konto-Hinweis; zweiter Kaltstart ohne Rundgang; Profil → Rundgang ohne Konto-Hinweis → zurück ins
+  Profil mit Hinweis; Browser ohne App-Kennung ohne Rundgang; Dunkelmodus. Befunde dabei behoben: In der App scrollt der
+  Kopf mit, Station 4 scrollt deshalb nach oben; der Wechsel Profil → Start lädt die Seite neu, der Wunsch steht deshalb in
+  `sessionStorage`. Web 1.171 Tests grün, tsc sauber. Cursor-Prüfung: Anhang I.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -559,3 +569,30 @@ Vorschlag) und einem Fazit „deploybereit ja/nein“.
 7. Desktop ab 1200 px (Liste neben der Karte, eigener Scrollbereich): unverändertes Verhalten außer dem Mindest-Zoom?
 8. Dunkler Modus: Spitze des Fensters in allen Richtungen in `--ddd-surface`?
 
+## Anhang I. Prompt für die Cursor-Prüfung des Rundgangs durch die App (vor dem Deploy, 16.12.2026)
+
+Prüfe bitte vor dem Deploy den Rundgang durch die App aus `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 2f (R1–R8), im
+Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (holen mit `git fetch origin claude/fork-app-885097`;
+Unterschied: `git show 5f3c23a`). Entwurf zum Vergleich: `docs/mockups/app-rundgang-2026-12-16.html`. Ändere keinen Code,
+sondern schreibe einen Bericht nach `docs/cursor-pruefung9-app-erlebnis-2026-12-16.md` mit Befunden (Schwere
+kritisch/mittel/gering, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. **Ablauf und Merker (R1, R2, R6):** Startet der Rundgang wirklich nur einmal je Gerät, nur in der App, nur nach der
+   Startanimation auf `/` unter 1200 px – und nie beim Start über einen App-Link oder eine Mitteilung? Kommt danach der
+   Konto-Hinweis nach den bisherigen Regeln (auch nach „Überspringen“), beim Start aus dem Profil aber nicht? Sind die
+   Merker in `sessionStorage` (`ddd_rundgang_wunsch`, `ddd_rundgang_fertig`) robust gegen Neuladen, doppeltes Einhängen
+   (React StrictMode) und gesperrten Speicher, und können sie hängen bleiben (Rundgang startet später ungewollt erneut)?
+2. **Bedienen und Sperre (R5):** Ist außerhalb des Lochs und bei den nicht bedienbaren Stationen jedes Tippen gesperrt
+   (auch Wischen/Scrollen auf iOS und Android, `touch-action`)? Kann man mitten im Rundgang die Seite wechseln? Funktioniert
+   das Weitergehen nach Wischen (Guides-Anker) und Herz zuverlässig, auch bei „Zurück“ und erneutem Besuch der Station? Ist
+   es vertretbar, dass das Herz das Event wirklich merkt (inkl. „Gemerkt!“-Hinweis und Konto-Sync)?
+3. **Darstellung (R4):** Lage von Loch, Rahmen und Blase bei Scrollen, Drehen, kleiner Höhe (iPhone SE), großer Schrift,
+   sicherem Bereich oben (`--app-oben`) und der schwebenden Tab-Leiste; Ziele, die fehlen oder versteckt sind (Next hält
+   verlassene Seiten im DOM). SVG-Maske mit CSS-Übergang der Maße (`x`, `y`, `width`, `height`, `rx`) in WebKit/iOS – bleibt
+   es ohne Übergang korrekt? Hell und dunkel, `prefers-reduced-motion`.
+4. **Barrierefreiheit:** `role="dialog"`/`aria-modal`, Fokus auf „Weiter“ bzw. „Rundgang starten“, Escape, Vorlesen der
+   Texte, Tippflächen ≥ 44 px, Kontraste der Blase und der Willkommensseite.
+5. **Seiteneffekte:** Stört der Rundgang Startanimation, Konto-Hinweis, Push-Start, Ladebalken oder die Leisten-Logik
+   (`LeisteEinklappen`, Leiste wird am Ende auf den Anfang zurückgeschoben)? Bleibt im Browser ohne App-Kennung alles wie
+   bisher (kein Punkt im Profil, kein Rundgang, keine zusätzlichen Kosten beim Laden – Komponente nur per `dynamic`)?
+6. **Rückweg (R7):** Mit `APP_RUNDGANG = false` exakt das bisherige Verhalten?
