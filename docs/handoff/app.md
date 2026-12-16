@@ -38,8 +38,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **Push:** `APP_PUSH` **live seit 16.12.** (Merge d27bf92, Lauf 49790403571, Auftraggeber: „push kannst du gerne
   deployen“). `PUSH_AKTIV = 1` hat der Auftraggeber schon gesetzt (vor dem Test-Push). Offen: Schalter auf Xiaomi und
   iPhone, Tokens → `PUSH_TESTGERAETE`, Test-Mitteilung (`push.yml`, nur nach Rückfrage).
-- **16.12.:** Startbild nur Navy (E5 neu) und Kacheln 98 % beim Antippen; Website-Teil live (`7a55669`), App-Build 5
-  gestartet (Lauf 49793137048). **Test-Push ok** (Lauf 49792982599, 2/2 zugestellt), `PUSH_AKTIV = 1` – Push läuft.
+- **16.12.:** Startbild nur Navy (E5 neu) und Kacheln 98 % beim Antippen; Website-Teil live (`7a55669`), App-Build 5 ok
+  (Lauf 49793137048, iOS und Android hochgeladen; Play-Entwurf einführen). **Test-Push ok** (Lauf 49792982599, 2/2 zugestellt), `PUSH_AKTIV = 1` – Push läuft.
   iPhone-Prüfliste abgehakt.
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
   Freigabe). Neues App-Icon als SVG (kommt mit dem nächsten Release). Startanimation freigegeben (Nebeneinander, Gold,

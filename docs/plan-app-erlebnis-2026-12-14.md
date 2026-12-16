@@ -287,7 +287,7 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   .cl-karte, .wm-startkarte, .mz-karte, .mzf-karte, .mzt-kachel` mit `scale(0.98)`, nicht bei Druck auf einen Knopf in
   der Kachel (`:not(:has(button:active))`, Merken-Herz). iPhone-Prüfliste sonst vollständig abgehakt (Auftraggeber).
 - 16.12.2026: Website-Teil von E5 und Kachel-Druck **live** (`7a55669`, Lauf 49792924728; live im CSS `scale(.98)`, keine
-  Wortmarke mehr in der Abdeckung). App-Build 5 gestartet (`app.yml` „beide“, Lauf 49793137048).
+  Wortmarke mehr in der Abdeckung). App-Build 5 (`app.yml` „beide“, Lauf 49793137048) **erfolgreich**: TestFlight und interner Play-Test (Entwurf).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
