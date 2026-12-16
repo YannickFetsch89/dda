@@ -337,6 +337,10 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Scrollen/Drehen. Behoben in `f5f9872`: Wisch-Weiter entfernt (R5 angepasst), Lage wird Bild für Bild nachgeführt (setzt nur
   bei Änderung). Lokal geprüft: dreimal hin und her gewischt → bleibt Station 2; Abweichung Rahmen–Ziel beim Herz und
   nach „Zurück“ 0 px (Gegenprobe live mit alter Fassung: Weitersprung und bis 354 px daneben). Cursor: Anhang I.3.
+- 16.12.2026: **Cursor-Prüfung der Korrektur: „deploybereit: ja“** (ein geringer Hinweis: Übergang 0,4 s hinkt beim
+  Auf-/Zuklappen der Leiste kurz hinterher – bewusst gelassen, beim Gerätetest ansehen). **Korrektur live** (Deploy-Lauf
+  49834899097, Commit 48acc57). Live geprüft: dreimal gewischt → bleibt Station 2; Rahmen beim Herz und nach „Zurück“
+  0 px daneben; Browser ohne Rundgang und ohne Profil-Punkt.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 

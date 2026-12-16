@@ -44,8 +44,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **16.12.: Rundgang durch die App live** (Plan App-Erlebnis 2f, Schalter `APP_RUNDGANG`; Cursor 9 + Nachprüfung
   „deploybereit: ja“; Deploy-Lauf 49824727876, Commit 4348f50). Nur in der App: beim ersten Kaltstart nach der
   Startanimation, danach Konto-Hinweis; erneut über Profil → „Über dies.das“ → „Rundgang durch die App“. Geräteabnahme
-  16.12.: klappt, zwei Befunde (Weiter nach Wischen, Rahmen daneben) behoben in `f5f9872` (Branch), Cursor-Prompt Plan
-  Anhang I.3, Deploy danach nach OK. Wer die App schon installiert hat, sieht ihn beim nächsten Kaltstart einmal (Merker
+  16.12.: klappt, zwei Befunde (Weiter nach Wischen, Rahmen daneben) behoben, Cursor „ja“, **live** (Deploy
+  49834899097, Commit 48acc57). Offen: kurzer Gerätetest (Wischen Station 2, Zurück, Herz auf dem iPhone). Wer die App schon installiert hat, sieht ihn beim nächsten Kaltstart einmal (Merker
   `ddd_rundgang` fehlt dort noch).
 - **16.12.:** Android-Mitteilungssymbol größer, Kreis Navy; Farbe live (`1d4c2aa`), zweiter Test-Push 2/2. Größe mit
   Android-Build 6 (Lauf 49796084186, Play-Entwurf; Auftraggeber führt ein). iOS-App-Icon bleibt (Auftraggeber: „nur für Android“).
