@@ -110,7 +110,11 @@ export function Startanimation() {
     // Nur lesen: Entfernt werden die Merker erst am Ende (Rundgang bzw. Hinweis), so übersteht der Start auch ein
     // doppeltes Einhängen
     if (window.location.pathname === "/" && merkerDa(RUNDGANG_WUNSCH_MERKER) && istApp()) t = window.setTimeout(() => setRundgang("profil"), 0);
-    else if (merkerDa(RUNDGANG_FERTIG_MERKER)) t = window.setTimeout(() => setFertigHinweis(true), 0);
+    // Hinweis „Das war's!“ nur im Profil, wo er hingehört (Cursor-Prüfung 9, Befund 4); anderswo verfällt der Merker
+    else if (merkerDa(RUNDGANG_FERTIG_MERKER)) {
+      if (window.location.pathname === "/konto") t = window.setTimeout(() => setFertigHinweis(true), 0);
+      else merkerNehmen(RUNDGANG_FERTIG_MERKER);
+    }
     return () => {
       window.removeEventListener(RUNDGANG_WUNSCH_EVENT, wunsch);
       window.clearTimeout(t);

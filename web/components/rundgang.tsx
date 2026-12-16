@@ -4,7 +4,8 @@
 // Loch über dem Ziel, goldener Rahmen, Blase mit Text. Gestartet von components/startanimation.tsx (erster Kaltstart oder
 // Profil-Punkt). Hängt per Portal in <body>.
 // Bedienen (R5): Nur Station „kategorien“ (wischen) und „herz“ (tippen) sind im Loch bedienbar, sonst sperren Flächen
-// jedes Tippen – kein Seitenwechsel mitten im Rundgang. Escape = Überspringen.
+// jedes Tippen – kein Seitenwechsel mitten im Rundgang. Bei „wischen“ fängt ein Hörer zusätzlich jedes Tippen auf Links
+// und Knöpfe im Loch ab (Cursor-Prüfung 9, Befund 1), nur das Wischen bleibt. Escape = Überspringen, Tab bleibt im Dialog.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./karten";
@@ -53,6 +54,7 @@ export default function Rundgang({ modus, onEnde }: { modus: "erst" | "profil"; 
   const loch = useRef<SVGRectElement>(null);
   const weiterKnopf = useRef<HTMLButtonElement>(null);
   const losKnopf = useRef<HTMLButtonElement>(null);
+  const wurzel = useRef<HTMLDivElement>(null);
   const zu = useRef(false);
   const stand = useRef({ nr: 0, laenge: 0 });
   // Aktueller Stand für Zeitgeber und Hörer (vor allen anderen Effekten aktualisiert)
@@ -97,10 +99,20 @@ export default function Rundgang({ modus, onEnde }: { modus: "erst" | "profil"; 
     pruefen();
   }, [beenden]);
 
-  // Escape = Überspringen
+  // Escape = Überspringen; Tab wandert nur zwischen den Knöpfen des Rundgangs (Cursor-Prüfung 9, Befund 3)
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
-      if (e.key === "Escape") beenden();
+      if (e.key === "Escape") {
+        beenden();
+        return;
+      }
+      if (e.key !== "Tab" || !wurzel.current) return;
+      const knoepfe = Array.from(wurzel.current.querySelectorAll<HTMLButtonElement>("button"));
+      if (!knoepfe.length) return;
+      const i = knoepfe.indexOf(document.activeElement as HTMLButtonElement);
+      const naechster = e.shiftKey ? (i <= 0 ? knoepfe.length - 1 : i - 1) : i === -1 || i === knoepfe.length - 1 ? 0 : i + 1;
+      e.preventDefault();
+      knoepfe[naechster].focus({ preventScroll: true });
     };
     window.addEventListener("keydown", taste);
     return () => window.removeEventListener("keydown", taste);
@@ -154,9 +166,21 @@ export default function Rundgang({ modus, onEnde }: { modus: "erst" | "profil"; 
       if (anker && anker.getBoundingClientRect().left - el.getBoundingClientRect().left <= 52) naechste(WISCH_PAUSE_MS);
     };
     const getippt = () => naechste(TIPP_PAUSE_MS);
-    if (s.bedienbar === "wischen") el.addEventListener("scroll", gewischt, { passive: true });
+    // Station „wischen“: Ein Tipp auf eine Kategorie oder einen Guide würde die Seite wechseln. Abgefangen wird ganz vorn
+    // (window, Einfangphase), also vor Next-Link, Ladebalken und App-Brücke; Wischen löst kein click aus.
+    const tippSperren = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t || !el.contains(t) || !t.closest("a, button")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    if (s.bedienbar === "wischen") {
+      el.addEventListener("scroll", gewischt, { passive: true });
+      window.addEventListener("click", tippSperren, true);
+    }
     if (s.bedienbar === "tippen") el.addEventListener("click", getippt);
     return () => {
+      window.removeEventListener("click", tippSperren, true);
       window.removeEventListener("scroll", spaeter, { capture: true });
       window.removeEventListener("resize", spaeter);
       el.removeEventListener("scroll", gewischt);
@@ -273,5 +297,5 @@ export default function Rundgang({ modus, onEnde }: { modus: "erst" | "profil"; 
     inhalt = <div className="rundgang__sperre rundgang__sperre--ganz" aria-hidden />;
   }
 
-  return createPortal(<div className="rundgang">{inhalt}</div>, document.body);
+  return createPortal(<div ref={wurzel} className="rundgang">{inhalt}</div>, document.body);
 }

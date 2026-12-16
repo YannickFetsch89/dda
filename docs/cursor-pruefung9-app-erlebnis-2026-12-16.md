@@ -1,0 +1,138 @@
+# Cursor-Prüfung 9: Rundgang durch die App / App-Erlebnis 2f (16.12.2026)
+
+Grundlage: `docs/plan-app-erlebnis-2026-12-14.md` Abschnitt 2f (R1–R8), Anhang I; Entwurf
+`docs/mockups/app-rundgang-2026-12-16.html`; `CLAUDE.md`.  
+Branch `claude/fork-app-885097`, Stand **5f3c23a** (`git show 5f3c23a`). Kein Code geändert.
+
+Selbst nachvollzogen: Diff der zehn Dateien, Abgleich R1–R8 / Anhang-I-Punkte 1–6 mit
+`web/lib/rundgang.ts`, `web/components/rundgang.tsx`, `rundgang-link.tsx`, `startanimation.tsx`,
+`app-ueber.tsx`, `globals.css`, `schalter.ts`, Tests; Selektoren gegen `rahmen.tsx` / `HerzButton`.
+
+## Antworten zu den Prüfpunkten (Anhang I)
+
+### 1. Ablauf und Merker (R1, R2, R6)
+
+| Vorgabe | Umsetzung |
+|---|---|
+| Nur App | `rundgangJetzt` / Profil-Wunsch: `istApp()` (`startanimation.tsx:57`, `:104`) |
+| Nur nach Startanimation auf `/`, &lt; 1200 px | Nur im `onEnde` der Ebene (`:166–169`); `rundgangFaellig` prüft Merker, Pfad `/`, Breite (`rundgang.ts:68–70`) |
+| Einmal je Gerät | `localStorage` `ddd_rundgang` beim **Start** des Rundgangs gesetzt (`:55–65`); Abbruch zeigt ihn nicht erneut |
+| Kein Rundgang bei Link/Mitteilung | Animation nur bei `data-start="warten"`; Link entfernt Abdeckung ohne Animation; `MITTEILUNG_START_EVENT` bricht ab (`:145–155`) – ohne Animation kein Rundgang |
+| Konto-Hinweis nach erstem Lauf / Überspringen | `rundgangEnde` bei `modus === "erst"` → `kontoHinweisJetzt()` (`:133`); Willkommen „Überspringen“ → `beenden` → dasselbe |
+| Profil: ohne Konto-Hinweis, zurück mit Toast | `setRundgang("profil")`, Ende: `sessionStorage` fertig + `router.push("/konto")` + Hinweis 4 s (`:134–138`, `:175–179`) |
+| Gesperrter Speicher | `localStorage`/`sessionStorage` in try/catch → kein Rundgang bzw. Verlust nur des Profil-Toasts |
+
+`sessionStorage` `ddd_rundgang_wunsch`: wird beim Link gesetzt, erst am Ende entfernt (`:131`) – übersteht Neuladen und StrictMode (kein vorzeitiges `remove`). `ddd_rundgang_fertig` analog für den Toast. Hängenbleiben: Wunsch-Merker startet den Rundgang erneut, bis er beendet wird (beabsichtigt); nach Ende und Toast-Timeout weg. Ungewollter Kaltstart-Rundgang durch hängende Session-Merker: nein (Kaltstart hängt an `localStorage` + Animation).
+
+### 2. Bedienen und Sperre (R5)
+
+Vier Sperrflächen um das Loch + bei nicht bedienbaren Stationen fünfte über dem Loch
+(`rundgang.tsx:221–227`). `.rundgang__sperre { touch-action: none }` (`globals.css:3040`) – Tippen/Wischen/Scrollen
+auf den gesperrten Flächen unterbunden. Escape → `beenden`. Wischen (Station 2) und Herz-Klick (Station 3)
+lösen nach Pause selbst weiter aus (`:144–158`); Zurück/`nr` baut Hörer neu auf.
+
+**Lücke:** Station 2 (`bedienbar: "wischen"`) lässt das Loch offen. Ziel ist `#katleiste .katleiste__inner` mit
+echten `Link`-Kacheln (`rahmen.tsx:149+`). Tippen auf Kategorie/Guide wechselt die Seite mitten im Rundgang –
+entgegen R5 „kein Seitenwechsel“. Overlay bleibt (Root-`Startanimation`), Tour kann auf der Fremdseite weiterlaufen
+(Suche/Tabs existieren oft weiter). Herz dagegen: Loch nur um `.herz`, `stopPropagation` im Button – merkt wirklich
+(`merkenUmschalten`); „Gemerkt!“-Hinweis z-index 60 unter Rundgang 1450 (optisch oft verdeckt, fachlich vertretbar).
+
+### 3. Darstellung (R4)
+
+SVG-Maske 75 % `#05080e`, goldener Rahmen + Puls, Blase `--ddd-surface`, „n von 6“, Punkte, Texte wie Entwurf
+(Station 6 Auftraggeber-Satz). `blaseLage` oben/unten + Pfeil; Scroll/Resize messen nach; `nachOben` / `scrollIntoView`;
+`--app-oben` in Blase und Willkommen; Tab-Leiste Station 5 mit `breite: 4/5`. `zielFinden` filtert `[inert]` und
+leere `getClientRects` (Next-DOM). Loch: `setAttribute` + CSS-Custom-Properties; ohne Übergang bleiben die Attribute
+korrekt. `prefers-reduced-motion`: kein Gleiten/Puls (`:3108–3111`); Einblend-Animation Willkommen/Blase bleibt
+(Plan nennt nur Gleiten/Puls).
+
+### 4. Barrierefreiheit
+
+`role="dialog"` / `aria-modal` / labelledby(+describedby); Fokus auf „Rundgang starten“ bzw. „Weiter“
+(`preventScroll`); Escape; Texte über DOM/`Fett` ohne HTML-Injection; Knöpfe `min-height: 44px`. Kein Focus-Trap
+(Tab kann theoretisch hinter die Sperre wandern) – gering. Kontraste Navy/Gold bzw. Surface/Text wie Konto-Blatt /
+Markenfläche.
+
+### 5. Seiteneffekte
+
+Reihenfolge Animation → Rundgang → Konto-Hinweis (nie parallel, z-index 1500 / 1450 / 1400). Push-Start ohne
+Rundgang. Ladebalken z-index 1200 darunter, `pointer-events: none`. Ende setzt Katleiste `scrollLeft` auf 0
+(`rundgang.tsx:67`) – passt zu `LeisteEinklappen`/`leisteBereich`. Browser: `istApp()` false, `.nur-app` ohne
+Profil-Punkt; `Rundgang` nur per `dynamic` wenn State gesetzt – kein Zusatz-Bundle im Normalfall.
+
+### 6. Rückweg (R7)
+
+`APP_RUNDGANG = false`: kein `rundgangJetzt`, Profil-Effect return, kein `RundgangLink` → Animation direkt zum
+Konto-Hinweis wie zuvor.
+
+## Befunde
+
+### 1. mittel · `web/components/rundgang.tsx:227` / Station `kategorien` · Seitenwechsel im Loch möglich (R5)
+
+Ursache: Bei `bedienbar: "wischen"` liegt keine Sperrfläche über dem Loch. Die Kategorie-/Guide-Einträge sind
+`next/link`-Anker. Ein Tipp (statt Wischen) – besonders nachdem die Guides sichtbar sind – verlässt `/` mitten im
+Rundgang. Der Portal-Overlay bleibt; Stationen können auf der neuen Seite weiterlaufen oder übersprungen werden.
+`onEnde` / Leisten-Reset laufen dabei nicht zuverlässig „sauber“.
+
+Vorschlag: Während Station 2 Klicks auf `a`/`button` im Ziel abfangen (`click` Capture + `preventDefault`), nur
+Scroll/Touch-Wischen erlauben – oder `pointer-events: none` auf `.katitem` und Wischen am Inner-Container belassen.
+Vor Deploy beheben; Abnahme auf Xiaomi/iPhone danach.
+
+### 2. gering · `web/app/globals.css:2295–2296` vs. `:3036` · „Gemerkt!“ unter dem Rundgang
+
+Ursache: `merk-hinweis` z-index 60, Rundgang 1450 – Hinweis nach Herz-Tipp oft unsichtbar hinter der Abdunklung.
+Merken selbst funktioniert.
+
+Vorschlag: optional Hinweis-z-index während des Rundgangs anheben oder kurzen eigenen Toast in der Blase; kein
+Blocker, Plan erlaubt echtes Merken.
+
+### 3. gering · `web/components/rundgang.tsx` (Dialog) · kein Focus-Trap
+
+Ursache: Fokus wird gesetzt, Tab-Reihenfolge aber nicht auf die Blase beschränkt (`aria-modal` ohne Trap).
+
+Vorschlag: optional Focus-Trap oder `inert` auf `document.body` außer Portal – nachziehen wenn Screenreader-Abnahme
+es verlangt.
+
+### 4. gering · `web/components/startanimation.tsx:113` · Fertig-Hinweis ohne Pfadcheck
+
+Ursache: `ddd_rundgang_fertig` zeigt den Toast auf dem nächsten Mount von `Startanimation` auch außerhalb `/konto`,
+falls der Merker noch steht (Neuladen/Abbrechen der 4 s).
+
+Vorschlag: optional nur bei `pathname === "/konto"` anzeigen; kosmetisch.
+
+## Geprüft, ohne Befund
+
+1. **R1** einmalig, nur App, nur nach Animation auf `/` &lt; 1200 px; Link/Mitteilung ohne Rundgang; Storage-Sperren.  
+2. **R2** Willkommen → Stationen → Konto-Hinweis auch nach Überspringen.  
+3. **R3** sechs Stationen/Selektoren/Texte (Station 6 Auftraggeber); fehlende Ziele werden gefiltert/übersprungen.  
+4. **R4** Maske, Rahmen, Blase, Lage, Scroll/Resize, Dark, reduced-motion (Gleiten/Puls), Next-`inert`.  
+5. **R5** Sperre + `touch-action` außerhalb des Lochs; Herz echt; Wisch-/Tipp-Auto-Weiter; Escape – **außer** Befund 1.  
+6. **R6** Profil-Link, sessionStorage + Event, ohne Konto-Hinweis, Rückweg + Toast.  
+7. **R7** Schalter aus = bisheriges Verhalten.  
+8. **R8** reine Website-Änderung.  
+9. **Browser** ohne App-Kennung: kein Punkt, kein Rundgang, lazy `dynamic`.  
+10. **Tests** `rundgang.test.ts`: Fälligkeit, Stationen, `blaseLage`, `fettTeile`.
+
+## Fazit
+
+**deploybereit: nein**
+
+Ablauf, Merker, Darstellung, Rückweg und Seiteneffekte passen zu 2f / Anhang I. Ein mittlerer R5-Befund bleibt:
+In Station 2 können Tipps auf Kategorie-/Guide-Links die Seite wechseln. Den bitte vor dem Deploy schließen (Klicks im
+Loch unterbinden, Wischen erlauben); danach Abnahme auf Xiaomi und iPhone laut Plan. Die drei geringen Punkte können
+mitlaufen oder später.
+
+## Einarbeitung (Claude, 16.12.2026)
+
+| Befund | Umsetzung |
+|---|---|
+| 1 mittel – Seitenwechsel im Loch bei Station 2 | `rundgang.tsx`: Solange die Station „wischen“ steht, fängt ein Hörer auf `window` in der Einfangphase jedes Tippen auf `a`/`button` im Ziel ab (`preventDefault` + `stopImmediatePropagation`), also vor Next-Link, Ladebalken und App-Brücke. Wischen löst kein `click` aus und bleibt möglich; der Hörer fällt beim Wechsel der Station weg. |
+| 2 gering – „Gemerkt!“ unter dem Rundgang | **Bewusst so gelassen:** Der Hinweis würde sonst über der Abdunklung liegen und in Station 5 (Tab-Leiste) die Blase überdecken. Dasselbe Angebot („mit Konto überall dabei“) kommt am Ende des Rundgangs im Konto-Hinweis. |
+| 3 gering – kein Focus-Trap | `rundgang.tsx`: Tab/Umschalt+Tab wandern nur zwischen den Knöpfen des Rundgangs (im Kreis). |
+| 4 gering – Fertig-Hinweis ohne Pfadcheck | `startanimation.tsx`: Der Hinweis „Das war's!“ erscheint aus dem Merker nur auf `/konto`; anderswo wird der Merker verworfen. |
+
+Lokal mit App-Kennung (Playwright) geprüft: Station 2, Tipp und Klick auf Kategorie → bleibt auf `/`, bleibt bei Station 2;
+Wischen zu den Guides geht weiter zu Station 3, Tipp auf einen Guide wechselt die Seite nicht; Tab läuft im Kreis durch
+Überspringen/Zurück/Weiter; nach dem Rundgang öffnet ein Tipp auf eine Kategorie wieder `/kategorie/kultur`;
+Fertig-Merker auf `/heute` → kein Hinweis, Merker weg, auf `/konto` → Hinweis. Web 1.171 Tests grün, tsc und Lint der
+geänderten Dateien sauber.

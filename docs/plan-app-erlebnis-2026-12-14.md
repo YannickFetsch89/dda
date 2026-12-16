@@ -321,6 +321,10 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Profil mit Hinweis; Browser ohne App-Kennung ohne Rundgang; Dunkelmodus. Befunde dabei behoben: In der App scrollt der
   Kopf mit, Station 4 scrollt deshalb nach oben; der Wechsel Profil → Start lädt die Seite neu, der Wunsch steht deshalb in
   `sessionStorage`. Web 1.171 Tests grün, tsc sauber. Cursor-Prüfung: Anhang I.
+- 16.12.2026: **Cursor-Prüfung 9** (`docs/cursor-pruefung9-app-erlebnis-2026-12-16.md`, „deploybereit: nein“, ein mittlerer
+  Befund): In Station 2 konnte ein Tipp auf eine Kategorie/einen Guide die Seite wechseln (R5) – jetzt abgefangen, nur
+  Wischen bleibt. Dazu Tab-Fokus im Rundgang gehalten und der „Das war's!“-Hinweis nur noch im Profil; „Gemerkt!“ unter
+  der Abdunklung bewusst gelassen (Begründung im Bericht, Abschnitt Einarbeitung).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
