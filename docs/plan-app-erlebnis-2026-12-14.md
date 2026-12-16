@@ -106,7 +106,7 @@ empfohlen“.
 | **G2** | **Handy:** Die Leiste EVENTS/GUIDES behält ihre Reihenfolge, steht in den Guides aber beim Öffnen auf dem Guides-Teil (Events per Wisch nach links). Beim ersten Laden setzt ein kleines Skript direkt nach der Leiste die Position vor dem Zeichnen (kein Sprung); beim Wechsel zwischen Events und Guides gleitet sie dorthin. |
 | **G3** | **Desktop:** Auf Guide-Seiten zeigt die zweite Zeile die Guide-Kacheln mit Anzahl statt der Kategorien, schon im Server-HTML (Marker im Segment-Layout `app/guides/layout.tsx`, CSS `:has`). Events bleiben über „Events ▾“ in der klebenden Kopfzeile erreichbar. |
 
-## 2e. Schwebende Tab-Leiste (Auftraggeber 16.12.2026, Variante C – zur Freigabe)
+## 2e. Schwebende Tab-Leiste (Auftraggeber 16.12.2026, Variante C – freigegeben, gebaut)
 
 Anlass: Auf dem iPhone sitzt die Tab-Leiste zu hoch (76 px Leiste **plus** 34 px Rand für den Home-Balken, Befund 19
 hatte den Rand für die Android-Tasten nach außen gelegt). Wunsch: eine schwebende Leiste wie bei Instagram, mit Luft zu
@@ -115,7 +115,7 @@ und `docs/mockups/tabbar-varianten-2026-12-16.html` (Varianten A–F, gewählt *
 
 | Nr. | Entscheidung |
 |---|---|
-| **T1** | **Wo:** offen – Vorschlag Claude: App **und** mobile Website (unter 768 px) gleich, nur die Lage unten unterscheidet sich (T4). Alternative: nur App (`html[data-app]`), die Website behält die heutige Leiste. |
+| **T1** | **Wo:** App **und** mobile Website (unter 768 px) gleich, nur die Lage unten unterscheidet sich (T4). Entschieden vom Auftraggeber am 16.12.2026. |
 | **T2** | **Form (Variante C):** Pille, links/rechts 12 px Abstand, 58 px hoch, Radius 29 px, Innenabstand 4 px/6 px, fünf gleich breite Tabs, Beschriftung bleibt (10,5 px). Kein Hintergrund hinter dem aktiven Tab. |
 | **T3** | **Farben und Glas:** Hell: Hintergrund `rgba(255,255,255,.74)`, Rand `rgba(27,37,64,.08)`, Schatten `0 8px 28px rgba(27,37,64,.18)`; inaktiv `#6b7488`, aktiv `#1b2540` fett mit gefülltem Symbol und goldenem Strich (28 × 3 px, `--ddd-gold`) an der Oberkante. Dunkel: Hintergrund Navy `rgba(27,37,64,.78)` (wie Variante B), sonst wie C: Rand `rgba(255,255,255,.09)`, inaktiv `#a0aec0`, aktiv `#f7f8fa`, Strich Gold. Weichzeichner `backdrop-filter: blur(20px) saturate(180%)` (mit `-webkit-`), die Seite scheint durch. Ohne Unterstützung von `backdrop-filter` oder mit `prefers-reduced-transparency: reduce`: deckender Hintergrund (Hell `--ddd-surface`, Dunkel `#1b2540`). |
 | **T4** | **Lage unten:** iOS-App (`html[data-app="ios"]`): fest **20 px** über der Unterkante, der Home-Balken liegt frei darunter (kein Sicherheitsbereich mehr). Android-App und Browser: **10 px über dem unteren Rand** (`calc(env(safe-area-inset-bottom, 0px) + 10px)`), also über den Android-Tasten oder der Gestenleiste; im Browser ist der Rand meist 0. |
@@ -238,6 +238,12 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
 - 15.12.2026: **Konto-Hinweis in Variante G live** (74d53da, Deploy 49569281054); CSS live bestätigt. Offen: Blick auf dem Gerät
   (Kaltstart als Gast).
 - 16.12.2026: Abschnitt 2e (schwebende Tab-Leiste) nach Mockups, Variante C gewählt (Auftraggeber), dunkel mit Navy-Hintergrund aus B; T1 offen.
+- 16.12.2026: T1 entschieden (App und Website), 2e gebaut (`bf5eab8`): `body[data-tableiste="schwebend"]` aus dem Schalter
+  `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`, `app/layout.tsx`), CSS in `app/globals.css` (Abschnitt „Schwebende Tab-Leiste“)
+  mit `--leiste-hoehe`/`--leiste-unten`/`--leiste-platz`; `main`, `.fuss`, `.merk-hinweis` richten sich danach (Desktop
+  unverändert). Lokal geprüft (375 × 812): Browser 12/12/10 px, 58 px hoch; iOS-App (`data-app="ios"`) 20 px über der
+  Unterkante; dunkel Navy-Glas, inaktiv `#a0aec0`, aktiv `#f7f8fa`, Goldstrich 28 px; letzter Inhalt 24 px über der Leiste.
+  Web-Tests 1.161 grün. Wartet auf Cursor (Anhang G).
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -433,4 +439,27 @@ hoch/mittel/niedrig, Datei:Zeile, Ursache, Vorschlag) und einem Fazit „deployb
 4. Bleiben Verhalten und Regeln aus Cursor-Prüfung 5 unverändert (Fokusfalle mit `inert`, Escape, Wischen, Tippen
    daneben, Ziele der Links, wann der Hinweis erscheint)?
 5. Leistung: Schwebe-Animation von sechs Kreisen nur, solange das Blatt offen ist; keine Last danach.
+
+## Anhang G. Prompt für die Cursor-Prüfung der schwebenden Tab-Leiste (vor dem Deploy, 16.12.2026)
+
+Prüfe bitte vor dem Deploy die schwebende Tab-Leiste aus `docs/plan-app-erlebnis-2026-12-14.md`, Abschnitt 2e (T1–T7), im
+Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097` (Stand `bf5eab8`; holen mit
+`git fetch origin claude/fork-app-885097`). Unterschied: `git show bf5eab8`. Mockup zum Vergleich:
+`docs/mockups/tabbar-varianten-2026-12-16.html`, Variante C. Ändere keinen Code, sondern schreibe einen Bericht nach
+`docs/cursor-pruefung7-app-erlebnis-2026-12-16.md` mit Befunden (Schwere kritisch/mittel/gering, Datei:Zeile, Ursache,
+Vorschlag) und einem Fazit „deploybereit ja/nein“.
+
+1. Stimmen Maße, Farben und Glas mit T2–T4 und Variante C überein (hell und dunkel, Navy-Glas im dunklen Modus)? Greift
+   der deckende Rückfall ohne `backdrop-filter` und bei `prefers-reduced-transparency`?
+2. Lage unten: iOS-App 20 px fest (`html[data-app="ios"]`), Android-App und Browser 10 px über
+   `env(safe-area-inset-bottom)`. Gibt es Fälle (iOS-Safari mit eingeklappter Leiste, Android mit Gestenleiste, quer), in
+   denen die Leiste mit System-Elementen kollidiert?
+3. Abhängige Abstände (T5): Verdeckt die Leiste irgendwo Inhalt oder Bedienelemente? Prüfe alle unten festen oder
+   klebenden Elemente (`.merk-hinweis`, Filter-Blätter `.filter-dd .popover`, `.bottom-sheet`, Cookie-Banner,
+   Konto-Blatt, Startanimation, Kalender, `.gd-sticky`, Spielplatz-/Guide-Karten) und die Fußzeile im Browser. Bleibt der
+   Desktop (ab 768 px) unverändert, auch durch die höhere Spezifität der neuen Regeln?
+4. Bleiben Verhalten, Barrierefreiheit und Tippflächen wie bisher (T6): `aria-current`, Gast/Konto-Leiste mit `hidden`,
+   Kurz-Druck-Animation, Fokus sichtbar, Kontrast der Beschriftungen (hell `#6b7488`/`#1b2540` auf Milchglas, dunkel
+   `#a0aec0`/`#f7f8fa` auf Navy-Glas)?
+5. Rückweg: Mit `TABLEISTE_SCHWEBEND = false` exakt die bisherige Leiste und die bisherigen Abstände?
 
