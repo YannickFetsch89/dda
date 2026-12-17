@@ -65,6 +65,9 @@ ART_WOCHENENDE = "wochenende"
 SEITE = 1000                         # Zeilen je Abfrage (PostgREST liefert höchstens max_rows auf einmal)
 IN_BLOCK = 200                       # Nutzer-IDs je in_()-Filter
 TITEL_MAX = 100
+# Wie lange FCM/APNs eine nicht zustellbare Mitteilung vorhalten (Standard wären bis zu 4 Wochen). Erinnerungen gehen am
+# Vorabend raus, Wochenend-Tipps donnerstags; nach 24 Stunden sind beide überholt (Rechtliche Prüfung 17.12.2026, F3 d)
+GUELTIG_SEKUNDEN = 24 * 60 * 60
 
 OK, UNGUELTIG, FEHLER = "ok", "ungueltig", "fehler"
 
@@ -258,16 +261,20 @@ def wochenend_mitteilung() -> Mitteilung:
 MITTEILUNG_FARBE = "#1B2540"  # Navy der Marke
 
 
-def fcm_nachricht(token: str, m: Mitteilung, kanal: str) -> dict:
-    """Notification-Payload mit data.pfad, Android-Kanal und APNs ohne badge (Plan Abschnitt 4 „Mitteilung“)."""
+def fcm_nachricht(token: str, m: Mitteilung, kanal: str, jetzt: Optional[datetime] = None) -> dict:
+    """
+    Notification-Payload mit data.pfad, Android-Kanal und APNs ohne badge (Plan Abschnitt 4 „Mitteilung“).
+    Gültigkeit begrenzt (GUELTIG_SEKUNDEN): Android über ttl, iOS über apns-expiration (Unix-Zeit, absolut).
+    """
+    ablauf = int((jetzt or datetime.now(timezone.utc)).timestamp()) + GUELTIG_SEKUNDEN
     return {
         "message": {
             "token": token,
             "notification": {"title": m.titel, "body": m.text},
             "data": {"pfad": m.pfad},
             # Farbe des Symbolkreises (Navy, Auftraggeber 16.12.2026); wirkt sofort, auch in App-Versionen mit Gold im Manifest
-            "android": {"notification": {"channel_id": kanal, "color": MITTEILUNG_FARBE}},
-            "apns": {"payload": {"aps": {"sound": "default"}}},
+            "android": {"ttl": f"{GUELTIG_SEKUNDEN}s", "notification": {"channel_id": kanal, "color": MITTEILUNG_FARBE}},
+            "apns": {"headers": {"apns-expiration": str(ablauf)}, "payload": {"aps": {"sound": "default"}}},
         }
     }
 

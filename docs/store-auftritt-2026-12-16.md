@@ -171,15 +171,20 @@ dem Gerät bleiben (Standort für die Guide-Karte, Merkliste ohne Konto), gelten
 | Nutzerinhalte → Fotos oder Videos | freiwilliges Bild bei „Event melden“ | ja (mit der Meldung) | App-Funktionalität |
 | Nutzerinhalte → Andere Nutzerinhalte | Event-Meldungen, Anmerkung | ja | App-Funktionalität |
 | Kennungen → Nutzer-ID | Konto-ID | ja | App-Funktionalität |
-| Kennungen → Geräte-ID | Push-Token und Firebase-Installations-ID (A8) | ja, wenn angemeldet | App-Funktionalität |
+| Kennungen → Geräte-ID | Push-Token und Firebase-Installations-ID (A8) | ja (rechtliche Prüfung 17.12.: zuordenbare Installationskennung gilt als verknüpft) | App-Funktionalität; Wochenend-Tipps zusätzlich „Werbung oder Marketing des Entwicklers“ |
 | Andere Daten → Andere Datentypen | Geburtsdatum (Mindestalter 16, Geburtstagsmail) | ja | App-Funktionalität; Geburtstagsmail: „Werbung oder Marketing des Entwicklers“ |
-| Nutzungsdaten → Produktinteraktion | Merkliste im Konto, Interessen-Fragebogen | ja | App-Funktionalität, Personalisierung |
+| Nutzungsdaten → Produktinteraktion | Merkliste im Konto, Interessen-Fragebogen, Zeitpunkte von Anmeldung und letzter Nutzung (Push) | ja | App-Funktionalität, Personalisierung |
+| Sensible Daten | Merkungen sensibler Events im Konto, nur mit ausdrücklicher Einwilligung (Art. 9, E13 Plan Nutzerkonten) | ja | App-Funktionalität |
+| Diagnose → Andere Diagnosedaten | Server-Logs des Hosters (anonymisierte IP-Adresse, Browser, Seite), 30 Tage | nein | App-Funktionalität (Betrieb, Fehler, Missbrauch) |
 
-**Nicht erhoben:** Standort, Gesundheit, Finanzen, Kontakte, Suchverlauf, Browserverlauf, Diagnose-/Absturzdaten (kein
+**Nicht erhoben:** Standort, Finanzen, Kontakte, Suchverlauf, Browserverlauf, Absturzdaten (kein
 Crashlytics), Werbedaten.
 
-**Offen für den Anwalt (F4):** ob die Server-Logs des Hosters (IP-Adresse, kurz gespeichert) bei Apple anzugeben sind
-und ob die Einordnung von Merkliste und Interessen so passt.
+**Geklärt (rechtliche Prüfung 17.12.2026, F4 c/d, vom Auftraggeber übernommen):** Server-Logs werden angegeben (Apple:
+Diagnose, nach Zweck eingeordnet); Daten mit Konto oder zuordenbarer Installationskennung gelten als „verknüpft“; eine
+Einwilligung nimmt Daten nicht von der Angabe aus. Sensible Merkungen werden vorsorglich als „Sensible Daten“ angegeben,
+weil sie mit Einwilligung im Konto liegen können. Das Privacy Manifest der App (`PrivacyInfo.xcprivacy`) nennt nur, was
+der native Teil selbst erhebt: die Geräte-ID (Push), verknüpft, App-Funktionalität, kein Tracking.
 
 ---
 
@@ -190,7 +195,7 @@ und ob die Einordnung von Merkliste und Interessen so passt.
 | Erhebt oder teilt die App Nutzerdaten? | Ja (erhoben, nicht geteilt) |
 | Werden Daten bei der Übertragung verschlüsselt? | Ja (nur HTTPS) |
 | Können Nutzer das Löschen ihrer Daten anfordern? | Ja – in der App (Profil → „Konto und Sicherheit“ → „Konto löschen“) und über die Lösch-URL (Abschnitt 8) |
-| Daten mit Dritten **geteilt**? | Nein. Firebase (Push) und der Hoster sind Dienstleister im Auftrag; das zählt bei Google nicht als Teilen |
+| Daten mit Dritten **geteilt**? | Nein. Firebase (Push) und der Hoster sind Dienstleister im Auftrag; das zählt bei Google nicht als Teilen. Google Maps lädt erst auf ausdrücklichen Klick des Nutzers (vom Nutzer veranlasste Übermittlung, die er erwartet) – nach den Google-Play-Regeln ebenfalls kein Teilen (rechtliche Prüfung F4 e, F8) |
 
 | Datentyp (Google) | Erhoben | Pflicht oder freiwillig | Zweck |
 |---|---|---|---|
@@ -200,10 +205,16 @@ und ob die Einordnung von Merkliste und Interessen so passt.
 | Fotos und Videos → Fotos | ja (Event melden) | freiwillig | App-Funktionen |
 | App-Aktivitäten → Sonstige von Nutzern erstellte Inhalte | ja (Event-Meldungen) | freiwillig | App-Funktionen |
 | App-Aktivitäten → Sonstige Aktionen | ja (Merkliste im Konto, Interessen) | freiwillig | App-Funktionen, Personalisierung |
-| Geräte- oder sonstige IDs | ja (Push-Token, Firebase-Installations-ID) | freiwillig (nur bei eingeschalteten Mitteilungen) | App-Funktionen |
+| Geräte- oder sonstige IDs | ja (Push-Token, Firebase-Installations-ID) | freiwillig (nur bei eingeschalteten Mitteilungen) | App-Funktionen; Wochenend-Tipps: Kommunikation des Entwicklers |
+| Personenbezogene Daten → Sexuelle Orientierung / Politische oder religiöse Überzeugungen / Ethnische Herkunft | ja (Merkungen sensibler Events im Konto, nur mit ausdrücklicher Einwilligung) | freiwillig | App-Funktionen |
+| App-Informationen und -Leistung → Sonstige App-Leistungsdaten | ja (Server-Logs, anonymisierte IP, 30 Tage) | Pflicht (technisch) | App-Funktionen (Betrieb, Missbrauchsschutz) |
 
 **Nicht erhoben:** Standort (bleibt auf dem Gerät), Finanzen, Gesundheit, Nachrichten, Kontakte, Kalender,
-Absturzberichte, Diagnose.
+Absturzberichte.
+
+Hinweis: Die Zeile zu sensiblen Merkungen ist vorsichtig gewählt. Gesundheit fällt formal auch darunter
+(Selbsthilfegruppen); Google hat dafür „Gesundheit und Fitness → Gesundheitsinformationen“. Vor dem Ausfüllen die
+aktuellen Typen im Formular ansehen und alle passenden ankreuzen.
 
 ---
 

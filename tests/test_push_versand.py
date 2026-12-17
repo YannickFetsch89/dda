@@ -390,6 +390,13 @@ class FcmTest(unittest.TestCase):
         self.assertNotIn("badge", json.dumps(n["apns"]))
         self.assertEqual(p.KANAL_WOCHENENDE, "wochenende")
 
+    def test_gueltigkeit_begrenzt(self):
+        jetzt = datetime(2026, 12, 17, 18, 0, tzinfo=timezone.utc)
+        n = p.fcm_nachricht(TOKEN_A1, p.WOCHENENDE, p.KANAL_WOCHENENDE, jetzt)["message"]
+        self.assertEqual(n["android"]["ttl"], "86400s")
+        self.assertEqual(n["apns"]["headers"]["apns-expiration"], str(int(jetzt.timestamp()) + 86400))
+        self.assertEqual(n["apns"]["payload"], {"aps": {"sound": "default"}})
+
     def test_ergebnis(self):
         self.assertEqual(p.fcm_ergebnis(200, {"name": "x"}), p.OK)
         self.assertEqual(p.fcm_ergebnis(404, None), p.UNGUELTIG)

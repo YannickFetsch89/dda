@@ -3,6 +3,8 @@ import Link from "next/link";
 import { kontenAktiv } from "@/lib/konto/konfig";
 import { KontoAbschnitt } from "./konto-abschnitt";
 import { PartnerLinksDatenschutz } from "@/components/partner-links";
+import { KartenZustimmung } from "@/components/client";
+import { AppAbschnitt } from "./app-abschnitt";
 
 /**
  * Stand mit Nutzerkonten (Plan Nutzerkonten Schritt 8): auf den Monat setzen, in dem KONTEN_AKTIV eingeschaltet wird.
@@ -258,7 +260,8 @@ export default function DatenschutzSeite() {
           (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) einblenden. Die Karte wird erst
           geladen, wenn Sie auf „Karte anzeigen“ oder „Nur dieses Mal“ klicken; erst dann werden Daten (u.a. Ihre
           IP-Adresse) an Google übermittelt, ggf. auch in die USA. Bei „Karte anzeigen“ speichern wir Ihre
-          Entscheidung lokal in Ihrem Browser (siehe Abschnitt 7); Sie können sie dort jederzeit löschen. Links
+          Entscheidung lokal in Ihrem Browser bzw. in der App (siehe Abschnitt 7); Sie können sie hier jederzeit
+          zurücknehmen:<KartenZustimmung /> Links
           zur Routenplanung auf Event-Seiten und der Knopf „Google Maps“ auf den Seiten der Restaurant- und
           Café-Guides und der Knopf „Route planen“ im Spielplatz- und im Weihnachtsmarkt-Guide öffnen Google Maps erst, wenn Sie sie anklicken; dabei übermitteln wir nicht, von welcher
           unserer Seiten Sie kommen. Rechtsgrundlage: Ihre Einwilligung
@@ -398,7 +401,9 @@ export default function DatenschutzSeite() {
         von Werbeinformationen vor.
       </p>
 
-      <h2>{nr(17)}. Aktualität und Änderung dieser Datenschutzerklärung</h2>
+      <AppAbschnitt nr={nr(17)} />
+
+      <h2>{nr(18)}. Aktualität und Änderung dieser Datenschutzerklärung</h2>
       <p>
         Diese Datenschutzerklärung ist aktuell gültig und hat den Stand {stand}. Durch die
         Weiterentwicklung unserer Website oder aufgrund geänderter gesetzlicher bzw. behördlicher Vorgaben

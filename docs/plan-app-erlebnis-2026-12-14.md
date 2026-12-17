@@ -668,6 +668,8 @@ einen Abschnitt „Prüfung Korrektur Geräteabnahme“ an (Befunde mit Schwere,
 
 ## Anhang J. Prompt für die Cursor-Prüfung: Tab-Leiste fest und Workflows auf Node-24-Actions (17.12.2026)
 
+**Ersetzt (17.12.2026)** durch Anhang C im Plan `docs/plan-app-2026-11-25.md`, der diese Punkte mit den rechtlichen Nacharbeiten zusammen prüft.
+
 Prüfe bitte kurz vor dem Deploy zwei Aufräumarbeiten im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097`
 (`git fetch origin claude/fork-app-885097`). Unterschied: `git diff 5501ebc 277dc11 -- web .github` (Historie 16.12.
 „Schalter `TABLEISTE_SCHWEBEND` aufgeräumt“ in diesem Plan und 16.12. „Build-Workflows auf Node-24-Actions“ in

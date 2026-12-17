@@ -41,13 +41,20 @@ export const TEXT = {
     "Ich möchte an meinem Geburtstag eine Mail von dies.das bekommen, mit Glückwünschen und Event-Tipps für den Tag. " +
     "Dafür nutzt dies.das mein Geburtsdatum aus meinem Konto. Du kannst das jederzeit im Konto oder über den " +
     "Abmeldelink in jeder Mail widerrufen.",
-  // Wochenend-Tipps per Push (Plan App Schritt 5, P2) – ENTWURF, Freigabe durch den Auftraggeber (und Anwalt, F2)
-  // steht aus. Steht als Erklärung direkt am Schalter (Seite „Mitteilungen“, Kasten auf Start und Wochenende).
+  // Wochenend-Tipps per Push (Plan App Schritt 5, P2). Steht als Erklärung direkt am Schalter (Seite „Mitteilungen“,
+  // Kasten auf Start und Wochenende). Fassung push-wochenende-2026-12-2 (17.12.2026) nach der rechtlichen Prüfung (F2 c,
+  // Abschnitt 3.1), vom Auftraggeber übernommen: einmal pro Woche, redaktionell, Mindestalter 16, APNs, Widerruf.
+  // Vorher -1: „Ich möchte donnerstags eine Mitteilung von dies.das mit Event-Tipps fürs Wochenende in Düsseldorf auf
+  // diesem Gerät bekommen. Dafür speichert dies.das eine Kennung dieses Geräts; zugestellt werden die Mitteilungen über
+  // Firebase Cloud Messaging von Google. Du kannst das jederzeit unter „Mitteilungen“ oder in den Einstellungen deines
+  // Handys abschalten.“
   pushWochenende:
-    "Ich möchte donnerstags eine Mitteilung von dies.das mit Event-Tipps fürs Wochenende in Düsseldorf auf diesem " +
-    "Gerät bekommen. Dafür speichert dies.das eine Kennung dieses Geräts; zugestellt werden die Mitteilungen über " +
-    "Firebase Cloud Messaging von Google. Du kannst das jederzeit unter „Mitteilungen“ oder in den Einstellungen " +
-    "deines Handys abschalten.",
+    "Ich bin mindestens 16 Jahre alt und möchte einmal pro Woche, in der Regel donnerstags, von dies.das eine " +
+    "Mitteilung mit redaktionell ausgewählten Event-Tipps fürs Wochenende in Düsseldorf auf diesem Gerät bekommen. " +
+    "Dafür verarbeitet dies.das eine Kennung dieser App-Installation; zugestellt werden die Mitteilungen über Firebase " +
+    "Cloud Messaging von Google, auf dem iPhone zusätzlich über den Push-Dienst von Apple. Die Einwilligung ist " +
+    "freiwillig. Du kannst sie jederzeit unter „Mitteilungen“ in der App mit Wirkung für die Zukunft widerrufen oder " +
+    "Mitteilungen in den Einstellungen deines Handys abschalten. Mehr dazu in der Datenschutzerklärung.",
   // Art.-13-Hinweis zu den Pflichtangaben (E16), Schritt „Über dich“ und Konto-Seite
   stammdaten: {
     titel: "Noch kurz zu dir",

@@ -1,7 +1,7 @@
 # Entwurf: Abschnitt „App“ der Datenschutzerklärung (15.12.2026)
 
 Plan `docs/plan-app-2026-11-25.md`, Abschnitt 4 „Datenschutzerklärung“, Schritt 5 (Entwurf) und Schritt 6 (live vor dem
-Einreichen, nach den Anmerkungen des Anwalts zu F1–F4). **Nicht live.** Sie-Form wie die übrige Datenschutzerklärung.
+Einreichen, nach den Anmerkungen des Anwalts zu F1–F4). **Überholt (17.12.2026):** Der Abschnitt steht jetzt als `web/app/datenschutz/app-abschnitt.tsx` im Code (Textvorschlag der rechtlichen Prüfung vom 17.12.2026 übernommen, ergänzt um APNs, Firebase-Dienstdaten, 180 Tage, Laufzeit 24 Stunden); live mit dem nächsten Deploy. Dieser Entwurf bleibt nur als Historie. Sie-Form wie die übrige Datenschutzerklärung.
 Kommt später als eigener Abschnitt mit Anker `#app` in `web/app/datenschutz/page.tsx`.
 
 ---

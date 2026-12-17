@@ -36,7 +36,7 @@ type Laden = { art: "laden" } | { art: "fertig"; erlaubnis: PushErlaubnis | null
  * Entwurf docs/entwurf-datenschutz-app-2026-12-15.md; Cursor-Prüfung Schritt 5 Befund 4). Bis dahin informiert der
  * Einwilligungstext selbst über Kennung und Firebase.
  */
-const DATENSCHUTZ_APP_LIVE = false;
+const DATENSCHUTZ_APP_LIVE = true; // seit 17.12.2026 (Abschnitt „App“, rechtliche Prüfung)
 
 export function MitteilungenSeite() {
   const hydriert = useHydriert();
