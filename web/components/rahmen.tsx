@@ -3,7 +3,7 @@ import Link from "next/link";
 import { KopfNav, LeisteVerhalten, ThemeToggle } from "./client";
 import { LEISTE_GUIDES_SKRIPT } from "@/lib/leiste-skript";
 import { Icon } from "./karten";
-import { KATEGORIEN, katStil } from "@/lib/kategorien";
+import { katStil } from "@/lib/kategorien";
 import { eventPoolLaden } from "@/lib/daten";
 import { filtern, istKostenlos, kategorieZaehlen, leisteKategorien, stadtteileZaehlen } from "@/lib/ableitungen";
 import { ZEITRAUM_OPTIONEN, plusTage } from "@/lib/datum";
@@ -25,7 +25,16 @@ export function Wortmarke({ gross = false }: { gross?: boolean }) {
   );
 }
 
-export function Kopf() {
+/** Events der kommenden 7 Tage je Kategorie – dieselbe Zählung für Leiste, Kopf-Menü und Fußzeile */
+async function wochenZaehler() {
+  const pool = await eventPoolLaden();
+  const woche = filtern(pool.events, { von: pool.heute, bis: plusTage(pool.heute, 6) });
+  return { woche, zaehler: kategorieZaehlen(woche) };
+}
+
+export async function Kopf() {
+  // Menü „Events“ am Desktop: Kategorien ohne Events ausblenden wie in der Leiste (Auftraggeber 17.12.2026)
+  const { zaehler } = await wochenZaehler();
   return (
     <header className="kopf">
       <div className="container kopf__inner">
@@ -39,7 +48,7 @@ export function Kopf() {
           </label>
           <input id="kopf-suche" name="q" type="search" placeholder="Events, Orte, Künstler …" />
         </form>
-        <KopfNav kategorien={KATEGORIEN.map((k) => ({ href: `/kategorie/${k.slug}`, label: k.name, icon: k.icon }))} />
+        <KopfNav kategorien={leisteKategorien(zaehler).map((k) => ({ href: `/kategorie/${k.slug}`, label: k.name, icon: k.icon }))} />
         <div className="kopf__aktionen">
           {/* Ohne #suche: Der Sprung zum Suchfeld schob es unter die klebende Leiste – man landet ganz oben auf Entdecken (Auftraggeber 02.12.2026) */}
           <Link href="/entdecken" className="icon-btn nur-mobil" aria-label="Suche">
@@ -121,10 +130,8 @@ export function Kopf() {
 }
 
 export async function KategorieLeiste() {
-  const pool = await eventPoolLaden();
   // Zählwerte für die kommenden 7 Tage
-  const woche = filtern(pool.events, { von: pool.heute, bis: plusTage(pool.heute, 6) });
-  const zaehler = kategorieZaehlen(woche);
+  const { woche, zaehler } = await wochenZaehler();
   const gratis = woche.filter(istKostenlos).length;
   const guideZahlen = await guideZahlenLaden();
   // Leiste nach Mockup-Variante 3 (Auftraggeber 27.11.2026, docs/mockups/leiste-events-guides.html): unter 1200 px
@@ -204,6 +211,7 @@ export async function DatenHinweis() {
 export async function Fuss() {
   const pool = await eventPoolLaden();
   const top = stadtteileZaehlen(pool.events).slice(0, 5);
+  const { zaehler } = await wochenZaehler();
   return (
     <footer className="fuss">
       <div className="container fuss__raster">
@@ -218,7 +226,8 @@ export async function Fuss() {
         </div>
         <div className="fuss__spalte">
           <b>Kategorien</b>
-          {KATEGORIEN.slice(0, 6).map((k) => (
+          {/* Die ersten sechs Kategorien mit Events in dieser Woche (leere ausgeblendet, Auftraggeber 17.12.2026) */}
+          {leisteKategorien(zaehler).slice(0, 6).map((k) => (
             <Link key={k.slug} href={`/kategorie/${k.slug}`}>
               {k.name}
             </Link>
