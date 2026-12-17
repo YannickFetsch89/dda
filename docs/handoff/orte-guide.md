@@ -92,4 +92,6 @@ schon für @-Erwähnungen, `docs/handoff/social.md`). Bestand: `instagram` über
 Schritt 0 gebaut, nicht gepusht: `scraper/orte/instagram_abgleich.py --test` + Workflow „Instagram-Handles“ (nur von
 Hand, schreibt nichts); Prüfauftrag `docs/cursor-auftrag-instagram-schritt0-2026-12-16.md`. Nach Push: Workflow starten,
 Ergebnis in der Job-Zusammenfassung. **17.12.: live (a2029d5), Schritt 0 erfolgreich** – alle nötigen Rechte da
-(kein neuer Token), 5/5 Häuser gelesen. Nächstes: Schritt 1 (Sammeln + Abgleich als Probe, nichts schreiben).
+(kein neuer Token), 5/5 Häuser gelesen. **Schritt 1 gebaut, nicht gepusht** (`scraper/orte/instagram_handles.py
+--probe`, Workflow-Aufgabe „probe“, schreibt nichts); wartet auf Cursor (`docs/cursor-auftrag-instagram-schritt1-2026-12-17.md`)
+und Push-OK, dann Probelauf auf GitHub und Bericht an den Auftraggeber.

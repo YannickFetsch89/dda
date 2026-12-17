@@ -1,0 +1,311 @@
+"""Tests für scraper/orte/instagram_handles.py (Plan Instagram-Handles, Schritt 1) – ohne Netz."""
+import json
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+from scraper.orte import instagram_handles as ih
+
+
+class Hosts(unittest.TestCase):
+    def test_host_normal(self):
+        self.assertEqual(ih.host_normal("https://www.Tanzhaus-NRW.de/programm?x=1"), "tanzhaus-nrw.de")
+        self.assertEqual(ih.host_normal("https://webshop.tonhalle.de/"), "tonhalle.de")
+        self.assertEqual(ih.host_normal("karten.tas-neuss.de"), "tas-neuss.de")
+        self.assertEqual(ih.host_normal("hdu.hhu.de"), "hdu.hhu.de")
+        self.assertEqual(ih.host_normal("shop.de"), "shop.de")
+        self.assertEqual(ih.host_normal(""), "")
+
+    def test_sperre_umfasst_tier1_anbieter_und_subdomains(self):
+        for host in ("rausgegangen.de", "allevents.in", "ra.co", "stagedates.com", "reservix.de", "livenation.de",
+                     "tickets.eventim.de", "duesseldorf.de", "foo.visitduesseldorf.de", "linktr.ee"):
+            self.assertTrue(ih.gesperrt(ih.host_normal(host)), host)
+        self.assertFalse(ih.gesperrt("dhaus.de"))
+
+    def test_allowlist_ohne_gesperrte_hosts(self):
+        for host in ih.ALLOWLIST:
+            self.assertFalse(ih.gesperrt(host), host)
+            self.assertEqual(ih.host_normal(host), host)
+
+    def test_ableitung_nur_ueber_allowlist(self):
+        self.assertEqual(ih.website_ableiten(["https://www.dhaus.de/a", "https://www.dhaus.de/b", "https://ra.co/x"]),
+                         "https://dhaus.de/")
+        self.assertEqual(ih.website_ableiten(["https://webshop.tonhalle.de/e/1"]), "https://tonhalle.de/")
+        self.assertIsNone(ih.website_ableiten(["https://allevents.in/x", "https://www.duesseldorf.de/buergerhaus"]))
+        self.assertIsNone(ih.website_ableiten(["https://unbekannt-haus.de/x"]))
+        self.assertIsNone(ih.website_ableiten([]))
+
+    def test_gleiche_domain(self):
+        self.assertTrue(ih.gleiche_domain("http://www.tanzhaus-nrw.de/", "https://tanzhaus-nrw.de/programm"))
+        self.assertTrue(ih.gleiche_domain("https://shop.kunstpalast.de", "kunstpalast.de"))
+        self.assertFalse(ih.gleiche_domain("https://linktr.ee/d_haus", "https://dhaus.de"))
+        self.assertFalse(ih.gleiche_domain("", "dhaus.de"))
+
+
+class Extraktor(unittest.TestCase):
+    def test_handle_aus_link(self):
+        f = ih.handle_aus_link
+        self.assertEqual(f("https://www.instagram.com/TanzhausNRW/"), "tanzhausnrw")
+        self.assertEqual(f("https://instagram.com/kommoedchen_duesseldorf?hl=de#x"), "kommoedchen_duesseldorf")
+        self.assertEqual(f("//m.instagram.com/apollovariete"), "apollovariete")
+        self.assertEqual(f("https://www.instagram.com/_u/schleuse_zwei/"), "schleuse_zwei")
+        for nein in ("https://www.instagram.com/p/ABC123/", "https://www.instagram.com/reel/x", "https://instagram.com/explore/tags/x",
+                     "https://instagram.com/stories/haus/1", "https://l.instagram.com/?u=https%3A%2F%2Fx.de",
+                     "https://www.instagram.com/", "https://www.instagram.com/_u/", "https://www.instagram.com/dies.das.duesseldorf/",
+                     "https://www.instagram.com/accounts/login", "https://notinstagram.com/haus", "https://instagram.com.evil.de/haus",
+                     "https://facebook.com/haus", "", None, "https://www.instagram.com/" + "x" * 31):
+            self.assertIsNone(f(nein), nein)
+
+    def test_handles_aus_html_reihenfolge_und_jsonld(self):
+        html = """<html><body>
+          <a href="https://instagram.com/zweites">i</a>
+          <a href="https://www.instagram.com/haupt/">Instagram</a>
+          <a href="/instagram">intern</a>
+          <a href="https://www.instagram.com/p/XYZ/">Beitrag</a>
+          <footer><a href="https://instagram.com/Haupt">Folge uns</a></footer>
+          <script type="application/ld+json">{"sameAs": ["https://www.instagram.com/haupt", "https://www.instagram.com/jsonld_konto"]}</script>
+        </body></html>"""
+        self.assertEqual(ih.handles_aus_html(html, "https://haus.de/"), ["haupt", "zweites", "jsonld_konto"])
+
+    def test_unterseiten(self):
+        html = """<a href="/kontakt">Kontakt</a><a href="https://haus.de/impressum">Impressum</a>
+                  <a href="https://fremd.de/kontakt">Kontakt fremd</a><a href="/programm">Programm</a>
+                  <a href="/ueber-uns">Über uns</a><a href="/">Start</a>"""
+        self.assertEqual(ih.unterseiten(html, "https://haus.de/"), ["https://haus.de/kontakt", "https://haus.de/impressum"])
+
+
+class FalscherAbrufer:
+    def __init__(self, seiten):
+        self.seiten = seiten
+        self.abrufe = 0
+        self.geholt = []
+
+    def holen(self, url):
+        self.geholt.append(url)
+        self.abrufe += 1
+        if url in self.seiten:
+            return self.seiten[url], "ok"
+        return None, "http 404"
+
+
+class Durchsuchen(unittest.TestCase):
+    def test_unterseite_nur_ohne_treffer(self):
+        abr = FalscherAbrufer({"https://a.de/": '<a href="https://instagram.com/haus_a">x</a><a href="/kontakt">Kontakt</a>'})
+        handles, besucht, hinweis = ih.website_durchsuchen(abr, "https://a.de/")
+        self.assertEqual((handles, besucht, hinweis), (["haus_a"], ["https://a.de/"], "ok"))
+
+    def test_treffer_auf_unterseite(self):
+        abr = FalscherAbrufer({
+            "https://b.de/": '<a href="/impressum">Impressum</a><a href="/kontakt">Kontakt</a>',
+            "https://b.de/impressum": '<a href="https://instagram.com/haus_b">x</a>',
+        })
+        handles, besucht, _ = ih.website_durchsuchen(abr, "https://b.de/")
+        self.assertEqual(handles, ["haus_b"])
+        self.assertEqual(besucht, ["https://b.de/", "https://b.de/impressum"])
+
+    def test_startseite_nicht_lesbar(self):
+        handles, besucht, hinweis = ih.website_durchsuchen(FalscherAbrufer({}), "https://c.de/")
+        self.assertEqual((handles, hinweis), ([], "http 404"))
+
+
+def konto(handle, website=None, name=None, follower=100, ok=True, art=None):
+    if not ok:
+        return {"ok": False, "art": art or "nicht_gefunden", "handle": handle, "fehler": "x"}
+    return {"ok": True, "art": None, "handle": handle, "name": name, "website": website, "follower": follower}
+
+
+class Bewertung(unittest.TestCase):
+    def test_sicher_bei_gleicher_domain(self):
+        b, _ = ih.bewerten("Tanzhaus NRW", "https://tanzhaus-nrw.de/", konto("tanzhausnrw", "http://www.tanzhaus-nrw.de/"), False)
+        self.assertEqual(b, "sicher")
+
+    def test_linkdienst_wahrscheinlich(self):
+        b, grund = ih.bewerten("Düsseldorfer Schauspielhaus – Großes Haus", "https://dhaus.de/",
+                               konto("duesseldorfer.schauspielhaus", "https://linktr.ee/d_haus", "D‘HAUS"), False)
+        self.assertEqual(b, "wahrscheinlich")
+        self.assertIn("keine eigene Website", grund)
+
+    def test_andere_domain_wahrscheinlich(self):
+        b, grund = ih.bewerten("Comedy Club Düsseldorf", "https://comedyclubduesseldorf.de/",
+                               konto("comedyclub.duesseldorf", "https://andere.de"), False)
+        self.assertEqual(b, "wahrscheinlich")
+        self.assertIn("andere.de", grund)
+
+    def test_name_passt_nicht_pruefen(self):
+        b, _ = ih.bewerten("Kunsthalle Düsseldorf", "https://kunsthalle-duesseldorf.de/",
+                           konto("fotograf_xy", None, "Max Muster"), False)
+        self.assertEqual(b, "prüfen")
+
+    def test_nicht_gefunden_und_mehrere_pruefen(self):
+        self.assertEqual(ih.bewerten("A", "https://a.de", konto("a", ok=False), False)[0], "prüfen")
+        self.assertEqual(ih.bewerten("Haus A", "https://a.de", konto("hausa", "https://b.de"), True)[0], "prüfen")
+
+    def test_name_passt(self):
+        self.assertTrue(ih.name_passt("Kom(m)ödchen Düsseldorf", {"handle": "kommoedchen_duesseldorf"}))
+        self.assertTrue(ih.name_passt("Roncalli's Apollo Varieté", {"handle": "apollovariete"}))
+        self.assertTrue(ih.name_passt("Haus der Universität", {"handle": "x", "name": "Haus der Universität"}))
+        self.assertFalse(ih.name_passt("Zentralbibliothek KAP1", {"handle": "stadtbuechereien_duesseldorf"}))
+        self.assertTrue(ih.name_passt("Der Club", {"handle": "irgendwas"}))  # nur Füllwörter
+
+    def test_kandidaten_ein_sicherer_rest_pruefen(self):
+        konten = {"kunsthalleduesseldorf": konto("kunsthalleduesseldorf", "https://kunsthalle-duesseldorf.de"),
+                  "kunsthalle_kit": konto("kunsthalle_kit", "https://kunst-im-tunnel.de")}
+        k = ih.kandidaten_bewerten("Kunsthalle Düsseldorf", "https://kunsthalle-duesseldorf.de/",
+                                   ["kunsthalleduesseldorf", "kunsthalle_kit"], konten, "https://kunsthalle-duesseldorf.de/", "2026-12-17")
+        self.assertEqual([(x["handle"], x["bewertung"]) for x in k],
+                         [("kunsthalleduesseldorf", "sicher"), ("kunsthalle_kit", "prüfen")])
+        self.assertEqual(k[0]["quelle"], "https://kunsthalle-duesseldorf.de/")
+        self.assertEqual(k[0]["datum"], "2026-12-17")
+
+    def test_mehrere_sichere_nach_name_und_followern(self):
+        w = "https://operamrhein.de"
+        konten = {"jungeoperamrhein": konto("jungeoperamrhein", w, "Junge Oper", 900),
+                  "ballettamrhein": konto("ballettamrhein", w, "Ballett am Rhein", 30000),
+                  "operamrhein": konto("operamrhein", w, "Deutsche Oper am Rhein", 40000)}
+        k = ih.kandidaten_bewerten("Deutsche Oper am Rhein – Opernhaus", w, list(konten), konten, w, "d")
+        self.assertTrue(all(x["bewertung"] == "sicher" for x in k))
+        self.assertEqual(k[0]["handle"], "operamrhein")
+
+    def test_hoechstens_fuenf(self):
+        handles = [f"h{i}" for i in range(8)]
+        k = ih.kandidaten_bewerten("X", None, handles, {}, None, "d")
+        self.assertEqual(len(k), ih.KANDIDATEN_MAX)
+        self.assertTrue(all(x["bewertung"] == "prüfen" for x in k))
+
+
+class Gruppen(unittest.TestCase):
+    def ort(self, name, *handles):
+        return {"name": name, "kandidaten": [{"handle": h} for h in handles]}
+
+    def test_mehrheit_ohne_eigenes_konto(self):
+        g = ih.gruppen([self.ort("Bücherei A", "stadtbuechereien"), self.ort("Bücherei B", "stadtbuechereien"),
+                        self.ort("Bücherei C", "stadtbuechereien", "buecherei_c"), self.ort("Anderes", "anderes")])
+        self.assertEqual(len(g), 1)
+        self.assertEqual(g[0]["handle"], "stadtbuechereien")
+        self.assertEqual(g[0]["mit_eigenem_konto"], 1)
+        self.assertEqual(g[0]["empfehlung"], "übergeordnetes Konto")
+        self.assertEqual(g[0]["eigene"], {"Bücherei C": ["buecherei_c"]})
+
+    def test_mehrheit_mit_eigenem_konto(self):
+        g = ih.gruppen([self.ort("A", "dach", "a_eigen"), self.ort("B", "dach", "b_eigen"), self.ort("C", "dach")])
+        self.assertEqual(g[0]["empfehlung"], "eigene Konten")
+
+
+class WebsiteWaehlen(unittest.TestCase):
+    def test_reihenfolge(self):
+        self.assertEqual(ih.website_waehlen({"webseite": "www.haus.de"}), ("https://www.haus.de", "webseite"))
+        self.assertEqual(ih.website_waehlen({"webseite": "", "quell_urls": ["https://www.dhaus.de/x"]}),
+                         ("https://dhaus.de/", "abgeleitet"))
+        self.assertEqual(ih.website_waehlen({"webseite": None, "quell_urls": ["https://allevents.in/x"]}),
+                         (None, "keine Website"))
+        self.assertEqual(ih.website_waehlen({"webseite": "https://rausgegangen.de/haus", "quell_urls": ["https://zakk.de/e"]}),
+                         ("https://zakk.de/", "abgeleitet (webseite gesperrt)"))
+        self.assertEqual(ih.website_waehlen({"webseite": "https://rausgegangen.de/haus"}), (None, "webseite gesperrt"))
+
+
+class Lauf(unittest.TestCase):
+    def test_lauf_und_bericht(self):
+        orte = [
+            {"id": "1", "name": "Tanzhaus NRW", "typ": "spielstaette", "webseite": "https://tanzhaus-nrw.de/", "events": 40, "quell_urls": []},
+            {"id": "2", "name": "zakk – Halle", "webseite": None, "events": 30, "quell_urls": ["https://zakk.de/e/1"]},
+            {"id": "3", "name": "zakk – Club", "webseite": None, "events": 10, "quell_urls": ["https://zakk.de/e/2"]},
+            {"id": "4", "name": "Ohne Website", "webseite": None, "events": 5, "quell_urls": ["https://allevents.in/x"]},
+        ]
+        abr = FalscherAbrufer({"https://tanzhaus-nrw.de/": '<a href="https://instagram.com/tanzhausnrw">i</a>',
+                               "https://zakk.de/": '<a href="https://instagram.com/zakk_duesseldorf">i</a>'})
+        abfragen = []
+
+        def meta(h):
+            abfragen.append(h)
+            return {"tanzhausnrw": konto("tanzhausnrw", "http://www.tanzhaus-nrw.de/", "tanzhaus nrw"),
+                    "zakk_duesseldorf": konto("zakk_duesseldorf", "https://zakk.de", "zakk")}[h]
+
+        b = ih.lauf(orte, abr, meta, "2026-12-17")
+        self.assertEqual(abfragen, ["tanzhausnrw", "zakk_duesseldorf"])  # jedes Handle nur einmal
+        self.assertEqual(abr.geholt.count("https://zakk.de/"), 2)        # Cache liegt im echten Abrufer
+        self.assertEqual([o["kandidaten"][0]["bewertung"] if o["kandidaten"] else None for o in b["orte"]],
+                         ["sicher", "sicher", "sicher", None])
+        self.assertEqual(b["orte"][3]["hinweis"], "keine Website")
+        self.assertEqual(b["gruppen"][0]["handle"], "zakk_duesseldorf")
+        md = ih.markdown(b)
+        self.assertIn("nichts geschrieben", md)
+        self.assertIn("@zakk_duesseldorf", md)
+        self.assertIn("Gruppen", md)
+
+    def test_meta_abbruch_bei_limit(self):
+        orte = [{"id": str(i), "name": f"Haus {i}", "webseite": f"https://h{i}.de/", "events": 1, "quell_urls": []} for i in range(3)]
+        abr = FalscherAbrufer({f"https://h{i}.de/": f'<a href="https://instagram.com/haus{i}">i</a>' for i in range(3)})
+        abfragen = []
+
+        def meta(h):
+            abfragen.append(h)
+            return konto(h, ok=False, art="limit")
+
+        b = ih.lauf(orte, abr, meta, "d")
+        self.assertEqual(abfragen, ["haus0"])
+        self.assertEqual(b["meta_abbruch"], "limit")
+        self.assertIn("abgebrochen", ih.markdown(b))
+        self.assertEqual(b["orte"][2]["kandidaten"][0]["grund"], "Abgleich nicht möglich (nicht_abgefragt)")
+
+
+class EchterAbrufer(unittest.TestCase):
+    def test_cache_robots_und_pause(self):
+        a = ih.Abrufer(pause=0)
+        antworten = {
+            "https://haus.de/robots.txt": mock.Mock(status_code=200, text="User-agent: *\nDisallow: /intern"),
+            "https://haus.de/": mock.Mock(status_code=200, text="<html>ok</html>", headers={"content-type": "text/html"}),
+        }
+        with mock.patch.object(a.client, "get", side_effect=lambda url: antworten[url]) as get:
+            self.assertEqual(a.holen("https://haus.de/"), ("<html>ok</html>", "ok"))
+            self.assertEqual(a.holen("https://haus.de/"), ("<html>ok</html>", "ok"))
+            self.assertEqual(a.holen("https://haus.de/intern/x"), (None, "robots"))
+        self.assertEqual(get.call_count, 2)  # robots.txt einmal, Seite einmal
+
+    def test_backoff_bei_429(self):
+        a = ih.Abrufer(pause=0)
+        a.robots["https://haus.de"] = None
+        folge = [mock.Mock(status_code=429, headers={"Retry-After": "1"}),
+                 mock.Mock(status_code=200, text="ok", headers={"content-type": "text/html"})]
+        with mock.patch.object(a.client, "get", side_effect=folge), mock.patch.object(ih.time, "sleep") as schlaf:
+            self.assertEqual(a.holen("https://haus.de/"), ("ok", "ok"))
+        schlaf.assert_called_with(1.0)
+
+    def test_fehler_ohne_url(self):
+        a = ih.Abrufer(pause=0)
+        a.robots["https://haus.de"] = None
+        with mock.patch.object(a.client, "get", side_effect=ih.httpx.ConnectError("x")):
+            self.assertEqual(a.holen("https://haus.de/"), (None, "fehler ConnectError"))
+
+
+class Main(unittest.TestCase):
+    def test_nur_probe(self):
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+            ih.main([])
+
+    def test_ohne_secrets(self):
+        with mock.patch.dict(os.environ, {"SUPABASE_URL": "", "SUPABASE_SERVICE_KEY": ""}), mock.patch("builtins.print"):
+            self.assertEqual(ih.main(["--probe"]), 1)
+
+    def test_probe_schreibt_nur_bericht(self):
+        orte = [{"id": "1", "name": "Haus", "webseite": "https://h.de/", "events": 1, "quell_urls": []}]
+        with tempfile.TemporaryDirectory() as ordner, \
+                mock.patch.dict(os.environ, {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_SERVICE_KEY": "k",
+                                             "GITHUB_STEP_SUMMARY": os.path.join(ordner, "s.md")}), \
+                mock.patch.object(ih.abgleich, "token_laden", return_value={"META_TOKEN": "geheim", "META_IG_ID": "IG", "META_PAGE_ID": None}), \
+                mock.patch.object(ih, "orte_welle1", return_value=orte), \
+                mock.patch.object(ih, "Abrufer", return_value=FalscherAbrufer({"https://h.de/": '<a href="https://instagram.com/haus">i</a>'})), \
+                mock.patch.object(ih.abgleich, "abfragen", return_value=konto("haus", "https://h.de")), \
+                mock.patch.object(ih.time, "sleep"), mock.patch("builtins.print"):
+            self.assertEqual(ih.main(["--probe", "--bericht", os.path.join(ordner, "aus")]), 0)
+            with open(os.path.join(ordner, "aus", "bericht.json"), encoding="utf-8") as f:
+                daten = json.load(f)
+            with open(os.path.join(ordner, "s.md"), encoding="utf-8") as f:
+                summary = f.read()
+        self.assertEqual(daten["orte"][0]["kandidaten"][0]["bewertung"], "sicher")
+        self.assertIn("@haus", summary)
+        self.assertNotIn("geheim", json.dumps(daten) + summary)
+
+
+if __name__ == "__main__":
+    unittest.main()

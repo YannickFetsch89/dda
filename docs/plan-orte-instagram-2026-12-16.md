@@ -200,6 +200,12 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   „nicht gefunden“ (Code 110/2207013). Kein Token im Log. Erkenntnis für Schritt 1: Manche Häuser tragen bei Instagram
   keine eigene Website ein, sondern einen Link-Dienst (Schauspielhaus: `linktr.ee/d_haus`) – solche Hosts (linktr.ee,
   linkin.bio, beacons.ai …) zählen nicht als Domain-Abweichung, sondern ergeben „wahrscheinlich“.
+- 17.12.2026: Schritt 1 gebaut (nicht gepusht): `scraper/orte/instagram_handles.py --probe`, Workflow-Aufgabe „probe“
+  (Bericht in der Job-Zusammenfassung + Artefakt). ALLOWLIST aus den Tier-2/3-Quellen der kommenden Events erhoben
+  (57 Hosts; bewusst ohne Dach-Hosts wie duesseldorf.de, stadt-ratingen.de, lvr.de und ohne Betreiber wie
+  concertteam.de). Lokaler Probelauf nur Sammeln, erste 15 Häuser: 13 mit Handle, Kunstpalast 403 (Cloudflare),
+  Luegallee ohne Link. Mehrere sichere Konten (Oper/Ballett/Junge Oper) werden nach Name, dann Follower gereiht.
+  Prüfauftrag `docs/cursor-auftrag-instagram-schritt1-2026-12-17.md`.
 
 ---
 

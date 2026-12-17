@@ -158,7 +158,8 @@ class Test(unittest.TestCase):
             pfad = os.path.join(ordner, "summary.md")
             meta = FalscheMeta(konten={"a": {"username": "a", "name": "Haus A", "website": "https://a.de", "followers_count": 7}})
             code, _ = self.lauf(meta, summary=pfad)
-            inhalt = open(pfad, encoding="utf-8").read()
+            with open(pfad, encoding="utf-8") as f:
+                inhalt = f.read()
         self.assertEqual(code, 0)
         self.assertIn("| @a | ok | Haus A | https://a.de | 7 |", inhalt)
         self.assertIn("Recht `instagram_manage_insights`: ja", inhalt)
