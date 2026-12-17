@@ -311,6 +311,59 @@ class Lauf(unittest.TestCase):
         # Plattform-Konten (wix, eventim …) sperrt nur der Lauf; im Admin bleiben sie eintragbar
         self.assertEqual(set(re.findall(r"'([^']+)'", liste)), ih.RESERVIERT - ih.PLATTFORM_KONTEN)
 
+    def test_gesetztes_handle_und_verworfene_werden_uebersprungen(self):
+        """Schritt 4: Orte mit orte.instagram nicht erneut suchen; im Admin verworfene Handles nicht wieder abfragen."""
+        orte = [{"id": "1", "name": "Zakk", "webseite": "https://zakk.de/", "instagram": "zakk_duesseldorf", "events": 9, "quell_urls": []},
+                {"id": "2", "name": "Tanzhaus NRW", "webseite": "https://tanzhaus-nrw.de/", "instagram": None, "events": 8,
+                 "verworfen": ["tanzhaus_alt"], "quell_urls": []}]
+        abr = FalscherAbrufer({"https://tanzhaus-nrw.de/": '<a href="https://instagram.com/tanzhaus_alt">a</a>'
+                                                           '<a href="https://instagram.com/tanzhausnrw">b</a>'})
+        abfragen = []
+
+        def meta(h):
+            abfragen.append(h)
+            return konto(h, "https://tanzhaus-nrw.de", "Tanzhaus NRW")
+
+        b = ih.lauf(orte, abr, meta, "d")
+        self.assertNotIn("https://zakk.de/", abr.geholt)
+        self.assertEqual(b["orte"][0]["hinweis"], "Handle schon gesetzt")
+        self.assertEqual(abfragen, ["tanzhausnrw"])
+        self.assertEqual([k["handle"] for k in b["orte"][1]["kandidaten"]], ["tanzhausnrw"])
+
+    def test_schreiben_mit_gruppenhinweis(self):
+        class FalscheDb:
+            def __init__(self):
+                self.aufrufe = []
+
+            def kandidaten_setzen(self, ort_id, kandidaten):
+                self.aufrufe.append((ort_id, kandidaten))
+                if ort_id == "3":
+                    raise ih.httpx.ConnectError("weg")
+                return "gesetzt"
+
+        k = lambda h: {"handle": h, "bewertung": "wahrscheinlich", "grund": "g"}
+        bericht = {"orte": [{"id": "1", "name": "Bücherei A", "kandidaten": [k("stadtbuechereien_duesseldorf")]},
+                            {"id": "2", "name": "Ohne", "kandidaten": []},
+                            {"id": "3", "name": "Bücherei B", "kandidaten": [k("stadtbuechereien_duesseldorf"), k("eigene_b")]}],
+                   "gruppen": [{"handle": "stadtbuechereien_duesseldorf", "orte": ["Bücherei A", "Bücherei B"],
+                                "empfehlung": "übergeordnetes Konto"}]}
+        db = FalscheDb()
+        stand = ih.schreiben(db, bericht)
+        self.assertEqual(dict(stand), {"gesetzt": 1, "fehler": 1})
+        self.assertEqual([a[0] for a in db.aufrufe], ["1", "3"])  # Ort ohne Kandidaten bleibt unberührt
+        self.assertEqual(db.aufrufe[0][1][0]["gruppe_orte"], 2)
+        self.assertEqual(db.aufrufe[0][1][0]["gruppe_empfehlung"], "übergeordnetes Konto")
+        self.assertNotIn("gruppe_orte", db.aufrufe[1][1][1])
+        md = ih.markdown({"datum": "d", "orte": [], "gruppen": [], "geschrieben": dict(stand)})
+        self.assertIn("Schreiblauf", md)
+        self.assertIn("gesetzt 1", md)
+
+    def test_aufruf_braucht_art(self):
+        with self.assertRaises(SystemExit):
+            ih.main([])
+        with self.assertRaises(SystemExit):
+            ih.main(["--probe", "--schreiben"])
+
     def test_meta_abbruch_bei_limit(self):
         orte = [{"id": str(i), "name": f"Haus {i}", "webseite": f"https://h{i}.de/", "events": 1, "quell_urls": []} for i in range(3)]
         abr = FalscherAbrufer({f"https://h{i}.de/": f'<a href="https://instagram.com/haus{i}">i</a>' for i in range(3)})

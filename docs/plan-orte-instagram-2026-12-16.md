@@ -247,6 +247,11 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
 - 17.12.2026: Cursor-Prüfung Schritte 2+3 (`docs/cursor-pruefung-instagram-schritt2-3-2026-12-17.md`): „pushfähig: ja“,
   vier geringe Befunde eingearbeitet (Website-Feld nur http(s), Unterzeile der Liste, Gruppen-Empfehlung nur bekannte
   Werte, Filter nach SQL von Hand prüfen).
+- 17.12.2026: Push 7d50355 (Hauptbranch vorher eingemischt), Deploy ok. SQL vom Auftraggeber ausgeführt, Kontrollblock
+  9× „ok“. **Schritt 4 gebaut, nicht gepusht:** `instagram_handles.py --schreiben` (Workflow-Aufgabe „schreiben“) –
+  wie die Probe, dann je Ort mit Kandidaten `ort_instagram_kandidaten_setzen` (mit Gruppen-Hinweis F6); Orte mit
+  gesetztem Handle werden übersprungen, verworfene Handles nicht wieder abgefragt; bei abgebrochenem Meta-Abgleich wird
+  nichts geschrieben. Prüfauftrag `docs/cursor-auftrag-instagram-schritt4-2026-12-17.md`.
 
 ---
 

@@ -102,7 +102,10 @@ ausschließen (siehe Plan, Historie 17.12.). **17.12.: Verbesserungen live (e5db
 **Schritte 2+3 gebaut, nicht gepusht** (SQL `database/orte_instagram_2026-12-17.sql` noch nicht ausgeführt, Admin-Abschnitt
 „Instagram“, Filter, Cockpit): wartet auf Cursor (`docs/cursor-auftrag-instagram-schritt2-3-2026-12-17.md`), dann SQL
 durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufgabe „schreiben“ über
-`ort_instagram_kandidaten_setzen`), Bestätigung im Admin.
+`ort_instagram_kandidaten_setzen`), Bestätigung im Admin. **17.12.: Schritte 2+3 live (7d50355), SQL ausgeführt
+(9× ok). Schritt 4 gebaut, nicht gepusht** (`--schreiben`, Workflow-Aufgabe „schreiben“); wartet auf Cursor
+(`docs/cursor-auftrag-instagram-schritt4-2026-12-17.md`), dann Push, Schreiblauf starten, Bestätigung im Admin
+(Filter „Instagram prüfen“, dabei Filter + Suche einmal prüfen – Cursor 2+3 Befund 4).
 
 ## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
 Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und
