@@ -19,9 +19,20 @@ class Hosts(unittest.TestCase):
 
     def test_sperre_umfasst_tier1_anbieter_und_subdomains(self):
         for host in ("rausgegangen.de", "allevents.in", "ra.co", "stagedates.com", "reservix.de", "livenation.de",
-                     "tickets.eventim.de", "duesseldorf.de", "foo.visitduesseldorf.de", "linktr.ee"):
+                     "tickets.eventim.de", "foo.visitduesseldorf.de", "linktr.ee", "m.facebook.com", "threads.net"):
             self.assertTrue(ih.gesperrt(ih.host_normal(host)), host)
         self.assertFalse(ih.gesperrt("dhaus.de"))
+
+    def test_dach_hosts_nur_fuer_die_ableitung(self):
+        """Probe 17.12.: Stadtbüchereien/Bürgerhäuser haben ihre Seite auf duesseldorf.de – als webseite erlaubt."""
+        for host in ("duesseldorf.de", "ihk.de", "stadt-ratingen.de", "concertteam.de", "bookingkit.de"):
+            self.assertFalse(ih.gesperrt(host), host)
+            self.assertTrue(ih.gesperrt(host, dach=True), host)
+        self.assertTrue(ih.dach_host("https://www.duesseldorf.de/stadtbuechereien"))
+        self.assertFalse(ih.dach_host("https://dhaus.de/"))
+        self.assertFalse(ih.weiterleitung_verboten("www.duesseldorf.de"))
+        self.assertTrue(ih.weiterleitung_verboten("www.instagram.com"))
+        self.assertTrue(ih.weiterleitung_verboten("l.instagram.com"))
 
     def test_allowlist_ohne_gesperrte_hosts(self):
         for host in ih.ALLOWLIST:
@@ -33,6 +44,7 @@ class Hosts(unittest.TestCase):
                          "https://dhaus.de/")
         self.assertEqual(ih.website_ableiten(["https://webshop.tonhalle.de/e/1"]), "https://tonhalle.de/")
         self.assertIsNone(ih.website_ableiten(["https://allevents.in/x", "https://www.duesseldorf.de/buergerhaus"]))
+        self.assertIsNone(ih.website_ableiten(["https://concertteam.de/x"]))
         self.assertIsNone(ih.website_ableiten(["https://unbekannt-haus.de/x"]))
         self.assertIsNone(ih.website_ableiten([]))
 
@@ -54,7 +66,8 @@ class Extraktor(unittest.TestCase):
                      "https://instagram.com/stories/haus/1", "https://l.instagram.com/?u=https%3A%2F%2Fx.de",
                      "https://www.instagram.com/", "https://www.instagram.com/_u/", "https://www.instagram.com/dies.das.duesseldorf/",
                      "https://www.instagram.com/accounts/login", "https://notinstagram.com/haus", "https://instagram.com.evil.de/haus",
-                     "https://facebook.com/haus", "", None, "https://www.instagram.com/" + "x" * 31):
+                     "https://facebook.com/haus", "", None, "https://www.instagram.com/" + "x" * 31,
+                     "https://www.instagram.com/wix/", "https://instagram.com/Squarespace", "https://instagram.com/eventim.de"):
             self.assertIsNone(f(nein), nein)
 
     def test_handles_aus_html_reihenfolge_und_jsonld(self):
@@ -73,6 +86,14 @@ class Extraktor(unittest.TestCase):
                   <a href="https://fremd.de/kontakt">Kontakt fremd</a><a href="/programm">Programm</a>
                   <a href="/ueber-uns">Über uns</a><a href="/">Start</a>"""
         self.assertEqual(ih.unterseiten(html, "https://haus.de/"), ["https://haus.de/kontakt", "https://haus.de/impressum"])
+
+
+class Elternseiten(unittest.TestCase):
+    def test_elternseiten(self):
+        self.assertEqual(ih.elternseiten("https://www.duesseldorf.de/stadtbuechereien/standorte/bilk"),
+                         ["https://www.duesseldorf.de/stadtbuechereien/standorte", "https://www.duesseldorf.de/stadtbuechereien"])
+        self.assertEqual(ih.elternseiten("https://www.duesseldorf.de/stadtbuechereien"), [])
+        self.assertEqual(ih.elternseiten("https://haus.de/"), [])
 
 
 class FalscherAbrufer:
@@ -103,6 +124,18 @@ class Durchsuchen(unittest.TestCase):
         handles, besucht, _ = ih.website_durchsuchen(abr, "https://b.de/")
         self.assertEqual(handles, ["haus_b"])
         self.assertEqual(besucht, ["https://b.de/", "https://b.de/impressum"])
+
+    def test_dach_host_elternseiten_statt_impressum(self):
+        start = "https://www.duesseldorf.de/stadtbuechereien/standorte/bilk"
+        abr = FalscherAbrufer({
+            start: '<a href="/impressum">Impressum</a><a href="/kontakt">Kontakt</a>',
+            "https://www.duesseldorf.de/impressum": '<a href="https://instagram.com/landeshauptstadt">i</a>',
+            "https://www.duesseldorf.de/stadtbuechereien": '<a href="https://instagram.com/stadtbuechereien_duesseldorf">i</a>',
+        })
+        handles, besucht, _ = ih.website_durchsuchen(abr, start)
+        self.assertEqual(handles, ["stadtbuechereien_duesseldorf"])
+        self.assertNotIn("https://www.duesseldorf.de/impressum", abr.geholt)
+        self.assertEqual(besucht[-1], "https://www.duesseldorf.de/stadtbuechereien")
 
     def test_startseite_nicht_lesbar(self):
         handles, besucht, hinweis = ih.website_durchsuchen(FalscherAbrufer({}), "https://c.de/")
@@ -136,6 +169,16 @@ class Bewertung(unittest.TestCase):
         b, _ = ih.bewerten("Kunsthalle Düsseldorf", "https://kunsthalle-duesseldorf.de/",
                            konto("fotograf_xy", None, "Max Muster"), False)
         self.assertEqual(b, "prüfen")
+
+    def test_dach_host_braucht_passenden_pfad(self):
+        w = "https://www.duesseldorf.de/stadtbuechereien/standorte/bilk"
+        b, grund = ih.bewerten("Stadtbücherei Bilk", w, konto("stadtbuechereien_duesseldorf",
+                               "https://www.duesseldorf.de/stadtbuechereien", "Stadtbüchereien Düsseldorf"), False)
+        self.assertEqual(b, "sicher")
+        self.assertIn("Dach-Host", grund)
+        # Konto der Stadt: gleiche Domain, anderer Pfad → nicht sicher
+        b, _ = ih.bewerten("Stadtbücherei Bilk", w, konto("duesseldorf", "https://www.duesseldorf.de/", "Stadt"), False)
+        self.assertNotEqual(b, "sicher")
 
     def test_nicht_gefunden_und_mehrere_pruefen(self):
         self.assertEqual(ih.bewerten("A", "https://a.de", konto("a", ok=False), False)[0], "prüfen")
@@ -354,6 +397,32 @@ class EchterAbrufer(unittest.TestCase):
         # zwischen dem Ende des letzten Abrufs der ersten Seite und dem Start der zweiten liegen volle 2 s
         self.assertEqual(schlaf[-1], 2.0)
         self.assertGreaterEqual(uhr[0] - 0.5 - ende_erster, 2.0)
+
+    def test_wiederholung_bei_verbindungsfehler(self):
+        a = ih.Abrufer(pause=0)
+        a.robots["https://haus.de"] = None
+        folge = [ih.httpx.RemoteProtocolError("weg"), self.antwort(200, "ok")]
+        with mock.patch.object(a.client, "get", side_effect=folge) as get:
+            self.assertEqual(a.holen("https://haus.de/"), ("ok", "ok"))
+        self.assertEqual(get.call_count, 2)
+        b = ih.Abrufer(pause=0)
+        b.robots["https://haus.de"] = None
+        with mock.patch.object(b.client, "get", side_effect=ih.httpx.ConnectError("x")) as get:
+            self.assertEqual(b.holen("https://haus.de/"), (None, "fehler ConnectError"))
+        self.assertEqual(get.call_count, 2)  # genau eine Wiederholung
+        c = ih.Abrufer(pause=0)
+        c.robots["https://haus.de"] = None
+        with mock.patch.object(c.client, "get", return_value=self.antwort(404)) as get:
+            self.assertEqual(c.holen("https://haus.de/"), (None, "http 404"))
+        self.assertEqual(get.call_count, 1)  # HTTP-Fehler nicht wiederholen
+
+    def test_weiterleitung_innerhalb_dach_host(self):
+        a = ih.Abrufer(pause=0)
+        a.robots["https://www.duesseldorf.de"] = None
+        antworten = {"https://www.duesseldorf.de/jugendamt/fg": self.antwort(301, location="https://www.duesseldorf.de/fg"),
+                     "https://www.duesseldorf.de/fg": self.antwort(200, "ok")}
+        with mock.patch.object(a.client, "get", side_effect=lambda url: antworten[url]):
+            self.assertEqual(a.holen("https://www.duesseldorf.de/jugendamt/fg"), ("ok", "ok"))
 
     def test_fehler_ohne_url(self):
         a = ih.Abrufer(pause=0)

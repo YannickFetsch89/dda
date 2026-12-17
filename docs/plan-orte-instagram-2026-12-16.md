@@ -219,6 +219,10 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   Kandidat sein. (4) Ohne Link auf Start-/Kontaktseite: Luegallee, KIT, NRW-Forum, Ratinger Hof, Kulturschlachthof →
   Handarbeit. Gruppen (F6) wie erwartet: Schauspielhaus (9 Orte), zakk (7), Oper/Ballett (4), Tonhalle (4) → übergeordnetes
   Konto; Bilker Bunker/Schleuse Zwei: Schleuse hat ein eigenes.
+- 17.12.2026: Verbesserungen nach der Probe gebaut (Auftraggeber „Ja, verbessern“), nicht gepusht: Dach-Hosts sperren nur
+  noch die Ableitung; auf Dach-Hosts Elternseiten statt Impressum, „sicher“ nur mit passendem Pfad; eine Wiederholung
+  bei Verbindungsfehlern; Plattform-Konten (@wix …) nie Kandidat. Lokaler Nachlauf der 38 Orte ohne Kandidat: +17.
+  Prüfauftrag `docs/cursor-auftrag-instagram-verbesserungen-2026-12-17.md`.
 
 ---
 
