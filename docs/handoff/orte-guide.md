@@ -75,8 +75,23 @@ Stand 09.12.2026:
   Variable `GOOGLE_FOTOS_ERNEUERN=1` gesetzt (09.12.). Erster Lauf 14.12.: 674 erneuert, 36 markiert, 130 verschoben.
   15.12.: feste Foto-Kennung (`google_foto.kennung` aus `googleMapsUri`, `scraper/orte/foto_kennung.py`) – Job findet Fotos
   ohne Bildabruf wieder, Werkzeuge und Admin speichern sie mit (SQL `database/orte_foto_kennung_2026-12-15.sql`).
-  Prüfauftrag `docs/cursor-auftrag-google-fotos-kennung-2026-12-15.md`; Deploy und SQL nach Prüfung und OK.
+  Cursor-Prüfung abnahmefähig (Befund 1 bewusst gelassen: Google-Foto bleibt Rückfall neben eigenem Titelbild). Live
+  seit 16.12. (74f40ac), SQL ausgeführt (4 × ok). Nächster Lauf 28.12.: Kennungen werden nachgetragen; ~240 mehrdeutige
+  Bilder brauchen je einen letzten Bildvergleich (bis etwa Ende Januar). Danach Website-Log auf „Ort-Foto … HTTP 400“ prüfen.
 - Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
   `foto_manuell`, eigenes Titelbild) und setzt nur bei Orten ohne Bild Googles erstes Foto (`foto_behalten`).
+
+## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
+Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der
+Häuser sammeln, über Meta Business Discovery abgleichen, im Admin bestätigen → `orte.instagram` (Social nutzt das Feld
+schon für @-Erwähnungen, `docs/handoff/social.md`). Bestand: `instagram` überall leer, 135 Orte mit kommenden Events,
+42 % der kommenden Events ohne `ort_id`. Stichprobe Websites 9/15 Treffer; Business Discovery noch ungetestet (lokale
+`secrets/meta.env` leer, Token nur als GitHub-Secret). Plan zweimal von Cursor geprüft („freigabefähig: ja“).
+Schritt 0 gebaut, nicht gepusht: `scraper/orte/instagram_abgleich.py --test` + Workflow „Instagram-Handles“ (nur von
+Hand, schreibt nichts); Prüfauftrag `docs/cursor-auftrag-instagram-schritt0-2026-12-16.md`. Nach Push: Workflow starten,
+Ergebnis in der Job-Zusammenfassung. **17.12.: live (a2029d5), Schritt 0 erfolgreich** – alle nötigen Rechte da
+(kein neuer Token), 5/5 Häuser gelesen. **Schritt 1 gebaut, nicht gepusht** (`scraper/orte/instagram_handles.py
+--probe`, Workflow-Aufgabe „probe“, schreibt nichts); wartet auf Cursor (`docs/cursor-auftrag-instagram-schritt1-2026-12-17.md`)
+und Push-OK, dann Probelauf auf GitHub und Bericht an den Auftraggeber.

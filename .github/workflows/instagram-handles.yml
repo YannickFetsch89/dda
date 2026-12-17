@@ -1,0 +1,79 @@
+# Instagram-Handles der Häuser (Plan docs/plan-orte-instagram-2026-12-16.md).
+# Nur von Hand (workflow_dispatch). Schreibt nichts in die Datenbank und nichts zu Meta; instagram.com wird nicht
+# abgerufen, nur die Websites der Häuser (robots.txt, 2 s Pause) und graph.facebook.com (Business Discovery).
+#   test  – Schritt 0: Rechte des Meta-Tokens auslesen, Business Discovery mit ein paar Handles testen
+#   probe – Schritt 1: Websites der Häuser mit kommenden Events durchsuchen, Kandidaten abgleichen und bewerten;
+#           Bericht in der Job-Zusammenfassung und als Artefakt „instagram-handles-bericht“ (bericht.json/.md)
+# Ausnahme zu Social-Plan E13 (META_TOKEN nur auf dem Server), freigegeben 17.12.2026; Auflagen prüft
+# web/tests/social-bildquellen.test.ts.
+# Secrets/Variablen: META_TOKEN, META_IG_ID, META_PAGE_ID (wie deploy.yml), SUPABASE_URL, SUPABASE_SERVICE_KEY
+name: Instagram-Handles
+
+on:
+  workflow_dispatch:
+    inputs:
+      aufgabe:
+        description: "test (Schritt 0) oder probe (Schritt 1, nichts schreiben)"
+        type: choice
+        options: [test, probe]
+        default: probe
+      handles:
+        description: "Nur bei test: Handles (Leerzeichen/Komma, höchstens 10). Leer = bekannte Häuser."
+        type: string
+        default: ""
+      grenze:
+        description: "Nur bei probe: höchstens so viele Orte (0 = alle mit kommenden Events)"
+        type: string
+        default: "0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-handles
+  cancel-in-progress: false
+
+jobs:
+  lauf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Python-Pakete installieren
+        run: pip install -r requirements.txt
+
+      - name: Instagram-Handles (test oder probe)
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          META_IG_ID: ${{ vars.META_IG_ID || secrets.META_IG_ID }}
+          META_PAGE_ID: ${{ vars.META_PAGE_ID || secrets.META_PAGE_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          # Eingaben nur über die Umgebung, nie direkt in die Shell-Zeile (Schutz vor eingeschleusten Befehlen)
+          AUFGABE: ${{ inputs.aufgabe }}
+          INSTAGRAM_TEST_HANDLES: ${{ inputs.handles }}
+          GRENZE: ${{ inputs.grenze }}
+        run: |
+          if [ "$AUFGABE" = "test" ]; then
+            python -X utf8 -m scraper.orte.instagram_abgleich --test
+          else
+            case "$GRENZE" in ''|*[!0-9]*) GRENZE=0 ;; esac
+            python -X utf8 -m scraper.orte.instagram_handles --probe --bericht ausgabe --grenze "$GRENZE"
+          fi
+
+      - name: Bericht als Artefakt sichern
+        if: always() && inputs.aufgabe == 'probe'
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram-handles-bericht
+          path: ausgabe/
+          if-no-files-found: ignore
+          retention-days: 30
