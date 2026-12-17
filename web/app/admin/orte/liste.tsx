@@ -108,7 +108,7 @@ function Liste() {
     <>
       <h1>Orte</h1>
       <p className="admin-unterzeile">
-        {daten ? `${daten.gesamt.toLocaleString("de-DE")} ${filter.includes("inaktiv") ? "inaktive" : "aktive"} Orte` : "Wird geladen …"}
+        {daten ? `${daten.gesamt.toLocaleString("de-DE")} ${filter.includes("inaktiv") ? "inaktive" : filter.includes("instagram_pruefen") || params.get("status") === "alle" ? "aktive und inaktive" : "aktive"} Orte` : "Wird geladen …"}
         {" · "}Guide-Pflege (Clubs ↔ Bar, Weihnachtsmärkte, Spielplätze), Bilder und Vorschläge folgen in Stufe 3b.
       </p>
 

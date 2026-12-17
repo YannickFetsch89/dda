@@ -310,7 +310,15 @@ export interface InstagramKandidat {
 }
 
 const BEWERTUNGEN: InstagramBewertung[] = ["sicher", "wahrscheinlich", "prüfen"];
+// Wie ort_instagram_kandidaten_setzen in SQL (Cursor-Prüfung Schritte 2+3, Befund 3)
+const GRUPPEN_EMPFEHLUNGEN = ["eigene Konten", "übergeordnetes Konto"];
 const kurzText = (w: unknown, max: number): string | null => (typeof w === "string" && w.trim() ? w.trim().slice(0, max) : null);
+
+/** Bei Instagram eingetragene Website: nur http(s) oder eine Adresse ohne Schema (Cursor-Prüfung Schritte 2+3, Befund 1) */
+function instagramWebsite(w: unknown): string | null {
+  const s = kurzText(w, 300);
+  return s && /^(?:https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(s) ? s : null;
+}
 
 /** extras.instagram_kandidaten sicher lesen (nur gültige Handles, Felder geprüft, höchstens 5) */
 export function instagramKandidaten(roh: unknown): InstagramKandidat[] {
@@ -328,11 +336,11 @@ export function instagramKandidaten(roh: unknown): InstagramKandidat[] {
       grund: kurzText(x.grund, 200),
       quelle: quelle && /^https?:\/\/\S+$/.test(quelle) ? quelle : null,
       name: kurzText(x.name, 120),
-      website: kurzText(x.website, 300),
+      website: instagramWebsite(x.website),
       follower: typeof x.follower === "number" && Number.isFinite(x.follower) && x.follower >= 0 ? Math.round(x.follower) : null,
       name_passt: x.name_passt !== false,
       gruppe_orte: typeof x.gruppe_orte === "number" && Number.isInteger(x.gruppe_orte) && x.gruppe_orte > 1 ? x.gruppe_orte : null,
-      gruppe_empfehlung: kurzText(x.gruppe_empfehlung, 40),
+      gruppe_empfehlung: GRUPPEN_EMPFEHLUNGEN.includes(x.gruppe_empfehlung as string) ? (x.gruppe_empfehlung as string) : null,
       datum: typeof x.datum === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.datum) ? x.datum : null,
     });
     if (aus.length === 5) break;

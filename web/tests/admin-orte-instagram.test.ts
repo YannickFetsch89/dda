@@ -68,6 +68,15 @@ describe("instagramKandidaten", () => {
     expect(k[0]).toMatchObject({ bewertung: "sicher", follower: 31000, name_passt: true, quelle: "https://operamrhein.de/", datum: "2026-12-17" });
     expect(k[1]).toMatchObject({ bewertung: "prüfen", follower: null, name_passt: false, quelle: null, gruppe_orte: 4, gruppe_empfehlung: "übergeordnetes Konto" });
     expect(instagramKandidaten(null)).toEqual([]);
+    // Befunde 1 und 3 der Cursor-Prüfung: Website nur http(s)/ohne Schema, Gruppen-Empfehlung nur bekannte Werte
+    const w = instagramKandidaten([
+      { handle: "a", website: "javascript:alert(1)", gruppe_empfehlung: "irgendwas" },
+      { handle: "b", website: "https://www.zakk.de/programm" },
+      { handle: "c", website: "zakk.de" },
+      { handle: "d", website: "data:text/html,x" },
+    ]);
+    expect(w.map((x) => x.website)).toEqual([null, "https://www.zakk.de/programm", "zakk.de", null]);
+    expect(w[0].gruppe_empfehlung).toBeNull();
     expect(instagramKandidaten({ handle: "x" })).toEqual([]);
   });
 

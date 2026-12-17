@@ -156,7 +156,8 @@ BEGIN
                 'grund', left(k->>'grund', 200),
                 'quelle', CASE WHEN k->>'quelle' ~ '^https?://[^\s]+$' THEN left(k->>'quelle', 300) END,
                 'name', left(k->>'name', 120),
-                'website', CASE WHEN k->>'website' !~ '\s' THEN left(k->>'website', 300) END,
+                -- nur http(s) oder Adresse ohne Schema – kein javascript:/data: (Cursor-Prüfung Schritte 2+3, Befund 1)
+            'website', CASE WHEN k->>'website' ~* '^(https?://)?[a-z0-9.-]+\.[a-z]{2,}([/?#][^\s]*)?$' THEN left(k->>'website', 300) END,
                 'follower', CASE WHEN k->>'follower' ~ '^[0-9]{1,12}$' THEN (k->>'follower')::bigint END,
                 'name_passt', CASE WHEN jsonb_typeof(k->'name_passt') = 'boolean' THEN k->'name_passt' END,
                 'gruppe_orte', CASE WHEN k->>'gruppe_orte' ~ '^[0-9]{1,4}$' THEN (k->>'gruppe_orte')::int END,

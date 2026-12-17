@@ -244,6 +244,9 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   Ortsseite (Profil-Link, Bewertung, Name, Follower, Fundstelle, Übernehmen/Verwerfen/Alle verwerfen); Stammdaten-Feld
   speichert nur noch ein normalisiertes Handle. Tests: Web 1186, Python 1289 grün. Prüfauftrag
   `docs/cursor-auftrag-instagram-schritt2-3-2026-12-17.md`.
+- 17.12.2026: Cursor-Prüfung Schritte 2+3 (`docs/cursor-pruefung-instagram-schritt2-3-2026-12-17.md`): „pushfähig: ja“,
+  vier geringe Befunde eingearbeitet (Website-Feld nur http(s), Unterzeile der Liste, Gruppen-Empfehlung nur bekannte
+  Werte, Filter nach SQL von Hand prüfen).
 
 ---
 
