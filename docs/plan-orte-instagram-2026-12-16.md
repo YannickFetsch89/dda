@@ -193,7 +193,13 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
 - 16.12.2026: Schritt 0 gebaut (Prüfskript, Workflow „Instagram-Handles“ nur von Hand, `instagram_manage_insights` in
   `PFLICHT_RECHTE`), Tests grün; wartet auf Cursor-Prüfung und Push-OK.
 - 17.12.2026: Cursor-Prüfung Schritt 0 „pushfähig: ja“, geringe Befunde behoben; Ausnahme zu Social-E13 für den
-  Workflow (Auftraggeber), Schutztest mit Auflagen; Push freigegeben.
+  Workflow (Auftraggeber), Schutztest mit Auflagen; Push freigegeben, live mit Commit a2029d5.
+- 17.12.2026: **Schritt 0 erfolgreich** (Lauf 50018989476): Token gültig (Systembenutzer), `instagram_basic`,
+  `pages_read_engagement` und **`instagram_manage_insights` schon vorhanden** – kein neuer Token nötig; `ads_read` fehlt,
+  wird aber nicht gebraucht. 5 von 5 Häusern gelesen (Name, Website, Follower), das erfundene Handle sauber als
+  „nicht gefunden“ (Code 110/2207013). Kein Token im Log. Erkenntnis für Schritt 1: Manche Häuser tragen bei Instagram
+  keine eigene Website ein, sondern einen Link-Dienst (Schauspielhaus: `linktr.ee/d_haus`) – solche Hosts (linktr.ee,
+  linkin.bio, beacons.ai …) zählen nicht als Domain-Abweichung, sondern ergeben „wahrscheinlich“.
 
 ---
 

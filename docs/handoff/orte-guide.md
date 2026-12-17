@@ -91,4 +91,5 @@ schon für @-Erwähnungen, `docs/handoff/social.md`). Bestand: `instagram` über
 `secrets/meta.env` leer, Token nur als GitHub-Secret). Plan zweimal von Cursor geprüft („freigabefähig: ja“).
 Schritt 0 gebaut, nicht gepusht: `scraper/orte/instagram_abgleich.py --test` + Workflow „Instagram-Handles“ (nur von
 Hand, schreibt nichts); Prüfauftrag `docs/cursor-auftrag-instagram-schritt0-2026-12-16.md`. Nach Push: Workflow starten,
-Ergebnis in der Job-Zusammenfassung; fehlt `instagram_manage_insights`, ergänzt der Auftraggeber es am Token.
+Ergebnis in der Job-Zusammenfassung. **17.12.: live (a2029d5), Schritt 0 erfolgreich** – alle nötigen Rechte da
+(kein neuer Token), 5/5 Häuser gelesen. Nächstes: Schritt 1 (Sammeln + Abgleich als Probe, nichts schreiben).
