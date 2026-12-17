@@ -110,6 +110,28 @@ Gliederung; Aufzählungspunkte „•“ werden angezeigt).
 
 ## 5. Bilder
 
+**Entwurf gerendert (17.12.2026, Auftraggeber: „Ja, Entwurf rendern“):** `app/store-bilder/entwurf-2026-12-17/`
+(nur lokal, per `.gitignore` nicht im Repo, weil Veranstalterbilder darin sind). Je sechs Bilder für Apple
+(`ios/`, 1179 × 2556) und Google (`android/`, 1080 × 1920), dazu `google-grafik-1024x500.png` und
+`google-symbol-512.png` (aus dem iOS-Symbol), alles PNG ohne Transparenz. Aufgenommen von der Live-Seite mit App-Kennung,
+nachgestellter Statusleiste (9:41), Rundgang und Hinweise ausgeblendet, Merkliste mit vier Beispielen nur im
+Gerätespeicher, kein Konto. Werkzeuge: `app/store-bilder/werkzeug/aufnehmen.py` und `setzen.py`.
+
+| Nr. | Überschrift (Gold-Zeile / Titel) | Motiv |
+|---|---|---|
+| 1 | Jeden Tag aktuell / Was geht heute in Düsseldorf? | Startseite |
+| 2 | Jeden Donnerstag neu / Die besten Tipps fürs Wochenende | `/wochenende` mit Umschalter |
+| 3 | Zeit, Ort, Tickets / Alles zum Event auf einen Blick | Klassik Radio Live in Concert |
+| 4 | Guides / Die besten Orte der Stadt | `/guides` |
+| 5 | Merkliste / Merken mit einem Tipp | Merkliste, Konto-Hinweis ausgeblendet |
+| 6 | Mein dies.das / Alles Wichtige an einem Ort | Profil als Gast |
+
+**Vor dem Hochladen offen:** (1) Die Bilder zeigen Veranstalterfotos (Klassik Radio, NHL Global Series u. a.). In der
+App-Werbung brauchen wir dafür dieselbe Erlaubnis wie bei Social-Folien, sonst Events mit eigenem oder freigegebenem
+Bild wählen bzw. neu aufnehmen. (2) Profil zeigt „nicht angemeldet“; mit dem Prüfer-Konto am Gerät wäre es voller.
+(3) Sobald die Ausflugsideen live sind, Motiv 4 neu aufnehmen. (4) Die Inhalte sind vom 17.12. (Weihnachtsmärkte,
+Dezember-Daten); kurz vor der Einreichung neu rendern.
+
 **Screenshots, Vorschlag: am echten Gerät aufnehmen** (Plan A13 „aus der laufenden App“). Vor dem Aufnehmen: helles
 Design, Uhrzeit egal, kein Rundgang und kein Konto-Hinweis offen; angemeldet mit dem Prüfer-Konto, damit Merkliste und
 Profil gefüllt sind.
