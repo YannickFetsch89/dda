@@ -98,3 +98,9 @@ und Push-OK, dann Probelauf auf GitHub und Bericht an den Auftraggeber. **17.12.
 (`docs/instagram-handles-probe-2026-12-17.md`): 97 von 134 Orten mit Kandidat (58 sicher). Offene Verbesserungen vor
 Schritt 2: eigene Unterseiten auf duesseldorf.de zulassen, Wiederholung bei Verbindungsfehlern, Plattform-Konten (@wix …)
 ausschließen (siehe Plan, Historie 17.12.).
+
+## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
+Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und
+Ausflüge in und um Düsseldorf“ wurde am 17.12. für Version 1 der App aus den Store-Texten genommen (Ausflüge noch nicht
+live). Nach dem Livegang Texte wieder ergänzen und ein weiteres Store-Bild mit einem Ausflugstipp. Einzelheiten:
+`docs/store-auftritt-2026-12-16.md` Abschnitt 12 (App-Sitzung). Keine Arbeit für die Orte-Sitzung außer dem Hinweis.
