@@ -125,6 +125,10 @@ Antworten des Auftraggebers (16.12.2026): F1–F5 wie vorgeschlagen; F6 ja, mit 
   Arbeit); nach Erfahrung ggf. „sicher“ automatisch.* → **alles bestätigen**
 - **F4 Wo läuft der Abgleich:** (a) GitHub-Workflow von Hand (Token liegt dort, nichts lokal) · (b) lokal mit
   ausgefüllter `secrets/meta.env`. *Vorschlag: (a)*, Sammeln und Abgleich in einem Lauf. → **(a)**
+  Nachtrag 17.12.2026: (a) widerspricht Social-Plan E13 (Token nur auf dem Server, in keinem GitHub-Job). Der
+  Auftraggeber hat eine **Ausnahme** für `instagram-handles.yml` freigegeben; Auflagen im Schutztest
+  `web/tests/social-bildquellen.test.ts` (nur `workflow_dispatch`, `contents: read`, Token nur einmal als Umgebung,
+  kein echo/printenv/set -x, Eingabe nie in der Shell-Zeile); in E13 vermerkt.
 - **F5 Wiederholung:** monatlicher Zeitplan hinter Schalter `INSTAGRAM_HANDLES_AKTIV` oder nur von Hand?
   *Vorschlag: von Hand, Zeitplan nach Welle 2.* → **von Hand**
 - **F6 Mehrere Häuser, ein Konto** (Stadtbüchereien, Theaterhaus mit mehreren Bühnen): zulassen. *Vorschlag: ja* – Social
@@ -188,6 +192,8 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
 - 16.12.2026: Cursor-Nachprüfung des kompletten Plans „freigabefähig: ja“; Punkte A–D eingearbeitet.
 - 16.12.2026: Schritt 0 gebaut (Prüfskript, Workflow „Instagram-Handles“ nur von Hand, `instagram_manage_insights` in
   `PFLICHT_RECHTE`), Tests grün; wartet auf Cursor-Prüfung und Push-OK.
+- 17.12.2026: Cursor-Prüfung Schritt 0 „pushfähig: ja“, geringe Befunde behoben; Ausnahme zu Social-E13 für den
+  Workflow (Auftraggeber), Schutztest mit Auflagen; Push freigegeben.
 
 ---
 
