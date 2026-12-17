@@ -43,6 +43,7 @@ from dotenv import load_dotenv
 load_dotenv(Path("web/.env.local"))
 load_dotenv()
 
+from scraper.orte.foto_kennung import foto_kennung  # noqa: E402
 from scraper.orte.ortsbilder import abrufen, kopfzeilen, robots_erlaubt  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -303,7 +304,7 @@ def google_kandidaten(ort: dict, key: str) -> tuple[list[dict], int]:
     inhaber, nutzer = [], []
     for f in fotos:
         autor = ((f.get("authorAttributions") or [{}])[0])
-        eintrag = {"name": f.get("name"), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
+        eintrag = {"name": f.get("name"), "kennung": foto_kennung(f), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
                    "autor": autor.get("displayName"), "autor_url": autor.get("uri")}
         (inhaber if ist_inhaber(eintrag["autor"] or "", ort["name"]) else nutzer).append(eintrag)
     auswahl = sorted(inhaber, key=lambda f: not quer(f))[:MAX_GOOGLE_INHABER] + sorted(nutzer, key=lambda f: not quer(f))[:MAX_GOOGLE_NUTZER]
@@ -325,7 +326,7 @@ def google_kandidaten(ort: dict, key: str) -> tuple[list[dict], int]:
             logger.warning("%s: Google-Foto nicht ladbar (HTTP %s)", ort["name"], r.status_code)
             continue
         quelle = "google_inhaber" if f in inhaber else "google_nutzer"
-        kandidaten.append({"quelle": quelle, "google_foto": f["name"], "breite": f["breite"], "hoehe": f["hoehe"],
+        kandidaten.append({"quelle": quelle, "google_foto": f["name"], "kennung": f["kennung"], "breite": f["breite"], "hoehe": f["hoehe"],
                            "autor": f["autor"], "autor_url": f["autor_url"], "_daten": r.content, "nachweis": f["autor"],
                            "heute": f is heute})
     return kandidaten, abrufe

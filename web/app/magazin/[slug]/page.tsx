@@ -13,7 +13,7 @@ import {
 import { heroFuer, zuschnittUrl } from "@/lib/magazin-bilder";
 import { autorenLaden, beitraegeLaden, beitragLaden, eventsFuerIds, magazinHeute, orteFuerSlugs } from "@/lib/magazin-daten";
 import { artikelJsonLd } from "@/lib/magazin-json-ld";
-import { inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
+import { eigeneNummern, inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
 import { MAGAZIN_VERLINKT } from "@/lib/schalter";
 import { seitenMetadaten } from "@/lib/seo";
 
@@ -119,11 +119,15 @@ async function BeitragInhalt({ params }: Props) {
       {toc.length > 0 && (
         <details className="mz-toc" open>
           <summary>Inhalt</summary>
-          <ol>{toc.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.text}</a></li>)}</ol>
+          {eigeneNummern(toc) ? (
+            <ul className="mz-toc-eigen" aria-label="Inhalt">{toc.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.text}</a></li>)}</ul>
+          ) : (
+            <ol aria-label="Inhalt">{toc.map((t) => <li key={t.id}><a href={`#${t.id}`}>{t.text}</a></li>)}</ol>
+          )}
         </details>
       )}
 
-      <MagazinText bloecke={bloecke} events={events} orte={orte} heute={heute} />
+      <MagazinText bloecke={bloecke} events={events} orte={orte} heute={heute} beitragId={b.id} />
 
       {b.faq?.length ? (
         <section className="mz-faq" aria-labelledby="mz-faq">

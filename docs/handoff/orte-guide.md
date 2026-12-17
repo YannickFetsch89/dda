@@ -71,9 +71,41 @@ Stand 09.12.2026:
   Filter „Foto neu wählen“, Hinweis im Bild-Abschnitt, Cockpit-Aufgabe), solange das markierte Foto noch gespeichert ist.
   Cursor-Prüfung `docs/cursor-pruefung-google-fotos-2026-12-09.md`: abnahmefähig hinter dem Schalter, Befunde 2, 3, 6
   eingearbeitet (siehe Probelauf-Bericht, Abschnitt „Cursor-Prüfung“). Deploy nur nach OK des Auftraggebers.
-  Scharfschalten: erst Workflow „Google-Fotos erneuern“ einmal als `probe`, Stichprobe „Fotograf und Maße“ im Admin,
-  dann Variable `GOOGLE_FOTOS_ERNEUERN=1`; ersten Lauf am 14.12.2026 beobachten.
+  Live seit 09.12. (a9a7d87). Probe auf GitHub sauber, Stichprobe „Fotograf und Maße“ 12/12 gleiches Bild.
+  Variable `GOOGLE_FOTOS_ERNEUERN=1` gesetzt (09.12.). Erster Lauf 14.12.: 674 erneuert, 36 markiert, 130 verschoben.
+  15.12.: feste Foto-Kennung (`google_foto.kennung` aus `googleMapsUri`, `scraper/orte/foto_kennung.py`) – Job findet Fotos
+  ohne Bildabruf wieder, Werkzeuge und Admin speichern sie mit (SQL `database/orte_foto_kennung_2026-12-15.sql`).
+  Cursor-Prüfung abnahmefähig (Befund 1 bewusst gelassen: Google-Foto bleibt Rückfall neben eigenem Titelbild). Live
+  seit 16.12. (74f40ac), SQL ausgeführt (4 × ok). Nächster Lauf 28.12.: Kennungen werden nachgetragen; ~240 mehrdeutige
+  Bilder brauchen je einen letzten Bildvergleich (bis etwa Ende Januar). Danach Website-Log auf „Ort-Foto … HTTP 400“ prüfen.
 - Website-Bilder von Fass und Im Dom laufen über den Bild-Proxy (keine eigene Kopie wie bei `kopie_ablegen`).
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
   `foto_manuell`, eigenes Titelbild) und setzt nur bei Orten ohne Bild Googles erstes Foto (`foto_behalten`).
+
+## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
+Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der
+Häuser sammeln, über Meta Business Discovery abgleichen, im Admin bestätigen → `orte.instagram` (Social nutzt das Feld
+schon für @-Erwähnungen, `docs/handoff/social.md`). Bestand: `instagram` überall leer, 135 Orte mit kommenden Events,
+42 % der kommenden Events ohne `ort_id`. Stichprobe Websites 9/15 Treffer; Business Discovery noch ungetestet (lokale
+`secrets/meta.env` leer, Token nur als GitHub-Secret). Plan zweimal von Cursor geprüft („freigabefähig: ja“).
+Schritt 0 gebaut, nicht gepusht: `scraper/orte/instagram_abgleich.py --test` + Workflow „Instagram-Handles“ (nur von
+Hand, schreibt nichts); Prüfauftrag `docs/cursor-auftrag-instagram-schritt0-2026-12-16.md`. Nach Push: Workflow starten,
+Ergebnis in der Job-Zusammenfassung. **17.12.: live (a2029d5), Schritt 0 erfolgreich** – alle nötigen Rechte da
+(kein neuer Token), 5/5 Häuser gelesen. **Schritt 1 gebaut, nicht gepusht** (`scraper/orte/instagram_handles.py
+--probe`, Workflow-Aufgabe „probe“, schreibt nichts); wartet auf Cursor (`docs/cursor-auftrag-instagram-schritt1-2026-12-17.md`)
+und Push-OK, dann Probelauf auf GitHub und Bericht an den Auftraggeber. **17.12.: live (53087ad), Probe gelaufen**
+(`docs/instagram-handles-probe-2026-12-17.md`): 97 von 134 Orten mit Kandidat (58 sicher). Offene Verbesserungen vor
+Schritt 2: eigene Unterseiten auf duesseldorf.de zulassen, Wiederholung bei Verbindungsfehlern, Plattform-Konten (@wix …)
+ausschließen (siehe Plan, Historie 17.12.). **17.12.: Verbesserungen live (e5dbed9), Probe 2**
+(`docs/instagram-handles-probe-2-2026-12-17.md`): 110/134 mit Kandidat, Orte mit ≥ 10 Events 46/53 (87 %).
+**Schritte 2+3 gebaut, nicht gepusht** (SQL `database/orte_instagram_2026-12-17.sql` noch nicht ausgeführt, Admin-Abschnitt
+„Instagram“, Filter, Cockpit): wartet auf Cursor (`docs/cursor-auftrag-instagram-schritt2-3-2026-12-17.md`), dann SQL
+durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufgabe „schreiben“ über
+`ort_instagram_kandidaten_setzen`), Bestätigung im Admin.
+
+## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
+Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und
+Ausflüge in und um Düsseldorf“ wurde am 17.12. für Version 1 der App aus den Store-Texten genommen (Ausflüge noch nicht
+live). Nach dem Livegang Texte wieder ergänzen und ein weiteres Store-Bild mit einem Ausflugstipp. Einzelheiten:
+`docs/store-auftritt-2026-12-16.md` Abschnitt 12 (App-Sitzung). Keine Arbeit für die Orte-Sitzung außer dem Hinweis.

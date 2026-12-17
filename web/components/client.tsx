@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { MAGAZIN_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
-import { appTeilen } from "@/lib/app";
+import { APP_PUSH, MAGAZIN_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { heuteBerlin } from "@/lib/datum";
+import { wannVormerken } from "@/lib/wann";
+import { appTeilen, externOeffnen, istApp } from "@/lib/app";
 import {
   KONTO_EVENT, angemeldetOhneAlter, kontomodus, merkAbonnieren, merkenUmschalten, merkSnapshot, SCHLUESSEL, type KontoZustand,
 } from "@/lib/konto/merk-store";
@@ -31,7 +33,13 @@ function erstesMerkenMelden() {
   window.dispatchEvent(new Event(ERSTES_MERKEN_EVENT));
 }
 
-export function HerzButton({ id, titel, gross = false }: { id: string; titel: string; gross?: boolean }) {
+/**
+ * Herz. laufzeit nur bei mehrtägigen Events: In der App mit Konto öffnet danach „Wann willst du hin?“ (Plan App A19,
+ * Schalter APP_PUSH), sobald der Server das Merken im Konto bestätigt hat.
+ */
+export function HerzButton({
+  id, titel, gross = false, laufzeit,
+}: { id: string; titel: string; gross?: boolean; laufzeit?: { datum: string; datumBis: string | null } }) {
   const gemerkt = useMerkliste().includes(id);
   return (
     <button
@@ -42,7 +50,11 @@ export function HerzButton({ id, titel, gross = false }: { id: string; titel: st
       onClick={(ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        if (merkenUmschalten(id)) erstesMerkenMelden();
+        const jetztGemerkt = merkenUmschalten(id);
+        if (jetztGemerkt) erstesMerkenMelden();
+        if (jetztGemerkt && APP_PUSH && laufzeit?.datumBis && istApp() && kontomodus()) {
+          wannVormerken({ id, titel, datum: laufzeit.datum, datumBis: laufzeit.datumBis }, heuteBerlin());
+        }
       }}
     >
       <span className="icon" aria-hidden data-icon="favorite" />
@@ -99,7 +111,16 @@ export function BildImg({
       {/* Externe Bilder aus vielen Quellen, daher kein next/image */}
       {vollstaendig && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={`${aktuell}-hg`} className="bild__unscharf" src={aktuell} alt="" aria-hidden referrerPolicy="no-referrer" />
+        <img
+          key={`${aktuell}-hg`}
+          className="bild__unscharf"
+          src={aktuell}
+          alt=""
+          aria-hidden
+          referrerPolicy="no-referrer"
+          // Unscharfer Füllrand mit demselben Ausschnitt wie das Bild (Cursor-Prüfung Event-Bild-Fokus, Befund 1)
+          style={fokus && !istSymbol ? { objectPosition: fokus } : undefined}
+        />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -141,6 +162,30 @@ function karteZustimmung(): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Stand und Widerruf der dauerhaften Karten-Zustimmung auf der Datenschutzseite (Rechtliche Prüfung 17.12.2026, F8 b).
+ * In der App lässt sich der Gerätespeicher nicht wie im Browser löschen; deshalb hier ein eigener Knopf.
+ */
+export function KartenZustimmung() {
+  const zugestimmt = useSyncExternalStore(karteAbonnieren, karteZustimmung, () => false);
+  const zuruecknehmen = () => {
+    try {
+      window.localStorage.removeItem(KARTE_KEY);
+    } catch {
+      // Speicher gesperrt: dann war auch nichts gespeichert
+    }
+    window.dispatchEvent(new Event(KARTE_EVENT));
+  };
+  return zugestimmt ? (
+    <span className="karten-zustimmung">
+      {" "}Auf diesem Gerät ist „Karte anzeigen“ gespeichert.{" "}
+      <button type="button" className="konto-textknopf" onClick={zuruecknehmen}>Zustimmung zurücknehmen</button>
+    </span>
+  ) : (
+    <span className="karten-zustimmung" role="status"> Auf diesem Gerät ist keine dauerhafte Zustimmung gespeichert.</span>
+  );
 }
 
 export function GoogleKarte({ adresse, routeUrl }: { adresse: string; routeUrl: string }) {
@@ -197,16 +242,23 @@ export function GoogleKarte({ adresse, routeUrl }: { adresse: string; routeUrl: 
 
 const WOERTER = ["heute", "heute Abend", "am Rhein", "am Wochenende"];
 
-export function ClaimWort() {
+/**
+ * Goldenes Wort im Claim der Startseite. Ohne `fest` (heute gewählt) rotiert es ab „heute“; mit `fest` (anderer Tag
+ * oder Zeitraum gewählt, lib/datum.ts claimZeitraum) steht dort fest dieser Tag (Auftraggeber 15.12.2026).
+ * Die Startseite gibt einen key je Wort mit, damit die Rotation nach einem festen Tag wieder bei „heute“ beginnt.
+ */
+export function ClaimWort({ fest }: { fest?: string | null }) {
   const [i, setI] = useState(0);
   useEffect(() => {
+    if (fest) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setI((x) => (x + 1) % WOERTER.length), 2400);
     return () => clearInterval(t);
-  }, []);
+  }, [fest]);
+  const wort = fest || WOERTER[i];
   return (
-    <span key={WOERTER[i]} className="claim-wort" aria-live="off">
-      {WOERTER[i]}
+    <span key={wort} className="claim-wort" aria-live="off">
+      {wort}
     </span>
   );
 }
@@ -312,7 +364,7 @@ function istAktiv(pfad: string | null, href: string) {
 }
 
 // Profil-Tab: Übersicht und Unterseiten von Mein dies.das samt „Für dich“; für Gäste auch Anmelden & Co.
-const PROFIL_PFADE = new Set(["/konto", "/konto/einstellungen", "/konto/datenschutz", "/konto/interessen", "/konto/erlebt", "/konto/willkommen", "/konto/fuer-dich"]);
+const PROFIL_PFADE = new Set(["/konto", "/konto/einstellungen", "/konto/datenschutz", "/konto/interessen", "/konto/erlebt", "/konto/willkommen", "/konto/fuer-dich", "/konto/mitteilungen"]);
 export function istAktivKonto(pfad: string | null, href: string) {
   if (pfad === null) return false;
   if (href === "/konto") return PROFIL_PFADE.has(pfad);
@@ -401,7 +453,7 @@ const NAV = [
   ...(MAGAZIN_VERLINKT ? [{ href: "/magazin", label: "Magazin" }] : []),
 ];
 
-type MenueLink = { href: string; label: string; icon: string; trenner?: boolean };
+export type MenueLink = { href: string; label: string; icon: string; trenner?: boolean };
 
 export const EVENT_LINKS: MenueLink[] = [
   { href: "/entdecken", label: "Alle Events", icon: "event" },
@@ -424,44 +476,70 @@ export const GUIDE_LINKS: MenueLink[] = [
 ];
 
 /** Aufklappmenü im Kopf (Events, Guides): gleiche Form, damit beide Welten gleich viel Gewicht haben */
-function KopfMenue({ titel, aktiv, links, pfad, links_buendig = false }: {
+function MenueLinks({ links, pfad }: { links: MenueLink[]; pfad: string | null }) {
+  return links.map((g) => (
+    <Fragment key={g.href}>
+      {g.trenner && <span className="kopf__menue-trenner" aria-hidden />}
+      <Link href={g.href} aria-current={pfad === g.href ? "page" : undefined}>
+        <span className="icon" aria-hidden data-icon={g.icon} />{g.label}
+      </Link>
+    </Fragment>
+  ));
+}
+
+/**
+ * Aufklappmenü im Kopf (Events, Guides): gleiche Form, damit beide Welten gleich viel Gewicht haben.
+ * spalte2: zweite Spalte mit Überschrift (Events: alle Kategorien, seit die Chip-Leiste am Desktop wegrollt,
+ * Plan App-Erlebnis N2).
+ */
+function KopfMenue({ titel, aktiv, links, pfad, links_buendig = false, spalte2 }: {
   titel: string; aktiv: boolean; links: MenueLink[]; pfad: string | null; links_buendig?: boolean;
+  spalte2?: { titel: string; links: MenueLink[] };
 }) {
   return (
     <details className={links_buendig ? "kopf__guides kopf__guides--links" : "kopf__guides"}>
       <summary className={aktiv ? "is-aktiv" : ""}>
         {titel}<span className="icon" aria-hidden data-icon="expand_more" />
       </summary>
-      <div className="kopf__guides-menue">
-        {links.map((g) => (
-          <Fragment key={g.href}>
-            {g.trenner && <span className="kopf__menue-trenner" aria-hidden />}
-            <Link href={g.href} aria-current={pfad === g.href ? "page" : undefined}>
-              <span className="icon" aria-hidden data-icon={g.icon} />{g.label}
-            </Link>
-          </Fragment>
-        ))}
-      </div>
+      {spalte2 ? (
+        <div className="kopf__guides-menue kopf__guides-menue--zwei">
+          <div className="kopf__menue-spalte">
+            <MenueLinks links={links} pfad={pfad} />
+          </div>
+          <div className="kopf__menue-spalte">
+            <span className="kopf__menue-titel">{spalte2.titel}</span>
+            <MenueLinks links={spalte2.links} pfad={pfad} />
+          </div>
+        </div>
+      ) : (
+        <div className="kopf__guides-menue">
+          <MenueLinks links={links} pfad={pfad} />
+        </div>
+      )}
     </details>
   );
 }
 
-function KopfNavMitPfad() {
-  return <KopfNavListe pfad={usePathname()} />;
+function KopfNavMitPfad({ kategorien }: { kategorien: MenueLink[] }) {
+  return <KopfNavListe pfad={usePathname()} kategorien={kategorien} />;
 }
 
-export function KopfNav() {
+/** kategorien: kommen vom Server (rahmen.tsx), damit die Kategorie-Daten nicht im Browser-Code landen */
+export function KopfNav({ kategorien = [] }: { kategorien?: MenueLink[] }) {
   return (
-    <Suspense fallback={<KopfNavListe pfad={null} />}>
-      <KopfNavMitPfad />
+    <Suspense fallback={<KopfNavListe pfad={null} kategorien={kategorien} />}>
+      <KopfNavMitPfad kategorien={kategorien} />
     </Suspense>
   );
 }
 
-function KopfNavListe({ pfad }: { pfad: string | null }) {
+function KopfNavListe({ pfad, kategorien }: { pfad: string | null; kategorien: MenueLink[] }) {
   return (
     <nav className="kopf__nav" aria-label="Bereiche">
-      <KopfMenue titel="Events" aktiv={istEventSeite(pfad)} links={EVENT_LINKS} pfad={pfad} links_buendig />
+      <KopfMenue
+        titel="Events" aktiv={istEventSeite(pfad)} links={EVENT_LINKS} pfad={pfad} links_buendig
+        spalte2={kategorien.length ? { titel: "Kategorien", links: kategorien } : undefined}
+      />
       <KopfMenue titel="Guides" aktiv={istGuideSeite(pfad)} links={GUIDE_LINKS} pfad={pfad} />
       {NAV.map((n) => (
         <Link key={n.href} href={n.href} aria-current={istAktiv(pfad, n.href) ? "page" : undefined}>
@@ -472,16 +550,70 @@ function KopfNavListe({ pfad }: { pfad: string | null }) {
   );
 }
 
+// ---------- Leiste in den Guides (Plan App-Erlebnis 2d) ----------
+
+/** Scrollstand der Leiste, an dem der Guides-Teil beginnt (12 px Luft davor; gleiche Rechnung in lib/leiste-skript.ts) */
+function leisteGuidesStart(reihe: HTMLElement, anker: HTMLElement): number {
+  return Math.max(0, anker.getBoundingClientRect().left - reihe.getBoundingClientRect().left + reihe.scrollLeft - 12);
+}
+
+/**
+ * Leiste am Handy auf den Guides-Teil (`guides` true) oder an den Anfang schieben. Am Desktop ohne Wirkung.
+ * Für den Wechsel zwischen Events und Guides ohne Neuladen (LeisteBereich unten).
+ */
+function leisteBereich(guides: boolean, verhalten: ScrollBehavior = "smooth"): void {
+  const nav = document.getElementById("katleiste");
+  const reihe = nav?.querySelector<HTMLElement>(".katleiste__inner");
+  const anker = nav?.querySelector<HTMLElement>('[data-anker="guides"]');
+  if (!reihe || !anker || !window.matchMedia("(max-width: 1199px)").matches) return;
+  reihe.scrollTo({ left: guides ? leisteGuidesStart(reihe, anker) : 0, behavior: verhalten });
+}
+
 // ---------- Leiste unter dem Kopf: einklappen beim Scrollen (Mockup-Variante 3, Auftraggeber 27.11.2026) ----------
 
 /**
  * Unter 1200 px klappt die Leiste (rahmen.tsx, #katleiste) beim Runterscrollen auf die goldenen Wörter
  * „EVENTS · GUIDES“ ein. „Events“ klappt sie am Anfang auf, „Guides“ klappt sie auf und schiebt sie zu den Guides.
  * Ein zweiter Tipp oder weiteres Scrollen klappt sie wieder ein; ganz oben ist sie immer offen.
- * Nur wenn die Leiste klebt (nicht auf den Guide-Seiten, dort hat sie position: relative) – sonst würde das
- * Einklappen außerhalb des Blickfelds nur den Inhalt verschieben.
+ * Nur wenn die Leiste klebt (unter 1200 px überall, auch auf den Guide-Seiten, Plan App-Erlebnis N4) – sonst würde
+ * das Einklappen außerhalb des Blickfelds nur den Inhalt verschieben.
  */
+/**
+ * Wechsel zwischen Events und Guides ohne Neuladen (Plan App-Erlebnis G2): Die Leiste folgt dem sichtbaren Pfad, nicht dem
+ * Ein-/Aushängen einer Seite – Next hält verlassene Seiten versteckt im DOM (Cursor-Prüfung 5, Befund 1). Beim ersten
+ * Laden hat LEISTE_GUIDES_SKRIPT (lib/leiste-skript.ts) die Position schon gesetzt; bewegt wird nur bei einem Wechsel.
+ */
+export function bereichGewechselt(vorher: string | null, jetzt: string): boolean | null {
+  const neu = istGuideSeite(jetzt);
+  if (vorher === null || istGuideSeite(vorher) === neu) return null;
+  return neu;
+}
+
+function LeisteBereich() {
+  const pfad = usePathname();
+  const vorher = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pfad) return;
+    const wechsel = bereichGewechselt(vorher.current, pfad);
+    vorher.current = pfad;
+    if (wechsel !== null) leisteBereich(wechsel);
+  }, [pfad]);
+  return null;
+}
+
 export function LeisteVerhalten() {
+  return (
+    <>
+      {/* Suspense: usePathname würde sonst das Prerendering blockieren (wie bei der Tab-Leiste) */}
+      <Suspense fallback={null}>
+        <LeisteBereich />
+      </Suspense>
+      <LeisteEinklappen />
+    </>
+  );
+}
+
+function LeisteEinklappen() {
   useEffect(() => {
     const nav = document.getElementById("katleiste");
     const reihe = nav?.querySelector<HTMLElement>(".katleiste__inner");
@@ -494,7 +626,7 @@ export function LeisteVerhalten() {
     let offenBeiY = 0; // Scrollstand beim Aufklappen
 
     const aktiv = () => schmal.matches && getComputedStyle(nav).position === "sticky";
-    const guidesStart = () => Math.max(0, anker.getBoundingClientRect().left - reihe.getBoundingClientRect().left + reihe.scrollLeft - 12);
+    const guidesStart = () => leisteGuidesStart(reihe, anker);
     const zeichnen = () => {
       nav.classList.toggle("is-zu", zu);
       nav.classList.toggle("is-offen", zu && offen);
@@ -642,9 +774,10 @@ export function TeilenLeiste({ titel, pfad }: { titel: string; pfad: string }) {
       <button
         type="button"
         onClick={async () => {
-          // In der App über das Teilen-Menü des Handys (Plan App A3, Abschnitt 5)
-          if (await appTeilen(titel, url())) return;
-          window.open(`https://wa.me/?text=${encodeURIComponent(`${titel} ${url()}`)}`, "_blank", "noopener");
+          const wa = `https://wa.me/?text=${encodeURIComponent(`${titel} ${url()}`)}`;
+          // In der App direkt WhatsApp öffnen statt des Teilen-Menüs (Xiaomi-Prüfung 14.12.2026, Befund 17a)
+          if (istApp()) return void externOeffnen(wa);
+          window.open(wa, "_blank", "noopener");
         }}
       >
         <span className="icon" aria-hidden data-icon="chat" />WhatsApp
@@ -675,9 +808,14 @@ export function TeilenLeiste({ titel, pfad }: { titel: string; pfad: string }) {
           setKopiert(true);
           setTimeout(() => setKopiert(false), 2000);
         }}
+        data-kopiert={kopiert ? "" : undefined}
       >
         <span className="icon" aria-hidden data-icon="link" />
-        {kopiert ? "Kopiert!" : "Link kopieren"}
+        {/* Beide Texte übereinander, der längere bestimmt die Breite: der Knopf springt nicht (Befund 17c) */}
+        <span className="teilen__wechsel">
+          <span aria-hidden={kopiert}>Link kopieren</span>
+          <span aria-hidden={!kopiert}>Kopiert!</span>
+        </span>
       </button>
     </div>
   );

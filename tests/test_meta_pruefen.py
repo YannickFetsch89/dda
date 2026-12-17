@@ -44,6 +44,8 @@ class TokenSchutz(unittest.TestCase):
         self.assertIn("ads_read", mp.PFLICHT_RECHTE)
         self.assertIn("instagram_content_publish", mp.PFLICHT_RECHTE)
         self.assertIn("pages_manage_posts", mp.PFLICHT_RECHTE)
+        # Business Discovery (Plan Instagram-Handles, Cursor-Befund 1)
+        self.assertIn("instagram_manage_insights", mp.PFLICHT_RECHTE)
 
 
 if __name__ == "__main__":

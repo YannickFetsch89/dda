@@ -17,6 +17,8 @@ import { anzeigeTitel, zeitKurz } from "@/lib/termine";
 import { kurzBeschreibung } from "@/lib/beschreibung";
 import { WochenvorschauKasten } from "@/components/magazin-verweise";
 import { EventsUmschalter } from "@/components/events-umschalter";
+import { PushKasten } from "@/components/push";
+import { APP_PUSH } from "@/lib/schalter";
 
 export async function generateMetadata(props: PageProps<"/wochenende">): Promise<Metadata> {
   return seitenMetadaten({
@@ -126,6 +128,8 @@ function WochenendeAnsicht({ pool, sensibel, tagWahl }: { pool: EventPool; sensi
             Alle Events am Wochenende
           </Link>
         </div>
+        {/* Wochenend-Tipps per Push, nur in der App; hier auch der Widerruf (Plan App Abschnitt 4 Punkt 4) */}
+        {APP_PUSH && <PushKasten widerruf />}
         {/* „Die ganze Woche“ (Plan Redaktion 5.9): Wochenvorschau, die dieses Wochenende abdeckt */}
         <WochenvorschauKasten von={tage[0].tag} bis={tage[2].tag} />
       </div>

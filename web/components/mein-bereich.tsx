@@ -1,6 +1,7 @@
 "use client";
 // Mein dies.das (Plan Mein Bereich 3.1, 3.3, 3.5): Übersicht /konto, /konto/fuer-dich und /konto/erlebt.
 // Statische Hüllen; alles Persönliche kommt per Client-Abruf aus /api/konto/* (private, no-store).
+import { APP_PUSH } from "@/lib/schalter";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -122,6 +123,18 @@ function Uebersicht({ ich }: { ich: Ich }) {
               <span className="icon konto-liste__pfeil" aria-hidden data-icon="chevron_right" />
             </Link>
           </li>
+          {APP_PUSH && (
+            <li className="nur-app">
+              <Link href="/konto/mitteilungen">
+                <span className="icon" aria-hidden data-icon="notifications" />
+                <span>
+                  <b>Mitteilungen</b>
+                  <small>Erinnerungen an gemerkte Events und Wochenend-Tipps aufs Handy</small>
+                </span>
+                <span className="icon konto-liste__pfeil" aria-hidden data-icon="chevron_right" />
+              </Link>
+            </li>
+          )}
           <li>
             <Link href="/konto/datenschutz">
               <span className="icon" aria-hidden data-icon="privacy_tip" />

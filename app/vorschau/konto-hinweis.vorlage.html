@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorschau: Konto-Hinweis der App – dies.das.düsseldorf</title>
+<!--
+  Vorschau des Konto-Hinweises (Plan docs/plan-app-erlebnis-2026-12-14.md, E9–E11): der heutige Stand (A) und vier
+  gestalterische Alternativen (B–E) nebeneinander, jeweils mit dem freigegebenen Text. Nur zur Abstimmung mit dem
+  Auftraggeber; eingebaut wird danach nur die gewählte Variante (components/konto-hinweis.tsx, CSS .konto-blatt…).
+  Eigenständige Datei nach `node app/vorschau/bauen.mjs konto-hinweis` (Schriften eingebettet), per Doppelklick öffnen.
+-->
+<style>
+/* ---------- Schriften aus dem Repo ---------- */
+@font-face { font-family: "DDD Icons"; src: url("../../web/app/fonts/material-symbols-rounded.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "DDD Serif"; font-style: italic; font-weight: 400; src: url("../../web/lib/social/schriften/DMSerifDisplay-Italic.ttf") format("truetype"); }
+@font-face { font-family: "DDD Inter"; font-weight: 400; src: url("../../web/lib/social/schriften/Inter-Regular.ttf") format("truetype"); }
+@font-face { font-family: "DDD Inter"; font-weight: 500 900; src: url("../../web/lib/social/schriften/Inter-SemiBold.ttf") format("truetype"); }
+
+:root {
+  --navy: #1B2540; --gold: #C9A84C; --gold-tint: #f5eedb; --weiss: #F7F8FA;
+  --sans: "DDD Inter", Inter, system-ui, sans-serif;
+  --serif: "DDD Serif", "DM Serif Display", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--sans); background: #e9ebf0; color: var(--navy); padding: 24px 24px 40px; }
+body.dunkel { background: #05070b; color: #F7F8FA; }
+.icon {
+  font-family: "DDD Icons", "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 22px; line-height: 1;
+  display: inline-block; white-space: nowrap; direction: ltr; letter-spacing: normal; text-transform: none;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; font-feature-settings: "liga"; user-select: none;
+}
+.icon[data-icon]::before { content: attr(data-icon); }
+.icon--voll { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
+
+/* ---------- Steuerleiste ---------- */
+.kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 auto 20px; max-width: 2200px; }
+.kopf h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 28px; margin: 0; }
+.kopf p { margin: 0; font-size: 14px; opacity: 0.75; flex: 1 1 400px; }
+.kopf button {
+  font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 999px; border: 1.5px solid currentColor;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.reihe { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; max-width: 2200px; margin: 0 auto; }
+.spalte { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.spalte h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.spalte h2 small { display: block; font-weight: 400; opacity: 0.7; font-size: 13px; margin-top: 2px; max-width: 300px; text-align: center; }
+
+/* ---------- Handy-Rahmen ---------- */
+.handy-halter { width: calc(414px * var(--zoom)); height: calc(868px * var(--zoom)); }
+.handy {
+  width: 414px; height: 868px; padding: 12px; border-radius: 60px; background: #0b0d12;
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.45), inset 0 0 0 2px #2a2f3a; transform: scale(var(--zoom)); transform-origin: 0 0;
+}
+.bildschirm {
+  --sat: 59px; --sab: 34px;
+  --bg: #F7F8FA; --flaeche: #fff; --text: #1B2540; --text-body: #2d3748; --muted: #718096; --rand: #e2e8f0; --subtle: #f5f0e8;
+  position: relative; width: 390px; height: 844px; border-radius: 48px; overflow: hidden; isolation: isolate;
+  background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; cursor: pointer;
+}
+body.dunkel .bildschirm { --bg: #0d1117; --flaeche: #161b26; --text: #F7F8FA; --text-body: #F7F8FA; --muted: #a0aec0; --rand: #2d3748; --subtle: #1f2533; }
+.statusleiste {
+  position: absolute; z-index: 100; top: 0; left: 0; right: 0; height: var(--sat); display: flex; align-items: center;
+  justify-content: space-between; padding: 0 30px 0 38px; font-size: 16px; font-weight: 600; color: var(--text);
+}
+.statusleiste .icon { font-size: 18px; font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 20; }
+.insel { position: absolute; z-index: 101; top: 11px; left: 50%; width: 124px; height: 36px; margin-left: -62px; border-radius: 20px; background: #000; }
+
+/* ---------- nachgebaute App-Seite dahinter ---------- */
+.seite { position: absolute; inset: 0; padding-top: var(--sat); }
+.s-kopf { height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: var(--flaeche); border-bottom: 1px solid var(--rand); }
+.wm { font-family: var(--serif); font-style: italic; font-size: 21px; white-space: nowrap; }
+.wm b { color: var(--gold); font-weight: 400; }
+.s-leiste { display: flex; gap: 6px; padding: 10px 12px; background: var(--flaeche); }
+.s-kat { flex: 0 0 62px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; }
+.kreis { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--k-tint); color: var(--k-deep); }
+[data-k="musik"] { --k-tint: #FDE6E8; --k-deep: #A3202B; }
+[data-k="kultur"] { --k-tint: #EFE9F5; --k-deep: #4E3369; }
+[data-k="food"] { --k-tint: #FDEEE2; --k-deep: #8A4A17; }
+[data-k="nightlife"] { --k-tint: #E4E7EF; --k-deep: #1B2540; }
+[data-k="familie"] { --k-tint: #FFF1DC; --k-deep: #8A5A00; }
+[data-k="outdoor"] { --k-tint: #E4F4E5; --k-deep: #2A6B2D; }
+.s-held { margin: 14px 16px; height: 150px; border-radius: 20px; background: linear-gradient(135deg, #1B2540, #2d3a63); color: #fff; padding: 18px; }
+.s-held div { font-family: var(--serif); font-style: italic; font-size: 26px; line-height: 1.1; }
+.s-held div b { color: var(--gold); font-weight: 400; }
+.s-karte { margin: 10px 16px; height: 86px; border-radius: 16px; background: var(--flaeche); border: 1px solid var(--rand); display: flex; gap: 12px; padding: 10px; }
+.s-karte i { flex: 0 0 66px; border-radius: 12px; background: linear-gradient(135deg, #c8d3e6, #e9d9b3); }
+.s-karte span { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.s-karte span::before, .s-karte span::after { content: ""; height: 10px; border-radius: 5px; background: var(--rand); }
+.s-karte span::after { width: 60%; }
+.s-tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(58px + var(--sab)); background: var(--flaeche); border-top: 1px solid var(--rand); display: flex; justify-content: space-around; padding-top: 8px; color: var(--muted); }
+
+/* ---------- gemeinsamer Rahmen des Blatts ---------- */
+.hinter { position: absolute; inset: 0; z-index: 50; background: rgba(13, 17, 23, 0.45); }
+.blatt {
+  position: absolute; z-index: 60; left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0;
+  padding: 10px 24px calc(18px + var(--sab)); box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
+  animation: rein 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.bildschirm.neu .blatt { animation: none; }
+@keyframes rein { from { transform: translateY(105%); } to { transform: none; } }
+.griff { width: 40px; height: 5px; border-radius: 3px; background: var(--rand); margin: 0 auto 18px; }
+.knoepfe { display: flex; flex-direction: column; gap: 10px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 14px; font-weight: 700; font-size: 15px; text-decoration: none; }
+.btn--gold { background: var(--gold); color: var(--navy); }
+.btn--navy { background: var(--navy); color: #fff; }
+.btn--rand { border: 1.5px solid var(--text); color: var(--text); }
+.spaeter { text-align: center; padding: 8px; font-weight: 600; color: var(--muted); font-size: 15px; }
+
+/* ===== A: heute live ===== */
+.v-a .blatt { background: var(--flaeche); color: var(--text); border-radius: 20px 20px 0 0; }
+.v-a h3 { font-size: 24px; line-height: 1.2; margin: 0; font-weight: 700; }
+.v-a .unter { margin: 6px 0 18px; color: var(--muted); }
+.v-a ul { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.v-a li { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.v-a li .rund { flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--gold-tint); color: var(--navy); }
+.v-a .btn { height: 44px; font-size: 14px; }
+
+/* ===== B: Navy & Gold ===== */
+.v-b .blatt { background: var(--navy); color: #F7F8FA; overflow: hidden; }
+.v-b .blatt::before {
+  content: ""; position: absolute; right: -70px; top: -70px; width: 220px; height: 220px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 168, 76, 0.35), rgba(201, 168, 76, 0) 70%);
+}
+.v-b .griff { background: rgba(255, 255, 255, 0.25); }
+.v-b .wm { font-size: 17px; color: #F7F8FA; opacity: 0.9; }
+.v-b h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 38px; line-height: 1.02; margin: 14px 0 0; letter-spacing: -0.01em; }
+.v-b h3 em { color: var(--gold); font-style: italic; }
+.v-b .unter { margin: 10px 0 22px; color: #c4cbe0; font-size: 15px; }
+.v-b ul { list-style: none; margin: 0 0 24px; padding: 16px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; gap: 14px; }
+.v-b li { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 15px; }
+.v-b li .rund { flex: 0 0 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--gold); color: var(--gold); }
+.v-b .btn--rand { border-color: rgba(255, 255, 255, 0.5); color: #fff; }
+.v-b .spaeter { color: #9aa3bd; }
+
+/* ===== C: Kategorie-Wolke ===== */
+.v-c .blatt { background: var(--flaeche); color: var(--text); padding-top: 10px; }
+.v-c .wolke { position: relative; height: 128px; margin: 0 -24px 6px; }
+.v-c .wolke .kreis { position: absolute; box-shadow: 0 6px 16px rgba(27, 37, 64, 0.12); animation: schweben 3.2s ease-in-out infinite; }
+.v-c .wolke .kreis .icon { font-size: 22px; }
+.v-c .wolke .mitte {
+  position: absolute; left: 50%; top: 20px; width: 82px; height: 82px; margin-left: -41px; border-radius: 50%;
+  background: var(--gold); color: var(--navy); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 8px var(--gold-tint), 0 12px 26px rgba(201, 168, 76, 0.45);
+}
+body.dunkel .v-c .wolke .mitte { box-shadow: 0 0 0 8px rgba(201, 168, 76, 0.2), 0 12px 26px rgba(0, 0, 0, 0.4); }
+.v-c .wolke .mitte .icon { font-size: 40px; }
+@keyframes schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.v-c h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 32px; line-height: 1.05; margin: 0; text-align: center; }
+.v-c h3 em { color: var(--gold); font-style: italic; }
+.v-c .unter { margin: 8px 0 18px; color: var(--muted); text-align: center; font-size: 15px; }
+.v-c ul { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v-c li { background: var(--subtle); border-radius: 16px; padding: 14px 12px; font-weight: 600; font-size: 14px; line-height: 1.3; display: flex; flex-direction: column; gap: 8px; }
+.v-c li .icon { color: var(--gold); font-size: 26px; }
+.v-c .zweit { text-align: center; font-size: 15px; color: var(--text-body); padding: 6px; }
+.v-c .zweit b { color: var(--text); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+
+/* ===== D: Merkliste auf allen Geräten ===== */
+.v-d .blatt { background: var(--flaeche); color: var(--text); }
+.v-d .buehne { position: relative; height: 150px; margin: 0 -24px 14px; background: linear-gradient(180deg, var(--gold-tint), rgba(245, 238, 219, 0)); border-radius: 0; overflow: hidden; }
+body.dunkel .v-d .buehne { background: linear-gradient(180deg, rgba(201, 168, 76, 0.18), rgba(201, 168, 76, 0)); }
+.v-d .geraet { position: absolute; background: var(--flaeche); border: 2px solid var(--text); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.v-d .geraet--tablet { left: 58px; top: 26px; width: 170px; height: 118px; transform: rotate(-4deg); }
+.v-d .geraet--handy { left: 210px; top: 16px; width: 92px; height: 150px; border-radius: 18px; transform: rotate(5deg); }
+.v-d .mini { display: flex; gap: 6px; align-items: center; background: var(--bg); border-radius: 8px; padding: 5px; }
+.v-d .mini i { flex: 0 0 22px; height: 22px; border-radius: 6px; background: var(--k-tint); }
+.v-d .mini span { flex: 1; height: 6px; border-radius: 3px; background: var(--rand); }
+.v-d .mini .icon { font-size: 14px; color: var(--gold); }
+.v-d .sync {
+  position: absolute; left: 196px; top: 64px; width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--navy);
+  display: flex; align-items: center; justify-content: center; z-index: 2; box-shadow: 0 4px 10px rgba(0,0,0,.18);
+}
+.v-d .sync .icon { font-size: 20px; }
+.v-d h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 32px; line-height: 1.05; margin: 0; }
+.v-d .unter { margin: 8px 0 18px; color: var(--muted); font-size: 15px; }
+.v-d ul { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.v-d li { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; }
+.v-d li .icon { color: var(--gold); }
+
+/* ===== E: Goldband ===== */
+.v-e .blatt { background: var(--flaeche); color: var(--text); padding: 0 0 calc(18px + var(--sab)); overflow: hidden; }
+.v-e .band { background: var(--gold); color: var(--navy); padding: 10px 24px 22px; position: relative; overflow: hidden; }
+.v-e .band .griff { background: rgba(27, 37, 64, 0.25); }
+.v-e .band .deko { position: absolute; right: 14px; top: 6px; font-size: 120px; color: rgba(27, 37, 64, 0.1); font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 48; }
+.v-e .band .wm { font-size: 17px; position: relative; }
+.v-e .band .wm b { color: #fff; }
+.v-e h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 36px; line-height: 1.02; margin: 8px 0 0; position: relative; }
+.v-e .unter { margin: 8px 0 0; font-size: 15px; font-weight: 600; position: relative; }
+.v-e .rest { padding: 18px 24px 0; }
+.v-e ul { list-style: none; margin: 0 0 20px; padding: 0; }
+.v-e li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rand); font-weight: 600; font-size: 15px; }
+.v-e li:last-child { border-bottom: none; }
+.v-e li .icon { color: var(--gold); font-size: 24px; }
+body.dunkel .v-e .btn--navy { background: #F7F8FA; color: var(--navy); }
+
+/* ===== F: Mix aus B und C als Popup, G: dasselbe als Blatt unten (Auftraggeber 15.12.2026) ===== */
+:is(.v-f, .v-g) .hinter { background: rgba(5, 8, 14, 0.6); }
+:is(.v-f, .v-g) .blatt {
+  left: 16px; right: 16px; top: 50%; bottom: auto; transform: translateY(-50%); border-radius: 28px;
+  padding: 6px 22px 16px; color: #F7F8FA; overflow: hidden;
+  /* Gold läuft von oben rechts und von unten links weit in die Fläche (Auftraggeber 15.12.2026) */
+  background:
+    radial-gradient(120% 75% at 100% 0%, rgba(201, 168, 76, 0.55) 0%, rgba(201, 168, 76, 0.18) 38%, rgba(201, 168, 76, 0) 68%),
+    radial-gradient(110% 60% at 0% 100%, rgba(201, 168, 76, 0.42) 0%, rgba(201, 168, 76, 0.12) 40%, rgba(201, 168, 76, 0) 70%),
+    var(--navy);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  animation: auftauchen 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+@keyframes auftauchen { from { opacity: 0; transform: translateY(-46%) scale(0.92); } to { opacity: 1; transform: translateY(-50%) scale(1); } }
+:is(.v-f, .v-g) .wolke { position: relative; height: 124px; margin: 0 -22px 4px; }
+:is(.v-f, .v-g) .wolke .kreis { position: absolute; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); animation: schweben 3.2s ease-in-out infinite; }
+:is(.v-f, .v-g) .wolke .mitte {
+  position: absolute; left: 50%; top: 18px; width: 82px; height: 82px; margin-left: -41px; border-radius: 50%;
+  background: var(--gold); color: var(--navy); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 8px rgba(201, 168, 76, 0.18), 0 12px 30px rgba(201, 168, 76, 0.35);
+}
+:is(.v-f, .v-g) .wolke .mitte .icon { font-size: 40px; }
+:is(.v-f, .v-g) h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 36px; line-height: 1.02; margin: 0; text-align: center; letter-spacing: -0.01em; }
+:is(.v-f, .v-g) h3 em { color: var(--gold); font-style: italic; }
+:is(.v-f, .v-g) .unter { margin: 8px 0 18px; color: #c4cbe0; font-size: 15px; text-align: center; }
+:is(.v-f, .v-g) ul { list-style: none; margin: 0 0 20px; padding: 16px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; gap: 12px; }
+:is(.v-f, .v-g) li { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 15px; }
+:is(.v-f, .v-g) li .rund { flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--gold); color: var(--gold); }
+:is(.v-f, .v-g) li .rund .icon { font-size: 20px; }
+:is(.v-f, .v-g) .zweit { text-align: center; font-size: 15px; color: #c4cbe0; padding: 6px; }
+:is(.v-f, .v-g) .zweit b { color: #fff; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+:is(.v-f, .v-g) .spaeter { color: #9aa3bd; }
+/* G: unten ausgerichtet, volle Breite, mit Griff */
+.v-g .blatt {
+  left: 0; right: 0; top: auto; bottom: 0; transform: none; border-radius: 26px 26px 0 0;
+  padding: 10px 24px calc(16px + var(--sab)); animation: rein 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.v-g .griff { background: rgba(255, 255, 255, 0.25); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="kopf">
+  <h1>Konto-Hinweis: Varianten</h1>
+  <p>A–E: freigegebener Text, nur die Gestaltung ändert sich. F/G: Wunsch-Mix mit drittem Vorteil „Tickets noch einfacher kaufen“, als Popup (F) und als Blatt unten (G). Tippen auf ein Handy spielt das Einblenden erneut ab.</p>
+  <button type="button" id="dunkel">Dunkles Design</button>
+  <button type="button" id="nochmal">Alle neu einblenden</button>
+</div>
+
+<div class="reihe" id="reihe"></div>
+
+<!-- Seite hinter dem Blatt (für alle gleich) -->
+<template id="seite">
+  <div class="statusleiste"><span>9:41</span><span class="statusleiste__rechts"><span class="icon" data-icon="signal_cellular_alt"></span><span class="icon" data-icon="wifi"></span><span class="icon" data-icon="battery_full"></span></span></div>
+  <div class="insel"></div>
+  <div class="seite">
+    <div class="s-kopf"><span class="wm">dies<b>.</b>das<b>.</b>düsseldorf</span><span class="icon" data-icon="search"></span></div>
+    <div class="s-leiste">
+      <span class="s-kat" data-k="kultur"><span class="kreis"><span class="icon" data-icon="theater_comedy"></span></span>Kultur</span>
+      <span class="s-kat" data-k="musik"><span class="kreis"><span class="icon" data-icon="music_note"></span></span>Musik</span>
+      <span class="s-kat" data-k="food"><span class="kreis"><span class="icon" data-icon="ramen_dining"></span></span>Food</span>
+      <span class="s-kat" data-k="outdoor"><span class="kreis"><span class="icon" data-icon="park"></span></span>Outdoor</span>
+      <span class="s-kat" data-k="nightlife"><span class="kreis"><span class="icon" data-icon="nightlife"></span></span>Nightlife</span>
+    </div>
+    <div class="s-held"><div>Was geht <b>heute</b> in Düsseldorf?</div></div>
+    <div class="s-karte"><i></i><span></span></div>
+    <div class="s-karte"><i></i><span></span></div>
+    <div class="s-karte"><i></i><span></span></div>
+    <div class="s-tabbar"><span class="icon" data-icon="home"></span><span class="icon" data-icon="event"></span><span class="icon" data-icon="explore"></span><span class="icon" data-icon="bookmark"></span><span class="icon" data-icon="person"></span></div>
+  </div>
+  <div class="hinter"></div>
+</template>
+
+<!-- A: heute live -->
+<template data-variante="a" data-titel="A · Heute (live)" data-text="Systemschrift, Liste mit Symbolen, Knöpfe wie auf der Website">
+  <div class="blatt">
+    <div class="griff"></div>
+    <h3>Düsseldorf noch persönlicher</h3>
+    <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    <ul>
+      <li><span class="rund"><span class="icon" data-icon="bookmark"></span></span>Merkliste auf all deinen Geräten</li>
+      <li><span class="rund"><span class="icon" data-icon="auto_awesome"></span></span>Tipps nach deinen Interessen</li>
+    </ul>
+    <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="btn btn--rand">Ich habe schon einen</span><span class="spaeter">Später</span></div>
+  </div>
+</template>
+
+<!-- B: Navy & Gold -->
+<template data-variante="b" data-titel="B · Navy &amp; Gold" data-text="Blatt in Markenblau, große Serifenschrift, „persönlicher“ in Gold, Wortmarke oben – wie die Startanimation">
+  <div class="blatt">
+    <div class="griff"></div>
+    <span class="wm">dies<b>.</b>das<b>.</b>düsseldorf</span>
+    <h3>Düsseldorf noch <em>persönlicher</em></h3>
+    <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    <ul>
+      <li><span class="rund"><span class="icon" data-icon="bookmark"></span></span>Merkliste auf all deinen Geräten</li>
+      <li><span class="rund"><span class="icon" data-icon="auto_awesome"></span></span>Tipps nach deinen Interessen</li>
+    </ul>
+    <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="btn btn--rand">Ich habe schon einen</span><span class="spaeter">Später</span></div>
+  </div>
+</template>
+
+<!-- C: Kategorie-Wolke -->
+<template data-variante="c" data-titel="C · Kategorie-Wolke" data-text="Schwebende Kategorie-Kreise um ein goldenes Herz, Vorteile als zwei Kacheln, Anmelden als Textlink">
+  <div class="blatt">
+    <div class="griff"></div>
+    <div class="wolke">
+      <span class="kreis" data-k="musik" style="left:62px;top:14px;animation-delay:-.4s"><span class="icon" data-icon="music_note"></span></span>
+      <span class="kreis" data-k="kultur" style="left:96px;top:72px;width:38px;height:38px;animation-delay:-1.6s"><span class="icon" data-icon="theater_comedy"></span></span>
+      <span class="kreis" data-k="food" style="left:254px;top:8px;width:40px;height:40px;animation-delay:-2.1s"><span class="icon" data-icon="ramen_dining"></span></span>
+      <span class="kreis" data-k="nightlife" style="left:282px;top:66px;animation-delay:-1s"><span class="icon" data-icon="nightlife"></span></span>
+      <span class="kreis" data-k="familie" style="left:16px;top:58px;width:34px;height:34px;animation-delay:-2.6s"><span class="icon" data-icon="family_restroom" style="font-size:18px"></span></span>
+      <span class="kreis" data-k="outdoor" style="left:330px;top:22px;width:32px;height:32px;animation-delay:-.9s"><span class="icon" data-icon="park" style="font-size:17px"></span></span>
+      <span class="mitte"><span class="icon icon--voll" data-icon="favorite"></span></span>
+    </div>
+    <h3>Düsseldorf noch <em>persönlicher</em></h3>
+    <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    <ul>
+      <li><span class="icon" data-icon="devices"></span>Merkliste auf all deinen Geräten</li>
+      <li><span class="icon" data-icon="auto_awesome"></span>Tipps nach deinen Interessen</li>
+    </ul>
+    <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="zweit">Ich habe schon einen – <b>Anmelden</b></span><span class="spaeter">Später</span></div>
+  </div>
+</template>
+
+<!-- D: Merkliste auf allen Geräten -->
+<template data-variante="d" data-titel="D · Merkliste überall" data-text="Kleine Illustration: Tablet und Handy mit derselben Merkliste, Abgleich-Symbol in Gold">
+  <div class="blatt">
+    <div class="griff"></div>
+    <div class="buehne">
+      <div class="geraet geraet--tablet">
+        <div class="mini" data-k="musik"><i></i><span></span><span class="icon icon--voll" data-icon="bookmark"></span></div>
+        <div class="mini" data-k="food"><i></i><span></span><span class="icon icon--voll" data-icon="bookmark"></span></div>
+        <div class="mini" data-k="kultur"><i></i><span></span><span class="icon icon--voll" data-icon="bookmark"></span></div>
+      </div>
+      <span class="sync"><span class="icon" data-icon="sync"></span></span>
+      <div class="geraet geraet--handy">
+        <div class="mini" data-k="musik"><i></i><span class="icon icon--voll" data-icon="bookmark"></span></div>
+        <div class="mini" data-k="food"><i></i><span class="icon icon--voll" data-icon="bookmark"></span></div>
+        <div class="mini" data-k="kultur"><i></i><span class="icon icon--voll" data-icon="bookmark"></span></div>
+      </div>
+    </div>
+    <h3>Düsseldorf noch persönlicher</h3>
+    <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    <ul>
+      <li><span class="icon" data-icon="check_circle"></span>Merkliste auf all deinen Geräten</li>
+      <li><span class="icon" data-icon="check_circle"></span>Tipps nach deinen Interessen</li>
+    </ul>
+    <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="btn btn--rand">Ich habe schon einen</span><span class="spaeter">Später</span></div>
+  </div>
+</template>
+
+<!-- E: Goldband -->
+<template data-variante="e" data-titel="E · Goldband" data-text="Goldener Kopf wie die Wortmarke „auf Gold“, darunter ruhige Liste, Hauptknopf in Markenblau">
+  <div class="blatt">
+    <div class="band">
+      <div class="griff"></div>
+      <span class="icon deko" data-icon="favorite"></span>
+      <span class="wm">dies<b>.</b>das<b>.</b>düsseldorf</span>
+      <h3>Düsseldorf noch persönlicher</h3>
+      <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    </div>
+    <div class="rest">
+      <ul>
+        <li><span class="icon" data-icon="bookmark"></span>Merkliste auf all deinen Geräten</li>
+        <li><span class="icon" data-icon="auto_awesome"></span>Tipps nach deinen Interessen</li>
+      </ul>
+      <div class="knoepfe"><span class="btn btn--navy">Account erstellen</span><span class="btn btn--rand">Ich habe schon einen</span><span class="spaeter">Später</span></div>
+    </div>
+  </div>
+</template>
+
+<!-- F: Mix aus B und C als Popup -->
+<template data-variante="f" data-titel="F · Mix B + C (Popup)" data-text="Markenblau wie B, schwebende Kreise und Knöpfe wie C, dritter Vorteil „Tickets“, mittig mit Rand">
+  <div class="blatt">
+    <div class="wolke">
+      <span class="kreis" data-k="musik" style="left:56px;top:12px;animation-delay:-.4s"><span class="icon" data-icon="music_note"></span></span>
+      <span class="kreis" data-k="kultur" style="left:90px;top:70px;width:38px;height:38px;animation-delay:-1.6s"><span class="icon" data-icon="theater_comedy"></span></span>
+      <span class="kreis" data-k="food" style="left:238px;top:6px;width:40px;height:40px;animation-delay:-2.1s"><span class="icon" data-icon="ramen_dining"></span></span>
+      <span class="kreis" data-k="nightlife" style="left:262px;top:64px;animation-delay:-1s"><span class="icon" data-icon="nightlife"></span></span>
+      <span class="kreis" data-k="familie" style="left:14px;top:56px;width:34px;height:34px;animation-delay:-2.6s"><span class="icon" data-icon="family_restroom" style="font-size:18px"></span></span>
+      <span class="kreis" data-k="outdoor" style="left:310px;top:22px;width:32px;height:32px;animation-delay:-.9s"><span class="icon" data-icon="park" style="font-size:17px"></span></span>
+      <span class="mitte"><span class="icon icon--voll" data-icon="favorite"></span></span>
+    </div>
+    <h3>Düsseldorf noch <em>persönlicher</em></h3>
+    <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    <ul>
+      <li><span class="rund"><span class="icon" data-icon="bookmark"></span></span>Merkliste auf all deinen Geräten</li>
+      <li><span class="rund"><span class="icon" data-icon="auto_awesome"></span></span>Tipps nach deinen Interessen</li>
+      <li><span class="rund"><span class="icon" data-icon="confirmation_number"></span></span>Tickets noch einfacher kaufen</li>
+    </ul>
+    <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="zweit">Ich habe schon einen – <b>Anmelden</b></span><span class="spaeter">Später</span></div>
+  </div>
+</template>
+<!-- G: wie F, aber unten ausgerichtet über die volle Breite -->
+<template data-variante="g" data-titel="G · wie F, als Blatt unten" data-text="Gleicher Inhalt wie F, unten ausgerichtet über die volle Breite, mit Griff zum Wegwischen">
+  <div class="blatt">
+    <div class="griff"></div>
+    <div class="wolke">
+      <span class="kreis" data-k="musik" style="left:56px;top:12px;animation-delay:-.4s"><span class="icon" data-icon="music_note"></span></span>
+      <span class="kreis" data-k="kultur" style="left:90px;top:70px;width:38px;height:38px;animation-delay:-1.6s"><span class="icon" data-icon="theater_comedy"></span></span>
+      <span class="kreis" data-k="food" style="left:238px;top:6px;width:40px;height:40px;animation-delay:-2.1s"><span class="icon" data-icon="ramen_dining"></span></span>
+      <span class="kreis" data-k="nightlife" style="left:262px;top:64px;animation-delay:-1s"><span class="icon" data-icon="nightlife"></span></span>
+      <span class="kreis" data-k="familie" style="left:14px;top:56px;width:34px;height:34px;animation-delay:-2.6s"><span class="icon" data-icon="family_restroom" style="font-size:18px"></span></span>
+      <span class="kreis" data-k="outdoor" style="left:310px;top:22px;width:32px;height:32px;animation-delay:-.9s"><span class="icon" data-icon="park" style="font-size:17px"></span></span>
+      <span class="mitte"><span class="icon icon--voll" data-icon="favorite"></span></span>
+    </div>
+    <h3>Düsseldorf noch <em>persönlicher</em></h3>
+    <p class="unter">mit deinem eigenen Account – kostenlos</p>
+    <ul>
+      <li><span class="rund"><span class="icon" data-icon="bookmark"></span></span>Merkliste auf all deinen Geräten</li>
+      <li><span class="rund"><span class="icon" data-icon="auto_awesome"></span></span>Tipps nach deinen Interessen</li>
+      <li><span class="rund"><span class="icon" data-icon="confirmation_number"></span></span>Tickets noch einfacher kaufen</li>
+    </ul>
+    <div class="knoepfe"><span class="btn btn--gold">Account erstellen</span><span class="zweit">Ich habe schon einen – <b>Anmelden</b></span><span class="spaeter">Später</span></div>
+  </div>
+</template>
+
+<script>
+  // Baut je Variante ein Handy: gemeinsame Seite dahinter + Blatt der Variante. Nur Vorschau.
+  const reihe = document.getElementById("reihe");
+  const seite = document.getElementById("seite");
+  // Neueste Varianten (F, G – Wunsch des Auftraggebers) zuerst, danach A–E zum Vergleich
+  const vorlagen = [...document.querySelectorAll("template[data-variante]")].sort((x, y) => "fg".includes(y.dataset.variante) - "fg".includes(x.dataset.variante));
+  for (const t of vorlagen) {
+    const spalte = document.createElement("div");
+    spalte.className = "spalte";
+    spalte.innerHTML = `<div class="handy-halter"><div class="handy"><div class="bildschirm v-${t.dataset.variante}"></div></div></div><h2>${t.dataset.titel}<small>${t.dataset.text}</small></h2>`;
+    const bs = spalte.querySelector(".bildschirm");
+    bs.append(seite.content.cloneNode(true), t.content.cloneNode(true));
+    bs.addEventListener("click", () => neu(bs));
+    reihe.append(spalte);
+  }
+  function neu(bs) { bs.classList.add("neu"); void bs.offsetWidth; bs.classList.remove("neu"); }
+  // Zoom so wählen, dass mehrere Handys nebeneinander passen
+  function zoom() {
+    const z = Math.max(0.5, Math.min(0.78, (window.innerWidth - 48 - 6 * 28) / (7 * 414)));
+    document.documentElement.style.setProperty("--zoom", z.toFixed(3));
+  }
+  zoom();
+  window.addEventListener("resize", zoom);
+  document.getElementById("dunkel").addEventListener("click", (e) => {
+    const an = document.body.classList.toggle("dunkel");
+    e.target.textContent = an ? "Helles Design" : "Dunkles Design";
+  });
+  document.getElementById("nochmal").addEventListener("click", () => document.querySelectorAll(".bildschirm").forEach(neu));
+</script>
+</body>
+</html>

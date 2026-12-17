@@ -2,6 +2,7 @@
 // Merkliste mit Titel und Datum. Kein Passwort-Hash, keine Kennzeichnung sensibler Events.
 import { kontoDienstClient } from "@/lib/konto/clients";
 import { kontoAntwort, kontoRoute, ZEIT } from "@/lib/konto/route";
+import { APP_PUSH } from "@/lib/schalter";
 
 /**
  * Angaben nach Art. 15 Abs. 1 und 2 DSGVO (17.11.2026: der Download heißt jetzt „vollständige Auskunft“). Inhaltlich
@@ -36,6 +37,19 @@ const AUSKUNFT = {
   nicht_in_dieser_datei: "Anmeldeprotokolle bei Supabase (IP-Adresse, Zeitpunkt; 7 Tage) und Server-Logfiles (30 Tage). Eine Kopie bekommst du auf Anfrage per Mail an hallo@diesdas.events.",
 };
 
+/**
+ * Ergänzung für die App (Plan App Abschnitt 4 „Datenschutzerklärung“, nur mit APP_PUSH). ENTWURF wie der Abschnitt „App“
+ * der Datenschutzerklärung (Plan Schritt 5/6) – Wortlaut nach den Anmerkungen des Anwalts (F1–F4) mitziehen.
+ */
+const AUSKUNFT_APP = {
+  zwecke_und_rechtsgrundlagen: [
+    { zweck: "Erinnerungen an gemerkte Events per Push (App, mit Konto)", daten: "Push-Kennung des Geräts (Token), Gerätetyp, Schalter, gewählter Tag bei mehrtägigen Events, Zeitpunkte", grundlage: "Art. 6 Abs. 1 lit. b DSGVO" },
+    { zweck: "Wochenend-Tipps per Push (App)", daten: "Push-Kennung des Geräts (Token), Gerätetyp, Zeitpunkt und Fassung der Einwilligung", grundlage: "Art. 6 Abs. 1 lit. a DSGVO und § 7 Abs. 2 UWG (nur mit Einwilligung)" },
+  ],
+  empfaenger: ["Google Ireland Ltd. / Google LLC (Firebase Cloud Messaging, Zustellung der Push-Mitteilungen) als Auftragsverarbeiter"],
+  speicherdauer: ["Push-Geräte: bis zum Abschalten, Abmelden, Löschen des Kontos, ungültiger Kennung oder 90 Tagen ohne Nutzung der App"],
+};
+
 export const GET = kontoRoute(
   { anmeldung: true, ohneMindestalter: true, limit: { name: "export", max: 5, fensterMs: ZEIT.STUNDE } },
   async (ctx) => {
@@ -46,12 +60,13 @@ export const GET = kontoRoute(
     const [einw, texte, merk] = await Promise.all([
       db.from("einwilligungen").select("art, erteilt, textversion, handlung, zeitpunkt").order("zeitpunkt"),
       db.from("einwilligungstexte").select("version, text"),
-      db.from("merkliste").select("event_id, gemerkt_am").order("gemerkt_am", { ascending: false }),
+      db.from("merkliste").select(APP_PUSH ? "event_id, gemerkt_am, geplant_am" : "event_id, gemerkt_am").order("gemerkt_am", { ascending: false }),
     ]);
     if (einw.error || texte.error || merk.error) return kontoAntwort(503, { fehler: "Der Export ist gerade nicht möglich." });
+    const merkZeilen = (merk.data ?? []) as unknown as { event_id: string; gemerkt_am: string; geplant_am?: string | null }[];
 
     // Titel und Datum der gemerkten Events (auch abgelehnte, damit der Export vollständig ist)
-    const ids = (merk.data ?? []).map((z) => z.event_id as string);
+    const ids = merkZeilen.map((z) => z.event_id);
     const titel = new Map<string, { titel: string; datum: string }>();
     const dienst = kontoDienstClient();
     let letzteAnmeldung: string | null = null;
@@ -63,6 +78,16 @@ export const GET = kontoRoute(
       const { data } = await dienst.auth.admin.getUserById(s.nutzerId);
       letzteAnmeldung = data.user?.last_sign_in_at ?? null;
     }
+    // Push-Geräte des Kontos ohne Token (die Datei wird oft weitergeleitet), keine Zeilen ohne Konto (Plan App Abschnitt 4)
+    let geraete: Record<string, unknown>[] | null = null;
+    if (APP_PUSH && dienst) {
+      const { data, error } = await dienst
+        .from("push_geraete")
+        .select("plattform, erstellt_am, zuletzt_gesehen_am, erinnerungen, wochenende, wochenende_einwilligung_am, wochenende_textversion")
+        .eq("nutzer_id", s.nutzerId);
+      if (error) return kontoAntwort(503, { fehler: "Der Export ist gerade nicht möglich." });
+      geraete = data ?? [];
+    }
     const wortlaut = new Map((texte.data ?? []).map((t) => [t.version as string, t.text as string]));
 
     const inhalt = {
@@ -70,7 +95,14 @@ export const GET = kontoRoute(
       hinweis:
         "Auskunft nach Art. 15 DSGVO: oben die Angaben zur Verarbeitung, darunter eine Kopie deiner Daten im Konto. " +
         "Fragen oder eine Auskunft per Mail: hallo@diesdas.events.",
-      auskunft_art_15: AUSKUNFT,
+      auskunft_art_15: APP_PUSH
+        ? {
+            ...AUSKUNFT,
+            zwecke_und_rechtsgrundlagen: [...AUSKUNFT.zwecke_und_rechtsgrundlagen, ...AUSKUNFT_APP.zwecke_und_rechtsgrundlagen],
+            empfaenger: [...AUSKUNFT.empfaenger, ...AUSKUNFT_APP.empfaenger],
+            speicherdauer: [...AUSKUNFT.speicherdauer, ...AUSKUNFT_APP.speicherdauer],
+          }
+        : AUSKUNFT,
       konto: { email: s.email, vorname: p.vorname, nachname: p.nachname, angelegt: p.erstellt_am, letzte_anmeldung: letzteAnmeldung },
       interessen: p.praeferenzen ?? {},
       geburtsdatum: p.geburtsdatum,
@@ -82,12 +114,14 @@ export const GET = kontoRoute(
         geburtstagsmail: p.geburtstagsmail,
       },
       einwilligungen: (einw.data ?? []).map((e) => ({ ...e, wortlaut: wortlaut.get(e.textversion as string) ?? null })),
-      merkliste: (merk.data ?? []).map((z) => ({
+      merkliste: merkZeilen.map((z) => ({
         event_id: z.event_id,
         gemerkt_am: z.gemerkt_am,
-        titel: titel.get(z.event_id as string)?.titel ?? null,
-        datum: titel.get(z.event_id as string)?.datum ?? null,
+        ...(APP_PUSH ? { geplanter_tag: z.geplant_am ?? null } : {}),
+        titel: titel.get(z.event_id)?.titel ?? null,
+        datum: titel.get(z.event_id)?.datum ?? null,
       })),
+      ...(geraete ? { app_geraete_fuer_mitteilungen: geraete } : {}),
     };
     const antwort = kontoAntwort(200, inhalt);
     antwort.headers.set("Content-Disposition", 'attachment; filename="diesdas-auskunft.json"');

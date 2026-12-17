@@ -15,6 +15,9 @@
 
 # next.js
 /.next/
+# Build-Ordner des Deploys (Plan Deploy ohne Fehlerlücke, E1)
+/.next-a/
+/.next-b/
 /out/
 
 # production

@@ -171,7 +171,8 @@ export function KontoAbschnitt({ nr }: { nr: number }) {
       <ul>
         <li>
           Sie können Ihr Konto jederzeit selbst im Bereich „Konto“ löschen. Dabei löschen wir Ihre Merkliste, Ihre
-          Angaben und die Nachweise Ihrer Einwilligungen.
+          Angaben und die Nachweise Ihrer Einwilligungen. Eine Anleitung steht unter{" "}
+          <Link href="/konto-loeschen">diesdas.events/konto-loeschen</Link>.
         </li>
         <li>
           Konten, deren E-Mail-Adresse nicht bestätigt wurde, löschen wir nach 48 Stunden. Weil der Löschlauf alle drei

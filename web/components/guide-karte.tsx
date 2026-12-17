@@ -35,7 +35,7 @@ export interface KartenOrt {
   alterLabel?: string;
   /** Bildausschnitt (CSS object-position), z. B. "center 22%" – nur wenn gepflegt (extras.bild_fokus) */
   fokus?: string;
-  /** Nur Restaurant-Hub: Art → Pin-Farbe (Restaurant/Imbiss, Café, Kindercafé, Brauhaus) */
+  /** Nur Restaurant-Hub: Art → Pin-Farbe (Restaurant, Imbiss, Café, Kindercafé, Brauhaus) */
   art?: "restaurant" | "imbiss" | "cafe" | "kindercafe" | "brauhaus";
   /** Nur Weihnachtsmärkte: kompakte Saisons (Zeitraum, Zeiten) – der Zustand „heute offen“ wird im Browser gerechnet (Plan E5) */
   wmSaisons?: Saisons;
@@ -99,6 +99,45 @@ function ListenBild({ bild, icon, fokus }: { bild: string | null; icon: string; 
       )}
     </span>
   );
+}
+
+/** Abstand des Popups zum Ort je nach Seite, auf der MapLibre es öffnet (Pin ~40 px hoch, Spitze auf dem Ort) */
+const POPUP_VERSATZ: maplibregl.Offset = {
+  center: [0, 0],
+  top: [0, 6], "top-left": [0, 6], "top-right": [0, 6],
+  bottom: [0, -42], "bottom-left": [0, -42], "bottom-right": [0, -42],
+  left: [16, -20], right: [-16, -20],
+};
+
+/** Schiebt die Karte so, dass das Popup ganz sichtbar ist (8 px Rand); am Rand des Kartenausschnitts hilft der Anker. */
+function popupInSicht(map: maplibregl.Map, popup: maplibregl.Popup, runde = 0) {
+  if (!popup.isOpen()) return;
+  // Bild noch nicht geladen: nach dem Laden noch einmal prüfen (Höhe kann sich ändern, z. B. Bild fällt weg)
+  const bild = popup.getElement().querySelector("img");
+  if (bild && !bild.complete) bild.addEventListener("load", () => popupInSicht(map, popup), { once: true });
+  const k = map.getContainer().getBoundingClientRect();
+  const p = popup.getElement().getBoundingClientRect();
+  const rand = 8;
+  // Oben zählt nur der Teil der Karte, den keine klebende Leiste (Kopf, EVENTS/GUIDES, Guide-Filter) verdeckt
+  let oben = Math.max(k.top, 0);
+  for (const el of document.querySelectorAll<HTMLElement>(".kopf, .katleiste, .gd-sticky")) {
+    const pos = getComputedStyle(el).position;
+    const r = el.getBoundingClientRect();
+    if ((pos === "sticky" || pos === "fixed") && r.height > 0 && r.top < k.bottom && r.bottom > oben) oben = r.bottom;
+  }
+  let dx = 0;
+  let dy = 0;
+  // Reicht der freie Teil nicht für das ganze Fenster, gilt wieder der Kartenrand (sonst ragt es unten raus)
+  if (oben + rand + p.height > k.bottom - rand) oben = Math.max(k.top, 0);
+  if (p.top < oben + rand) dy = p.top - (oben + rand);
+  else if (p.bottom > k.bottom - rand) dy = p.bottom - (k.bottom - rand);
+  if (p.left < k.left + rand) dx = p.left - (k.left + rand);
+  else if (p.right > k.right - rand) dx = p.right - (k.right - rand);
+  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+    map.panBy([dx, dy], { duration: 250 });
+    // Wechselt MapLibre beim Schieben die Seite des Fensters, einmal nachprüfen (höchstens zwei Runden, kein Pendeln)
+    if (runde < 1) map.once("moveend", () => popupInSicht(map, popup, runde + 1));
+  }
 }
 
 /** Popup-Inhalt per DOM (Texte über textContent – keine HTML-Injektion aus Datenbankwerten). */
@@ -186,23 +225,31 @@ export default function GuideKarte({ orte: geladen, ladefehler = false, naehe = 
       if (!map || !o) return;
       setGewaehlt(id);
       popupRef.current?.remove();
-      // Popup immer über dem Pin (Pin-Spitze sitzt auf dem Ort, der Pin ist ~40px hoch)
-      popupRef.current = new maplibregl.Popup({ closeButton: false, anchor: "bottom", offset: [0, -42], maxWidth: "240px", className: "ddd-pop-huelle" })
+      // Popup bevorzugt über dem Pin (Pin-Spitze sitzt auf dem Ort, der Pin ist ~40px hoch). Ohne festen Anker wählt
+      // MapLibre bei jeder Bewegung selbst die Seite: steht der Pin zu weit oben (z. B. am Rand des Kartenausschnitts,
+      // wo sich die Karte nicht weiter schieben lässt), geht das Fenster unter dem Pin auf statt oben abgeschnitten (G2).
+      const popup = new maplibregl.Popup({ closeButton: false, offset: POPUP_VERSATZ, maxWidth: "240px", className: "ddd-pop-huelle" })
         .setLngLat([o.lng, o.lat])
         .setDOMContent(popupInhalt(o))
         .addTo(map);
+      popupRef.current = popup;
       // Ort unterhalb der Kartenmitte platzieren, damit das Popup darüber Platz hat
       const versatz: [number, number] = [0, Math.min(140, map.getContainer().clientHeight / 2 - 30)];
       if (ausListe) {
         map.flyTo({ center: [o.lng, o.lat], zoom: Math.max(map.getZoom(), 15), offset: versatz, duration: 600 });
       } else {
-        map.easeTo({ center: [o.lng, o.lat], offset: versatz, duration: 400 });
+        // Mindestens Zoom 13: auf der Stadt-Übersicht stößt die Karte sonst an den Rand ihres Ausschnitts (maxBounds),
+        // kann den Pin nicht unter die Mitte schieben und das Fenster passt weder über noch unter den Pin (G2)
+        map.easeTo({ center: [o.lng, o.lat], zoom: Math.max(map.getZoom(), 13), offset: versatz, duration: 500 });
         // Nur am Desktop (Liste neben der Karte, eigener Scrollbereich) zum Eintrag scrollen. Unter 1200 px
         // steht die Liste unter der Karte – dort würde die ganze Seite wegspringen; es geht nur das Popup auf.
         if (window.matchMedia("(min-width: 1200px)").matches) {
           listeRef.current?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
       }
+      // Nach der Bewegung prüfen, ob das Fenster ganz in der Karte steht, sonst die Karte um den Rest verschieben
+      // (erst nach easeTo/flyTo anmelden: ein unterbrochener alter Flug meldet sein moveend sofort)
+      map.once("moveend", () => popupInSicht(map, popup));
     },
     [orte],
   );

@@ -11,26 +11,44 @@ import nextConfig from "@/next.config";
 const SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
 const CHROME = "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36";
 
-/** Kopf-Skript in einer nachgebauten Seite ausführen; liefert data-app und den Viewport-Inhalt. */
-function skriptAusfuehren(userAgent: string) {
-  const dataset: Record<string, string> = {};
-  const meta = {
+/** Viewport-Tag wie im Browser (content-Attribut über setAttribute). */
+function viewportTag() {
+  return {
     content: "width=device-width, initial-scale=1",
     setAttribute(_: string, wert: string) {
       this.content = wert;
     },
   };
+}
+
+/**
+ * Kopf-Skript in einer nachgebauten Seite ausführen; liefert data-app und die Viewport-Inhalte. Danach fügt die
+ * nachgebaute Seite wie Next/React beim Hydrieren ein zweites Viewport-Tag ohne viewport-fit ein.
+ */
+function skriptAusfuehren(userAgent: string) {
+  const dataset: Record<string, string> = {};
+  const tags = [viewportTag()];
   const ereignisse: Record<string, () => void> = {};
+  const beobachter: (() => void)[] = [];
   runInNewContext(APP_SCRIPT, {
     navigator: { userAgent },
+    MutationObserver: class {
+      constructor(private f: () => void) {}
+      observe() {
+        beobachter.push(this.f);
+      }
+    },
     document: {
       documentElement: { dataset },
-      querySelector: () => meta,
+      head: {},
+      querySelectorAll: () => tags,
       addEventListener: (name: string, f: () => void) => (ereignisse[name] = f),
     },
   });
   ereignisse.DOMContentLoaded?.();
-  return { app: dataset.app, viewport: meta.content };
+  tags.push(viewportTag());
+  beobachter.forEach((f) => f());
+  return { app: dataset.app, viewport: tags[0].content, viewportNachHydrieren: tags[1].content };
 }
 
 describe("Kopf-Skript App-Erkennung (Plan A7)", () => {
@@ -47,6 +65,13 @@ describe("Kopf-Skript App-Erkennung (Plan A7)", () => {
       "width=device-width, initial-scale=1, viewport-fit=cover",
     );
     expect(skriptAusfuehren(SAFARI).viewport).toBe("width=device-width, initial-scale=1");
+  });
+
+  it("ergänzt auch das Viewport-Tag, das Next/React beim Hydrieren nachträglich einfügt (iOS, 13.12.2026)", () => {
+    expect(skriptAusfuehren(`${SAFARI} DiesDasApp/1.0.0 (ios)`).viewportNachHydrieren).toBe(
+      "width=device-width, initial-scale=1, viewport-fit=cover",
+    );
+    expect(skriptAusfuehren(SAFARI).viewportNachHydrieren).toBe("width=device-width, initial-scale=1");
   });
 
   it("Muster passt zum Zusatz aus app/capacitor.config.json", () => {
@@ -87,7 +112,7 @@ describe("App-Link-Dateien (Plan Abschnitt 3 Punkt 4)", () => {
 
   it("AASA: Token-Pfade, Admin und API ausgeschlossen, danach alles andere", () => {
     const ausgeschlossen = detail.components.filter((c: { exclude?: boolean }) => c.exclude).map((c: { "/": string }) => c["/"]);
-    for (const pfad of ["/admin*", "/api/*", "/_next/*", "/konto/bestaetigen*", "/konto/passwort-neu*", "/konto/passwort-vergessen*", "/konto/geburtstag-abmelden*", "/newsletter*", "/im-browser*"]) {
+    for (const pfad of ["/admin*", "/api/*", "/_next/*", "/konto/bestaetigen*", "/konto/passwort-neu*", "/konto/passwort-vergessen*", "/konto/geburtstag-abmelden*", "/newsletter*", "/im-browser*", "/datenauskunft*"]) {
       expect(ausgeschlossen).toContain(pfad);
     }
     const letzter = detail.components.at(-1);
@@ -95,8 +120,20 @@ describe("App-Link-Dateien (Plan Abschnitt 3 Punkt 4)", () => {
     expect(letzter.exclude).toBeUndefined();
   });
 
-  it("assetlinks.json ist bis Schritt 3 eine leere Liste", () => {
-    expect(JSON.parse(readFileSync(new URL("../public/.well-known/assetlinks.json", import.meta.url), "utf-8"))).toEqual([]);
+  it("assetlinks.json gibt nur events.diesdas.app frei, mit App-Signatur- und Upload-Schlüssel (Plan A10)", () => {
+    const liste = JSON.parse(readFileSync(new URL("../public/.well-known/assetlinks.json", import.meta.url), "utf-8"));
+    expect(liste).toHaveLength(1);
+    const [eintrag] = liste;
+    expect(eintrag.relation).toEqual(["delegate_permission/common.handle_all_urls"]);
+    expect(eintrag.target.namespace).toBe("android_app");
+    expect(eintrag.target.package_name).toBe("events.diesdas.app");
+    // Zwei Fingerabdrücke: App-Signaturschlüssel (Play Console) und Upload-Schlüssel, je SHA-256 in Großbuchstaben.
+    expect(eintrag.target.sha256_cert_fingerprints).toHaveLength(2);
+    for (const fp of eintrag.target.sha256_cert_fingerprints) {
+      expect(fp).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
+    // Keine dynamischen Pfadregeln: sonst öffnet Android 15 auch Token-Pfade (Plan Abschnitt 3 Punkt 4).
+    expect(eintrag.relation_extensions).toBeUndefined();
   });
 
   it("beide Dateien werden als JSON ausgeliefert", async () => {
@@ -124,6 +161,19 @@ describe("Weg in den Systembrowser (Cursor-Prüfung Schritt 2, Befund 1)", () =>
     expect(antwort.headers.get("Location")).toBe("/konto/datenschutz");
     expect(antwort.headers.get("Cache-Control")).toBe("no-store");
     expect(antwort.headers.get("X-Robots-Tag")).toContain("noindex");
+  });
+
+  it("Ziele von /im-browser sind keine App-Links, sonst holt Android die App zurück (Xiaomi 14.12.2026, Befund 22)", () => {
+    const manifest = readFileSync(new URL("../../app/android/app/src/main/AndroidManifest.xml", import.meta.url), "utf-8");
+    const genau = [...manifest.matchAll(/android:path="([^"]+)"/g)].map((m) => m[1]);
+    const praefixe = [...manifest.matchAll(/android:pathPrefix="([^"]+)"/g)].map((m) => m[1]);
+    const quelle = readFileSync(new URL("../components/konto-bereich.tsx", import.meta.url), "utf-8");
+    const ziele = [...quelle.matchAll(/im-browser\?ziel=([^"&]+)/g)].map((m) => m[1].split(/[?#]/)[0]);
+    expect(ziele).toContain("/datenauskunft");
+    for (const ziel of ziele.filter((z) => z !== "/")) {
+      expect(genau, ziel).not.toContain(ziel);
+      expect(praefixe.some((p) => ziel.startsWith(p)), ziel).toBe(false);
+    }
   });
 
   it("/im-browser ist kein App-Link auf Android, /links schon", () => {

@@ -58,7 +58,7 @@ export function MagazinArtikel({
           </ul>
         </aside>
       ) : null}
-      <MagazinText bloecke={parsen(b.inhalt_md)} events={events} orte={orte} heute={heute} />
+      <MagazinText bloecke={parsen(b.inhalt_md)} events={events} orte={orte} heute={heute} beitragId={b.id} />
       <p className="mz-entstehung">{entstehungsHinweis(b)}</p>
     </>
   );

@@ -5,6 +5,7 @@ import {
   codeBestaetigbar,
   eigenesBildErlaubt,
   fokusAusKlick,
+  fotoKennung,
   googleKandidaten,
   spielplatzFreischaltbar,
   spielplatzSperren,
@@ -24,9 +25,16 @@ describe("Bilder", () => {
     ];
     const k = googleKandidaten({ photos: fotos });
     expect(k).toHaveLength(10);
-    expect(k[0]).toEqual({ name: NAME, breite: 1440, hoehe: 961, autor: "Nataliia Vitiuk", autor_url: "https://maps.google.com/x" });
+    expect(k[0]).toEqual({ name: NAME, kennung: null, breite: 1440, hoehe: 961, autor: "Nataliia Vitiuk", autor_url: "https://maps.google.com/x" });
     expect(k[1].autor_url).toBeNull();
     expect(googleKandidaten({})).toEqual([]);
+  });
+
+  it("Google-Kandidaten: feste Foto-Kennung aus googleMapsUri (15.12.2026)", () => {
+    const uri = "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sCIHM0ogKEICAgIC6lJGFPQ!2e10!4m2!3m1!1s0x47b8ca19f3281d19:0x1fdef3b10cb619ad";
+    expect(googleKandidaten({ photos: [{ name: NAME, googleMapsUri: uri }] })[0].kennung).toBe("CIHM0ogKEICAgIC6lJGFPQ");
+    expect(fotoKennung("https://www.google.com/maps/place//data=!3m4!1e2!3m2!1s<b>!2e10")).toBeNull();
+    expect(fotoKennung(42)).toBeNull();
   });
 
   it("eigene Bilder nur unter /ort-bilder", () => {

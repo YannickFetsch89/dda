@@ -22,8 +22,8 @@ export function KontoRaster({ children }: { children: ReactNode }) {
 
 /** zurueck: mobiler Pfeil zur Übersicht (nicht auf /konto selbst); breit: ohne 720er-Grenze, für Kartenraster */
 export function KontoRahmen({
-  titel, unter, zurueck = true, breit = false, children,
-}: { titel: string; unter?: string; zurueck?: boolean; breit?: boolean; children: ReactNode }) {
+  titel, unter, zurueck = true, breit = false, nachher, children,
+}: { titel: ReactNode; unter?: string; zurueck?: boolean; breit?: boolean; nachher?: ReactNode; children: ReactNode }) {
   const an = kontenAktiv();
   return (
     <div className="container sektion">
@@ -46,6 +46,8 @@ export function KontoRahmen({
               <div>Konten sind noch nicht verfügbar. Deine Merkliste funktioniert wie gewohnt auf diesem Gerät.</div>
             </div>
           )}
+          {/* Auch ohne Konten sichtbar (z. B. „Über dies.das“ in der App) */}
+          {nachher}
         </div>
       </KontoRaster>
     </div>

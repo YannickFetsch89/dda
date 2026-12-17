@@ -42,6 +42,29 @@
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* U5 (Plan App-Erlebnis, App und Website): Überscrollen zeigt den Seitenhintergrund statt eines weißen Rands, auch im dunklen Design */
+html { background: var(--ddd-bg); }
+/* U4: keine graue/blaue Tipp-Hervorhebung; stattdessen drücken sich Knöpfe beim Antippen kurz ein (nur Touch) */
+html { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  :is(.btn, .chip, .icon-btn, .gd-chip, .gd-typ-tab, .gd-filterknopf, .tabbar a, .katleiste__wort, .fb-start) { transition: transform 0.12s ease; }
+  :is(.btn, .chip, .icon-btn, .gd-chip, .gd-typ-tab, .gd-filterknopf, .tabbar a, .katleiste__wort, .fb-start):active { transform: scale(0.96); }
+  .katitem:active .katitem__kreis { transform: scale(0.92); }
+  /* Kacheln (Events, Orte, Magazin, Stadtteile) geben dezenter nach als Knöpfe (98 %), Browser und App, Auftraggeber
+     16.12.2026; nicht, wenn der Druck auf einem Knopf in der Kachel liegt (z. B. Merken-Herz) */
+  :is(.karte, .kompakt, .kachel, .gd-karte, .cl-karte, .wm-startkarte, .mz-karte, .mzf-karte, .mzt-kachel) { transition: transform 0.12s ease, box-shadow 0.25s ease; }
+  :is(.karte, .kompakt, .kachel, .gd-karte, .cl-karte, .wm-startkarte, .mz-karte, .mzf-karte, .mzt-kachel):active:not(:has(button:active)) { transform: scale(0.98); }
+}
+/* U6: Eingabefelder auf Touch-Geräten mindestens 16 px, sonst zoomt iOS beim Antippen hinein */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: max(16px, 1em) !important; }
+}
+/* U7: dünner Ladebalken beim Seitenwechsel (components/ladebalken.tsx) */
+.ladebalken { position: fixed; top: var(--app-oben, 0px); left: 0; height: 3px; width: 0; z-index: 1200; background: var(--ddd-gold); opacity: 0; pointer-events: none; }
+.ladebalken--laeuft { opacity: 1; animation: ladebalken 8s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
+.ladebalken--fertig { opacity: 0; width: 100%; transition: width 0.2s ease, opacity 0.3s ease 0.15s; }
+@keyframes ladebalken { from { width: 0; } to { width: 90%; } }
+@media (prefers-reduced-motion: reduce) { .ladebalken--laeuft { animation-duration: 0.01s; width: 90%; } }
 body {
   margin: 0;
   background: var(--ddd-bg);
@@ -81,7 +104,7 @@ h1, h2, h3, p { margin: 0; }
 .sektion { margin-top: var(--sektion); }
 @media (max-width: 1199px) { .nur-desktop { display: none !important; } }
 @media (min-width: 1200px) { .nur-mobil { display: none !important; } }
-main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
+main { min-height: 60vh; padding-bottom: calc(var(--leiste-platz) + 24px); } /* Platz für die Tab-Leiste */
 @media (min-width: 768px) { main { padding-bottom: 0; } }
 
 .sektionskopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
@@ -102,6 +125,14 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 @media (min-width: 1200px) { .overline { font-size: 12px; } }
 
 /* ---------- Header ---------- */
+/* Klebende Leisten (Plan App-Erlebnis 2b, 15.12.2026): unter 1200 px klebt die Leiste EVENTS/GUIDES (eingeklappt 45 px),
+   ab 1200 px die Kopfzeile (72 px). --kleben-oben ist die Unterkante davon; Guide-Filterleiste, Empfehlungsleiste und
+   seitliche Spalten setzen sich darunter. --app-oben ist der obere Rand in der App (Statusleiste), im Browser 0. */
+:root { --kleben-oben: calc(var(--app-oben, 0px) + 45px); }
+@media (min-width: 1200px) { :root { --kleben-oben: calc(var(--app-oben, 0px) + 72px); } }
+/* Sprungmarken (#…), Fokus und scrollIntoView landen unter den klebenden Leisten statt darunter (Cursor-Prüfung
+   15.12.2026, Befund 2); ersetzt die festen scroll-margin-top-Werte einzelner Abschnitte */
+html { scroll-padding-top: calc(var(--kleben-oben) + 12px); }
 .kopf { background: var(--ddd-surface); }
 .kopf__inner { height: 60px; display: flex; align-items: center; gap: 28px; }
 .wortmarke { font-family: var(--font-display); font-style: italic; font-size: 21px; white-space: nowrap; color: var(--ddd-text); flex-shrink: 0; }
@@ -133,6 +164,10 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .kopf__suchklappe > summary { list-style: none; cursor: pointer; }
 .kopf__suchklappe > summary::-webkit-details-marker { display: none; }
 .kopf:has(.kopf__suchklappe[open]) { position: relative; z-index: 70; }
+@media (min-width: 1200px) {
+  .kopf { position: sticky; top: var(--app-oben, 0px); z-index: 50; border-bottom: 1px solid var(--ddd-border); }
+  .kopf:has(.kopf__suchklappe[open]) { position: sticky; }
+}
 .kopf__suchpanel { position: absolute; left: 0; right: 0; top: 100%; background: var(--ddd-surface); border-top: 1px solid var(--ddd-border); border-bottom: 1px solid var(--ddd-border); box-shadow: var(--sh-m); padding: 14px 0; }
 .kopf__suchpanel-form { display: flex; align-items: center; gap: 12px; }
 .kopf__suchpanel-form > .icon { color: var(--ddd-text-muted); font-size: 24px; }
@@ -197,7 +232,10 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .btn[aria-disabled="true"] { background: var(--ddd-disabled-bg); color: var(--ddd-disabled-fg); pointer-events: none; }
 
 /* ---------- Kategorie-Leiste ---------- */
-.katleiste { position: sticky; top: 0; z-index: 30; background: var(--ddd-surface); border-bottom: 1px solid var(--ddd-border); }
+.katleiste { position: sticky; top: var(--app-oben, 0px); z-index: 30; background: var(--ddd-surface); border-bottom: 1px solid var(--ddd-border); }
+/* Aufgeklappt (Tipp auf EVENTS/GUIDES) liegt sie über der Guide-Filterleiste */
+.katleiste.is-offen { z-index: 45; }
+@media (min-width: 1200px) { .katleiste { position: relative; top: auto; } }
 .katleiste__inner { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 4px 12px 12px; }
 .katleiste__inner::-webkit-scrollbar { display: none; }
 .katitem { flex: 0 0 66px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ddd-text-body); }
@@ -232,17 +270,54 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
   .katitem__anzahl { display: none; }
 }
 
-/* ---------- Tab-Bar mobil ---------- */
-.tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: 76px; padding-bottom: env(safe-area-inset-bottom);
-  background: var(--ddd-surface); border-top: 1px solid var(--ddd-border); display: grid; grid-template-columns: repeat(5, 1fr);
+/* ---------- Tab-Leiste mobil (schwebend, Plan App-Erlebnis 2e, Variante C; fest seit 16.12.2026) ----------
+   Pille mit 12 px Luft zu den Seiten, 58 px hoch, Milchglas (halbtransparent + Weichzeichner). Lage unten: iOS-App fest
+   20 px über der Unterkante (Home-Balken frei darunter), sonst 10 px über dem unteren Rand (Android-Tasten/Gestenleiste,
+   im Browser meist 0; Xiaomi-Prüfung 14.12.2026, Befund 19). --leiste-platz = Platz, den die Leiste unten belegt; danach
+   richten sich Seite (main), Fußzeile, Merk-Hinweis und Rundgang-Hinweis. */
+:root {
+  --leiste-hoehe: 58px;
+  --leiste-unten: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  --leiste-platz: calc(var(--leiste-hoehe) + var(--leiste-unten));
 }
-.tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ddd-text-muted); font-size: 11px; font-weight: 500; }
-.tabbar a::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: transparent; margin-top: 2px; }
-.tabbar a[aria-current="page"] { color: var(--ddd-text); font-weight: 700; }
-.tabbar a[aria-current="page"]::after { background: var(--ddd-gold); }
+html[data-app="ios"] { --leiste-unten: 20px; }
+.tabbar {
+  position: fixed; left: 12px; right: 12px; bottom: var(--leiste-unten); z-index: 50; height: var(--leiste-hoehe);
+  padding: 4px 6px; gap: 2px; display: grid; grid-template-columns: repeat(5, 1fr);
+  border-radius: 29px; border: 1px solid rgba(27, 37, 64, 0.08);
+  background: rgba(255, 255, 255, 0.74);
+  /* Kein großer Schlagschatten: der wirkte unter der Leiste wie ein Verlauf bis zur Unterkante (iPhone, 16.12.) */
+  box-shadow: 0 1px 3px rgba(27, 37, 64, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+.tabbar a {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: #6b7488; font-size: 10.5px; font-weight: 600;
+}
+.tabbar a[aria-current="page"] { color: var(--ddd-navy); font-weight: 700; }
 .tabbar a[aria-current="page"] .icon { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+/* Aktiv: goldener Strich an der Oberkante der Pille (statt einer Kapsel, spart Höhe) */
+.tabbar a[aria-current="page"]::before {
+  content: ""; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ddd-gold);
+}
+/* Dunkel: Navy-Glas */
+:root[data-theme="dark"] .tabbar { background: rgba(27, 37, 64, 0.78); border-color: rgba(255, 255, 255, 0.09); box-shadow: none; }
+:root[data-theme="dark"] .tabbar a { color: #a0aec0; }
+:root[data-theme="dark"] .tabbar a[aria-current="page"] { color: #f7f8fa; }
+/* Ohne Weichzeichner oder mit „Transparenz reduzieren“: deckend */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar { background: var(--ddd-surface); }
+  :root[data-theme="dark"] .tabbar { background: var(--ddd-navy); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar { background: var(--ddd-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root[data-theme="dark"] .tabbar { background: var(--ddd-navy); }
+}
 @media (min-width: 768px) { .tabbar { display: none; } }
+/* Abhängige Abstände (main, .fuss, .merk-hinweis) stehen bei den jeweiligen Regeln und nutzen --leiste-platz. Bewusst
+   ohne --leiste-platz: Filter-Blätter (.filter-dd .popover, .bottom-sheet, z-index 60), Cookie-Banner (9999, nur
+   Browser) und Konto-Blatt liegen über der Leiste (z-index 50) und dürfen sie überdecken (Cursor-Prüfung 7, Befund 1). */
 
 /* ---------- Bild / Platzhalter ---------- */
 .bild { position: relative; overflow: hidden; background: repeating-linear-gradient(135deg, var(--k-tint) 0 10px, var(--ddd-surface) 10px 20px); }
@@ -369,7 +444,9 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .zeile__titel { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zeile__titel a::after { content: ""; position: absolute; inset: 0; }
 .zeile__sub { font-size: 12px; color: var(--ddd-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zeile .preis { font-size: 12px; }
+/* Langer Preistext (z. B. „Classic 89 € oder vegetarisch 79 € …“) darf die Zeile nicht verbreitern: sonst wird die ganze
+   Seite breiter als das Handy und die feste Tab-Leiste rutscht aus dem Bild (16.12.2026, /kategorie/food) */
+.zeile .preis { font-size: 12px; flex-shrink: 1; min-width: 0; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 .zeile__thumb { width: 44px; height: 44px; border-radius: var(--r-tile); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .zeile__thumb .bild__platzhalter .icon { font-size: 18px; }
 @media (min-width: 1200px) { .zeile__zeit { font-size: 14px; } .zeile__thumb { width: 48px; height: 48px; } }
@@ -632,7 +709,7 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 }
 
 /* ---------- Footer ---------- */
-.fuss { margin-top: 56px; background: var(--ddd-navy); color: var(--ddd-on-navy); padding: 40px 0 calc(40px + 76px); }
+.fuss { margin-top: 56px; background: var(--ddd-navy); color: var(--ddd-on-navy); padding: 40px 0 calc(40px + var(--leiste-platz)); }
 .fuss__raster { display: grid; gap: 28px; grid-template-columns: 1fr 1fr; }
 .fuss__marke { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .fuss__marke .wortmarke { color: var(--ddd-on-navy); font-size: 28px; }
@@ -667,6 +744,14 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 /* ---------- Seitentitel ---------- */
 .seitentitel { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-top: 24px; }
 .seitentitel h1 { font-size: 38px; line-height: 1; }
+/* Kontoübersicht „mein düsseldorf“ (17.12.2026): „mein“ dunkelblau, „düsseldorf“ gold. Im hellen Design ein etwas
+   tieferes Gold (#a8862e, 3,2 : 1 auf dem Seitengrund – große Schrift braucht 3 : 1; #c9a84c hätte nur 2,2 : 1).
+   „.seitentitel h1 …“ statt nur der Klasse: sonst gewinnt „.seitentitel span“ (Unterzeile, 14 px grau). */
+.seitentitel h1 .mein-titel__mein, .seitentitel h1 .mein-titel__ort { font-size: inherit; font-weight: inherit; }
+.seitentitel h1 .mein-titel__mein { color: var(--ddd-navy); }
+.seitentitel h1 .mein-titel__ort { color: #a8862e; }
+:root[data-theme="dark"] .seitentitel h1 .mein-titel__mein { color: var(--ddd-text); }
+:root[data-theme="dark"] .seitentitel h1 .mein-titel__ort { color: var(--ddd-gold); }
 .seitentitel span { font-size: 14px; color: var(--ddd-text-muted); font-weight: 600; }
 @media (min-width: 1200px) { .seitentitel { padding-top: 40px; } .seitentitel h1 { font-size: 44px; } }
 
@@ -779,6 +864,10 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .teilen { display: flex; gap: 8px; flex-wrap: wrap; }
 .teilen a, .teilen button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: var(--r-md); background: var(--ddd-surface); border: 1px solid var(--ddd-border); font-size: 13px; font-weight: 600; }
 .teilen .icon { font-size: 18px; }
+.teilen__wechsel { display: inline-grid; }
+.teilen__wechsel > span { grid-area: 1 / 1; text-align: center; }
+.teilen button:not([data-kopiert]) .teilen__wechsel > span + span,
+.teilen button[data-kopiert] .teilen__wechsel > span:first-child { visibility: hidden; }
 .quelle { font-size: 12px; color: var(--ddd-text-muted); }
 /* Kennzeichnung der Partner-Links direkt am Button (Plan Quellen-Ausbau 5.5.5, P2) */
 .partner-hinweis { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: -8px 0 0; font-size: 12px; line-height: 1.4; color: var(--ddd-text-muted); }
@@ -793,7 +882,7 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 @media (min-width: 1200px) {
   .detail-raster { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; align-items: start; }
   .detail__titel { font-size: 52px; }
-  .detail-seite { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 16px; }
+  .detail-seite { position: sticky; top: calc(var(--kleben-oben) + 24px); display: flex; flex-direction: column; gap: 16px; }
 }
 
 /* ---------- Tagesplaner ---------- */
@@ -854,11 +943,12 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 .karte-schema__blase circle { transition: fill 0.15s ease-out; }
 .karte-schema__blase:hover circle.voll { fill: var(--ddd-gold); }
 .karte-schema__legende { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: var(--ddd-text-muted); }
-.stadtteil-raster { display: grid; gap: 24px; }
-@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: 1fr 1.2fr; align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: 90px; } }
-.bezirke { display: grid; gap: 16px; }
-@media (min-width: 768px) and (max-width: 1199px) { .bezirke { grid-template-columns: 1fr 1fr; } }
-.bezirk { background: var(--ddd-surface); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 96px; }
+/* minmax(0, …): Spalten nicht breiter als die Seite, auch wenn Terminzeilen lange Titel haben (16.12.2026, /stadtteile) */
+.stadtteil-raster { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1200px) { .stadtteil-raster { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } .stadtteil-raster > :first-child { position: sticky; top: calc(var(--kleben-oben) + 18px); } }
+.bezirke { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) and (max-width: 1199px) { .bezirke { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bezirk { background: var(--ddd-surface); border-radius: var(--r-card); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .bezirk:target { box-shadow: 0 0 0 2px var(--ddd-gold); }
 .bezirk__kopf { display: flex; align-items: center; gap: 12px; }
 .bezirk__nr { width: 36px; height: 36px; border-radius: 50%; background: var(--ddd-navy); color: var(--ddd-gold); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-style: italic; font-size: 18px; flex-shrink: 0; }
@@ -1149,7 +1239,7 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
 
 /* Sticky-Filterleiste (Ansicht 15) */
 .gd-sticky {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: var(--ddd-surface);
+  position: fixed; top: var(--kleben-oben); left: 0; right: 0; z-index: 40; background: var(--ddd-surface);
   border-bottom: 1px solid var(--ddd-border); box-shadow: 0 12px 24px -14px rgba(27, 37, 64, 0.35);
   transform: translateY(-110%); transition: transform 0.22s ease; visibility: hidden;
 }
@@ -1248,15 +1338,13 @@ main { min-height: 60vh; padding-bottom: calc(76px + 24px); }
   .gd-detail__haupt { gap: 22px; }
   .gd-detail__haupt h1 { font-size: 36px; margin-top: -8px; }
   .gd-details__zeile { grid-template-columns: 180px 1fr; }
-  .gd-detail__seite { position: sticky; top: 80px; }
+  .gd-detail__seite { position: sticky; top: calc(var(--kleben-oben) + 24px); }
   .gd-abschnitt { padding-top: 64px; }
   .gd-abschnitt + .gd-abschnitt { padding-top: 56px; }
   .gd-abschnitt__kopf h2 { font-size: 32px; }
 }
 
-/* Auf Guide-Seiten scrollt die Event-Kategorieleiste mit (sonst überlagert sie die Sticky-Filterleiste) */
-body:has(.gd-seite) .katleiste { position: relative; }
-@media (min-width: 768px) { .gd-seite .gd-detail__seite { top: 24px; } }
+@media (min-width: 768px) { .gd-seite .gd-detail__seite { top: calc(var(--kleben-oben) + 24px); } }
 /* Ansicht 17: Event-Reihe auf dem Handy mit 220 px breiten Karten (Desktop 258 px) */
 @media (max-width: 767px) { .gd-abschnitt .reihe > * { flex-basis: 220px; } }
 
@@ -1324,6 +1412,10 @@ body:has(.gd-seite) .katleiste { position: relative; }
 /* Popup (.ddd-pop): Radius 16, Breite 220, ohne Schließen-Knopf */
 .ddd-pop-huelle .maplibregl-popup-content { padding: 0; border-radius: 16px; overflow: hidden; box-shadow: var(--sh-l); background: var(--ddd-surface); }
 .ddd-pop-huelle .maplibregl-popup-tip { border-top-color: var(--ddd-surface); }
+/* Popup unter oder neben dem Pin (MapLibre wählt die Seite, wenn oben kein Platz ist): Spitze in derselben Farbe */
+.ddd-pop-huelle:is(.maplibregl-popup-anchor-top, .maplibregl-popup-anchor-top-left, .maplibregl-popup-anchor-top-right) .maplibregl-popup-tip { border-bottom-color: var(--ddd-surface); }
+.ddd-pop-huelle.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--ddd-surface); }
+.ddd-pop-huelle.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--ddd-surface); }
 .ddd-pop { display: block; width: 220px; color: var(--ddd-text); }
 .ddd-pop:hover { color: var(--ddd-text); }
 .ddd-pop img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
@@ -1489,11 +1581,13 @@ a.gd-hub:hover .gd-hub__motiv { transform: scale(1.05); }
 /* Schmale Leiste unter dem Hero – bleibt beim Scrollen oben hängen */
 /* Schmale Leiste unter dem Hero – auffällig invertiert (Gold, dunkelblaue Schrift, weißer Knopf), bleibt beim Scrollen oben */
 .gd-seite--leiste { --fb-leiste-h: 56px; }
-.fb-leiste { position: sticky; top: 0; z-index: 41; background: var(--ddd-gold); color: var(--ddd-navy); }
+.fb-leiste { position: relative; z-index: 41; background: var(--ddd-gold); color: var(--ddd-navy); }
+/* Am Handy rollt sie mit weg (sonst drei Leisten übereinander, Plan App-Erlebnis N4); am Desktop klebt sie unter dem Kopf */
+@media (min-width: 1200px) { .fb-leiste { position: sticky; top: var(--kleben-oben); } }
 .fb-leiste__innen { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--fb-leiste-h); }
 .fb-leiste__text { margin: 0; min-width: 0; font-size: 15px; font-weight: 700; color: var(--ddd-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Die kompakte Filterleiste erscheint unterhalb der Empfehlungs-Leiste */
-.gd-seite--leiste .gd-sticky { top: var(--fb-leiste-h); }
+/* Am Desktop erscheint die kompakte Filterleiste unterhalb der Empfehlungs-Leiste */
+@media (min-width: 1200px) { .gd-seite--leiste .gd-sticky { top: calc(var(--kleben-oben) + var(--fb-leiste-h)); } }
 .fb-start {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px;
   border: none; border-radius: var(--r-pill); background: #ffffff; color: var(--ddd-navy);
@@ -1868,17 +1962,21 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 /* Farbige Pins behalten beim Auswählen ihre Farbe und bekommen einen Ring (dunkel: hell) */
 .gd-pin.gd-pin--stufe.gd-pin--an, .gd-pin.gd-pin--alter.gd-pin--an, .gd-pin.gd-pin--art.gd-pin--an { --pin-schatten: 0 0 0 3px #1b2540, 0 6px 14px rgba(27, 37, 64, 0.45); }
 :root[data-theme="dark"] .gd-pin.gd-pin--stufe.gd-pin--an, :root[data-theme="dark"] .gd-pin.gd-pin--alter.gd-pin--an, :root[data-theme="dark"] .gd-pin.gd-pin--art.gd-pin--an { --pin-schatten: 0 0 0 3px #f7f8fa, 0 6px 14px rgba(0, 0, 0, 0.6); }
-/* Restaurant-Hub: Farbe nach Art (Restaurant/Imbiss Navy wie bisher, Café Blau, Brauhaus Altbier-Bernstein) */
-.gd-pin.gd-pin--art-restaurant, .gd-pin.gd-pin--art-imbiss { --pin-bg: var(--ddd-navy); --pin-fg: var(--ddd-gold); }
+/* Restaurant-Hub: Farbe nach Art (Restaurant Navy, Imbiss Beerenrot, Café Blau, Kindercafé Salbeigrün, Brauhaus
+   Altbier-Bernstein). Imbiss seit 17.12.2026 eigene Farbe (vorher wie Restaurant), das Rot hatte bis dahin das Kindercafé. */
+.gd-pin.gd-pin--art-restaurant { --pin-bg: var(--ddd-navy); --pin-fg: var(--ddd-gold); }
+.gd-pin.gd-pin--art-imbiss { --pin-bg: #b84a6f; --pin-fg: #ffffff; }
 .gd-pin.gd-pin--art-cafe { --pin-bg: #457b9d; --pin-fg: #ffffff; }
 .gd-pin.gd-pin--art-brauhaus { --pin-bg: #c08532; --pin-fg: #1b2540; }
-/* Kindercafé (27.11.2026): Beerenrot, weißes Schaukelpferd */
-.gd-pin.gd-pin--art-kindercafe { --pin-bg: #b84a6f; --pin-fg: #ffffff; }
+/* Kindercafé: sanftes Salbeigrün, weißes Schaukelpferd (17.12.2026; vorher Beerenrot, das jetzt der Imbiss hat).
+   #4a9475 hält mit Weiß etwa 3,6 : 1 – genug für Symbole (WCAG 1.4.11 verlangt 3 : 1). */
+.gd-pin.gd-pin--art-kindercafe { --pin-bg: #4a9475; --pin-fg: #ffffff; }
 .gd-punkt { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(27, 37, 64, 0.2); vertical-align: middle; }
 .gd-punkt--restaurant { background: var(--ddd-navy); }
 .gd-punkt--cafe { background: #457b9d; }
 .gd-punkt--brauhaus { background: #c08532; }
-.gd-punkt--kindercafe { background: #b84a6f; }
+.gd-punkt--imbiss { background: #b84a6f; }
+.gd-punkt--kindercafe { background: #4a9475; }
 :root[data-theme="dark"] .gd-punkt { border-color: var(--ddd-surface); }
 /* Dunkel: Restaurant-Punkt bleibt Navy wie der Pin, heller Ring wie der weiße Pin-Rand (sonst unsichtbar) */
 :root[data-theme="dark"] .gd-punkt--restaurant { background: var(--ddd-navy); border-color: #f7f8fa; }
@@ -2084,7 +2182,7 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .sp-seitenpanel__adresse { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: var(--ddd-text-body); }
 .sp-seitenpanel__adresse .icon { font-size: 18px; color: var(--ddd-text-muted); }
 .sp-detail .gd-knopf { min-height: 44px; }
-.sp-naehe { margin-top: 48px; scroll-margin-top: 80px; }
+.sp-naehe { margin-top: 48px; }
 .sp-naehe > h2 { font-size: 30px; }
 .sp-naehe__block { margin-top: 24px; }
 .sp-naehe__titel { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--ddd-text); }
@@ -2106,7 +2204,7 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
   .sp-naehe__unten { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 32px; align-items: start; }
   .sp-naehe__cafes .gd-grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: no-preference) { .sp-detail { scroll-behavior: smooth; } html:has(.sp-detail) { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: no-preference) { .sp-detail { scroll-behavior: smooth; } html:has(.sp-detail:not([style*="display: none"]):not([style*="display: none"] *)) { scroll-behavior: smooth; } }
 
 /* ---------- Nutzerkonten (Plan 7) ---------- */
 .konto-seite { max-width: 720px; }
@@ -2134,6 +2232,8 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 }
 .konto-umschalter button[aria-selected="true"] { background: var(--ddd-surface); color: var(--ddd-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
 .konto-textknopf { border: none; background: none; padding: 0; font: inherit; color: var(--ddd-link); text-decoration: underline; cursor: pointer; }
+/* Widerruf der Karten-Zustimmung im Fließtext der Datenschutzseite: Tipfläche 44 px (Cursor-Prüfung 10, Befund 2) */
+.karten-zustimmung .konto-textknopf { display: inline-flex; align-items: center; min-height: 44px; }
 .konto-hinweis {
   display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; padding: 16px 18px; border-radius: var(--r-card);
   background: var(--ddd-subtle); border-left: 4px solid var(--ddd-gold); color: var(--ddd-text-body); font-size: 15px; line-height: 1.5;
@@ -2190,7 +2290,7 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .merk-vorbei > summary { cursor: pointer; font-weight: 700; font-size: 15px; padding: 8px 0; color: var(--ddd-text); }
 .merk-vorbei .raster { margin-top: 12px; opacity: 0.8; }
 .merk-hinweis {
-  position: fixed; left: 12px; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center;
+  position: fixed; left: 12px; right: 12px; bottom: calc(var(--leiste-platz) + 12px); z-index: 60; display: flex; align-items: center;
   gap: 10px; padding: 12px 12px 12px 16px; border-radius: var(--r-card); background: var(--ddd-navy); color: var(--ddd-on-navy, #fff);
   font-size: 14px; line-height: 1.4; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18); animation: merk-hinweis-ein 0.25s ease-out;
 }
@@ -2372,7 +2472,7 @@ html:not([data-konto="1"]) .tabbar--konto { display: none; }
 .konto-nav a[aria-current="page"] .icon { color: var(--ddd-gold); font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
 @media (min-width: 1024px) {
   html[data-konto="1"] .konto-raster { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; }
-  html[data-konto="1"] .konto-nav { display: block; position: sticky; top: 24px; padding-top: 24px; }
+  html[data-konto="1"] .konto-nav { display: block; position: sticky; top: var(--kleben-oben); padding-top: 24px; }
 }
 @media (min-width: 1200px) { html[data-konto="1"] .konto-nav { padding-top: 40px; } }
 @media (max-width: 1023px) {
@@ -2451,6 +2551,8 @@ html:not([data-konto="1"]) .tabbar--konto { display: none; }
 .mz-karte__teaser { margin: 0; color: var(--ddd-text-body); font-size: 15px; line-height: 1.45; }
 /* Breiter seit 23.11.2026: Event-Karten im Raster nebeneinander, Fließtext bleibt bei gut lesbarer Zeilenlänge */
 .mz-beitrag { max-width: 960px; }
+/* Seit 11.12.2026 (Auftraggeber): am Desktop breiter, Abschnitte abwechselnd grau/weiß, Text und 1–2 Karten nebeneinander */
+@media (min-width: 1100px) { .mz-beitrag { max-width: 1120px; } }
 .mz-kopf { margin: 8px 0 16px; }
 .mz-rubrik-label { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ddd-gold); }
 .mz-zeile { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--ddd-text-muted); margin: 8px 0 0; }
@@ -2467,8 +2569,32 @@ html:not([data-konto="1"]) .tabbar--konto { display: none; }
 .mz-toc { border: 1px solid var(--ddd-border); border-radius: var(--r-card-s); padding: 12px 18px; margin: 0 0 20px; }
 .mz-toc summary { font-weight: 700; cursor: pointer; }
 .mz-toc ol { margin: 8px 0 0; padding-left: 20px; line-height: 1.6; }
-.mz-text { max-width: 46rem; font-size: 17px; line-height: 1.65; color: var(--ddd-text-body); }
-.mz-text h2 { font-size: 28px; line-height: 1.2; margin: 32px 0 10px; color: var(--ddd-text); scroll-margin-top: 90px; }
+.mz-toc .mz-toc-eigen { margin: 8px 0 0; padding-left: 0; list-style: none; line-height: 1.6; }
+.mz-text { font-size: 17px; line-height: 1.65; color: var(--ddd-text-body); }
+.mz-abschnitt { padding: 4px 0; }
+.mz-abschnitt > p, .mz-abschnitt > ul, .mz-abschnitt > ol, .mz-abschnitt > h2, .mz-abschnitt > h3 { max-width: 46rem; }
+/* Weiß bis an den Bildschirmrand (Auftraggeber 11.12.2026): Schatten in Flächenfarbe, seitlich nicht beschnitten */
+.mz-abschnitt--hell { background: var(--ddd-surface); box-shadow: 0 0 0 100vmax var(--ddd-surface); clip-path: inset(0 -100vmax); padding: 8px 0 16px; margin: 28px 0; }
+.mz-abschnitt--hell > h2:first-child { margin-top: 20px; }
+.mz-paar { display: flex; flex-direction: column; margin: 0 0 8px; }
+.mz-paar__text > p:last-child { margin-bottom: 0; }
+.mz-paar__karten { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 16px 0 24px; }
+.mz-paar__karten .karte { min-width: 0; }
+.mz-paar__karten .mz-ort { margin: 0; }
+.mz-text .mz-paar__karten a { color: inherit; text-decoration: none; }
+@media (min-width: 900px) {
+  .mz-paar { display: grid; grid-template-columns: 260px minmax(0, 1fr); grid-template-areas: "karten text"; gap: 28px; align-items: start; margin: 20px 0 28px; }
+  .mz-paar__text { grid-area: text; max-width: 46rem; }
+  .mz-paar__karten { grid-area: karten; grid-template-columns: minmax(0, 1fr); margin: 0; }
+  /* Ort-Karte als Kachel wie die Event-Karten: Bild oben, Name darunter */
+  .mz-paar__karten .mz-ort { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: var(--r-card); box-shadow: var(--sh-m); border: 0; position: relative; }
+  .mz-paar__karten .mz-ort__bild { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 0; }
+  .mz-paar__karten .mz-ort__icon { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: var(--ddd-subtle); }
+  .mz-paar__karten .mz-ort__icon .icon { font-size: 40px; }
+  .mz-paar__karten .mz-ort__text { padding: 12px 14px 14px; gap: 2px; }
+  .mz-paar__karten .mz-ort__pfeil { position: absolute; right: 14px; bottom: 14px; }
+}
+.mz-text h2 { font-size: 28px; line-height: 1.2; margin: 32px 0 10px; color: var(--ddd-text); }
 .mz-text h3 { font-size: 19px; margin: 24px 0 8px; color: var(--ddd-text); }
 .mz-text p { margin: 0 0 14px; }
 .mz-text a { color: var(--ddd-link); text-decoration: underline; text-underline-offset: 2px; }
@@ -2486,6 +2612,15 @@ a.mz-ort:hover { border-color: var(--ddd-gold); }
 .mz-ort__name { font-weight: 700; }
 .mz-ort__sub { font-size: 13px; color: var(--ddd-text-muted); }
 .mz-ort__pfeil { font-size: 18px; color: var(--ddd-text-muted); }
+.mz-bild { margin: 20px 0 24px; }
+.mz-bild img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-card-s); background: var(--ddd-subtle); }
+.mz-bild figcaption { margin-top: 6px; font-size: 12px; color: var(--ddd-text-muted); }
+/* Designvariante {{bild-breit:…}}: Zwischenbild als Band über die ganze Bildschirmbreite (Auftraggeber 11.12.2026) */
+.mz-bild--breit { width: 100vw; margin: 32px calc(50% - 50vw) 36px; }
+.mz-bild--breit img { aspect-ratio: auto; height: clamp(240px, 40vw, 560px); border-radius: 0; }
+.mz-bild--breit figcaption { max-width: 1120px; margin: 6px auto 0; padding: 0 var(--rand); }
+body:has(.mz-bild--breit) { overflow-x: clip; }
+.mz-ort__credit { font-size: 11px; color: var(--ddd-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mz-ort__bild { width: 96px; height: 72px; flex: none; border-radius: 10px; object-fit: cover; background: var(--ddd-subtle); }
 .mz-kasten { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin: 12px 0 16px; border-radius: var(--r-card-s); background: var(--ddd-navy); color: var(--ddd-on-navy); }
 .mz-text a.mz-kasten { text-decoration: none; color: var(--ddd-on-navy); }
@@ -2594,7 +2729,7 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 .os-az { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
 .os-az a { min-width: 32px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--ddd-surface);
   border: 1px solid var(--ddd-border); color: var(--ddd-text); text-decoration: none; font-weight: 700; }
-.os-gruppe { margin: 0 0 18px; scroll-margin-top: 80px; }
+.os-gruppe { margin: 0 0 18px; }
 .os-gruppe__buchstabe { font-size: 20px; margin: 0 0 6px; color: var(--ddd-gold); }
 .os-orte { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .os-orte--saele { margin: 2px 0 6px 34px; font-size: 14px; }
@@ -2715,6 +2850,11 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 /* ---------- Events und Guides gleichwertig (Auftraggeber 27.11.2026) ---------- */
 /* Kopf am Desktop: „Events ▾“ steht ganz links, sein Menü klappt nach rechts auf */
 .kopf__guides--links .kopf__guides-menue { left: 0; right: auto; }
+/* Events-Menü mit zweiter Spalte „Kategorien“ (Plan App-Erlebnis N2) */
+.kopf__guides-menue--zwei { flex-direction: row; gap: 6px; }
+.kopf__menue-spalte { display: flex; flex-direction: column; min-width: 220px; }
+.kopf__menue-spalte + .kopf__menue-spalte { border-left: 1px solid var(--ddd-border); padding-left: 6px; }
+.kopf__menue-titel { padding: 8px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ddd-text-muted); }
 .kopf__menue-trenner { display: block; height: 1px; margin: 6px 8px; background: var(--ddd-border); }
 /* Umschalter oben auf den Event-Seiten (unter 1200 px, siehe components/events-umschalter.tsx) */
 .ev-umschalter { padding: 12px 0; }
@@ -2727,6 +2867,17 @@ html[data-konto="1"] .start-platzhalter { display: block; min-height: 400px; mar
 .ev-umschalter__leiste .chip { flex: 0 0 auto; white-space: nowrap; }
 /* Guide-Kreise in der Kategorie-Leiste (unter 1200 px): Trennstrich, goldener Rand, „Guide“ statt Anzahl */
 .katleiste__trenner { flex: 0 0 1px; align-self: center; height: 40px; margin: 0 6px; background: var(--ddd-border); }
+/* Guides am Desktop (Plan App-Erlebnis G3): sonst nur die Kategorien; auf Guide-Seiten nur die Guide-Kacheln.
+   Marker aus app/guides/layout.tsx; Next hält verlassene Seiten versteckt im DOM (style="display: none"), die zählen nicht. */
+.bereich-marke { display: none; }
+@media (min-width: 1200px) {
+  .katleiste .katitem--guide { display: none; }
+  body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem:not(.katitem--guide) { display: none; }
+  body:has(.bereich-marke[data-bereich="guides"]:not([style*="display: none"]):not([style*="display: none"] *)) .katleiste .katitem--guide { display: flex; }
+  /* Guide-Pillen so breit wie ihr Inhalt, Rest der Zeile bleibt frei (Auftraggeber 15.12.2026; weitere Guides folgen) */
+  .katleiste .katitem--guide { flex: 0 0 auto; }
+  .katleiste .katitem--guide .katitem__anzahl { margin-left: 4px; }
+}
 .katitem--guide .katitem__kreis { background: var(--ddd-surface); color: var(--ddd-text); box-shadow: inset 0 0 0 2px var(--ddd-gold); }
 /* Guide-Reihe auf der Startseite */
 .st-guide-li { display: flex; min-width: 0; }
@@ -2802,10 +2953,180 @@ html[data-app] body::before {
   content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--app-oben); background: var(--ddd-navy);
   z-index: 1000; pointer-events: none;
 }
-html[data-app] .katleiste, html[data-app] .fb-leiste, html[data-app] .gd-sticky { top: var(--app-oben); }
-/* Unter der goldenen Empfehlungsleiste der Guides (gd-seite--leiste) bleibt deren Höhe dazu (Cursor-Prüfung Schritt 2, Befund 2) */
-html[data-app] .gd-seite--leiste .gd-sticky { top: calc(var(--app-oben) + var(--fb-leiste-h)); }
+/* Klebende Leisten rechnen den oberen Rand über var(--app-oben, 0px) selbst ein (Plan App-Erlebnis 2b) */
 html[data-app] .cookie-banner { display: none !important; }
+/* U1: keine Fußzeile in der App; Pflichtlinks und Social-Profile stehen auf der Profil-Seite (components/app-ueber.tsx) */
+html[data-app] .fuss { display: none !important; }
+/* U2: keine Brotkrumen in der App (Zurück-Pfeil und Tab-Leiste übernehmen); im HTML bleiben sie für Suchmaschinen */
+html[data-app] nav[aria-label="Brotkrumen"] { display: none !important; }
+/* U3: Bedienelemente, Kacheln und Bilder nicht markieren, kein Lang-Drücken-Menü; Texte bleiben markierbar */
+html[data-app] :is(a, button, summary, label, img, svg, .tabbar, .katleiste, .kopf, .gd-sticky, .chip, .btn) {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* Abschnitt „Über dies.das“ auf der Profil-Seite (nur App) */
+.app-ueber { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--ddd-border); }
+.app-ueber__titel { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ddd-text-muted); margin: 0 0 8px; }
+.app-ueber__liste { display: flex; flex-direction: column; }
+.app-ueber__liste a { padding: 13px 0; border-bottom: 1px solid var(--ddd-border); font-weight: 600; color: var(--ddd-text); }
+.app-ueber__version { margin: 16px 0 0; font-size: 13px; color: var(--ddd-text-muted); }
+
+/* Konto-Hinweis in der App (Plan App-Erlebnis E9–E11, Gestaltung „Variante G“ aus app/vorschau/konto-hinweis.vorlage.html):
+   Blatt von unten über allem außer der Startanimation, Markenblau mit Goldverläufen, in Hell und Dunkel gleich. */
+.konto-blatt { position: fixed; inset: 0; z-index: 1400; }
+.konto-blatt__hinter { position: absolute; inset: 0; background: rgba(5, 8, 14, 0.6); opacity: 0; transition: opacity 0.25s ease; }
+.konto-blatt__blatt {
+  position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; overflow: hidden;
+  color: #f7f8fa; border-radius: 26px 26px 0 0; padding: 10px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 75% at 100% 0%, rgba(201, 168, 76, 0.55) 0%, rgba(201, 168, 76, 0.18) 38%, rgba(201, 168, 76, 0) 68%),
+    radial-gradient(110% 60% at 0% 100%, rgba(201, 168, 76, 0.42) 0%, rgba(201, 168, 76, 0.12) 40%, rgba(201, 168, 76, 0) 70%),
+    #1b2540;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transform: translateY(105%); transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1); touch-action: none;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px); overflow-y: auto;
+}
+.konto-blatt.is-offen .konto-blatt__hinter { opacity: 1; }
+.konto-blatt.is-offen .konto-blatt__blatt { transform: translateY(0); }
+.konto-blatt__griff { width: 40px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.25); margin: 0 auto 4px; }
+.konto-blatt__wolke { position: relative; height: 124px; margin: 0 -24px 4px; }
+.konto-blatt__kreis {
+  position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--k-tint); color: var(--k-deep); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: konto-blatt-schweben 3.2s ease-in-out infinite;
+}
+.konto-blatt__kreis .icon { font-size: 20px; }
+.konto-blatt__herz {
+  position: absolute; left: 50%; top: 18px; width: 82px; height: 82px; margin-left: -41px; border-radius: 50%;
+  background: var(--ddd-gold); color: #1b2540; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 8px rgba(201, 168, 76, 0.18), 0 12px 30px rgba(201, 168, 76, 0.35);
+}
+.konto-blatt__herz .icon { font-size: 40px; font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 40; }
+@keyframes konto-blatt-schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.konto-blatt__titel {
+  font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 36px; line-height: 1.02;
+  letter-spacing: -0.01em; margin: 0; text-align: center; color: #f7f8fa;
+}
+.konto-blatt__titel em { color: var(--ddd-gold); font-style: italic; }
+.konto-blatt__unter { margin: 8px 0 18px; color: #c4cbe0; font-size: 15px; text-align: center; }
+.konto-blatt__vorteile {
+  list-style: none; margin: 0 0 20px; padding: 16px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.konto-blatt__vorteile li { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 15px; }
+.konto-blatt__symbol {
+  flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--ddd-gold); color: var(--ddd-gold);
+}
+.konto-blatt__symbol .icon { font-size: 20px; }
+.konto-blatt__knoepfe { display: flex; flex-direction: column; gap: 6px; }
+.konto-blatt__knoepfe .btn { justify-content: center; width: 100%; height: 48px; font-size: 15px; }
+/* Tippflächen mindestens 44 px hoch (Cursor-Prüfung 6, Befund 3) */
+.konto-blatt__anmelden { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 10px; font-size: 15px; color: #c4cbe0; }
+.konto-blatt__anmelden b {
+  color: #fff; text-decoration: underline; text-decoration-color: var(--ddd-gold);
+  text-underline-offset: 3px; text-decoration-thickness: 2px;
+}
+.konto-blatt__spaeter { min-height: 44px; padding: 6px 8px; font: inherit; font-size: 15px; font-weight: 600; color: #9aa3bd; background: none; border: none; }
+
+/* Rundgang durch die App (Plan docs/plan-app-erlebnis-2026-12-14.md, 2f; components/rundgang.tsx): über allem außer
+   Startanimation (1500), unter ihr der Konto-Hinweis (1400) – beide erscheinen nie gleichzeitig mit dem Rundgang. */
+.rundgang { position: fixed; inset: 0; z-index: 1450; pointer-events: none; }
+.rundgang > * { pointer-events: auto; }
+.rundgang__dimm { position: absolute; inset: 0; pointer-events: none !important; }
+.rundgang__loch { transition: x .4s cubic-bezier(.2,.9,.25,1), y .4s cubic-bezier(.2,.9,.25,1), width .4s cubic-bezier(.2,.9,.25,1), height .4s cubic-bezier(.2,.9,.25,1), rx .4s, ry .4s; }
+.rundgang__sperre { position: absolute; touch-action: none; }
+.rundgang__sperre--ganz { inset: 0; background: rgba(5, 8, 14, 0.75); }
+.rundgang__rahmen {
+  position: absolute; pointer-events: none !important; box-shadow: 0 0 0 3px var(--ddd-gold);
+  transition: left .4s cubic-bezier(.2,.9,.25,1), top .4s cubic-bezier(.2,.9,.25,1), width .4s cubic-bezier(.2,.9,.25,1), height .4s cubic-bezier(.2,.9,.25,1), border-radius .4s;
+}
+.rundgang__rahmen::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 3px solid var(--ddd-gold); animation: rundgang-puls 1.6s ease-out infinite; }
+@keyframes rundgang-puls { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18); } }
+.rundgang__blase {
+  position: absolute; left: 14px; right: 14px; max-width: 520px; margin: 0 auto; padding: 16px 18px 12px; border-radius: 20px;
+  background: var(--ddd-surface); color: var(--ddd-text); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  transition: top .4s cubic-bezier(.2,.9,.25,1); animation: rundgang-ein .25s ease both;
+}
+@keyframes rundgang-ein { from { opacity: 0; } to { opacity: 1; } }
+.rundgang__pfeil { position: absolute; width: 16px; height: 16px; background: var(--ddd-surface); transform: rotate(45deg); border-radius: 3px; transition: left .4s cubic-bezier(.2,.9,.25,1); }
+.rundgang__blase.is-unter .rundgang__pfeil { top: -7px; }
+.rundgang__blase.is-ueber .rundgang__pfeil { bottom: -7px; }
+.rundgang__kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rundgang__schritt { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ddd-gold); }
+.rundgang__schritt .icon { font-size: 16px; }
+.rundgang__punkte { display: flex; gap: 5px; }
+.rundgang__punkte i { width: 6px; height: 6px; border-radius: 3px; background: var(--ddd-border); transition: width .25s, background .25s; }
+.rundgang__punkte i.is-an { width: 18px; background: var(--ddd-gold); }
+.rundgang__titel { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 24px; line-height: 1.1; margin: 4px 0 6px; color: var(--ddd-text); }
+.rundgang__text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ddd-text-body); }
+.rundgang__text b { color: var(--ddd-text); }
+.rundgang__tipp { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--ddd-text-muted); }
+.rundgang__tipp .icon { font-size: 16px; color: var(--ddd-gold); flex-shrink: 0; }
+.rundgang__fuss { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
+.rundgang__luecke { flex: 1; }
+.rundgang__leise { min-height: 44px; padding: 6px 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ddd-text-muted); background: none; border: none; }
+.rundgang__weiter { min-height: 44px; padding: 0 18px; white-space: nowrap; }
+:root[data-theme="dark"] .rundgang__weiter { background: var(--ddd-gold); color: var(--ddd-navy); }
+/* Willkommen: ganzer Bildschirm Navy mit goldenem Schimmer wie das Konto-Blatt */
+.rundgang__willkommen {
+  position: absolute; inset: 0; display: flex; flex-direction: column; color: #f7f8fa; overflow-y: auto;
+  padding: calc(var(--app-oben, 0px) + 40px) 28px calc(24px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(201, 168, 76, 0.45), rgba(201, 168, 76, 0) 65%),
+    radial-gradient(110% 55% at 0% 100%, rgba(201, 168, 76, 0.35), rgba(201, 168, 76, 0) 70%), #1b2540;
+  animation: rundgang-ein .35s ease both;
+}
+.rundgang__marke { font-family: var(--font-display); font-style: italic; font-size: 26px; }
+.rundgang__marke em { color: var(--ddd-gold); }
+.rundgang__kreise { position: relative; height: 230px; margin: 28px -8px 10px; flex-shrink: 0; }
+.rundgang__kreis {
+  position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--t); color: var(--d); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); animation: konto-blatt-schweben 3.2s ease-in-out infinite;
+}
+.rundgang__mitte {
+  position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--ddd-gold); color: #1b2540;
+  box-shadow: 0 0 0 10px rgba(201, 168, 76, 0.18), 0 14px 34px rgba(201, 168, 76, 0.35);
+}
+.rundgang__mitte .icon { font-size: 46px; font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 40; }
+.rundgang__w-titel { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 40px; line-height: 1.02; margin: 0 0 12px; color: #f7f8fa; }
+.rundgang__w-titel em { color: var(--ddd-gold); }
+.rundgang__w-text { margin: 0; font-size: 16px; line-height: 1.5; color: #c4cbe0; }
+.rundgang__w-knoepfe { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 6px; }
+.rundgang__w-knoepfe .btn { justify-content: center; width: 100%; height: 50px; font-size: 15px; }
+.rundgang__willkommen .rundgang__leise { color: #9aa3bd; font-size: 15px; }
+/* Hinweis nach dem Rundgang aus dem Profil (R6) */
+.rundgang-hinweis {
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--leiste-platz) + 12px); z-index: 1300; max-width: 520px; margin: 0 auto;
+  display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-radius: 16px; background: var(--ddd-navy); color: #f7f8fa;
+  font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); animation: rundgang-ein .3s ease both;
+}
+.rundgang-hinweis .icon { color: var(--ddd-gold); }
+@media (prefers-reduced-motion: reduce) {
+  .rundgang__loch, .rundgang__rahmen, .rundgang__blase, .rundgang__pfeil { transition: none; }
+  .rundgang__rahmen::after, .rundgang__kreis { animation: none; }
+}
+/* Niedrige Bildschirme (z. B. iPhone SE): Wolke und Abstände stauchen, damit das Blatt oben nicht anstößt (Befund 2) */
+@media (max-height: 700px) {
+  .konto-blatt__wolke { transform: scale(0.75); transform-origin: 50% 0; margin-bottom: -27px; }
+  .konto-blatt__titel { font-size: 30px; }
+  .konto-blatt__unter { margin: 6px 0 12px; }
+  .konto-blatt__vorteile { padding-top: 12px; margin-bottom: 14px; gap: 8px; }
+  .konto-blatt__symbol { flex-basis: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .konto-blatt__hinter, .konto-blatt__blatt { transition: none; }
+  .konto-blatt__kreis { animation: none; }
+}
+
+/* Startanimation (Plan docs/plan-app-erlebnis-2026-12-14.md, E2–E6): Beim Kaltstart deckt das Kopf-Skript die Seite mit
+   reinem Navy ab (html[data-start="warten"]), bis components/startanimation.tsx die Animation zeigt. Ohne Logo
+   (Auftraggeber 16.12.2026, E5 neu): wie das native Startbild nur Navy, das Logo erscheint erst mit der Animation.
+   Die Animation selbst steht im CSS-Modul components/startanimation.module.css. */
+html[data-app][data-start="warten"]::after {
+  content: ""; position: fixed; inset: 0; z-index: 1500;
+  background: #1B2540;
+}
 
 /* Pausenseite der App (Plan App, Abschnitt 6): nur gerendert bei APP_PAUSE=1, nur in der App sichtbar */
 .app-pause { display: none; }
@@ -2815,3 +3136,43 @@ html[data-app] .app-pause {
 }
 html[data-app] .app-pause p { max-width: 320px; margin: 0; font-size: 17px; line-height: 1.5; }
 html[data-app] .app-pause__marke { color: var(--ddd-gold); font-weight: 700; font-size: 22px; }
+
+/* ── Push-Mitteilungen der App (Plan App Schritt 5, components/push.tsx; nur mit APP_PUSH) ───────────────────── */
+.push-kasten {
+  display: flex; gap: 14px; align-items: flex-start; margin-top: 24px; padding: 20px;
+  background: var(--ddd-navy); color: var(--ddd-on-navy); border-radius: 22px;
+}
+.push-kasten__symbol { font-size: 30px; color: var(--ddd-gold); flex: 0 0 auto; }
+.push-kasten__text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.push-kasten__text p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ddd-on-navy-muted); }
+.push-kasten__titel { margin: 0; font-size: 24px; line-height: 1.1; color: var(--ddd-on-navy); }
+p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
+.push-kasten__knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.push-kasten .konto-textknopf { color: var(--ddd-on-navy); min-height: 44px; }
+.push-widerruf { margin: 16px 0 0; font-size: 14px; color: var(--ddd-text-muted); }
+.push-widerruf .konto-textknopf { min-height: 44px; }
+.push-hinweis { margin: 8px 0 0; font-size: 14px; color: var(--ddd-text-muted); }
+.push-seite .konto-einw .formular__check span { line-height: 1.5; }
+
+.wann-dialog {
+  width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 22px; padding: 22px 20px;
+  background: var(--ddd-surface); color: var(--ddd-text-body);
+}
+.wann-dialog::backdrop { background: rgba(5, 8, 14, 0.55); }
+.wann-dialog h2 { margin: 0 0 6px; font-size: 26px; color: var(--ddd-text); }
+.wann-dialog p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.wann-dialog__event { font-weight: 700; color: var(--ddd-text); }
+.wann-dialog input[type="date"] {
+  width: 100%; height: 48px; padding: 0 12px; font: inherit; border: 1px solid var(--ddd-border);
+  border-radius: var(--r-md); background: var(--ddd-surface); color: var(--ddd-text);
+}
+.wann-dialog__knoepfe { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.wann-dialog__knoepfe .btn { height: 48px; }
+
+.geplante-tage { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--ddd-border); border-radius: var(--r-md); background: var(--ddd-surface); }
+.geplante-tage__titel { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--ddd-text); }
+.geplante-tage ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.geplante-tage li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.geplante-tage__name { font-weight: 600; color: var(--ddd-text); flex: 1 1 100%; }
+.geplante-tage__tag { font-size: 14px; color: var(--ddd-text-muted); }
+.geplante-tage .konto-textknopf { min-height: 44px; }

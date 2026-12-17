@@ -26,6 +26,7 @@ interface Zeile {
   wert: { wert: number | null; quelle: "wertung" | "club" | "spielplatz" | "score"; text: string };
   foto_neu: FotoMarkierung[];
   foto_erledigt: number;
+  instagram_offen: number;
 }
 
 const QUELLE_TEXT: Record<Zeile["wert"]["quelle"], string> = {
@@ -50,6 +51,7 @@ const FILTER: { wert: string; text: string }[] = [
   { wert: "ohne_geo", text: "ohne Geo" },
   { wert: "ohne_adresse", text: "ohne Adresse" },
   { wert: "foto_neu", text: "Foto neu wählen" },
+  { wert: "instagram_pruefen", text: "Instagram prüfen" },
 ];
 
 const TYP_TEXT = new Map(ORT_TYPEN.map((t) => [t.wert as string, t.text]));
@@ -106,7 +108,7 @@ function Liste() {
     <>
       <h1>Orte</h1>
       <p className="admin-unterzeile">
-        {daten ? `${daten.gesamt.toLocaleString("de-DE")} ${filter.includes("inaktiv") ? "inaktive" : "aktive"} Orte` : "Wird geladen …"}
+        {daten ? `${daten.gesamt.toLocaleString("de-DE")} ${filter.includes("inaktiv") ? "inaktive" : filter.includes("instagram_pruefen") || params.get("status") === "alle" ? "aktive und inaktive" : "aktive"} Orte` : "Wird geladen …"}
         {" · "}Guide-Pflege (Clubs ↔ Bar, Weihnachtsmärkte, Spielplätze), Bilder und Vorschläge folgen in Stufe 3b.
       </p>
 
@@ -189,6 +191,11 @@ function Liste() {
                         {FOTO_ROLLE_TEXT[m.rolle]} neu wählen
                       </span>
                     ))}
+                    {o.instagram_offen > 0 && (
+                      <span className="admin-marke-klein admin-marke-klein--warnung" title="Instagram-Kandidaten aus dem Lauf – auf der Ortsseite übernehmen oder verwerfen">
+                        Instagram prüfen ({o.instagram_offen})
+                      </span>
+                    )}
                     {o.foto_erledigt > 0 && o.foto_neu.length === 0 && (
                       <span className="admin-marke-klein" title="Foto inzwischen neu gewählt – der nächste Lauf des Foto-Jobs entfernt die Markierung">
                         Foto-Markierung erledigt

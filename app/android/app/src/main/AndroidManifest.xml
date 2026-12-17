@@ -80,13 +80,13 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- Push (Plan App, Abschnitt 4 „Mitteilung“): eigenes einfarbiges Symbol und Standard-Kanal -->
+        <!-- Push (Plan App, Abschnitt 4 „Mitteilung“): eigenes einfarbiges Symbol und Standard-Kanal; Kreis Navy statt Gold (16.12.2026) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_diesdas" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/ddd_gold" />
+            android:resource="@color/ddd_navy" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="@string/kanal_erinnerungen" />
