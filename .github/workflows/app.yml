@@ -44,7 +44,7 @@ jobs:
     outputs:
       app_version: ${{ steps.v.outputs.app_version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: v
         name: Version aus app/package.json, gleich dem User-Agent-Zusatz
         working-directory: app
@@ -67,11 +67,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -113,7 +113,7 @@ jobs:
           ls -l app/build/outputs/bundle/release/
 
       - name: AAB als Artefakt ablegen (für den ersten Upload von Hand)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: diesdas-android-${{ github.run_number }}
           path: app/android/app/build/outputs/bundle/release/app-release.aab
@@ -144,8 +144,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: ruby/setup-ruby@v1

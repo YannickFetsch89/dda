@@ -207,6 +207,16 @@ export function kategorieZaehlen(events: DddEvent[]): Record<KategorieSlug, numb
   return z;
 }
 
+/**
+ * Kategorien für die Kategorie-Leiste: nur die mit mindestens einem Event (Reihenfolge wie KATEGORIEN). Hat keine
+ * einzige Kategorie Events (z. B. Ladefehler), alle wie früher – sonst stünde die Leiste am Desktop leer da
+ * (Cursor-Prüfung Leiste/Kartenfarben/Titel, Befund 1).
+ */
+export function leisteKategorien(zaehler: Partial<Record<KategorieSlug, number>>): typeof KATEGORIEN {
+  const mitEvents = KATEGORIEN.filter((k) => (zaehler[k.slug] ?? 0) > 0);
+  return mitEvents.length ? mitEvents : KATEGORIEN;
+}
+
 export function stadtteileZaehlen(events: DddEvent[]): { name: string; anzahl: number }[] {
   const z = new Map<string, number>();
   events.forEach((e) => {

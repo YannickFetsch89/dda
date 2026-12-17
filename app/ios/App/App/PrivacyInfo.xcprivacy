@@ -7,7 +7,23 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<!-- Nur was der native Teil der App selbst erhebt: die Push-Kennung (Firebase Cloud Messaging), mit Konto verknüpft,
+	     für die App-Funktion, kein Tracking. Die Daten der Website (Konto, Merkliste …) stehen in den Store-Angaben
+	     (docs/store-auftritt-2026-12-16.md, Abschnitt 6); rechtliche Prüfung 17.12.2026, Abschnitt 3.3. -->
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeDeviceID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>

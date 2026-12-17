@@ -127,8 +127,8 @@ und `docs/mockups/tabbar-varianten-2026-12-16.html` (Varianten A–F, gewählt *
 über der Unterkante, Home-Balken frei, nichts Wichtiges verdeckt; auf dem Xiaomi über den Tasten; auf dem iPhone durch den
 Auftraggeber; Fußzeile, Merken-Hinweis und Filter-Blätter nicht verdeckt; Safari/Chrome mobil (je nach T1).
 
-**Rückweg:** normaler Website-Deploy; die alte Leiste bleibt bis dahin per Schalter `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`)
-erreichbar.
+**Rückweg:** normaler Website-Deploy. Der Schalter `TABLEISTE_SCHWEBEND` ist seit 16.12.2026 entfernt (Historie);
+die alte Leiste gibt es nur noch über einen Revert von `277dc11` in Git (Cursor-Prüfung 10, Befund 3).
 
 ## 2f. Rundgang durch die App (Auftraggeber 16.12.2026, nach Entwurf freigegeben)
 
@@ -337,6 +337,17 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Scrollen/Drehen. Behoben in `f5f9872`: Wisch-Weiter entfernt (R5 angepasst), Lage wird Bild für Bild nachgeführt (setzt nur
   bei Änderung). Lokal geprüft: dreimal hin und her gewischt → bleibt Station 2; Abweichung Rahmen–Ziel beim Herz und
   nach „Zurück“ 0 px (Gegenprobe live mit alter Fassung: Weitersprung und bis 354 px daneben). Cursor: Anhang I.3.
+- 16.12.2026: **Cursor-Prüfung der Korrektur: „deploybereit: ja“** (ein geringer Hinweis: Übergang 0,4 s hinkt beim
+  Auf-/Zuklappen der Leiste kurz hinterher – bewusst gelassen, beim Gerätetest ansehen). **Korrektur live** (Deploy-Lauf
+  49834899097, Commit 48acc57). Live geprüft: dreimal gewischt → bleibt Station 2; Rahmen beim Herz und nach „Zurück“
+  0 px daneben; Browser ohne Rundgang und ohne Profil-Punkt.
+- 16.12.2026: **Abnahmen des Auftraggebers:** Rundgang auf iPhone und Xiaomi „getestet, alles sauber“ (Abnahme 2f
+  erledigt); **W3** (Laufschrift der Startseite in Safari/iOS) „ebenfalls sauber“ – erledigt.
+- 16.12.2026: **Schalter `TABLEISTE_SCHWEBEND` aufgeräumt** (Auftraggeber: „tabbleiste schwebend bitte aufräumen“): Die
+  schwebende Leiste steht jetzt fest in den Grundregeln von `globals.css` (`.tabbar`, `main`, `.fuss`, `.merk-hinweis`,
+  Variablen `--leiste-*` an `:root`), `body[data-tableiste]` und der Schalter sind weg. Vergleich der berechneten Werte
+  lokal gegen live (iOS-App hell, Android-App dunkel, Browser): Lage, Farben, Glas, aktiver Strich, Abstände von Seite
+  und Fußzeile identisch. Rückweg zur alten vollen Leiste nur noch über Git.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -654,3 +665,28 @@ einen Abschnitt „Prüfung Korrektur Geräteabnahme“ an (Befunde mit Schwere,
 3. **Ersatz der Scroll-/Resize-Hörer:** Fehlt durch ihren Wegfall etwas (Drehen, Tastatur, Ändern von `--app-oben`)?
    Wirkt der CSS-Übergang des Lochs (`x`, `y`, `width`, `height`) mit den vielen kleinen Änderungen weiterhin sauber?
 4. Neue Nebenwirkungen gegenüber 4348f50?
+
+## Anhang J. Prompt für die Cursor-Prüfung: Tab-Leiste fest und Workflows auf Node-24-Actions (17.12.2026)
+
+**Ersetzt (17.12.2026)** durch Anhang C im Plan `docs/plan-app-2026-11-25.md`, der diese Punkte mit den rechtlichen Nacharbeiten zusammen prüft.
+
+Prüfe bitte kurz vor dem Deploy zwei Aufräumarbeiten im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097`
+(`git fetch origin claude/fork-app-885097`). Unterschied: `git diff 5501ebc 277dc11 -- web .github` (Historie 16.12.
+„Schalter `TABLEISTE_SCHWEBEND` aufgeräumt“ in diesem Plan und 16.12. „Build-Workflows auf Node-24-Actions“ in
+`docs/plan-app-2026-11-25.md` §12). Ändere keinen Code, sondern schreibe einen kurzen Bericht nach
+`docs/cursor-pruefung10-app-2026-12-17.md` (Befunde mit Schwere, Datei:Zeile, Vorschlag) mit Fazit „deploybereit ja/nein“.
+
+1. **Tab-Leiste (`web/app/globals.css`, `web/app/layout.tsx`, `web/lib/schalter.ts`):** Die Regeln unter
+   `body[data-tableiste="schwebend"]` sind in die Grundregeln (`.tabbar`, `main`, `.fuss`, `.merk-hinweis`) gewandert, die
+   Variablen `--leiste-hoehe/-unten/-platz` an `:root` (iOS-App: `html[data-app="ios"]`). Ändert sich durch die geringere
+   Spezifität (vorher `body[…] .tabbar` = 0,2,1, jetzt `.tabbar` = 0,1,0) irgendwo das Ergebnis – z. B. gegen
+   `html[data-app] …`, `html[data-konto] .tabbar--gast`, `admin.css`, CSS-Module, Medienabfragen ab 768/1200 px, Dunkel,
+   `@supports`/`prefers-reduced-transparency`? Bleibt `--leiste-platz` überall definiert, wo es genutzt wird
+   (`.rundgang-hinweis` hat keinen Ersatzwert mehr)? Ein Vergleich der berechneten Werte lokal gegen live (iOS-App hell,
+   Android-App dunkel, Browser) war identisch.
+2. **Workflows (`.github/workflows/app.yml`, `app-simulator.yml`, `push.yml`):** `checkout@v7`, `setup-node@v7`,
+   `setup-java@v6`, `upload-artifact@v7`, `setup-python@v7`. Gibt es in diesen Hauptversionen Änderungen, die unsere
+   Aufrufe brechen (Eingaben, Caching – `setup-node` ab v6 cacht automatisch nur npm, `setup-python` mit `cache: pip`,
+   Zugangsdaten-Ablage von `checkout` ab v6 für spätere `git`-Befehle im Job, Artefakt-Namen/Pfade)? Läuft `push.yml`
+   (geplanter Job) unverändert weiter?
+3. Sonst etwas, das gegen den Deploy spricht?

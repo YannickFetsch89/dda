@@ -327,7 +327,7 @@ export function EventMeldenForm({ kategorien }: { kategorien: KategorieOption[] 
         {bild && (
           <label className="formular__check">
             <input type="checkbox" name="bild_rechte" value="ja" {...fehlerAttr("bild_rechte")} />
-            <span>Ich darf dieses Bild verwenden und erlaube dies.das.düsseldorf, es zusammen mit dem Event zu veröffentlichen. *</span>
+            <span>Ich darf dieses Bild verwenden und erlaube dies.das.düsseldorf, es zusammen mit dem Event auf diesdas.events und in der App zu veröffentlichen. *</span>
           </label>
         )}
         <Fehler felder={felder} name="bild_rechte" />

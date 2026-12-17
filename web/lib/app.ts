@@ -203,13 +203,28 @@ function vergessen(...namen: string[]): void {
  * Merker nach einer Antwort der Push-Route: Gerät gespeichert (ein Schalter an) → merken; beide aus (Zeile gelöscht
  * oder nie angelegt) → vergessen, damit Lebenszeichen und tokenReceived danach nichts mehr melden (P5, Cursor Befund 1).
  */
+/** Ist nach der Antwort des Servers keine Mitteilung mehr an? Dann braucht das Gerät keine Push-Kennung mehr. */
+export function keineMitteilungMehr(daten: Record<string, unknown>): boolean {
+  return daten.wochenende !== true && daten.erinnerungen !== true;
+}
+
 function merkerNachAntwort(token: string, daten: Record<string, unknown>): void {
-  if (daten.wochenende === true || daten.erinnerungen === true) {
+  if (!keineMitteilungMehr(daten)) {
     merken(PUSH_TOKEN_MERKER, token);
     merken(PUSH_GESEHEN_MERKER, berlinHeute());
   } else {
     vergessen(PUSH_TOKEN_MERKER, PUSH_GESEHEN_MERKER);
+    kennungLoeschen();
   }
+}
+
+/**
+ * Alle Mitteilungen aus: auch die Kennung bei Firebase löschen, nicht nur unseren Eintrag (Rechtliche Prüfung
+ * 17.12.2026, F3 d). Der automatische Start ist im Manifest/Info.plist aus, deshalb entsteht danach erst beim nächsten
+ * Einschalten (pushToken) wieder eine Kennung. Fehler sind still: Firebase löscht ungenutzte Kennungen ohnehin.
+ */
+function kennungLoeschen(): void {
+  aufrufen("FirebaseMessaging", "deleteToken").catch(() => {});
 }
 function merken(name: string, wert: string): void {
   try {
@@ -308,10 +323,15 @@ async function lebenszeichen(): Promise<void> {
   if (token) await tokenMelden(token);
 }
 
-/** Zustand dieses Geräts für die Seite „Mitteilungen“ und den Kasten (schreibt nichts). */
+/**
+ * Zustand dieses Geräts für die Seite „Mitteilungen“ und den Kasten (schreibt nichts). Ohne Merker (noch nie oder nicht
+ * mehr eingeschaltet) alles aus, ohne bei Firebase eine Kennung anzulegen: die entsteht erst beim Einschalten
+ * (Rechtliche Prüfung 17.12.2026, F3 d).
+ */
 export async function pushStatus(): Promise<{ erlaubnis: PushErlaubnis | null; zustand: PushZustand | null }> {
   const erlaubnis = await pushErlaubnis();
   if (erlaubnis !== "granted") return { erlaubnis, zustand: null };
+  if (!merker(PUSH_TOKEN_MERKER)) return { erlaubnis, zustand: { wochenende: false, erinnerungen: false, mit_konto: false } };
   const token = await pushToken();
   if (!token) return { erlaubnis, zustand: null };
   try {
