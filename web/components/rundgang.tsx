@@ -23,8 +23,7 @@ const KREISE = [
 /** Rand um das Ziel und Abstand der Blase */
 const RAND = 6;
 const ABSTAND = 14;
-/** Pause nach Wischen bzw. Tippen, bevor es von selbst weitergeht */
-const WISCH_PAUSE_MS = 900;
+/** Pause nach dem Tipp aufs Herz, bevor es von selbst weitergeht */
 const TIPP_PAUSE_MS = 600;
 /** So lange auf die Startseite warten (Start aus dem Profil) */
 const WARTEN_MS = 5000;
@@ -122,7 +121,7 @@ export default function Rundgang({ modus, onEnde }: { modus: "erst" | "profil"; 
     if (phase === "willkommen") losKnopf.current?.focus({ preventScroll: true });
   }, [phase]);
 
-  // Station zeigen: Ziel suchen, ins Bild holen, messen; Lage folgt Scrollen und Drehen
+  // Station zeigen: Ziel suchen, ins Bild holen, messen; Lage folgt Scrollen, Drehen und Umbau der Seite
   useLayoutEffect(() => {
     if (phase !== "stationen") return;
     const s = liste[nr];
@@ -139,33 +138,33 @@ export default function Rundgang({ modus, onEnde }: { modus: "erst" | "profil"; 
       const fest = getComputedStyle(el).position === "fixed" || !!el.closest(".tabbar, .kopf");
       if (!fest && (r.top < appOben() + 120 || r.bottom > window.innerHeight - 220)) el.scrollIntoView({ block: "center", behavior: "instant" });
     }
+    // Lage laufend nachführen, Bild für Bild: Die Kategorie-Leiste klappt beim Scrollen per Übergang auf bzw. zu und
+    // verschiebt dabei die Seite, ohne dass ein Scroll-Ereignis kommt (Geräteabnahme 16.12.: Rahmen neben dem Herz auf dem
+    // iPhone, falscher Ausschnitt nach „Zurück“ zu Station 2). Neu gesetzt wird nur, wenn sich etwas bewegt hat.
     let bild = 0;
+    let alt = "";
     const messen = () => {
-      bild = 0;
       const r = el.getBoundingClientRect();
-      setRect({ x: r.left, y: r.top, b: r.width * (s.breite ?? 1), h: r.height });
-    };
-    const spaeter = () => {
-      if (!bild) bild = requestAnimationFrame(messen);
+      const neu = { x: r.left, y: r.top, b: r.width * (s.breite ?? 1), h: r.height };
+      const schluessel = [neu.x, neu.y, neu.b, neu.h].map((z) => Math.round(z * 2)).join(",");
+      if (schluessel !== alt) {
+        alt = schluessel;
+        setRect(neu);
+      }
+      bild = requestAnimationFrame(messen);
     };
     messen();
-    window.addEventListener("scroll", spaeter, { passive: true, capture: true });
-    window.addEventListener("resize", spaeter);
     weiterKnopf.current?.focus({ preventScroll: true });
 
-    // Bedienbare Stationen: Wischen bis zu den Guides bzw. Tippen aufs Herz geht von selbst weiter
+    // Herz: Tippen geht von selbst weiter. Wischen in der Leiste nicht – dort beliebig hin und her, weiter nur mit
+    // „Weiter“ (Geräteabnahme 16.12.)
     let pause = 0;
     let fertig = false;
-    const naechste = (ms: number) => {
+    const getippt = () => {
       if (fertig) return;
       fertig = true;
-      pause = window.setTimeout(weiter, ms);
+      pause = window.setTimeout(weiter, TIPP_PAUSE_MS);
     };
-    const gewischt = () => {
-      const anker = document.querySelector<HTMLElement>('#katleiste [data-anker="guides"]');
-      if (anker && anker.getBoundingClientRect().left - el.getBoundingClientRect().left <= 52) naechste(WISCH_PAUSE_MS);
-    };
-    const getippt = () => naechste(TIPP_PAUSE_MS);
     // Station „wischen“: Ein Tipp auf eine Kategorie oder einen Guide würde die Seite wechseln. Abgefangen wird ganz vorn
     // (window, Einfangphase), also vor Next-Link, Ladebalken und App-Brücke; Wischen löst kein click aus.
     const tippSperren = (e: MouseEvent) => {
@@ -174,18 +173,12 @@ export default function Rundgang({ modus, onEnde }: { modus: "erst" | "profil"; 
       e.preventDefault();
       e.stopImmediatePropagation();
     };
-    if (s.bedienbar === "wischen") {
-      el.addEventListener("scroll", gewischt, { passive: true });
-      window.addEventListener("click", tippSperren, true);
-    }
+    if (s.bedienbar === "wischen") window.addEventListener("click", tippSperren, true);
     if (s.bedienbar === "tippen") el.addEventListener("click", getippt);
     return () => {
       window.removeEventListener("click", tippSperren, true);
-      window.removeEventListener("scroll", spaeter, { capture: true });
-      window.removeEventListener("resize", spaeter);
-      el.removeEventListener("scroll", gewischt);
       el.removeEventListener("click", getippt);
-      if (bild) cancelAnimationFrame(bild);
+      cancelAnimationFrame(bild);
       window.clearTimeout(pause);
     };
   }, [phase, liste, nr, weiter]);
