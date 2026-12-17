@@ -15,14 +15,14 @@ Ansprache in den Store-Texten: **du**, wie auf der Website. Zeichenzahlen sind n
 |---|---|---|---|
 | 1 | Anmerkungen des Anwalts zu F1–F9 abgleichen und einarbeiten | Auftraggeber, dann Claude | erledigt, live 17.12. |
 | 2 | Abschnitt „App“ der Datenschutzerklärung live | Claude, Deploy nach OK | erledigt, live 17.12. |
-| 3 | Seite zum Löschen des Kontos für Google (Abschnitt 8) | Claude, Deploy nach OK | gebaut, wartet auf Cursor (Plan App Anhang D) |
+| 3 | Seite zum Löschen des Kontos für Google (Abschnitt 8) | Claude, Deploy nach OK | live 17.12.: `https://diesdas.events/konto-loeschen` |
 | 4 | Texte in diesem Dokument freigeben | Auftraggeber | offen |
 | 4a | Ausflüge: für Version 1 aus den Texten genommen (Auftraggeber 17.12.: „okay, satz entfernen“). Nachtrag, sobald live: Abschnitt 12 | Claude erinnert | erledigt für V1 |
 | 5 | Screenshots (Abschnitt 5) | Auftraggeber (anderer App-Fork) | fertig (Auftraggeber 17.12.) |
 | 6 | Google-Grafik 1024 × 500 (Abschnitt 5) | Claude erzeugt, Auftraggeber gibt frei | offen |
 | 7 | Prüfer-Testkonto mit mindestens einem gemerkten Event in der Zukunft | Auftraggeber | offen |
 | 8 | Datenschutzangaben (Abschnitt 6 und 7) und Altersfreigabe (Abschnitt 9) eintragen | Auftraggeber | offen |
-| 9 | Build für die Einreichung (Version 1.0.0) mit Privacy Manifest (Push-Kennung) | Claude startet nach OK | Build 7 gestartet 17.12. (Auftraggeber: „ja, bitte ergänzen“) |
+| 9 | Build für die Einreichung (Version 1.0.0) mit Privacy Manifest (Push-Kennung) | Claude startet nach OK | Build 7: Android fertig (Play-Entwurf), iOS wartet auf freien Mac-Runner bei GitHub (Lauf 50064555517 neu starten) |
 | 10 | Einreichen | Auftraggeber | — |
 
 Bewusste Abweichung vom Plan (16.12.2026, Auftraggeber): Die 8-Tage-Messung der Anmeldung wird nachgereicht, die
@@ -223,7 +223,7 @@ Google verlangt eine öffentliche Seite, die ohne App erreichbar ist und erklär
 Löschen, welche Daten gelöscht und welche (warum, wie lange) behalten werden. `/konto` allein reicht nicht, weil man dort
 erst angemeldet sein muss.
 
-**Gebaut (17.12.2026), live nach Cursor-Prüfung und Deploy:** `https://diesdas.events/konto-loeschen` – diese Adresse in der
+**Live seit 17.12.2026:** `https://diesdas.events/konto-loeschen` – diese Adresse in der
 Play Console unter Datensicherheit → „Konto löschen“ eintragen. Inhalt:
 
 1. In der App oder auf der Website anmelden → Profil → „Konto und Sicherheit“ → „Konto löschen“.
