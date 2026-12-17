@@ -665,3 +665,26 @@ einen Abschnitt „Prüfung Korrektur Geräteabnahme“ an (Befunde mit Schwere,
 3. **Ersatz der Scroll-/Resize-Hörer:** Fehlt durch ihren Wegfall etwas (Drehen, Tastatur, Ändern von `--app-oben`)?
    Wirkt der CSS-Übergang des Lochs (`x`, `y`, `width`, `height`) mit den vielen kleinen Änderungen weiterhin sauber?
 4. Neue Nebenwirkungen gegenüber 4348f50?
+
+## Anhang J. Prompt für die Cursor-Prüfung: Tab-Leiste fest und Workflows auf Node-24-Actions (17.12.2026)
+
+Prüfe bitte kurz vor dem Deploy zwei Aufräumarbeiten im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097`
+(`git fetch origin claude/fork-app-885097`). Unterschied: `git diff 5501ebc 277dc11 -- web .github` (Historie 16.12.
+„Schalter `TABLEISTE_SCHWEBEND` aufgeräumt“ in diesem Plan und 16.12. „Build-Workflows auf Node-24-Actions“ in
+`docs/plan-app-2026-11-25.md` §12). Ändere keinen Code, sondern schreibe einen kurzen Bericht nach
+`docs/cursor-pruefung10-app-2026-12-17.md` (Befunde mit Schwere, Datei:Zeile, Vorschlag) mit Fazit „deploybereit ja/nein“.
+
+1. **Tab-Leiste (`web/app/globals.css`, `web/app/layout.tsx`, `web/lib/schalter.ts`):** Die Regeln unter
+   `body[data-tableiste="schwebend"]` sind in die Grundregeln (`.tabbar`, `main`, `.fuss`, `.merk-hinweis`) gewandert, die
+   Variablen `--leiste-hoehe/-unten/-platz` an `:root` (iOS-App: `html[data-app="ios"]`). Ändert sich durch die geringere
+   Spezifität (vorher `body[…] .tabbar` = 0,2,1, jetzt `.tabbar` = 0,1,0) irgendwo das Ergebnis – z. B. gegen
+   `html[data-app] …`, `html[data-konto] .tabbar--gast`, `admin.css`, CSS-Module, Medienabfragen ab 768/1200 px, Dunkel,
+   `@supports`/`prefers-reduced-transparency`? Bleibt `--leiste-platz` überall definiert, wo es genutzt wird
+   (`.rundgang-hinweis` hat keinen Ersatzwert mehr)? Ein Vergleich der berechneten Werte lokal gegen live (iOS-App hell,
+   Android-App dunkel, Browser) war identisch.
+2. **Workflows (`.github/workflows/app.yml`, `app-simulator.yml`, `push.yml`):** `checkout@v7`, `setup-node@v7`,
+   `setup-java@v6`, `upload-artifact@v7`, `setup-python@v7`. Gibt es in diesen Hauptversionen Änderungen, die unsere
+   Aufrufe brechen (Eingaben, Caching – `setup-node` ab v6 cacht automatisch nur npm, `setup-python` mit `cache: pip`,
+   Zugangsdaten-Ablage von `checkout` ab v6 für spätere `git`-Befehle im Job, Artefakt-Namen/Pfade)? Läuft `push.yml`
+   (geplanter Job) unverändert weiter?
+3. Sonst etwas, das gegen den Deploy spricht?
