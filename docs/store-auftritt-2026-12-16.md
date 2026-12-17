@@ -17,6 +17,7 @@ Ansprache in den Store-Texten: **du**, wie auf der Website. Zeichenzahlen sind n
 | 2 | Abschnitt „App“ der Datenschutzerklärung live (Entwurf `docs/entwurf-datenschutz-app-2026-12-15.md`) | Claude, Deploy nach OK | wartet auf 1 |
 | 3 | Seite zum Löschen des Kontos für Google (Abschnitt 8) | Claude, Deploy nach OK | Vorschlag |
 | 4 | Texte in diesem Dokument freigeben | Auftraggeber | offen |
+| 4a | „Ideen für Orte und Ausflüge in und um Düsseldorf“ auf der Website live – steht schon in den Texten (Auftraggeber 16.12.: „wird in den nächsten Tagen nachgezogen“). Die Beschreibung muss bei der Prüfung stimmen | anderer Bereich (Orte-Guide) | offen |
 | 5 | Screenshots (Abschnitt 5) | Auftraggeber am Gerät, Claude prüft Maße | offen |
 | 6 | Google-Grafik 1024 × 500 (Abschnitt 5) | Claude erzeugt, Auftraggeber gibt frei | offen |
 | 7 | Prüfer-Testkonto mit mindestens einem gemerkten Event in der Zukunft | Auftraggeber | offen |
@@ -53,14 +54,14 @@ Einreichung wartet nicht darauf (Plan App §12).
 
 **Werbetext** (Promotional Text, 170 Zeichen, jederzeit ohne neue Prüfung änderbar):
 
-> Konzerte, Partys, Kultur und Märkte: jeden Tag frisch, was in Düsseldorf los ist. Dazu Guides zu Restaurants, Bars,
-> Clubs und Spielplätzen.
+> Konzerte, Partys, Kultur und Märkte: jeden Tag frisch, was in Düsseldorf los ist. Dazu Guides und Ideen für Orte und
+> Ausflüge in und um Düsseldorf.
 
 **Beschreibung** (4.000 Zeichen):
 
 > Was geht heute in Düsseldorf? dies.das.düsseldorf sammelt jeden Tag die Events der Stadt an einem Ort: Konzerte,
-> Partys, Theater, Ausstellungen, Märkte, Sport, Familien-Events und vieles mehr. Dazu kommen Guides zu den besten Orten
-> der Stadt.
+> Partys, Theater, Ausstellungen, Märkte, Sport, Familien-Events und vieles mehr. Dazu kommen Guides und Ideen für Orte
+> und Ausflüge in und um Düsseldorf.
 >
 > EVENTS FÜR JEDEN TAG
 > • Heute, morgen oder am Wochenende: Tag wählen und sehen, was los ist
@@ -68,8 +69,9 @@ Einreichung wartet nicht darauf (Plan App §12).
 > • Kostenlose Events auf einen Blick
 > • Zu jedem Event Ort, Uhrzeit, Preis und, wo vorhanden, der Weg zu den Tickets
 >
-> GUIDES ZUR STADT
+> GUIDES UND AUSFLUGSIDEEN
 > • Restaurants & Cafés, Kneipen & Bars, Clubs und Spielplätze
+> • Ideen für Orte und Ausflüge in und um Düsseldorf
 > • Mit Karte und Filtern, zur passenden Jahreszeit auch saisonale Guides wie die Weihnachtsmärkte
 >
 > MERKLISTE UND ERINNERUNGEN
@@ -89,7 +91,7 @@ Einreichung wartet nicht darauf (Plan App §12).
 **Stichwörter** (100 Zeichen, mit Komma ohne Leerzeichen; Wörter aus Name und Untertitel zählen schon und stehen hier
 nicht noch einmal):
 
-> events,konzerte,party,ausgehen,wochenende,tipps,kultur,restaurants,bars,clubs,spielplatz,kalender
+> events,konzerte,party,ausgehen,wochenende,ausflug,kultur,restaurants,bars,clubs,spielplatz,kalender
 
 **Neu in dieser Version:** entfällt bei der ersten Version.
 
