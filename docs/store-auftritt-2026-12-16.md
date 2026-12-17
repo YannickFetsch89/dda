@@ -22,7 +22,7 @@ Ansprache in den Store-Texten: **du**, wie auf der Website. Zeichenzahlen sind n
 | 6 | Google-Grafik 1024 × 500 (Abschnitt 5) | Claude erzeugt, Auftraggeber gibt frei | offen |
 | 7 | Prüfer-Testkonto mit mindestens einem gemerkten Event in der Zukunft | Auftraggeber | offen |
 | 8 | Datenschutzangaben (Abschnitt 6 und 7) und Altersfreigabe (Abschnitt 9) eintragen | Auftraggeber | offen |
-| 9 | Build für die Einreichung (Version 1.0.0) mit Privacy Manifest (Push-Kennung) | Claude startet nach OK | Build 7: Android fertig (Play-Entwurf), iOS wartet auf freien Mac-Runner bei GitHub (Lauf 50064555517 neu starten) |
+| 9 | Build für die Einreichung (Version 1.0.0) mit Privacy Manifest (Push-Kennung) | Claude startet nach OK | Build 7 fertig (Lauf 50064555517): Android im Play-Entwurf, iOS in TestFlight (dritter Versuch, GitHub-Engpass) |
 | 10 | Einreichen | Auftraggeber | — |
 
 Bewusste Abweichung vom Plan (16.12.2026, Auftraggeber): Die 8-Tage-Messung der Anmeldung wird nachgereicht, die

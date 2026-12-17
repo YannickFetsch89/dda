@@ -136,8 +136,7 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 
 ## Nächste Schritte
 - **Einreichung (Stand 17.12.):** Lösch-Seite live (`/konto-loeschen`, in der Play Console als Lösch-URL eintragen).
-  Build 7: Android im Play-Entwurf; iOS-Job bekam zweimal keinen Mac-Runner → `gh run rerun 50064555517 --failed`
-  erneut versuchen. Danach reicht der Auftraggeber ein (Checkliste `docs/store-auftritt-2026-12-16.md` Abschnitt 1).
+  Build 7 fertig: Android im Play-Entwurf, iOS in TestFlight (dritter Versuch nach GitHub-Engpass). Danach reicht der Auftraggeber ein (Checkliste `docs/store-auftritt-2026-12-16.md` Abschnitt 1).
 0. **Merkposten Ausflüge (Auftraggeber 17.12.):** Sobald `/guides/ausfluege` live ist, Store-Texte ergänzen und ein
    weiteres Store-Bild mit Ausflugstipp machen – genau beschrieben in `docs/store-auftritt-2026-12-16.md` Abschnitt 12.
 1. Live seit 14.12. (2b2a1b8); Build 4 (Lauf 49340772623) liegt als Entwurf im internen Play-Test und in App Store
