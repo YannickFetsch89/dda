@@ -119,7 +119,9 @@ TIER1_HOSTS = {
     "ticketmaster.com", "universe.com", "visitduesseldorf.de", "kulturportal-duesseldorf.de", "eventbrite.de",
     "eventbrite.com", "eventfinder.de", "meinestadt.de", "songkick.com", "bandsintown.com", "spontacts.de",
 }
-DACH_HOSTS = {"duesseldorf.de", "stadt-ratingen.de", "neuss.de", "lvr.de", "ihk.de", "concertteam.de", "aufinsviertel.de",
+# Fehlt ein echter Haus-Host (z. B. kulturschlachthof.de, salonamateurs.de, philara.de), gibt es nur keine Ableitung
+# → Handarbeit; nachtragen, sobald er in quelle_url vorkommt (Cursor-Prüfung Schritt 1, Befund 3).
+DACH_HOSTS = {"bookingkit.com", "bookingkit.de", "duesseldorf.de", "stadt-ratingen.de", "neuss.de", "lvr.de", "ihk.de", "concertteam.de", "aufinsviertel.de",
               "facebook.com", "instagram.com", "linktr.ee", "google.com", "goo.gl", "wikipedia.org"}
 SPERRE = TIER1_HOSTS | set(ANBIETER) | DACH_HOSTS
 
@@ -244,14 +246,30 @@ def unterseiten(html: str, basis: str) -> list[str]:
 
 # ── Abruf der Websites ──────────────────────────────────────────────────────────────────────────────────────────────
 
+WEITERLEITUNGEN_MAX = 5
+
+
+def weiterleitung_verboten(host: str) -> bool:
+    """Ziele, denen der Abrufer nie folgt: Instagram/Facebook (kein Abruf von Instagram, Plan 3) und Gesperrtes."""
+    h = (host or "").lower()
+    sozial = ("instagram.com", "facebook.com", "fb.com", "fb.me", "threads.net")
+    return any(h == d or h.endswith("." + d) for d in sozial) or gesperrt(host_normal(h))
+
+
 class Abrufer:
-    """HTTP mit robots.txt, Pause und Backoff; merkt sich Seiten (mehrere Orte teilen oft eine Website)."""
+    """HTTP mit robots.txt, Pause und Backoff; merkt sich Seiten (mehrere Orte teilen oft eine Website).
+
+    Weiterleitungen folgt er selbst, Schritt für Schritt (Cursor-Prüfung Schritt 1, Befund 1): Zeigt eine auf
+    Instagram/Facebook oder einen gesperrten Host, wird das Ziel **nicht** abgerufen. Jeder Schritt hält Pause und
+    robots.txt des Ziel-Hosts ein.
+    """
 
     def __init__(self, pause: float = PAUSE):
         self.pause = pause
-        self.client = httpx.Client(headers=STANDARD_HEADERS, timeout=20, follow_redirects=True)
+        self.client = httpx.Client(headers=STANDARD_HEADERS, timeout=20, follow_redirects=False)
         self.robots: dict[str, RobotFileParser | None] = {}
         self.seiten: dict[str, tuple[str | None, str]] = {}
+        self.endadressen: dict[str, str] = {}
         self.letzter = 0.0
         self.abrufe = 0
 
@@ -261,15 +279,22 @@ class Abrufer:
             time.sleep(rest)
         self.letzter = time.monotonic()
 
+    def _get(self, url: str) -> httpx.Response:
+        """Ein GET mit Pause davor; der Zeitstempel gilt ab dem Ende des Abrufs (Befund 2)."""
+        self._warten()
+        try:
+            return self.client.get(url)
+        finally:
+            self.abrufe += 1
+            self.letzter = time.monotonic()
+
     def erlaubt(self, url: str) -> bool:
         teil = urlparse(url)
         basis = f"{teil.scheme}://{teil.netloc}"
         if basis not in self.robots:
             rp = RobotFileParser()
             try:
-                self._warten()
-                antwort = self.client.get(basis + "/robots.txt")
-                self.abrufe += 1
+                antwort = self._get(basis + "/robots.txt")  # ohne Weiterleitung; nicht 200 = keine Regeln
                 rp.parse(antwort.text.splitlines() if antwort.status_code == 200 else [])
             except httpx.HTTPError:
                 rp.parse([])  # nicht lesbar → erlaubt (wie scraper/orte/ortsbilder.py)
@@ -290,15 +315,28 @@ class Abrufer:
 
     def _abrufen(self, url: str) -> tuple[str | None, str]:
         try:
-            self._warten()
-            antwort = self.client.get(url)
-            self.abrufe += 1
-            for versuch in range(3):
-                if antwort.status_code != 429:
+            ziel = url
+            for _ in range(WEITERLEITUNGEN_MAX + 1):
+                antwort = self._get(ziel)
+                for versuch in range(3):
+                    if antwort.status_code != 429:
+                        break
+                    time.sleep(_backoff(antwort.headers.get("Retry-After"), versuch))
+                    antwort = self._get(ziel)
+                if antwort.status_code not in (301, 302, 303, 307, 308):
                     break
-                time.sleep(_backoff(antwort.headers.get("Retry-After"), versuch))
-                antwort = self.client.get(url)
-                self.abrufe += 1
+                weiter = urljoin(ziel, antwort.headers.get("location", ""))
+                host = urlparse(weiter).hostname or ""
+                if not weiter.startswith("http") or weiter == ziel:
+                    return None, "weiterleitung ungültig"
+                if weiterleitung_verboten(host):
+                    return None, f"weiterleitung {host_normal(host)}"
+                if not self.erlaubt(weiter):
+                    return None, "robots"
+                ziel = weiter
+            else:
+                return None, "zu viele weiterleitungen"
+            self.endadressen[url] = ziel
             if antwort.status_code != 200:
                 return None, f"http {antwort.status_code}"
             if "html" not in antwort.headers.get("content-type", "html"):
@@ -313,14 +351,15 @@ def website_durchsuchen(abrufer, website: str) -> tuple[list[str], list[str], st
     html, hinweis = abrufer.holen(website)
     if html is None:
         return [], [website], hinweis
-    handles = handles_aus_html(html, website)
+    basis = getattr(abrufer, "endadressen", {}).get(website, website)  # relative Links gegen die Adresse nach Weiterleitung
+    handles = handles_aus_html(html, basis)
     besucht = [website]
     if not handles:
-        for unter in unterseiten(html, website):
+        for unter in unterseiten(html, basis):
             u_html, _ = abrufer.holen(unter)
             besucht.append(unter)
             if u_html:
-                handles = handles_aus_html(u_html, unter)
+                handles = handles_aus_html(u_html, getattr(abrufer, "endadressen", {}).get(unter, unter))
                 if handles:
                     break
     return handles, besucht, hinweis
@@ -385,11 +424,12 @@ def kandidaten_bewerten(ort_name: str, website: str | None, handles: list[str], 
         liste.append({
             "handle": h, "quelle": quelle, "bewertung": bewertung, "grund": grund,
             "name": konto.get("name"), "website": konto.get("website"), "follower": konto.get("follower"),
+            "name_passt": name_passt(ort_name, {"handle": h, "name": konto.get("name")}),
             "datum": heute,
         })
     # Innerhalb einer Stufe: passender Name zuerst, dann mehr Follower (z. B. Oper vor Junger Oper und Ballett)
     rang = {"sicher": 0, "wahrscheinlich": 1, "prüfen": 2}
-    return sorted(liste, key=lambda k: (rang[k["bewertung"]], not name_passt(ort_name, k), -(k.get("follower") or 0)))
+    return sorted(liste, key=lambda k: (rang[k["bewertung"]], not k["name_passt"], -(k.get("follower") or 0)))
 
 
 def gruppen(ergebnisse: list[dict]) -> list[dict]:
@@ -509,9 +549,12 @@ def markdown(bericht: dict) -> str:
     ]
     if bericht.get("meta_abbruch"):
         zeilen.append(f"\n**Meta-Abgleich abgebrochen ({bericht['meta_abbruch']})** – spätere Kandidaten ungeprüft.")
-    zeilen += ["", "| Ort | Events | Website | Kandidaten |", "|---|---|---|---|"]
+    zeilen += ["", "⚠ = Kontoname passt nicht zum Haus – vor dem Übernehmen genau ansehen.", "",
+               "| Ort | Events | Website | Kandidaten |", "|---|---|---|---|"]
     for o in orte:
-        k = "<br>".join(f"@{x['handle']} – {x['bewertung']} ({x['grund']}; {x.get('follower') or '?'} Follower)"
+        # ⚠ = Name des Kontos passt nicht zum Haus (z. B. Künstler-Widget auf der Seite; Befund 4) – genau hinsehen
+        k = "<br>".join(f"{'' if x.get('name_passt', True) else '⚠ '}@{x['handle']} – {x['bewertung']} "
+                        f"({x['grund']}; {x.get('follower') or '?'} Follower)"
                         for x in o["kandidaten"]) or f"– ({o['hinweis']})"
         site = host_normal(o["website"]) if o["website"] else "–"
         zeilen.append(f"| {o['name'].replace('|', '/')} | {o['events']} | {site} ({o['herkunft']}) | {k} |")

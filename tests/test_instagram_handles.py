@@ -271,6 +271,90 @@ class EchterAbrufer(unittest.TestCase):
             self.assertEqual(a.holen("https://haus.de/"), ("ok", "ok"))
         schlaf.assert_called_with(1.0)
 
+    @staticmethod
+    def antwort(status, text="", location=None, typ="text/html"):
+        kopf = {"content-type": typ}
+        if location:
+            kopf["location"] = location
+        return mock.Mock(status_code=status, text=text, headers=kopf)
+
+    def test_weiterleitung_auf_instagram_wird_nicht_abgerufen(self):
+        """Befund 1: Leitet die Haus-Seite auf Instagram/Facebook/Gesperrtes um, wird das Ziel nie abgerufen."""
+        for ziel in ("https://www.instagram.com/haus/", "https://instagram.com/haus", "https://m.facebook.com/haus",
+                     "https://l.instagram.com/?u=x", "https://rausgegangen.de/haus"):
+            a = ih.Abrufer(pause=0)
+            a.robots["https://haus.de"] = None
+            geholt = []
+
+            def get(url, ziel=ziel):
+                geholt.append(url)
+                return self.antwort(302, location=ziel)
+
+            with mock.patch.object(a.client, "get", side_effect=get):
+                html, hinweis = a.holen("https://haus.de/")
+            self.assertIsNone(html, ziel)
+            self.assertTrue(hinweis.startswith("weiterleitung "), hinweis)
+            self.assertEqual(geholt, ["https://haus.de/"], ziel)
+        self.assertFalse(a.client.follow_redirects)
+
+    def test_weiterleitung_im_haus_wird_gefolgt_und_basis_genutzt(self):
+        a = ih.Abrufer(pause=0)
+        antworten = {
+            "http://haus.de/": self.antwort(301, location="https://www.haus.de/start/"),
+            "https://www.haus.de/robots.txt": self.antwort(404),
+            "https://www.haus.de/start/": self.antwort(200, '<a href="insta">x</a><a href="kontakt">Kontakt</a>'),
+            "https://www.haus.de/start/kontakt": self.antwort(200, '<a href="https://instagram.com/haus_k">i</a>'),
+        }
+        a.robots["http://haus.de"] = None
+        with mock.patch.object(a.client, "get", side_effect=lambda url: antworten[url]):
+            handles, besucht, hinweis = ih.website_durchsuchen(a, "http://haus.de/")
+        self.assertEqual(a.endadressen["http://haus.de/"], "https://www.haus.de/start/")
+        self.assertEqual(handles, ["haus_k"])
+        self.assertEqual(besucht[-1], "https://www.haus.de/start/kontakt")  # relativ zur Adresse nach Weiterleitung
+
+    def test_weiterleitung_robots_und_schleife(self):
+        a = ih.Abrufer(pause=0)
+        a.robots["https://haus.de"] = None
+        antworten = {"https://haus.de/": self.antwort(302, location="https://neu.de/x"),
+                     "https://neu.de/robots.txt": self.antwort(200, "User-agent: *\nDisallow: /")}
+        with mock.patch.object(a.client, "get", side_effect=lambda url: antworten[url]):
+            self.assertEqual(a.holen("https://haus.de/"), (None, "robots"))
+        b = ih.Abrufer(pause=0)
+        b.robots["https://haus.de"] = None
+        zaehler = iter(range(100))
+        with mock.patch.object(b.client, "get", side_effect=lambda url: self.antwort(302, location=f"https://haus.de/{next(zaehler)}")):
+            self.assertEqual(b.holen("https://haus.de/"), (None, "zu viele weiterleitungen"))
+        c = ih.Abrufer(pause=0)
+        c.robots["https://haus.de"] = None
+        with mock.patch.object(c.client, "get", return_value=self.antwort(302, location="https://haus.de/")):
+            self.assertEqual(c.holen("https://haus.de/"), (None, "weiterleitung ungültig"))
+
+    def test_pause_gilt_ab_dem_letzten_abruf_auch_nach_429(self):
+        """Befund 2: Nach jeder Wiederholung (429) beginnt die Pause neu."""
+        a = ih.Abrufer(pause=2.0)
+        a.robots["https://haus.de"] = None
+        uhr = [100.0]
+        schlaf = []
+
+        def sleep(sek):
+            schlaf.append(round(sek, 2))
+            uhr[0] += sek
+
+        def get(url):
+            uhr[0] += 0.5  # jeder Abruf dauert 0,5 s
+            return self.antwort(429, typ="text/html") if len(schlaf) < 2 else self.antwort(200, "ok")
+
+        with mock.patch.object(ih.time, "monotonic", side_effect=lambda: uhr[0]), \
+                mock.patch.object(ih.time, "sleep", side_effect=sleep), \
+                mock.patch.object(a.client, "get", side_effect=get):
+            a.holen("https://haus.de/")
+            ende_erster = uhr[0]
+            a.robots["https://haus.de"] = None
+            a.holen("https://haus.de/zwei")
+        # zwischen dem Ende des letzten Abrufs der ersten Seite und dem Start der zweiten liegen volle 2 s
+        self.assertEqual(schlaf[-1], 2.0)
+        self.assertGreaterEqual(uhr[0] - 0.5 - ende_erster, 2.0)
+
     def test_fehler_ohne_url(self):
         a = ih.Abrufer(pause=0)
         a.robots["https://haus.de"] = None

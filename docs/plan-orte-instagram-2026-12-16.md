@@ -206,6 +206,9 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   concertteam.de). Lokaler Probelauf nur Sammeln, erste 15 Häuser: 13 mit Handle, Kunstpalast 403 (Cloudflare),
   Luegallee ohne Link. Mehrere sichere Konten (Oper/Ballett/Junge Oper) werden nach Name, dann Follower gereiht.
   Prüfauftrag `docs/cursor-auftrag-instagram-schritt1-2026-12-17.md`.
+- 17.12.2026: Cursor-Prüfung Schritt 1 „pushfähig: nein“ nur wegen Befund 1 (automatisch gefolgte Weiterleitung hätte
+  instagram.com abrufen können); behoben: Weiterleitungen werden selbst geprüft und nie zu Instagram/Facebook/Gesperrtem
+  gefolgt; Pause nach 429 korrigiert; ⚠ im Bericht bei unpassendem Kontonamen. Einarbeitung im Prüfbericht.
 
 ---
 
