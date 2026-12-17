@@ -1954,17 +1954,21 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 /* Farbige Pins behalten beim Auswählen ihre Farbe und bekommen einen Ring (dunkel: hell) */
 .gd-pin.gd-pin--stufe.gd-pin--an, .gd-pin.gd-pin--alter.gd-pin--an, .gd-pin.gd-pin--art.gd-pin--an { --pin-schatten: 0 0 0 3px #1b2540, 0 6px 14px rgba(27, 37, 64, 0.45); }
 :root[data-theme="dark"] .gd-pin.gd-pin--stufe.gd-pin--an, :root[data-theme="dark"] .gd-pin.gd-pin--alter.gd-pin--an, :root[data-theme="dark"] .gd-pin.gd-pin--art.gd-pin--an { --pin-schatten: 0 0 0 3px #f7f8fa, 0 6px 14px rgba(0, 0, 0, 0.6); }
-/* Restaurant-Hub: Farbe nach Art (Restaurant/Imbiss Navy wie bisher, Café Blau, Brauhaus Altbier-Bernstein) */
-.gd-pin.gd-pin--art-restaurant, .gd-pin.gd-pin--art-imbiss { --pin-bg: var(--ddd-navy); --pin-fg: var(--ddd-gold); }
+/* Restaurant-Hub: Farbe nach Art (Restaurant Navy, Imbiss Beerenrot, Café Blau, Kindercafé Salbeigrün, Brauhaus
+   Altbier-Bernstein). Imbiss seit 17.12.2026 eigene Farbe (vorher wie Restaurant), das Rot hatte bis dahin das Kindercafé. */
+.gd-pin.gd-pin--art-restaurant { --pin-bg: var(--ddd-navy); --pin-fg: var(--ddd-gold); }
+.gd-pin.gd-pin--art-imbiss { --pin-bg: #b84a6f; --pin-fg: #ffffff; }
 .gd-pin.gd-pin--art-cafe { --pin-bg: #457b9d; --pin-fg: #ffffff; }
 .gd-pin.gd-pin--art-brauhaus { --pin-bg: #c08532; --pin-fg: #1b2540; }
-/* Kindercafé (27.11.2026): Beerenrot, weißes Schaukelpferd */
-.gd-pin.gd-pin--art-kindercafe { --pin-bg: #b84a6f; --pin-fg: #ffffff; }
+/* Kindercafé: sanftes Salbeigrün, weißes Schaukelpferd (17.12.2026; vorher Beerenrot, das jetzt der Imbiss hat).
+   #4a9475 hält mit Weiß etwa 3,6 : 1 – genug für Symbole (WCAG 1.4.11 verlangt 3 : 1). */
+.gd-pin.gd-pin--art-kindercafe { --pin-bg: #4a9475; --pin-fg: #ffffff; }
 .gd-punkt { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(27, 37, 64, 0.2); vertical-align: middle; }
 .gd-punkt--restaurant { background: var(--ddd-navy); }
 .gd-punkt--cafe { background: #457b9d; }
 .gd-punkt--brauhaus { background: #c08532; }
-.gd-punkt--kindercafe { background: #b84a6f; }
+.gd-punkt--imbiss { background: #b84a6f; }
+.gd-punkt--kindercafe { background: #4a9475; }
 :root[data-theme="dark"] .gd-punkt { border-color: var(--ddd-surface); }
 /* Dunkel: Restaurant-Punkt bleibt Navy wie der Pin, heller Ring wie der weiße Pin-Rand (sonst unsichtbar) */
 :root[data-theme="dark"] .gd-punkt--restaurant { background: var(--ddd-navy); border-color: #f7f8fa; }

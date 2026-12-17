@@ -276,8 +276,9 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
           <>
             {/* Legende der Pin-Farben, mit Text (Farbe trägt keine Information allein) */}
             <ul className="gd-legende" aria-label="Farben auf der Karte">
-              <li><span className="gd-punkt gd-punkt--restaurant" aria-hidden />Restaurant &amp; Imbiss</li>
+              <li><span className="gd-punkt gd-punkt--restaurant" aria-hidden />Restaurant</li>
               <li><span className="gd-punkt gd-punkt--cafe" aria-hidden />Café</li>
+              {f.typen.includes("imbiss") && <li><span className="gd-punkt gd-punkt--imbiss" aria-hidden />Imbiss</li>}
               {f.typen.includes("kindercafe") && <li><span className="gd-punkt gd-punkt--kindercafe" aria-hidden />Kindercafé</li>}
             </ul>
             {/* Kartenpunkte lädt die Karte selbst nach (/api/guide-karte) – hält die erste Antwort klein */}

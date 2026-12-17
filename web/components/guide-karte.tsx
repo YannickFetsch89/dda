@@ -35,7 +35,7 @@ export interface KartenOrt {
   alterLabel?: string;
   /** Bildausschnitt (CSS object-position), z. B. "center 22%" – nur wenn gepflegt (extras.bild_fokus) */
   fokus?: string;
-  /** Nur Restaurant-Hub: Art → Pin-Farbe (Restaurant/Imbiss, Café, Kindercafé, Brauhaus) */
+  /** Nur Restaurant-Hub: Art → Pin-Farbe (Restaurant, Imbiss, Café, Kindercafé, Brauhaus) */
   art?: "restaurant" | "imbiss" | "cafe" | "kindercafe" | "brauhaus";
   /** Nur Weihnachtsmärkte: kompakte Saisons (Zeitraum, Zeiten) – der Zustand „heute offen“ wird im Browser gerechnet (Plan E5) */
   wmSaisons?: Saisons;
