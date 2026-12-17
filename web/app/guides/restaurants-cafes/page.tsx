@@ -279,8 +279,8 @@ async function InhaltGecacht({ schluessel }: { schluessel: string }) {
               {/* Nur die gewählten Arten, wie bei Kindercafé und Imbiss (Auftraggeber 17.12.2026) */}
               {f.typen.includes("restaurant") && <li><span className="gd-punkt gd-punkt--restaurant" aria-hidden />Restaurant</li>}
               {f.typen.includes("cafe") && <li><span className="gd-punkt gd-punkt--cafe" aria-hidden />Café</li>}
-              {f.typen.includes("imbiss") && <li><span className="gd-punkt gd-punkt--imbiss" aria-hidden />Imbiss</li>}
               {f.typen.includes("kindercafe") && <li><span className="gd-punkt gd-punkt--kindercafe" aria-hidden />Kindercafé</li>}
+              {f.typen.includes("imbiss") && <li><span className="gd-punkt gd-punkt--imbiss" aria-hidden />Imbiss</li>}
             </ul>
             {/* Kartenpunkte lädt die Karte selbst nach (/api/guide-karte) – hält die erste Antwort klein */}
             <GuideKarteLazy quelle={`/api/guide-karte?hub=restaurants${abfrage ? `&${abfrage}` : ""}`} />
