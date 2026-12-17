@@ -293,14 +293,34 @@ export default function DatenschutzSeite() {
             Datenschutzerklärung von Supabase
           </a>
         </li>
+        <li>
+          {/* Ergänzt 17.12.2026 (Verzeichnis der Verarbeitungstätigkeiten): geplante Jobs in .github/workflows */}
+          <b>GitHub:</b> Zeitgesteuerte Aufgaben laufen auf Servern von GitHub (GitHub, Inc., 88 Colin P. Kelly Jr.
+          Street, San Francisco, CA 94107, USA): der Versand der Newsletter-Bestätigung (Abschnitt 11), der
+          Mitteilung zu gemeldeten Events (Abschnitt 12){konten && ", der Geburtstagsmail"}, der Push-Mitteilungen
+          der App und das Löschen abgelaufener Daten. Dafür werden die jeweils benötigten Angaben (z.&nbsp;B.
+          E-Mail-Adresse{konten && ", Vorname"}, Push-Kennung) nur zur Ausführung der Aufgabe verarbeitet; GitHub
+          handelt dabei als Auftragsverarbeiter. Für die Übermittlung in die USA stützt sich GitHub nach eigener
+          Angabe auf das EU-US Data Privacy Framework und ergänzend auf Standardvertragsklauseln.{" "}
+          <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">
+            Datenschutzerklärung von GitHub
+          </a>
+        </li>
       </ul>
 
       <h2>10. KI-basierte Datenverarbeitung</h2>
       <p>
-        Wir nutzen künstliche Intelligenz (Anthropic Claude API und OpenAI DALL-E) zur automatisierten
-        Aufbereitung von Event-Daten. Dies umfasst die Kategorisierung von Events, die Erstellung von
-        Beschreibungstexten und ggf. die Generierung von Vorschaubildern. Es werden dabei ausschließlich
-        öffentlich verfügbare Event-Informationen verarbeitet, keine personenbezogenen Daten von Nutzern.
+        {/* Aktualisiert 17.12.2026 (Verzeichnis der Verarbeitungstätigkeiten): DALL-E wird nicht mehr genutzt, Magazin-Bilder
+            kommen seit Dezember 2026 von xAI Grok Imagine (pipeline/magazin_bild.py). */}
+        Wir nutzen künstliche Intelligenz für die redaktionelle Aufbereitung: die Claude API von Anthropic für die
+        Kategorisierung von Events, Beschreibungen in eigenen Worten und Texte für Magazin, Guides und
+        Social-Media-Beiträge, sowie Grok Imagine von xAI für Illustrationen zu Magazin-Beiträgen. Dabei verarbeiten
+        wir öffentlich verfügbare Informationen zu Veranstaltungen und Orten (z.&nbsp;B. Titel, Ort, Beschreibung des
+        Veranstalters, auch Namen von Künstlerinnen und Künstlern, wie der Veranstalter sie veröffentlicht) und
+        unsere eigenen Vorgaben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem
+        aktuellen, gut aufbereiteten Veranstaltungskalender). Daten unserer Nutzerinnen und Nutzer – etwa aus
+        Nutzerkonto, Merkliste, Newsletter, Push-Mitteilungen oder den Kontaktangaben bei „Event melden“ – geben wir
+        nicht an diese Dienste weiter. Beide Anbieter haben ihren Sitz in den USA.
       </p>
 
       <h2 id="newsletter">11. Newsletter</h2>
@@ -390,7 +410,7 @@ export default function DatenschutzSeite() {
         ausdrückliche Einwilligung erteilt haben, die Weitergabe zur Geltendmachung von Rechtsansprüchen
         erforderlich ist oder eine gesetzliche Verpflichtung besteht.
         {konten &&
-          " Keine Weitergabe in diesem Sinne ist die Verarbeitung durch Dienstleister, die Daten in unserem Auftrag und nach unseren Weisungen verarbeiten (Auftragsverarbeiter nach Art. 28 DSGVO), insbesondere unser Hosting-Anbieter (einschließlich E-Mail-Versand) und Supabase."}
+          " Keine Weitergabe in diesem Sinne ist die Verarbeitung durch Dienstleister, die Daten in unserem Auftrag und nach unseren Weisungen verarbeiten (Auftragsverarbeiter nach Art. 28 DSGVO), insbesondere unser Hosting-Anbieter (einschließlich E-Mail-Versand), Supabase, GitHub (Abschnitt 9) und für die Push-Mitteilungen der App Firebase von Google (Abschnitt " + nr(17) + ")."}
       </p>
 
       <h2>{nr(16)}. Widerspruch gegen Werbe-Mails</h2>
