@@ -252,7 +252,12 @@ Alternativ als Abschnitt mit Anker in der Datenschutzerklärung (`/datenschutz#k
 zwischen Nutzern, kein Teilen des Standorts, keine digitalen Käufe. Das Ergebnis (USK-Stufe) wird notiert.
 
 **Google „Zielgruppe und Inhalte“:** Zielgruppe **16–17 und 18+** (Konto ab 16, keine Kinder, kein Familienprogramm);
-„Enthält Werbung“: **Nein**, solange `PARTNERLINKS_AKTIV` aus ist (F6); Nachrichten-App: Nein; Finanz-, Gesundheits-,
+„Enthält Werbung“: **Nein**, solange `PARTNERLINKS_AKTIV` aus ist (F6); **Merkposten (17.12.2026, Frage des Auftraggebers):** Google
+zählt nicht nur Werbenetzwerke, sondern auch eigene Banner und gesponserte Inhalte im Feed als Werbung (Play-Hilfe
+„Prepare your app for review“, Abschnitt Ads). Sobald verkaufte Platzierungen (hervorgehobene Events, Partner-Orte,
+gesponserte Magazin-Beiträge, Banner) oder Partner-Links live gehen: vorher die Erklärung in der Play Console unter
+„App-Inhalte → Anzeigen“ auf **Ja** stellen (dann Label „Enthält Werbung“), Apple „App-Datenschutz“ prüfen (Daten für
+Werbung?) und die Datenschutzerklärung anpassen; Nachrichten-App: Nein; Finanz-, Gesundheits-,
 Behörden-App: Nein.
 
 ---
