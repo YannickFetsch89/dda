@@ -23,7 +23,7 @@ export function istOrtTyp(w: unknown): w is OrtTyp {
   return typeof w === "string" && ORT_TYPEN.some((t) => t.wert === w);
 }
 
-export const ORT_FILTER = ["inaktiv", "ohne_text", "ohne_bild", "ohne_geo", "ohne_adresse", "text_entwurf", "foto_neu"] as const;
+export const ORT_FILTER = ["inaktiv", "ohne_text", "ohne_bild", "ohne_geo", "ohne_adresse", "text_entwurf", "foto_neu", "instagram_pruefen"] as const;
 export type OrtFilter = (typeof ORT_FILTER)[number];
 
 /** Alle Stadtteile der Bezirke (Vorschlagsliste im Formular; Neuss/Ratingen u. a. bleiben als freier Text möglich) */
@@ -123,6 +123,13 @@ export function stammdatenPruefen(eingabe: Record<string, unknown>, typ: string)
       if (k === "name" && !s) return { ok: false, fehler: "Name darf nicht leer sein." };
       if (s.length > LAENGEN[k]) return { ok: false, fehler: `${k}: höchstens ${LAENGEN[k]} Zeichen.` };
       if (k === "webseite" && s && !/^https?:\/\/[^\s]+$/.test(s)) return { ok: false, fehler: "Website muss mit http(s):// beginnen." };
+      if (k === "instagram" && s) {
+        // Gleiche Regel wie admin_ort_instagram (database/orte_instagram_2026-12-17.sql): nur ein Handle wird gespeichert
+        const h = instagramHandle(s);
+        if (!h) return { ok: false, fehler: "Instagram: Handle (z. B. zakk_duesseldorf) oder Profil-Link – nur Buchstaben, Ziffern, Punkt und Unterstrich." };
+        felder[k] = h;
+        continue;
+      }
       felder[k] = s || null;
     }
   }
@@ -259,4 +266,81 @@ export function fotoMarkierungen(z: {
     });
   }
   return { offen, erledigt };
+}
+
+// ── Instagram-Handles (Plan docs/plan-orte-instagram-2026-12-16.md, 4.4) ─────────────────────────────────────────────
+// Kandidaten schreibt der Lauf scraper/orte/instagram_handles.py nach extras.instagram_kandidaten; im Admin werden sie
+// übernommen oder verworfen (admin_ort_instagram in database/orte_instagram_2026-12-17.sql).
+
+/** Pfade von instagram.com, die kein Konto sind, und das eigene Konto – gleiche Liste in SQL und Python (Tests). */
+export const INSTAGRAM_RESERVIERT = [
+  "p", "reel", "reels", "explore", "stories", "tv", "accounts", "direct", "about", "legal",
+  "developer", "web", "share", "s", "_n", "_u", "oauth", "challenge", "emails", "privacy", "terms",
+  "press", "api", "static", "embed", "instagram", "dies.das.duesseldorf",
+];
+
+/**
+ * Handle oder Profil-Link → Handle (klein, ohne @), sonst null. Wie instagram_handle_normal in SQL: Profil-Link auch mit
+ * m./www./_u/ und Query; Beiträge (/p/…), Weiterleitungen (l.instagram.com) und fremde Links werden abgelehnt.
+ */
+export function instagramHandle(roh: unknown): string | null {
+  let h = typeof roh === "string" ? roh.trim() : "";
+  if (!h) return null;
+  const m = /^(?:https?:)?(?:\/\/)?(?:www\.|m\.)?instagram\.com\/(?:_u\/)?([^/?#]+)/i.exec(h);
+  if (m) h = m[1];
+  else if (/instagram\.com/i.test(h) || /[/:?#\s]/.test(h)) return null;
+  h = h.replace(/^@/, "").toLowerCase();
+  if (!/^[a-z0-9._]{1,30}$/.test(h) || INSTAGRAM_RESERVIERT.includes(h)) return null;
+  return h;
+}
+
+export type InstagramBewertung = "sicher" | "wahrscheinlich" | "prüfen";
+export interface InstagramKandidat {
+  handle: string;
+  bewertung: InstagramBewertung;
+  grund: string | null;
+  quelle: string | null;
+  name: string | null;
+  website: string | null;
+  follower: number | null;
+  name_passt: boolean;
+  gruppe_orte: number | null;
+  gruppe_empfehlung: string | null;
+  datum: string | null;
+}
+
+const BEWERTUNGEN: InstagramBewertung[] = ["sicher", "wahrscheinlich", "prüfen"];
+const kurzText = (w: unknown, max: number): string | null => (typeof w === "string" && w.trim() ? w.trim().slice(0, max) : null);
+
+/** extras.instagram_kandidaten sicher lesen (nur gültige Handles, Felder geprüft, höchstens 5) */
+export function instagramKandidaten(roh: unknown): InstagramKandidat[] {
+  if (!Array.isArray(roh)) return [];
+  const aus: InstagramKandidat[] = [];
+  for (const k of roh) {
+    if (!k || typeof k !== "object" || Array.isArray(k)) continue;
+    const x = k as Record<string, unknown>;
+    const handle = instagramHandle(x.handle);
+    if (!handle || aus.some((a) => a.handle === handle)) continue;
+    const quelle = kurzText(x.quelle, 300);
+    aus.push({
+      handle,
+      bewertung: BEWERTUNGEN.includes(x.bewertung as InstagramBewertung) ? (x.bewertung as InstagramBewertung) : "prüfen",
+      grund: kurzText(x.grund, 200),
+      quelle: quelle && /^https?:\/\/\S+$/.test(quelle) ? quelle : null,
+      name: kurzText(x.name, 120),
+      website: kurzText(x.website, 300),
+      follower: typeof x.follower === "number" && Number.isFinite(x.follower) && x.follower >= 0 ? Math.round(x.follower) : null,
+      name_passt: x.name_passt !== false,
+      gruppe_orte: typeof x.gruppe_orte === "number" && Number.isInteger(x.gruppe_orte) && x.gruppe_orte > 1 ? x.gruppe_orte : null,
+      gruppe_empfehlung: kurzText(x.gruppe_empfehlung, 40),
+      datum: typeof x.datum === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.datum) ? x.datum : null,
+    });
+    if (aus.length === 5) break;
+  }
+  return aus;
+}
+
+/** Offene Instagram-Prüfung: Kandidaten da und noch kein Handle gesetzt (Filter „Instagram prüfen“, Cockpit) */
+export function instagramOffen(instagram: unknown, kandidaten: unknown): number {
+  return typeof instagram === "string" && instagram.trim() ? 0 : instagramKandidaten(kandidaten).length;
 }

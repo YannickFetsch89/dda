@@ -13,8 +13,10 @@
 // POST { aktion: "club", club, grund? }               → admin_club_setzen (freigeben, freigabe_entziehen, aus_hub, in_hub)
 // POST { aktion: "wm", wm, wert? }                    → admin_wm_setzen (rang, ausschliessen, einschliessen, freischalten)
 // POST { aktion: "spielplatz", spielplatz, wert? }    → admin_spielplatz_setzen (bestaetigen, …, freischalten)
+// Instagram (database/orte_instagram_2026-12-17.sql, Plan docs/plan-orte-instagram-2026-12-16.md 4.4):
+// POST { aktion: "instagram", instagram, handle? }    → admin_ort_instagram (uebernehmen, verwerfen, alle_verwerfen)
 import { revalidateTag } from "next/cache";
-import { aenderungen, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen } from "@/lib/admin/orte";
+import { aenderungen, instagramHandle, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen } from "@/lib/admin/orte";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { EVENTS_CACHE_TAG } from "@/lib/daten";
@@ -33,10 +35,12 @@ const SPALTEN =
   "bild_link:extras->bild_link, foto_manuell:extras->foto_manuell, foto_version:extras->foto_version, " +
   "unterart:extras->unterart, vorher_typ:extras->vorher_typ, weihnachtsmarkt:extras->weihnachtsmarkt, " +
   "spielplatz:extras->spielplatz, ddd_wertung:extras->ddd_wertung, " +
-  "foto_neu_waehlen:extras->foto_neu_waehlen, zweit_name:extras->bild_zweit->google_foto->>name";
+  "foto_neu_waehlen:extras->foto_neu_waehlen, zweit_name:extras->bild_zweit->google_foto->>name, " +
+  "instagram_kandidaten:extras->instagram_kandidaten, instagram_verworfen:extras->instagram_verworfen";
 
 const CLUB_AKTIONEN = ["freigeben", "freigabe_entziehen", "aus_hub", "in_hub"];
 const WM_AKTIONEN = ["rang", "ausschliessen", "einschliessen", "freischalten"];
+const INSTAGRAM_AKTIONEN = ["uebernehmen", "verwerfen", "alle_verwerfen"];
 const SPIELPLATZ_AKTIONEN = ["bestaetigen", "bestaetigung_entziehen", "ausschliessen", "einschliessen", "freischalten"];
 
 type OrtZeile = Record<string, unknown> & { id: string; slug: string; typ: string; aktiv: boolean | null; qualitaets_score: number | null; stadtteil: string | null };
@@ -177,6 +181,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       // /ort-foto/<slug> merkt sich die Google-Bildadresse 30 Tage (app/ort-foto/[slug]/route.ts, fotoTag)
       if (body.aktion === "bild") revalidateTag(`ort-foto:${bisher.slug}`.slice(0, 256), { expire: 0 });
       return adminAntwort(200, { ok: true }, setCookies);
+    }
+
+    // ---------- Instagram-Kandidaten bestätigen ----------
+    if (body.aktion === "instagram") {
+      const schritt = String(body.instagram ?? "");
+      if (!INSTAGRAM_AKTIONEN.includes(schritt)) return adminAntwort(400, { fehler: "Unbekannte Aktion." }, setCookies);
+      const handle = schritt === "alle_verwerfen" ? null : instagramHandle(body.handle);
+      if (schritt !== "alle_verwerfen" && !handle) return adminAntwort(400, { fehler: "Ungültiges Instagram-Handle.", code: "eingabe" }, setCookies);
+      const { data, error } = await db.rpc("admin_ort_instagram", { p_id: id, p_aktion: schritt, p_handle: handle });
+      if (error) return fehler(error);
+      // Guide-Seiten zeigen das Handle (lib/orte.ts); Social liest es frisch
+      if (schritt === "uebernehmen") cacheLeeren(false);
+      return adminAntwort(200, { ok: true, ergebnis: data }, setCookies);
     }
 
     // ---------- Stufe 3b: Guide-Pflege ----------

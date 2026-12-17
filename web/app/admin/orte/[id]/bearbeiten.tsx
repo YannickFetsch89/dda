@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CLUB_TYPEN } from "@/lib/admin/guides";
 import { CSV_FELDER, ORT_TYPEN, STADTTEILE } from "@/lib/admin/orte";
 import { BildAbschnitt, ClubAbschnitt, SpielplatzAbschnitt, WmAbschnitt, type GuideOrt } from "./guide-abschnitte";
+import { InstagramAbschnitt } from "./instagram-abschnitt";
 
 interface Ort extends Omit<GuideOrt, "club"> {
   id: string;
@@ -27,6 +28,8 @@ interface Ort extends Omit<GuideOrt, "club"> {
   webseite: string | null;
   telefon: string | null;
   instagram: string | null;
+  instagram_kandidaten?: unknown;
+  instagram_verworfen?: unknown;
   google_place_id: string | null;
   google_rating: number | null;
   qualitaets_score: number | null;
@@ -351,6 +354,8 @@ export function OrtBearbeiten() {
           </button>
         </div>
       </form>
+
+      <InstagramAbschnitt o={o} ausfuehren={ausfuehren} laeuft={laeuft} />
 
       {eigenerScore && (
         <form className="admin-karte admin-formular" onSubmit={scoreSpeichern} key={`sc-${o.aktualisiert_am}`}>

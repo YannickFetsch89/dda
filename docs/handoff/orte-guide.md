@@ -97,7 +97,12 @@ Ergebnis in der Job-Zusammenfassung. **17.12.: live (a2029d5), Schritt 0 erfolgr
 und Push-OK, dann Probelauf auf GitHub und Bericht an den Auftraggeber. **17.12.: live (53087ad), Probe gelaufen**
 (`docs/instagram-handles-probe-2026-12-17.md`): 97 von 134 Orten mit Kandidat (58 sicher). Offene Verbesserungen vor
 Schritt 2: eigene Unterseiten auf duesseldorf.de zulassen, Wiederholung bei Verbindungsfehlern, Plattform-Konten (@wix …)
-ausschließen (siehe Plan, Historie 17.12.).
+ausschließen (siehe Plan, Historie 17.12.). **17.12.: Verbesserungen live (e5dbed9), Probe 2**
+(`docs/instagram-handles-probe-2-2026-12-17.md`): 110/134 mit Kandidat, Orte mit ≥ 10 Events 46/53 (87 %).
+**Schritte 2+3 gebaut, nicht gepusht** (SQL `database/orte_instagram_2026-12-17.sql` noch nicht ausgeführt, Admin-Abschnitt
+„Instagram“, Filter, Cockpit): wartet auf Cursor (`docs/cursor-auftrag-instagram-schritt2-3-2026-12-17.md`), dann SQL
+durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufgabe „schreiben“ über
+`ort_instagram_kandidaten_setzen`), Bestätigung im Admin.
 
 ## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
 Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und

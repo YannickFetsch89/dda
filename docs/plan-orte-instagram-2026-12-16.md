@@ -233,6 +233,17 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   Dach-Seiten ohne Treffer wird die über die ALLOWLIST abgeleitete Haus-Domain zusätzlich durchsucht. Hinweis für die
   Bestätigung: beim Opernhaus steht `@ballettamrhein` vor `@operamrhein` (alle „sicher“, mehr Follower) – im Admin alle
   Kandidaten zeigen.
+- 17.12.2026: **Schritte 2 und 3 gebaut, nicht gepusht** (Auftrag „ja“ nach Probe 2). SQL
+  `database/orte_instagram_2026-12-17.sql`: `instagram_handle_normal` (gleiche Regel wie `instagramHandle` in
+  `web/lib/admin/orte.ts` und `handle_aus_link` in Python, Liste der reservierten Pfade per Test abgeglichen),
+  `admin_ort_instagram(id, aktion, handle)` mit uebernehmen/verwerfen/**alle_verwerfen** (Ergänzung: „kein Instagram“ in
+  einem Klick). **Ergänzung zu 4.3:** gleich mit angelegt `ort_instagram_kandidaten_setzen` (nur service_role) für den
+  Schreiblauf in Schritt 4 – prüft jedes Feld, höchstens 5, verworfene fallen weg, nichts bei gesetztem Handle; je
+  Kandidat zusätzlich `grund`, `name_passt`, `gruppe_orte`, `gruppe_empfehlung` (F6-Hinweis im Admin). Admin: Filter
+  „Instagram prüfen“ (zeigt auch inaktive Orte), Marke in der Liste, Cockpit-Aufgabe, Abschnitt „Instagram“ auf der
+  Ortsseite (Profil-Link, Bewertung, Name, Follower, Fundstelle, Übernehmen/Verwerfen/Alle verwerfen); Stammdaten-Feld
+  speichert nur noch ein normalisiertes Handle. Tests: Web 1186, Python 1289 grün. Prüfauftrag
+  `docs/cursor-auftrag-instagram-schritt2-3-2026-12-17.md`.
 
 ---
 

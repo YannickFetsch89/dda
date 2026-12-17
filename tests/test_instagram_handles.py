@@ -302,6 +302,15 @@ class Lauf(unittest.TestCase):
         self.assertEqual(b["orte"][1]["kandidaten"], [])  # Dach-Quelle: keine Ableitung
         self.assertEqual(b["orte"][1]["website"], "https://www.duesseldorf.de/buergerhaus-x")
 
+    def test_reserviert_gleich_wie_sql(self):
+        """Gleiche Liste wie instagram_handle_normal in database/orte_instagram_2026-12-17.sql (und web/lib/admin/orte.ts)."""
+        import re
+        from pathlib import Path
+        sql = (Path(__file__).resolve().parents[1] / "database" / "orte_instagram_2026-12-17.sql").read_text(encoding="utf-8")
+        liste = re.search(r"h = ANY \(ARRAY\[([^\]]+)\]\)", sql).group(1)
+        # Plattform-Konten (wix, eventim …) sperrt nur der Lauf; im Admin bleiben sie eintragbar
+        self.assertEqual(set(re.findall(r"'([^']+)'", liste)), ih.RESERVIERT - ih.PLATTFORM_KONTEN)
+
     def test_meta_abbruch_bei_limit(self):
         orte = [{"id": str(i), "name": f"Haus {i}", "webseite": f"https://h{i}.de/", "events": 1, "quell_urls": []} for i in range(3)]
         abr = FalscherAbrufer({f"https://h{i}.de/": f'<a href="https://instagram.com/haus{i}">i</a>' for i in range(3)})
