@@ -209,6 +209,16 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
 - 17.12.2026: Cursor-Prüfung Schritt 1 „pushfähig: nein“ nur wegen Befund 1 (automatisch gefolgte Weiterleitung hätte
   instagram.com abrufen können); behoben: Weiterleitungen werden selbst geprüft und nie zu Instagram/Facebook/Gesperrtem
   gefolgt; Pause nach 429 korrigiert; ⚠ im Bericht bei unpassendem Kontonamen. Einarbeitung im Prüfbericht.
+- 17.12.2026: Push 53087ad (Deploy ok). **Probe Welle 1** (Lauf 50037500042, nichts geschrieben, Bericht
+  `docs/instagram-handles-probe-2026-12-17.md`): 134 Orte, 255 Website-Abrufe, 86 Meta-Abfragen, kein Abbruch.
+  Bester Kandidat: sicher 58 · wahrscheinlich 32 · prüfen 7 · keiner 37. Orte mit ≥ 10 Events (53): 41 mit Kandidat (77 %).
+  Erkenntnisse: (1) 17 Orte „webseite gesperrt“ – Stadtbüchereien und Bürgerhäuser haben ihre Seite auf duesseldorf.de;
+  der Dach-Host ist nur für die Ableitung gedacht, für die eigene Unterseite zu streng (dort steht z. B.
+  `stadtbuechereien_duesseldorf`). (2) Savoy (137 Events) mit RemoteProtocolError, lokal erreichbar – eine Wiederholung
+  bei Verbindungsfehlern fehlt. (3) `@wix` (Baukasten-Konto im Footer von KLUB KULB) – Plattform-Konten sollten nie
+  Kandidat sein. (4) Ohne Link auf Start-/Kontaktseite: Luegallee, KIT, NRW-Forum, Ratinger Hof, Kulturschlachthof →
+  Handarbeit. Gruppen (F6) wie erwartet: Schauspielhaus (9 Orte), zakk (7), Oper/Ballett (4), Tonhalle (4) → übergeordnetes
+  Konto; Bilker Bunker/Schleuse Zwei: Schleuse hat ein eigenes.
 
 ---
 
