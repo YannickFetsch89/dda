@@ -223,6 +223,8 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   noch die Ableitung; auf Dach-Hosts Elternseiten statt Impressum, „sicher“ nur mit passendem Pfad; eine Wiederholung
   bei Verbindungsfehlern; Plattform-Konten (@wix …) nie Kandidat. Lokaler Nachlauf der 38 Orte ohne Kandidat: +17.
   Prüfauftrag `docs/cursor-auftrag-instagram-verbesserungen-2026-12-17.md`.
+- 17.12.2026: Cursor-Prüfung der Verbesserungen „pushfähig: ja“, vier geringe Befunde eingearbeitet (Kommentar,
+  Pfad-Anfang statt erster Pfadteil auf Dach-Hosts, weitere Plattform-Konten, Test).
 
 ---
 

@@ -67,7 +67,8 @@ class Extraktor(unittest.TestCase):
                      "https://www.instagram.com/", "https://www.instagram.com/_u/", "https://www.instagram.com/dies.das.duesseldorf/",
                      "https://www.instagram.com/accounts/login", "https://notinstagram.com/haus", "https://instagram.com.evil.de/haus",
                      "https://facebook.com/haus", "", None, "https://www.instagram.com/" + "x" * 31,
-                     "https://www.instagram.com/wix/", "https://instagram.com/Squarespace", "https://instagram.com/eventim.de"):
+                     "https://www.instagram.com/wix/", "https://instagram.com/Squarespace", "https://instagram.com/eventim.de",
+                     "https://instagram.com/framer"):
             self.assertIsNone(f(nein), nein)
 
     def test_handles_aus_html_reihenfolge_und_jsonld(self):
@@ -179,6 +180,10 @@ class Bewertung(unittest.TestCase):
         # Konto der Stadt: gleiche Domain, anderer Pfad → nicht sicher
         b, _ = ih.bewerten("Stadtbücherei Bilk", w, konto("duesseldorf", "https://www.duesseldorf.de/", "Stadt"), False)
         self.assertNotEqual(b, "sicher")
+        # Gleicher erster Pfadteil, aber kein Anfang des Haus-Pfads → nicht sicher (Befund 2)
+        b, _ = ih.bewerten("Stadtbücherei Bilk", w, konto("anderes_amt", "https://www.duesseldorf.de/stadtbuechereien/foo",
+                                                          "Stadtbücherei"), False)
+        self.assertNotEqual(b, "sicher")
 
     def test_nicht_gefunden_und_mehrere_pruefen(self):
         self.assertEqual(ih.bewerten("A", "https://a.de", konto("a", ok=False), False)[0], "prüfen")
@@ -245,6 +250,9 @@ class WebsiteWaehlen(unittest.TestCase):
         self.assertEqual(ih.website_waehlen({"webseite": "https://rausgegangen.de/haus", "quell_urls": ["https://zakk.de/e"]}),
                          ("https://zakk.de/", "abgeleitet (webseite gesperrt)"))
         self.assertEqual(ih.website_waehlen({"webseite": "https://rausgegangen.de/haus"}), (None, "webseite gesperrt"))
+        # Eigene Unterseite auf einem Dach-Host bleibt (Probe 17.12., Cursor-Prüfung Verbesserungen, Befund 4)
+        w = "https://www.duesseldorf.de/stadtbuechereien/standorte/bilk"
+        self.assertEqual(ih.website_waehlen({"webseite": w}), (w, "webseite"))
 
 
 class Lauf(unittest.TestCase):

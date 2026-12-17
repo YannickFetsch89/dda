@@ -112,8 +112,9 @@ ALLOWLIST: dict[str, str] = {
     "zakk.de": "zakk",
 }
 
-# Hart gesperrt (Nachprüfung B): Tier-1-Aggregatoren/APIs aus main.py QUELLEN, alle Ticketanbieter aus
-# scraper/utils/ticket_link.py ANBIETER, dazu Dach-Hosts. Gilt für die Ableitung UND für orte.webseite.
+# Hart gesperrt (Nachprüfung B) – SPERRE = Tier-1-Aggregatoren/APIs aus main.py QUELLEN ∪ alle Ticketanbieter aus
+# scraper/utils/ticket_link.py ANBIETER ∪ SOZIAL_HOSTS; gilt für die Ableitung, für orte.webseite und als
+# Weiterleitungsziel. DACH_HOSTS sperren zusätzlich NUR die Ableitung (gesperrt(…, dach=True)).
 TIER1_HOSTS = {
     "allevents.in", "meetup.com", "prinz.de", "ra.co", "rausgegangen.de", "stagedates.com", "ticketmaster.de",
     "ticketmaster.com", "universe.com", "visitduesseldorf.de", "kulturportal-duesseldorf.de", "eventbrite.de",
@@ -190,6 +191,7 @@ PLATTFORM_KONTEN = {
     "cookiebot", "usercentrics", "eventbrite", "eventim.de", "eventim", "reservix", "ticketmaster", "ticketmasterde",
     "rausgegangen", "rausgegangen.de", "visitduesseldorf", "duesseldorftourismus", "linktree", "facebook", "meta",
     "google", "youtube", "tiktok", "spotify", "apple", "whatsapp", "threads", "x", "twitter",
+    "framer", "webnode", "typo3", "bandcamp", "pinterest", "linkedin", "soundcloud", "vimeo",
 }
 RESERVIERT |= PLATTFORM_KONTEN
 _INSTAGRAM_IM_TEXT = re.compile(r"(?:https?:)?//(?:www\.|m\.)?instagram\.com/[^\s\"'<>\\)]+", re.IGNORECASE)
@@ -447,9 +449,13 @@ def bewerten(ort_name: str, website: str | None, konto: dict, mehrere: bool) -> 
     if ig_host and website and gleiche_domain(ig_host, website):
         if not dach_host(website):
             return "sicher", "Website bei Instagram = Website des Hauses"
-        # Dach-Host: Domain allein sagt nichts (jedes Konto der Stadt hätte sie) – erster Pfadteil muss passen
-        erster = lambda u: ([x for x in urlparse(u if "//" in u else "//" + u).path.lower().split("/") if x] or [""])[0]
-        if erster(konto.get("website") or "") and erster(konto.get("website") or "") == erster(website):
+        # Dach-Host: Domain allein sagt nichts (jedes Konto der Stadt hätte sie) – der Pfad der Instagram-Website muss
+        # ein nicht leerer Anfang des Pfads der Haus-Seite sein (/stadtbuechereien passt zu /stadtbuechereien/standorte/bilk,
+        # /stadtbuechereien/foo oder / nicht; Cursor-Prüfung Verbesserungen, Befund 2)
+        def pfad(u: str) -> list[str]:
+            return [x for x in urlparse(u if "//" in u else "//" + u).path.lower().split("/") if x]
+        ig_pfad, haus_pfad = pfad(konto.get("website") or ""), pfad(website)
+        if ig_pfad and haus_pfad[:len(ig_pfad)] == ig_pfad:
             return "sicher", "Website bei Instagram = Seite des Hauses auf dem Dach-Host"
     if mehrere:
         return "prüfen", "mehrere Konten auf der Website"
