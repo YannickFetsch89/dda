@@ -2220,6 +2220,8 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 }
 .konto-umschalter button[aria-selected="true"] { background: var(--ddd-surface); color: var(--ddd-text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
 .konto-textknopf { border: none; background: none; padding: 0; font: inherit; color: var(--ddd-link); text-decoration: underline; cursor: pointer; }
+/* Widerruf der Karten-Zustimmung im Fließtext der Datenschutzseite: Tipfläche 44 px (Cursor-Prüfung 10, Befund 2) */
+.karten-zustimmung .konto-textknopf { display: inline-flex; align-items: center; min-height: 44px; }
 .konto-hinweis {
   display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; padding: 16px 18px; border-radius: var(--r-card);
   background: var(--ddd-subtle); border-left: 4px solid var(--ddd-gold); color: var(--ddd-text-body); font-size: 15px; line-height: 1.5;

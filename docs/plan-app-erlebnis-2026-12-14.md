@@ -127,8 +127,8 @@ und `docs/mockups/tabbar-varianten-2026-12-16.html` (Varianten A–F, gewählt *
 über der Unterkante, Home-Balken frei, nichts Wichtiges verdeckt; auf dem Xiaomi über den Tasten; auf dem iPhone durch den
 Auftraggeber; Fußzeile, Merken-Hinweis und Filter-Blätter nicht verdeckt; Safari/Chrome mobil (je nach T1).
 
-**Rückweg:** normaler Website-Deploy; die alte Leiste bleibt bis dahin per Schalter `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`)
-erreichbar.
+**Rückweg:** normaler Website-Deploy. Der Schalter `TABLEISTE_SCHWEBEND` ist seit 16.12.2026 entfernt (Historie);
+die alte Leiste gibt es nur noch über einen Revert von `277dc11` in Git (Cursor-Prüfung 10, Befund 3).
 
 ## 2f. Rundgang durch die App (Auftraggeber 16.12.2026, nach Entwurf freigegeben)
 
