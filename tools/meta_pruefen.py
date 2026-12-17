@@ -154,7 +154,8 @@ def grundpruefung(meta: Meta, token: str, page_id: str | None, ig_id: str | None
     zeile(ablauf == 0, "läuft nie ab" if ablauf == 0 else f"läuft ab am {time.strftime('%d.%m.%Y', time.localtime(ablauf))}")
     rechte = set(daten.get("scopes", []))
     for recht in PFLICHT_RECHTE:
-        zeile(recht in rechte, f"Recht {recht}")
+        zusatz = " (für Instagram-Handles der Häuser / Business Discovery, nicht fürs Posten)" if recht == "instagram_manage_insights" else ""
+        zeile(recht in rechte, f"Recht {recht}{zusatz}")
 
     print("\n2. Facebook-Seite und Instagram-Konto")
     if not page_id:

@@ -9,11 +9,12 @@ from scraper.orte import instagram_abgleich as ia
 class FalscheMeta:
     """Ersetzt die Graph-API: Antworten je Pfad/Handle."""
 
-    def __init__(self, rechte=None, gueltig=True, konten=None, fehler=None):
+    def __init__(self, rechte=None, gueltig=True, konten=None, fehler=None, seiten_token=None):
         self.rechte = rechte if rechte is not None else list(ia.RECHTE_BUSINESS_DISCOVERY)
         self.gueltig = gueltig
         self.konten = konten or {}
         self.fehler = fehler or {}
+        self.seiten_token = seiten_token
         self.aufrufe = []
 
     def get(self, pfad, **params):
@@ -21,6 +22,8 @@ class FalscheMeta:
         if pfad == "debug_token":
             return {"data": {"is_valid": self.gueltig, "scopes": self.rechte, "type": "SYSTEM_USER"}}
         feld = params.get("fields", "")
+        if feld == "access_token":
+            return {"access_token": self.seiten_token} if self.seiten_token else {"error": {"message": "x", "code": 10}}
         handle = feld.split("username(")[1].split(")")[0] if "username(" in feld else None
         if handle in self.konten:
             return {"business_discovery": self.konten[handle], "id": "1"}
@@ -72,15 +75,19 @@ class Abfragen(unittest.TestCase):
 class Test(unittest.TestCase):
     """Schritt-0-Ablauf mit falscher Meta-API."""
 
-    def lauf(self, meta, handles=("a", "b")):
-        werte = {"META_TOKEN": "geheim", "META_IG_ID": "IG", "META_PAGE_ID": None}
+    def lauf(self, meta, handles=("a", "b"), seiten_meta=None, page_id=None, summary=None):
+        """Führt test() aus; Meta(token) liefert meta, Meta(seiten_token) liefert seiten_meta."""
+        werte = {"META_TOKEN": "geheim", "META_IG_ID": "IG", "META_PAGE_ID": page_id}
+        umgebung = {"GITHUB_STEP_SUMMARY": summary} if summary else {}
         with mock.patch.object(ia, "token_laden", return_value=werte), \
-                mock.patch.object(ia, "Meta", return_value=meta), \
+                mock.patch.object(ia, "Meta", side_effect=lambda tok: meta if tok == "geheim" else seiten_meta), \
                 mock.patch.object(ia.time, "sleep"), \
+                mock.patch.dict(os.environ, umgebung), \
                 mock.patch("builtins.print") as ausgabe:
             code = ia.test(list(handles))
         text = "\n".join(" ".join(str(a) for a in c.args) for c in ausgabe.call_args_list)
         self.assertNotIn("geheim", text)
+        self.assertNotIn("seitengeheim", text)
         return code, text
 
     def test_erfolg(self):
@@ -113,6 +120,57 @@ class Test(unittest.TestCase):
         code, text = self.lauf(FalscheMeta(gueltig=False))
         self.assertEqual(code, 1)
         self.assertIn("Token gültig", text)
+
+    def test_abbruch_bei_token_fehler(self):
+        meta = FalscheMeta(fehler={"a": {"code": 190, "message": "Error validating access token"}})
+        code, text = self.lauf(meta, handles=("a", "b", "c"))
+        self.assertEqual(code, 1)
+        self.assertIn("Abbruch", text)
+        self.assertEqual(sum(1 for p, _ in meta.aufrufe if p == "IG"), 1)
+
+    def test_seiten_token_rueckfall_erfolg(self):
+        recht = {"code": 10, "message": "(#10) Application does not have permission"}
+        meta = FalscheMeta(fehler={"a": recht, "b": recht}, seiten_token="seitengeheim")
+        seite = FalscheMeta(konten={"a": {"username": "a", "followers_count": 3}})
+        code, text = self.lauf(meta, seiten_meta=seite, page_id="SEITE")
+        self.assertEqual(code, 0)
+        self.assertIn("über den Seiten-Token lesbar", text)
+        self.assertIn("über Seiten-Token", text)
+
+    def test_seiten_token_rueckfall_misserfolg(self):
+        recht = {"code": 10, "message": "(#10) Application does not have permission"}
+        meta = FalscheMeta(fehler={"a": recht, "b": recht}, seiten_token="seitengeheim")
+        seite = FalscheMeta(fehler={"a": recht})
+        code, text = self.lauf(meta, seiten_meta=seite, page_id="SEITE")
+        self.assertEqual(code, 1)
+        self.assertIn("auch über den Seiten-Token nicht", text)
+
+    def test_ohne_seiten_id_kein_rueckfall(self):
+        recht = {"code": 10, "message": "(#10) Application does not have permission"}
+        meta = FalscheMeta(fehler={"a": recht, "b": recht}, seiten_token="seitengeheim")
+        code, text = self.lauf(meta)
+        self.assertEqual(code, 1)
+        self.assertNotIn("Seiten-Token", text)
+
+    def test_job_zusammenfassung_ohne_token(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as ordner:
+            pfad = os.path.join(ordner, "summary.md")
+            meta = FalscheMeta(konten={"a": {"username": "a", "name": "Haus A", "website": "https://a.de", "followers_count": 7}})
+            code, _ = self.lauf(meta, summary=pfad)
+            inhalt = open(pfad, encoding="utf-8").read()
+        self.assertEqual(code, 0)
+        self.assertIn("| @a | ok | Haus A | https://a.de | 7 |", inhalt)
+        self.assertIn("Recht `instagram_manage_insights`: ja", inhalt)
+        self.assertNotIn("geheim", inhalt)
+
+    def test_verbindungsfehler_ohne_url(self):
+        meta = ia.Meta("geheim")
+        fehler = ia.httpx.ConnectError("Verbindung zu https://graph.facebook.com/v27.0/debug_token?input_token=geheim")
+        with mock.patch.object(meta.client, "get", side_effect=fehler):
+            antwort = meta.get("debug_token", input_token="geheim")
+        self.assertNotIn("geheim", str(antwort))
+        self.assertIn("ConnectError", antwort["error"]["message"])
 
     def test_ohne_token(self):
         with mock.patch.object(ia, "token_laden", return_value={"META_TOKEN": None, "META_IG_ID": "IG", "META_PAGE_ID": None}), \

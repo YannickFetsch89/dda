@@ -36,7 +36,6 @@ RECHTE_BUSINESS_DISCOVERY = ["instagram_basic", "pages_read_engagement", "instag
 
 # Gleiches Muster wie Social (web/lib/social/konfig.ts HANDLE, pipeline/social.py)
 HANDLE = re.compile(r"^[A-Za-z0-9._]{1,30}$")
-EIGENES_PROFIL = "dies.das.duesseldorf"
 
 # Bekannte Handles aus der Stichprobe vom 16.12.2026 (Websites der Häuser) plus ein sicher nicht vorhandenes
 TEST_HANDLES = [
@@ -108,6 +107,7 @@ class Meta:
         try:
             antwort = self.client.get(f"{GRAPH}/{pfad}", params=params)
         except httpx.HTTPError as fehler:
+            # Nur der Typ – str(fehler) enthielte die URL, bei debug_token samt Token
             return {"error": {"message": f"Verbindungsfehler {type(fehler).__name__}", "code": -1}}
         try:
             return antwort.json()
@@ -116,7 +116,12 @@ class Meta:
 
 
 def rechte_lesen(meta: Meta, token: str) -> tuple[bool, set[str], str]:
-    """(gültig, Rechte, Typ) des Tokens über debug_token."""
+    """(gültig, Rechte, Typ) des Tokens über debug_token.
+
+    Meta verlangt den zu prüfenden Token hier als Query-Parameter `input_token` (wie tools/meta_pruefen.py). Deshalb gibt
+    Meta.get bei Verbindungsfehlern nur den Fehlertyp aus, nie str(fehler) – die URL mit dem Token erscheint so nicht in
+    der Ausgabe (Cursor-Prüfung Schritt 0, Befund 1). httpx-Protokollierung bleibt aus.
+    """
     info = meta.get("debug_token", input_token=token)
     if "error" in info:
         return False, set(), fehlertext(info["error"])
