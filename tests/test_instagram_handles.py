@@ -284,6 +284,24 @@ class Lauf(unittest.TestCase):
         self.assertIn("@zakk_duesseldorf", md)
         self.assertIn("Gruppen", md)
 
+    def test_dach_seite_ohne_treffer_nimmt_abgeleitete_domain(self):
+        """Probe 17.12.: Theatermuseum hat webseite duesseldorf.de/theatermuseum (ohne Link), Haus-Domain mit Link."""
+        orte = [{"id": "1", "name": "Theatermuseum Düsseldorf", "webseite": "https://www.duesseldorf.de/theatermuseum",
+                 "events": 16, "quell_urls": ["https://theater-museum.de/e/1"]},
+                {"id": "2", "name": "Bürgerhaus X", "webseite": "https://www.duesseldorf.de/buergerhaus-x",
+                 "events": 3, "quell_urls": ["https://www.duesseldorf.de/e/2"]}]
+        abr = FalscherAbrufer({"https://www.duesseldorf.de/theatermuseum": "<p>ohne</p>",
+                               "https://www.duesseldorf.de/buergerhaus-x": "<p>ohne</p>",
+                               "https://theater-museum.de/": '<a href="https://instagram.com/theatermuseumduesseldorf">i</a>'})
+        b = ih.lauf(orte, abr, lambda h: konto(h, "https://theater-museum.de", "Theatermuseum"), "d")
+        o = b["orte"][0]
+        self.assertEqual(o["website"], "https://theater-museum.de/")
+        self.assertEqual(o["herkunft"], "abgeleitet (Dach-Seite ohne Treffer)")
+        self.assertEqual(o["kandidaten"][0]["bewertung"], "sicher")
+        self.assertEqual(o["besucht"], ["https://www.duesseldorf.de/theatermuseum", "https://theater-museum.de/"])
+        self.assertEqual(b["orte"][1]["kandidaten"], [])  # Dach-Quelle: keine Ableitung
+        self.assertEqual(b["orte"][1]["website"], "https://www.duesseldorf.de/buergerhaus-x")
+
     def test_meta_abbruch_bei_limit(self):
         orte = [{"id": str(i), "name": f"Haus {i}", "webseite": f"https://h{i}.de/", "events": 1, "quell_urls": []} for i in range(3)]
         abr = FalscherAbrufer({f"https://h{i}.de/": f'<a href="https://instagram.com/haus{i}">i</a>' for i in range(3)})

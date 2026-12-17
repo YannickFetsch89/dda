@@ -225,6 +225,14 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   Prüfauftrag `docs/cursor-auftrag-instagram-verbesserungen-2026-12-17.md`.
 - 17.12.2026: Cursor-Prüfung der Verbesserungen „pushfähig: ja“, vier geringe Befunde eingearbeitet (Kommentar,
   Pfad-Anfang statt erster Pfadteil auf Dach-Hosts, weitere Plattform-Konten, Test).
+- 17.12.2026: Push e5dbed9 (Hauptbranch vorher eingemischt, Fast-forward). **Probe 2** (Lauf 50060871251, Bericht
+  `docs/instagram-handles-probe-2-2026-12-17.md`): 134 Orte, sicher 60 · wahrscheinlich 42 · prüfen 8 · keiner 24
+  (vorher 37); Orte mit ≥ 10 Events: 46 von 53 mit Kandidat (87 %). Stadtbüchereien als Gruppe (11 Orte, übergeordnetes
+  Konto), IHK und Kulturhaus Süd „sicher“, Savoy wieder dabei. Rückschritt gefunden: Theatermuseum und Filmmuseum haben
+  `webseite` auf duesseldorf.de ohne Link (vorher wurde ihre Haus-Domain abgeleitet) → behoben (nicht gepusht): auf
+  Dach-Seiten ohne Treffer wird die über die ALLOWLIST abgeleitete Haus-Domain zusätzlich durchsucht. Hinweis für die
+  Bestätigung: beim Opernhaus steht `@ballettamrhein` vor `@operamrhein` (alle „sicher“, mehr Follower) – im Admin alle
+  Kandidaten zeigen.
 
 ---
 

@@ -575,6 +575,15 @@ def lauf(orte: list[dict], abrufer, meta_abfrage, heute: str) -> dict:
     for nr, ort in enumerate(orte, 1):
         website, herkunft = website_waehlen(ort)
         handles, besucht, hinweis = ([], [], herkunft) if not website else website_durchsuchen(abrufer, website)
+        # Liegt die eigene Seite auf einem Dach-Host und steht dort nichts, die eigene Domain aus den Haus-Scrapern
+        # versuchen (Probe 17.12.: Theatermuseum/Filmmuseum – duesseldorf.de/… ohne Link, theater-museum.de mit Link)
+        if not handles and website and herkunft == "webseite" and dach_host(website):
+            abgeleitet = website_ableiten(ort.get("quell_urls", []))
+            if abgeleitet:
+                h2, b2, hinweis2 = website_durchsuchen(abrufer, abgeleitet)
+                besucht += b2
+                if h2:
+                    handles, website, herkunft, hinweis = h2, abgeleitet, "abgeleitet (Dach-Seite ohne Treffer)", hinweis2
         for h in handles[:KANDIDATEN_MAX]:
             if h in konten or abbruch_meta:
                 continue
