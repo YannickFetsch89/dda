@@ -207,6 +207,11 @@ export function kategorieZaehlen(events: DddEvent[]): Record<KategorieSlug, numb
   return z;
 }
 
+/** Kategorien für die Kategorie-Leiste: nur die mit mindestens einem Event (Reihenfolge wie KATEGORIEN) */
+export function leisteKategorien(zaehler: Partial<Record<KategorieSlug, number>>): typeof KATEGORIEN {
+  return KATEGORIEN.filter((k) => (zaehler[k.slug] ?? 0) > 0);
+}
+
 export function stadtteileZaehlen(events: DddEvent[]): { name: string; anzahl: number }[] {
   const z = new Map<string, number>();
   events.forEach((e) => {

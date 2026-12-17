@@ -5,7 +5,7 @@ import { LEISTE_GUIDES_SKRIPT } from "@/lib/leiste-skript";
 import { Icon } from "./karten";
 import { KATEGORIEN, katStil } from "@/lib/kategorien";
 import { eventPoolLaden } from "@/lib/daten";
-import { filtern, istKostenlos, kategorieZaehlen, stadtteileZaehlen } from "@/lib/ableitungen";
+import { filtern, istKostenlos, kategorieZaehlen, leisteKategorien, stadtteileZaehlen } from "@/lib/ableitungen";
 import { ZEITRAUM_OPTIONEN, plusTage } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
 import { stadtteilPfad } from "@/lib/landing";
@@ -145,7 +145,9 @@ export async function KategorieLeiste() {
       <div className="katleiste__innen">
       <div className="katleiste__inner">
         <span className="katleiste__senkrecht nur-mobil" aria-hidden><span>Events</span></span>
-        {KATEGORIEN.map((k) => (
+        {/* Kategorien ohne Events in dieser Woche ausblenden (Auftraggeber 17.12.2026, z. B. Outdoor im Winter); die
+            Kategorie-Seite bleibt erreichbar, ab einem Event erscheint der Eintrag von selbst wieder */}
+        {leisteKategorien(zaehler).map((k) => (
           <Link key={k.slug} href={`/kategorie/${k.slug}`} className="katitem" style={katStil(k.slug)}>
             <span className="katitem__kreis">
               <Icon name={k.icon} />
@@ -154,6 +156,7 @@ export async function KategorieLeiste() {
             <span className="katitem__anzahl">{zaehler[k.slug]}</span>
           </Link>
         ))}
+        {gratis > 0 && (
         <Link href="/kostenlos" className="katitem katitem--gratis">
           <span className="katitem__kreis">
             <Icon name="savings" />
@@ -161,6 +164,7 @@ export async function KategorieLeiste() {
           <span className="katitem__name">Kostenlos</span>
           <span className="katitem__anzahl">{gratis}</span>
         </Link>
+        )}
         {/* Guides in derselben Leiste, abgesetzt durch Trennstrich, senkrechtes „GUIDES“ und goldenen Rand.
             Am Desktop nur auf Guide-Seiten, dort statt der Kategorien (Plan App-Erlebnis G3, CSS in globals.css) */}
         <span className="katleiste__trenner nur-mobil" aria-hidden />
