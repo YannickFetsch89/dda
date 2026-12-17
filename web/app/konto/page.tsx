@@ -8,7 +8,12 @@ export const metadata: Metadata = { title: "Mein dies.das", robots: KONTO_ROBOTS
 
 export default function Konto() {
   return (
-    <KontoRahmen titel="Mein dies.das" zurueck={false} nachher={<AppUeber />}>
+    // Überschrift „mein düsseldorf“, klein, „mein“ dunkelblau, „düsseldorf“ gold (Auftraggeber 17.12.2026)
+    <KontoRahmen
+      titel={<><span className="mein-titel__mein">mein</span> <span className="mein-titel__ort">düsseldorf</span></>}
+      zurueck={false}
+      nachher={<AppUeber />}
+    >
       <UebersichtSeite />
     </KontoRahmen>
   );

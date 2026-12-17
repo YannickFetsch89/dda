@@ -744,6 +744,14 @@ html[data-app="ios"] { --leiste-unten: 20px; }
 /* ---------- Seitentitel ---------- */
 .seitentitel { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-top: 24px; }
 .seitentitel h1 { font-size: 38px; line-height: 1; }
+/* Kontoübersicht „mein düsseldorf“ (17.12.2026): „mein“ dunkelblau, „düsseldorf“ gold. Im hellen Design ein etwas
+   tieferes Gold (#a8862e, 3,2 : 1 auf dem Seitengrund – große Schrift braucht 3 : 1; #c9a84c hätte nur 2,2 : 1).
+   „.seitentitel h1 …“ statt nur der Klasse: sonst gewinnt „.seitentitel span“ (Unterzeile, 14 px grau). */
+.seitentitel h1 .mein-titel__mein, .seitentitel h1 .mein-titel__ort { font-size: inherit; font-weight: inherit; }
+.seitentitel h1 .mein-titel__mein { color: var(--ddd-navy); }
+.seitentitel h1 .mein-titel__ort { color: #a8862e; }
+:root[data-theme="dark"] .seitentitel h1 .mein-titel__mein { color: var(--ddd-text); }
+:root[data-theme="dark"] .seitentitel h1 .mein-titel__ort { color: var(--ddd-gold); }
 .seitentitel span { font-size: 14px; color: var(--ddd-text-muted); font-weight: 600; }
 @media (min-width: 1200px) { .seitentitel { padding-top: 40px; } .seitentitel h1 { font-size: 44px; } }
 
