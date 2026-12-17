@@ -135,6 +135,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Nur-App-Elemente bekommen `nur-app` (im Browser ausgeblendet), App-Regeln stehen in `globals.css` unter `html[data-app]`.
 
 ## Nächste Schritte
+0. **Merkposten Ausflüge (Auftraggeber 17.12.):** Sobald `/guides/ausfluege` live ist, Store-Texte ergänzen und ein
+   weiteres Store-Bild mit Ausflugstipp machen – genau beschrieben in `docs/store-auftritt-2026-12-16.md` Abschnitt 12.
 1. Live seit 14.12. (2b2a1b8); Build 4 (Lauf 49340772623) liegt als Entwurf im internen Play-Test und in App Store
    Connect. Auftraggeber: Entwurf einführen, App aktualisieren; Prüfung: Startanimation (Kaltstart, Link-Start,
    Überspringen), Befunde 7/17/19/22, neues Icon, Fehlerseite (Flugmodus) auf dem Xiaomi.
