@@ -13,16 +13,16 @@ Ansprache in den Store-Texten: **du**, wie auf der Website. Zeichenzahlen sind n
 
 | # | Punkt | Wer | Stand |
 |---|---|---|---|
-| 1 | Anmerkungen des Anwalts zu F1–F9 abgleichen und einarbeiten | Auftraggeber, dann Claude | Abgleich läuft (16.12.) |
-| 2 | Abschnitt „App“ der Datenschutzerklärung live (Entwurf `docs/entwurf-datenschutz-app-2026-12-15.md`) | Claude, Deploy nach OK | wartet auf 1 |
-| 3 | Seite zum Löschen des Kontos für Google (Abschnitt 8) | Claude, Deploy nach OK | Vorschlag |
+| 1 | Anmerkungen des Anwalts zu F1–F9 abgleichen und einarbeiten | Auftraggeber, dann Claude | erledigt, live 17.12. |
+| 2 | Abschnitt „App“ der Datenschutzerklärung live | Claude, Deploy nach OK | erledigt, live 17.12. |
+| 3 | Seite zum Löschen des Kontos für Google (Abschnitt 8) | Claude, Deploy nach OK | gebaut, wartet auf Cursor (Plan App Anhang D) |
 | 4 | Texte in diesem Dokument freigeben | Auftraggeber | offen |
-| 4a | „Ideen für Orte und Ausflüge in und um Düsseldorf“ auf der Website live – steht schon in den Texten (Auftraggeber 16.12.: „wird in den nächsten Tagen nachgezogen“). Die Beschreibung muss bei der Prüfung stimmen | anderer Bereich (Orte-Guide) | offen |
-| 5 | Screenshots (Abschnitt 5) | Auftraggeber am Gerät, Claude prüft Maße | offen |
+| 4a | Ausflüge: für Version 1 aus den Texten genommen (Auftraggeber 17.12.: „okay, satz entfernen“). Nachtrag, sobald live: Abschnitt 12 | Claude erinnert | erledigt für V1 |
+| 5 | Screenshots (Abschnitt 5) | Auftraggeber (anderer App-Fork) | fertig (Auftraggeber 17.12.) |
 | 6 | Google-Grafik 1024 × 500 (Abschnitt 5) | Claude erzeugt, Auftraggeber gibt frei | offen |
 | 7 | Prüfer-Testkonto mit mindestens einem gemerkten Event in der Zukunft | Auftraggeber | offen |
 | 8 | Datenschutzangaben (Abschnitt 6 und 7) und Altersfreigabe (Abschnitt 9) eintragen | Auftraggeber | offen |
-| 9 | Build für die Einreichung: aktueller TestFlight-Build bzw. Play-Build (Version 1.0.0) | Claude startet nach OK | Build 5 (iOS), 6 (Android) vorhanden |
+| 9 | Build für die Einreichung (Version 1.0.0) mit Privacy Manifest (Push-Kennung) | Claude startet nach OK | Build 7 gestartet 17.12. (Auftraggeber: „ja, bitte ergänzen“) |
 | 10 | Einreichen | Auftraggeber | — |
 
 Bewusste Abweichung vom Plan (16.12.2026, Auftraggeber): Die 8-Tage-Messung der Anmeldung wird nachgereicht, die
@@ -54,14 +54,14 @@ Einreichung wartet nicht darauf (Plan App §12).
 
 **Werbetext** (Promotional Text, 170 Zeichen, jederzeit ohne neue Prüfung änderbar):
 
-> Konzerte, Partys, Kultur und Märkte: jeden Tag frisch, was in Düsseldorf los ist. Dazu Guides und Ideen für Orte und
-> Ausflüge in und um Düsseldorf.
+> Konzerte, Partys, Kultur und Märkte: jeden Tag frisch, was in Düsseldorf los ist. Dazu Guides zu den besten Orten der
+> Stadt.
 
 **Beschreibung** (4.000 Zeichen):
 
 > Was geht heute in Düsseldorf? dies.das.düsseldorf sammelt jeden Tag die Events der Stadt an einem Ort: Konzerte,
-> Partys, Theater, Ausstellungen, Märkte, Sport, Familien-Events und vieles mehr. Dazu kommen Guides und Ideen für Orte
-> und Ausflüge in und um Düsseldorf.
+> Partys, Theater, Ausstellungen, Märkte, Sport, Familien-Events und vieles mehr. Dazu kommen Guides zu den besten Orten
+> der Stadt.
 >
 > EVENTS FÜR JEDEN TAG
 > • Heute, morgen oder am Wochenende: Tag wählen und sehen, was los ist
@@ -69,9 +69,8 @@ Einreichung wartet nicht darauf (Plan App §12).
 > • Kostenlose Events auf einen Blick
 > • Zu jedem Event Ort, Uhrzeit, Preis und, wo vorhanden, der Weg zu den Tickets
 >
-> GUIDES UND AUSFLUGSIDEEN
+> GUIDES
 > • Restaurants & Cafés, Kneipen & Bars, Clubs und Spielplätze
-> • Ideen für Orte und Ausflüge in und um Düsseldorf
 > • Mit Karte und Filtern, zur passenden Jahreszeit auch saisonale Guides wie die Weihnachtsmärkte
 >
 > MERKLISTE UND ERINNERUNGEN
@@ -91,7 +90,7 @@ Einreichung wartet nicht darauf (Plan App §12).
 **Stichwörter** (100 Zeichen, mit Komma ohne Leerzeichen; Wörter aus Name und Untertitel zählen schon und stehen hier
 nicht noch einmal):
 
-> events,konzerte,party,ausgehen,wochenende,ausflug,kultur,restaurants,bars,clubs,spielplatz,kalender
+> events,konzerte,party,ausgehen,wochenende,tipps,kultur,restaurants,bars,clubs,spielplatz,kalender
 
 **Neu in dieser Version:** entfällt bei der ersten Version.
 
@@ -129,7 +128,7 @@ Gerätespeicher, kein Konto. Werkzeuge: `app/store-bilder/werkzeug/aufnehmen.py`
 **Vor dem Hochladen offen:** (1) Die Bilder zeigen Veranstalterfotos (Klassik Radio, NHL Global Series u. a.). In der
 App-Werbung brauchen wir dafür dieselbe Erlaubnis wie bei Social-Folien, sonst Events mit eigenem oder freigegebenem
 Bild wählen bzw. neu aufnehmen. (2) Profil zeigt „nicht angemeldet“; mit dem Prüfer-Konto am Gerät wäre es voller.
-(3) Sobald die Ausflugsideen live sind, Motiv 4 neu aufnehmen. (4) Die Inhalte sind vom 17.12. (Weihnachtsmärkte,
+(3) Ausflüge: siehe Abschnitt 12. (4) Die Inhalte sind vom 17.12. (Weihnachtsmärkte,
 Dezember-Daten); kurz vor der Einreichung neu rendern.
 
 **Screenshots, Vorschlag: am echten Gerät aufnehmen** (Plan A13 „aus der laufenden App“). Vor dem Aufnehmen: helles
@@ -224,7 +223,8 @@ Google verlangt eine öffentliche Seite, die ohne App erreichbar ist und erklär
 Löschen, welche Daten gelöscht und welche (warum, wie lange) behalten werden. `/konto` allein reicht nicht, weil man dort
 erst angemeldet sein muss.
 
-**Vorschlag:** kleine Seite `https://diesdas.events/konto-loeschen` (Website-Deploy, Cursor-Prüfung wie üblich):
+**Gebaut (17.12.2026), live nach Cursor-Prüfung und Deploy:** `https://diesdas.events/konto-loeschen` – diese Adresse in der
+Play Console unter Datensicherheit → „Konto löschen“ eintragen. Inhalt:
 
 1. In der App oder auf der Website anmelden → Profil → „Konto und Sicherheit“ → „Konto löschen“.
 2. Ohne Zugang: E-Mail an `hallo@diesdas.events` mit der Mail-Adresse des Kontos.
@@ -292,3 +292,18 @@ hier. Das Konto muss sich ohne Einmal-Code anmelden lassen und wiederverwendbar 
 - **Anmelden mit Apple (Richtlinie 4.8):** nicht nötig, die App bietet keine Anmeldung über Google, Facebook o. Ä. an.
 - **Konto löschen in der App (Richtlinie 5.1.1 v):** vorhanden (Profil → „Konto und Sicherheit“ → „Konto löschen“).
 - **Richtlinie 4.2 (Mindestfunktion):** Risiko bleibt (Plan §10); die Prüfer-Hinweise nennen deshalb die nativen Teile.
+
+---
+
+## 12. Nachtrag Ausflüge (nach Version 1)
+
+**Merkposten (Auftraggeber 17.12.2026):** Für Version 1 ist der Satz zu Ausflügen gestrichen, weil die Ausflugsideen noch
+nicht live sind (`/guides/ausfluege` 404, auf `/guides` „In Arbeit“). Sobald der Orte-Guide sie live hat:
+
+1. **Texte wieder ergänzen.** Werbetext (Apple, jederzeit änderbar): „… Dazu Guides und Ideen für Orte und Ausflüge in und
+   um Düsseldorf.“ Beschreibung (Apple nur mit einer neuen Version, Google jederzeit): Einleitung wie im Werbetext,
+   Überschrift „GUIDES UND AUSFLUGSIDEEN“ und Punkt „• Ideen für Orte und Ausflüge in und um Düsseldorf“. Stichwort
+   „tipps“ wieder durch „ausflug“ ersetzen.
+2. **Weiteres Store-Bild** mit einem Ausflugstipp (Apple und Google), Überschrift z. B. „Raus aus der Stadt / Ideen für
+   Ausflüge rund um Düsseldorf“; dafür ein Ausflug mit eigenem oder freigegebenem Bild.
+3. Apple: Beschreibung und Bild mit dem nächsten App-Update einreichen („Neu in dieser Version“: Ausflugsideen).

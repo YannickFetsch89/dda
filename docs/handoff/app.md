@@ -97,11 +97,12 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **Website-Wünsche (15.12., Plan App-Erlebnis 2c) live** (3980da5): Spielplätze mit kompakter Filterleiste,
   „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **W3 erledigt:** Claim rotierte in Safari beim
   Kollegen nicht – auf dem iPhone des Auftraggebers sauber (16.12.), erledigt.
-- **Nur auf dem Branch (17.12.):** Tab-Leiste fest (Schalter weg), Workflows auf Node-24-Actions (`277dc11`) und die
-  rechtlichen Nacharbeiten (Plan App Abschnitt 8, Historie 17.12.). Cursor-Prompt: Plan App **Anhang C** →
-  `docs/cursor-pruefung10-app-2026-12-17.md`. **Vor dem Deploy** führt der Auftraggeber
-  `database/einwilligungstexte_2026-12-17.sql` aus (neue Fassung Wochenend-Tipps, Fremdschlüssel). Privacy Manifest
-  wirkt erst mit dem nächsten App-Build.
+- **Live seit 17.12.:** Tab-Leiste fest (Schalter weg), Workflows auf Node-24-Actions und die rechtlichen Nacharbeiten
+  (Laufzeit 24 h, Firebase-Kennung löschen, Karten-Widerruf auf der Datenschutzseite, Datenschutz-Abschnitt „App“,
+  Einwilligung Wochenend-Tipps `push-wochenende-2026-12-2`, KI-Abschnitt/GitHub in der Datenschutzerklärung). Cursor 10:
+  deploybereit ja. Privacy Manifest (Push-Kennung) wirkt erst mit dem nächsten App-Build; Store-Angaben in
+  `docs/store-auftritt-2026-12-16.md` §6/§7 entsprechend ausfüllen. Verzeichnis der Verarbeitungstätigkeiten liegt nur
+  lokal (git-ignoriert), 17 offene Punkte für den Auftraggeber.
 - Schritte 4 und 5 abgenommen, Schritt 6 (Store) in Vorbereitung (Entwurf `docs/store-auftritt-2026-12-16.md`), 7 offen. Anwaltsfragen F1–F9: beantwortet durch `docs/rechtliche-pruefung-app-2026-12-17.md`, eingearbeitet (Plan App Abschnitt 8). 8-Tage-Messung: Auftraggeber reicht nach, Einreichung wartet nicht darauf (Plan App §12, 16.12.).
 
 ## Hinweise aus dieser Sitzung (Windows)
@@ -134,6 +135,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Nur-App-Elemente bekommen `nur-app` (im Browser ausgeblendet), App-Regeln stehen in `globals.css` unter `html[data-app]`.
 
 ## Nächste Schritte
+0. **Merkposten Ausflüge (Auftraggeber 17.12.):** Sobald `/guides/ausfluege` live ist, Store-Texte ergänzen und ein
+   weiteres Store-Bild mit Ausflugstipp machen – genau beschrieben in `docs/store-auftritt-2026-12-16.md` Abschnitt 12.
 1. Live seit 14.12. (2b2a1b8); Build 4 (Lauf 49340772623) liegt als Entwurf im internen Play-Test und in App Store
    Connect. Auftraggeber: Entwurf einführen, App aktualisieren; Prüfung: Startanimation (Kaltstart, Link-Start,
    Überspringen), Befunde 7/17/19/22, neues Icon, Fehlerseite (Flugmodus) auf dem Xiaomi.

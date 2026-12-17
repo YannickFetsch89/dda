@@ -26,6 +26,8 @@ export function kontoHinweisErlaubt(app: boolean, kontenAktiv: boolean, konto: s
 
 /** Ziel der Knöpfe: Anmeldeseite, danach zurück auf die aktuelle Seite; `neu` öffnet gleich „Konto anlegen“. */
 export function kontoHinweisZiel(neu: boolean, pfad: string): string {
-  const weiter = pfad.startsWith("/") && !pfad.startsWith("//") && !pfad.startsWith("/konto") ? pfad : "/konto";
+  // Nur der Konto-Bereich selbst (/konto, /konto/…), nicht /konto-loeschen (Cursor-Prüfung 11, Befund 4)
+  const imKonto = pfad === "/konto" || pfad.startsWith("/konto/") || pfad.startsWith("/konto?");
+  const weiter = pfad.startsWith("/") && !pfad.startsWith("//") && !imKonto ? pfad : "/konto";
   return `/konto/anmelden?${neu ? "neu=1&" : ""}weiter=${encodeURIComponent(weiter)}`;
 }
