@@ -45,7 +45,7 @@ export default function KontoLoeschenSeite() {
       <p>Mit dem Konto löschen wir sofort:</p>
       <ul>
         <li>deine Mailadresse, dein Passwort und deine Anmeldungen (auch das Anmeldeprotokoll),</li>
-        <li>deinen Vornamen, dein Geburtsdatum und deine Angaben zu Interessen,</li>
+        <li>deinen Vor- und Nachnamen, dein Geburtsdatum und deine Angaben zu Interessen,</li>
         <li>deine Merkliste im Konto,</li>
         <li>die Nachweise deiner Einwilligungen (zum Beispiel für die Geburtstagsmail),</li>
         <li>die mit deinem Konto verbundenen Geräte für Mitteilungen samt ihrer Kennung.</li>
@@ -70,8 +70,20 @@ export default function KontoLoeschenSeite() {
           Newsletter-Mail.
         </li>
         <li>
-          <b>Firebase:</b> Hattest du in der App Mitteilungen eingeschaltet, löscht Google die Kennung der
-          App-Installation bei Firebase spätestens 180 Tage, nachdem sie abgemeldet wurde.
+          <b>Event melden:</b> Hast du uns ein Event vorgeschlagen, hängt auch diese Meldung nicht am Konto. Wir löschen
+          sie mit deinen Kontaktdaten automatisch sechs Monate nach dem (letzten) Event-Tag; ein veröffentlichtes Event
+          bleibt ohne deine Kontaktdaten im Kalender. Eine frühere Löschung kannst du per Mail an{" "}
+          <a href="mailto:hallo@diesdas.events">hallo@diesdas.events</a> verlangen.
+        </li>
+        <li>
+          <b>Wochenend-Tipps ohne Konto:</b> Hast du die Wochenend-Tipps in der App ohne Anmeldung eingeschaltet, hängt
+          dieses Gerät nicht an deinem Konto. Schalte sie in der App unter „Mitteilungen“ ab, dann löschen wir die
+          Gerätezeile; ohne Abschalten spätestens, wenn du die App 90 Tage nicht geöffnet hast.
+        </li>
+        <li>
+          <b>Firebase:</b> Hattest du in der App Mitteilungen eingeschaltet, kann die Kennung der App-Installation noch
+          bei Firebase (Google) liegen. Schaltest du alle Mitteilungen ab, bittet die App Firebase, sie zu löschen; Google
+          gibt an, solche Kennungen nach einer Löschanforderung innerhalb von 180 Tagen zu entfernen.
         </li>
       </ul>
       <p>

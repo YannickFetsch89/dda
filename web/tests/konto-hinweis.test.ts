@@ -24,6 +24,11 @@ describe("Konto-Hinweis Ziele", () => {
   it("Account erstellen öffnet „neu“ und kehrt zurück", () =>
     expect(kontoHinweisZiel(true, "/guides/clubs")).toBe("/konto/anmelden?neu=1&weiter=%2Fguides%2Fclubs"));
   it("Anmelden", () => expect(kontoHinweisZiel(false, "/")).toBe("/konto/anmelden?weiter=%2F"));
+  it("Konto-Bereich führt zurück auf /konto, die Lösch-Anleitung nicht", () => {
+    expect(kontoHinweisZiel(false, "/konto/einstellungen")).toBe("/konto/anmelden?weiter=%2Fkonto");
+    expect(kontoHinweisZiel(false, "/konto")).toBe("/konto/anmelden?weiter=%2Fkonto");
+    expect(kontoHinweisZiel(false, "/konto-loeschen")).toBe("/konto/anmelden?weiter=%2Fkonto-loeschen");
+  });
   it("aus dem Kontobereich zurück aufs Konto", () => expect(kontoHinweisZiel(false, "/konto/anmelden")).toBe("/konto/anmelden?weiter=%2Fkonto"));
   it("fremde Adresse nie als Ziel", () => expect(kontoHinweisZiel(false, "//boese.de")).toBe("/konto/anmelden?weiter=%2Fkonto"));
 });
