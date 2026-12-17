@@ -112,8 +112,9 @@ ALLOWLIST: dict[str, str] = {
     "zakk.de": "zakk",
 }
 
-# Hart gesperrt (Nachprüfung B): Tier-1-Aggregatoren/APIs aus main.py QUELLEN, alle Ticketanbieter aus
-# scraper/utils/ticket_link.py ANBIETER, dazu Dach-Hosts. Gilt für die Ableitung UND für orte.webseite.
+# Hart gesperrt (Nachprüfung B) – SPERRE = Tier-1-Aggregatoren/APIs aus main.py QUELLEN ∪ alle Ticketanbieter aus
+# scraper/utils/ticket_link.py ANBIETER ∪ SOZIAL_HOSTS; gilt für die Ableitung, für orte.webseite und als
+# Weiterleitungsziel. DACH_HOSTS sperren zusätzlich NUR die Ableitung (gesperrt(…, dach=True)).
 TIER1_HOSTS = {
     "allevents.in", "meetup.com", "prinz.de", "ra.co", "rausgegangen.de", "stagedates.com", "ticketmaster.de",
     "ticketmaster.com", "universe.com", "visitduesseldorf.de", "kulturportal-duesseldorf.de", "eventbrite.de",
@@ -121,9 +122,14 @@ TIER1_HOSTS = {
 }
 # Fehlt ein echter Haus-Host (z. B. kulturschlachthof.de, salonamateurs.de, philara.de), gibt es nur keine Ableitung
 # → Handarbeit; nachtragen, sobald er in quelle_url vorkommt (Cursor-Prüfung Schritt 1, Befund 3).
-DACH_HOSTS = {"bookingkit.com", "bookingkit.de", "duesseldorf.de", "stadt-ratingen.de", "neuss.de", "lvr.de", "ihk.de", "concertteam.de", "aufinsviertel.de",
-              "facebook.com", "instagram.com", "linktr.ee", "google.com", "goo.gl", "wikipedia.org"}
-SPERRE = TIER1_HOSTS | set(ANBIETER) | DACH_HOSTS
+# Dach-Hosts: viele Häuser auf einer Domain (Stadt, Kammer, Betreiber). Gesperrt nur für die ABLEITUNG aus quelle_url;
+# eine eigene Unterseite in orte.webseite (z. B. duesseldorf.de/stadtbuechereien/…) ist erlaubt (Probe 17.12.2026).
+DACH_HOSTS = {"bookingkit.com", "bookingkit.de", "duesseldorf.de", "stadt-ratingen.de", "neuss.de", "lvr.de", "ihk.de",
+              "concertteam.de", "aufinsviertel.de"}
+# Soziale Netzwerke und Allgemeines – nie Website eines Hauses, nie Ziel einer Weiterleitung (kein Instagram-Abruf)
+SOZIAL_HOSTS = {"facebook.com", "fb.com", "fb.me", "instagram.com", "threads.net", "linktr.ee", "google.com", "goo.gl",
+                "wikipedia.org"}
+SPERRE = TIER1_HOSTS | set(ANBIETER) | SOZIAL_HOSTS
 
 # Link-Dienste, die Häuser bei Instagram statt der eigenen Website eintragen (Schritt 0: Schauspielhaus → linktr.ee)
 LINK_DIENSTE = {"linktr.ee", "linkin.bio", "beacons.ai", "lnk.bio", "bio.link", "campsite.bio", "later.com",
@@ -143,10 +149,19 @@ def host_normal(url_oder_host: str | None) -> str:
     return host
 
 
-def gesperrt(host: str) -> bool:
-    """Host oder eine Oberdomain steht auf der Sperrliste (auch Subdomains wie tickets.eventim.de)."""
-    teile = host.split(".")
-    return any(".".join(teile[i:]) in SPERRE for i in range(len(teile) - 1))
+def _in(host: str, menge: set[str]) -> bool:
+    """Host oder eine seiner Oberdomains steht in der Menge (auch Subdomains wie tickets.eventim.de)."""
+    teile = (host or "").split(".")
+    return any(".".join(teile[i:]) in menge for i in range(len(teile) - 1))
+
+
+def gesperrt(host: str, dach: bool = False) -> bool:
+    """Sperrliste; mit dach=True zusätzlich die Dach-Hosts (nur für die Ableitung aus quelle_url)."""
+    return _in(host, SPERRE) or (dach and _in(host, DACH_HOSTS))
+
+
+def dach_host(url: str | None) -> bool:
+    return _in(host_normal(url), DACH_HOSTS)
 
 
 def gleiche_domain(a: str, b: str) -> bool:
@@ -157,7 +172,7 @@ def gleiche_domain(a: str, b: str) -> bool:
 
 def website_ableiten(quell_urls: list[str]) -> str | None:
     """Häufigster erlaubter Host aus den quelle_url der Events → https://<host>/ (nur über die ALLOWLIST)."""
-    zaehler = Counter(h for h in (host_normal(u) for u in quell_urls) if h in ALLOWLIST and not gesperrt(h))
+    zaehler = Counter(h for h in (host_normal(u) for u in quell_urls) if h in ALLOWLIST and not gesperrt(h, dach=True))
     return f"https://{zaehler.most_common(1)[0][0]}/" if zaehler else None
 
 
@@ -169,6 +184,16 @@ RESERVIERT = {
     "share", "s", "_n", "_u", "oauth", "challenge", "emails", "privacy", "terms", "press", "api", "static", "embed",
     "instagram", EIGENES_PROFIL,
 }
+# Konten von Baukästen, Plattformen und Diensten, die im Fußbereich von Websites stehen – nie ein Haus (Probe: @wix)
+PLATTFORM_KONTEN = {
+    "wix", "wixde", "squarespace", "wordpress", "wordpressdotcom", "jimdo", "shopify", "webflow", "godaddy", "ionos",
+    "ionos.de", "strato", "strato_ag", "hostinger", "weebly", "canva", "mailchimp", "elementor", "divi", "elegantthemes",
+    "cookiebot", "usercentrics", "eventbrite", "eventim.de", "eventim", "reservix", "ticketmaster", "ticketmasterde",
+    "rausgegangen", "rausgegangen.de", "visitduesseldorf", "duesseldorftourismus", "linktree", "facebook", "meta",
+    "google", "youtube", "tiktok", "spotify", "apple", "whatsapp", "threads", "x", "twitter",
+    "framer", "webnode", "typo3", "bandcamp", "pinterest", "linkedin", "soundcloud", "vimeo",
+}
+RESERVIERT |= PLATTFORM_KONTEN
 _INSTAGRAM_IM_TEXT = re.compile(r"(?:https?:)?//(?:www\.|m\.)?instagram\.com/[^\s\"'<>\\)]+", re.IGNORECASE)
 
 
@@ -247,13 +272,13 @@ def unterseiten(html: str, basis: str) -> list[str]:
 # ── Abruf der Websites ──────────────────────────────────────────────────────────────────────────────────────────────
 
 WEITERLEITUNGEN_MAX = 5
+WIEDERHOLBAR = ("ConnectError", "RemoteProtocolError", "ReadTimeout", "ConnectTimeout", "ReadError", "PoolTimeout")
 
 
 def weiterleitung_verboten(host: str) -> bool:
     """Ziele, denen der Abrufer nie folgt: Instagram/Facebook (kein Abruf von Instagram, Plan 3) und Gesperrtes."""
     h = (host or "").lower()
-    sozial = ("instagram.com", "facebook.com", "fb.com", "fb.me", "threads.net")
-    return any(h == d or h.endswith("." + d) for d in sozial) or gesperrt(host_normal(h))
+    return _in(h, SOZIAL_HOSTS) or gesperrt(host_normal(h))
 
 
 class Abrufer:
@@ -314,6 +339,14 @@ class Abrufer:
         return ergebnis
 
     def _abrufen(self, url: str) -> tuple[str | None, str]:
+        """Ein Abruf mit einer Wiederholung bei Verbindungsfehlern (Probe: Savoy brach einmal ab, lokal erreichbar)."""
+        ergebnis = self._abrufen_einmal(url)
+        if ergebnis[1].startswith("fehler ") and any(t in ergebnis[1] for t in WIEDERHOLBAR):
+            logger.info("Wiederholung nach %s: %s", ergebnis[1], host_normal(url))
+            ergebnis = self._abrufen_einmal(url)
+        return ergebnis
+
+    def _abrufen_einmal(self, url: str) -> tuple[str | None, str]:
         try:
             ziel = url
             for _ in range(WEITERLEITUNGEN_MAX + 1):
@@ -346,8 +379,24 @@ class Abrufer:
             return None, f"fehler {type(fehler).__name__}"
 
 
+def elternseiten(url: str, tiefe: int = 2) -> list[str]:
+    """Übergeordnete Pfade (ohne die Startseite der Domain): /a/b/c → /a/b, /a. Für Seiten auf Dach-Hosts."""
+    teil = urlparse(url)
+    segmente = [x for x in teil.path.split("/") if x]
+    aus = []
+    for n in range(len(segmente) - 1, 0, -1):
+        aus.append(f"{teil.scheme}://{teil.netloc}/{'/'.join(segmente[:n])}")
+        if len(aus) >= tiefe:
+            break
+    return aus
+
+
 def website_durchsuchen(abrufer, website: str) -> tuple[list[str], list[str], str]:
-    """(Handles, besuchte Seiten, Hinweis der Startseite). Unterseiten nur ohne Treffer auf der Startseite."""
+    """(Handles, besuchte Seiten, Hinweis der Startseite). Unterseiten nur ohne Treffer auf der Startseite.
+
+    Auf Dach-Hosts (z. B. duesseldorf.de) keine Kontakt-/Impressumsseiten – die gehören der Stadt –, sondern die
+    übergeordneten Pfade des Hauses (Stadtbücherei Bilk → /stadtbuechereien), passend zu F6 (übergeordnetes Konto).
+    """
     html, hinweis = abrufer.holen(website)
     if html is None:
         return [], [website], hinweis
@@ -355,7 +404,7 @@ def website_durchsuchen(abrufer, website: str) -> tuple[list[str], list[str], st
     handles = handles_aus_html(html, basis)
     besucht = [website]
     if not handles:
-        for unter in unterseiten(html, basis):
+        for unter in (elternseiten(basis) if dach_host(basis) else unterseiten(html, basis)):
             u_html, _ = abrufer.holen(unter)
             besucht.append(unter)
             if u_html:
@@ -398,7 +447,16 @@ def bewerten(ort_name: str, website: str | None, konto: dict, mehrere: bool) -> 
             art, f"Abgleich nicht möglich ({art})")
     ig_host = host_normal(konto.get("website"))
     if ig_host and website and gleiche_domain(ig_host, website):
-        return "sicher", "Website bei Instagram = Website des Hauses"
+        if not dach_host(website):
+            return "sicher", "Website bei Instagram = Website des Hauses"
+        # Dach-Host: Domain allein sagt nichts (jedes Konto der Stadt hätte sie) – der Pfad der Instagram-Website muss
+        # ein nicht leerer Anfang des Pfads der Haus-Seite sein (/stadtbuechereien passt zu /stadtbuechereien/standorte/bilk,
+        # /stadtbuechereien/foo oder / nicht; Cursor-Prüfung Verbesserungen, Befund 2)
+        def pfad(u: str) -> list[str]:
+            return [x for x in urlparse(u if "//" in u else "//" + u).path.lower().split("/") if x]
+        ig_pfad, haus_pfad = pfad(konto.get("website") or ""), pfad(website)
+        if ig_pfad and haus_pfad[:len(ig_pfad)] == ig_pfad:
+            return "sicher", "Website bei Instagram = Seite des Hauses auf dem Dach-Host"
     if mehrere:
         return "prüfen", "mehrere Konten auf der Website"
     if not name_passt(ort_name, konto):

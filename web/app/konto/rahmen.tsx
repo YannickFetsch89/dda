@@ -23,7 +23,7 @@ export function KontoRaster({ children }: { children: ReactNode }) {
 /** zurueck: mobiler Pfeil zur Übersicht (nicht auf /konto selbst); breit: ohne 720er-Grenze, für Kartenraster */
 export function KontoRahmen({
   titel, unter, zurueck = true, breit = false, nachher, children,
-}: { titel: string; unter?: string; zurueck?: boolean; breit?: boolean; nachher?: ReactNode; children: ReactNode }) {
+}: { titel: ReactNode; unter?: string; zurueck?: boolean; breit?: boolean; nachher?: ReactNode; children: ReactNode }) {
   const an = kontenAktiv();
   return (
     <div className="container sektion">
