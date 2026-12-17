@@ -115,3 +115,21 @@ Berichts. Sind alle vier sauber umgesetzt und stimmen die neuen Aussagen mit `we
 und `web/app/datenschutz/app-abschnitt.tsx` (Speicherdauer, Firebase) überein? Ergebnis als Abschnitt „Nachprüfung“ in
 diesem Bericht, am Ende „deploybereit: ja/nein“.
 
+## Nachprüfung (Cursor, 17.12.2026)
+
+Diff: `git diff bb08d92 origin/claude/fork-app-885097 -- web` (Commit `dea176c`). Geprüft: `konto-loeschen/page.tsx`,
+`konto-hinweis.ts`, `konto-hinweis.test.ts` gegen Datenschutz §12 und App-Abschnitt Speicherdauer/Firebase;
+`AUFRAEUMEN_TAGE = 90` in `pipeline/push_versand.py`.
+
+| Befund | Umsetzung | Stimmt mit Datenschutz/Code? |
+|---|---|---|
+| 1 Nachname | „deinen Vor- und Nachnamen, dein Geburtsdatum …“ | ja |
+| 2 Event melden | sechs Monate nach dem (letzten) Event-Tag; veröffentlichtes Event ohne Kontaktdaten; frühere Löschung per Mail | ja, wie `page.tsx` §12 (ohne den Betriebszusatz „läuft alle paar Tage“ – unerheblich) |
+| 2 Tipps ohne Konto | Abschalten unter „Mitteilungen“; sonst spätestens nach 90 Tagen ohne App-Öffnung | ja, wie `app-abschnitt` / `AUFRAEUMEN_TAGE` |
+| 3 Firebase | App bittet beim Alles-aus um Löschung; Google nach Löschanforderung innerhalb 180 Tagen | ja, wie `app-abschnitt` |
+| 4 Konto-Hinweis | `imKonto` nur `/konto`, `/konto/…`, `/konto?…`; Test deckt `/konto-loeschen` → `weiter=/konto-loeschen` | ja |
+
+Keine neuen Befunde. Diff enthält neben der Lösch-Seite keine weiteren web-Änderungen, die gegen den Deploy sprechen.
+
+**deploybereit: ja**
+
