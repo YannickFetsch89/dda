@@ -806,6 +806,82 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-1
   ändert sich nicht. Tests `tests/test_kulturportal_laufzeit.py`; Python 1.370 grün.
 - Keine Änderung der Speicherlogik; eigene Cursor-Prüfung laut Abschnitt 5 erst nach Schritt 5 (zusammen mit 3–5).
 
+### Schritt 5 (18.12.2026, nicht gepusht)
+
+Umsetzung wie 4.1 (VisitDüsseldorf), 4.4 (Rausgegangen-Kopien) und 4.6 (SQL), mit folgenden Abweichungen und Ergänzungen:
+
+- **D14 Ausstellung und Termin bleiben getrennt – auch im Lauf:** `laufzeit_und_termin` (`pipeline/deduplication.py`,
+  Gegenstück zu `_laufzeit_und_termin` in `client.py`, Befunde 35/36/38) gilt jetzt auch in `deduplizieren` und
+  `bester_treffer`: Eine Laufzeit und ein Eintagestermin **mit Uhrzeit** werden nicht zusammengeführt. Sonst ginge die
+  Vernissage „11 Jahre Rock im Apollo“ 02.02. 18:00 (VisitDüsseldorf) in der Bücherei-Ausstellung unter. Der Test
+  `DeduplizierenUhrzeitTest` aus Schritt 3 (D12e) ist entsprechend angepasst: Termin mit 18:00 bleibt eigene Zeile, die
+  Rausgegangen-Kopie gibt ihre Uhrzeit nicht weiter.
+- **D12d nur in einer Richtung:** Die Ausnahme „gleiche Quell-Seite“ in `_laufzeit_und_termin` gilt nur, wenn die
+  gespeicherte Zeile der Eintagestermin ist und die neue Lieferung die Laufzeit (Bücherei-Zeile wird Laufzeit). Umgekehrt
+  – gespeicherte Laufzeit, neuer Termin mit Uhrzeit von derselben VisitDüsseldorf-Seite (Vernissage) – bleibt getrennt.
+- **D15 Seitenformat VisitDüsseldorf vom 18.12.2026 (neu, betrifft den Live-Scraper):** Zwischen Vormittag und
+  Nachmittag des 18.12. hat visitduesseldorf.de das Attribut `data-tb-detail-event` gekürzt: **kein `datesCache` mehr**
+  (alle Seiten, geprüft an Bierbrauer und einem Benefizkonzert). Das vollständige JSON steht jetzt im Vue-Element
+  `<tb-w-event-detail :event='…'>`. Der Code auf dem Hauptbranch liest nur das Attribut: Jede neu geladene Seite ergäbe
+  **keine Termine**, und weil `lastmod` dann im Zwischenspeicher steht, käme sie nicht wieder. `_event_json` liest
+  zuerst das Vue-Element, dann das Attribut (bevorzugt die Fassung mit `datesCache`). Seiten, die ohne Termine gelesen
+  wurden (kein `firstDate`, kein `datesCache`), lädt `seiten_laden` im Rest des Kontingents einmal nach
+  (`ohne_termine_gelesen`, nach den Ausstellungs-Seiten). `scraper/weihnachtsmaerkte/toubiz_lesen.py` (lokales
+  Werkzeug) liest ebenfalls nur das Attribut – nicht geändert (Saison endet).
+- **D16 VisitDüsseldorf-Regel:** `ist_ausstellung_mit_laufzeit` = Toubiz-Kategorie „ausstellung“, `firstDate` < `lastDate`,
+  keine Dauerausstellung (`ist_dauerausstellung`, nach `laufzeit.py` verschoben), mindestens eine `weekly`/`daily`-Regel.
+  Fenster: Beginn ≤ `vorschau_ende` und Ende ≥ heute. `uhrzeit_hinweis` aus den Regeln (Tage zusammengefasst „Di–Fr“,
+  Zeiten „11–18 Uhr“, „ab 10 Uhr“), mehr als drei Regeln oder über 60 Zeichen → „Öffnungszeiten auf der Seite des
+  Hauses“. Einzeltermine (Regel `none`) mit einer Uhrzeit, die nicht Beginn einer Wochenregel ist, bleiben eigene Zeilen
+  im Fenster: an echten Daten (25 Seiten) die Vernissagen Rock im Apollo 02.02. 18:00 und „Nicht gegeneinander …“ 02.03.
+  18:30, dazu die **Sonderöffnungen** Dams 11.04. 15:00 und GYM 01.01. 13:00 (kein Weg, sie von Vernissagen zu
+  unterscheiden; sie bleiben als Termin stehen). Ergebnis: 18 Ausstellungen als je eine Zeile, z. B. Bierbrauer
+  01.10.2026–23.01.2027 „Di–Fr 11–18 Uhr, Sa 11–17 Uhr“. `uhrzeit_hinweis` steht jetzt in `_ANREICHERBARE_FELDER` (Lauf
+  und Speichern; nur wenn leer).
+- **D17 Rausgegangen-Kopien:** Regel „Titel normalisiert **gleich**“ (`titel_norm`: Kleinschreibung, Umlaute, nur
+  Buchstaben/Ziffern), nicht `_titel_passt` – der Text in 4.4 Teil 2 nennt dort versehentlich `_titel_passt`, gemeint ist
+  „dieselbe Regel wie in 1“. Nur Spannen von Häusern (Rang 1), ohne Uhrzeit, Tag in der Spanne, gleiches Haus
+  (`_haus_id`, sonst `_ort_passt`), genau ein Treffer. Im Lauf: Log „Rausgegangen-Tageskopien in Ausstellungen der Häuser
+  gemischt“. Beim Speichern (Teil 2): ein Spannen-Bestand **einmal je Lauf** (nicht je Haus): sichtbare Zeilen mit
+  `datum_bis ≥ heute`, Laufzeit, ohne Uhrzeit, mit `annotieren`; Rang über `rang_gespeichert`. Treffer → Anreicherung
+  ohne `uhrzeit`, kein Insert. Ohne Spalte `ende_offen` wird nichts geladen.
+- **D18 SQL 4.6 (`database/ausstellungen_visit_tageszeilen_2026-12-18.sql`):** Auswahl wie 4.6, aber die Spanne muss
+  VisitDüsseldorf nur in `quellen` haben (beim Fotobuchpreis ist die Bücherei Hauptquelle), und je Seite genau eine
+  Spanne. Tageszeilen mit Uhrzeit werden nur ausgeblendet, wenn die Uhrzeit Beginn einer Öffnungsregel im
+  `uhrzeit_hinweis` ist – Vernissagen und Sonderöffnungen bleiben (der Scraper liefert sie weiter). Steht nur „Öffnungszeiten
+  auf der Seite des Hauses“, bleiben Zeilen mit Uhrzeit. Teil 1 zeigt je Ausstellung, was ausgeblendet wird und was
+  bleibt. Ausführen nach dem ersten Lauf mit Schritt 5.
+
+Tests: `tests/test_visit_ausstellungen.py` (19, Vorlage `tests/fixtures/visitduesseldorf_ausstellungen_2026-12-18.json`:
+Seitenformat alt/neu, Bierbrauer, Rock im Apollo mit Vernissage, Porzellan-Sammlung, Hamlet bleibt Tageszeilen, Fenster,
+Öffnungszeiten-Grenzen, Nachladen, Kopien im Lauf und beim Speichern, D12d-Richtung). Gegenproben: die Tests zu
+Kopien, D14, D12d-Richtung und Seitenformat scheitern ohne die jeweilige Regel. Python 1.390 grün.
+
+Prüfauftrag für Cursor (Umsetzung Schritt 3–5, laut Abschnitt 5; Schritt 3 ist live und geprüft, Schwerpunkt 4 und 5):
+
+```
+Prüfe die Umsetzung der Schritte 4 und 5 des Plans docs/plan-ausstellungen-2026-12-10.md auf dem Branch
+claude/fork-scraper-6874a2 (Diff gegen claude/setup-project-structure-5QNOf; Schritt 3 ist dort schon enthalten). Kein
+Code ändern. Belege mit Datei:Zeile, Befunde ab 39 mit Schwere und Vorschlag. Mindestens:
+1. scraper/tier1/kulturportal.py (D13): laufende Ausstellungen nur mit Jahr, Fenster nur für den Beginn, sonst
+   unverändert?
+2. scraper/tier1/visitduesseldorf_fuehrungen.py _event_json/_event_lesen (D15): liest beide Seitenformate; was passiert
+   bei Seiten ohne Termine, Führungen, Seiten mit kaputtem JSON? seiten_laden: Reihenfolge geänderte Seiten → Ausstellungen
+   ohne firstDate → Seiten ohne Termine, Kontingent 200, kein Endlos-Nachladen (Merker firstDate), lastmod bleibt.
+3. scraper/tier1/visitduesseldorf.py ist_ausstellung_mit_laufzeit/_ausstellung_events/oeffnungszeiten (D16): Trifft die
+   Regel etwas, das keine Ausstellung ist? Fenster, abgesagte/geschlossene Regeln, Einzeltermine, 60 Zeichen.
+4. pipeline/deduplication.py laufzeit_und_termin, spannen_treffer, deduplizieren (D14, D17): Kann ein echtes Event
+   (Festival, Markt, Philara-Tageszeilen mit datum_bis, Eröffnung mit eigenem Titel) zu Unrecht verschluckt oder
+   getrennt werden? Reihenfolge der Quellen (Rausgegangen zuletzt).
+5. database/client.py _laufzeit_und_termin (D12d-Richtung), _spannenbestand und Rückfall vor dem Insert (D17): Feldschutz,
+   abgelehnte Zeilen, Uhrzeit der Ausstellung bleibt, Zähler/Log, Laufzeit ohne Spalte ende_offen.
+6. database/ausstellungen_visit_tageszeilen_2026-12-18.sql (D18): Syntax (PostgreSQL/Supabase-Editor), Auswahl (keine
+   Vernissage, keine Zeile einer anderen Seite, genau eine Spanne je Seite), Weiterleitungsziel /event/<kategorie>/<slug>,
+   wiederholbar, Kontrollblock.
+7. Abnahme Schritt 5 im Plan (Abschnitt 5): erfüllbar? Bierbrauer, 301, W7 K21.
+Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md und gib an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -842,3 +918,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-1
 - 18.12.2026: Cursor-Prüfung Schritt 3 „pushfähig: ja“, keine Befunde.
 - 18.12.2026: Schritt 3 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy erfolgreich).
 - 18.12.2026: Schritt 4 gebaut (Kulturportal, D13), nicht gepusht; Abnahme wie Schritt 0 (12 Teaser, 0 mit Ende).
+- 18.12.2026: Schritt 5 gebaut (VisitDüsseldorf zusammengefasst, Rausgegangen-Kopien im Lauf und beim Speichern, SQL 4.6; Umsetzungsnotizen D14–D18). Nebenbefund D15: VisitDüsseldorf hat am 18.12. das Seitenformat geändert (Attribut ohne Termine) – behoben auf dem Branch. Nicht gepusht; Prüfauftrag für Cursor (Schritt 4+5) in Anhang D.

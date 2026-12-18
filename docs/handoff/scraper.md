@@ -66,8 +66,15 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    D12: Eintageszeile des Hauses wird Laufzeit, gleiche Quell-Seite trennt nicht, keine Tageszeilen-Uhrzeit auf
    Ausstellungen) – Cursor-Prüfung „pushfähig: ja“ ohne Befunde; am 18.12. auf den Hauptbranch gepusht (Deploy ok). Nach dem Lauf
    am 20.12. prüfen: 11 Bücherei-Ausstellungen mit datum_bis, die drei Zeilen mit fremder Uhrzeit ohne Uhrzeit. **Schritt 4 (Kulturportal) gebaut, nicht gepusht** (laufende Ausstellungen mit Ende bleiben; derzeit 0 betroffen).
-   Danach Schritt 5 (VisitDüsseldorf, Rausgegangen-Kopien, SQL nach dem ersten Lauf), Schritt 7
-   (Altzeilen der Kunstsammlung). Schritt 1:
+   **Schritt 5 gebaut, nicht gepusht** (D14–D18 im Plan-Anhang D): VisitDüsseldorf fasst Ausstellungen zu einer Zeile
+   mit Öffnungszeiten (`uhrzeit_hinweis`) zusammen (18 von 25 Seiten, Vernissagen bleiben Termine), Rausgegangen-Kopien
+   gehen im Lauf und beim Speichern in die Ausstellung des Hauses, Ausstellung und Termin mit Uhrzeit werden nie
+   zusammengeführt. **Achtung D15:** visitduesseldorf.de hat am 18.12. nachmittags das Seitenformat geändert (Attribut
+   `data-tb-detail-event` ohne `datesCache`, volles JSON im Vue-Element `tb-w-event-detail`). Der Live-Code liest nur
+   das Attribut → neu geladene Seiten ohne Termine; der Branch liest beide Formate und lädt so gelesene Seiten nach.
+   Nächste Schritte: Cursor-Prüfung Schritt 4+5 (Prompt in Anhang D), dann Push nur mit OK, nach dem ersten Lauf
+   `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` (Auftraggeber). Danach Schritt 6, Schritt 7
+   (Altzeilen der Kunstsammlung). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests
