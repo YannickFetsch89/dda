@@ -65,7 +65,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    20.12. prüfen:** 4 neue Zeilen mit datum_bis, ein weiterer Lauf legt keine zweite an. **Schritt 3 gebaut,
    nicht gepusht** (Stadtbüchereien: 11 Ausstellungen mit Spanne; JSON-LD-Regel für Kunsthalle/Filmmuseum/Büchereien;
    D12: Eintageszeile des Hauses wird Laufzeit, gleiche Quell-Seite trennt nicht, keine Tageszeilen-Uhrzeit auf
-   Ausstellungen) – Cursor-Prüfauftrag im Plan Anhang D, Push nur mit OK. Danach Schritt 4 (Kulturportal), Schritt 7
+   Ausstellungen) – Cursor-Prüfung „pushfähig: ja“ ohne Befunde, Push nur mit OK. Danach Schritt 4 (Kulturportal), Schritt 7
    (Altzeilen der Kunstsammlung). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
