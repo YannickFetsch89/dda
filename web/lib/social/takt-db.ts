@@ -2,6 +2,7 @@
 // database/social_2026-11-30.sql (social_aufraeumen, social_faellige, social_beanspruchen, social_status_setzen).
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { handleAus } from "./konfig";
 import type { EventStand } from "./pruefen";
 import type { Einstellungen, SocialPost, TaktDb } from "./takt";
 
@@ -34,6 +35,7 @@ export function postAusZeile(z: Record<string, unknown>): SocialPost {
     versuche: Number(z.versuche ?? 0),
     takt_am: (z.takt_am as string | null) ?? null,
     container_seit: (z.container_seit as string | null) ?? null,
+    collabs: liste(z.collabs),
   };
 }
 
@@ -92,6 +94,24 @@ export function taktDb(db: SupabaseClient): TaktDb {
       const { data, error } = await db.from("bild_hosts").select("host").eq("gesperrt", true);
       fehlerWerfen("bild_hosts", error);
       return new Set((data ?? []).map((z) => String(z.host)));
+    },
+    async handlesLaden(ids) {
+      // Event → Ort → orte.instagram (Plan Erwähnungen M4); beim Posten frisch gelesen, damit später bestätigte
+      // Handles auch in schon freigegebenen Posts markiert werden
+      const aus = new Map<string, string>();
+      if (!ids.length) return aus;
+      const ev = await db.from("events").select("id, ort_id").in("id", ids);
+      fehlerWerfen("Events (Orte) laden", ev.error);
+      const ortIds = [...new Set((ev.data ?? []).map((z) => z.ort_id as string | null).filter((x): x is string => !!x))];
+      if (!ortIds.length) return aus;
+      const orte = await db.from("orte").select("id, instagram").in("id", ortIds);
+      fehlerWerfen("Orte laden", orte.error);
+      const handle = new Map((orte.data ?? []).map((o) => [String(o.id), handleAus(o.instagram as string | null)]));
+      for (const z of ev.data ?? []) {
+        const h = z.ort_id ? handle.get(String(z.ort_id)) : null;
+        if (h) aus.set(String(z.id), h);
+      }
+      return aus;
     },
   };
 }

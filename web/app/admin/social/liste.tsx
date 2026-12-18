@@ -2,7 +2,7 @@
 // Social: Wochenansicht, Vorschau, Bearbeiten, Freigeben, Schalter und Bild-Hosts (Plan docs/plan-social-2026-11-25.md,
 // Abschnitt 8, E7, E10, E12, S8). Statusänderungen nur über /api/admin/social (admin_social_*-Funktionen).
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AUFHAENGER_MAX, BEARBEITBAR, postSichtbar, SERIE_TEXT, SLOT_TEXT, SOCIAL_STATUS_TEXT, STATUS_GRUPPEN, statusGruppe, TYP_TEXT } from "@/lib/admin/social";
+import { AUFHAENGER_MAX, BEARBEITBAR, COLLABS_MAX, postSichtbar, SERIE_TEXT, SLOT_TEXT, SOCIAL_STATUS_TEXT, STATUS_GRUPPEN, statusGruppe, TYP_TEXT } from "@/lib/admin/social";
 import { operationAnwenden, tauschKandidaten, type Operation } from "@/lib/admin/social-operationen";
 import { AUSSCHNITT_TEXT, AUSSCHNITTE, type Ausschnitt } from "@/lib/social/ausschnitt";
 import type { Folie } from "@/lib/social/folien";
@@ -28,6 +28,10 @@ interface Post {
   video_url: string | null;
   ig_permalink: string | null;
   fb_post_id?: string | null;
+  /** Mitwirkende (Plan Erwähnungen M5); fehlt vor der Migration */
+  collabs?: string[];
+  /** Instagram-Handles der Häuser dieses Posts (aus der Route, M4) */
+  haeuser?: string[];
   fehler: string | null;
   bearbeitet_am: string | null;
   verlauf: { am: string; von?: string; nach: string; grund?: string }[];
@@ -163,6 +167,70 @@ function Bestaetigung({ frage, ja, nein }: { frage: { text: string; jaText?: str
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Markierungen und Collabs (Plan docs/plan-social-erwaehnungen-2026-12-18.md, M4, M5): Die Häuser mit Instagram-Profil
+ * markiert der Takt automatisch im Bild. Collabs lädt er nur ein, wenn hier ein Häkchen gesetzt ist (höchstens 3).
+ * Speichern setzt die Freigabe nicht zurück (Bilder und Text bleiben gleich).
+ */
+function Markierungen({ p, aktion, laeuft }: { p: Post; aktion: (daten: Record<string, unknown>, erfolg: string) => void; laeuft: boolean }) {
+  const gespeichert = p.collabs ?? [];
+  const [gewaehlt, setGewaehlt] = useState<string[]>(gespeichert);
+  const [weitere, setWeitere] = useState("");
+  const haeuser = p.haeuser ?? [];
+  const kandidaten = [...new Set([...haeuser, ...gespeichert, ...gewaehlt])];
+  const aenderbar = BEARBEITBAR.has(p.status) && p.typ !== "story";
+  const geaendert = JSON.stringify(gewaehlt) !== JSON.stringify(gespeichert);
+  const umschalten = (h: string) => setGewaehlt((g) => (g.includes(h) ? g.filter((x) => x !== h) : [...g, h]));
+  const dazu = () => {
+    const h = weitere.trim().replace(/^@/, "").toLowerCase();
+    if (h && !gewaehlt.includes(h)) setGewaehlt([...gewaehlt, h]);
+    setWeitere("");
+  };
+  if (!haeuser.length && !gespeichert.length && !aenderbar) return null;
+  return (
+    <div style={{ margin: "10px 0", fontSize: 14 }}>
+      <div>
+        <strong>Markiert im Bild:</strong> {haeuser.length ? haeuser.map((h) => `@${h}`).join(", ") : "noch kein Haus mit Instagram-Profil"}
+      </div>
+      {p.typ !== "story" ? (
+        <div style={{ marginTop: 6 }}>
+          <strong>Collab einladen</strong> (höchstens {COLLABS_MAX}; das Profil muss in der App annehmen):{" "}
+          {kandidaten.length ? (
+            kandidaten.map((h) => (
+              <label key={h} style={{ marginRight: 12, whiteSpace: "nowrap" }}>
+                <input type="checkbox" checked={gewaehlt.includes(h)} disabled={!aenderbar || laeuft} onChange={() => umschalten(h)} /> @{h}
+              </label>
+            ))
+          ) : (
+            <span>keine Vorschläge</span>
+          )}
+          {aenderbar ? (
+            <span style={{ display: "inline-flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+              <input
+                type="text"
+                value={weitere}
+                placeholder="weiteres Profil, z. B. @kollektiv"
+                onChange={(e) => setWeitere(e.target.value)}
+                onKeyDown={(e) => (e.key === "Enter" ? (e.preventDefault(), dazu()) : undefined)}
+                style={{ width: 220 }}
+              />
+              <button type="button" className="admin-knopf--leise" onClick={dazu} disabled={!weitere.trim()}>
+                hinzufügen
+              </button>
+              {geaendert ? (
+                <button type="button" className="admin-knopf" disabled={laeuft || gewaehlt.length > COLLABS_MAX} onClick={() => aktion({ aktion: "collabs", collabs: gewaehlt }, "Collabs gespeichert.")}>
+                  Collabs speichern
+                </button>
+              ) : null}
+            </span>
+          ) : null}
+          {gewaehlt.length > COLLABS_MAX ? <div className="admin-fehler">Höchstens {COLLABS_MAX} Collabs.</div> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -450,6 +518,8 @@ function PostKarte({ p, nachher, befehl, einst }: { p: Post; nachher: (text: str
           </label>
         </div>
       ) : null}
+
+      <Markierungen p={p} aktion={aktion} laeuft={laeuft} />
 
       {bearbeitbar ? (
         <label className="admin-feld" style={{ maxWidth: 260 }}>

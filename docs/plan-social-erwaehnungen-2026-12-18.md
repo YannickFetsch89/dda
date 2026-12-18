@@ -1,6 +1,6 @@
 # Plan: Erwähnungen, Markierungen und Collabs in Social-Posts
 
-Stand 18.12.2026 · Social-Sitzung · **Entwurf, wartet auf Freigabe durch den Auftraggeber**
+Stand 18.12.2026 · Social-Sitzung · **freigegeben 18.12.2026 (M1–M9), gebaut, wartet auf SQL und Cursor-Prüfung**
 
 Ergänzt `docs/plan-social-2026-11-25.md` (E15 und Zeile „später“ in Abschnitt 7). Dort bleibt alles gültig, was hier
 nicht geändert wird.
@@ -50,6 +50,9 @@ Quellen: [IG User Media](https://developers.facebook.com/docs/instagram-platform
 
 ## 4. Schritte (nach Freigabe)
 
+Stand 18.12.: Schritte 1–6 gebaut (Branch `claude/fork-social-c49f76`), Schritt 7 offen. Abweichungen beim Bau siehe
+Abschnitt 6 (Historie).
+
 1. **Plan anpassen:** E15 im Hauptplan auf diesen Plan verweisen, Regel in `CLAUDE.md` („@-Erwähnungen nur aus
    `orte.instagram`“) anpassen, Prompt für die Cursor-Prüfung anhängen.
 2. **Datenbank:** `social_posts.erwaehnungen` (Handles von Hand, M1) und `social_posts.collabs` (angehakte Handles, M5);
@@ -73,3 +76,59 @@ Ohne Handles in `orte.instagram` greifen nur M1(b) und M9. Die Orte-Sitzung lief
 ## 6. Historie
 
 - 18.12.2026: Entwurf (Social-Sitzung), Anlass: Wunsch des Auftraggebers nach mehr Verlinkungen, Mentions und Collabs.
+- 18.12.2026: M1–M9 vom Auftraggeber freigegeben. Gebaut:
+  - `database/social_erwaehnungen_2026-12-18.sql`: Spalte `social_posts.collabs` (höchstens 3) und
+    `admin_social_collabs` mit der 7-Tage-Grenze aus M7 (ein Profil höchstens zweimal). Führt der Auftraggeber aus.
+  - `pipeline/social.py`: `handles_max` (Einzeltipp 3, sonst 5), `max_erwaehnungen` in der Eingabe für Claude, neue
+    Regel „im Text erwähnen, kein Block am Ende“. `pipeline/social_hashtags.py`: `#visitduesseldorf` immer als erster
+    Zusatz (Gesamtzahl bleibt 8).
+  - `web/lib/social/takt.ts` + `meta.ts` + `takt-db.ts`: Markierungen je Folie (unten Mitte), Reel mit Namen, Stories
+    mit Markierung, Mitwirkende an Feed-Bild, Karussell und Reel. Die Handles liest der Takt beim Posten frisch aus
+    `orte.instagram`.
+  - Admin: „Markiert im Bild“ und Collab-Häkchen je Post (Speichern ohne Rücksetzen der Freigabe), höchstens 5
+    Erwähnungen in von Hand bearbeiteten Instagram-Texten. Tests: `web/tests/social-markierungen.test.ts`,
+    `tests/test_social.py`.
+- **Abweichungen beim Bau (zur Bestätigung):**
+  - **M1(b) ohne eigene Spalte:** Weitere Erwähnungen schreibt der Auftraggeber direkt in den Instagram-Text; die
+    Admin-Prüfung lässt sie zu (höchstens 5). Eine Spalte `erwaehnungen` (Schritt 2) braucht es deshalb nicht.
+    Weitere Profile für Collabs trägt das Feld „weiteres Profil“ ein.
+  - **M2 ohne Vorab-Abfrage über Business Discovery:** Business Discovery kennt nur Business- und Creator-Konten.
+    Private Konten von Künstlern oder Kollektiven würden fälschlich herausfallen. Stattdessen: Lehnt Meta einen
+    Container wegen Markierungen oder Mitwirkenden ab (klare Fehlerantwort, kein Token-, Limit- oder Netzfehler), legt
+    der Takt denselben Container einmal ohne Zusatz an. Der Post geht raus, der Admin zeigt „Ohne Markierungen/Collabs
+    gepostet: …“. Container anlegen veröffentlicht nichts, ein doppelter Post ist so ausgeschlossen. Lehnt Meta erst
+    beim Verarbeiten ab (Status ERROR), wird der Post wie bisher „fehler“; dann den Handle prüfen.
+  - **M3 im Admin:** Von Hand bearbeitete Texte prüft der Admin mit höchstens 5 Erwähnungen, unabhängig vom Format
+    (die Route kennt beim Speichern das Format nicht); der Job prüft den Einzeltipp weiter mit 3.
+
+---
+
+## Anhang A: Prompt für die Cursor-Prüfung
+
+> Prüfe im Repo `YannickFetsch89/dda`, Branch `claude/fork-social-c49f76`, die Umsetzung von
+> `docs/plan-social-erwaehnungen-2026-12-18.md` (Erwähnungen, Markierungen, Collabs). Lies zuerst den Plan
+> (Abschnitte 2–4 und die Abweichungen in Abschnitt 6) und E10/E15 in `docs/plan-social-2026-11-25.md`.
+> Geänderte Dateien: `database/social_erwaehnungen_2026-12-18.sql`, `pipeline/social.py`, `pipeline/social_hashtags.py`,
+> `web/lib/social/takt.ts`, `web/lib/social/meta.ts`, `web/lib/social/takt-db.ts`, `web/lib/admin/social.ts`,
+> `web/app/api/admin/social/route.ts`, `web/app/admin/social/liste.tsx`, Tests `web/tests/social-markierungen.test.ts`
+> und `tests/test_social.py`.
+>
+> Bitte prüfe besonders:
+> 1. **Kein Doppelpost:** Kann der Ausweich „Container ohne Markierungen/Mitwirkende neu anlegen“ (`mitZusatz` in
+>    `takt.ts`) jemals nach einem Veröffentlichen-Aufruf greifen oder bei einer Antwort ohne Ergebnis (Zeitüberschreitung)?
+>    Bleiben die Regeln aus E10 (gespeicherte Container-/Media-IDs, `unklar`, Abgleich) unverändert?
+> 2. **Meta-Schnittstelle:** Stimmen Feldnamen und Format von `user_tags` (Bild mit x/y, Karussell-Teil, Story,
+>    Reel nur Namen) und `collaborators` (Einzelbild, Karussell-Eltern, Reel; nicht Story, nicht Karussell-Teil) mit
+>    der aktuellen Graph-API-Doku (v27.0) überein? Ist JSON im Formularfeld richtig?
+> 3. **Zuordnung Folie → Bild:** Gehören `p.bilder[n]` und `p.folien[n]` bei Karussell und Story immer zusammen (auch
+>    bei ausgelassenen Story-Folien und beim Reel, dessen Folien vom Karussell stammen)?
+> 4. **SQL:** Ist `admin_social_collabs` sicher (admin_pflicht, search_path, Rechte nur authenticated), wiederholbar,
+>    und hält die 7-Tage-Grenze (M7)? Passt die CHECK-Regel zu den Werten, die die Route schickt?
+> 5. **Admin:** Lädt die Seite auch, wenn `orte`/`events` nicht lesbar sind oder das SQL noch fehlt? Kann die
+>    Collab-Speicherung einen Post in `wird_gepostet` verändern?
+> 6. **Captions:** Passen Regeltext, `max_erwaehnungen` und Prüfung (Einzeltipp 3, sonst 5) zusammen? Bleibt Facebook
+>    ohne Erwähnungen?
+> 7. **Plattformregeln:** Wirkt etwas davon wie Spam (Anzahl Markierungen, Einladungen) im Sinne der Meta-Richtlinien?
+>
+> Antworte mit Befunden (Schwere hoch/mittel/niedrig, Datei:Zeile, Vorschlag) und am Ende „pushfähig: ja/nein“.
+> Lege den Bericht als `docs/cursor-pruefung-social-erwaehnungen-2026-12-18.md` ab.

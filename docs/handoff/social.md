@@ -1,6 +1,6 @@
 # Handoff: Social (Instagram/Facebook)
 
-**Stand:** 10.12.2026 · Bereichs-Sitzung „Social“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 18.12.2026 · Bereichs-Sitzung „Social“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Automatische Posts auf Instagram (@dies.das.duesseldorf) und Facebook – Karussell, Story, Einzeltipp, Reel. Folien rendert
@@ -56,6 +56,16 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 - **16.12.:** Beim Entfernen einer Event-Folie passt sich „N Tipps“ in Titel-, Collage- und Plakat-Unterzeile an
   (`tippZahlAnpassen` in `web/lib/admin/social.ts`, live mit 4dcb3f5). Offen, nicht gebaut: Preis-Prüfung meldet das
   „10 €“ aus dem Serientitel „Unter 10 €“ als fremden Preis (Workaround: Text einmal speichern).
+- **18.12.:** Recherche Düsseldorf-Instagram-Konten (Mitbewerber und Partner, gut 60 Konten):
+  `docs/social-instagram-duesseldorf-accounts-2026-12-18.md`. Instagram-Handles der Häuser sammelt die Orte-Sitzung
+  (Briefing 16.12., eigener Plan).
+- **18.12.: Erwähnungen, Markierungen, Collabs** – Plan `docs/plan-social-erwaehnungen-2026-12-18.md`, M1–M9 vom
+  Auftraggeber freigegeben und gebaut (nur lokal, **nicht gepusht**): Markierungen der Häuser im Bild (auch Stories),
+  Collabs von Hand im Admin (höchstens 3, ein Profil höchstens zweimal in 7 Tagen), Erwähnungen Einzeltipp 3 /
+  Karussell und Reel 5, `#visitduesseldorf` fest in der Liste. Lehnt Meta Markierungen ab, geht der Post ohne raus.
+  Offen: SQL `database/social_erwaehnungen_2026-12-18.sql` (Auftraggeber), Cursor-Prüfung (Prompt im Plan Anhang A),
+  Abweichungen M1(b)/M2/M3 (Plan Historie) bestätigen lassen, dann Push nach OK. Wirkt erst, wenn `orte.instagram`
+  Handles hat.
 
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
@@ -76,4 +86,5 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
 4. Danach laut Konzept E11: 2c (KI-Probe, 20 $, zusammen mit Magazin-Aufmacher) → 2b + 2f → 2g → 2h → 2d.
 
 ## Nächste Schritte
-Abnahme-Woche 2a zu Ende begleiten (Punkt 1), dann Stufe 1 Schritt 9 vorbereiten (Punkt 2). Nichts pushen ohne sein OK.
+Erwähnungen/Collabs: SQL ausführen lassen, Cursor-Prüfung, Push nach OK. Abnahme-Woche 2a zu Ende begleiten
+(Punkt 1), dann Stufe 1 Schritt 9 vorbereiten (Punkt 2). Nichts pushen ohne sein OK.
