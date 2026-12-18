@@ -4,8 +4,8 @@ Grundlage: `docs/plan-ausblick-highlights-2026-12-18.md` (Bauplan, Anhang A0; Na
 Nichts geändert außer diesem Bericht. Nicht gepusht.
 
 **Nachprüfung:** Befunde 14–17 · **Vollprüfung:** 18–24 · **Zweite:** 25–28 ·
-**Dritte Vollprüfung:** **baubereit: ja** · **Nachprüfung vor dem Bau (A5):** Befunde 31–35;
-Ergebnis **baubereit: nein**.
+**Dritte Vollprüfung:** **baubereit: ja** · **Nachprüfung A5:** **baubereit: nein** (31–35) ·
+**Kurzprüfung A6:** Befunde 36–38; Ergebnis **baubereit: nein**.
 
 Gelesen und gegen den Code gehalten: Design-Referenz
 `docs/mockups/ausblick-highlights-2026-12-18.html` (als Datei; Browser `file://` war gesperrt,
@@ -802,4 +802,73 @@ Vorschlag: Ein Satz in E22 oder Risiken: „Titel-Erweiterung wirkt über `grund
 baubereit: **nein**
 
 Blocker: **31** (hoch) – neue Spielstätten Rheinterrasse/Paul-Janes erreichen `istAusblickEvent` ohne `ZUGPFERD_ORTE` nicht; **32–34** (mittel) – Zuordnung/`event_orte`/Nachtrag, Abnahme E22, Regex-Negativtests. Nach Einarbeitung dieser Punkte erneute Kurzprüfung; 35 im Bau oder als Formulierung.
+
+---
+
+## Kurzprüfung vor dem Bau (Anhang A6)
+
+Datum: 18.12.2026 · Grundlage: Plan nach Einarbeitung 31–35 und **E23**.
+Nichts geändert außer diesem Bericht. Nicht gepusht.
+Maßstab: **baubereit: ja** nur ohne offene **hoch**/**mittel**.
+
+### Bestätigung Korrekturen 31–35
+
+| Nr. | Erledigt? | Beleg |
+|---|---|---|
+| 31 Rheinterrasse/Paul-Janes nicht über `ZUGPFERD_ORTE` | ja | E22 (a): Kandidaten über E23; Open Air Park zusätzlich in `ZUGPFERD_ORTE` mit `open air park` und `messeparkplatz p1` |
+| 32 `event_orte` + Nachtrag | ja | E22 + Schritt 1: Schreibweisen, `python -m pipeline.ort_zuordnung --sql`, Stichprobe Rheinterrasse/Paul-Janes |
+| 33 Abnahme E22 | ja | Abnahme 17 (Sonderflächen) und 18 (große Häuser) |
+| 34 verankerte Titel + Negativtests | ja | E22 (b) mit Regex/Wortgrenzen und Vitest-Negativfällen; Schritt 1 |
+| 35 globale Wirkung | ja | E22 Schlussatz Cursor 35 |
+
+Keine neuen Widersprüche zwischen E22 und E8/E10/E11/E18. E23 ersetzt den Blocker aus 31 sauber.
+
+### E23 gegen den Code
+
+**Aufrufer von `istAusblickEvent` heute:** `ausblickAuswahl` (`ausblick.ts` Z. 40–41), darüber `ausblickLaden` (Z. 107–110); `sitemap-gruppen.ts` Z. 73 (`eventsZuordnen`). Weitere direkte Aufrufer im Produktcode: keine. Plan Schritt 2 nennt diese drei – vollständig. Indirekt: `AusblickStartBox` → `ausblickLaden` → Auswahl (`ausblick-box.tsx` Z. 9–11); `ausblickBox` filtert nicht selbst nach Stufe.
+
+**Signatur:** Heute `(e, ortIds)` und `grundstufe === 3` (`ausblick.ts` Z. 35–37). E23 braucht zusätzlich die ID-Menge L/XL; `spielstaettenLaden` liefert heute **kein** `kapazitaet_klasse` (`spielstaetten-daten.ts` Z. 22, Select `SPALTEN` ohne Kapazität) und nur `typ = spielstaette` (Z. 47) – passend zu den in E23/Abnahme 18 genannten Häusern (Clubs bleiben außen, wie bisher bei `ortIds`).
+
+**Rückfall ohne Spalte:** `spielstaettenLaden` nutzt **kein** `mitSpalten` (anders als Events in `daten.ts` Z. 115–122). Eine harte Select-Erweiterung ohne optionalen Rückfall setzt bei fehlender Spalte `fehler: true` → leerer/unvollständiger Ausblick und Sitemap-503 (`sitemap-gruppen.ts` `pruefen(stand.fehler)`). Schritt 2 sagt „leere Menge“, nicht ausdrücklich „Liste trotzdem laden“.
+
+**Startseite / Für dich / Social:** `grundstufe` / `ZUGPFERD_*` unverändert → Plätze und Für-dich (`breite`) unverändert; Social unberührt. **Aber:** Die Ausblick-Box der Startseite speist aus `ausblickLaden`/`istAusblickEvent`; mit E23 ändert sich ihr Inhalt. E17 speist sie später aus Stadt-Highlights derselben Kandidaten (XL 40 Punkte) – ebenfalls E23-Events. E23/Abnahme 18 („Startseite unverändert“, „Vergleich der Plätze“) meinen die Plätze, sagen die Box aber nicht klar aus.
+
+**Sitemap E4:** Mehr Events in Gruppe `ausblick`, dafür weniger in `events` (Nahbereich) – Serienregel unverändert; Plan 2b nennt das. Kein Konflikt.
+
+**E11:** Python-Näherung (alle `spielstaette`/`club` mit Bild, Tag 0–365) ist weiter als E23; L/XL-Häuser sind Teilmenge – kein Verpassen. Mehr KI-Kosten schon eingepreist.
+
+**Kleinformat:** `KLEINFORMAT` = `workshop|atelier|foyer` plus Kategorie `community` (`ableitungen.ts` Z. 472, 535); dazu `istStamm`. An L/XL ohne Zugpferd (Castello, Areal Böhler, Messe, Henkel-Saal, zakk – Halle, Wetthalle Neuss) rutschen typischerweise durch: Kindertheater/`family`, Lesungen, Führungen ohne Stamm-Treffer, Messe-Nebentermine, Firmen- und Partyformate ohne „workshop“. Risiko im Plan (Redaktion „nein“) ist ehrlich; Abnahme 18 prüft das Kleinkram-Risiko nicht.
+
+**Seitengröße / Abnahme 18:** ~100 zusätzliche Termine vor Bildfilter; Ziel 1,5 MB / 130 kB gzip mit Ausweg „Weitere Monate“ (2b) ist realistisch. Abnahme 18 (Häuser im Ausblick + Sitemap, Plätze gleich, Größe im Ziel) ist prüfbar, sobald „Plätze“ vs. Box geklärt ist.
+
+### Neue Befunde (ab 36)
+
+### 36. mittel · Plan E23 / Abnahme 18 / `ausblick-box.tsx` · „Startseite unverändert“ vs. Ausblick-Box
+
+E23 und Abnahme 18 stellen Plätze/`grundstufe` frei, nicht die Ausblick-Box. Die Box kommt heute aus `ausblickLaden` und nach E17 aus Stadt-Highlights – beides folgt `istAusblickEvent` inkl. E23.
+
+Vorschlag: In E23 und Abnahme 18 einen Satz: „Plätze und Für-dich unverändert; die Ausblick-Box (und nach E17 die Stadt-Highlights darin) darf E23-Events zeigen.“ Oder bewusst Box weiter auf `grundstufe === 3` beschränken (dann in Schritt 2b/6b und Test).
+
+### 37. mittel · Plan Schritt 2 / `spielstaetten-daten.ts` · Rückfall `kapazitaet_klasse` ohne `fehler`
+
+Fehlende Spalte darf die Spielstätten-Liste nicht als Fehler abbrechen (sonst Sitemap 503 / leerer Ausblick). Nur die L/XL-Menge leer lassen.
+
+Vorschlag: In Schritt 2: optionales Nachladen/`mitSpalten`-ähnlich; bei Spaltenfehler `kapazitaet_klasse` → `lxIds = ∅`, `fehler` unverändert false wenn die Basis-Liste ok ist; Test „Select ohne Spalte verhält sich wie heute“.
+
+### 38. niedrig · Plan E23 / `KLEINFORMAT` · Kleinkram an L/XL
+
+`workshop|atelier|foyer` + `community` deckt Kindertheater, Lesungen, viele Führungen und Messe-Begleittermine nicht ab. Plan-Risiko + Redaktion „nein“ reichen für den Start; Abnahme 18 um eine Stichprobe „kein offensichtlicher Kleinkram in den ersten Monaten“ ergänzen.
+
+### Geprüft ohne neuen Befund
+
+- 31–35 erledigt, E22-Muster und Nachtrag stimmig.
+- Aufrufer von `istAusblickEvent` vollständig genannt; Social/Für-dich/`grundstufe` ohne E23-Nebenwirkung.
+- Sitemap E4 und E11-Näherung kompatibel; Seitengröße mit 2b-Ausweg tragfähig.
+- Castello XL / zakk – Halle L in der Prüf-CSV entschieden; passen zu E23/Abnahme 18.
+
+### Gesamturteil Kurzprüfung vor dem Bau
+
+baubereit: **nein**
+
+Offen **mittel:** 36 (Startseiten-Box vs. „unverändert“), 37 (Spalten-Rückfall ohne `fehler`). Nach kurzer Plan-Schärfung erneut prüfbar; 38 im Bau/Abnahme.
 )
