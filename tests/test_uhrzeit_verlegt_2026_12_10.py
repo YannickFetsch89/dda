@@ -210,3 +210,33 @@ class UhrzeitVerlegtTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AusstellungSpeichernTest(unittest.TestCase):
+    """Plan Ausstellungen 4.8 und Cursor-Befund 35, durch events_speichern (Ersatz-Datenbank oben)."""
+
+    BEGINN = (date.today() - timedelta(days=30)).isoformat()
+    ENDE_VORLAEUFIG = (date.today() + timedelta(days=5)).isoformat()
+
+    def ausstellung(self, **extra):
+        return {"titel": "Thomas Schütte", "datum": self.BEGINN, "uhrzeit": None, "ort": "K21 Ständehaus",
+                "kategorie": "kultur", "quelle_name": "Kunstsammlung NRW (K20/K21)",
+                "quelle_url": "https://www.kunstsammlung.de/de/exhibitions/thomas-schuette-2026",
+                "_scraper": "zakk", **extra}  # _scraper: irgendeine Rang-1-Quelle
+
+    def test_zweiter_lauf_zieht_ende_nach_ohne_zweite_zeile(self):
+        db = FakeDb([{**self.ausstellung(), "id": "a", "datum_bis": self.ENDE_VORLAEUFIG, "ende_offen": True,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(datum_bis="2027-04-11", ende_offen=False)])
+        self.assertEqual([(z["id"], z["datum_bis"], z["ende_offen"]) for z in sichtbar(db)],
+                         [("a", "2027-04-11", False)])
+
+    def test_eroeffnung_mit_uhrzeit_am_beginn_tag_bleibt_eigenes_event(self):
+        db = FakeDb([{**self.ausstellung(), "id": "a", "datum_bis": "2027-04-11", "ende_offen": False,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(uhrzeit="19:00", quelle_url="https://www.kunstsammlung.de/de/calendar/x")])
+        zeilen = {z["id"]: z for z in sichtbar(db)}
+        self.assertEqual(len(zeilen), 2)
+        self.assertIsNone(zeilen["a"]["uhrzeit"])  # die Ausstellung bekommt die Uhrzeit der Eröffnung nicht

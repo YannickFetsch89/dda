@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-und 2 gebaut (nicht gepusht), Cursor-Prüfung der Umsetzung (Anhang D) offen. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+und 2 gebaut (nicht gepusht); Cursor-Prüfung der Umsetzung erledigt, Befunde 32–35 behoben. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -603,6 +603,10 @@ Regeln für beide Seiten:
 | 0 | Claude | 29 | mittel | Anhang C | Q3 genauer: „Sammlung“ im Titel schloss die Sonderausstellung Porzellan-Sammlung van Meeteren aus | 4.1, Tests | entschieden (Auftraggeber 18.12.: wie vorgeschlagen) |
 | 0 | Claude | 30 | mittel | Anhang C | Rausgegangen-Kopien tragen 11:00, Regel „ohne Uhrzeit“ traf 0 von 15 | 4.4 auf gleichen Titel umgestellt, Uhrzeit der Kopie nicht übernehmen, Tests | entschieden (Auftraggeber 18.12.: wie vorgeschlagen) |
 | 0 | Claude | 31 | mittel | Anhang C | Stadtbüchereien: Spanne steht im Listen-HTML, JSON-LD leer; Dubletten mit VisitDüsseldorf | 4.1, Schritt 3, Tests | entschieden (Auftraggeber 18.12.: wie vorgeschlagen) |
+| U1 | Cursor | 32 | hoch | Umsetzung 1+2 | Kunstsammlung: Liste mit Detailseiten lief nur, wenn JSON-LD leer war | angenommen, behoben: `_ausstellungen_lesen` liest die Liste immer, JSON-LD ergänzt nur fremde Titel; Test |
+| U1 | Cursor | 33 | mittel | Umsetzung 1+2 | Admin: „Ende offen“ ließ sich nicht abwählen (abgewähltes Kontrollfeld fehlt im Formular) | angenommen, behoben: Vergleich wie bei „abgesagt“, nur wenn die Spalte geladen wurde |
+| U1 | Cursor | 34 | niedrig | Umsetzung 1+2 | Merk-Dialog und Magazin-Eingabe nannten das vorläufige Ende | angenommen, behoben: Dialog „Ein Ende steht noch nicht fest“, Magazin `datum_bis = null` bei `ende_offen` |
+| U1 | Cursor | 35 | niedrig | Umsetzung 1+2 | Termin mit Uhrzeit und gleichem Titel am Beginn-Tag lief in die Ausstellung | angenommen, behoben: `_laufzeit_und_termin` in `events_speichern`; Tests (auch durch events_speichern) |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -708,3 +712,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-
 - 18.12.2026: Auftraggeber übernimmt Nr. 29–31 wie vorgeschlagen; in 4.1, 4.4, Schritt 3 und Tests eingearbeitet. Schritt 1 beginnt.
 - 18.12.2026: Schritt 1 gebaut (Baustein `laufzeit.py`, Spalte `ende_offen` + Speicherlogik 4.8, Pipeline-Filter 4.2, W7 4.3, `tests/test_laufzeit.py`; 1.324 Tests grün). Nicht gepusht: Cursor-Prüfung nach Schritt 1 + 2.
 - 18.12.2026: SQL `ausstellungen_ende_offen` und Bierbrauer-Ausnahme vom Auftraggeber ausgeführt. Schritt 2 gebaut (Kunstsammlung mit Detailseiten, Anzeige „Ende offen“ in Pool, Meta-Zeile, Eventseite, JSON-LD, Admin-Schalter, Social-Eingabe); Umsetzungsnotizen D1–D11 und Prüfauftrag in Anhang D.
+- 18.12.2026: Cursor-Prüfung der Umsetzung 1+2 (`docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`, „pushfähig: nein“): Nr. 32–35 angenommen und behoben, Tests ergänzt (Python 1.337 grün, vitest grün bis auf 5 Social-Tests mit fehlendem lokalem Paket).

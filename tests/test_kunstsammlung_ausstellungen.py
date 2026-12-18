@@ -97,3 +97,22 @@ class JsonLdTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JsonLdVerdraengtListeNichtTest(unittest.TestCase):
+    """Cursor-Befund 32: JSON-LD ergänzt nur, die Liste mit Detailseiten läuft immer."""
+
+    def test_liste_trotz_json_ld(self):
+        json_ld = """<script type="application/ld+json">[
+          {"@type": "Event", "name": "Neue Sonderführung", "startDate": "2026-12-20"},
+          {"@type": "ExhibitionEvent", "name": "Franz Marc. Die Suche nach einer besseren Welt",
+           "startDate": "2026-12-18"}]</script>"""
+        html = FIXTURE["liste"].replace("<body>", "<body>" + json_ld)
+        events = k._ausstellungen_lesen(BeautifulSoup(html, "html.parser"), HEUTE, FIXTURE["details"].get)
+        titel = [e["titel"] for e in events]
+        self.assertEqual(len(titel), 5)  # vier Ausstellungen aus der Liste + die Führung aus JSON-LD
+        self.assertIn("Neue Sonderführung", titel)
+        marc = [e for e in events if e["titel"].startswith("Franz Marc")]
+        self.assertEqual(len(marc), 1)  # JSON-LD-Doppel mit gleichem Titel entfällt
+        self.assertEqual((marc[0]["datum"], marc[0]["datum_bis"], marc[0]["ort"]),
+                         ("2026-09-12", "2027-01-24", "K20 Grabbeplatz"))

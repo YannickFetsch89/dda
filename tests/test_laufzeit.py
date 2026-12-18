@@ -220,3 +220,25 @@ class W7LaufzeitTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LaufzeitUndTerminTest(unittest.TestCase):
+    """Cursor-Befund 35: Eröffnung/Führung mit gleichem Titel am Beginn-Tag läuft nicht in die Ausstellung."""
+
+    def test_termin_mit_uhrzeit_ist_nicht_die_ausstellung(self):
+        from database.client import _laufzeit_und_termin
+        ausstellung = {"datum": "2026-11-14", "datum_bis": "2027-04-11", "uhrzeit": None}
+        eroeffnung = {"datum": "2026-11-14", "uhrzeit": "19:00"}
+        self.assertTrue(_laufzeit_und_termin(ausstellung, eroeffnung))
+        self.assertTrue(_laufzeit_und_termin({**eroeffnung, "uhrzeit": "19:00:00"}, ausstellung))
+
+    def test_sonst_wie_bisher(self):
+        from database.client import _laufzeit_und_termin
+        ausstellung = {"datum": "2026-11-14", "datum_bis": "2027-04-11", "uhrzeit": None}
+        self.assertFalse(_laufzeit_und_termin(ausstellung, {**ausstellung, "datum_bis": "2027-04-12"}))
+        self.assertFalse(_laufzeit_und_termin(ausstellung, {"datum": "2026-11-14", "uhrzeit": None}))  # Tageskopie
+        self.assertFalse(_laufzeit_und_termin({"datum": "2026-11-14", "uhrzeit": "19:00"},
+                                              {"datum": "2026-11-14", "uhrzeit": "19:00"}))
+        # Spalte nicht geladen: kein datum_bis in der Zeile → bisherige Regel
+        self.assertFalse(_laufzeit_und_termin({"datum": "2026-11-14", "uhrzeit": None},
+                                              {"datum": "2026-11-14", "uhrzeit": "19:00"}))

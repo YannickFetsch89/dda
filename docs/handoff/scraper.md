@@ -58,8 +58,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    20.12. prüfen:** W1 Fortuna und W4 StartupDorf weg?
 0. Plan Ausstellungen (`docs/plan-ausstellungen-2026-12-10.md`): **freigegeben 18.12.**, Cursor-Runden 1–6 geprüft,
    Q1–Q7, Nr. 16, 24, 29–31 entschieden. Schritt 0 erledigt (Anhang C). **Schritt 1 + 2 gebaut, nicht gepusht;
-   Cursor-Prüfung der Umsetzung offen (Prompt Plan Anhang D, Bericht
-   `docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`).** Schritt 1:
+   Cursor-Prüfung der Umsetzung erledigt (`docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`), Nr. 32–35
+   behoben; Push auf den Hauptbranch wartet auf OK.** Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests

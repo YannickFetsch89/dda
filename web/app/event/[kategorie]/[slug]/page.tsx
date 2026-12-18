@@ -151,7 +151,7 @@ async function EventInhalt({ params }: { params: Promise<{ kategorie: string; sl
           <ZurueckButton />
           <div>
             <TeilenButton titel={titel} pfad={pfad} />
-            <HerzButton id={e.id} titel={titel} gross laufzeit={e.datum_bis && e.datum_bis > e.datum ? { datum: e.datum, datumBis: e.datum_bis } : undefined} />
+            <HerzButton id={e.id} titel={titel} gross laufzeit={e.datum_bis && e.datum_bis > e.datum ? { datum: e.datum, datumBis: e.datum_bis, endeOffen: e.ende_offen } : undefined} />
           </div>
         </div>
       </div>

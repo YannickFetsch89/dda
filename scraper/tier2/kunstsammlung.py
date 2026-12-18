@@ -591,6 +591,26 @@ def _kalender_events(html: str, heute: date, enddatum: date) -> list[dict]:
     return events
 
 
+def _titel_schluessel(titel: str) -> str:
+    """Vergleichsschlüssel für Titel: nur Buchstaben und Ziffern, klein („Franz Marc. Die …“ = „Franz Marc Die …“)."""
+    return re.sub(r"[\W_]+", "", _UNSICHTBAR.sub("", titel or "").lower())
+
+
+def _ausstellungen_lesen(soup: BeautifulSoup, heute: date, detail_laden=None) -> list[dict]:
+    """
+    Ausstellungsliste mit Detailseiten **immer** (Haus, Laufzeit, ende_offen – Plan 4.1); JSON-LD nur ergänzend für
+    Einträge, deren Titel die Liste nicht schon hat. Bis Cursor-Befund 32 lief die Liste nur, wenn JSON-LD leer war –
+    ein einziges JSON-LD-Event hätte Spanne und Haus aller laufenden Ausstellungen verdrängt.
+    """
+    events = _events_aus_ausstellungsliste(soup, heute, detail_laden)
+    logger.info("Ausstellungsliste: %d Ausstellungen", len(events))
+    bekannt = {_titel_schluessel(e["titel"]) for e in events}
+    zusatz = [e for e in _events_aus_json_ld(soup, heute) if _titel_schluessel(e["titel"]) not in bekannt]
+    if zusatz:
+        logger.info("JSON-LD: %d weitere Events", len(zusatz))
+    return events + zusatz
+
+
 def scrape() -> list[dict]:
     """
     Scrapt Veranstaltungen der Kunstsammlung NRW (K20 & K21).
@@ -613,14 +633,7 @@ def scrape() -> list[dict]:
             return []
 
         soup = BeautifulSoup(html, "html.parser")
-
-        events = _events_aus_json_ld(soup, heute)
-        logger.info("JSON-LD: %d Events gefunden", len(events))
-
-        if not events:
-            logger.warning("JSON-LD leer – versuche HTML-Parsing der Ausstellungsliste")
-            events = _events_aus_ausstellungsliste(soup, heute)
-            logger.info("Ausstellungsliste: %d Events gefunden", len(events))
+        events = _ausstellungen_lesen(soup, heute)
 
         if not events:
             logger.warning("Ausstellungsliste leer – versuche __NEXT_DATA__")

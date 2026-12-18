@@ -115,9 +115,10 @@ export function EventBearbeiten() {
     for (const s of ["abgesagt", "abgelehnt", "nicht_empfehlen"] as const) {
       if ((f.get(s) === "on") !== e[s]) felder[s] = f.get(s) === "on";
     }
-    // Ende offen (Plan Ausstellungen 4.8): nur mitschicken, wenn es den Schalter gibt und er sich ändert. Ein neues
-    // Ende ohne Schalteränderung schaltet der Server selbst aus (updateBauen).
-    if (f.has("ende_offen") && (f.get("ende_offen") === "on") !== !!e.ende_offen) felder.ende_offen = f.get("ende_offen") === "on";
+    // Ende offen (Plan Ausstellungen 4.8): nur, wenn der Schalter geladen wurde (Spalte da), und in beide Richtungen –
+    // ein abgewähltes Kontrollfeld fehlt in den Formulardaten (Cursor-Befund 33). Ein neues Ende ohne Schalteränderung
+    // schaltet der Server selbst aus (updateBauen).
+    if (e.ende_offen !== undefined && (f.get("ende_offen") === "on") !== e.ende_offen) felder.ende_offen = f.get("ende_offen") === "on";
     if (!Object.keys(felder).length) return setMeldung({ art: "ok", text: "Keine Änderung." });
     setLaeuft(true);
     const { ok, daten } = await senden(e.id, { felder });

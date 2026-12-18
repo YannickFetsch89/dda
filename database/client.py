@@ -152,6 +152,25 @@ def _laufzeit_update(bestehendes: dict, neu: dict, rang_neu: int, rang_alt: int)
     return update
 
 
+def _ist_laufzeit(zeile: dict) -> bool:
+    """Mehrtägig: datum_bis nach datum (Ausstellung, Festival)."""
+    bis, von = zeile.get("datum_bis"), zeile.get("datum")
+    return bool(bis and von and str(bis)[:10] > str(von)[:10])
+
+
+def _laufzeit_und_termin(bestehendes: dict, neu: dict) -> bool:
+    """
+    Ausstellung (Laufzeit, ohne Uhrzeit) und Einzeltermin mit Uhrzeit am Beginn-Tag sind nicht dasselbe Event, auch bei
+    gleichem Titel und Ort (Cursor-Befund 35: sonst bekäme die Ausstellung die Uhrzeit der Eröffnung oder Führung).
+    Ohne geladenes datum_bis (Spalte ende_offen fehlt, _abgleich_spalten) gilt die bisherige Regel.
+    """
+    lang_alt, lang_neu = _ist_laufzeit(bestehendes), _ist_laufzeit(neu)
+    if lang_alt == lang_neu:
+        return False
+    termin = neu if lang_alt else bestehendes
+    return _uhrzeit_hhmm(termin.get("uhrzeit")) is not None
+
+
 # Spalten die noch nicht in der DB existieren – werden aus Inserts/Selects herausgefiltert
 # Nachtragen via Supabase Dashboard: ALTER TABLE events ADD COLUMN instagram_location_id TEXT;
 # post_typ (feed | reel) setzen einige Tier-3-Scraper, die Pipeline nutzt es aber noch nicht
@@ -602,7 +621,9 @@ def events_speichern(events: list[dict]) -> dict:
                     bestehendes = next(
                         (
                             z for z in (treffer.data or [])
-                            if neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit)
+                            if (neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit))
+                            # datum steht nicht in der Abgleich-Select – es ist der gesuchte Tag
+                            and not _laufzeit_und_termin({**z, "datum": datum}, event)
                         ),
                         None,
                     )
