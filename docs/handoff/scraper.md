@@ -73,8 +73,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    `data-tb-detail-event` ohne `datesCache`, volles JSON im Vue-Element `tb-w-event-detail`). Der Live-Code liest nur
    das Attribut → neu geladene Seiten ohne Termine; der Branch liest beide Formate und lädt so gelesene Seiten nach.
    Cursor-Prüfung Schritt 4+5 „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md`).
-   Nächste Schritte: Push nur mit OK, nach dem ersten Lauf
-   `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` (Auftraggeber). Danach Schritt 6, Schritt 7
+   **Schritt 4+5 am 18.12. auf den Hauptbranch gepusht (Deploy 50367745637 ok, Website 200).** Nach dem Lauf am 20.12.:
+   Bierbrauer als eine Zeile mit Öffnungszeiten, Log „Seiten nachgeladen“ ansehen; dann nach dem ersten Lauf
+   `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` (Auftraggeber, Teil 1 ansehen, dann Teil 2 + Kontrolle). Danach Schritt 6, Schritt 7
    (Altzeilen der Kunstsammlung). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
