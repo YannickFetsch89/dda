@@ -372,6 +372,11 @@ class Abrufer:
                 if not weiter.startswith("http") or weiter == ziel:
                     return None, "weiterleitung ungültig"
                 if weiterleitung_verboten(host):
+                    # Leitet die Website auf ein Instagram-Profil weiter, steht das Handle schon in der Adresse – sie wird
+                    # nicht abgerufen (Clubs-Lauf 18.12.: Knight Club)
+                    profil = handle_aus_link(weiter)
+                    if profil:
+                        return None, f"weiterleitung instagram:{profil}"
                     return None, f"weiterleitung {host_normal(host)}"
                 if not self.erlaubt(weiter):
                     return None, "robots"
@@ -620,8 +625,19 @@ def lauf(orte: list[dict], abrufer, meta_abfrage, heute: str) -> dict:
                 "instagram_bisher": ort["instagram"], "kandidaten": [],
             })
             continue
-        website, herkunft = website_waehlen(ort)
-        handles, besucht, hinweis = ([], [], herkunft) if not website else website_durchsuchen(abrufer, website)
+        # Ist die eingetragene Website selbst ein Instagram-Profil (oft bei Bars), ist das der Kandidat – ohne Abruf
+        profil_grund = None
+        direkt = handle_aus_link(ort.get("webseite"))
+        if direkt:
+            website, herkunft = None, "webseite ist Instagram"
+            handles, besucht, hinweis = [direkt], [], "Website ist Instagram-Profil"
+            profil_grund = "Website des Orts ist dieses Instagram-Profil"
+        else:
+            website, herkunft = website_waehlen(ort)
+            handles, besucht, hinweis = ([], [], herkunft) if not website else website_durchsuchen(abrufer, website)
+            if not handles and hinweis.startswith("weiterleitung instagram:"):
+                handles, hinweis = [hinweis.split(":", 1)[1]], "Website leitet auf Instagram-Profil"
+                profil_grund = "Website des Orts leitet auf dieses Instagram-Profil"
         # Liegt die eigene Seite auf einem Dach-Host und steht dort nichts, die eigene Domain aus den Haus-Scrapern
         # versuchen (Probe 17.12.: Theatermuseum/Filmmuseum – duesseldorf.de/… ohne Link, theater-museum.de mit Link)
         if not handles and website and herkunft == "webseite" and dach_host(website):
@@ -643,6 +659,11 @@ def lauf(orte: list[dict], abrufer, meta_abfrage, heute: str) -> dict:
                 logger.warning("Meta-Abgleich abgebrochen (%s) – weitere Kandidaten bleiben ungeprüft", abbruch_meta)
         quelle = besucht[-1] if besucht else None
         kandidaten = kandidaten_bewerten(ort["name"], website, handles, konten, quelle, heute)
+        if profil_grund:
+            # Das Haus nennt das Profil selbst als Website: sicher, sofern Meta das Konto findet
+            for k in kandidaten:
+                if konten.get(k["handle"], {}).get("ok"):
+                    k["bewertung"], k["grund"] = "sicher", profil_grund
         ergebnisse.append({
             "id": ort["id"], "name": ort["name"], "typ": ort.get("typ"), "events": ort.get("events", 0),
             "website": website, "herkunft": herkunft, "hinweis": hinweis, "besucht": besucht,

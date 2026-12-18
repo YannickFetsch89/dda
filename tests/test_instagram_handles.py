@@ -394,6 +394,27 @@ class Lauf(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ih.main(["--probe", "--schreiben"])
 
+    def test_website_ist_instagram_profil(self):
+        """Bars nennen oft ihr Profil als Website: Kandidat ohne Abruf, „sicher“ wenn Meta das Konto findet."""
+        orte = [{"id": "1", "name": "Wyno Bar", "webseite": "https://www.instagram.com/wyno.weinbar/", "events": 0, "quell_urls": []},
+                {"id": "2", "name": "Knight Club", "webseite": "https://knight.de/", "events": 0, "quell_urls": []}]
+
+        class Abr(FalscherAbrufer):
+            def holen(self, url):
+                self.geholt.append(url)
+                return (None, "weiterleitung instagram:knightclub_dus") if "knight" in url else (None, "http 404")
+
+        abr = Abr({})
+        b = ih.lauf(orte, abr, lambda h: konto(h, None, "x"), "d")
+        self.assertEqual(abr.geholt, ["https://knight.de/"])  # Instagram selbst wird nie abgerufen
+        k1, k2 = b["orte"][0]["kandidaten"][0], b["orte"][1]["kandidaten"][0]
+        self.assertEqual((k1["handle"], k1["bewertung"], k1["grund"]), ("wyno.weinbar", "sicher", "Website des Orts ist dieses Instagram-Profil"))
+        self.assertEqual((k2["handle"], k2["bewertung"]), ("knightclub_dus", "sicher"))
+        self.assertEqual(b["orte"][1]["hinweis"], "Website leitet auf Instagram-Profil")
+        # Konto bei Meta nicht gefunden → bleibt „prüfen“
+        b2 = ih.lauf(orte[:1], FalscherAbrufer({}), lambda h: konto(h, ok=False), "d")
+        self.assertEqual(b2["orte"][0]["kandidaten"][0]["bewertung"], "prüfen")
+
     def test_typen_nur_aus_fester_liste(self):
         with self.assertRaises(SystemExit):
             ih.main(["--probe", "--typen", "club,bahnhof"])
@@ -481,6 +502,15 @@ class EchterAbrufer(unittest.TestCase):
             self.assertTrue(hinweis.startswith("weiterleitung "), hinweis)
             self.assertEqual(geholt, ["https://haus.de/"], ziel)
         self.assertFalse(a.client.follow_redirects)
+        # Profil-Ziel: Handle aus der Adresse (Clubs-Lauf 18.12., Knight Club) – weiterhin ohne Abruf
+        self.assertEqual(hinweis, "weiterleitung rausgegangen.de")
+
+    def test_weiterleitung_auf_profil_nennt_handle(self):
+        a = ih.Abrufer(pause=0)
+        a.robots["https://haus.de"] = None
+        with mock.patch.object(a.client, "get", return_value=self.antwort(302, location="https://www.instagram.com/knightclub_dus/")) as get:
+            self.assertEqual(a.holen("https://haus.de/"), (None, "weiterleitung instagram:knightclub_dus"))
+        self.assertEqual(get.call_count, 1)
 
     def test_weiterleitung_im_haus_wird_gefolgt_und_basis_genutzt(self):
         a = ih.Abrufer(pause=0)

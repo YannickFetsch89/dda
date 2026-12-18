@@ -264,7 +264,12 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   Spielstätten und Kneipen/Bars ohne Handle (278: 22 Clubs, 137 Spielstätten, 119 Kneipen; 213 mit Website) erneut
   durchsuchen – zieht Welle 2 (F1) für Kneipen vor. Gebaut: Filter „ohne Instagram“ (mit Typ kombinierbar),
   `--typen club,spielstaette,kneipe` (Workflow-Eingabe „typen“, feste Liste), Meta-Pause 20 s (≤ 180 Abfragen je
-  Stunde), Workflow-Zeitlimit 240 min.
+  Stunde), Workflow-Zeitlimit 240 min. Reihenfolge laut Auftraggeber: Clubs, dann Spielstätten, dann Kneipen. Push 09c55f0.
+- 18.12.2026: **Lauf Clubs** (50305192808, `docs/instagram-handles-clubs-2026-12-18.md`): 22 Clubs, 7 mit Vorschlag
+  (3 sicher, 4 wahrscheinlich), 0 Fehler; 4 ohne Website, 2 nicht erreichbar, 1 Website = Weiterleitung auf Instagram.
+  Verbesserung (nicht gepusht): Ist `orte.webseite` selbst ein Instagram-Profil (4 Bars) oder leitet sie dorthin weiter
+  (Knight Club), wird das Handle aus der Adresse genommen – ohne Abruf von Instagram; „sicher“, wenn Meta das Konto
+  findet. Lauf Spielstätten gestartet (noch mit altem Stand, dort ohne Wirkung).
 
 ---
 
