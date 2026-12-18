@@ -65,11 +65,11 @@ export const SERIEN_REGEL: Partial<Record<Serie, WahlRegel>> = {
   lastminute: { ziel: 4, mindest: 2, karussell: false },
   stadtteil: { ziel: 3, mindest: 3, karussell: false },
 };
-/** Story „Heute“: Ziel 5 Events Mo–Fr, 8 am Samstag und Sonntag (Auftraggeber 18.12.2026; löschen geht im Admin) */
+/** Story „Heute“: Ziel 5 Events Mo–Do, 8 Fr–So (Auftraggeber 18.12.2026; löschen geht im Admin) */
 export const STORY_HEUTE_WOCHENENDE = 8;
 export function regelFuer(slot: Slot, serie?: Serie, tag?: string): WahlRegel {
   const r = (serie && SERIEN_REGEL[serie]) || { ziel: ZIEL[slot], mindest: MINDEST[slot], karussell: SLOT_TYP[slot] === "karussell" };
-  if (slot === "story-heute" && tag && [0, 6].includes(wochentag(tag))) return { ...r, ziel: STORY_HEUTE_WOCHENENDE };
+  if (slot === "story-heute" && tag && [0, 5, 6].includes(wochentag(tag))) return { ...r, ziel: STORY_HEUTE_WOCHENENDE };
   return r;
 }
 
