@@ -55,6 +55,7 @@ const FILTER: { wert: string; text: string }[] = [
   { wert: "ohne_adresse", text: "ohne Adresse" },
   { wert: "foto_neu", text: "Foto neu wählen" },
   { wert: "instagram_pruefen", text: "Instagram prüfen" },
+  { wert: "ohne_instagram", text: "ohne Instagram" },
 ];
 
 const TYP_TEXT = new Map(ORT_TYPEN.map((t) => [t.wert as string, t.text]));

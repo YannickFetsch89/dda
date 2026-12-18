@@ -48,6 +48,11 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx protokolliert sons
 
 EIGENES_PROFIL = "dies.das.duesseldorf"
 PAUSE = 2.0                 # Sekunden zwischen zwei Abrufen (CLAUDE.md, Scraping-Regeln)
+# Business Discovery: Meta erlaubt grob 200 Abfragen je Stunde (Plan 4.2) – mit 20 s bleiben es höchstens 180, auch bei
+# langen Läufen über alle Clubs, Spielstätten und Kneipen (18.12.2026)
+META_PAUSE = 20.0
+# Ortsarten für --typen (Auswahl ohne Handle, unabhängig von kommenden Events)
+TYPEN_ERLAUBT = {"club", "spielstaette", "kneipe", "restaurant", "cafe", "imbiss"}
 UNTERSEITEN_MAX = 2         # ohne Treffer auf der Startseite höchstens so viele Unterseiten
 KANDIDATEN_MAX = 5          # je Ort (4.3)
 
@@ -367,6 +372,11 @@ class Abrufer:
                 if not weiter.startswith("http") or weiter == ziel:
                     return None, "weiterleitung ungültig"
                 if weiterleitung_verboten(host):
+                    # Leitet die Website auf ein Instagram-Profil weiter, steht das Handle schon in der Adresse – sie wird
+                    # nicht abgerufen (Clubs-Lauf 18.12.: Knight Club)
+                    profil = handle_aus_link(weiter)
+                    if profil:
+                        return None, f"weiterleitung instagram:{profil}"
                     return None, f"weiterleitung {host_normal(host)}"
                 if not self.erlaubt(weiter):
                     return None, "robots"
@@ -564,6 +574,28 @@ def orte_welle1(db: Datenbank, heute: str) -> list[dict]:
     return sorted(orte, key=lambda o: (-o["events"], o["name"]))
 
 
+def orte_ohne_handle(db: Datenbank, heute: str, typen: set[str]) -> list[dict]:
+    """Aktive Orte der gewählten Arten ohne Handle (Wunsch des Auftraggebers 18.12.2026: alle Clubs, Spielstätten und
+    Kneipen/Bars). Kommende Events nur für Reihenfolge und Ableitung der Website."""
+    orte = db.alle("orte", {
+        "select": "id,name,typ,webseite,instagram,verworfen:extras->instagram_verworfen",
+        "typ": f"in.({','.join(sorted(typen))})", "aktiv": "eq.true", "or": "(instagram.is.null,instagram.eq.)",
+    })
+    zahl: Counter = Counter()
+    urls: dict[str, list[str]] = defaultdict(list)
+    ids = [o["id"] for o in orte]
+    for i in range(0, len(ids), 100):
+        for e in db.alle("events", {"select": "ort_id,quelle_url", "datum": f"gte.{heute}",
+                                    "ort_id": f"in.({','.join(ids[i:i + 100])})"}):
+            zahl[e["ort_id"]] += 1
+            if e.get("quelle_url"):
+                urls[e["ort_id"]].append(e["quelle_url"])
+    for o in orte:
+        o["events"] = zahl[o["id"]]
+        o["quell_urls"] = urls[o["id"]]
+    return sorted(orte, key=lambda o: (-o["events"], o["typ"], o["name"]))
+
+
 # ── Lauf ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def website_waehlen(ort: dict) -> tuple[str | None, str]:
@@ -593,8 +625,19 @@ def lauf(orte: list[dict], abrufer, meta_abfrage, heute: str) -> dict:
                 "instagram_bisher": ort["instagram"], "kandidaten": [],
             })
             continue
-        website, herkunft = website_waehlen(ort)
-        handles, besucht, hinweis = ([], [], herkunft) if not website else website_durchsuchen(abrufer, website)
+        # Ist die eingetragene Website selbst ein Instagram-Profil (oft bei Bars), ist das der Kandidat – ohne Abruf
+        profil_grund = None
+        direkt = handle_aus_link(ort.get("webseite"))
+        if direkt:
+            website, herkunft = None, "webseite ist Instagram"
+            handles, besucht, hinweis = [direkt], [], "Website ist Instagram-Profil"
+            profil_grund = "Website des Orts ist dieses Instagram-Profil"
+        else:
+            website, herkunft = website_waehlen(ort)
+            handles, besucht, hinweis = ([], [], herkunft) if not website else website_durchsuchen(abrufer, website)
+            if not handles and hinweis.startswith("weiterleitung instagram:"):
+                handles, hinweis = [hinweis.split(":", 1)[1]], "Website leitet auf Instagram-Profil"
+                profil_grund = "Website des Orts leitet auf dieses Instagram-Profil"
         # Liegt die eigene Seite auf einem Dach-Host und steht dort nichts, die eigene Domain aus den Haus-Scrapern
         # versuchen (Probe 17.12.: Theatermuseum/Filmmuseum – duesseldorf.de/… ohne Link, theater-museum.de mit Link)
         if not handles and website and herkunft == "webseite" and dach_host(website):
@@ -616,6 +659,11 @@ def lauf(orte: list[dict], abrufer, meta_abfrage, heute: str) -> dict:
                 logger.warning("Meta-Abgleich abgebrochen (%s) – weitere Kandidaten bleiben ungeprüft", abbruch_meta)
         quelle = besucht[-1] if besucht else None
         kandidaten = kandidaten_bewerten(ort["name"], website, handles, konten, quelle, heute)
+        if profil_grund:
+            # Das Haus nennt das Profil selbst als Website: sicher, sofern Meta das Konto findet
+            for k in kandidaten:
+                if konten.get(k["handle"], {}).get("ok"):
+                    k["bewertung"], k["grund"] = "sicher", profil_grund
         ergebnisse.append({
             "id": ort["id"], "name": ort["name"], "typ": ort.get("typ"), "events": ort.get("events", 0),
             "website": website, "herkunft": herkunft, "hinweis": hinweis, "besucht": besucht,
@@ -700,8 +748,14 @@ def main(argv: list[str] | None = None) -> int:
     art.add_argument("--schreiben", action="store_true",
                      help="wie --probe, dann Kandidaten nach extras.instagram_kandidaten (Bestätigung im Admin)")
     p.add_argument("--bericht", default="ausgabe", help="Ordner für bericht.json und bericht.md")
-    p.add_argument("--grenze", type=int, default=0, help="nur die ersten N Orte (0 = alle der Welle 1)")
+    p.add_argument("--grenze", type=int, default=0, help="nur die ersten N Orte (0 = alle der Auswahl)")
+    p.add_argument("--typen", default="",
+                   help="statt Welle 1 (Orte mit kommenden Events): aktive Orte dieser Arten ohne Handle, z. B. "
+                        "club,spielstaette,kneipe")
     a = p.parse_args(argv)
+    typen = {t.strip() for t in a.typen.split(",") if t.strip()}
+    if typen - TYPEN_ERLAUBT:
+        p.error(f"Unbekannte Ortsart: {', '.join(sorted(typen - TYPEN_ERLAUBT))} (erlaubt: {', '.join(sorted(TYPEN_ERLAUBT))})")
 
     sb_url, sb_key = (os.environ.get("SUPABASE_URL") or "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY") or ""
     werte = abgleich.token_laden()
@@ -715,19 +769,20 @@ def main(argv: list[str] | None = None) -> int:
     heute = date.today().isoformat()
     db = Datenbank(sb_url, sb_key)
     try:
-        orte = orte_welle1(db, heute)
+        orte = orte_ohne_handle(db, heute, typen) if typen else orte_welle1(db, heute)
     except httpx.HTTPError as fehler:
         print(f"✗ Datenbank nicht lesbar ({type(fehler).__name__})")
         return 1
     if a.grenze > 0:
         orte = orte[:a.grenze]
-    logger.info("%d Orte (Welle 1, nach Zahl kommender Events)", len(orte))
+    logger.info("%d Orte (%s)", len(orte), f"ohne Handle: {', '.join(sorted(typen))}" if typen
+                else "Welle 1, nach Zahl kommender Events")
 
     meta = abgleich.Meta(werte["META_TOKEN"])
     letzte = [0.0]
 
     def meta_abfrage(handle: str) -> dict:
-        rest = PAUSE - (time.monotonic() - letzte[0])
+        rest = META_PAUSE - (time.monotonic() - letzte[0])
         if rest > 0:
             time.sleep(rest)
         letzte[0] = time.monotonic()

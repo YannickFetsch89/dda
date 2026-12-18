@@ -23,7 +23,7 @@ export function istOrtTyp(w: unknown): w is OrtTyp {
   return typeof w === "string" && ORT_TYPEN.some((t) => t.wert === w);
 }
 
-export const ORT_FILTER = ["inaktiv", "ohne_text", "ohne_bild", "ohne_geo", "ohne_adresse", "text_entwurf", "foto_neu", "instagram_pruefen"] as const;
+export const ORT_FILTER = ["inaktiv", "ohne_text", "ohne_bild", "ohne_geo", "ohne_adresse", "text_entwurf", "foto_neu", "instagram_pruefen", "ohne_instagram"] as const;
 export type OrtFilter = (typeof ORT_FILTER)[number];
 
 /** Alle Stadtteile der Bezirke (Vorschlagsliste im Formular; Neuss/Ratingen u. a. bleiben als freier Text möglich) */

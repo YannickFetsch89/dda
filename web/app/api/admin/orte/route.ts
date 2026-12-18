@@ -41,6 +41,8 @@ export async function GET(request: Request) {
     if (filter.includes("foto_neu")) q = q.not("extras->foto_neu_waehlen", "is", null);
     // Kandidaten da und noch kein Handle (leerer Text zählt wie keins)
     if (filter.includes("instagram_pruefen")) q = q.not("extras->instagram_kandidaten", "is", null).or("instagram.is.null,instagram.eq.");
+    // Orte ohne Handle (mit Typ kombinierbar, z. B. Kneipe/Bar; Wunsch des Auftraggebers 18.12.2026)
+    if (filter.includes("ohne_instagram")) q = q.or("instagram.is.null,instagram.eq.");
 
     const { data, count, error } = await q.order("name").range(seite * SEITE, seite * SEITE + SEITE - 1);
     if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
