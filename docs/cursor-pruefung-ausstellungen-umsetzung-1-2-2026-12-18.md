@@ -6,6 +6,8 @@ Geprüft am 18.12.2026 auf `claude/fork-scraper-6874a2`, Commits `7e82dcc` (Schr
 
 Nachprüfung (Commit `2de4796`): Befunde 32, 33 und 34 behoben, 35 nur in Schritt 1. Neu: 1 mittel, 1 niedrig. pushfähig: nein. Abschnitt „Nachprüfung“.
 
+Zweite Nachprüfung (Commit `133f2a6`): Befunde 36 und 37 behoben. Neu: 1 niedrig (Schritt 0). pushfähig: ja. Abschnitt „Zweite Nachprüfung“.
+
 ## Befunde
 
 | Nr. | Schwere | Stelle | Befund | Vorschlag |
@@ -178,3 +180,39 @@ In der echten Datenbank hat die Ausstellung einen Slug aus Titel, Ort und Beginn
 | 37 | niedrig | `kunstsammlung.py:594–608` | Ein JSON-LD-Name ohne den Untertitel der Liste ist ein anderer Schlüssel und wird zusätzlich gespeichert. | JSON-LD-Ausstellung verwerfen, wenn ihr Schlüssel im Listenschlüssel steckt oder umgekehrt. Test mit „Playground“ gegen „Playground. Ein Spielplatz …“. |
 
 pushfähig: nein
+
+---
+
+## Zweite Nachprüfung
+
+Commit `133f2a6` gegen `24de8b5`, gelesen am 18.12.2026. Kein Code geändert. Die erste Prüfung und die Nachprüfung sind nicht schlechter geworden: Speicherregeln, Filter, W7, Anzeige und Admin-Schalter sind unberührt.
+
+### 36 behoben
+
+`_slug_pruefen` bekommt das neue Event (`client.py:660–661`). Kandidaten, bei denen `_laufzeit_und_termin` greift, werden übersprungen (`:495–496`). `datum` kommt aus dem neuen Event, weil der Slug den Tag enthält und die Select ihn nicht lädt (`:494`). Die Eröffnung fällt durch die Schleife und bekommt den freien Slug (`:504–505`, erstes Suffix `-b` in `slug_generator.py:91`).
+
+Der Test `test_eroeffnung_ueber_den_slug_bleibt_eigenes_event` setzt den Slug der Ausstellung, schreibt den Titel in anderer Großschreibung (Schritt 1 trifft nicht) und erwartet die zweite Zeile mit `{slug}-b` und die Ausstellung ohne Uhrzeit (`tests/test_uhrzeit_verlegt_2026_12_10.py:244–262`).
+
+Weitere Stellen in `events_speichern`:
+
+- **Schritt 1b, Gegenbeleg.** `_verlegter_termin` verlangt eine vorhandene, andere Uhrzeit (`client.py:441`). Die Ausstellung hat keine. Zusätzlich muss die eigene Seite dieselbe sein (`:429–430`); die Eröffnung liegt auf der Kalender-Adresse. Der Index enthält nur Termine ab heute (`:408`). Der Beginn der vier Ausstellungen liegt davor.
+- **Schritt 3, Gegenbeleg für dieselbe Quelle.** `aehnliches_event` führt gleiche Quelle und verschiedene Uhrzeit nicht zusammen, auch wenn eine Uhrzeit fehlt (`deduplication.py:249–252`). `bester_treffer` (`:346`) sieht die Ausstellung deshalb nicht. Eine fremde Quelle am selben Tag schon: fehlende Uhrzeit gilt dort als nah genug (`:250–251`), und `bester_treffer` nimmt den einzigen Treffer (`:359`). Der Tag der Ausstellung ist der Beginn. Rausgegangen-Kopien tragen einen späteren Tag und liegen nicht im Tagesbestand. Die vier laufenden Ausstellungen trifft das nicht. Eine Ausstellung, die erst beginnt, kann an diesem einen Tag die Uhrzeit einer anderen Quelle bekommen. Das ist der geplante Mix aus Schritt 5, nicht der Weg der Eröffnung.
+- **Schritt 0, bleibt.** `_abgleich_redaktion` (`:318–324`) kennt `_laufzeit_und_termin` nicht. Fehlt `abgleich_uhrzeit`, zählt der Termin mit Uhrzeit als Treffer. `abgleich_*` wird erst gesetzt, wenn die Redaktion Titel, Datum, Uhrzeit oder Ort geändert hat. Danach läuft eine Eröffnung mit dem ursprünglichen Titel am Beginn-Tag in die Ausstellung, und die leere Uhrzeit wird gefüllt (`:231`). Vor so einer Änderung trifft Schritt 0 nicht. Befund 38.
+
+### 37 behoben, Abweichung tragbar
+
+Ein JSON-LD-Eintrag entfällt bei gleichem Schlüssel oder, nur wenn er mehrtägig ist (`datum_bis` nach `datum`) und der Schlüssel mindestens 5 Zeichen hat, bei gleichem Titelanfang in eine der beiden Richtungen (`kunstsammlung.py:611–619`). „Playground“ mit Ende fällt weg, „Thomas Schütte – Dialogführung“ ohne Ende bleibt (`tests/test_kunstsammlung_ausstellungen.py:130–139`).
+
+Das ist enger als „steckt im Schlüssel“ und hier richtig: eine Führung, die mit dem Künstlernamen beginnt, ist kein zweites Exemplar der Ausstellung. Der Preis: eine mehrtägige JSON-LD-Zeile, deren Titel mit dem vollen Listentitel anfängt, entfällt ebenfalls. An diesem Haus ist das dieselbe Ausstellung mit längerem Namen, nicht eine zweite. Ein Termin ohne Spanne bleibt immer, außer der Schlüssel ist genau gleich.
+
+### Modulkommentar
+
+Der Kopf der Datei nennt die neue Reihenfolge (`kunstsammlung.py:9–13`). Der Docstring von `scrape` nennt noch JSON-LD, `__NEXT_DATA__`, HTML (`:631–634`). Das Verhalten folgt dem Kopf und `_ausstellungen_lesen`.
+
+### Neuer Befund
+
+| Nr. | Schwere | Stelle | Befund | Vorschlag |
+|---|---|---|---|---|
+| 38 | niedrig | `database/client.py:318–324` | Nach einer Änderung von Titel, Datum, Uhrzeit oder Ort im Admin läuft eine Eröffnung mit dem ursprünglichen Titel am Beginn-Tag über Schritt 0 in die Ausstellung. Die vier laufenden Ausstellungen haben den Beginn in der Vergangenheit; der Kalender liefert diesen Tag nicht. | Dieselbe Regel `_laufzeit_und_termin` in `_abgleich_redaktion`, `datum` aus `abgleich_datum`. |
+
+pushfähig: ja

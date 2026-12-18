@@ -299,16 +299,19 @@ def _anreicherungs_update_bauen(
     return update
 
 
-def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: Optional[str]) -> Optional[dict]:
+def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: Optional[str],
+                        neu: Optional[dict] = None) -> Optional[dict]:
     """
     Schritt 0 (Plan Admin-Dashboard 4.4 Teil B): Findet ein Event wieder, dessen Titel, Datum, Uhrzeit oder Ort die
     Redaktion geändert hat. Dafür stehen die Werte der Quelle in abgleich_titel/_datum/_uhrzeit/_ort. Getroffen wird
     nur bei genau EINER passenden Zeile (Uhrzeit wie in Schritt 1: gleich, oder eine fehlt); sonst laufen die
     Schritte 1–3 wie bisher (Cursor-Prüfung 2, Befund 3).
+    Ausstellung (Laufzeit) und Einzeltermin mit Uhrzeit sind auch hier nie dasselbe Event (_laufzeit_und_termin,
+    Cursor-Befund 38); verglichen wird mit dem gespeicherten datum/datum_bis der Zeile. neu: das neue Event.
     """
     treffer = (
         db.table("events")
-        .select("id,abgleich_uhrzeit," + _abgleich_spalten())
+        .select("id,datum,abgleich_uhrzeit," + _abgleich_spalten())
         .eq("abgleich_titel", titel)
         .eq("abgleich_datum", datum)
         .eq("abgleich_ort", ort)
@@ -317,7 +320,8 @@ def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: O
     neue_zeit = _uhrzeit_hhmm(uhrzeit)
     passend = [
         z for z in (treffer.data or [])
-        if neue_zeit is None or _uhrzeit_hhmm(z.get("abgleich_uhrzeit")) in (None, neue_zeit)
+        if (neue_zeit is None or _uhrzeit_hhmm(z.get("abgleich_uhrzeit")) in (None, neue_zeit))
+        and not (neu is not None and _laufzeit_und_termin(z, neu))
     ]
     if len(passend) == 1:
         logger.info("Abgleich über Redaktionsänderung (Schritt 0): '%s' (%s)", titel[:40], datum)
@@ -613,7 +617,7 @@ def events_speichern(events: list[dict]) -> dict:
         for versuch in (1, 2):
             try:
                 # Schritt 0: Event, das die Redaktion umbenannt oder verschoben hat (abgleich_* = Werte der Quelle)
-                bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"))
+                bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"), datensatz)
 
                 # Schritt 1: Prüfen ob Event bereits in DB vorhanden – gleicher Titel + Datum + Ort und
                 # gleiche Uhrzeit (oder bei einem fehlt sie). Andere Uhrzeit = weiterer Termin am selben Tag.

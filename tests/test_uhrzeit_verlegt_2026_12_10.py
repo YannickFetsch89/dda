@@ -260,3 +260,29 @@ class AusstellungSpeichernTest(unittest.TestCase):
         self.assertIsNone(zeilen["a"]["uhrzeit"])
         neu = next(z for i, z in zeilen.items() if i != "a")
         self.assertEqual(neu["slug"], f"{slug}-b")
+
+    def test_eroeffnung_nach_redaktionsaenderung_bleibt_eigenes_event(self):
+        # Cursor-Befund 38: Die Redaktion hat den Titel der Ausstellung geändert (abgleich_* = Werte der Quelle).
+        # Schritt 0 darf die Eröffnung mit Uhrzeit am Beginn-Tag nicht in die Ausstellung legen.
+        from pipeline.slug_generator import slug_fuer_event
+        quelle = self.ausstellung()
+        db = FakeDb([{**quelle, "id": "a", "titel": "Thomas Schütte – Retrospektive", "slug": slug_fuer_event(quelle),
+                      "datum_bis": "2027-04-11", "ende_offen": False, "abgelehnt": False,
+                      "redaktion_felder": ["titel"], "abgleich_titel": quelle["titel"], "abgleich_datum": quelle["datum"],
+                      "abgleich_uhrzeit": None, "abgleich_ort": quelle["ort"]}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(uhrzeit="19:00", quelle_url="https://www.kunstsammlung.de/de/calendar/x")])
+        zeilen = {z["id"]: z for z in sichtbar(db)}
+        self.assertEqual(len(zeilen), 2)
+        self.assertIsNone(zeilen["a"]["uhrzeit"])
+
+    def test_ausstellung_nach_redaktionsaenderung_wird_wiedergefunden(self):
+        # Gegenprobe: die Ausstellung selbst (ohne Uhrzeit, mit Laufzeit) trifft Schritt 0 weiter
+        quelle = self.ausstellung()
+        db = FakeDb([{**quelle, "id": "a", "titel": "Thomas Schütte – Retrospektive", "slug": "x",
+                      "datum_bis": "2027-04-11", "ende_offen": False, "abgelehnt": False,
+                      "redaktion_felder": ["titel"], "abgleich_titel": quelle["titel"], "abgleich_datum": quelle["datum"],
+                      "abgleich_uhrzeit": None, "abgleich_ort": quelle["ort"]}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(datum_bis="2027-04-11", ende_offen=False)])
+        self.assertEqual([z["id"] for z in sichtbar(db)], ["a"])

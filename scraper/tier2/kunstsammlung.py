@@ -628,10 +628,11 @@ def scrape() -> list[dict]:
     """
     Scrapt Veranstaltungen der Kunstsammlung NRW (K20 & K21).
 
-    Strategie:
-    1. JSON-LD structured data
-    2. __NEXT_DATA__ (Next.js)
-    3. HTML-Fallback
+    Strategie (wie im Dateikopf, Cursor-Befund 32):
+    1. Ausstellungsliste mit Detailseiten – immer
+    2. JSON-LD nur ergänzend, für Titel, die die Liste nicht hat
+    3. __NEXT_DATA__ (Next.js), nur wenn 1 und 2 leer sind
+    4. Veranstaltungskalender
 
     Returns:
         Liste von Event-Dicts im DiesDasDüsseldorf Standard-Format.
