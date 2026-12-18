@@ -1,7 +1,9 @@
 # Cursor-Prüfung: Bauplan Ausblick-Highlights (18.12.2026)
 
-Grundlage: `docs/plan-ausblick-highlights-2026-12-18.md` (Bauplan, Anhang A0), `CLAUDE.md`.
+Grundlage: `docs/plan-ausblick-highlights-2026-12-18.md` (Bauplan, Anhang A0; Nachprüfung Anhang A1), `CLAUDE.md`.
 Nichts geändert außer diesem Bericht. Nicht gepusht.
+
+**Nachprüfung:** Abschnitt unten; Ergebnis **baubereit: nein** (Befund 14).
 
 Gelesen und gegen den Code gehalten: Design-Referenz
 `docs/mockups/ausblick-highlights-2026-12-18.html` (als Datei; Browser `file://` war gesperrt,
@@ -221,7 +223,7 @@ dieses Signal weiter lauffähig.
 
 ---
 
-## Gesamturteil
+## Gesamturteil (erste Prüfung)
 
 baubereit: **nein**
 
@@ -231,4 +233,132 @@ Vorlieben-Whitelist-Konflikt (2), Seitengröße (3), Kandidaten/Grundstufe (4), 
 ersten Bauschritte.
 
 Danach erneut kurz gegen Anhang A0 prüfen; Umsetzung später nach Anhang A.
+
+---
+
+## Nachprüfung (18.12.2026, Anhang A1)
+
+Grundlage: Plan-Stand „Cursor-Befunde 1–13 eingearbeitet“, Historie Z. 164–169. Nichts geändert außer
+diesem Bericht. Nicht gepusht. Abgleich Plan ↔ Code mit Datei:Zeile.
+
+### Befunde 1–13 – Umsetzung
+
+| Nr. | Thema | Ergebnis | Beleg im Plan |
+|---|---|---|---|
+| 1 | Sitemap E4 / Schritt 2b | erledigt | Schritt 2b Z. 106; Abnahme 1 Z. 118 |
+| 2 | Ansicht nicht in `praeferenzen` | erledigt (Rest: Spaltenrecht, Befund 14) | E15 Z. 56; Schritt 0 Z. 103 |
+| 3 | Seitengröße Ziel + Ausweg | erledigt | Schritt 2b Z. 106; Risiken Z. 144 |
+| 4 | Grundstufe kein Signal | erledigt | Abschnitt 4 Z. 88–89 |
+| 5 | Kalender-Abhängigkeit | erledigt | Schritt 5b Z. 110; Risiken Z. 145–146 |
+| 6 | Sticky `--kleben-oben` | erledigt (Feinschliff Befund 16) | E20 Z. 61; Abnahme 5 Z. 125–126 |
+| 7 | Abnahme vs. E18 Sitemap | erledigt | Abnahme 1 Z. 118; E18 Z. 59 |
+| 8 | `events.quellen` | erledigt | Abschnitt 4 Z. 84 |
+| 9 | Kaputte Bilder | erledigt | E18 Z. 59 |
+| 10 | Datenschutz | erledigt | E15 Z. 56; Schritt 6 Z. 111 |
+| 11 | Barrierefreiheit | erledigt | Schritt 6 Z. 111 |
+| 12 | KI-Kosten | erledigt in E11; Schritt 4-Text veraltet (Befund 15) | E11 Z. 52; Schritt 4 Z. 108 |
+| 13 | `HIGHLIGHT_KI_AUS` Abnahme | erledigt | Abnahme 9 Z. 132–133 |
+
+### Gezielte Code-Prüfung
+
+**E15 / Route / RLS**
+
+- Eigene Spalte statt `praeferenzen`: richtig gegen `vorliebenPruefen`
+  (`web/lib/konto/vorlieben.ts` Z. 37–47) – Interessen-PUT überschreibt die Ansicht nicht mehr.
+- `kontoRoute` (`web/lib/konto/route.ts`): GET/PATCH auf `/api/konto/highlights` passt (Anmeldung,
+  `Cache-Control: private, no-store` Z. 76–83/200; PATCH mit `json: true` und `aendernd: true` wie
+  andere Konto-Routen, Origin-Check Z. 140). Profil kommt über `nutzerClient` + `profilLaden`
+  (Z. 177–183) – nur die eigene Zeile.
+- RLS: `Eigenes Profil ändern` erlaubt UPDATE nur `id = auth.uid()`
+  (`database/admin_rest_2026-11-23.sql` Z. 167–171; zuvor `auth_rollen.sql` Z. 123–127). OK.
+- **Lücke:** `GRANT UPDATE (anzeigename, praeferenzen, onboarding_fertig_am, letzte_aktivitaet_am)`
+  (`database/konten_2026-11-16.sql` Z. 90). Neue Spalten bekommen **kein** UPDATE-Recht von allein
+  (vgl. Stammdaten: bewusst kein Grant, `konten_stammdaten_2026-11-17.sql` Z. 53–54). Schritt 0
+  („bestehende Profil-Regeln“) nennt RLS, nicht das Spaltenrecht → Befund 14.
+- `PROFIL_SPALTEN` / `KontoProfil` (`route.ts` Z. 14–39) enthalten `highlights_ansicht` noch nicht;
+  ohne Erweiterung liefert GET/`/api/konto/ich` die Ansicht nicht → Befund 17.
+
+**E18 / Sitemap**
+
+- Erkennung (`bild_url` gesetzt, nicht `/fallback/`): stimmig zu `symbolbild.ts` (Anzeige-Fallback)
+  und `bilder.ts` `eventBildUrl`.
+- `eventsZuordnen` (`web/lib/sitemap.ts` Z. 205–219): zuerst `istAusblick` → Gruppe `ausblick`;
+  Rest nur mit `nahIds` und Serienregel → `events`. Fern ohne Ausblick (z. B. ohne Bild nach E18) →
+  nirgends. Entspricht E18 Z. 59. Aufruf in `sitemap-gruppen.ts` Z. 69–75 übergibt
+  `istAusblickEvent`.
+
+**E11**
+
+- Kandidatenkreis = `istAusblickEvent` inkl. E18: Abschnitt 4 Z. 88 und E11 Z. 52 deckungsgleich.
+- Kosten in E11 geschätzt; Notaus beschrieben. Schritt 4 Z. 108 sagt noch „Kosten schätzen und im
+  Plan nachtragen“ → Befund 15.
+
+**E20**
+
+- `top: var(--kleben-oben)` inkl. `--app-oben`: `globals.css` Z. 131–132. Richtig.
+- Verweis auf `--fb-leiste-h` / `LeisteVerhalten`: `--fb-leiste-h` gilt der **Guide**-Filterleiste
+  (`globals.css` Z. 1583–1590), nicht der Kategorie-Leiste. `LeisteVerhalten` steckt in
+  `web/components/client.tsx` Z. 604ff (nur eingebunden in `rahmen.tsx`). Katleiste klebt mobil mit
+  `top: var(--app-oben)` und `z-index: 30` unter dem Kopf (`globals.css` Z. 235–238) → Befund 16.
+
+**Abschnitt 4, Schritte 0/2b/5b/6, Abnahme, Risiken**
+
+- Grundstufe entfernt, `events.quellen` benannt: OK.
+- 2b Sitemap + Seitengröße mit Ziel/Ausweg: OK.
+- 5b Kalender (Plan weiter Entwurf): OK, Risiko Z. 145–146.
+- Abnahme 1, 5, 9–11: OK.
+- Risiken Seitengröße + Kalender: OK.
+
+### Neue Befunde
+
+### 14. mittel · Plan Schritt 0 / E15 · `GRANT UPDATE` für `profiles.highlights_ansicht` fehlt
+
+Authenticated darf nur vier Spalten updaten (`database/konten_2026-11-16.sql` Z. 90). Schreibende
+Konto-Routen nutzen `ctx.db` (Nutzer-JWT), z. B. `vorlieben/route.ts` Z. 35. Ohne
+`GRANT UPDATE (highlights_ansicht) …` schlägt PATCH fehl, obwohl RLS die eigene Zeile erlaubt.
+Schritt 0 Z. 103 spricht nur von „bestehenden Profil-Regeln“.
+
+Vorschlag: In Schritt 0 und Kontrollblock: Spalte + CHECK (`NULL`/`'uebersicht'`/`'galerie'`) +
+`GRANT UPDATE (highlights_ansicht) ON public.profiles TO authenticated` + Prüfung
+`has_column_privilege(..., 'UPDATE')`.
+
+### 15. niedrig · Plan Schritt 4 · Kosten-Text veraltet
+
+E11 Z. 52 enthält die Schätzung; Schritt 4 Z. 108 fordert sie noch nachzutragen.
+
+Vorschlag: Schritt 4 auf „Kosten laut E11; Notaus und Nachlauf testen“ kürzen.
+
+### 16. niedrig · Plan E20 · `--fb-leiste-h` ist Guide-Muster, nicht Katleiste
+
+Blind `--fb-leiste-h` zu setzen wäre falsch. Katleiste hat keine solche Variable; sticky-Verhalten
+weichen ab (gleiche `top` wie Kopf, niedriger z-index).
+
+Vorschlag: „eigene CSS-Variable nach Messung (Handy, kompakt/offen, App); Muster analog Guide,
+nicht dieselbe Variable.“ `LeisteVerhalten` korrekt als `client.tsx` nennen.
+
+### 17. niedrig · Plan E15 / Schritt 5 · `PROFIL_SPALTEN` und GET-Inhalt
+
+Ohne Erweiterung von `PROFIL_SPALTEN` (`route.ts` Z. 14–18) liest keine Konto-Route die Spalte.
+Unklar, ob GET `/api/konto/highlights` die Ansicht auch **ohne** Personalisierung zurückgibt
+(E14-GET sonst leer wie `fuer-dich`).
+
+Vorschlag: Schritt 5: Spalte in `PROFIL_SPALTEN`/`KontoProfil`; GET liefert `highlights_ansicht`
+immer (eingeloggt), persönliche Karten nur mit Einwilligung – oder Ansicht über `/api/konto/ich`.
+
+### Keine neuen Widersprüche (Kern)
+
+- E14 GET (persönlich) und E15 PATCH (Ansicht) auf derselben Route sind mit zwei Exporten in einer
+  `route.ts` üblich und mit `kontoRoute` vereinbar.
+- E18-Sitemap-Folge und `eventsZuordnen` widersprechen sich nicht.
+- E3/E8 und dünne Monate bleiben konsistent.
+- Kalender weiter Entwurf: durch 5b + Risiko abgefangen, kein neuer Widerspruch.
+
+### Gesamturteil Nachprüfung
+
+baubereit: **nein**
+
+Befunde 1–13 sind inhaltlich eingearbeitet. Offen bleibt **Befund 14** (Spalten-UPDATE-Recht in
+Schritt 0) – ohne ihn ist E15 gegen den bestehenden Rechte-Schnitt nicht baubar. Befunde 15–17
+niedrig: mit demselben Plan-Nachzug oder im Bau. Danach reicht eine kurze Bestätigung zu Befund 14;
+Umsetzung nach Anhang A.
 )

@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 18.12.2026 · Status: **Bauplan, Cursor-Befunde 1–13 eingearbeitet (18.12.), zur Nachprüfung (Anhang A0), danach Freigabe** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`)
+Stand 18.12.2026 · Status: **Bauplan, Cursor-Befunde 1–17 eingearbeitet (18.12.), zur Vollprüfung (Anhang A2), danach Freigabe** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -58,7 +58,7 @@ schlage ich vor, sie werden mit der Freigabe verbindlich.
 | E17 | Startseite (Auftraggeber) | Die Ausblick-Box der Startseite (6 Einträge, `ausblickBox`) kommt künftig aus den Stadt-Highlights, verteilt über die Monate wie heute. |
 | E18 | Nur mit eigenem Bild (Auftraggeber) | Events ohne eigenes Bild (kein `bild_url` oder nur Symbolbild aus `web/public/fallback/`) erscheinen **nirgends im Ausblick**: weder in den Highlights noch in der Liste, auch nicht in der Startseiten-Box. Die Regel gehört in `istAusblickEvent` – damit ändert sich auch die Teil-Sitemap `ausblick` (Plan Sitemap-Indexierung E4); die Events bleiben über Entdecken, Ortsseiten und ihre eigene Seite erreichbar. Folge für die Sitemap: Ein solches Event fällt nach der bestehenden Zuordnung (`eventsZuordnen` in `web/lib/sitemap-gruppen.ts`) in die Gruppe `events`, wenn es im Nahbereich (Tag 0–60) liegt; liegt es weiter weg, steht es bis dahin in keiner Teil-Sitemap – das ist gewollt. Erkennung: `bild_url` ist gesetzt und zeigt nicht auf `/fallback/` (das Symbolbild ist nur ein Anzeige-Ersatz und steht praktisch nie in `bild_url`). Kaputte Bilder (Bild-Proxy 404) speichert heute niemand; der Start kommt ohne sie aus, nachgezogen wird erst, wenn Proxy-Fehler einmal gespeichert werden (Cursor 9). |
 | E19 | Kalender-Export mit Auswahl (Auftraggeber) | Kein Abo (verworfen). „In meinen Kalender“ öffnet unter der Leiste eine Auswahl mit **„Alle Events markieren“** und **„Eigene Auswahl erstellen“** (dazu „Abbrechen“). Im Auswahlmodus öffnen Kacheln nicht ihr Event; ein Tipp legt ein halbtransparentes grünes Overlay „Für Kalender-Export markiert“ darüber, ein zweiter Tipp nimmt es wieder weg. Nach „Eigene Auswahl erstellen“ heißt der Knopf sofort **„Erstelle deine Auswahl“** (zurückhaltend gefärbt), und alle nicht markierten Kacheln bekommen einen leichten Graufilter mit „Wird nicht exportiert“ – so ist sichtbar, dass der Auswahlmodus läuft. Sobald ein Event markiert ist, heißt der Knopf **„Auswahl exportieren (n)“** (wird die letzte Markierung entfernt, wieder „Erstelle deine Auswahl“); exportiert werden nur die markierten Events als eine `.ics`-Datei (Bausteine aus `docs/plan-kalender-export-2026-12-18.md`). „Alle Events markieren“ markiert alle Events der aktuellen Ansicht (Übersicht: alle Monate; Galerie: der gezeigte Monat); danach lässt sich einzeln abwählen. Stadtereignisse mit „Termin folgt“ sind nicht exportierbar. |
-| E20 | Klebende Leiste (Auftraggeber) | Am Handy (und am Desktop) klebt unter dem Website-Kopf eine Leiste: in der Galerie mit Ansichtsumschalter und „In meinen Kalender“, in der Übersicht zusätzlich mit der Monatsnavigation (Tipp springt zur Monatsspalte, der sichtbare Monat ist hervorgehoben). Die offene Export-Auswahl klebt mit. Der Abschnitt darf dafür kein `overflow: hidden` haben (`overflow: clip`). Die Leiste klebt nicht an der Fensterkante wie im Mockup (`top: 0`), sondern **unter dem klebenden Website-Kopf**: `top: var(--kleben-oben)` (enthält schon `--app-oben` der App-Hülle); am Handy zusätzlich unter der Kategorie-Leiste, solange diese klebt – nach dem Muster der Guide-Filterleiste (`--fb-leiste-h`, `LeisteVerhalten` in `web/components/rahmen.tsx`). Monatssprünge berücksichtigen die Höhe beider Leisten (Cursor 6). |
+| E20 | Klebende Leiste (Auftraggeber) | Am Handy (und am Desktop) klebt unter dem Website-Kopf eine Leiste: in der Galerie mit Ansichtsumschalter und „In meinen Kalender“, in der Übersicht zusätzlich mit der Monatsnavigation (Tipp springt zur Monatsspalte, der sichtbare Monat ist hervorgehoben). Die offene Export-Auswahl klebt mit. Der Abschnitt darf dafür kein `overflow: hidden` haben (`overflow: clip`). Die Leiste klebt nicht an der Fensterkante wie im Mockup (`top: 0`), sondern **unter dem klebenden Website-Kopf**: `top: var(--kleben-oben)` (enthält schon `--app-oben` der App-Hülle); am Handy zusätzlich unter der Kategorie-Leiste, solange diese klebt (`.katleiste`, mobil `sticky`, `z-index: 30`; Verhalten `LeisteVerhalten` in `web/components/client.tsx`). Dafür eine **eigene** CSS-Variable für die Höhe der Kategorie-Leiste, gemessen am Handy mit kompakter und offener Leiste und in der App – nach dem Muster der Guide-Filterleiste, aber nicht deren Variable `--fb-leiste-h`. Monatssprünge berücksichtigen die Höhe beider Leisten (Cursor 6, 16). |
 | E21 | Nach dem Export merken (Auftraggeber) | Nach dem Download fragt ein Dialog: „Im Kalender – auch merken?“ mit „Ja, merken“ (Standard-Fokus) und „Nein, danke“. Text je nach Anzahl („Soll er …“ / „Sollen sie …“ / „Sollen die 3 noch nicht gemerkten …“); schon gemerkte Events werden übersprungen. „Ja“ nutzt den bestehenden Merk-Weg (`web/lib/konto/merk-logik.ts`, `merk-store.ts`): mit Konto in die Konto-Merkliste (Regeln für sensible Events, Mindestalter und 500er-Grenze gelten unverändert; abgewiesene Events werden im Hinweis genannt), ohne Konto in die Geräte-Merkliste. Danach ein kurzer Hinweis („3 Events in deiner Merkliste“). Abbrechen per Esc oder Tipp daneben = „Nein“. |
 
 ### Fragen an den Auftraggeber
@@ -100,13 +100,13 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 
 | Nr. | Schritt | Inhalt |
 |---|---|---|
-| 0 | SQL | `database/ausblick_highlights_<datum>.sql`: Spalten an `orte` (E10), `events` (`highlight`, `bekanntheit`) und `profiles` (`highlights_ansicht`, E15, nur eigene Zeile über die bestehenden Profil-Regeln), Tabelle `stadtereignisse` mit RLS (lesen öffentlich, schreiben nur Service-Rolle) und Kontrollblock. Führt der Auftraggeber aus. |
+| 0 | SQL | `database/ausblick_highlights_<datum>.sql`: Spalten an `orte` (E10), `events` (`highlight`, `bekanntheit`) und `profiles` (`highlights_ansicht` mit CHECK `NULL`/`'uebersicht'`/`'galerie'`, E15; die RLS-Regel „Eigenes Profil ändern“ erlaubt nur die eigene Zeile, das Spaltenrecht kommt aber nicht von allein – `konten_2026-11-16.sql` gibt `authenticated` UPDATE nur auf vier Spalten –, deshalb `GRANT UPDATE (highlights_ansicht) ON public.profiles TO authenticated` und im Kontrollblock `has_column_privilege('authenticated', 'public.profiles', 'highlights_ansicht', 'UPDATE')`, Cursor 14), Tabelle `stadtereignisse` mit RLS (lesen öffentlich, schreiben nur Service-Rolle) und Kontrollblock. Führt der Auftraggeber aus. |
 | 1 | Daten | Kapazitäten nach Prüf-Agent und Durchsicht durch den Auftraggeber importieren (E10). Stadtereignisse importieren, vorher jeden Termin gegen seine Quelle prüfen. Unsichere Termine (Rheinkirmes-Ende, Frankreichfest, Lichterfest) stehen bis zur Bestätigung als „Termin folgt“. |
 | 2 | Ausblick ab heute, nur mit eigenem Bild | Regel E18 in `istAusblickEvent` (Tests). |
 | 2b | Ausblick ab heute | Nur die **Seite** ändert sich: `ausblickLaden` nimmt den Nahpool (Tag 0–60) und den Fernpool. Die Teil-Sitemaps bleiben unverändert nach Plan Sitemap-Indexierung E4: Jedes Ausblick-Event steht – unabhängig vom Datum, also schon heute Tag 0–365 – in `ausblick` und nicht in `events`; durch E18 werden es weniger (Cursor 1, 7). **Seitengröße** messen (heute `/ausblick` 1,04 MB roh, 85 kB gzip, nur Fernpool): Ziel nach dem Bau höchstens 1,5 MB roh und 130 kB gzip. Liegt die Seite darüber, rendert der Server die Liste nur bis Ende des übernächsten Monats und lädt spätere Monate per „Weitere Monate zeigen“ nach (Cursor 3). Tests anpassen. |
 | 3 | Highlight-Wert und Auswahl | `web/lib/highlights.ts` (rein, getestet): Wert, Vielfalt, 12 je Monat, Mischung 8 + 4 mit Auffüllen. |
-| 4 | Bekanntheit per KI | Frage in `pipeline/categorizer.py`, Notaus, Nachlauf für den Bestand, Python-Tests. Kosten schätzen und im Plan nachtragen. |
-| 5 | Personalisierung | Route `/api/konto/highlights`. Nutzt die Logik von „Für dich“, Einwilligung, sensible Events und Gründe. Tests. |
+| 4 | Bekanntheit per KI | Frage in `pipeline/categorizer.py`, Nachlauf für den Bestand, Python-Tests. Kosten laut E11; Notaus und Nachlauf testen (Cursor 15). |
+| 5 | Personalisierung | Route `/api/konto/highlights` (`kontoRoute`): `GET` liefert immer `highlights_ansicht` (eingeloggt), die persönlichen Karten nur mit Einwilligung; `PATCH` setzt nur die Ansicht. Spalte in `PROFIL_SPALTEN` und `KontoProfil` (`web/lib/konto/route.ts`) aufnehmen (Cursor 17). Nutzt die Logik von „Für dich“, Einwilligung, sensible Events und Gründe. Tests. |
 | 5b | Kalender-Bausteine | Aus `docs/plan-kalender-export-2026-12-18.md` mindestens K4, K5 und K8 (`web/lib/kalender.ts`, Route `/api/kalender?ids=`, Schalter) sowie der App-Weg K6. Voraussetzung: Kalender-Plan freigegeben. Ohne diesen Schritt kann Schritt 6 den Export nicht abnehmen (Cursor 5). |
 | 6 | Darstellung | Filter-Chip, eingeklappter Abschnitt, Ansichten B und A, Umschalter mit Speichern, klebende Leiste (E20), Kalender-Export mit Auswahl (E19) und Merkliste-Frage (E21), Band der Stadtereignisse, Texte für eingeloggt und nicht eingeloggt, Handy und Desktop, helles und dunkles Design, Tastatur und Vorlesen. Barrierefreiheit (Cursor 11): Im Auswahlmodus ist jede Kachel ein Umschalter (`button` mit `aria-pressed`) statt ein Link, der Overlay-Text ist Teil der Beschriftung; der Merkliste-Dialog hat `role="dialog"`, `aria-modal`, eine Fokusfalle, Fokus auf „Ja, merken“, Esc und Tipp daneben = „Nein“, danach Fokus zurück auf den Export-Knopf. Datenschutzerklärung ergänzen (E15). |
 | 6b | Startseite | Ausblick-Box aus den Stadt-Highlights (E17). |
@@ -167,6 +167,10 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
   Ausweg (3); Kandidaten = Ausblick-Events, Grundstufe kein Signal mehr, KI nur für Kandidaten (4, 12); neuer Schritt
   5b Kalender-Bausteine (5); Leiste unter `--kleben-oben` und Kategorie-Leiste (6); Quellen aus `events.quellen` (8);
   Bildregel ohne „kaputt“-Liste (9); Datenschutz (10); Barrierefreiheit (11); Abnahme für `HIGHLIGHT_KI_AUS` (13).
+- 18.12.2026: Nachprüfung (Anhang A1): 1–13 bestätigt. Neue Befunde eingearbeitet: Spaltenrecht
+  `GRANT UPDATE (highlights_ansicht)` mit Kontrolle in Schritt 0 (14, mittel); Schritt 4 ohne veralteten Kosten-Satz
+  (15); eigene Variable für die Kategorie-Leiste statt `--fb-leiste-h` (16); `PROFIL_SPALTEN` und Inhalt von `GET`
+  (17). Vollprüfung des ganzen Plans beauftragt (Anhang A2).
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -215,6 +219,34 @@ eventsZuordnen in web/lib/sitemap-gruppen.ts?), E11 (Kandidatenkreis, Kosten), E
 App), Abschnitt 4 (Grundstufe entfernt, events.quellen), Schritte 0, 2b (Sitemap, Seitengröße mit Ziel und Ausweg),
 5b, 6, Abnahme 1, 5, 9–11, Risiken. Neue Widersprüche? Befunde ab 14 mit Schwere und Vorschlag. Ergänze den Bericht
 um „Nachprüfung“ und schließe mit „baubereit: ja/nein“.
+```
+
+## Anhang A2 – Vollprüfung des ganzen Bauplans (vor dem Bau)
+
+```text
+Vollprüfung des Bauplans docs/plan-ausblick-highlights-2026-12-18.md im Projekt DiesDasDüsseldorf (C:\Claude_DDD),
+Stand nach den Befunden 1–17. Prüfe den GANZEN Plan von vorn bis hinten, nicht nur die bisherigen Befunde: jede
+Entscheidung E1–E21, Abschnitt 4 (Highlight-Wert, persönliche Punkte), alle Schritte 0–8 einschließlich 2b, 5b und
+6b, Abnahme, Risiken, Historie. Nichts ändern außer deinem Bericht, nicht pushen. Grundlage CLAUDE.md.
+Lies dazu vollständig: die Design-Referenz docs/mockups/ausblick-highlights-2026-12-18.html (Markup, CSS und JS: Texte
+eingeloggt/nicht eingeloggt, Ansichten, Monatsnavigation, Kalender-Auswahl mit Graufilter, Merkliste-Dialog), den
+abhängigen Plan docs/plan-kalender-export-2026-12-18.md, die Recherche docs/highlights/*.csv und deinen bisherigen
+Bericht docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md.
+Halte jede Aussage des Plans gegen den Code, mindestens: web/lib/ausblick.ts, daten.ts, sitemap.ts,
+sitemap-gruppen.ts, ableitungen.ts (grundstufe, istHeimspiel, ZUGPFERD_*), fuer-dich.ts, symbolbild.ts, bilder.ts,
+konto/route.ts, konto/vorlieben.ts, konto/merk-logik.ts, konto/merk-store.ts, web/app/ausblick, web/app/page.tsx
+(Startseiten-Box), web/components/rahmen.tsx und client.tsx (LeisteVerhalten), web/app/globals.css,
+web/app/datenschutz/page.tsx, web/lib/schalter.ts, web/app/admin (Events, Orte), pipeline/categorizer.py,
+pipeline/deduplication.py, database/konten_2026-11-16.sql und die übrigen profiles-/orte-/events-SQL-Dateien.
+Fragen, die beantwortet sein müssen:
+1. Ist jeder Schritt mit dem bestehenden Code baubar (Dateien, Funktionen, Spalten, Rechte, RLS, Schalter)?
+2. Widersprechen sich Entscheidungen, Schritte, Abnahme oder Mockup irgendwo?
+3. Fehlt ein Schritt (SQL, Daten, Tests, Datenschutz, Admin, App, Dunkelmodus, Leistung, Rückweg)?
+4. Stimmen alle Zahlen und Grenzen (12 je Monat, 8 + 4, 4/6/1, Schwelle 25, Seitengröße, Kosten)?
+5. Sind Sicherheit und Datenschutz in Ordnung (Konto-Routen, Einwilligung, sensible Events, Caching)?
+6. Ist die Abnahme vollständig und prüfbar?
+Bericht: Abschnitt „Vollprüfung“ an docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md anhängen, Befunde
+ab 18 mit Schwere (hoch/mittel/niedrig), Planstelle bzw. Datei:Zeile und Vorschlag; am Ende „baubereit: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)
