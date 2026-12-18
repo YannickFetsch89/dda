@@ -3,9 +3,8 @@
 Grundlage: `docs/plan-ausblick-highlights-2026-12-18.md` (Bauplan, Anhang A0; Nachprüfung Anhang A1), `CLAUDE.md`.
 Nichts geändert außer diesem Bericht. Nicht gepusht.
 
-**Nachprüfung:** Befunde 14–17.
-**Vollprüfung:** Befunde 18–24.
-**Zweite Vollprüfung:** Abschnitt am Ende; Ergebnis **baubereit: nein** (Befund 25).
+**Nachprüfung:** Befunde 14–17 · **Vollprüfung:** 18–24 · **Zweite:** 25–28 ·
+**Dritte Vollprüfung:** Abschnitt am Ende; Ergebnis **baubereit: ja**.
 
 Gelesen und gegen den Code gehalten: Design-Referenz
 `docs/mockups/ausblick-highlights-2026-12-18.html` (als Datei; Browser `file://` war gesperrt,
@@ -634,10 +633,95 @@ Ausblick-Nutzen.
 
 ### Gesamturteil Zweite Vollprüfung
 
-baubereit: **nein**
+baubereit: **nein** *(Stand A3; 25–28 danach eingearbeitet – siehe Dritte Vollprüfung)*
 
-Ein **mittel**-Punkt bleibt: **Befund 25** (E8 Caps vs. E9 Redaktion „ja“). Nach einem klaren Satz
-im Plan dazu ist der Bauplan freigabefähig; 26–28 können mit oder im Bau. Befunde 1–24 sind
-eingearbeitet und erzeugen keine weiteren Blocker (E11-Näherung und `ausblick_highlight` ok,
-Mockup-Gründe ok).
+Ein **mittel**-Punkt war **Befund 25** (E8 Caps vs. E9 Redaktion „ja“).
+
+---
+
+## Dritte Vollprüfung (18.12.2026, Anhang A4)
+
+Grundlage: Plan-Stand „Cursor-Befunde 1–28 eingearbeitet“, Historie Z. 189–191. Erneut der ganze
+Plan E1–E21, Abschnitt 4, Schritte 0–8, Abnahme 1–16, Risiken; Mockup; Kalender-Plan (Entwurf);
+`docs/highlights/*.csv`; bisheriger Bericht. Code wie A2/A3 inkl. `fuer-dich.ts`,
+`admin/orte.ts` (`STAMMDATEN_FELDER`, `stammdatenPruefen`). Nichts geändert außer diesem Bericht.
+Nicht gepusht.
+
+Maßstab: **baubereit: ja** nur ohne offene **hoch**/**mittel**.
+
+### Bestätigung Korrekturen 25–28
+
+| Nr. | Erledigt? | Beleg |
+|---|---|---|
+| 25 Caps auch für „ja“ | ja | E8 Z. 49, E9 Z. 50, Schritt 3 Z. 108, Abnahme 11 Z. 136–138 – gleiche Regel |
+| 26 `STAMMDATEN_FELDER` | ja | Schritt 7 Z. 114 |
+| 27 Merkmal-Punkte 5 | ja | Abschnitt 4 Z. 91–93; Trefferregeln wie `fuer-dich.ts` Z. 183–192 |
+| 28 Kosten laufend/Nachlauf | ja | E11 Z. 52 |
+
+### Sechs Pflichtfragen
+
+**1. Baubar?** Ja. Alle Schritte hängen an vorhandenen Mustern (Ausblick/Pools/Sitemap, `kontoRoute`,
+Merk-Weg, Admin-Whitelists, `schalter.ts`). Kalender weiter Entwurf → 5b/Risiko, kein Plan-Blocker.
+Kapazitätsfelder in `STAMMDATEN_FELDER` brauchen in `stammdatenPruefen` eigene Zweige (Zahl/Klasse/
+Quelle) – im Bau laut Schritt 7, kein Konflikt mit CSV-Sperren oder Spielstätten-Text-Sperre
+(Befund 30 nur Feinschliff).
+
+**2. Widersprüche?** Keine hoch/mittel. E8/E9/Schritt 3/Abnahme 11 zur Vielfalt bei „ja“ deckungsgleich.
+Abs. 4-Tabelle sagt noch knapp „ja → immer dabei“ ohne „innerhalb E8“ (29, niedrig). Merkmal:
+Treffer wie Für-dich, Punkte bewusst einmal 5 (nicht stapelnd wie `gewicht: 1` je Merkmal) – klar
+genug. Mockup-Gründe weiter passend. E11-Näherung unverändert ok.
+
+**3. Fehlende Schritte?** Nein. SQL, Daten, Tests, Datenschutz, Admin, App (5b), Dunkelmodus,
+Leistung (2b), Rückweg vorhanden.
+
+**4. Zahlen?** 12 / 8+4 / Dedup / 4/6/1 inkl. „ja“ / Schwelle 25 / Seitengröße / Kosten – stimmig.
+Heimspiel-Cap gilt über „Die Grenzen“ in E8 auch für „ja“ (Abnahme 11).
+
+**5. Sicherheit / Datenschutz?** Unverändert in Ordnung.
+
+**6. Abnahme?** 1–16 vollständig und prüfbar; Abnahme 11 jetzt eindeutig.
+
+### Korrekturen 25–28 im Detail
+
+**Vielfalt / Redaktion:** E8 legt Caps inkl. „ja“ fest (Auswahl nach Wert, dann Beliebtheit). E9
+relativiert „immer dabei“ ausdrücklich auf diese Caps. Schritt 3 fordert Test mit fünf „ja“ eines
+Hauses. Abnahme 11 wiederholt denselben Satz. Kein neuer Widerspruch.
+
+**Merkmale:** Plan Z. 92–93: einmal 5 Punkte, Match-Regeln wie `merkmalTrifft` in `fuer-dich.ts`
+(kostenlos / mit-kindern→familie / abends≥17 / tagsüber&lt;17 / Wochenende). Abweichung zum
+Für-dich-Stapeln mehrerer `gewicht: 1` ist mit „höchstens einmal 5“ beabsichtigt und baubar.
+
+**STAMMDATEN_FELDER:** Schritt 7 nennt die drei Kapazitätsfelder. `stammdatenPruefen` behandelt
+heute unbekannte Keys als Text mit `LAENGEN[k]` (`orte.ts` Z. 120–124) – ohne neue Zweige würden
+Zahlen/Enums falsch laufen. Das ist Bauaufgabe aus Schritt 7, kein Widerspruch zur bestehenden
+Prüfung (CSV_FELDER enthält Kapazität nicht; Spielstätten-Beschreibung bleibt gesperrt). E10:
+Kinos/Museen ohne Klasse → leer muss erlaubt sein (30).
+
+### Neue Befunde (ab 29)
+
+### 29. niedrig · Plan Abschnitt 4 · Redaktionszeile ohne Caps-Hinweis
+
+Tabelle Z. 86: „ja → immer dabei · nein → nie“. E9/E8 schränken „immer“ ein.
+
+Vorschlag: „ja → dabei (innerhalb E8) · nein → nie“.
+
+### 30. niedrig · Plan Schritt 7 / E10 · Klasse leer für Kinos/Museen
+
+Prüfregel „Klasse nur S/M/L/XL“ muss **leer/NULL** erlauben (E10). `kapazitaet`/`kapazitaet_quelle`
+in `stammdatenPruefen` als Zahl bzw. Text+URL, nicht über den generischen String-Zweig.
+
+Vorschlag: In Schritt 7 „Klasse S/M/L/XL oder leer“ und explizite Prüfzweige nennen.
+
+### Geprüft ohne neuen Befund (Kern)
+
+- E1–E7, E10–E21; Mockup eingeklappt; Sitemap/E18; GRANT/E15; Sticky/E20; Dedup; 5b; Abnahme 1–16;
+  Risiken; Historie A4. Kein hoch/mittel offen.
+
+### Gesamturteil Dritte Vollprüfung
+
+baubereit: **ja**
+
+Befunde 1–28 sind eingearbeitet; 25–28 erzeugen keine neuen Blocker. Nur niedrige Feinschliffe 29–30
+(Formulierung Abs. 4, leere Kapazitätsklasse im Admin) – mit Freigabe oder im Bau. Der Bauplan ist
+entscheidungsfest und gegen den bestehenden Code anschlussfähig. Umsetzung danach Anhang A.
 )

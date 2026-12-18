@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 18.12.2026 · Status: **Bauplan, Cursor-Befunde 1–28 eingearbeitet (18.12.), zur dritten Vollprüfung (Anhang A4), danach Freigabe** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
+Stand 18.12.2026 · Status: **Bauplan, baubereit laut Cursor (dritte Vollprüfung 18.12.), Befunde 1–30 eingearbeitet – wartet auf die Freigabe zum Bau** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -83,7 +83,7 @@ Startgewichte, die nach dem ersten echten Lauf angepasst werden (Abnahme 8):
 | Bekanntheit | `events.bekanntheit` (KI) | (Stufe − 1) × 8, also 0–32 |
 | Mehrere Quellen | JSONB `events.quellen` (gesetzt in `pipeline/deduplication.py`; es gibt keine Tabelle `event_quellen`), Länge − 1 = weitere Quellen. Die Website lädt die Spalte heute nicht (`SPALTEN_VARIANTEN` in `web/lib/daten.ts`) – Schritt 3 lädt sie für die Berechnung nach (Cursor 8) | +5 je weitere Quelle, höchstens 15 |
 | Mehrere Tage oder Serie | `datum_bis`, Bündelung | +5 |
-| Redaktion | `events.ausblick_highlight` | ja → immer dabei · nein → nie |
+| Redaktion | `events.ausblick_highlight` | ja → dabei, innerhalb der Vielfaltsgrenzen aus E8 · nein → nie (Cursor 29) |
 
 **Kandidaten** sind genau die Ausblick-Events (`istAusblickEvent` mit E18) – alle haben Grundstufe 3, deshalb ist die Grundstufe kein Signal im Wert (Cursor 4). Ausgeschlossen bleiben abgesagte und abgelehnte Events, Stammformate, sensible Events und Events ohne eigenes Bild (E18). Bei Gleichstand gilt die
 bestehende Beliebtheit (`nachBeliebtheit`).
@@ -111,7 +111,7 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 | 5b | Kalender-Bausteine | Aus `docs/plan-kalender-export-2026-12-18.md` mindestens K4, K5 und K8 (`web/lib/kalender.ts`, Route `/api/kalender?ids=`, Schalter) sowie der App-Weg K6. Voraussetzung: Kalender-Plan freigegeben. Ohne diesen Schritt kann Schritt 6 den Export nicht abnehmen (Cursor 5). |
 | 6 | Darstellung | Filter-Chip, eingeklappter Abschnitt, Ansichten B und A, Umschalter mit Speichern, klebende Leiste (E20), Kalender-Export mit Auswahl (E19) und Merkliste-Frage (E21), Band der Stadtereignisse, Texte für eingeloggt und nicht eingeloggt, Handy und Desktop, helles und dunkles Design, Tastatur und Vorlesen. Barrierefreiheit (Cursor 11): Im Auswahlmodus ist jede Kachel ein Umschalter (`button` mit `aria-pressed`) statt ein Link, der Overlay-Text ist Teil der Beschriftung; der Merkliste-Dialog hat `role="dialog"`, `aria-modal`, eine Fokusfalle, Fokus auf „Ja, merken“, Esc und Tipp daneben = „Nein“, danach Fokus zurück auf den Export-Knopf. Datenschutzerklärung ergänzen (E15). |
 | 6b | Startseite | Ausblick-Box aus den Stadt-Highlights (E17). |
-| 7 | Admin | „Ausblick-Highlight“ ja/nein/leer an Events, Kapazität an Orten, Seite „Stadtereignisse“. KI-Schätzung der Kapazität für neue Spielstätten. Felder in die Whitelists `BEARBEITBAR` (`web/lib/admin/events.ts`, für `ausblick_highlight`) und `STAMMDATEN_FELDER` (`web/lib/admin/orte.ts`, für `kapazitaet`, `kapazitaet_klasse`, `kapazitaet_quelle`; Cursor 26), Prüfregeln (`ausblick_highlight` nur `ja`/`nein`/leer, Klasse nur S/M/L/XL, Kapazität ganze Zahl > 0), Änderungen in `redaktion_felder` und im Admin-Protokoll, Tests (Cursor 23). |
+| 7 | Admin | „Ausblick-Highlight“ ja/nein/leer an Events, Kapazität an Orten, Seite „Stadtereignisse“. KI-Schätzung der Kapazität für neue Spielstätten. Felder in die Whitelists `BEARBEITBAR` (`web/lib/admin/events.ts`, für `ausblick_highlight`) und `STAMMDATEN_FELDER` (`web/lib/admin/orte.ts`, für `kapazitaet`, `kapazitaet_klasse`, `kapazitaet_quelle`; Cursor 26), Prüfregeln (`ausblick_highlight` nur `ja`/`nein`/leer; `kapazitaet_klasse` S/M/L/XL **oder leer** – Kinos und Museen bleiben ohne Klasse, E10; in `stammdatenPruefen` eigene Zweige statt des allgemeinen Text-Zweigs: `kapazitaet` ganze Zahl > 0 oder leer, `kapazitaet_quelle` belegt/geschätzt plus gültige https-URL oder leer; Cursor 30), Änderungen in `redaktion_felder` und im Admin-Protokoll, Tests (Cursor 23). |
 | 8 | Prüfung und Livegang | Cursor-Prüfung (Anhang A). Danach Deploy mit Schalter aus, Schalter an nach der Abnahme. |
 
 ## 6. Abnahme
@@ -189,6 +189,10 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 - 18.12.2026: Zweite Vollprüfung (A3), „baubereit: nein“ nur wegen 25 – eingearbeitet: Vielfaltsgrenzen gelten auch
   für Redaktion „ja“ (25, mittel); Kapazität in `STAMMDATEN_FELDER` (26); Merkmal-Punkte 5 (27); Kosten getrennt nach
   laufend und Nachlauf (28). Dritte Vollprüfung beauftragt (Anhang A4).
+- 18.12.2026: Dritte Vollprüfung (A4): „baubereit: ja“. Niedrige Befunde eingearbeitet: Redaktionszeile in Abschnitt 4
+  mit Vielfaltsgrenzen (29); leere Größenklasse für Kinos und Museen erlaubt, eigene Prüfzweige in
+  `stammdatenPruefen` (30). Ortsgrößen vom Auftraggeber entschieden: Castello 3.300 (XL), zakk – Halle Klasse L
+  (`docs/highlights/kapazitaet-pruefung-2026-12-18.csv`).
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
