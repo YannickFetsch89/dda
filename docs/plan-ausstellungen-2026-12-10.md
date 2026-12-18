@@ -1,9 +1,9 @@
 # Plan: Laufende Ausstellungen – einmal gespeichert, mit Beginn und Ende, auf der Website auffindbar – erste Fassung
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
-(Anhang B); Q1–Q7, Nr. 16 und Nr. 24 entschieden. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit
-eigenem OK; Schritt 0 (Messung, nur lesen) läuft. Jeder Push ist ein Live-Deploy; SQL führt der Auftraggeber im
-Supabase-SQL-Editor aus.
+(Anhang B); Q1–Q7, Nr. 16 und Nr. 24 entschieden. **Schritt 0 erledigt (Anhang C)**; drei Befunde daraus (Nr. 29–31)
+brauchen die Entscheidung des Auftraggebers, bevor Schritt 1 beginnt. Gebaut wird Schritt für Schritt (Abschnitt 5),
+jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy; SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
 uns fast nie auffindbar sind.
@@ -460,6 +460,45 @@ Rückweg je Schritt: Commit zurücknehmen. Die Daten sind nur neue Zeilen; Schri
 
 ---
 
+## Anhang C: Messung Schritt 0 (18.12.2026, nur gelesen)
+
+Vorgehen: Die Häuser-Scraper lokal ohne Datenbank, ihre Auswertungsfunktionen mit einem frühen „heute“ (2020-01-01) und
+weitem Fenster aufgerufen – so bleibt sichtbar, was der Filter „Beginn vor heute“ heute verwirft. Kunstsammlung: dazu die
+vier Detailseiten. VisitDüsseldorf: 44 Seiten mit mindestens fünf künftigen Tageszeilen im Bestand ermittelt, die 29 ohne
+Führungen bei VisitDüsseldorf geladen und die Regel aus 4.1 (Nr. 24–28) angewendet. Bestand: Website-Pool über den
+anon-Schlüssel (nur lesen), 12.522 Zeilen ab 01.09.2026, davon 5.587 ab heute. Abstand 2 s je Abruf, nichts geschrieben.
+
+| Quelle | Laufende Ausstellungen | davon mit Ende | Befund |
+|---|---|---|---|
+| Kunstsammlung NRW | 4 (Franz Marc, Playground, Thomas Schütte, Julia Phillips) | 4 – **nur auf der Detailseite** („12.9.2026 — 24.1.2027“, „25.4.2026 — 9.5.2027“, „14.11.2026 — 11.4.2027“, „9.10.2026 — 29.8.2027“); Liste und JSON-LD nennen kein Ende | wie 4.1 geplant. Im Bestand **72 Lauftags-Zeilen** dieser vier seit 27.10. (je Lauf eine), 34 davon mit 11:00 aus dem Mischen mit Rausgegangen → Aufräumen 4.6 |
+| Stadtbüchereien | 7 laufend, 5 künftig (Fotoclub72, „Dankbar für …“, Brabczewski, „Wo Farben den Winter berühren“, Fotobuchpreis, „Wege ins Ausland“, Adventtreff; ab Januar Dehne, Fitzner, QUERulant, Rock im Apollo, „Nicht gegeneinander …“) | alle – als Spanne **im HTML der Liste** („28.09.2026 - 18.12.2026“) | JSON-LD ist leer, der Scraper nutzt den HTML-Zweig und liest das Ende nicht: künftige Ausstellungen stehen nur am ersten Tag, laufende fehlen. 8 Bestandszeilen „Ausstellung“, keine mit `datum_bis` → **Nr. 31** |
+| Kunsthalle (Kalender) | 0 (einziger Eintrag mit vergangenem Beginn: „Verlängerte Öffnungszeiten“) | – | Die Kunsthallen-Ausstellungen (Gregor Schneider, Julia Reisinger) kommen über VisitDüsseldorf |
+| Filmmuseum | 0 (Kinoprogramm, Einzeltermine) | – | nichts zu tun |
+| NRW-Forum | 0 (30 Einträge, alle Einzeltermine ab heute) | – | bleibt nach Q1 draußen |
+| Kulturportal | 0 (12 Teaser, keiner mit `endDate`) | – | Änderung aus 4.1 schadet nicht, bringt derzeit nichts |
+| VisitDüsseldorf | **17 Seiten** treffen die Regel, mit **571 künftigen Tageszeilen** im Bestand (Gregor Schneider 89, Substantial Changes/KAI 10 94, Dirck Schey 57, GYM 54, Fotobuchpreis 39, Ruth Weber 33, Reisinger 27, „Nicht gegeneinander …“ 27, „I, etcetera“ 24, Aoki/Troesser 23, Rock im Apollo 21, Hexenkessel 19, Brigitte Dams 17, Seitenwechsel 16, Bierbrauer 13, Silberblick 11, Glück der Zukunft 7) | alle (`firstDate`/`lastDate`); Öffnungsregeln: 10× zwei, 4× eine, 3× drei – keine über drei | Gegenbeispiele richtig „nein“: Kom(m)ödchen, NeinHorn, Winter Village (Markt), Glöckner, Stereophonic, Sonntagsorgel, Hamlet. **Falsch „nein“:** „In glänzender Gesellschaft – Die Porzellan-Sammlung van Meeteren“ (Hetjens, 03.12.2026–30.05.2027, 77 Zeilen) wegen „Sammlung“ im Titel → **Nr. 29**. Drei Ausstellungen der Zentralbibliothek stehen zusätzlich bei den Stadtbüchereien (Fotobuchpreis, Rock im Apollo, „Nicht gegeneinander …“) → Abgleich über Titel und Ort nötig (Nr. 31) |
+| Rausgegangen | Tageskopien der Ausstellungen: 15 mit exakt dem Ausstellungstitel (Franz Marc 7, Playground 7, Thomas Schütte 1), jeweils am Lauftag | – | **alle mit 11:00** (Öffnungszeit), keine ohne Uhrzeit → die Bedingung „ohne Uhrzeit“ aus 4.4 trifft 0 von 15 → **Nr. 30**. Echte Termine mit eigenem Titel (Eröffnung, Sneak Peek, „Eintritt frei von 15–18 Uhr“, meet+talk, Führungen) sind keine Kopien und bleiben |
+
+**Menge (Q6):** Statt heute rund 570 künftiger VisitDüsseldorf-Tageszeilen plus vier neuer Kunstsammlung-Zeilen je Lauf
+entstehen etwa 4 + 12 + 18 = **34 Ausstellungs-Zeilen** (Kunstsammlung, Stadtbüchereien, VisitDüsseldorf, ohne
+Dubletten zwischen Stadtbüchereien und VisitDüsseldorf weniger). Das KI-Kontingent wird entlastet, nicht belastet.
+Ohne Beginn und Ende (nur „aktuell“) war in keiner Quelle ein Eintrag; „Ende offen“ (4.8) kommt derzeit nicht vor.
+
+**Befunde aus der Messung (Vorschläge, Auftraggeber entscheidet):**
+- **Nr. 29 (mittel), Q3 genauer fassen:** Das Wort „Sammlung“ im Titel schließt auch Sonderausstellungen über eine
+  Sammlung aus (Porzellan-Sammlung van Meeteren, mit Ende 30.05.2027). Vorschlag: ausgeschlossen werden nur
+  „Dauerausstellung“, „Ständige Sammlung“ und Titel, die nur „<Haus> Sammlung“ heißen (z. B. „K21 Sammlung“), sowie
+  Einträge ohne Ende. „Sammlung“ in einem Titel mit echtem Ende ist eine Sonderausstellung.
+- **Nr. 30 (mittel), 4.4 Rausgegangen:** Kopien tragen die Öffnungszeit (11:00), nicht „keine Uhrzeit“. Vorschlag:
+  gemischt wird bei **gleichem** Titel (normalisiert, wie `_titel_norm`) und passendem Haus/Ort, Tag in der Spanne –
+  unabhängig von der Uhrzeit. Abweichende Titel bleiben eigene Events. Gleicher Titel mit anderer Uhrzeit als der
+  Öffnung (z. B. 19:00) ist selten; er wird ebenfalls gemischt, die Ausstellung behält ihre Spanne.
+- **Nr. 31 (mittel), 4.1 Stadtbüchereien:** Nicht JSON-LD, sondern die Spanne „TT.MM.JJJJ - TT.MM.JJJJ“ der Liste im
+  HTML-Zweig lesen (`spanne_parsen`); Kategorie „Ausstellung“ oder „Ausstellung“ im Titel. Der Adventtreff (Spanne, aber
+  keine Ausstellung) bleibt wie heute. Drei Ausstellungen der Zentralbibliothek kommen auch über VisitDüsseldorf: der
+  Abgleich in `deduplizieren` muss gleiche Titel mit unterschiedlicher Ortsschreibweise („Zentralbibliothek im KAP1“)
+  über die Spanne zusammenführen; Stadtbüchereien als Haus gehen vor.
+
 ## Anhang A: Prüfliste für Cursor
 
 ```
@@ -578,3 +617,4 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
 - 18.12.2026: Claude prüft Runde 5: Nr. 25 und 26 angenommen; Nr. 27 ergänzt (gezieltes Nachladen der Ausstellungs-Seiten, `CACHE_VERSION` bleibt). Plan zur Freigabe.
 - 18.12.2026: Cursor-Prüfung Runde 6 (gesamter Plan nach der Überarbeitung). Abschnitte 1–4.8 und 5–7 ohne neuen Widerspruch zu den angenommenen Befunden. Nr. 28 zum Nachladen. Keine Rückfrage. Kein Code, kein SQL, kein Commit.
 - 18.12.2026: Claude prüft Runde 6: Nr. 28 angenommen. Auftraggeber gibt den Plan frei und beauftragt Schritt 0.
+- 18.12.2026: Schritt 0 gemessen (Anhang C): Kunstsammlung 4, Stadtbüchereien 7+5, VisitDüsseldorf 17 Ausstellungen; Rausgegangen-Kopien mit 11:00. Befunde Nr. 29–31 zur Entscheidung.
