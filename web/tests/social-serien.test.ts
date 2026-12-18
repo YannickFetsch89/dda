@@ -67,6 +67,11 @@ describe("Serie, Typ, Folienplan (F2, F18, F39)", () => {
     expect(regelFuer("wochenende", "gratis")).toEqual({ ziel: 8, mindest: 4, karussell: true });
     expect(regelFuer("wochenende", "klassisch")).toEqual({ ziel: 8, mindest: 2, karussell: true });
     expect(regelFuer("mitte-woche", "unter10")).toEqual(SERIEN_REGEL.unter10);
+    // Story „Heute“: 5 unter der Woche, 8 am Samstag/Sonntag
+    expect(regelFuer("story-heute", "klassisch", "2026-12-18").ziel).toBe(5);
+    expect(regelFuer("story-heute", "klassisch", "2026-12-19").ziel).toBe(8);
+    expect(regelFuer("story-heute", "klassisch", "2026-12-20").ziel).toBe(8);
+    expect(regelFuer("story-heute", "klassisch", "2026-12-21").ziel).toBe(5);
   });
 });
 
