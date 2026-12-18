@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 18.12.2026 · Status: **Bauplan, zur Cursor-Prüfung (Anhang A), danach Freigabe** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`)
+Stand 18.12.2026 · Status: **Bauplan, Cursor-Befunde 1–13 eingearbeitet (18.12.), zur Nachprüfung (Anhang A0), danach Freigabe** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -49,16 +49,16 @@ schlage ich vor, sie werden mit der Freigabe verbindlich.
 | E8 | Vielfalt (Auftraggeber) | Je Monat höchstens **4** Highlights aus demselben Haus, höchstens **6** aus derselben Kategorie und höchstens 1 Heimspiel je Verein. Gleicher Titel am gleichen Ort erscheint nur einmal (Bündelung wie heute). |
 | E9 | Redaktion (Vorschlag) | Neues Feld `events.highlight` (leer / ja / nein). „ja“ ist immer dabei und steht vor den anderen, zählt aber in die 12. „nein“ ist nie dabei. Pflege im Admin unter Events → Bearbeiten. |
 | E10 | Ortsgrößen (Auftraggeber + Vorschlag) | Neue Spalten `orte.kapazitaet` (Zahl, ungefähr), `kapazitaet_klasse` (S/M/L/XL) und `kapazitaet_quelle` (belegt/geschätzt + URL). Startbestand aus der Recherche (241 Orte, 43 belegt), danach eine zweite, unabhängige Prüfung durch einen Agenten (`docs/highlights/kapazitaet-pruefung-2026-12-18.csv`). Der Auftraggeber sieht das Ergebnis vor der Freigabe durch, kontrolliert und ergänzt Fehlendes. Neue Spielstätten bekommen eine KI-Schätzung (Claude, „geschätzt“), korrigierbar im Admin unter Orte. Kinos und Museen bekommen keine Klasse, weil ihre Zahl keine Saalgröße ist. **Clubs** (`typ = club`, z. B. Stahlwerk, zakk, Kulturschlachthof, Ratinger Hof, Salon des Amateurs) und Kneipen mit Bühne (Pitcher) fehlen in der ersten Recherche, weil sie nur `typ = spielstaette` umfasste – sie werden in Schritt 1 nachgeholt. |
-| E11 | Bekanntheit per KI (Vorschlag) | Neue Spalte `events.bekanntheit` (1–5): „Wie bekannt ist dieser Künstler oder dieses Event überregional?“ Gefragt wird in der bestehenden Kategorisierung (`pipeline/categorizer.py`, Haiku), nur für Kandidaten (Grundstufe ≥ 2, Tag 0–365). Einmaliger Nachlauf für den Bestand. Notaus `HIGHLIGHT_KI_AUS`. |
+| E11 | Bekanntheit per KI (Vorschlag) | Neue Spalte `events.bekanntheit` (1–5): „Wie bekannt ist dieser Künstler oder dieses Event überregional?“ Gefragt wird in der bestehenden Kategorisierung (`pipeline/categorizer.py`, Haiku), nur für Ausblick-Kandidaten (`istAusblickEvent` mit E18, Tag 0–365), je Event einmal. Einmaliger Nachlauf für den Bestand. Kosten: ein zusätzliches Feld in einer ohnehin laufenden Anfrage, rund 500 Kandidaten im Bestand und wenige Dutzend neue je Lauf – geschätzt unter 1 $ einmalig und Cent-Beträge im Monat; Deckel über den bestehenden KI-Monatsdeckel der Kategorisierung (Cursor 12). Notaus `HIGHLIGHT_KI_AUS`: keine neuen Werte, die Highlights laufen ohne dieses Signal weiter. |
 | E12 | Stadtereignisse (Auftraggeber + Vorschlag) | Neue Tabelle `stadtereignisse`. Pflege im Admin, Startbestand aus der Recherche. Ein Termin geht nur live, wenn eine Quelle ihn belegt, sonst steht „Termin folgt“ mit Monat. Die Einträge stehen als Band über den 12 Highlights und zählen nicht mit. Im Dezember verlinkt das Band auf den Weihnachtsmarkt-Guide (`link_intern`). Gibt es später ein passendes echtes Event (gleicher Name im Zeitraum), verlinkt das Band darauf. |
 | E13 | Personalisierung (Vorschlag + Auftraggeber) | Gleiche Daten und Regeln wie „Für dich“ (`web/lib/fuer-dich.ts`): Interessen (Kategorien, Unterkategorien, Orte, Stadtteile) und Merkliste, nur mit Einwilligung (`profiles.personalisierung`). **Ähnliche gemerkte Events** zählen als eigenes Signal (Auftraggeber 18.12.): gemerkte Events in Zukunft **und Vergangenheit** (vergangene Events bleiben in der Datenbank, siehe „Erlebt“) zeigen, was passt. Ähnlich heißt: gleiche Reihe oder gleicher Künstler/Titelkern, gleiches Haus, gleiche Unterkategorie (Gewichte in Abschnitt 4). Sensible Events sind weder Eingabe noch Vorschlag. Jede persönliche Karte nennt einen Grund („Weil du Konzerte magst“, „Du hast Fortuna gemerkt“). |
 | E14 | Technik (Vorschlag) | Die Seite bleibt für alle gleich und schnell: Die allgemeinen Highlights rendert der Server. Den persönlichen Teil holt der Browser nach, über eine neue Route `GET /api/konto/highlights` (ohne Cache, nur eingeloggt). So bleiben Canonical, Sitemap und Indexierung unverändert. |
-| E15 | Ansicht merken (Auftraggeber) | Die gewählte Ansicht steht in `localStorage` (`ddd-highlights-ansicht`) und bei Nutzern mit Konto zusätzlich im Profil (`profiles.praeferenzen.highlights_ansicht`), damit sie auf allen Geräten gleich ist; beim Anmelden gewinnt der Wert aus dem Konto. Standard ist B. |
+| E15 | Ansicht merken (Auftraggeber) | Die gewählte Ansicht steht in `localStorage` (`ddd-highlights-ansicht`) und bei Nutzern mit Konto zusätzlich in einer **eigenen Spalte** `profiles.highlights_ansicht` (`'uebersicht'` oder `'galerie'`, leer = Standard), damit sie auf allen Geräten gleich ist; beim Anmelden gewinnt der Wert aus dem Konto. Standard ist B. Nicht in `profiles.praeferenzen`: `vorliebenPruefen` (`web/lib/konto/vorlieben.ts`) baut das Objekt nur aus den Interessen-Listen (`version: 1`) und würde das Feld beim nächsten Speichern der Interessen löschen (Cursor 2). Lesen mit `GET`, schreiben mit `PATCH /api/konto/highlights` (E14; nur die eigene Zeile, nur die zwei Werte). Datenschutzerklärung §7 nennt den neuen localStorage-Schlüssel, der Konto-Abschnitt die gespeicherte Ansicht (Cursor 10). |
 | E16 | Schalter (Vorschlag) | `HIGHLIGHTS_AKTIV` in `web/lib/schalter.ts`. Ist er aus, bleibt der Ausblick wie heute, nur mit Beginn im aktuellen Monat (E2). |
 | E17 | Startseite (Auftraggeber) | Die Ausblick-Box der Startseite (6 Einträge, `ausblickBox`) kommt künftig aus den Stadt-Highlights, verteilt über die Monate wie heute. |
-| E18 | Nur mit eigenem Bild (Auftraggeber) | Events ohne eigenes Bild (kein `bild_url` oder nur Symbolbild aus `web/public/fallback/`) erscheinen **nirgends im Ausblick**: weder in den Highlights noch in der Liste, auch nicht in der Startseiten-Box. Die Regel gehört in `istAusblickEvent` – damit ändert sich auch die Teil-Sitemap `ausblick` (Plan Sitemap-Indexierung E4); die Events bleiben über Entdecken, Ortsseiten und ihre eigene Seite erreichbar. Ein kaputtes Bild (Bild-Proxy 404) zählt wie kein Bild, soweit es bekannt ist. |
+| E18 | Nur mit eigenem Bild (Auftraggeber) | Events ohne eigenes Bild (kein `bild_url` oder nur Symbolbild aus `web/public/fallback/`) erscheinen **nirgends im Ausblick**: weder in den Highlights noch in der Liste, auch nicht in der Startseiten-Box. Die Regel gehört in `istAusblickEvent` – damit ändert sich auch die Teil-Sitemap `ausblick` (Plan Sitemap-Indexierung E4); die Events bleiben über Entdecken, Ortsseiten und ihre eigene Seite erreichbar. Folge für die Sitemap: Ein solches Event fällt nach der bestehenden Zuordnung (`eventsZuordnen` in `web/lib/sitemap-gruppen.ts`) in die Gruppe `events`, wenn es im Nahbereich (Tag 0–60) liegt; liegt es weiter weg, steht es bis dahin in keiner Teil-Sitemap – das ist gewollt. Erkennung: `bild_url` ist gesetzt und zeigt nicht auf `/fallback/` (das Symbolbild ist nur ein Anzeige-Ersatz und steht praktisch nie in `bild_url`). Kaputte Bilder (Bild-Proxy 404) speichert heute niemand; der Start kommt ohne sie aus, nachgezogen wird erst, wenn Proxy-Fehler einmal gespeichert werden (Cursor 9). |
 | E19 | Kalender-Export mit Auswahl (Auftraggeber) | Kein Abo (verworfen). „In meinen Kalender“ öffnet unter der Leiste eine Auswahl mit **„Alle Events markieren“** und **„Eigene Auswahl erstellen“** (dazu „Abbrechen“). Im Auswahlmodus öffnen Kacheln nicht ihr Event; ein Tipp legt ein halbtransparentes grünes Overlay „Für Kalender-Export markiert“ darüber, ein zweiter Tipp nimmt es wieder weg. Nach „Eigene Auswahl erstellen“ heißt der Knopf sofort **„Erstelle deine Auswahl“** (zurückhaltend gefärbt), und alle nicht markierten Kacheln bekommen einen leichten Graufilter mit „Wird nicht exportiert“ – so ist sichtbar, dass der Auswahlmodus läuft. Sobald ein Event markiert ist, heißt der Knopf **„Auswahl exportieren (n)“** (wird die letzte Markierung entfernt, wieder „Erstelle deine Auswahl“); exportiert werden nur die markierten Events als eine `.ics`-Datei (Bausteine aus `docs/plan-kalender-export-2026-12-18.md`). „Alle Events markieren“ markiert alle Events der aktuellen Ansicht (Übersicht: alle Monate; Galerie: der gezeigte Monat); danach lässt sich einzeln abwählen. Stadtereignisse mit „Termin folgt“ sind nicht exportierbar. |
-| E20 | Klebende Leiste (Auftraggeber) | Am Handy (und am Desktop) klebt unter dem Website-Kopf eine Leiste: in der Galerie mit Ansichtsumschalter und „In meinen Kalender“, in der Übersicht zusätzlich mit der Monatsnavigation (Tipp springt zur Monatsspalte, der sichtbare Monat ist hervorgehoben). Die offene Export-Auswahl klebt mit. Der Abschnitt darf dafür kein `overflow: hidden` haben (`overflow: clip`). |
+| E20 | Klebende Leiste (Auftraggeber) | Am Handy (und am Desktop) klebt unter dem Website-Kopf eine Leiste: in der Galerie mit Ansichtsumschalter und „In meinen Kalender“, in der Übersicht zusätzlich mit der Monatsnavigation (Tipp springt zur Monatsspalte, der sichtbare Monat ist hervorgehoben). Die offene Export-Auswahl klebt mit. Der Abschnitt darf dafür kein `overflow: hidden` haben (`overflow: clip`). Die Leiste klebt nicht an der Fensterkante wie im Mockup (`top: 0`), sondern **unter dem klebenden Website-Kopf**: `top: var(--kleben-oben)` (enthält schon `--app-oben` der App-Hülle); am Handy zusätzlich unter der Kategorie-Leiste, solange diese klebt – nach dem Muster der Guide-Filterleiste (`--fb-leiste-h`, `LeisteVerhalten` in `web/components/rahmen.tsx`). Monatssprünge berücksichtigen die Höhe beider Leisten (Cursor 6). |
 | E21 | Nach dem Export merken (Auftraggeber) | Nach dem Download fragt ein Dialog: „Im Kalender – auch merken?“ mit „Ja, merken“ (Standard-Fokus) und „Nein, danke“. Text je nach Anzahl („Soll er …“ / „Sollen sie …“ / „Sollen die 3 noch nicht gemerkten …“); schon gemerkte Events werden übersprungen. „Ja“ nutzt den bestehenden Merk-Weg (`web/lib/konto/merk-logik.ts`, `merk-store.ts`): mit Konto in die Konto-Merkliste (Regeln für sensible Events, Mindestalter und 500er-Grenze gelten unverändert; abgewiesene Events werden im Hinweis genannt), ohne Konto in die Geräte-Merkliste. Danach ein kurzer Hinweis („3 Events in deiner Merkliste“). Abbrechen per Esc oder Tipp daneben = „Nein“. |
 
 ### Fragen an den Auftraggeber
@@ -80,13 +80,12 @@ Startgewichte, die nach dem ersten echten Lauf angepasst werden (Abnahme 6):
 | Signal | Quelle | Punkte |
 |---|---|---|
 | Größe des Ortes | `orte.kapazitaet_klasse` | XL 40 · L 25 · M 10 · S 0 · unbekannt oder keine Spielstätte 5 |
-| Grundstufe | `grundstufe()` | 3 → 15 · 2 → 5 |
 | Bekanntheit | `events.bekanntheit` (KI) | (Stufe − 1) × 8, also 0–32 |
-| Mehrere Quellen | Dublettenerkennung, Anzahl der Quellen (prüfen in Schritt 3, ob die Zahl schon gespeichert wird) | +5 je weitere Quelle, höchstens 15 |
+| Mehrere Quellen | JSONB `events.quellen` (gesetzt in `pipeline/deduplication.py`; es gibt keine Tabelle `event_quellen`), Länge − 1 = weitere Quellen. Die Website lädt die Spalte heute nicht (`SPALTEN_VARIANTEN` in `web/lib/daten.ts`) – Schritt 3 lädt sie für die Berechnung nach (Cursor 8) | +5 je weitere Quelle, höchstens 15 |
 | Mehrere Tage oder Serie | `datum_bis`, Bündelung | +5 |
 | Redaktion | `events.highlight` | ja → immer dabei · nein → nie |
 
-Ausgeschlossen bleiben abgesagte und abgelehnte Events, Stammformate, sensible Events und Events ohne eigenes Bild (E18). Bei Gleichstand gilt die
+**Kandidaten** sind genau die Ausblick-Events (`istAusblickEvent` mit E18) – alle haben Grundstufe 3, deshalb ist die Grundstufe kein Signal im Wert (Cursor 4). Ausgeschlossen bleiben abgesagte und abgelehnte Events, Stammformate, sensible Events und Events ohne eigenes Bild (E18). Bei Gleichstand gilt die
 bestehende Beliebtheit (`nachBeliebtheit`).
 
 **Persönliche Punkte** (nur mit Einwilligung, zusätzlich zum Wert): passende Kategorie 10, Unterkategorie 15, Haus aus
@@ -101,34 +100,39 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 
 | Nr. | Schritt | Inhalt |
 |---|---|---|
-| 0 | SQL | `database/ausblick_highlights_<datum>.sql`: Spalten an `orte` (E10) und `events` (`highlight`, `bekanntheit`), Tabelle `stadtereignisse` mit RLS (lesen öffentlich, schreiben nur Service-Rolle) und Kontrollblock. Führt der Auftraggeber aus. |
+| 0 | SQL | `database/ausblick_highlights_<datum>.sql`: Spalten an `orte` (E10), `events` (`highlight`, `bekanntheit`) und `profiles` (`highlights_ansicht`, E15, nur eigene Zeile über die bestehenden Profil-Regeln), Tabelle `stadtereignisse` mit RLS (lesen öffentlich, schreiben nur Service-Rolle) und Kontrollblock. Führt der Auftraggeber aus. |
 | 1 | Daten | Kapazitäten nach Prüf-Agent und Durchsicht durch den Auftraggeber importieren (E10). Stadtereignisse importieren, vorher jeden Termin gegen seine Quelle prüfen. Unsichere Termine (Rheinkirmes-Ende, Frankreichfest, Lichterfest) stehen bis zur Bestätigung als „Termin folgt“. |
 | 2 | Ausblick ab heute, nur mit eigenem Bild | Regel E18 in `istAusblickEvent` (Tests). |
-| 2b | Ausblick ab heute | `ausblickLaden` nimmt den Nahpool (Tag 0–60) und den Fernpool. Die Teil-Sitemap `ausblick` bleibt bei Tag 61–365, weil Tag 0–60 schon in der Sitemap der Events steht (Plan Sitemap-Indexierung E4). Tests anpassen. |
+| 2b | Ausblick ab heute | Nur die **Seite** ändert sich: `ausblickLaden` nimmt den Nahpool (Tag 0–60) und den Fernpool. Die Teil-Sitemaps bleiben unverändert nach Plan Sitemap-Indexierung E4: Jedes Ausblick-Event steht – unabhängig vom Datum, also schon heute Tag 0–365 – in `ausblick` und nicht in `events`; durch E18 werden es weniger (Cursor 1, 7). **Seitengröße** messen (heute `/ausblick` 1,04 MB roh, 85 kB gzip, nur Fernpool): Ziel nach dem Bau höchstens 1,5 MB roh und 130 kB gzip. Liegt die Seite darüber, rendert der Server die Liste nur bis Ende des übernächsten Monats und lädt spätere Monate per „Weitere Monate zeigen“ nach (Cursor 3). Tests anpassen. |
 | 3 | Highlight-Wert und Auswahl | `web/lib/highlights.ts` (rein, getestet): Wert, Vielfalt, 12 je Monat, Mischung 8 + 4 mit Auffüllen. |
 | 4 | Bekanntheit per KI | Frage in `pipeline/categorizer.py`, Notaus, Nachlauf für den Bestand, Python-Tests. Kosten schätzen und im Plan nachtragen. |
 | 5 | Personalisierung | Route `/api/konto/highlights`. Nutzt die Logik von „Für dich“, Einwilligung, sensible Events und Gründe. Tests. |
-| 6 | Darstellung | Filter-Chip, eingeklappter Abschnitt, Ansichten B und A, Umschalter mit Speichern, klebende Leiste (E20), Kalender-Export mit Auswahl (E19) und Merkliste-Frage (E21), Band der Stadtereignisse, Texte für eingeloggt und nicht eingeloggt, Handy und Desktop, helles und dunkles Design, Tastatur und Vorlesen. |
+| 5b | Kalender-Bausteine | Aus `docs/plan-kalender-export-2026-12-18.md` mindestens K4, K5 und K8 (`web/lib/kalender.ts`, Route `/api/kalender?ids=`, Schalter) sowie der App-Weg K6. Voraussetzung: Kalender-Plan freigegeben. Ohne diesen Schritt kann Schritt 6 den Export nicht abnehmen (Cursor 5). |
+| 6 | Darstellung | Filter-Chip, eingeklappter Abschnitt, Ansichten B und A, Umschalter mit Speichern, klebende Leiste (E20), Kalender-Export mit Auswahl (E19) und Merkliste-Frage (E21), Band der Stadtereignisse, Texte für eingeloggt und nicht eingeloggt, Handy und Desktop, helles und dunkles Design, Tastatur und Vorlesen. Barrierefreiheit (Cursor 11): Im Auswahlmodus ist jede Kachel ein Umschalter (`button` mit `aria-pressed`) statt ein Link, der Overlay-Text ist Teil der Beschriftung; der Merkliste-Dialog hat `role="dialog"`, `aria-modal`, eine Fokusfalle, Fokus auf „Ja, merken“, Esc und Tipp daneben = „Nein“, danach Fokus zurück auf den Export-Knopf. Datenschutzerklärung ergänzen (E15). |
 | 6b | Startseite | Ausblick-Box aus den Stadt-Highlights (E17). |
 | 7 | Admin | Highlight ja/nein an Events, Kapazität an Orten, Seite „Stadtereignisse“. KI-Schätzung der Kapazität für neue Spielstätten. |
 | 8 | Prüfung und Livegang | Cursor-Prüfung (Anhang A). Danach Deploy mit Schalter aus, Schalter an nach der Abnahme. |
 
 ## 6. Abnahme
 
-1. Der Ausblick beginnt im aktuellen Monat. Die Teil-Sitemap `ausblick` ist unverändert.
+1. Die Seite `/ausblick` beginnt im aktuellen Monat. Die Teil-Sitemaps folgen weiter E4 über `istAusblickEvent` (jetzt mit E18, also ohne Events ohne Bild); kein Event steht zugleich in `events` und `ausblick`. Die Seitengröße liegt im Ziel aus Schritt 2b.
 2. Der Abschnitt ist eingeklappt. Der Chip „★ Highlights“ klappt ihn auf und springt hin.
 3. Ohne Login: neutrale Texte, keine Gründe, Hinweis auf das Konto. Mit Login und Einwilligung: persönliche Texte,
    bis zu 8 Karten mit Grund und der Rest als Stadt-Highlights. Insgesamt nie mehr als 12 je Monat.
 4. Kein Event ohne eigenes Bild im Ausblick, in den Highlights oder in der Startseiten-Box (E18).
 5. Kalender-Export: Auswahl wie E19 (Graufilter und „Erstelle deine Auswahl“ sofort nach dem Tipp), Frage nach der
    Merkliste wie E21 (mit und ohne Konto, mit einem sensiblen Event ohne Einwilligung), die Datei öffnet sich in Apple-Kalender, Google Kalender und Outlook mit
-   richtigen Zeiten. Die Leiste klebt am Handy wie E20.
+   richtigen Zeiten. Die Leiste klebt am Handy wie E20 unter Kopf und Kategorie-Leiste – mit eingeklappter und
+   ausgeklappter Kategorie-Leiste und in der App-Hülle, ohne Überdeckung und ohne Springen.
 6. Die Ansicht B ist Standard. Ein Wechsel zu A bleibt nach Neuladen und in der App erhalten.
 7. Japan-Tag, Rheinkirmes, Karneval und die Weihnachtsmärkte erscheinen im Band ihres Monats. Termine stehen nur mit
    Beleg, sonst „Termin folgt“.
 8. Stichprobe Januar bis Juni durch den Auftraggeber: Sind die Stadt-Highlights die Events, die man erwartet?
    Gegebenenfalls Gewichte anpassen.
-9. Tests (vitest, Python), `tsc` und Lint sind grün. Handy und Desktop sind geprüft.
+9. Mit `HIGHLIGHT_KI_AUS` entstehen keine neuen `bekanntheit`-Werte, und die Highlights laufen ohne dieses Signal weiter
+   (Cursor 13).
+10. Die Ansicht bleibt beim Speichern der Interessen im Konto erhalten (E15).
+11. Tests (vitest, Python), `tsc` und Lint sind grün. Handy und Desktop sind geprüft.
 
 ## 7. Risiken und Rückweg
 
@@ -137,6 +141,9 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 - **KI-Bekanntheit irrt bei unbekannten Namen:** Das Signal ist eins von mehreren und auf 32 Punkte begrenzt.
 - **Sommer und Herbst sind dünn**, weil die Quellen wenig weit voraus melden. Das Band der Stadtereignisse füllt
   diese Monate. Leere Monate zeigen einen ehrlichen Hinweis.
+- **Seitengröße:** Nah- und Fernpool zusammen machen `/ausblick` größer (Cursor 3). Ziel und Ausweg in Schritt 2b.
+- **Kalender-Abhängigkeit:** Schritt 6 braucht die Bausteine aus dem Kalender-Plan (Schritt 5b). Ist der noch nicht
+  freigegeben, kann der Rest gebaut und der Export-Knopf hinter `KALENDER_EXPORT_AKTIV` nachgereicht werden.
 - **Rückweg:** Schalter `HIGHLIGHTS_AKTIV` aus. Die neuen Spalten stören nicht, wenn sie leer sind.
 
 ## 8. Historie
@@ -154,6 +161,12 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
   `docs/plan-kalender-export-2026-12-18.md`. Mockup entsprechend erweitert.
 - 18.12.2026: Namen „Übersicht“/„Galerie“ bestätigt. Auswahlmodus mit sichtbarem Feedback (E19), Frage nach der
   Merkliste nach dem Export (E21). Entwurf zum Bauplan erklärt, Cursor-Prüfung des Plans (Anhang A) beauftragt.
+- 18.12.2026: Cursor-Prüfung des Bauplans (`docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md`,
+  „baubereit: nein“, 1 hoch, 6 mittel, 6 niedrig) – alle 13 Befunde angenommen und eingearbeitet: Sitemap bleibt nach
+  E4, nur die Seite wächst (1, 7); Ansicht in eigener Spalte statt `praeferenzen` (2); Ziel für die Seitengröße mit
+  Ausweg (3); Kandidaten = Ausblick-Events, Grundstufe kein Signal mehr, KI nur für Kandidaten (4, 12); neuer Schritt
+  5b Kalender-Bausteine (5); Leiste unter `--kleben-oben` und Kategorie-Leiste (6); Quellen aus `events.quellen` (8);
+  Bildregel ohne „kaputt“-Liste (9); Datenschutz (10); Barrierefreiheit (11); Abnahme für `HIGHLIGHT_KI_AUS` (13).
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -188,6 +201,20 @@ Prüfe gegen den bestehenden Code:
 8. Fehlende Schritte, Widersprüche zwischen Entscheidungen, Risiken, Reihenfolge, Abnahme vollständig?
 Bericht nach docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md: Befunde mit Schwere (hoch/mittel/niedrig),
 Planstelle bzw. Datei:Zeile, Vorschlag; am Ende „baubereit: ja/nein“.
+```
+
+## Anhang A1 – Nachprüfung der eingearbeiteten Befunde (vor dem Bau)
+
+```text
+Nachprüfung zu docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md im Projekt DiesDasDüsseldorf
+(C:\Claude_DDD). Nichts ändern außer dem Bericht, nicht pushen. Lies im Plan docs/plan-ausblick-highlights-2026-12-18.md
+die Historie vom 18.12. (Cursor-Prüfung) und prüfe mit Datei:Zeile, ob die Befunde 1–13 richtig umgesetzt sind:
+E15 (eigene Spalte profiles.highlights_ansicht statt praeferenzen, PATCH /api/konto/highlights – passt das zu
+web/lib/konto/route.ts und den RLS-Regeln von profiles?), E18 (Erkennung und Folge für die Sitemap, stimmt das mit
+eventsZuordnen in web/lib/sitemap-gruppen.ts?), E11 (Kandidatenkreis, Kosten), E20 (--kleben-oben, Kategorie-Leiste,
+App), Abschnitt 4 (Grundstufe entfernt, events.quellen), Schritte 0, 2b (Sitemap, Seitengröße mit Ziel und Ausweg),
+5b, 6, Abnahme 1, 5, 9–11, Risiken. Neue Widersprüche? Befunde ab 14 mit Schwere und Vorschlag. Ergänze den Bericht
+um „Nachprüfung“ und schließe mit „baubereit: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)
