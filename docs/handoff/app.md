@@ -135,6 +135,9 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Nur-App-Elemente bekommen `nur-app` (im Browser ausgeblendet), App-Regeln stehen in `globals.css` unter `html[data-app]`.
 
 ## Nächste Schritte
+- **Eingereicht am 17.12.2026, beide Stores warten auf Prüfung.** Nach Freigabe veröffentlicht der Auftraggeber selbst
+  (Apple manuell, Google ggf. verwaltete Veröffentlichung). Bei Ablehnung/Rückfrage: Text der Mail auswerten. Nächstes
+  App-Update: `docs/store-auftritt-2026-12-16.md` Abschnitt 14.
 - **Einreichung (Stand 17.12.):** Lösch-Seite live (`/konto-loeschen`, in der Play Console als Lösch-URL eintragen).
   Build 7 fertig: Android im Play-Entwurf, iOS in TestFlight (dritter Versuch nach GitHub-Engpass). Danach reicht der Auftraggeber ein (Checkliste `docs/store-auftritt-2026-12-16.md` Abschnitt 1).
 0. **Merkposten Ausflüge (Auftraggeber 17.12.):** Sobald `/guides/ausfluege` live ist, Store-Texte ergänzen und ein

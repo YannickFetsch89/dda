@@ -16,14 +16,14 @@ Ansprache in den Store-Texten: **du**, wie auf der Website. Zeichenzahlen sind n
 | 1 | Anmerkungen des Anwalts zu F1–F9 abgleichen und einarbeiten | Auftraggeber, dann Claude | erledigt, live 17.12. |
 | 2 | Abschnitt „App“ der Datenschutzerklärung live | Claude, Deploy nach OK | erledigt, live 17.12. |
 | 3 | Seite zum Löschen des Kontos für Google (Abschnitt 8) | Claude, Deploy nach OK | live 17.12.: `https://diesdas.events/konto-loeschen` |
-| 4 | Texte in diesem Dokument freigeben | Auftraggeber | offen |
+| 4 | Texte in diesem Dokument freigeben | Auftraggeber | erledigt (eingetragen 17.12.) |
 | 4a | Ausflüge: für Version 1 aus den Texten genommen (Auftraggeber 17.12.: „okay, satz entfernen“). Nachtrag, sobald live: Abschnitt 12 | Claude erinnert | erledigt für V1 |
 | 5 | Screenshots (Abschnitt 5) | Auftraggeber (anderer App-Fork) | fertig (Auftraggeber 17.12.) |
-| 6 | Google-Grafik 1024 × 500 (Abschnitt 5) | Claude erzeugt, Auftraggeber gibt frei | offen |
-| 7 | Prüfer-Testkonto mit mindestens einem gemerkten Event in der Zukunft | Auftraggeber | offen |
-| 8 | Datenschutzangaben (Abschnitt 6 und 7) und Altersfreigabe (Abschnitt 9) eintragen | Auftraggeber | offen |
+| 6 | Google-Grafik 1024 × 500 (Abschnitt 5) | Claude erzeugt, Auftraggeber gibt frei | erledigt (hochgeladen 17.12.) |
+| 7 | Prüfer-Testkonto mit mindestens einem gemerkten Event in der Zukunft | Auftraggeber | erledigt (in beiden Stores eingetragen) |
+| 8 | Datenschutzangaben (Abschnitt 6 und 7) und Altersfreigabe (Abschnitt 9) eintragen | Auftraggeber | Google erledigt 17.12.; Apple erledigt 17.12. (Abschnitt 13) |
 | 9 | Build für die Einreichung (Version 1.0.0) mit Privacy Manifest (Push-Kennung) | Claude startet nach OK | Build 7 fertig (Lauf 50064555517): Android im Play-Entwurf, iOS in TestFlight (dritter Versuch, GitHub-Engpass) |
-| 10 | Einreichen | Auftraggeber | — |
+| 10 | Einreichen | Auftraggeber | **eingereicht 17.12.2026, beide Stores warten auf Prüfung** (Google: Release „1.1.0“ = Build 7 / Version 1.0.0, Name nur Beschriftung; Apple: manuelle Veröffentlichung) |
 
 Bewusste Abweichung vom Plan (16.12.2026, Auftraggeber): Die 8-Tage-Messung der Anmeldung wird nachgereicht, die
 Einreichung wartet nicht darauf (Plan App §12).
@@ -312,3 +312,79 @@ nicht live sind (`/guides/ausfluege` 404, auf `/guides` „In Arbeit“). Sobald
 2. **Weiteres Store-Bild** mit einem Ausflugstipp (Apple und Google), Überschrift z. B. „Raus aus der Stadt / Ideen für
    Ausflüge rund um Düsseldorf“; dafür ein Ausflug mit eigenem oder freigegebenem Bild.
 3. Apple: Beschreibung und Bild mit dem nächsten App-Update einreichen („Neu in dieser Version“: Ausflugsideen).
+
+---
+
+## 13. Einreichung App Store Connect (17.12.2026, tatsächlich gewählt)
+
+Der Auftraggeber hat selbst eingetragen, Claude hat Bildschirm für Bildschirm angeleitet. Zugangsdaten stehen nicht hier.
+
+**App-Informationen:** Untertitel „Was geht heute in Düsseldorf?“, Kategorien Lifestyle / Unterhaltung. Inhaltsrechte:
+„Ja, sie enthält … Inhalte von Drittanbietern … und ich habe die erforderlichen Rechte“ (F9). Lizenzvertrag:
+Standardlizenzvertrag von Apple. Das Feld „Name“ steht inzwischen auf der Versionsseite.
+
+**Altersfreigabe (Apple-Fragebogen, 7 Schritte): berechnet 13+, nicht überschrieben („Nicht anwendbar“).** Abweichend
+vom Vorschlag in Abschnitt 9 nichts, ergänzt:
+- Schritt 1: alles Nein – Kindersicherung, Altersnachweis (Geburtsdatum beim Konto ist Selbstauskunft und sperrt keine
+  Inhalte), uneingeschränkter Internetzugriff, **nutzergenerierte Inhalte: Nein** (Entscheidung aus Abschnitt 9),
+  soziale Medien, Nachrichten/Chat, geteilter Standort, Werbung.
+- Schritt 2: obszöner Humor nie, Horror nie, **Alkohol/Tabak/Drogen selten**, Dating und Beziehungen nein.
+- Schritte 3–6: nie/nein, außer **Darstellung von Waffen „selten“** (Auftraggeber: Fotos von Kunst-Events u. Ä. können
+  Messer oder Pistolen zeigen).
+- „Auf höhere Altersfreigabe überschreiben (16)“ bewusst **nicht** gewählt: Die App ist ohne Konto nutzbar, die Grenze
+  16 gilt nur für das Konto (Nutzungsbedingungen § Konto), der Apple-Standard-EULA hat kein Mindestalter (Plan A14).
+  URL zur Alterseignung leer.
+
+**EU-Händlerstatus (DSA):** unter „Geschäftliches → Compliance → Gesetz über digitale Dienste“ schon seit 05.01.2025
+aktiv, **als Händler**. **Abweichung:** Name und Anschrift des Apple-Kontos zeigen den Inhaber mit einer alten Anschrift
+in Hamburg statt der Angaben aus dem Impressum; ändern geht laut Auftraggeber gerade nicht, bleibt vorerst
+(Merkposten unten).
+
+**Preise und Verfügbarkeit:** kostenlos, nur Deutschland. Empfehlung „Mac mit Apple Silicon / Vision Pro“ aus (nicht
+eigens bestätigt).
+
+**App-Datenschutz:** Datenschutz-URL `https://diesdas.events/datenschutz`; veröffentlicht wie Abschnitt 6 mit zehn
+Datentypen. Namen im deutschen Formular: „Vertrauliche Daten“ (= Sensible Daten, Merkungen sensibler Events) und
+„Sonstige Daten“ (= Andere Datentypen, Geburtsdatum). Zweck „Werbung oder Marketing des Entwicklers“ zusätzlich bei
+E-Mail-Adresse (Newsletter), Geräte-ID (Wochenend-Tipps) und Sonstige Daten (Geburtstagsmail); Produktinteraktion
+zusätzlich „Produktpersonalisierung“. Andere Diagnosedaten nicht verknüpft, alles andere verknüpft, nirgends Tracking,
+nirgends „Werbung durch Drittanbieter“ oder „Analysen“.
+**Abweichung zum Privacy Manifest:** `PrivacyInfo.xcprivacy` nennt bei der Geräte-ID nur App-Funktionalität,
+App Store Connect zusätzlich Marketing des Entwicklers. App Store Connect ist damit die weitere Angabe (zulässig);
+beim nächsten App-Build den Zweck `NSPrivacyCollectedDataTypePurposeDeveloperAdvertising` im Manifest ergänzen.
+
+**Version 1.0.0:** Werbetext, Beschreibung und Stichwörter wie Abschnitt 3; Support-URL `/ueber`, Marketing-URL
+`https://diesdas.events`; Copyright „2026 Rocktician e. K.“; Build 1.0.0 (7); App-Prüfungsinformationen mit
+Prüfer-Konto (vom Auftraggeber eingetragen), Kontakt `hallo@diesdas.events`, Notizen wie Abschnitt 10 (iOS-Fassung:
+„Universal Links“, „Safari“); **Versionsveröffentlichung: manuell**.
+
+**Screenshots:** Der Ordner `entwurf-2026-12-17-v2/ios` enthält Bilder in **1320 × 2868** (große Displaygröße), nicht
+1179 × 2556. Apple verlangt laut Screenshot-Spezifikation mindestens ein Bild für „iPhone mit Dynamic Island, mittlere
+Größe“ (1179 × 2556 oder 1206 × 2622); 1320 × 2868 ist zusätzlich erlaubt. Der Auftraggeber erstellt die Bilder neu.
+Neu in App Store Connect: **„Kopfzeile“** (Titelbild der Produktseite, 5244 × 2950 oder 3840 × 1646) – vorerst leer,
+nach unserem Stand freiwillig.
+
+**Merkposten aus der Einreichung:**
+- Anschrift im Apple-Konto / DSA-Angaben an das Impressum angleichen (öffentlich im EU-App-Store sichtbar).
+- Verträge bzw. Mitgliedschaft im Apple Developer Program gültig bis **26.02.2027** – vorher verlängern, sonst
+  verschwindet die App aus dem Store.
+- Privacy Manifest: Marketing-Zweck bei der Geräte-ID mit dem nächsten Build nachziehen (siehe oben).
+- Optional: Kopfzeilen-Bild für die Produktseite.
+
+---
+
+## 14. Für das nächste App-Update (Stand 18.12.2026)
+
+- **Ausflüge** nachtragen (Abschnitt 12), sobald `/guides/ausfluege` live ist.
+- **Google „Empfohlene Aktionen“** zu Release 1.1.0: randlose Anzeige (veraltete Statusleisten-Aufrufe unter Android 15+;
+  auf dem Xiaomi mit Android 16 geprüft, sieht gut aus) und R8-Optimierung – beide nicht blockierend, beim nächsten
+  Build ansehen.
+- **Genauer Standort:** Die Website fragt nur mit niedriger Genauigkeit ab (`enableHighAccuracy: false` in
+  `web/components/guide-karte.tsx`); prüfen, ob `ACCESS_FINE_LOCATION` entfallen kann (dann entfällt die Erklärung in
+  der Play Console). Braucht Build und Gerätetest.
+- **Release-Namen** in der Play Console künftig gleich der Version (z. B. `1.0.1`).
+- **Optional:** auf `/konto-loeschen` einen Abschnitt „Einzelne Daten löschen, ohne das Konto zu löschen“; dann in der
+  Play Console bei Datensicherheit die optionale Frage auf „Ja“ mit derselben URL.
+- **Nutzungsbedingungen:** „sobald verfügbar, in der zugehörigen App“ nach dem Livegang der App anpassen (Vorschlag,
+  wartet auf OK des Auftraggebers).
+- **Werbung:** Merkposten in Abschnitt 9 (bei verkauften Platzierungen Erklärung auf „Ja“).
