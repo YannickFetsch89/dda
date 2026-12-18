@@ -1,10 +1,10 @@
 # Plan: Laufende Ausstellungen – einmal gespeichert, mit Beginn und Ende, auf der Website auffindbar – erste Fassung
 
-Status: **Entwurf vom 10.12.2026, zur Freigabe nach kurzer Cursor-Runde 5.** Cursor-Prüfung Runde 1 bis 4 erledigt und
-von Claude geprüft (Anhang B), Q1–Q7 und Nr. 16 entschieden. Am 18.12. Befund Nr. 24 (VisitDüsseldorf-Ausstellungen mit
-Öffnungszeit als Uhrzeit) eingearbeitet, vom Auftraggeber freigegeben; Cursor prüft nur diese Stelle (Prüfpunkt 12).
-Gebaut wird nach Freigabe Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein
-Live-Deploy; SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
+Status: **Entwurf vom 10.12.2026, zur Freigabe.** Cursor-Prüfung Runde 1 bis 5 erledigt und von Claude geprüft
+(Anhang B). Q1–Q7 und Nr. 16 entschieden; Nr. 24 (VisitDüsseldorf) vom Auftraggeber freigegeben, Runde 5 eingearbeitet,
+dazu Nr. 27 (Nachladen statt neuer Cache-Version, wird mit der Umsetzung von Schritt 5 geprüft). Gebaut wird nach
+Freigabe Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy; SQL führt
+der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
 uns fast nie auffindbar sind.
@@ -170,11 +170,29 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
   **und** die Termine stammen aus wiederkehrenden `dateIntervals` (Regel `weekly`/`daily`, nicht nur Einzeltermine)
   → **eine** Zeile: `datum` = `firstDate`, `datum_bis` = `lastDate` (echtes Ende, `ende_offen = false`),
   `uhrzeit` = null. Die Uhrzeit ist hier Öffnungszeit, kein Beginn – sie ist **kein** Ausschlusskriterium mehr. Die
-  Öffnungszeiten kommen als `uhrzeit_hinweis` mit („Di–Fr 11–18 Uhr, Sa 11–17 Uhr“; aus höchstens drei Regeln gebaut,
-  sonst leer – dann greift „ganztägig“, 4.7). Lücken durch Ruhe- und Schließtage ändern nichts. Bleiben einzelne
-  Zeilen: Kategorie ohne „ausstellung“; Ausstellungs-Events mit nur einem Termin oder nur Einzelterminen (Vernissage,
-  Finissage, Künstlergespräch); Führungen schließt der Scraper ohnehin aus (`ist_fuehrung`, `:75–77`). Schritt 0 zählt
-  an echten Daten, wie viele Events die Regel trifft, und listet sie zur Sichtprüfung.
+  Öffnungszeiten kommen als `uhrzeit_hinweis` mit („Di–Fr 11–18 Uhr, Sa 11–17 Uhr“, höchstens 60 Zeichen,
+  `database/uhrzeit_hinweis_2026-11-26.sql:8`). Höchstens drei Regeln; sind es mehr, ein kurzer Hinweis
+  („Öffnungszeiten auf der Seite des Hauses“), nicht leer. Leer würde auf der Karte zu „ganztägig“ (4.7), obwohl
+  es Öffnungszeiten gibt. Steht der Hinweis, zeigt die Meta-Zeile ihn, nicht das Wort „ganztägig“. Die
+  Wochenend-Tipps bleiben für den Langläufer ohne Uhrzeit (Nr. 16). Lücken durch Ruhe- und Schließtage ändern nichts.
+  **Lesen:** Der Kalender sieht nur den gekürzten Zwischenspeicher (`visitduesseldorf.py:84`, `datesCache` `:89`).
+  `_event_lesen` behält `firstDate`, `lastDate`, `dateIntervals` und `endAt` heute nicht
+  (`visitduesseldorf_fuehrungen.py:221–234`, `datesCache` nur `date`/`startAt`/`active`/`isCancelled`/`closed`/`soldOut`).
+  Die Regel ergänzt diese Felder dort. Fehlen sie im Roh-JSON, bleiben die Tageszeilen. **Nachladen (Nr. 27):**
+  `CACHE_VERSION` (`visitduesseldorf_fuehrungen.py:96–97`) wird **nicht** erhöht – eine neue Version leert den ganzen
+  Zwischenspeicher (`_cache_laden` `:107–108`), und mit `MAX_NEU_JE_LAUF = 200` fehlten VisitDüsseldorf-Events dann
+  über mehrere Läufe. Stattdessen lädt `seiten_laden` Seiten nach, deren `roh` eine Ausstellungs-Kategorie hat, aber
+  noch kein `firstDate`: vorrangig, im selben Kontingent von 200 je Lauf, auch bei unverändertem `lastmod`. Bis dahin
+  bleiben die Tageszeilen (sicherer Rückfall). Die Spanne kommt nicht aus
+  `datesCache` im Fenster `heute` bis `vorschau_ende` (`visitduesseldorf.py:96`): `firstDate` darf vor heute liegen,
+  `lastDate` hinter den 120 Tagen. Sonst wanderte `datum` jeden Lauf und es entstünde eine neue Zeile.
+  `dateIntervals` steht im Roh-Attribut (Weihnachtsmarkt-Plan, dort als Feld genannt); `endAt` unterscheidet Sa 11–17
+  von Di–Fr 11–18, `startAt` allein nicht. Theater, Markt, Festival ohne das Wort „ausstellung“ in den
+  Toubiz-Kategorien bleiben Einzelzeilen (`KATEGORIE_MAP` `:38–42` mappt sie auf kultur/food/musik, der Text enthält
+  „ausstellung“ nicht). Titel oder Kategorie mit „Sammlung“ oder „Dauerausstellung“ bleibt draußen (Q3). Ein
+  Einzeltermin mit anderer Uhrzeit neben der Wochenregel (Vernissage) bleibt eine eigene Zeile. Führungen schließt
+  der Scraper ohnehin aus (`ist_fuehrung`, `:75–77`, vor der Terminschleife `:87`). Schritt 0 zählt an echten Daten,
+  wie viele Events die Regel trifft, und listet sie zur Sichtprüfung.
 - **NRW-Forum:** nur, wenn Schritt 0 Ausstellungen in der Quelle findet (Modultext nennt Ausstellungen,
   `nrw_forum.py:1–3`; Liste ist `/veranstaltungen`, `:7` / `LISTE_URL`).
 
@@ -266,8 +284,8 @@ Vorschlag (Runde 2):
   Tage läuft, bliebe ganztägig; in der CSV der kleinen Märkte ist keiner so. Eintägige Angebote ohne Uhrzeit (Stadtführung
   zum Selbermachen) bleiben „ohne Uhrzeit“, bis die Redaktion sie markiert. Scraper, die „ganztägig“ ausdrücklich lesen,
   sind ein späterer Schritt.
-- **Vorrang:** Steht `uhrzeit_hinweis`, zeigt die Eventseite den Hinweis, nicht das Wort „ganztägig“. Eine Uhrzeit
-  schlägt beides.
+- **Vorrang:** Steht `uhrzeit_hinweis`, zeigen Eventseite und Meta-Zeile den Hinweis, nicht das Wort „ganztägig“.
+  Eine Uhrzeit schlägt beides. Die Wochenend-Tipps (Langläufer ohne Uhrzeit) bleiben.
 - **Admin:** Schalter „ganztägig“ (automatisch / ja / nein) in `web/app/admin/events/[id]/bearbeiten.tsx`. `updateBauen`
   (`web/lib/admin/events.ts:158`) schreibt gesetzte Felder nach `redaktion_felder` (`:164`).
 - **Anzeige:** Zeitspalte `zeitKurz`/`zeitLang` (`web/lib/termine.ts:143–150`); Meta-Zeile `metaZeile`
@@ -364,8 +382,9 @@ Nach Schritt 5 (VisitDüsseldorf, Nr. 24) bleiben die **künftigen Tageszeilen**
 neben der neuen Spannen-Zeile stehen (Bierbrauer: Tageszeilen bis 23.01.2027 plus eine Zeile 01.10.–23.01.).
 `database/ausstellungen_visit_tageszeilen_<datum>.sql` blendet sie aus und leitet weiter wie bei den Uhrzeit-Fällen
 (`abgelehnt = true` + `event_seo_entscheidungen`, 301 auf die Spannen-Zeile; Muster `uhrzeit_verlegt_2026-12-10.sql`).
-Auswahl: `quelle_name` VisitDüsseldorf, gleiche `quelle_url` wie die Spannen-Zeile, `datum_bis` leer. Wiederholbar,
-Kontrollblock; ausführen nach dem ersten Lauf mit Schritt 5. Sensibel-Kennzeichnung: Die Spannen-Zeile wird neu
+Auswahl: `quelle_name` VisitDüsseldorf, gleiche `quelle_url` wie die Spannen-Zeile, `datum_bis` leer. Das trifft auch
+vergangene Tageszeilen derselben Seite (nicht nur die künftigen); die sollen ebenfalls auf die Spanne zeigen, sonst
+bleibt eine Seite „bereits stattgefunden“. Wiederholbar, mit Kontrollblock; ausführen nach dem ersten Lauf mit Schritt 5. Sensibel-Kennzeichnung: Die Spannen-Zeile wird neu
 geprüft; ein Fehltreffer ist dann **ein** Klick (Ausnahmen der Tageszeilen gehen nicht mit über).
 
 ---
@@ -423,10 +442,16 @@ Rückweg je Schritt: Commit zurücknehmen. Die Daten sind nur neue Zeilen; Schri
 - Ganztägig: Langläufer ohne Uhrzeit ja (auch Spanne von genau 10 Tagen); Handmade-Adventsmarkt (zwei Tage, `community`)
   nein; mit `uhrzeit_hinweis` gewinnt der Hinweis. Wochenend-Tipp: voller Tag verdrängt die Ausstellung nicht; freier
   Platz nimmt eine, nicht am zweiten Tag; `startPlaetze` und `amFokustag` unverändert; Social-Kandidaten ohne sie.
-- VisitDüsseldorf (Nr. 24): Bierbrauer-JSON (Ausstellung, wöchentliche Regeln, `startAt` 11:00, Schließtage) → eine Zeile
-  01.10.2026–23.01.2027, `uhrzeit` leer, `uhrzeit_hinweis` „Di–Fr 11–18 Uhr, Sa 11–17 Uhr“. Gegenbeispiele bleiben
-  Einzelzeilen: Theater/Markt (Kategorie ohne „ausstellung“), Vernissage (Ausstellung, ein Termin), Ausstellung nur mit
-  Einzelterminen. Mehr als drei Regeln → `uhrzeit_hinweis` leer.
+- VisitDüsseldorf (Nr. 24): Fixture ist das Roh-JSON vor `_event_lesen`, inklusive `firstDate`/`lastDate`/`dateIntervals`
+  mit `endAt`. Bierbrauer (Ausstellung, wöchentliche Regeln, `startAt` 11:00, Sa anderes `endAt`, Schließtage, Beginn
+  vor heute) → eine Zeile 01.10.2026–23.01.2027, `uhrzeit` leer, `uhrzeit_hinweis` „Di–Fr 11–18 Uhr, Sa 11–17 Uhr“.
+  Dieselbe Seite ohne diese Felder im Zwischenspeicher → weiter Tageszeilen, Spanne nicht aus dem 120-Tage-Fenster.
+  Nachladen (Nr. 27): Ausstellungs-Seite ohne `firstDate` bei gleichem `lastmod` wird neu geladen, andere Seiten mit
+  gleichem `lastmod` nicht; Kontingent 200 gilt gemeinsam; der Zwischenspeicher bleibt bei Version 3 erhalten.
+  Gegenbeispiele bleiben Einzelzeilen: Theater/Markt/Festival (Kategorie ohne „ausstellung“), Vernissage als einziger
+  Termin, Ausstellung nur mit Einzelterminen, Vernissage mit anderer Uhrzeit neben der Wochenregel, Titel „Sammlung“
+  oder „Dauerausstellung“. Mehr als drei Regeln → kurzer Hinweis, nicht leer. Meta-Zeile zeigt den Hinweis, nicht
+  „ganztägig“.
 - Website (vitest): `/ausstellungen` filtert und sortiert; Langläufer-Regel unverändert; Proxy/Sitemap-Pfad vorhanden.
 
 ---
@@ -516,7 +541,10 @@ Regeln für beide Seiten:
 | 3 | Cursor | 21 | mittel | 4.7 | `vielfaeltig` (`ableitungen.ts:262–286`) verdrängt einen Termin, `benutzt` (`:347`) verhindert nur dieselbe Id am nächsten Tag. Die Ausnahme darf `amFokustag` nicht ändern: Start-Plätze (`startseite.ts:44`, `startPlaetze` `:780`), „Beliebt“ (`:842`) und „Für dich“ (`fuer-dich.ts:111`) blieben sonst mitbetroffen. Die Wochenend-Box (`startseite.ts:50`, `wochenende/page.tsx:47`) soll sich ändern. Social übernimmt die Tipps (`auswahl.ts:178`, `wochenendZahlen` `:864`) und muss auf Uhrzeit filtern. | Bau: erst Termine, dann höchstens ein ganztägiger Langläufer bei freiem Platz; Social-Filter; `amFokustag` unangetastet | angenommen (Claude: Belege geprüft, u. a. `ableitungen.ts:262–286`) |
 | 4 | Cursor | 22 | mittel | 5, 4.5, 4.8 | Die Anzeige „Ende offen“ und das Weglassen von `endDate` stehen in Schritt 6, der erste Scraper mit rollierendem Ende in Schritt 2. Bis dahin zeigen `metaZeile` (`datum.ts:90`) und `endDate` (`json-ld.ts:103`, ebenso die Eventseite `page.tsx:98`) das vorläufige Datum als echtes Ende. 4.5 sagt für `/ausstellungen` nur „läuft bis …“. | Anzeige und Admin-Schalter `ende_offen` nach Schritt 2; 4.5 verweist auf 4.8; `ganztaegig`-SQL in Schritt 6 vor dem Deploy | angenommen (Claude: `datum.ts:90`, `json-ld.ts:103` geprüft; reine Umstellung der Schritt-Reihenfolge, keine neue Festlegung) |
 | 4 | Cursor | 23 | gering | 7, 4.4, 4.8 | Abschnitt 7 prüft „gleicher Rang zieht nicht nach“ und das frühere echte Ende, nicht die strikt bessere Quelle und nicht die schlechtere (Rausgegangen, auch der Rückfall aus 4.4). Tipps-Bau und Social-Filter stehen schon in Abschnitt 7. 4.4 lässt die Haus-Spanne im Lauf stehen; das widerspricht dem Nachziehen in der Datenbank nicht, solange Rang 5 es nicht anstößt. | Tests um bessere und schlechtere Quelle ergänzt; Satz in 4.8 | angenommen |
-| 5 | Claude | 24 | mittel | 1.2, 4.1, 4.6, 5, 6, 7 | Befund aus dem Admin (Sensible Events, 18.12.2026): „Adolf Bierbrauer: Das innere Gesicht auf Reisen“ (Maxhaus) kommt von VisitDüsseldorf je Öffnungstag als Zeile **mit** `startAt` 11:00 – die bisherige Regel („ohne `startAt`, aufeinanderfolgende Tage“) hätte sie nicht erfasst (Ruhetage Mo/So, Weihnachtspause). Das Toubiz-JSON nennt `firstDate`/`lastDate` und `dateIntervals` mit Öffnungszeiten. Folge heute auch: jede Tageszeile wird einzeln als „Gesundheit“ gekennzeichnet (Stichwörter Psychotherapeut/Patienten), der Fehltreffer-Knopf gilt je Zeile. | 4.1 neu gefasst (Kategorie + Spanne + wiederkehrende Regeln, Uhrzeit kein Ausschluss, Öffnungszeiten als `uhrzeit_hinweis`); 4.6 Aufräumen der Tageszeilen mit 301; Schritt 5, Risiken, Tests; Prüfpunkt 12 für Cursor-Runde 5. Auftraggeber hat die Korrektur am 18.12. freigegeben | eingetragen, Cursor-Runde 5 offen |
+| 5 | Claude | 24 | mittel | 1.2, 4.1, 4.6, 5, 6, 7 | Befund aus dem Admin (Sensible Events, 18.12.2026): „Adolf Bierbrauer: Das innere Gesicht auf Reisen“ (Maxhaus) kommt von VisitDüsseldorf je Öffnungstag als Zeile **mit** `startAt` 11:00 – die bisherige Regel („ohne `startAt`, aufeinanderfolgende Tage“) hätte sie nicht erfasst (Ruhetage Mo/So, Weihnachtspause). Das Toubiz-JSON nennt `firstDate`/`lastDate` und `dateIntervals` mit Öffnungszeiten. Folge heute auch: jede Tageszeile wird einzeln als „Gesundheit“ gekennzeichnet (Stichwörter Psychotherapeut/Patienten), der Fehltreffer-Knopf gilt je Zeile. | 4.1 neu gefasst (Kategorie + Spanne + wiederkehrende Regeln, Uhrzeit kein Ausschluss, Öffnungszeiten als `uhrzeit_hinweis`); 4.6 Aufräumen der Tageszeilen mit 301; Schritt 5, Risiken, Tests; Prüfpunkt 12 für Cursor-Runde 5. Auftraggeber hat die Korrektur am 18.12. freigegeben | eingetragen, Cursor-Runde 5 erledigt |
+| 5 | Cursor | 25 | mittel | 4.1 | `firstDate`, `lastDate`, `dateIntervals` und `endAt` stehen nicht im Zwischenspeicher. `_event_lesen` kopiert sie nicht (`visitduesseldorf_fuehrungen.py:221–234`); der Kalender liest nur dieses `roh` (`visitduesseldorf.py:84`) und `datesCache` (`:89`) im Fenster `heute` bis `vorschau_ende` (`:96`). Eine Spanne aus diesem Fenster verschöbe `datum` bei Beginn vor heute jeden Lauf. `endAt` fehlt, Sa 11–17 wäre von Di–Fr 11–18 nicht zu unterscheiden. `dateIntervals` ist im Roh-Attribut belegt (Weihnachtsmarkt-Plan), im Scraper nirgends gelesen. | Regel liest die Felder erst nach Ergänzung der Whitelist; fehlen sie, bleiben Tageszeilen; Spanne nicht aus dem Fenster | angenommen (Claude: `visitduesseldorf_fuehrungen.py:221–234` geprüft – `_event_lesen` behält nur ausgewählte Felder) |
+| 5 | Cursor | 26 | gering | 4.1, 4.6, 4.7 | Theater, Markt und Festival ohne das Wort „ausstellung“ fasst die Regel nicht zusammen (`KATEGORIE_MAP` `:38–42`). „Sammlung“/„Dauerausstellung“ würde sie treffen (Q3). Ein Einzeltermin neben der Wochenregel ist nicht genannt. Leerer Hinweis bei mehr als drei Regeln wird auf der Karte „ganztägig“, obwohl es Öffnungszeiten sind; die Eventseite zeigt einen gesetzten Hinweis (`page.tsx:213`), die Meta-Zeile bisher das Wort. Die SQL-Auswahl `datum_bis` leer trifft auch vergangene Tageszeilen derselben `quelle_url`. | Ausschluss Sammlung; Vernissage bleibt eigene Zeile; Hinweis immer gesetzt (≤ 60 Zeichen) und in der Meta-Zeile; Aufräumen nennt die vergangenen Zeilen; Tests ergänzt | angenommen |
+| 5 | Claude | 27 | mittel | 4.1, 7 | Folge aus Nr. 25: Die neuen Felder kommen erst mit neu geladenen Seiten in den Zwischenspeicher. Seiten mit unverändertem `lastmod` lädt `seiten_laden` nie neu; eine höhere `CACHE_VERSION` (`visitduesseldorf_fuehrungen.py:96–97`) leert den ganzen Speicher (`:107–108`), bei `MAX_NEU_JE_LAUF = 200` (`:301`) fehlten dann über mehrere Läufe Events. | 4.1: gezieltes Nachladen von Ausstellungs-Seiten ohne `firstDate`, Version bleibt; Test in Abschnitt 7. Cursor prüft das mit der Umsetzung von Schritt 5 | angenommen |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -541,3 +569,5 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
 - 10.12.2026: Cursor-Prüfung Runde 4 (nur 4.7 und 4.8 gegen 4.1, 4.4, 4.5, Abschnitt 5 und 7). Nr. 22 und 23. Tipps-Bau und Social-Filter sind in den Tests schon benannt. Keine Rückfrage. Kein Code, kein SQL, kein Commit.
 - 10.12.2026: Claude prüft Runde 4: Nr. 22 (Schritt-Reihenfolge) und Nr. 23 (Tests) angenommen. Plan zur Freigabe vorgelegt.
 - 18.12.2026: Befund Nr. 24 (Claude, aus dem Admin „Sensible Events“): VisitDüsseldorf-Regel in 4.1 neu gefasst (Toubiz `firstDate`/`lastDate`/`dateIntervals`, Uhrzeit kein Ausschluss), Aufräumen der Tageszeilen in 4.6, Schritt 5, Risiken, Tests, Prüfpunkt 12. Fehltreffer Bierbrauer separat per `database/sensibel_ausnahme_bierbrauer_2026-12-18.sql`.
+- 18.12.2026: Cursor-Prüfung Runde 5 (nur Nr. 24, gegen `visitduesseldorf.py` und `visitduesseldorf_fuehrungen.py`). Nr. 25 und 26. Theater, Markt und Festival ohne „ausstellung“ bleiben Einzelzeilen. Keine Rückfrage. Kein Code, kein SQL, kein Commit.
+- 18.12.2026: Claude prüft Runde 5: Nr. 25 und 26 angenommen; Nr. 27 ergänzt (gezieltes Nachladen der Ausstellungs-Seiten, `CACHE_VERSION` bleibt). Plan zur Freigabe.
