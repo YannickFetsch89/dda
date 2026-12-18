@@ -349,14 +349,44 @@ class Lauf(unittest.TestCase):
                                 "empfehlung": "übergeordnetes Konto"}]}
         db = FalscheDb()
         stand = ih.schreiben(db, bericht)
-        self.assertEqual(dict(stand), {"gesetzt": 1, "fehler": 1})
+        self.assertEqual(stand, {"gesetzt": 1, "fehler": 1, "fehler_orte": ["Bücherei B"]})
         self.assertEqual([a[0] for a in db.aufrufe], ["1", "3"])  # Ort ohne Kandidaten bleibt unberührt
         self.assertEqual(db.aufrufe[0][1][0]["gruppe_orte"], 2)
         self.assertEqual(db.aufrufe[0][1][0]["gruppe_empfehlung"], "übergeordnetes Konto")
         self.assertNotIn("gruppe_orte", db.aufrufe[1][1][1])
-        md = ih.markdown({"datum": "d", "orte": [], "gruppen": [], "geschrieben": dict(stand)})
+        md = ih.markdown({"datum": "d", "orte": [], "gruppen": [], "geschrieben": stand})
         self.assertIn("Schreiblauf", md)
         self.assertIn("gesetzt 1", md)
+        self.assertIn("Nicht gespeichert (alter Stand bleibt): Bücherei B", md)
+
+    def test_verworfen_in_jeder_form(self):
+        """extras.instagram_verworfen kann fehlen, NULL, kein Array oder gemischt sein (Cursor 4, Befund 3)."""
+        for verworfen, erwartet in [(None, ["a1", "b2"]), ("a1", ["a1", "b2"]), ({"a1": 1}, ["a1", "b2"]),
+                                    (["a1", 3, None], ["b2"])]:
+            orte = [{"id": "1", "name": "Haus", "webseite": "https://h.de/", "events": 1, "quell_urls": [], "verworfen": verworfen}]
+            abr = FalscherAbrufer({"https://h.de/": '<a href="https://instagram.com/a1">a</a><a href="https://instagram.com/b2">b</a>'})
+            b = ih.lauf(orte, abr, lambda h: konto(h, "https://h.de"), "d")
+            self.assertEqual(sorted(k["handle"] for k in b["orte"][0]["kandidaten"]), erwartet, verworfen)
+
+    def test_schreiblauf_bei_meta_abbruch_schreibt_nichts(self):
+        """main(--schreiben) ohne vollständigen Abgleich: kein RPC, Exit 1, Titel „Schreiblauf“ (Cursor 4, Befunde 1/3)."""
+        import tempfile
+        from unittest import mock
+        bericht = {"datum": "d", "orte": [{"id": "1", "name": "H", "typ": None, "events": 1, "website": None, "herkunft": "–",
+                                           "hinweis": "ok", "besucht": [], "instagram_bisher": None,
+                                           "kandidaten": [{"handle": "h1", "bewertung": "prüfen", "grund": "g"}]}],
+                   "gruppen": [], "meta_abbruch": "limit", "abrufe": 1, "meta_abfragen": 1}
+        umgebung = {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_SERVICE_KEY": "k"}
+        with tempfile.TemporaryDirectory() as ordner, mock.patch.dict(ih.os.environ, umgebung), \
+                mock.patch.object(ih.abgleich, "token_laden", return_value={"META_TOKEN": "t", "META_IG_ID": "1"}), \
+                mock.patch.object(ih.abgleich, "zusammenfassung"), \
+                mock.patch.object(ih, "orte_welle1", return_value=[]), mock.patch.object(ih, "lauf", return_value=bericht), \
+                mock.patch.object(ih.Datenbank, "kandidaten_setzen") as rpc:
+            self.assertEqual(ih.main(["--schreiben", "--bericht", ordner]), 1)
+            rpc.assert_not_called()
+            md = (ih.Path(ordner) / "bericht.md").read_text(encoding="utf-8")
+        self.assertIn("Schreiblauf", md)
+        self.assertIn("Nichts geschrieben", md)
 
     def test_aufruf_braucht_art(self):
         with self.assertRaises(SystemExit):

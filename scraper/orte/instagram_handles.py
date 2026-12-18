@@ -640,9 +640,15 @@ def markdown(bericht: dict) -> str:
     ]
     if "geschrieben" in bericht:
         g = bericht["geschrieben"]
-        zeilen.append(f"\nIn die Datenbank (extras.instagram_kandidaten): gesetzt {g.get('gesetzt', 0)} · alle verworfen "
-                      f"{g.get('leer', 0)} · Handle schon gesetzt {g.get('hat_instagram', 0)} · Fehler {g.get('fehler', 0)}. "
-                      "Bestätigen im Admin: Orte → Filter „Instagram prüfen“.")
+        if g.get("abgebrochen"):
+            zeilen.append(f"\n**Nichts geschrieben:** Meta-Abgleich abgebrochen ({g['abgebrochen']}).")
+        else:
+            zeilen.append(f"\nIn die Datenbank (extras.instagram_kandidaten): gesetzt {g.get('gesetzt', 0)} · alle verworfen "
+                          f"{g.get('leer', 0)} · Handle schon gesetzt {g.get('hat_instagram', 0)} · Fehler {g.get('fehler', 0)}. "
+                          "Bestätigen im Admin: Orte → Filter „Instagram prüfen“.")
+            if g.get("fehler_orte"):
+                # Cursor Schritt 4, Befund 2: welche Orte den alten Stand behalten haben
+                zeilen.append("Nicht gespeichert (alter Stand bleibt): " + ", ".join(g["fehler_orte"]).replace("|", "/"))
     if bericht.get("meta_abbruch"):
         zeilen.append(f"\n**Meta-Abgleich abgebrochen ({bericht['meta_abbruch']})** – spätere Kandidaten ungeprüft.")
     zeilen += ["", "⚠ = Kontoname passt nicht zum Haus – vor dem Übernehmen genau ansehen.", "",
@@ -663,12 +669,14 @@ def markdown(bericht: dict) -> str:
     return "\n".join(zeilen) + "\n"
 
 
-def schreiben(db, bericht: dict) -> Counter:
+def schreiben(db, bericht: dict) -> dict:
     """Schritt 4: Kandidaten je Ort über ort_instagram_kandidaten_setzen speichern (orte.instagram bleibt unberührt, F3).
     Orte ohne Kandidaten werden nicht angefasst (frühere Kandidaten bleiben). Je Kandidat kommt der Gruppen-Hinweis
-    (F6) dazu: bei wie vielen Orten das Konto steht und die Empfehlung."""
+    (F6) dazu: bei wie vielen Orten das Konto steht und die Empfehlung. Rückgabe: Zählung je Ergebnis der Funktion
+    (gesetzt/leer/hat_instagram/ort_fehlt), „fehler“ und die Namen der Orte mit Fehler (alter Stand bleibt dort)."""
     je_gruppe = {g["handle"]: g for g in bericht.get("gruppen", [])}
     stand: Counter = Counter()
+    fehler_orte: list[str] = []
     for o in bericht["orte"]:
         if not o["kandidaten"]:
             continue
@@ -680,8 +688,9 @@ def schreiben(db, bericht: dict) -> Counter:
             stand[db.kandidaten_setzen(o["id"], liste)] += 1
         except httpx.HTTPError as fehler:
             stand["fehler"] += 1
+            fehler_orte.append(o["name"][:60])
             logger.warning("Kandidaten für %s nicht gespeichert (%s)", o["name"][:40], type(fehler).__name__)
-    return stand
+    return {**stand, **({"fehler_orte": fehler_orte} if fehler_orte else {})}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -730,9 +739,10 @@ def main(argv: list[str] | None = None) -> int:
         if bericht["meta_abbruch"]:
             # Ohne vollständigen Abgleich wären spätere Kandidaten ungeprüft – lieber gar nichts schreiben
             logger.error("Meta-Abgleich abgebrochen (%s) – nichts geschrieben", bericht["meta_abbruch"])
+            bericht["geschrieben"] = {"abgebrochen": bericht["meta_abbruch"]}  # Titel „Schreiblauf“ (Cursor 4, Befund 1)
             ergebnis = 1
         else:
-            bericht["geschrieben"] = dict(schreiben(db, bericht))
+            bericht["geschrieben"] = schreiben(db, bericht)
             logger.info("Geschrieben: %s", bericht["geschrieben"])
             ergebnis = 1 if bericht["geschrieben"].get("fehler") else 0
     ordner = Path(a.bericht)

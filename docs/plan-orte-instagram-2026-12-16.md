@@ -252,6 +252,8 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   wie die Probe, dann je Ort mit Kandidaten `ort_instagram_kandidaten_setzen` (mit Gruppen-Hinweis F6); Orte mit
   gesetztem Handle werden übersprungen, verworfene Handles nicht wieder abgefragt; bei abgebrochenem Meta-Abgleich wird
   nichts geschrieben. Prüfauftrag `docs/cursor-auftrag-instagram-schritt4-2026-12-17.md`.
+- 18.12.2026: Cursor-Prüfung Schritt 4 (`docs/cursor-pruefung-instagram-schritt4-2026-12-17.md`): „pushfähig: ja“,
+  drei geringe Befunde eingearbeitet (Titel bei Abbruch, Orte mit Fehler im Bericht, zwei Tests).
 
 ---
 
