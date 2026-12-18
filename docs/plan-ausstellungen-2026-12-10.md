@@ -480,7 +480,7 @@ anon-Schlüssel (nur lesen), 12.522 Zeilen ab 01.09.2026, davon 5.587 ab heute. 
 | Rausgegangen | Tageskopien der Ausstellungen: 15 mit exakt dem Ausstellungstitel (Franz Marc 7, Playground 7, Thomas Schütte 1), jeweils am Lauftag | – | **alle mit 11:00** (Öffnungszeit), keine ohne Uhrzeit → die Bedingung „ohne Uhrzeit“ aus 4.4 trifft 0 von 15 → **Nr. 30**. Echte Termine mit eigenem Titel (Eröffnung, Sneak Peek, „Eintritt frei von 15–18 Uhr“, meet+talk, Führungen) sind keine Kopien und bleiben |
 
 **Menge (Q6):** Statt heute rund 570 künftiger VisitDüsseldorf-Tageszeilen plus vier neuer Kunstsammlung-Zeilen je Lauf
-entstehen etwa 4 + 12 + 18 = **34 Ausstellungs-Zeilen** (Kunstsammlung, Stadtbüchereien, VisitDüsseldorf, ohne
+entstehen etwa 4 + 12 + 18 = **34 Ausstellungs-Zeilen** (Kunstsammlung, Stadtbüchereien, VisitDüsseldorf inkl. Porzellan nach Nr. 29; ohne
 Dubletten zwischen Stadtbüchereien und VisitDüsseldorf weniger). Das KI-Kontingent wird entlastet, nicht belastet.
 Ohne Beginn und Ende (nur „aktuell“) war in keiner Quelle ein Eintrag; „Ende offen“ (4.8) kommt derzeit nicht vor.
 
