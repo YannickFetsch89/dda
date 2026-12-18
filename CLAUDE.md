@@ -287,7 +287,7 @@ dda/
 
 #### Instagram & Facebook (Captions, Bilder, Reels)
 Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
-- Captions: du, locker, kein Clickbait, IG ohne Links („Link in Bio“ → diesdas.events/links), FB mit Links auf die Event-Seiten; Hashtags nur aus fester Liste; `@`-Erwähnungen nur aus `orte.instagram`
+- Captions: du, locker, kein Clickbait, IG ohne Links („Link in Bio“ → diesdas.events/links), FB mit Links auf die Event-Seiten; Hashtags nur aus fester Liste; `@`-Erwähnungen, Markierungen im Bild und Collabs nach `docs/plan-social-erwaehnungen-2026-12-18.md` (Handles aus `orte.instagram` oder von Hand im Admin, Collabs nur von Hand)
 - Bilder: eigene Folien im Markenstil; Veranstalterfotos nur mit schriftlicher Erlaubnis je Bild-Host; Sperrliste (Ticketmaster, Eventim, Rausgegangen, Aggregatoren, Google); KI-Symbolbilder sichtbar kennzeichnen
 - Feed, Karussell und Reel nur nach Freigabe im Admin; Stories automatisch mit Notaus
 

@@ -13,6 +13,7 @@ import {
   istStamm,
   nachEmpfehlung,
   stufenKontext,
+  tippGilt,
   wochenendProgramm,
 } from "../ableitungen";
 import { plusTage, wochenende, wochentag } from "../datum";
@@ -209,8 +210,14 @@ export function rangliste(slot: Slot, pool: EventPool, beitragIds: string[] = []
   const tag = aktiv.heute;
   switch (slot) {
     case "story-heute": {
+      // Zuerst alle Events mit Tipp-Markierung der Redaktion, die an dem Tag gelten (Auftraggeber 18.12.2026): Die
+      // Startseite zeigt nur einen davon als Tipp; fällt dessen Bild durch, rückten sonst die Picks nach.
+      const k = stufenKontext(aktiv.events, tag);
+      const markiert = filtern(aktiv.events, { von: tag, bis: tag, mitLanglaeufern: true })
+        .filter((e) => tippGilt(e, tag))
+        .sort(nachEmpfehlung(k));
       const a = startseitenAuswahl(aktiv, [], undefined);
-      return eindeutig([a.tipp, ...a.picks, ...tagesRang(aktiv, tag, tag)]);
+      return eindeutig([...markiert, a.tipp, ...a.picks, ...tagesRang(aktiv, tag, tag)]);
     }
     case "tipp-woche": {
       const bis = plusTage(tag, 6);
