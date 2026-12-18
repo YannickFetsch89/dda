@@ -74,6 +74,18 @@ body.auswahl .hk,body.auswahl .pk{cursor:copy}
 .hk.markiert::after,.pk.markiert::after{content:"Für Kalender-Export markiert";position:absolute;inset:0;background:rgba(42,157,143,.62);color:#fff;font-weight:700;display:grid;place-items:center;text-align:center;padding:8px;border-radius:inherit;z-index:3}
 .hk.markiert::after{font-size:15px}
 .pk.markiert::after{font-size:11px;line-height:1.15}
+/* Im Auswahlmodus: nicht markierte Kacheln leicht grau mit Hinweis */
+body.auswahl .hk:not(.markiert),body.auswahl .pk:not(.markiert){filter:grayscale(.9)}
+body.auswahl .hk:not(.markiert)::after,body.auswahl .pk:not(.markiert)::after{content:"Wird nicht exportiert";position:absolute;inset:0;background:rgba(247,248,250,.55);color:#4a5568;font-weight:600;display:grid;place-items:center;text-align:center;padding:8px;border-radius:inherit;z-index:3}
+body.auswahl .hk:not(.markiert)::after{font-size:14px}
+body.auswahl .pk:not(.markiert)::after{font-size:11px}
+.knopf--warten{background:var(--navy-tint);color:var(--navy)}
+/* Frage nach dem Export */
+.dialog-grund{position:fixed;inset:0;background:rgba(13,17,23,.45);display:grid;place-items:center;z-index:60;padding:16px}
+.dialog{background:#fff;border-radius:18px;max-width:380px;padding:22px 20px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.dialog h3{margin:0 0 6px;font-size:22px}
+.dialog p{margin:0 0 16px;color:var(--body);font-size:14.5px}
+.dialog__knoepfe{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .hinweis-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .ansicht{display:inline-flex;background:#fff;border:1px solid var(--border);border-radius:999px;padding:3px}
 .ansicht button{border:0;background:none;border-radius:999px;padding:6px 12px;font:600 13px Inter;color:var(--navy);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -102,6 +114,7 @@ body[data-login=aus] .grund,body[data-login=aus] .pk i{display:none}
 .hk{background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--border);display:flex;flex-direction:column}
 .hk__bild{aspect-ratio:4/3;background:#dde3ea center/cover;position:relative}
 .hk__kat{position:absolute;left:10px;top:10px;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px}
+.hk__merk.an{color:#c0392b}
 .hk__merk{position:absolute;right:10px;top:8px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;color:var(--navy);font-size:17px}
 .hk__text{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px}
 .hk__datum{font-size:12px;font-weight:700;color:var(--gold-d);text-transform:uppercase;letter-spacing:.03em}
@@ -330,7 +343,9 @@ planer.addEventListener("scroll",aktuellerMonat);aktuellerMonat();
 // Kalender-Export mit Auswahl
 const ics=document.querySelector(".ics"), exp=document.querySelector(".export"), eigene=exp.querySelector("[data-aktion=eigene]");
 function markierte(){return [...new Set([...document.querySelectorAll(".markiert")].map(x=>x.dataset.id))];}
-function knopfStand(){const n=markierte().length;if(n){eigene.textContent="Auswahl exportieren ("+n+")";eigene.classList.add("knopf--fertig");}else{eigene.textContent="Eigene Auswahl erstellen";eigene.classList.remove("knopf--fertig");}}
+function knopfStand(){const n=markierte().length, modus=document.body.classList.contains("auswahl");
+  eigene.classList.toggle("knopf--fertig",n>0);eigene.classList.toggle("knopf--warten",!n&&modus);
+  eigene.textContent=n?"Auswahl exportieren ("+n+")":modus?"Erstelle deine Auswahl":"Eigene Auswahl erstellen";}
 function beenden(){document.body.classList.remove("auswahl");document.querySelectorAll(".markiert").forEach(x=>x.classList.remove("markiert"));exp.hidden=true;ics.setAttribute("aria-expanded","false");knopfStand();}
 ics.onclick=()=>{if(!exp.hidden){beenden();return;}exp.hidden=false;ics.setAttribute("aria-expanded","true");};
 function sichtbareKarten(){return [...document.querySelectorAll(".var--an .hk, .var--an .pk")].filter(k=>k.offsetParent!==null);}
@@ -338,15 +353,24 @@ function setzen(id,an){document.querySelectorAll('[data-id="'+id+'"]').forEach(x
 exp.onclick=e=>{const a=e.target.dataset.aktion;if(!a)return;
   if(a==="abbrechen")beenden();
   if(a==="alle"){document.body.classList.add("auswahl");sichtbareKarten().forEach(k=>setzen(k.dataset.id,true));knopfStand();}
-  if(a==="eigene"){if(markierte().length)exportieren();else document.body.classList.add("auswahl");}
+  if(a==="eigene"){if(markierte().length)exportieren();else{document.body.classList.add("auswahl");knopfStand();}}
 };
 document.addEventListener("click",e=>{const k=e.target.closest(".hk,.pk");if(!k)return;e.preventDefault();if(!document.body.classList.contains("auswahl"))return;setzen(k.dataset.id,!k.classList.contains("markiert"));knopfStand();},true);
 function icsText(){const z=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//diesdas.events//Highlights//DE"];
   markierte().forEach(id=>{const k=document.querySelector('[data-id="'+id+'"]');const d=k.dataset.datum.replaceAll("-","");const t=k.dataset.zeit;
     z.push("BEGIN:VEVENT","UID:"+id+"@diesdas.events","DTSTAMP:20261218T120000Z",t?"DTSTART;TZID=Europe/Berlin:"+d+"T"+t.replace(":","")+"00":"DTSTART;VALUE=DATE:"+d,"SUMMARY:"+k.dataset.titel.replace(/[,;]/g,m=>"\\"+m),"LOCATION:"+k.dataset.ort.replace(/[,;]/g,m=>"\\"+m),"URL:https://diesdas.events/","END:VEVENT");});
   z.push("END:VCALENDAR");return z.join("\r\n");}
-function exportieren(){const n=markierte().length;const blob=new Blob([icsText()],{type:"text/calendar"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="diesdas-highlights.ics";a.click();
-  beenden();const t=document.createElement("div");t.className="hinweis-toast";t.textContent=n+" Termine für deinen Kalender heruntergeladen";document.body.appendChild(t);setTimeout(()=>t.remove(),3500);}
+function toast(text){const t=document.createElement("div");t.className="hinweis-toast";t.textContent=text;document.body.appendChild(t);setTimeout(()=>t.remove(),3500);}
+function exportieren(){const ids=markierte(), n=ids.length;const blob=new Blob([icsText()],{type:"text/calendar"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="diesdas-highlights.ics";a.click();
+  beenden();merkFrage(ids);}
+// Nach dem Export: auch in die Merkliste? (bereits gemerkte werden übersprungen)
+function merkFrage(ids){const neu=ids.filter(id=>!document.querySelector('[data-id="'+id+'"] .hk__merk.an'));
+  const g=document.createElement("div");g.className="dialog-grund";
+  g.innerHTML='<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="df"><h3 class="d" id="df">Im Kalender – auch merken?</h3><p>'+ids.length+(ids.length===1?' Termin ist':' Termine sind')+' heruntergeladen. '+(ids.length===1?'Soll er':neu.length===ids.length?'Sollen sie':'Sollen die '+neu.length+' noch nicht gemerkten')+' auch in deine Merkliste? Dann findest du '+(ids.length===1?'ihn':'sie')+' jederzeit wieder.</p><div class="dialog__knoepfe"><button class="knopf knopf--text" data-a="nein">Nein, danke</button><button class="knopf" data-a="ja">Ja, merken</button></div></div>';
+  document.body.appendChild(g);g.querySelector("[data-a=ja]").focus();
+  g.onclick=e=>{const a=e.target.dataset.a;if(!a&&e.target!==g)return;g.remove();
+    if(a==="ja"){neu.forEach(id=>document.querySelectorAll('[data-id="'+id+'"] .hk__merk').forEach(h=>{h.textContent="♥";h.classList.add("an");}));toast(neu.length+" Events in deiner Merkliste");}
+    else toast(ids.length+" Termine für deinen Kalender heruntergeladen");};}
 document.querySelectorAll(".mtab").forEach(t=>t.onclick=()=>{
   document.querySelectorAll(".mtab").forEach(x=>x.classList.toggle("mtab--an",x===t));
   document.querySelectorAll(".mpanel").forEach(p=>p.hidden=p.dataset.m!==t.dataset.m);
