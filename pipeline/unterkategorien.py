@@ -20,6 +20,7 @@ from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
+from scraper.utils.laufzeit import laeuft_noch_filter
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -129,7 +130,7 @@ def nachtragen(limit: int | None = 600, dry_run: bool = False) -> int:
                 # Feldschutz (Plan Admin-Dashboard 4.4 Teil A): von der Redaktion geleerte Unterkategorie nicht wieder füllen
                 .not_.contains("redaktion_felder", ["unterkategorie"])
                 .eq("abgelehnt", False)
-                .gte("datum", date.today().isoformat())
+                .or_(laeuft_noch_filter())  # läuft noch (Plan Ausstellungen 4.2)
                 .order("datum")
                 .range(seite * 1000, seite * 1000 + 999)
                 .execute()
@@ -224,7 +225,7 @@ def vereinheitlichen(dry_run: bool = False) -> int:
                 .select("id,titel,ort,kategorie,unterkategorie,redaktion_felder")
                 .not_.is_("unterkategorie", "null")
                 .eq("abgelehnt", False)
-                .gte("datum", date.today().isoformat())
+                .or_(laeuft_noch_filter())  # läuft noch (Plan Ausstellungen 4.2)
                 .range(seite * 1000, seite * 1000 + 999)
                 .execute()
             )

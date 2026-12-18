@@ -87,7 +87,8 @@ export function istLanglaeufer(e: DddEvent): boolean {
 
 /** Meta-Zeile der Cards, z.B. "Fr 30.10. · 20:00" oder "bis 12.01." bei laufenden Events. */
 export function metaZeile(e: DddEvent, heute: string): string {
-  if (e.datum_bis && e.datum < heute) return `läuft bis ${kurzDatum(e.datum_bis)}`;
+  // Ende offen: das gespeicherte Ende ist vorläufig und wird nicht gezeigt (Plan Ausstellungen 4.8)
+  if (e.datum_bis && e.datum < heute) return e.ende_offen ? "Ende offen" : `läuft bis ${kurzDatum(e.datum_bis)}`;
   const tag = e.datum === heute ? "Heute" : e.datum === plusTage(heute, 1) ? "Morgen" : tagKurz(e.datum);
   if (e.uhrzeiten) return `${tag} · Diverse Uhrzeiten`;
   return e.uhrzeit ? `${tag} · ${e.uhrzeit}` : tag;

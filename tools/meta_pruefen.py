@@ -37,10 +37,11 @@ ENV_DATEI = WURZEL / "secrets" / "meta.env"
 # Graph-API-Version: beim Bau des Social-Jobs gegen die aktuelle Meta-Doku prüfen (Plan Abschnitt 8)
 GRAPH = "https://graph.facebook.com/v27.0"
 
-# Rechte aus Plan Abschnitt 9 Punkt 3
+# Rechte aus Plan Abschnitt 9 Punkt 3; instagram_manage_insights für Business Discovery (Instagram-Handles der Häuser,
+# docs/plan-orte-instagram-2026-12-16.md, Cursor-Prüfung Befund 1)
 PFLICHT_RECHTE = [
     "instagram_basic", "instagram_content_publish", "pages_show_list", "pages_read_engagement",
-    "pages_manage_posts", "business_management", "ads_read",
+    "pages_manage_posts", "business_management", "ads_read", "instagram_manage_insights",
 ]
 
 # Reel-Parameter wie Plan E11 (Meta: H.264, 4:2:0, progressiv, geschlossene GOP, moov vorn, keine Edit-List, AAC ≤ 48 kHz)
@@ -153,7 +154,8 @@ def grundpruefung(meta: Meta, token: str, page_id: str | None, ig_id: str | None
     zeile(ablauf == 0, "läuft nie ab" if ablauf == 0 else f"läuft ab am {time.strftime('%d.%m.%Y', time.localtime(ablauf))}")
     rechte = set(daten.get("scopes", []))
     for recht in PFLICHT_RECHTE:
-        zeile(recht in rechte, f"Recht {recht}")
+        zusatz = " (für Instagram-Handles der Häuser / Business Discovery, nicht fürs Posten)" if recht == "instagram_manage_insights" else ""
+        zeile(recht in rechte, f"Recht {recht}{zusatz}")
 
     print("\n2. Facebook-Seite und Instagram-Konto")
     if not page_id:

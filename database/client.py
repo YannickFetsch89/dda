@@ -73,12 +73,20 @@ _ABGLEICH_SPALTEN: str = _ABGLEICH_SPALTEN_BASIS + ",quellen"
 _QUELLEN_SPALTE: dict[str, bool] = {"da": True}
 # Dasselbe für events.ticket_url (Schritt P1): ohne Spalte wird ohne Ticket-Link gespeichert
 _TICKET_SPALTE: dict[str, bool] = {"da": True}
+# events.ende_offen (Plan Ausstellungen 4.8, database/ausstellungen_ende_offen_2026-12-18.sql): Standard „nicht da“ –
+# erst die Spaltenprobe in events_speichern schaltet sie ein. So scheitern Abfragen anderer Schritte, die
+# _abgleich_spalten() nutzen (quellen_nachziehen, rausgegangen_nachziehen), nie an einer fehlenden Spalte. Ohne Spalte
+# wird ohne ende_offen gespeichert und kein Ende nachgezogen.
+_ENDE_SPALTE: dict[str, bool] = {"da": False}
 
 
 def _abgleich_spalten() -> str:
-    """Spalten für den Abgleich – mit quellen und ticket_url, wenn es die Spalten gibt."""
+    """Spalten für den Abgleich – mit quellen, ticket_url und Laufzeit (datum_bis, ende_offen), wenn es sie gibt."""
     spalten = _ABGLEICH_SPALTEN if _QUELLEN_SPALTE["da"] else _ABGLEICH_SPALTEN_BASIS
-    return spalten + ",ticket_url" if _TICKET_SPALTE["da"] else spalten
+    if _TICKET_SPALTE["da"]:
+        spalten += ",ticket_url"
+    # Ohne gespeichertes Ende sähe der nächste Lauf das vorläufige Ende nicht (Plan 4.8, Cursor Nr. 18)
+    return spalten + ",datum_bis,ende_offen" if _ENDE_SPALTE["da"] else spalten
 
 
 def _spalte_pruefen(db, spalte: str, schalter: dict, sql_datei: str, ohne: str) -> bool:
@@ -109,6 +117,86 @@ def _quellen_spalte_pruefen(db) -> bool:
 def _ticket_spalte_pruefen(db) -> bool:
     """Gibt es events.ticket_url? Ohne Spalte wird ohne Ticket-Link gespeichert."""
     return _spalte_pruefen(db, "ticket_url", _TICKET_SPALTE, "database/ticket_url_2026-11-24.sql", "Ticket-Link")
+
+def _ende_spalte_pruefen(db) -> bool:
+    """Gibt es events.ende_offen? Ohne Spalte wird ohne sie gespeichert und kein vorläufiges Ende nachgezogen."""
+    return _spalte_pruefen(db, "ende_offen", _ENDE_SPALTE, "database/ausstellungen_ende_offen_2026-12-18.sql",
+                           "ende_offen (kein Nachziehen des vorläufigen Endes)")
+
+
+def _laufzeit_update(bestehendes: dict, neu: dict, rang_neu: int, rang_alt: int) -> dict:
+    """
+    Ende einer Ausstellung mit vorläufigem Ende nachziehen (Plan Ausstellungen 4.8, Cursor Nr. 18, 23).
+
+    Nur wenn die gespeicherte Zeile ende_offen hat (die Spalte also geladen wurde) und dieselbe Quelle oder eine mit
+    strikt besserem Rang liefert – eine andere Quelle gleichen Rangs und schlechtere (Rausgegangen) nie:
+    - wieder ohne Ende (ende_offen) → späteres vorläufiges Ende übernehmen, ein früheres nie;
+    - mit echtem Ende → dieses Ende, auch wenn es früher liegt, und ende_offen = false (danach kein Rollieren mehr).
+    ende_offen steht bewusst nicht in _ANREICHERBARE_FELDER: dort gälte false als leer.
+
+    Außerdem (Schritt 3, Umsetzungsnotiz D12): Eine gespeicherte Zeile mit nur einem Tag (kein datum_bis nach dem Beginn,
+    ende_offen false) wird zur Laufzeit, wenn ihr Haus sie jetzt mit Spanne liefert – die Stadtbüchereien haben ihre
+    künftigen Ausstellungen bisher nur am ersten Tag gespeichert. Die Uhrzeit einer anderen Quelle (Öffnungszeit,
+    Vernissage der VisitDüsseldorf-Tageszeile) fällt dabei weg, wenn das Haus keine nennt.
+    """
+    gleiche_quelle = bool(neu.get("quelle_name")) and neu.get("quelle_name") == bestehendes.get("quelle_name")
+    if not (gleiche_quelle or rang_neu < rang_alt):
+        return {}
+    neu_bis, alt_bis = neu.get("datum_bis"), bestehendes.get("datum_bis")
+    if not neu_bis:
+        return {}
+    if not bestehendes.get("ende_offen"):
+        # Spalte nicht geladen (Schlüssel fehlt) oder schon echte Laufzeit → nichts ändern
+        if "ende_offen" not in bestehendes or "ende_offen" not in neu or not _ist_laufzeit(neu):
+            return {}
+        if alt_bis and str(alt_bis)[:10] > str(neu.get("datum"))[:10]:
+            return {}
+        update = {"datum_bis": neu_bis, "ende_offen": bool(neu["ende_offen"])}
+        if _uhrzeit_hhmm(neu.get("uhrzeit")) is None and bestehendes.get("uhrzeit"):
+            update["uhrzeit"] = None
+        return update
+    if neu.get("ende_offen"):
+        return {"datum_bis": neu_bis} if not alt_bis or neu_bis > alt_bis else {}
+    if "ende_offen" not in neu:
+        return {}  # Quelle ohne Laufzeit-Angabe (alter Scraper): nichts ändern
+    update = {"ende_offen": False}
+    if neu_bis != alt_bis:
+        update["datum_bis"] = neu_bis
+    return update
+
+
+def _ist_laufzeit(zeile: dict) -> bool:
+    """Mehrtägig: datum_bis nach datum (Ausstellung, Festival)."""
+    bis, von = zeile.get("datum_bis"), zeile.get("datum")
+    return bool(bis and von and str(bis)[:10] > str(von)[:10])
+
+
+def _gleiche_quellseite(bestehendes: dict, neu: dict) -> bool:
+    """Der neue Eintrag kommt von einer Seite, die die Zeile schon als Quelle hat (quelle_url oder Quellenliste)."""
+    url = (neu.get("quelle_url") or "").strip()
+    if not url:
+        return False
+    if url == (bestehendes.get("quelle_url") or "").strip():
+        return True
+    return any(isinstance(q, dict) and (q.get("url") or "").strip() == url for q in (bestehendes.get("quellen") or []))
+
+
+def _laufzeit_und_termin(bestehendes: dict, neu: dict) -> bool:
+    """
+    Ausstellung (Laufzeit, ohne Uhrzeit) und Einzeltermin mit Uhrzeit am Beginn-Tag sind nicht dasselbe Event, auch bei
+    gleichem Titel und Ort (Cursor-Befund 35: sonst bekäme die Ausstellung die Uhrzeit der Eröffnung oder Führung).
+    Ohne geladenes datum_bis (Spalte ende_offen fehlt, _abgleich_spalten) gilt die bisherige Regel.
+    Dieselbe Quell-Seite ist immer dasselbe Event (D12): die Ausstellung der Stadtbüchereien, deren Zeile am ersten Tag
+    die Uhrzeit einer anderen Quelle bekommen hat, bleibt eine Zeile und wird zur Laufzeit (_laufzeit_update).
+    """
+    if _gleiche_quellseite(bestehendes, neu):
+        return False
+    lang_alt, lang_neu = _ist_laufzeit(bestehendes), _ist_laufzeit(neu)
+    if lang_alt == lang_neu:
+        return False
+    termin = neu if lang_alt else bestehendes
+    return _uhrzeit_hhmm(termin.get("uhrzeit")) is not None
+
 
 # Spalten die noch nicht in der DB existieren – werden aus Inserts/Selects herausgefiltert
 # Nachtragen via Supabase Dashboard: ALTER TABLE events ADD COLUMN instagram_location_id TEXT;
@@ -226,6 +314,9 @@ def _anreicherungs_update_bauen(
         if geaendert or not bestehendes.get("quellen"):
             update["quellen"] = liste
 
+    # Laufzeit: vorläufiges Ende nachziehen oder echtes Ende übernehmen (Plan Ausstellungen 4.8)
+    update.update(_laufzeit_update(bestehendes, neu, rang_neu, rang_alt))
+
     # Feldschutz (Plan docs/plan-admin-dashboard-2026-11-23.md, 4.4 Teil A, E7): Felder, die die Redaktion im
     # Admin-Bereich geändert hat, schreibt die Pipeline nie – an keiner der vier Stellen oben (ort_id-Nachtrag,
     # Schleife inkl. bild_url/kategorie/abgesagt, Uhrzeit-Block, Quellenwechsel).
@@ -235,16 +326,19 @@ def _anreicherungs_update_bauen(
     return update
 
 
-def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: Optional[str]) -> Optional[dict]:
+def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: Optional[str],
+                        neu: Optional[dict] = None) -> Optional[dict]:
     """
     Schritt 0 (Plan Admin-Dashboard 4.4 Teil B): Findet ein Event wieder, dessen Titel, Datum, Uhrzeit oder Ort die
     Redaktion geändert hat. Dafür stehen die Werte der Quelle in abgleich_titel/_datum/_uhrzeit/_ort. Getroffen wird
     nur bei genau EINER passenden Zeile (Uhrzeit wie in Schritt 1: gleich, oder eine fehlt); sonst laufen die
     Schritte 1–3 wie bisher (Cursor-Prüfung 2, Befund 3).
+    Ausstellung (Laufzeit) und Einzeltermin mit Uhrzeit sind auch hier nie dasselbe Event (_laufzeit_und_termin,
+    Cursor-Befund 38); verglichen wird mit dem gespeicherten datum/datum_bis der Zeile. neu: das neue Event.
     """
     treffer = (
         db.table("events")
-        .select("id,abgleich_uhrzeit," + _abgleich_spalten())
+        .select("id,datum,abgleich_uhrzeit," + _abgleich_spalten())
         .eq("abgleich_titel", titel)
         .eq("abgleich_datum", datum)
         .eq("abgleich_ort", ort)
@@ -253,7 +347,8 @@ def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: O
     neue_zeit = _uhrzeit_hhmm(uhrzeit)
     passend = [
         z for z in (treffer.data or [])
-        if neue_zeit is None or _uhrzeit_hhmm(z.get("abgleich_uhrzeit")) in (None, neue_zeit)
+        if (neue_zeit is None or _uhrzeit_hhmm(z.get("abgleich_uhrzeit")) in (None, neue_zeit))
+        and not (neu is not None and _laufzeit_und_termin(z, neu))
     ]
     if len(passend) == 1:
         logger.info("Abgleich über Redaktionsänderung (Schritt 0): '%s' (%s)", titel[:40], datum)
@@ -387,7 +482,8 @@ def _uhrzeit_hhmm(wert: Optional[str]) -> Optional[str]:
     return str(wert)[:5]
 
 
-def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str]) -> tuple[Optional[dict], str]:
+def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str],
+                  neu: Optional[dict] = None) -> tuple[Optional[dict], str]:
     """
     Prüft einen neuen Slug gegen bereits gespeicherte Events.
 
@@ -395,6 +491,11 @@ def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str]) -> tuple[Optio
       gleicher Uhrzeit (oder fehlt bei einem der beiden die Uhrzeit), ist es dasselbe Event
       aus einer anderen Quelle → dieses Event wird zur Anreicherung zurückgegeben.
     - Sonst ist es eine weitere Vorstellung am selben Tag → erster freier Slug (-b, -c …).
+    - Ausstellung (Laufzeit) und Einzeltermin mit Uhrzeit sind nie dasselbe Event (_laufzeit_und_termin, Cursor-Befund
+      36): die Eröffnung am Beginn-Tag hat denselben Slug wie die Ausstellung, bekommt aber einen eigenen (-b).
+
+    Args:
+        neu: das neue Event (für datum/datum_bis); ohne Angabe gilt nur die Uhrzeit-Regel
 
     Returns:
         (bestehendes_event_oder_None, freier_slug)
@@ -421,6 +522,9 @@ def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str]) -> tuple[Optio
     neue_zeit = _uhrzeit_hhmm(uhrzeit)
     for kandidat in kandidaten:
         alte_zeit = _uhrzeit_hhmm(kandidat.get("uhrzeit"))
+        # datum steht nicht in der Select – der Slug enthält den Tag, es ist der des neuen Events
+        if neu is not None and _laufzeit_und_termin({**kandidat, "datum": neu.get("datum")}, neu):
+            continue
         if neue_zeit is None or alte_zeit is None or neue_zeit == alte_zeit:
             logger.info(
                 "Duplikat über Slug erkannt: '%s' (%s) – wird angereichert statt neu angelegt",
@@ -500,6 +604,7 @@ def events_speichern(events: list[dict]) -> dict:
     db = get_supabase_client()
     _quellen_spalte_pruefen(db)
     _ticket_spalte_pruefen(db)
+    _ende_spalte_pruefen(db)
     gespeichert = 0
     duplikate = 0
     angereichert = 0
@@ -523,6 +628,9 @@ def events_speichern(events: list[dict]) -> dict:
         # Ticket-Link nur speichern, wenn es die Spalte gibt; leere Werte gar nicht erst mitschicken
         if not _TICKET_SPALTE["da"] or not datensatz.get("ticket_url"):
             datensatz.pop("ticket_url", None)
+        # Laufzeit-Merker nur mit Spalte (Plan Ausstellungen 4.8); datum_bis wird wie bisher gespeichert
+        if not _ENDE_SPALTE["da"]:
+            datensatz.pop("ende_offen", None)
         # Einheitliche Schreibweise für freien Eintritt („Eintritt frei“, „gratis“ … → „kostenlos“)
         if datensatz.get("preis"):
             datensatz["preis"] = preis_normalisieren(datensatz["preis"])
@@ -536,7 +644,7 @@ def events_speichern(events: list[dict]) -> dict:
         for versuch in (1, 2):
             try:
                 # Schritt 0: Event, das die Redaktion umbenannt oder verschoben hat (abgleich_* = Werte der Quelle)
-                bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"))
+                bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"), datensatz)
 
                 # Schritt 1: Prüfen ob Event bereits in DB vorhanden – gleicher Titel + Datum + Ort und
                 # gleiche Uhrzeit (oder bei einem fehlt sie). Andere Uhrzeit = weiterer Termin am selben Tag.
@@ -553,7 +661,9 @@ def events_speichern(events: list[dict]) -> dict:
                     bestehendes = next(
                         (
                             z for z in (treffer.data or [])
-                            if neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit)
+                            if (neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit))
+                            # datum steht nicht in der Abgleich-Select – es ist der gesuchte Tag
+                            and not _laufzeit_und_termin({**z, "datum": datum}, event)
                         ),
                         None,
                     )
@@ -578,7 +688,8 @@ def events_speichern(events: list[dict]) -> dict:
                     # Umlaute, Satzzeichen und kürzt den Ort – so fallen Duplikate aus anderen Quellen auf
                     # ("DIE MÖWE" vs. "Die Möwe"). Gleiche Uhrzeit = Duplikat, andere Uhrzeit = weitere Vorstellung.
                     if datensatz.get("slug"):
-                        bestehendes, freier_slug = _slug_pruefen(db, datensatz["slug"], datensatz.get("uhrzeit"))
+                        bestehendes, freier_slug = _slug_pruefen(db, datensatz["slug"], datensatz.get("uhrzeit"),
+                                                                 datensatz)
                         if bestehendes is None:
                             datensatz["slug"] = freier_slug
 

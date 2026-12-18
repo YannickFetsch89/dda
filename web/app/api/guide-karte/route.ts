@@ -75,7 +75,7 @@ export async function GET(request: Request) {
     if (sp.hub === "restaurants") {
       const f = filterLesen(sp);
       const orte = sortieren(filtern(await orteLaden(["restaurant", "imbiss", "cafe"]), f), f.sort);
-      // Pin-Farbe nach Art: Restaurant/Imbiss, Café, Kindercafé (Brauhäuser stehen seit 30.11.2026 nur im Kneipen-Hub)
+      // Pin-Farbe nach Art: Restaurant, Imbiss, Café, Kindercafé (Brauhäuser stehen seit 30.11.2026 nur im Kneipen-Hub)
       const art = new Map(orte.map((o) => [o.id, istKindercafe(o) ? "kindercafe" : o.typ === "kneipe" ? "brauhaus" : o.typ] as const));
       return antwort(kartenOrte(orte).map((k) => ({ ...k, art: art.get(k.id) as KartenOrt["art"] })));
     }

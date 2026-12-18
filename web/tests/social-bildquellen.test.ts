@@ -134,8 +134,27 @@ describe("Testlücken aus Cursor-Prüfung 7", () => {
     expect(unset).toBeGreaterThan(0);
     expect(build).toBeGreaterThan(unset);
     expect(deploy).not.toMatch(/echo[^\n]*\$META_TOKEN|echo[^\n]*\$\{?WERT\}?"?\s*$/m);
-    for (const name of readdirSync(wf).filter((n) => n !== "deploy.yml" && /\.ya?ml$/.test(n))) {
+    // Einzige Ausnahme (Auftraggeber 17.12.2026, Plan docs/plan-orte-instagram-2026-12-16.md F4, Social-Plan E13):
+    // instagram-handles.yml liest nur (Business Discovery), startet nur von Hand und gibt den Token nie aus.
+    const AUSNAHMEN = new Set(["instagram-handles.yml"]);
+    for (const name of readdirSync(wf).filter((n) => n !== "deploy.yml" && !AUSNAHMEN.has(n) && /\.ya?ml$/.test(n))) {
       expect(readFileSync(join(wf, name), "utf8"), name).not.toContain("META_TOKEN");
     }
+  });
+
+  it("Ausnahme instagram-handles.yml: nur von Hand, nur Leserechte, Token nie ausgegeben", () => {
+    const wf = join(process.cwd(), "..", ".github", "workflows");
+    const datei = readFileSync(join(wf, "instagram-handles.yml"), "utf8");
+    const ohneKommentare = datei.replace(/^\s*#.*$/gm, "");
+    // Auslöser nur workflow_dispatch (kein schedule, push, pull_request, workflow_run …)
+    expect(ohneKommentare).toMatch(/^on:\s*\n\s+workflow_dispatch:/m);
+    expect(ohneKommentare).not.toMatch(/^\s+(schedule|push|pull_request|pull_request_target|workflow_run|repository_dispatch|issue_comment):/m);
+    // Nur Leserechte am Repo, Token nur als Umgebungsvariable des einen Schritts, nie ausgegeben
+    expect(ohneKommentare).toMatch(/^permissions:\s*\n\s+contents: read\s*$/m);
+    expect(ohneKommentare.split("\n").filter((z) => z.includes("META_TOKEN"))).toHaveLength(1);
+    expect(ohneKommentare).toMatch(/^\s+META_TOKEN: \$\{\{ secrets\.META_TOKEN \}\}\s*$/m);
+    expect(ohneKommentare).not.toMatch(/echo|printenv|env\s*$|set -x|ACTIONS_STEP_DEBUG/m);
+    // Die Eingabe gelangt nie direkt in eine Shell-Zeile
+    expect(ohneKommentare).not.toMatch(/run:[^\n]*\$\{\{\s*inputs\./);
   });
 });

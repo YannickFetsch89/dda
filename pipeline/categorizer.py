@@ -243,6 +243,32 @@ def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int
     except Exception as e:
         logger.error("Fehler beim Laden der Events aus Supabase: %s", str(e))
         return 0
+    try:
+        # Danach laufende Events mit Beginn in der Vergangenheit (Ausstellungen, Plan Ausstellungen 4.2, Q6): sie zählen
+        # ins selbe Kontingent, kommen aber erst nach den Events ab heute dran
+        heute = date.today().isoformat()
+        gelesen = 0
+        while len(events) < limit:
+            rest = min(seite, limit - len(events))
+            teil = (
+                db.table("events")
+                .select("id, titel, ort, datum, datum_bis, preis, kategorie, redaktion_felder, quelle_name")
+                .eq("status", "neu")
+                .is_("beschreibung", "null")
+                .lt("datum", heute)
+                .gte("datum_bis", heute)
+                .order("datum_bis")
+                .order("id")
+                .range(gelesen, gelesen + rest - 1)
+                .execute()
+            ).data or []
+            events.extend(teil)
+            gelesen += len(teil)
+            if len(teil) < rest:
+                break
+    except Exception as e:
+        # Ohne die laufenden geht es mit den Events ab heute weiter 
+        logger.warning("Laufende Events für die Kategorisierung nicht ladbar: %s", str(e))
 
     if not events:
         logger.info("Keine Events mit status='neu' und fehlender Beschreibung gefunden.")

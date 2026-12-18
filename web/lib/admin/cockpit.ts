@@ -8,7 +8,7 @@ import { eventLuecken, scraperAmpel, tokenAmpel, workflowAmpel, type Ampel, type
 import { letzterLauf } from "./github";
 import { warnungenBerechnen, type ErgebnisZeile, type LaufZeile, type Warnung } from "./warnregeln";
 import { ticketLinkKennzahl } from "../tickets";
-import { fotoMarkierungen } from "./orte";
+import { fotoMarkierungen, instagramOffen } from "./orte";
 
 export interface Aufgabe {
   schluessel: string;
@@ -105,7 +105,7 @@ async function trennungAmpel(): Promise<Ampel> {
 
 export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
   const jetzt = new Date();
-  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung, social, fotoNeu] = await Promise.all([
+  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung, social, fotoNeu, instagramPruefen] = await Promise.all([
     sicher(() => scraperLaden(db), null),
     sicher(() => eventPoolLaden(), null),
     sicher(async () => {
@@ -150,6 +150,17 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
       if (error) throw new Error(error.message);
       return (data ?? []).filter((z) => fotoMarkierungen(z).offen.length > 0).length;
     }, null),
+    // Instagram-Kandidaten (scraper/orte/instagram_handles.py) ohne gesetztes Handle – auch inaktive Orte (Spielstätten
+    // mit Events sind nicht immer aktiv), Plan docs/plan-orte-instagram-2026-12-16.md 4.4
+    sicher(async () => {
+      const { data, error } = await db
+        .from("orte")
+        .select("instagram, kandidaten:extras->instagram_kandidaten")
+        .not("extras->instagram_kandidaten", "is", null)
+        .limit(3000);
+      if (error) throw new Error(error.message);
+      return (data ?? []).filter((z) => instagramOffen(z.instagram, z.kandidaten) > 0).length;
+    }, null),
   ]);
 
   const warnungen = scraper ? warnungenBerechnen(scraper.laeufe, scraper.ergebnisse, jetzt) : [];
@@ -193,6 +204,14 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
       farbe: fotoNeu === null ? "grau" : fotoNeu ? "gelb" : "gruen",
       link: "/admin/orte?filter=foto_neu",
       hinweis: fotoNeu ? "Foto-Job fand das gewählte Bild nicht sicher wieder" : undefined,
+    },
+    {
+      schluessel: "instagram_pruefen",
+      titel: "Orte: Instagram prüfen",
+      anzahl: instagramPruefen,
+      farbe: instagramPruefen === null ? "grau" : instagramPruefen ? "gelb" : "gruen",
+      link: "/admin/orte?filter=instagram_pruefen",
+      hinweis: instagramPruefen ? "Kandidaten übernehmen oder verwerfen" : undefined,
     },
     {
       schluessel: "social",

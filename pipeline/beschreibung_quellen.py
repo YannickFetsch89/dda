@@ -39,6 +39,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from scraper.orte.bars_einordnen import belegt  # noqa: E402
+from scraper.utils.laufzeit import laeuft_noch_filter
 
 logger = logging.getLogger("beschreibung_quellen")
 
@@ -471,7 +472,7 @@ def offene_rausgegangen_events(db, limit: int) -> list[dict]:
     antwort = (
         db.table("events")
         .select("id,titel,ort,adresse,datum,uhrzeit,slug,beschreibung,quelle_name,quelle_url")
-        .gte("datum", date.today().isoformat())
+        .or_(laeuft_noch_filter())  # läuft noch (Plan Ausstellungen 4.2)
         .lte("datum", _fenster_ende())
         .is_("beschreibung_gesucht_am", "null")
         # Feldschutz (Plan Admin-Dashboard 4.4 Teil A): von der Redaktion geschriebene Beschreibung nicht ersetzen
@@ -624,11 +625,9 @@ def offene_veranstalter_events(db, fern: bool = False) -> list[dict]:
     ab = (date.today() + timedelta(days=BESCHREIBUNG_TAGE + 1)).isoformat() if fern else date.today().isoformat()
     events, start = [], 0
     while True:
-        abfrage = (
-            db.table("events")
-            .select("id,titel,ort,datum,uhrzeit,slug,beschreibung,quelle_name,quelle_url")
-            .gte("datum", ab)
-        )
+        abfrage = db.table("events").select("id,titel,ort,datum,uhrzeit,slug,beschreibung,quelle_name,quelle_url")
+        # Fern: Beginn nach dem Fenster; sonst alles, was noch läuft (Plan Ausstellungen 4.2)
+        abfrage = abfrage.gte("datum", ab) if fern else abfrage.or_(laeuft_noch_filter(ab))
         if not fern:
             abfrage = abfrage.lte("datum", _fenster_ende())
         seite = (
@@ -664,7 +663,7 @@ def alle_event_seiten(db) -> list[dict]:
     while True:
         seite = (
             db.table("events").select("titel,quelle_url")
-            .gte("datum", date.today().isoformat()).not_.is_("quelle_url", "null")
+            .or_(laeuft_noch_filter()).not_.is_("quelle_url", "null")  # läuft noch (Plan Ausstellungen 4.2)
             .range(start, start + 999).execute()
         ).data or []
         zeilen += seite

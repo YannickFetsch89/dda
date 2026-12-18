@@ -116,7 +116,9 @@ def reihen_zuordnen() -> int:
     ab = (date.today() - timedelta(days=RUECKBLICK_TAGE)).isoformat()
     try:
         events = _alle_laden(lambda: db.table("events").select("id, titel, ort, kategorie, datum, reihe_id")
-                             .eq("abgelehnt", False).gte("datum", ab).order("id"))
+                             .eq("abgelehnt", False)
+                             # Rückblick wie bisher, dazu alles, was noch läuft (Plan Ausstellungen 4.2)
+                             .or_(f"datum.gte.{ab},datum_bis.gte.{date.today().isoformat()}").order("id"))
         reihen = _alle_laden(lambda: db.table("reihen").select("id, slug, schluessel").order("id"))
     except Exception as e:
         logger.error("Reihen: Laden fehlgeschlagen: %s", e)

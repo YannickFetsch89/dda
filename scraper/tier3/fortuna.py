@@ -42,6 +42,13 @@ HEIMSPIEL_BEGRIFFE = [
     "düsseldorf", "duesseldorf", "f95",
 ]
 
+# Laden (18.12.2026): Am 17.12. brach der Lauf ab, weil „networkidle“ nach 30 s nicht erreicht war – Werbe- und
+# Tracking-Skripte laden auf f95.de ständig nach. Der Spielplan steht schon im ersten HTML. Jetzt: auf das Dokument
+# warten, Ruhe im Netz nur kurz abwarten, und auch nach einer Zeitüberschreitung auswerten, was schon geladen ist.
+LADEN_TIMEOUT_MS = 45000
+RUHE_TIMEOUT_MS = 10000
+MIN_HTML_LAENGE = 5000  # kürzer: keine echte Spielplan-Seite (Fehler- oder Leerseite)
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -367,6 +374,28 @@ def _events_aus_html(html: str, heute: date, enddatum: date) -> list[dict]:
     return events
 
 
+async def _seite_laden(page) -> Optional[str]:
+    """Lädt LISTE_URL und gibt das HTML zurück, auch wenn die Seite nicht zur Ruhe kommt; None ohne brauchbares HTML."""
+    try:
+        await page.goto(LISTE_URL, wait_until="domcontentloaded", timeout=LADEN_TIMEOUT_MS)
+    except Exception as fehler:
+        logger.warning("Fortuna: Seite nicht vollständig geladen (%s) – werte aus, was schon da ist", str(fehler))
+    try:
+        await page.wait_for_load_state("networkidle", timeout=RUHE_TIMEOUT_MS)
+    except Exception:
+        logger.info("Fortuna: Seite lädt noch nach (Werbung/Tracking) – fahre ohne Netzruhe fort")
+    await asyncio.sleep(2)
+    try:
+        html = await page.content()
+    except Exception as fehler:
+        logger.error("Playwright Fehler beim Lesen von %s: %s", LISTE_URL, str(fehler))
+        return None
+    if not html or len(html) < MIN_HTML_LAENGE:
+        logger.error("Fortuna: kein brauchbares HTML von %s (%d Zeichen)", LISTE_URL, len(html or ""))
+        return None
+    return html
+
+
 async def scrape() -> list[dict]:
     """
     Scrapt Fortuna Düsseldorf Heimspiele vom offiziellen Spielplan.
@@ -389,11 +418,7 @@ async def scrape() -> list[dict]:
             page = await browser.new_page()
             await page.set_extra_http_headers({"User-Agent": USER_AGENT})
             try:
-                await page.goto(LISTE_URL, wait_until="networkidle", timeout=30000)
-                await asyncio.sleep(2)
-                html = await page.content()
-            except Exception as fehler:
-                logger.error("Playwright Fehler beim Laden von %s: %s", LISTE_URL, str(fehler))
+                html = await _seite_laden(page)
             finally:
                 await browser.close()
     except Exception as fehler:

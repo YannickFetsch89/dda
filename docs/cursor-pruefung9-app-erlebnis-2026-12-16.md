@@ -192,3 +192,64 @@ Keine neuen Befunde (kritisch/mittel/gering).
 
 Befunde 1, 3 und 4 sind korrekt eingearbeitet; Befund 2 bewusst und vertretbar offen. Abnahme auf Xiaomi und iPhone
 laut Plan 2f bleibt nach dem Deploy sinnvoll.
+
+## Prüfung Korrektur Geräteabnahme (Cursor, 16.12.2026)
+
+Grundlage: Anhang I.3; Historie „Geräteabnahme 2f“; R5 (angepasst); Diff `git diff 4348f50 f5f9872 -- web`
+(nur `web/components/rundgang.tsx`). Kein Code geändert.
+
+### 1. Kein Weiter nach Wischen
+
+`WISCH_PAUSE_MS` und der Scroll-Hörer `gewischt` (Guides-Anker → Auto-Weiter) sind entfernt (`f5f9872`). Station 2
+bleibt bei beliebigem Hin-und-her-Wischen; Weiter nur über den Knopf. `tippSperren` unverändert an
+`bedienbar === "wischen"` (`:170–176`). Herz: `getippt` → `setTimeout(weiter, TIPP_PAUSE_MS)` bei
+`bedienbar === "tippen"` (`:163–177`) – unverändert wirksam.
+
+### 2. Laufendes Nachführen
+
+Je Station eine `requestAnimationFrame`-Schleife (`:144–156`): misst `getBoundingClientRect`, setzt `rect` nur wenn
+der auf halbe Pixel gerundete Schlüssel sich ändert. Cleanup (`:178–183`): `cancelAnimationFrame(bild)`, Klick-Hörer
+weg, Timeout weg – bei Stationswechsel, Zurück (`nr`), Überspringen/Escape/`beenden` (Unmount). Keine zweite Schleife
+(Effect-Deps `phase`/`liste`/`nr`/`weiter`; alte wird vor der neuen beendet).
+
+Ruhezustand: ohne Lageänderung kein `setRect` → React rendert nicht dauernd neu. Akkulast: ein `getBoundingClientRect`
+pro Frame nur während des kurzen Rundgangs – vertretbar. Deckt Scrollen, iOS-Nachschwingen, Drehen/Resize und
+Layoutverschiebung ohne Scroll-Event (Leisten-Auf-/Zuklappen) sowie nachladende Bilder, sobald sich die Rechtecke
+ändern.
+
+### 3. Ersatz der Scroll-/Resize-Hörer
+
+Entfallen; die rAF-Schleife deckt dieselben Fälle ab (Scroll, Visual-Viewport/Tastatur, Orientierung, `--app-oben` nur
+indirekt, sobald sich das Ziel verschiebt). CSS-Übergang am Loch/Rahmen (`.rundgang__loch` / `.rundgang__rahmen`,
+0,4 s) bleibt: bei vielen kleinen Updates kann die Anzeige der Bewegung kurz hinterherhinken; nach Stillstand laut
+lokaler Gegenprobe 0 px Abweichung (Befund gering unten).
+
+### 4. Nebenwirkungen gegenüber 4348f50
+
+Keine beanstandenswerten Funktionsregressions. R5 im Plan und Kommentare sind angepasst. Station-2-Tipptext fordert
+weiterhin nur zum Wischen auf, nicht zum Auto-Weiter.
+
+### Befunde
+
+### 1. gering · `web/app/globals.css` (`.rundgang__loch` / `.rundgang__rahmen`) · Übergang vs. Frame-Nachführung
+
+Ursache: Loch und Rahmen haben weiter `transition` ~0,4 s, während die Lage jetzt ~60×/s nachgeführt wird. Während
+das Ziel wandert (Leisten-Klapper), kann die sichtbare Maske der wahren Position leicht hinterherlaufen; nach
+Stillstand stimmt sie (0 px in der Einarbeitung).
+
+Vorschlag: optional Übergang am Loch/Rahmen während des Rundgangs aus oder deutlich kürzer (~0,1 s); kein
+Deploy-Blocker – Abnahme auf dem Gerät kurz die Leiste auf-/zuklappen lassen.
+
+### Fazit Korrektur Geräteabnahme
+
+**deploybereit: ja**
+
+Wisch-Auto-Weiter ist weg, Tipp-Sperre und Herz-Auto-Weiter bleiben, die rAF-Nachführung beendet sich sicher und
+löst das gemessene Rahmen-Problem ohne Dauer-Renders. Ein geringer Hinweis zum CSS-Übergang; Gerätetest nach Deploy
+sinnvoll (Wischen Station 2, Zurück, Herz, Leiste klappen).
+
+### Einarbeitung (Claude, 16.12.2026)
+
+Befund gering (Übergang 0,4 s hinkt beim Auf-/Zuklappen der Leiste kurz hinterher): **bewusst so gelassen.** Der
+Übergang sorgt für das Gleiten des Rahmens von Station zu Station; das kurze Nachziehen während der Leisten-Animation
+endet mit 0 px Abweichung. Beim Gerätetest nach dem Deploy ansehen; stört es, Übergang verkürzen.

@@ -41,8 +41,12 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - **16.12.:** Startbild nur Navy (E5 neu) und Kacheln 98 % beim Antippen; Website-Teil live (`7a55669`), App-Build 5 ok
   (Lauf 49793137048, iOS und Android hochgeladen; Play-Entwurf einführen). **Test-Push ok** (Lauf 49792982599, 2/2 zugestellt), `PUSH_AKTIV = 1` – Push läuft.
   iPhone-Prüfliste abgehakt.
-- **16.12. (Branch, wartet auf Cursor):** Rundgang durch die App (Plan App-Erlebnis 2f, Schalter `APP_RUNDGANG`),
-  `5f3c23a`; Cursor-Prüfung 9 („nein“, 1 mittlerer Befund: Tipp im Loch von Station 2) eingearbeitet (`af5360b`); Nachprüfung durch Cursor läuft (Plan Anhang I.2), danach Deploy nach OK (kein App-Build nötig).
+- **16.12.: Rundgang durch die App live** (Plan App-Erlebnis 2f, Schalter `APP_RUNDGANG`; Cursor 9 + Nachprüfung
+  „deploybereit: ja“; Deploy-Lauf 49824727876, Commit 4348f50). Nur in der App: beim ersten Kaltstart nach der
+  Startanimation, danach Konto-Hinweis; erneut über Profil → „Über dies.das“ → „Rundgang durch die App“. Geräteabnahme
+  16.12.: klappt, zwei Befunde (Weiter nach Wischen, Rahmen daneben) behoben, Cursor „ja“, **live** (Deploy
+  49834899097, Commit 48acc57). Gerätetest durch den Auftraggeber: alles sauber. Wer die App schon installiert hat, sieht ihn beim nächsten Kaltstart einmal (Merker
+  `ddd_rundgang` fehlt dort noch).
 - **16.12.:** Android-Mitteilungssymbol größer, Kreis Navy; Farbe live (`1d4c2aa`), zweiter Test-Push 2/2. Größe mit
   Android-Build 6 (Lauf 49796084186, Play-Entwurf; Auftraggeber führt ein). iOS-App-Icon bleibt (Auftraggeber: „nur für Android“).
 - **14.12.:** Xiaomi-Prüfung durch den Auftraggeber, Befunde mit Ursachen im Plan App-Erlebnis 2a (Schritt 0 wartet auf
@@ -91,10 +95,15 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
   **Live seit 15.12.** (252108f, Deploy 49518005467). Offen: Kurzcheck in der App (Link auf die Startseite ohne
   Animation, Guide-Filter, Sprung im Magazin/Stadtteile).
 - **Website-Wünsche (15.12., Plan App-Erlebnis 2c) live** (3980da5): Spielplätze mit kompakter Filterleiste,
-  „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **Offen W3:** Claim rotiert in Safari beim
-  Kollegen nicht – Auftraggeber testet auf dem eigenen iPhone (klappt EVENTS/GUIDES ein? → „Bewegung reduzieren“;
-  sonst iOS < 16.4).
-- Schritte 4–7 offen; Push (Schritt 5) hat noch keinen Code. Anwaltsfragen F1–F9: Antwort noch offen (vor Schritt 6).
+  „33 Clubs“ auf /guides, gewählter Tag fest im Claim der Startseite. **W3 erledigt:** Claim rotierte in Safari beim
+  Kollegen nicht – auf dem iPhone des Auftraggebers sauber (16.12.), erledigt.
+- **Live seit 17.12.:** Tab-Leiste fest (Schalter weg), Workflows auf Node-24-Actions und die rechtlichen Nacharbeiten
+  (Laufzeit 24 h, Firebase-Kennung löschen, Karten-Widerruf auf der Datenschutzseite, Datenschutz-Abschnitt „App“,
+  Einwilligung Wochenend-Tipps `push-wochenende-2026-12-2`, KI-Abschnitt/GitHub in der Datenschutzerklärung). Cursor 10:
+  deploybereit ja. Privacy Manifest (Push-Kennung) wirkt erst mit dem nächsten App-Build; Store-Angaben in
+  `docs/store-auftritt-2026-12-16.md` §6/§7 entsprechend ausfüllen. Verzeichnis der Verarbeitungstätigkeiten liegt nur
+  lokal (git-ignoriert), 17 offene Punkte für den Auftraggeber.
+- Schritte 4 und 5 abgenommen, Schritt 6 (Store) in Vorbereitung (Entwurf `docs/store-auftritt-2026-12-16.md`), 7 offen. Anwaltsfragen F1–F9: beantwortet durch `docs/rechtliche-pruefung-app-2026-12-17.md`, eingearbeitet (Plan App Abschnitt 8). 8-Tage-Messung: Auftraggeber reicht nach, Einreichung wartet nicht darauf (Plan App §12, 16.12.).
 
 ## Hinweise aus dieser Sitzung (Windows)
 - Der Auftraggeber nutzt die **PowerShell ISE**: Externe Programme (`openssl`, `keytool`, `gh` ohne `--body`) können dort
@@ -126,6 +135,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Nur-App-Elemente bekommen `nur-app` (im Browser ausgeblendet), App-Regeln stehen in `globals.css` unter `html[data-app]`.
 
 ## Nächste Schritte
+0. **Merkposten Ausflüge (Auftraggeber 17.12.):** Sobald `/guides/ausfluege` live ist, Store-Texte ergänzen und ein
+   weiteres Store-Bild mit Ausflugstipp machen – genau beschrieben in `docs/store-auftritt-2026-12-16.md` Abschnitt 12.
 1. Live seit 14.12. (2b2a1b8); Build 4 (Lauf 49340772623) liegt als Entwurf im internen Play-Test und in App Store
    Connect. Auftraggeber: Entwurf einführen, App aktualisieren; Prüfung: Startanimation (Kaltstart, Link-Start,
    Überspringen), Befunde 7/17/19/22, neues Icon, Fehlerseite (Flugmodus) auf dem Xiaomi.

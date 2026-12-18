@@ -509,6 +509,10 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
             merged["kategorie"] = dupli_wert
             # Herkunft der Kategorie mitnehmen – entscheidet später auch beim Abgleich mit der DB
             merged[KATEGORIE_FEST_FELD] = bool(duplikat.get(KATEGORIE_FEST_FELD))
+        elif feld == "uhrzeit" and _laufzeit_ohne_uhrzeit(basis):
+            # Ausstellung des Hauses (Laufzeit ohne Uhrzeit): die Uhrzeit einer Tageszeile am Beginn-Tag
+            # (VisitDüsseldorf-Öffnungszeit, Vernissage) gälte sonst für jeden Tag (Plan Ausstellungen, D12)
+            continue
         else:
             # Feld ergänzen wenn leer
             if not basis_wert and dupli_wert:
@@ -519,6 +523,12 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
                 )
 
     return merged
+
+
+def _laufzeit_ohne_uhrzeit(event: dict) -> bool:
+    """Mehrtägig (datum_bis nach datum) und ohne Uhrzeit – eine Ausstellung, wie die Scraper sie mit Laufzeit liefern."""
+    bis, von = event.get("datum_bis"), event.get("datum")
+    return bool(bis and von and str(bis)[:10] > str(von)[:10]) and not _uhrzeit(event)
 
 
 def deduplizieren(events: list[dict]) -> list[dict]:

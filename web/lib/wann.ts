@@ -7,6 +7,8 @@ export interface WannEvent {
   titel: string;
   datum: string;
   datumBis: string;
+  /** Ende offen: datumBis ist vorläufig und wird nicht genannt (Plan Ausstellungen 4.8) */
+  endeOffen?: boolean;
   geplant?: string | null;
 }
 

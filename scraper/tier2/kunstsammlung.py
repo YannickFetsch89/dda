@@ -6,10 +6,11 @@ Beide Häuser werden über dieselbe Programm-Seite abgedeckt.
 K20 – Grabbeplatz 5, 40213 Düsseldorf
 K21 – Ständehausstr. 1, 40217 Düsseldorf
 
-Strategie:
-1. Primär: JSON-LD structured data (schema.org/Event)
-2. Fallback: __NEXT_DATA__ JSON (Next.js App)
-3. Fallback: HTML-Parsing der Programm-Liste
+Strategie (Plan Ausstellungen 4.1, Cursor-Befund 32):
+1. Ausstellungsliste mit Detailseiten – immer (Haus, Laufzeit, ende_offen)
+2. JSON-LD (schema.org/Event) nur ergänzend, für Titel, die die Liste nicht hat
+3. Fallback: __NEXT_DATA__ JSON (Next.js App), nur wenn 1 und 2 leer sind
+4. Veranstaltungskalender (/de/calendar/): Führungen, Workshops, Aktionen
 
 URL: https://www.kunstsammlung.de/de/exhibitions/
 Erstellt: 2026-03-05
@@ -25,6 +26,7 @@ from bs4 import BeautifulSoup
 
 from config import vorschau_ende
 from scraper.utils.http_client import seite_abrufen
+from scraper.utils.laufzeit import json_ld_zeitfelder, laufzeit_felder, spanne_parsen
 from scraper.utils.ticket_link import ticket_link_aus
 from scraper.utils.datum import datum_entfernen  # noqa: E402
 
@@ -191,13 +193,13 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
 
             datum_roh = eintrag.get("startDate") or eintrag.get("startDateTime")
             datum = _datum_parsen(str(datum_roh)) if datum_roh else None
-            if not datum or date.fromisoformat(datum) < heute:
-                continue
-
             ende_roh = eintrag.get("endDate") or eintrag.get("endDateTime")
             datum_bis = _datum_parsen(str(ende_roh)) if ende_roh else None
-
-            uhrzeit = _uhrzeit_parsen(str(datum_roh))
+            # Beginn vor heute nur verwerfen, wenn kein Ende ab heute da ist (laufende Ausstellung, Plan Ausstellungen 4.1)
+            zeit = json_ld_zeitfelder(datum, datum_bis, _uhrzeit_parsen(str(datum_roh)), heute)
+            if zeit is None:
+                continue
+            uhrzeit = zeit["uhrzeit"]
 
             ort_roh = eintrag.get("location", {})
             if isinstance(ort_roh, dict):
@@ -249,6 +251,7 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
                 "bild_url": bild_url,
                 "instagram_caption": None,
                 "datum_bis": datum_bis,
+                **({"ende_offen": zeit["ende_offen"]} if "ende_offen" in zeit else {}),
                 "ist_wiederkehrend": False,
                 "status": "neu",
             })
@@ -256,41 +259,126 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
     return events
 
 
-def _events_aus_ausstellungsliste(soup: BeautifulSoup, heute: date) -> list[dict]:
-    """
-    Parst die Ausstellungsliste auf kunstsammlung.de/de/exhibitions/.
+# Dauerausstellungen und Sammlungen gehören auf die Ortsseite, nicht in den Kalender (Plan Ausstellungen Q3, Nr. 29):
+# „Dauerausstellung“, „Ständige Sammlung“ und Titel, die nur „<Haus> Sammlung“ heißen („K21 Sammlung“). „Sammlung“ in
+# einem Titel mit echtem Ende ist dagegen eine Sonderausstellung.
+_DAUER = re.compile(r"dauerausstellung|ständige\s+sammlung|^\s*(?:K20|K21)\s+sammlung\b", re.IGNORECASE)
+_UNSICHTBAR = re.compile(r"[\u200b\u200c\u200d\ufeff]")
 
-    Struktur: <li data-date-from="..."> mit <p class="h1">Titel</p>,
-    <p class="date">ab DD.MM.YYYY</p> und <img> für Bild.
+
+def _titel_aus(element) -> str:
+    """Titel aus <p class="h1">Franz Marc<br/>Die Suche …</p> → „Franz Marc. Die Suche …“ (Schreibweise wie Rausgegangen)."""
+    teile = [_UNSICHTBAR.sub("", t).strip() for t in element.stripped_strings]
+    teile = [t for t in teile if t]
+    titel = ""
+    for teil in teile:
+        if titel:
+            titel += " " if titel[-1] in ".:!?–—-" else ". "
+        titel += teil
+    return titel
+
+
+def ist_dauerausstellung(titel: str) -> bool:
+    """Dauerausstellung oder Sammlung (Q3, Nr. 29) – kein Event."""
+    return bool(_DAUER.search(_UNSICHTBAR.sub("", titel or "")))
+
+
+def _detail_lesen(html: str) -> tuple[Optional[str], Optional[tuple]]:
     """
+    Haus („K20“/„K21“) und Laufzeit (Beginn, Ende) aus einer Ausstellungsseite.
+
+    Das Haus steht als Klasse am Kopfbereich (<div class="k21"><a class="house" …><i class="icon icon-k21-…">); das
+    aria-label des Links sagt bei beiden Häusern „Ausstellungen K20“ und taugt nicht. Die Laufzeit steht in
+    <p class="date">12.9.2026 — 24.1.2027</p>.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    haus = None
+    link = soup.find("a", class_="house")
+    if link:
+        klassen = " ".join((link.parent.get("class") or []) if link.parent else [])
+        icon = link.find("i")
+        klassen += " " + " ".join(icon.get("class") or []) if icon else ""
+        treffer = re.search(r"\bk(2[01])\b|icon-k(2[01])", klassen.lower())
+        if treffer:
+            haus = "K" + (treffer.group(1) or treffer.group(2))
+    spanne = None
+    for datum_el in soup.find_all("p", class_="date"):
+        spanne = spanne_parsen(datum_el.get_text(" ", strip=True))
+        if spanne:
+            break
+    return haus, spanne
+
+
+def _events_aus_ausstellungsliste(soup: BeautifulSoup, heute: date, detail_laden=None) -> list[dict]:
+    """
+    Laufende und kommende Ausstellungen von kunstsammlung.de/de/exhibitions/ (Plan Ausstellungen 4.1, Schritt 2).
+
+    Die Liste nennt nur den Beginn („ab 12.9.2026“); Haus (K20/K21) und Ende stehen auf der Detailseite. Je Ausstellung
+    eine Zeile mit datum = Beginn (auch in der Vergangenheit), datum_bis = Ende, uhrzeit = None. So findet der nächste
+    Lauf dieselbe Zeile wieder (Titel + Beginn + Ort) statt wie bis Dezember 2026 je Lauf eine neue mit dem Lauftag.
+    - Ende vor heute → weglassen; ohne Ende → rollierendes Ende mit ende_offen (Q2, 4.8)
+    - ohne Beginn (Liste und Detailseite ohne Datum) oder Dauerausstellung/Sammlung → weglassen und zählen
+    - Detailseite nicht erreichbar → in diesem Lauf weglassen. Ohne sie fehlt das Haus; mit dem Ersatzort entstünde
+      eine zweite Zeile (Abgleich über Titel + Beginn + Ort). Die gespeicherte Zeile hat ihr echtes Ende und bleibt.
+
+    Args:
+        detail_laden: Funktion URL → HTML oder None (Standard: seite_abrufen mit 2 s Abstand; Tests geben eine eigene)
+    """
+    if detail_laden is None:
+        detail_laden = lambda url: seite_abrufen(url, logger)  # noqa: E731
     events = []
     gesehene_schluessel: set[str] = set()
+    ohne_laufzeit, dauer, ohne_detail = 0, 0, 0
 
     for li in soup.find_all("li", attrs={"data-date-from": True}):
         titel_el = li.find("p", class_="h1")
         if not titel_el:
             continue
-        titel = titel_el.get_text(" ", strip=True)
+        titel = _titel_aus(titel_el)
         if not titel:
             continue
-
-        datum_el = li.find("p", class_="date")
-        if not datum_el:
+        if ist_dauerausstellung(titel):
+            dauer += 1
             continue
-        datum_text = datum_el.get_text(strip=True).replace("ab ", "")
-        datum = _datum_parsen(datum_text)
-        if not datum:
-            continue
-        # Ausstellungen sind laufend – Startdatum liegt oft in der Vergangenheit.
-        # Wir nehmen das Startdatum oder heute, je nachdem was später ist.
-        if date.fromisoformat(datum) < heute:
-            datum = heute.isoformat()
 
         link_el = li.find("a", href=lambda h: h and "/de/exhibitions/" in h)
-        if link_el:
-            quelle_url = urljoin(BASE_URL, link_el["href"])
-        else:
-            quelle_url = PROGRAMM_URL
+        quelle_url = urljoin(BASE_URL, link_el["href"]) if link_el else None
+
+        datum_el = li.find("p", class_="date")
+        liste = spanne_parsen(datum_el.get_text(" ", strip=True)) if datum_el else None
+        beginn, ende = liste if liste else (None, None)
+
+        haus = None
+        if quelle_url:
+            try:
+                html = detail_laden(quelle_url)
+            except Exception as fehler:  # eine Detailseite darf die übrigen Ausstellungen nicht kosten
+                logger.warning("Kunstsammlung: Detailseite %s nicht lesbar: %s", quelle_url, fehler)
+                html = None
+            if not html:
+                ohne_detail += 1
+                logger.warning("Kunstsammlung: Detailseite %s nicht geladen – '%s' fehlt in diesem Lauf", quelle_url,
+                               titel[:60])
+                continue
+            haus, spanne = _detail_lesen(html)
+            if spanne:
+                beginn = spanne[0] or beginn
+                ende = spanne[1] or ende
+
+        if haus is None:
+            for schluessel, kuerzel in (("k20", "K20"), ("grabbeplatz", "K20"), ("k21", "K21"), ("ständehaus", "K21")):
+                if schluessel in titel.lower():
+                    haus = kuerzel
+                    break
+
+        felder = laufzeit_felder(beginn, ende, heute)
+        if felder is None:
+            if not beginn:
+                ohne_laufzeit += 1
+                logger.info("Kunstsammlung: '%s' ohne Beginn – nicht gespeichert", titel[:60])
+            continue  # sonst vorbei
+
+        ort, adresse = HAUS.get(haus or "", (ORT_STANDARD, None))
 
         bild_url = None
         img_el = li.find("img")
@@ -299,36 +387,33 @@ def _events_aus_ausstellungsliste(soup: BeautifulSoup, heute: date) -> list[dict
             if bild_url and not bild_url.startswith("http"):
                 bild_url = urljoin(BASE_URL, bild_url)
 
-        ort = ORT_STANDARD
-        titel_klein = titel.lower()
-        for schluessel, ort_name in ORT_MAP.items():
-            if schluessel in titel_klein:
-                ort = ort_name
-                break
-
-        schluessel = f"{titel}_{datum}"
+        schluessel = f"{titel}_{felder['datum']}"
         if schluessel in gesehene_schluessel:
             continue
         gesehene_schluessel.add(schluessel)
 
         events.append({
             "titel": titel,
-            "datum": datum,
+            "datum": felder["datum"],
+            "datum_bis": felder["datum_bis"],
+            "ende_offen": felder["ende_offen"],
             "uhrzeit": None,
             "ort": ort,
-            "adresse": None,
+            "adresse": adresse,
             "kategorie": KATEGORIE_STANDARD,
             "beschreibung": None,
             "preis": None,
             "quelle_name": QUELLE_NAME,
-            "quelle_url": quelle_url,
+            "quelle_url": quelle_url or PROGRAMM_URL,
             "bild_url": bild_url,
             "instagram_caption": None,
-            "datum_bis": None,
             "ist_wiederkehrend": False,
             "status": "neu",
         })
 
+    if ohne_laufzeit or dauer or ohne_detail:
+        logger.info("Kunstsammlung: %d ohne Laufzeit, %d Dauerausstellung/Sammlung, %d ohne Detailseite übersprungen",
+                    ohne_laufzeit, dauer, ohne_detail)
     return events
 
 
@@ -507,14 +592,47 @@ def _kalender_events(html: str, heute: date, enddatum: date) -> list[dict]:
     return events
 
 
+def _titel_schluessel(titel: str) -> str:
+    """Vergleichsschlüssel für Titel: nur Buchstaben und Ziffern, klein („Franz Marc. Die …“ = „Franz Marc Die …“)."""
+    return re.sub(r"[\W_]+", "", _UNSICHTBAR.sub("", titel or "").lower())
+
+
+def _ausstellungen_lesen(soup: BeautifulSoup, heute: date, detail_laden=None) -> list[dict]:
+    """
+    Ausstellungsliste mit Detailseiten **immer** (Haus, Laufzeit, ende_offen – Plan 4.1); JSON-LD nur ergänzend für
+    Einträge, deren Titel die Liste nicht schon hat. Bis Cursor-Befund 32 lief die Liste nur, wenn JSON-LD leer war –
+    ein einziges JSON-LD-Event hätte Spanne und Haus aller laufenden Ausstellungen verdrängt.
+    """
+    events = _events_aus_ausstellungsliste(soup, heute, detail_laden)
+    logger.info("Ausstellungsliste: %d Ausstellungen", len(events))
+    bekannt = {_titel_schluessel(e["titel"]) for e in events}
+
+    def schon_in_der_liste(e: dict) -> bool:
+        schluessel = _titel_schluessel(e["titel"])
+        if schluessel in bekannt:
+            return True
+        # Mehrtägiger JSON-LD-Eintrag ohne den Untertitel der Liste („Playground“ ↔ „Playground. Ein Spielplatz …“,
+        # Cursor-Befund 37): gleicher Titelanfang. Nur bei Laufzeiten – ein Termin „Thomas Schütte – Dialogführung“
+        # beginnt auch mit dem Ausstellungstitel und ist trotzdem ein eigenes Event.
+        if not (e.get("datum_bis") and e["datum_bis"] > e["datum"]) or len(schluessel) < 5:
+            return False
+        return any(b.startswith(schluessel) or schluessel.startswith(b) for b in bekannt)
+
+    zusatz = [e for e in _events_aus_json_ld(soup, heute) if not schon_in_der_liste(e)]
+    if zusatz:
+        logger.info("JSON-LD: %d weitere Events", len(zusatz))
+    return events + zusatz
+
+
 def scrape() -> list[dict]:
     """
     Scrapt Veranstaltungen der Kunstsammlung NRW (K20 & K21).
 
-    Strategie:
-    1. JSON-LD structured data
-    2. __NEXT_DATA__ (Next.js)
-    3. HTML-Fallback
+    Strategie (wie im Dateikopf, Cursor-Befund 32):
+    1. Ausstellungsliste mit Detailseiten – immer
+    2. JSON-LD nur ergänzend, für Titel, die die Liste nicht hat
+    3. __NEXT_DATA__ (Next.js), nur wenn 1 und 2 leer sind
+    4. Veranstaltungskalender
 
     Returns:
         Liste von Event-Dicts im DiesDasDüsseldorf Standard-Format.
@@ -529,20 +647,14 @@ def scrape() -> list[dict]:
             return []
 
         soup = BeautifulSoup(html, "html.parser")
-
-        events = _events_aus_json_ld(soup, heute)
-        logger.info("JSON-LD: %d Events gefunden", len(events))
-
-        if not events:
-            logger.warning("JSON-LD leer – versuche HTML-Parsing der Ausstellungsliste")
-            events = _events_aus_ausstellungsliste(soup, heute)
-            logger.info("Ausstellungsliste: %d Events gefunden", len(events))
+        events = _ausstellungen_lesen(soup, heute)
 
         if not events:
             logger.warning("Ausstellungsliste leer – versuche __NEXT_DATA__")
             events = _events_aus_next_data(soup, heute)
             logger.info("Next.js: %d Events gefunden", len(events))
 
+        # Fenster gilt für den Beginn künftiger Ausstellungen; laufende (Beginn in der Vergangenheit) bleiben
         events = [e for e in events if date.fromisoformat(e["datum"]) <= enddatum]
 
         # Veranstaltungskalender – ein Fehler hier kostet nur die Termine, nicht die Ausstellungen

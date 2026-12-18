@@ -104,8 +104,10 @@ def warnungen_berechnen(laeufe: list[dict], ergebnisse: list[dict], jetzt: datet
             if basis and m >= 10 and aktuell["anzahl"] < 0.4 * m:
                 warnungen.append(Warnung("W3", "gelb", quelle, f"Nur {aktuell['anzahl']} Events statt üblicher {round(m)}."))
 
-        zaehlend = [e for e in liste if e["status"] not in ("saisonal", "uebersprungen")][:3]  # W4
-        if len(zaehlend) == 3 and all(e["status"] != "ok" for e in zaehlend):
+        # W4 – nicht, wenn der letzte Lauf eine Pause erkannt hat: sonst warnten ältere leere Läufe weiter
+        # (StartupDorf, Lauf 17.12.2026: Pause erkannt, trotzdem W4)
+        zaehlend = [e for e in liste if e["status"] not in ("saisonal", "uebersprungen")][:3]
+        if aktuell["status"] != "saisonal" and len(zaehlend) == 3 and all(e["status"] != "ok" for e in zaehlend):
             warnungen.append(Warnung("W4", "rot", quelle, "Seit 3 Läufen ohne Erfolg."))
 
     return warnungen

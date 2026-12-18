@@ -127,8 +127,8 @@ und `docs/mockups/tabbar-varianten-2026-12-16.html` (Varianten A–F, gewählt *
 über der Unterkante, Home-Balken frei, nichts Wichtiges verdeckt; auf dem Xiaomi über den Tasten; auf dem iPhone durch den
 Auftraggeber; Fußzeile, Merken-Hinweis und Filter-Blätter nicht verdeckt; Safari/Chrome mobil (je nach T1).
 
-**Rückweg:** normaler Website-Deploy; die alte Leiste bleibt bis dahin per Schalter `TABLEISTE_SCHWEBEND` (`web/lib/schalter.ts`)
-erreichbar.
+**Rückweg:** normaler Website-Deploy. Der Schalter `TABLEISTE_SCHWEBEND` ist seit 16.12.2026 entfernt (Historie);
+die alte Leiste gibt es nur noch über einen Revert von `277dc11` in Git (Cursor-Prüfung 10, Befund 3).
 
 ## 2f. Rundgang durch die App (Auftraggeber 16.12.2026, nach Entwurf freigegeben)
 
@@ -143,7 +143,7 @@ Vor dem Publish bitte einmal Check durch Cursor“).
 | **R2** | **Ablauf erster Start:** Startanimation → Willkommen (Navy, schwebende Kreise, „Schön, dass du da bist!“, „Rundgang starten“ / „Überspringen“) → sechs Stationen → Konto-Hinweis nach den bisherigen Regeln (E9–E11; nicht angemeldet, Konten aktiv, 28 Tage). Auch nach „Überspringen“ kommt der Konto-Hinweis. |
 | **R3** | **Stationen** (Texte wie im Entwurf, Station 6 mit dem Satz des Auftraggebers): 1 Tage (`.datumsleiste-rahmen`), 2 Kategorien mit Wischen zu den Guides (`#katleiste .katleiste__inner`), 3 Herz der ersten sichtbaren Event-Karte (`main .herz`, nicht in `[inert]`), 4 Lupe im Kopf (`.kopf a[aria-label="Suche"]`), 5 Tab-Leiste Start bis Merkliste, 6 Profil-Tab. Fehlt ein Ziel auf der Seite (z. B. keine Karte mit Herz), wird die Station übersprungen. |
 | **R4** | **Darstellung:** Abdunklung als SVG-Maske mit Loch (75 % `#05080e`), goldener Rahmen mit Puls um das Ziel, Blase (Fläche `--ddd-surface`, hell und dunkel) mit „n von 6“, Punkten, „Überspringen“, „Zurück“, „Weiter“ (letzte Station: „Los geht's“ bzw. „Fertig“). Die Blase sitzt unter dem Ziel, wenn es in der oberen Hälfte liegt, sonst darüber; Pfeil zeigt auf das Ziel. Ziele außerhalb des Blicks werden ins Bild gescrollt, Lage folgt Scrollen und Drehen. `prefers-reduced-motion`: ohne Gleiten und Puls. |
-| **R5** | **Bedienen:** Nur Station 2 (Leiste wischen) und 3 (Herz) sind im Loch bedienbar; Wischen bis zu den Guides bzw. Tippen aufs Herz geht nach kurzer Pause von selbst weiter. Das Herz merkt das Event wirklich. Bei allen anderen Stationen und außerhalb des Lochs sperrt eine Fläche jedes Tippen (kein Seitenwechsel mitten im Rundgang). Escape = Überspringen, Fokus liegt auf „Weiter“, die Blase ist `role="dialog"` mit `aria-modal`. |
+| **R5** | **Bedienen:** Nur Station 2 (Leiste wischen) und 3 (Herz) sind im Loch bedienbar; Tippen aufs Herz geht nach kurzer Pause von selbst weiter; in der Leiste darf man beliebig hin und her wischen, weiter nur mit „Weiter“ (geändert 16.12. nach der Geräteabnahme, siehe Historie). Das Herz merkt das Event wirklich. Bei allen anderen Stationen und außerhalb des Lochs sperrt eine Fläche jedes Tippen (kein Seitenwechsel mitten im Rundgang). Escape = Überspringen, Fokus liegt auf „Weiter“, die Blase ist `role="dialog"` mit `aria-modal`. |
 | **R6** | **Aus dem Profil:** In „Über dies.das“ (`components/app-ueber.tsx`, nur App) als **erster** Punkt „Rundgang durch die App“. Tippen merkt den Wunsch in `sessionStorage` und wechselt auf `/`; dort startet der Rundgang mit Willkommen, aber **ohne** Konto-Hinweis. Am Ende zurück nach `/konto` mit kurzem Hinweis „Das war's! Den Rundgang findest du jederzeit hier im Profil.“ (4 s). |
 | **R7** | **Schalter** `APP_RUNDGANG` in `web/lib/schalter.ts` (an zum Deploy). Aus: kein Rundgang, kein Punkt im Profil, Konto-Hinweis wie bisher direkt nach der Animation. |
 | **R8** | **Kein App-Build nötig:** reine Website-Änderung, wirkt in der installierten App nach dem Deploy. |
@@ -325,6 +325,29 @@ alter Build bleibt im Store verfügbar, bis Build 4 freigegeben ist.
   Befund): In Station 2 konnte ein Tipp auf eine Kategorie/einen Guide die Seite wechseln (R5) – jetzt abgefangen, nur
   Wischen bleibt. Dazu Tab-Fokus im Rundgang gehalten und der „Das war's!“-Hinweis nur noch im Profil; „Gemerkt!“ unter
   der Abdunklung bewusst gelassen (Begründung im Bericht, Abschnitt Einarbeitung). Auftraggeber: erst Cursor nachprüfen → Prompt Anhang I.2.
+- 16.12.2026: **Cursor-Nachprüfung 9: „deploybereit: ja“** (keine neuen Befunde). **Rundgang live** (Deploy-Lauf
+  49824727876, Commit 4348f50, erfolgreich). Live mit App-Kennung geprüft: Willkommen → 6 Stationen (Station 6 mit dem
+  Satz des Auftraggebers) → Konto-Hinweis, Profil-Punkt „Rundgang durch die App“ an erster Stelle; im Browser weder
+  Rundgang noch Profil-Punkt. Offen: Abnahme 2f auf iPhone und Xiaomi (vorher in der App-Datenspeicherung den Merker
+  zurücksetzen bzw. den Rundgang aus dem Profil starten).
+- 16.12.2026: **Geräteabnahme 2f** (Auftraggeber, iPhone und Xiaomi): „Rundgang klappt“, zwei Befunde: (1) Wischen in der
+  Leiste sprang von selbst zur nächsten Station – gewünscht: beliebig hin und her, weiter nur mit „Weiter“; (2) Rahmen
+  saß falsch – nach „Zurück“ zu Station 2 (beide Geräte) und beim Herz auf dem iPhone. Ursache (2): Die Kategorie-Leiste
+  klappt beim Scrollen per Übergang auf/zu und verschiebt die Seite ohne Scroll-Ereignis; gemessen wurde nur bei
+  Scrollen/Drehen. Behoben in `f5f9872`: Wisch-Weiter entfernt (R5 angepasst), Lage wird Bild für Bild nachgeführt (setzt nur
+  bei Änderung). Lokal geprüft: dreimal hin und her gewischt → bleibt Station 2; Abweichung Rahmen–Ziel beim Herz und
+  nach „Zurück“ 0 px (Gegenprobe live mit alter Fassung: Weitersprung und bis 354 px daneben). Cursor: Anhang I.3.
+- 16.12.2026: **Cursor-Prüfung der Korrektur: „deploybereit: ja“** (ein geringer Hinweis: Übergang 0,4 s hinkt beim
+  Auf-/Zuklappen der Leiste kurz hinterher – bewusst gelassen, beim Gerätetest ansehen). **Korrektur live** (Deploy-Lauf
+  49834899097, Commit 48acc57). Live geprüft: dreimal gewischt → bleibt Station 2; Rahmen beim Herz und nach „Zurück“
+  0 px daneben; Browser ohne Rundgang und ohne Profil-Punkt.
+- 16.12.2026: **Abnahmen des Auftraggebers:** Rundgang auf iPhone und Xiaomi „getestet, alles sauber“ (Abnahme 2f
+  erledigt); **W3** (Laufschrift der Startseite in Safari/iOS) „ebenfalls sauber“ – erledigt.
+- 16.12.2026: **Schalter `TABLEISTE_SCHWEBEND` aufgeräumt** (Auftraggeber: „tabbleiste schwebend bitte aufräumen“): Die
+  schwebende Leiste steht jetzt fest in den Grundregeln von `globals.css` (`.tabbar`, `main`, `.fuss`, `.merk-hinweis`,
+  Variablen `--leiste-*` an `:root`), `body[data-tableiste]` und der Schalter sind weg. Vergleich der berechneten Werte
+  lokal gegen live (iOS-App hell, Android-App dunkel, Browser): Lage, Farben, Glas, aktiver Strich, Abstände von Seite
+  und Fußzeile identisch. Rückweg zur alten vollen Leiste nur noch über Git.
 
 ## Anhang A. Prompt für die Cursor-Prüfung (nachträglich, Stand live 15.12.2026)
 
@@ -622,3 +645,48 @@ sondern hänge an den Bericht einen Abschnitt „Nachprüfung“ an (Befunde mit
    über den Merker)?
 4. **Befund 2:** Ist die Begründung, „Gemerkt!“ unter der Abdunklung zu lassen, vertretbar?
 5. Neue Nebenwirkungen der Änderungen gegenüber 5f3c23a?
+
+### Anhang I.3 Prompt für die Cursor-Prüfung der Korrektur nach der Geräteabnahme (16.12.2026)
+
+Prüfe bitte vor dem Deploy die Korrektur des Rundgangs nach der Geräteabnahme (Plan `docs/plan-app-erlebnis-2026-12-14.md`,
+Historie 16.12. „Geräteabnahme 2f“, R5). Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097`
+(`git fetch origin claude/fork-app-885097`), Unterschied zur live geprüften Fassung: `git diff 4348f50 f5f9872 -- web`
+(nur `web/components/rundgang.tsx`). Ändere keinen Code, sondern hänge an `docs/cursor-pruefung9-app-erlebnis-2026-12-16.md`
+einen Abschnitt „Prüfung Korrektur Geräteabnahme“ an (Befunde mit Schwere, Datei:Zeile, Vorschlag) und ein Fazit
+„deploybereit ja/nein“.
+
+1. **Kein Weiter nach Wischen:** Station 2 geht nur noch mit „Weiter“ weiter; bleiben Tipp-Sperre (`tippSperren`) und
+   das Herz in Station 3 (Tippen → nach 600 ms weiter) unverändert wirksam?
+2. **Laufendes Nachführen:** `requestAnimationFrame`-Schleife je Station misst das Ziel und setzt `rect` nur bei
+   Änderung (halbe Pixel gerundet). Wird sie bei Stationswechsel, „Zurück“, Überspringen, Escape und Aushängen sicher
+   beendet (kein Leck, keine zweite Schleife)? Rendert React im Ruhezustand nicht ständig neu? Akkubelastung für die
+   Dauer des Rundgangs vertretbar? Folgt der Rahmen beim Auf-/Zuklappen der Kategorie-Leiste (Übergang, kein
+   Scroll-Ereignis), beim iOS-Nachschwingen und bei nachladenden Bildern?
+3. **Ersatz der Scroll-/Resize-Hörer:** Fehlt durch ihren Wegfall etwas (Drehen, Tastatur, Ändern von `--app-oben`)?
+   Wirkt der CSS-Übergang des Lochs (`x`, `y`, `width`, `height`) mit den vielen kleinen Änderungen weiterhin sauber?
+4. Neue Nebenwirkungen gegenüber 4348f50?
+
+## Anhang J. Prompt für die Cursor-Prüfung: Tab-Leiste fest und Workflows auf Node-24-Actions (17.12.2026)
+
+**Ersetzt (17.12.2026)** durch Anhang C im Plan `docs/plan-app-2026-11-25.md`, der diese Punkte mit den rechtlichen Nacharbeiten zusammen prüft.
+
+Prüfe bitte kurz vor dem Deploy zwei Aufräumarbeiten im Repo `YannickFetsch89/dda`, Branch `claude/fork-app-885097`
+(`git fetch origin claude/fork-app-885097`). Unterschied: `git diff 5501ebc 277dc11 -- web .github` (Historie 16.12.
+„Schalter `TABLEISTE_SCHWEBEND` aufgeräumt“ in diesem Plan und 16.12. „Build-Workflows auf Node-24-Actions“ in
+`docs/plan-app-2026-11-25.md` §12). Ändere keinen Code, sondern schreibe einen kurzen Bericht nach
+`docs/cursor-pruefung10-app-2026-12-17.md` (Befunde mit Schwere, Datei:Zeile, Vorschlag) mit Fazit „deploybereit ja/nein“.
+
+1. **Tab-Leiste (`web/app/globals.css`, `web/app/layout.tsx`, `web/lib/schalter.ts`):** Die Regeln unter
+   `body[data-tableiste="schwebend"]` sind in die Grundregeln (`.tabbar`, `main`, `.fuss`, `.merk-hinweis`) gewandert, die
+   Variablen `--leiste-hoehe/-unten/-platz` an `:root` (iOS-App: `html[data-app="ios"]`). Ändert sich durch die geringere
+   Spezifität (vorher `body[…] .tabbar` = 0,2,1, jetzt `.tabbar` = 0,1,0) irgendwo das Ergebnis – z. B. gegen
+   `html[data-app] …`, `html[data-konto] .tabbar--gast`, `admin.css`, CSS-Module, Medienabfragen ab 768/1200 px, Dunkel,
+   `@supports`/`prefers-reduced-transparency`? Bleibt `--leiste-platz` überall definiert, wo es genutzt wird
+   (`.rundgang-hinweis` hat keinen Ersatzwert mehr)? Ein Vergleich der berechneten Werte lokal gegen live (iOS-App hell,
+   Android-App dunkel, Browser) war identisch.
+2. **Workflows (`.github/workflows/app.yml`, `app-simulator.yml`, `push.yml`):** `checkout@v7`, `setup-node@v7`,
+   `setup-java@v6`, `upload-artifact@v7`, `setup-python@v7`. Gibt es in diesen Hauptversionen Änderungen, die unsere
+   Aufrufe brechen (Eingaben, Caching – `setup-node` ab v6 cacht automatisch nur npm, `setup-python` mit `cache: pip`,
+   Zugangsdaten-Ablage von `checkout` ab v6 für spätere `git`-Befehle im Job, Artefakt-Namen/Pfade)? Läuft `push.yml`
+   (geplanter Job) unverändert weiter?
+3. Sonst etwas, das gegen den Deploy spricht?

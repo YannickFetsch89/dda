@@ -39,7 +39,7 @@ function erstesMerkenMelden() {
  */
 export function HerzButton({
   id, titel, gross = false, laufzeit,
-}: { id: string; titel: string; gross?: boolean; laufzeit?: { datum: string; datumBis: string | null } }) {
+}: { id: string; titel: string; gross?: boolean; laufzeit?: { datum: string; datumBis: string | null; endeOffen?: boolean } }) {
   const gemerkt = useMerkliste().includes(id);
   return (
     <button
@@ -53,7 +53,7 @@ export function HerzButton({
         const jetztGemerkt = merkenUmschalten(id);
         if (jetztGemerkt) erstesMerkenMelden();
         if (jetztGemerkt && APP_PUSH && laufzeit?.datumBis && istApp() && kontomodus()) {
-          wannVormerken({ id, titel, datum: laufzeit.datum, datumBis: laufzeit.datumBis }, heuteBerlin());
+          wannVormerken({ id, titel, datum: laufzeit.datum, datumBis: laufzeit.datumBis, endeOffen: laufzeit.endeOffen }, heuteBerlin());
         }
       }}
     >
@@ -162,6 +162,30 @@ function karteZustimmung(): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Stand und Widerruf der dauerhaften Karten-Zustimmung auf der Datenschutzseite (Rechtliche Prüfung 17.12.2026, F8 b).
+ * In der App lässt sich der Gerätespeicher nicht wie im Browser löschen; deshalb hier ein eigener Knopf.
+ */
+export function KartenZustimmung() {
+  const zugestimmt = useSyncExternalStore(karteAbonnieren, karteZustimmung, () => false);
+  const zuruecknehmen = () => {
+    try {
+      window.localStorage.removeItem(KARTE_KEY);
+    } catch {
+      // Speicher gesperrt: dann war auch nichts gespeichert
+    }
+    window.dispatchEvent(new Event(KARTE_EVENT));
+  };
+  return zugestimmt ? (
+    <span className="karten-zustimmung">
+      {" "}Auf diesem Gerät ist „Karte anzeigen“ gespeichert.{" "}
+      <button type="button" className="konto-textknopf" onClick={zuruecknehmen}>Zustimmung zurücknehmen</button>
+    </span>
+  ) : (
+    <span className="karten-zustimmung" role="status"> Auf diesem Gerät ist keine dauerhafte Zustimmung gespeichert.</span>
+  );
 }
 
 export function GoogleKarte({ adresse, routeUrl }: { adresse: string; routeUrl: string }) {

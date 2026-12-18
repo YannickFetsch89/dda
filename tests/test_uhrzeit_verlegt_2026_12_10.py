@@ -210,3 +210,89 @@ class UhrzeitVerlegtTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AusstellungSpeichernTest(unittest.TestCase):
+    """Plan Ausstellungen 4.8 und Cursor-Befund 35, durch events_speichern (Ersatz-Datenbank oben)."""
+
+    BEGINN = (date.today() - timedelta(days=30)).isoformat()
+    ENDE_VORLAEUFIG = (date.today() + timedelta(days=5)).isoformat()
+
+    def ausstellung(self, **extra):
+        return {"titel": "Thomas Schütte", "datum": self.BEGINN, "uhrzeit": None, "ort": "K21 Ständehaus",
+                "kategorie": "kultur", "quelle_name": "Kunstsammlung NRW (K20/K21)",
+                "quelle_url": "https://www.kunstsammlung.de/de/exhibitions/thomas-schuette-2026",
+                "_scraper": "zakk", **extra}  # _scraper: irgendeine Rang-1-Quelle
+
+    def test_zweiter_lauf_zieht_ende_nach_ohne_zweite_zeile(self):
+        db = FakeDb([{**self.ausstellung(), "id": "a", "datum_bis": self.ENDE_VORLAEUFIG, "ende_offen": True,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(datum_bis="2027-04-11", ende_offen=False)])
+        self.assertEqual([(z["id"], z["datum_bis"], z["ende_offen"]) for z in sichtbar(db)],
+                         [("a", "2027-04-11", False)])
+
+    def test_eroeffnung_mit_uhrzeit_am_beginn_tag_bleibt_eigenes_event(self):
+        db = FakeDb([{**self.ausstellung(), "id": "a", "datum_bis": "2027-04-11", "ende_offen": False,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(uhrzeit="19:00", quelle_url="https://www.kunstsammlung.de/de/calendar/x")])
+        zeilen = {z["id"]: z for z in sichtbar(db)}
+        self.assertEqual(len(zeilen), 2)
+        self.assertIsNone(zeilen["a"]["uhrzeit"])  # die Ausstellung bekommt die Uhrzeit der Eröffnung nicht
+
+    def test_eroeffnung_ueber_den_slug_bleibt_eigenes_event(self):
+        # Cursor-Befund 36: In der echten Datenbank hat die Ausstellung einen Slug aus Titel, Ort und Beginn. Die
+        # Eröffnung am Beginn-Tag bekommt denselben – _slug_pruefen darf sie nicht in die Ausstellung legen.
+        from pipeline.slug_generator import slug_fuer_event
+        slug = slug_fuer_event(self.ausstellung())
+        self.assertTrue(slug)
+        db = FakeDb([{**self.ausstellung(), "id": "a", "slug": slug, "datum_bis": "2027-04-11", "ende_offen": False,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        # anderer Titel-Schreibweise, damit Schritt 1 (Titel + Datum + Ort) nicht trifft und der Slug-Abgleich zählt
+        eroeffnung = self.ausstellung(titel="THOMAS SCHÜTTE", uhrzeit="19:00",
+                                      quelle_url="https://www.kunstsammlung.de/de/calendar/x")
+        self.assertEqual(slug_fuer_event(eroeffnung), slug)
+        speichern(db, [eroeffnung])
+        zeilen = {z["id"]: z for z in sichtbar(db)}
+        self.assertEqual(len(zeilen), 2)
+        self.assertIsNone(zeilen["a"]["uhrzeit"])
+        neu = next(z for i, z in zeilen.items() if i != "a")
+        self.assertEqual(neu["slug"], f"{slug}-b")
+
+    def test_eroeffnung_nach_redaktionsaenderung_bleibt_eigenes_event(self):
+        # Cursor-Befund 38: Die Redaktion hat den Titel der Ausstellung geändert (abgleich_* = Werte der Quelle).
+        # Schritt 0 darf die Eröffnung mit Uhrzeit am Beginn-Tag nicht in die Ausstellung legen.
+        from pipeline.slug_generator import slug_fuer_event
+        quelle = self.ausstellung()
+        db = FakeDb([{**quelle, "id": "a", "titel": "Thomas Schütte – Retrospektive", "slug": slug_fuer_event(quelle),
+                      "datum_bis": "2027-04-11", "ende_offen": False, "abgelehnt": False,
+                      "redaktion_felder": ["titel"], "abgleich_titel": quelle["titel"], "abgleich_datum": quelle["datum"],
+                      "abgleich_uhrzeit": None, "abgleich_ort": quelle["ort"]}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(uhrzeit="19:00", quelle_url="https://www.kunstsammlung.de/de/calendar/x")])
+        zeilen = {z["id"]: z for z in sichtbar(db)}
+        self.assertEqual(len(zeilen), 2)
+        self.assertIsNone(zeilen["a"]["uhrzeit"])
+
+    def test_ausstellung_nach_redaktionsaenderung_wird_wiedergefunden(self):
+        # Gegenprobe: die Ausstellung selbst (ohne Uhrzeit, mit Laufzeit) trifft Schritt 0 weiter
+        quelle = self.ausstellung()
+        db = FakeDb([{**quelle, "id": "a", "titel": "Thomas Schütte – Retrospektive", "slug": "x",
+                      "datum_bis": "2027-04-11", "ende_offen": False, "abgelehnt": False,
+                      "redaktion_felder": ["titel"], "abgleich_titel": quelle["titel"], "abgleich_datum": quelle["datum"],
+                      "abgleich_uhrzeit": None, "abgleich_ort": quelle["ort"]}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(datum_bis="2027-04-11", ende_offen=False)])
+        self.assertEqual([z["id"] for z in sichtbar(db)], ["a"])
+
+    def test_eintageszeile_des_hauses_wird_laufzeit(self):
+        # D12 (Schritt 3): Die Stadtbüchereien haben „Rock im Apollo“ bisher nur am 02.02. gespeichert, die Zeile trägt die
+        # Uhrzeit der VisitDüsseldorf-Tageszeile. Jetzt kommt die Spanne: dieselbe Zeile, Ende nachgetragen, Uhrzeit weg.
+        db = FakeDb([{**self.ausstellung(), "id": "a", "uhrzeit": "18:00:00", "datum_bis": None, "ende_offen": False,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(datum_bis="2027-04-11", ende_offen=False)])
+        self.assertEqual([(z["id"], z["datum_bis"], z["ende_offen"], z["uhrzeit"]) for z in sichtbar(db)],
+                         [("a", "2027-04-11", False, None)])

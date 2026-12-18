@@ -36,7 +36,7 @@ type Laden = { art: "laden" } | { art: "fertig"; erlaubnis: PushErlaubnis | null
  * Entwurf docs/entwurf-datenschutz-app-2026-12-15.md; Cursor-Prüfung Schritt 5 Befund 4). Bis dahin informiert der
  * Einwilligungstext selbst über Kennung und Firebase.
  */
-const DATENSCHUTZ_APP_LIVE = false;
+const DATENSCHUTZ_APP_LIVE = true; // seit 17.12.2026 (Abschnitt „App“, rechtliche Prüfung)
 
 export function MitteilungenSeite() {
   const hydriert = useHydriert();
@@ -281,10 +281,15 @@ function WannDialog({ ev, onEnde }: { ev: WannEvent; onEnde: () => void }) {
     <dialog ref={ref} className="wann-dialog" aria-labelledby="wann-titel" onClose={onEnde}>
       <h2 className="d" id="wann-titel">Wann willst du hin?</h2>
       <p className="wann-dialog__event">{ev.titel}</p>
-      <p>
-        Läuft bis {tagLang(ev.datumBis, false)}. Wir erinnern dich am Abend vorher an deinen Tag; ohne Tag am Abend vor
-        dem letzten Tag.
-      </p>
+      {ev.endeOffen ? (
+        // Ende offen (Plan Ausstellungen 4.8): das gespeicherte Ende ist vorläufig und wird nicht genannt
+        <p>Ein Ende steht noch nicht fest. Wir erinnern dich am Abend vor deinem Tag.</p>
+      ) : (
+        <p>
+          Läuft bis {tagLang(ev.datumBis, false)}. Wir erinnern dich am Abend vorher an deinen Tag; ohne Tag am Abend vor
+          dem letzten Tag.
+        </p>
+      )}
       <label className="formular__label" htmlFor="wann-tag">Dein Tag</label>
       <input id="wann-tag" type="date" min={von} max={ev.datumBis} value={tag} onChange={(e) => setTag(e.target.value)} />
       {tag === heute && <p className="push-hinweis">Für heute gibt es keine Erinnerung mehr.</p>}
@@ -344,7 +349,7 @@ export function GeplanteTage({ events, geplant, heute }: { events: DddEvent[]; g
                   onClick={() =>
                     window.dispatchEvent(
                       new CustomEvent<WannEvent>(WANN_OEFFNEN_EVENT, {
-                        detail: { id: e.id, titel: e.titel, datum: e.datum, datumBis: e.datum_bis!, geplant: t },
+                        detail: { id: e.id, titel: e.titel, datum: e.datum, datumBis: e.datum_bis!, endeOffen: e.ende_offen, geplant: t },
                       }),
                     )
                   }
