@@ -2,7 +2,9 @@
 // (database/orte_instagram_2026-12-17.sql) und Python (scraper/orte/instagram_handles.py), Kandidaten lesen, Stammdaten-Feld.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { InstagramZelle } from "@/app/admin/orte/instagram-zelle";
 import { INSTAGRAM_RESERVIERT, instagramHandle, instagramKandidaten, instagramOffen, stammdatenPruefen } from "@/lib/admin/orte";
 
 const SQL = readFileSync(fileURLToPath(new URL("../../database/orte_instagram_2026-12-17.sql", import.meta.url)), "utf8");
@@ -95,5 +97,33 @@ describe("Stammdaten-Feld Instagram", () => {
     expect(stammdatenPruefen({ instagram: "" }, "club")).toEqual({ ok: true, felder: { instagram: null } });
     expect(stammdatenPruefen({ instagram: "https://www.instagram.com/p/ABC/" }, "club").ok).toBe(false);
     expect(stammdatenPruefen({ instagram: "zakk düsseldorf" }, "club").ok).toBe(false);
+  });
+});
+
+describe("Instagram-Spalte der Orte-Liste", () => {
+  const k = (handle: string, bewertung: "sicher" | "prüfen", name_passt = true) =>
+    instagramKandidaten([{ handle, bewertung, name_passt, follower: 1200, name: "Haus" }])[0];
+
+  it("ohne gesetztes Handle steht der beste Vorschlag im Feld, alle Vorschläge mit Profil-Link", () => {
+    const html = renderToStaticMarkup(<InstagramZelle id="1" instagram={null} kandidaten={[k("operamrhein", "sicher"), k("ballettamrhein", "prüfen", false)]} />);
+    expect(html).toContain('value="operamrhein"');
+    expect(html).toContain("Vorschlag · sicher");
+    expect(html).toContain('href="https://www.instagram.com/ballettamrhein/"');
+    expect(html).toContain("⚠");
+    expect(html).toContain("kein Instagram (alle verwerfen)");
+  });
+
+  it("mit gesetztem Handle steht es im Feld, keine Vorschläge, Speichern erst nach Änderung", () => {
+    const html = renderToStaticMarkup(<InstagramZelle id="1" instagram="zakk_duesseldorf" kandidaten={[]} />);
+    expect(html).toContain('value="zakk_duesseldorf"');
+    expect(html).toContain("gesetzt:");
+    expect(html).not.toContain("alle verwerfen");
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>✓<\/button>/);
+  });
+
+  it("leer ohne Vorschläge", () => {
+    const html = renderToStaticMarkup(<InstagramZelle id="1" instagram={null} kandidaten={[]} />);
+    expect(html).toContain('value=""');
+    expect(html).toContain("noch nicht gesetzt");
   });
 });
