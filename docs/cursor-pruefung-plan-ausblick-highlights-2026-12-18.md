@@ -5,7 +5,7 @@ Nichts geändert außer diesem Bericht. Nicht gepusht.
 
 **Nachprüfung:** Befunde 14–17 · **Vollprüfung:** 18–24 · **Zweite:** 25–28 ·
 **Dritte Vollprüfung:** **baubereit: ja** · **Nachprüfung A5:** **baubereit: nein** (31–35) ·
-**Kurzprüfung A6:** Befunde 36–38; Ergebnis **baubereit: nein**.
+**Kurzprüfung A6:** **baubereit: nein** (36–38) · **Letzte Kurzprüfung A7:** **baubereit: ja**.
 
 Gelesen und gegen den Code gehalten: Design-Referenz
 `docs/mockups/ausblick-highlights-2026-12-18.html` (als Datei; Browser `file://` war gesperrt,
@@ -871,4 +871,54 @@ Vorschlag: In Schritt 2: optionales Nachladen/`mitSpalten`-ähnlich; bei Spalten
 baubereit: **nein**
 
 Offen **mittel:** 36 (Startseiten-Box vs. „unverändert“), 37 (Spalten-Rückfall ohne `fehler`). Nach kurzer Plan-Schärfung erneut prüfbar; 38 im Bau/Abnahme.
+
+---
+
+## Letzte Kurzprüfung vor dem Bau (Anhang A7)
+
+Datum: 18.12.2026 · Grundlage: Plan nach Einarbeitung 36–38.
+Nichts geändert außer diesem Bericht. Nicht gepusht.
+Maßstab: **baubereit: ja** nur ohne offene **hoch**/**mittel**.
+
+### Bestätigung Korrekturen 36–38
+
+| Nr. | Erledigt? | Beleg |
+|---|---|---|
+| 36 Ausblick-Box darf sich ändern | ja | E23 Z. 64: Tipp/Plätze/Empfehlungen unverändert, Box folgt `istAusblickEvent` (Auftraggeber); Abnahme 18 Z. 152–154 |
+| 37 eigene `grosseOrtIdsLaden()` | ja | Schritt 2 Z. 108: eigene Funktion, `spielstaettenLaden` unverändert, Fehler → leere Menge / Log, nie `fehler: true`, Test |
+| 38 Kleinkram Stichprobe | ja | Risiko Z. 167–170 (Lesungen, Führungen, Kindertheater); Abnahme 18 Z. 154–156 |
+
+### Widersprüche E2 / E17 / E18 / E23 / Schritte / Abnahme?
+
+Keine mit Schwere hoch/mittel.
+
+- **E2** (Ausblick ab heute): unberührt; 2b bleibt die Seitenänderung inkl. E23-Mehrvolumen.
+- **E17** (Box aus Stadt-Highlights): passt zu E23 – Stadt-Highlights sind Auswahl aus `istAusblickEvent`-Kandidaten; Box „folgt“ demselben Pool (roh über `ausblickLaden`, später gerankt über Highlights in 6b).
+- **E18:** weiter Teil von `istAusblickEvent` (Schritt 2); Abnahme 1/4/18 verlangen Bild.
+- **E23 vs. Abnahme 18 / Schritt 3:** Kandidaten = Ausblick-Events inkl. L/XL; Highlight-Wert nutzt die Klasse – stimmig.
+- Abnahme 18 prüft Plätze unverändert, Box mit großen Häusern, Kleinkram-Stichprobe, Seitengröße – deckungsgleich mit E23 und Risiko.
+
+### `grosseOrtIdsLaden()` baubar?
+
+Ja. Muster wie `spielstaettenLaden` (`"use cache"`, `cacheTag(ORTE_CACHE_TAG)`, `cacheLife`, `leseClient`): Select nur `id` (+ Filter `aktiv`, `kapazitaet_klasse` in `('L','XL')`); bei jedem Fehler `Set` leer und loggen, **kein** `fehler`-Flag. Aufruf parallel zu `spielstaettenLaden` in `ausblickLaden` und `sitemap-gruppen.ts` `eventDaten`; dritte Argument-/Parameter-Menge an `istAusblickEvent` / `ausblickAuswahl`. Admin leert `ORTE_CACHE_TAG` bereits bei Ortsänderungen (`web/app/api/admin/orte/[id]/route.ts`) – Kapazitätspflege invalidiert die ID-Menge mit. Fehlende Spalte vor SQL → leere Menge → Verhalten wie heute, kein Sitemap-503 (`pruefen` hängt weiter nur an `spielstaettenLaden().fehler`).
+
+### Neue Befunde (ab 39)
+
+### 39. niedrig · Plan Abnahme 18 · „Empfehlungen“
+
+E23 nennt Tipp, Plätze **und Empfehlungen** unverändert; Abnahme 18 prüft ausdrücklich nur Tipp und Plätze.
+
+Vorschlag: In Abnahme 18 „Empfehlungen“ mitnennen (oder im Bau mitprüfen) – rein der Vollständigkeit.
+
+### Geprüft ohne neuen Befund (hoch/mittel)
+
+- 36–38 erledigt; Cache-Tag und Fehlervertrag der neuen Ladefunktion anschlussfähig.
+- Kein Konflikt E2/E17/E18/E23/2/2b/3/Abnahme.
+- Kein neuer Aufrufer von `istAusblickEvent` vergessen.
+
+### Gesamturteil Letzte Kurzprüfung vor dem Bau
+
+baubereit: **ja**
+
+Keine offenen hoch/mittel. Befund 39 nur Feinschliff an der Abnahme-Formulierung. Bau nach Anhang A freigabefähig.
 )

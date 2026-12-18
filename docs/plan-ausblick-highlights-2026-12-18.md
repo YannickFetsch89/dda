@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 18.12.2026 · Status: **Bauplan, baubereit laut Cursor (dritte Vollprüfung 18.12.), Befunde 1–30 eingearbeitet; Befunde 1–38 eingearbeitet, E23 große Häuser – zur letzten Kurzprüfung (Anhang A7)** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
+Stand 18.12.2026 · Status: **Bauplan, baubereit laut Cursor (dritte Vollprüfung 18.12.), Befunde 1–30 eingearbeitet; baubereit laut Cursor (letzte Kurzprüfung A7, 18.12.), Befunde 1–39 eingearbeitet – wartet auf die Freigabe zum Bau** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -150,7 +150,7 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
     Marathon, Henkel-Renntag und Lichterfest (Termin nur mit Quelle, sonst „Termin folgt“). Eine Stichprobe der neuen
     Titel-Muster gegen den Bestand findet keine Fehltreffer (Lauftreffs, Karnevalssitzungen, allgemeine Festivals).
 18. Große Häuser (E23): Events an Castello, Areal Böhler, Messe, Henkel-Saal und zakk – Halle (mit Bild, ohne
-    Kleinformat) stehen im Ausblick und in der Teil-Sitemap `ausblick`; Tipp und Plätze der Startseite sind unverändert (Vergleich
+    Kleinformat) stehen im Ausblick und in der Teil-Sitemap `ausblick`; Tipp, Plätze und Empfehlungen der Startseite sind unverändert (Cursor 39; Vergleich
     vor und nach dem Deploy); die Ausblick-Box der Startseite darf Events großer Häuser zeigen (Cursor 36). Stichprobe
     der neu aufgenommenen Events: Kindertheater, Lesungen und Führungen an diesen Häusern sind gesichtet und, wo nötig,
     mit Redaktion „nein“ ausgeschlossen (Cursor 38). Die Seitengröße liegt weiter im Ziel aus Schritt 2b.
@@ -222,6 +222,8 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
   E23 ändern, Auftraggeber ausdrücklich einverstanden (36); L/XL-IDs über eigene Ladefunktion, Fehler ergibt leere
   Menge statt Sitemap-503 (37); Lesungen, Führungen, Kindertheater als Risiko und Stichprobe in Abnahme 18 (38).
   Letzte Kurzprüfung beauftragt (Anhang A7).
+- 18.12.2026: Letzte Kurzprüfung A7: „baubereit: ja“. Befund 39 (niedrig) eingearbeitet: Abnahme 18 nennt auch die
+  Empfehlungen der Startseite.
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
