@@ -259,6 +259,12 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   in `extras.instagram_kandidaten` gespeichert, 0 Fehler, kein Meta-Abbruch (sicher 69 · wahrscheinlich 46 · prüfen 7 ·
   keiner 33). Orte mit ≥ 10 Events: 51 von 58 mit Kandidat (88 %). Theatermuseum/Filmmuseum wieder gefunden.
   Nächstes: Bestätigung im Admin durch den Auftraggeber (Filter „Instagram prüfen“); danach Abnahme (Abschnitt 9).
+- 18.12.2026: Orte-Liste mit Spalte „Instagram“ (Freitext, Speichern je Zeile; Wunsch des Auftraggebers, ohne Cursor
+  gepusht aeed3e7). Auftraggeber hat alle Vorschläge der Welle 1 bearbeitet. **Neuer Auftrag:** alle aktiven Clubs,
+  Spielstätten und Kneipen/Bars ohne Handle (278: 22 Clubs, 137 Spielstätten, 119 Kneipen; 213 mit Website) erneut
+  durchsuchen – zieht Welle 2 (F1) für Kneipen vor. Gebaut: Filter „ohne Instagram“ (mit Typ kombinierbar),
+  `--typen club,spielstaette,kneipe` (Workflow-Eingabe „typen“, feste Liste), Meta-Pause 20 s (≤ 180 Abfragen je
+  Stunde), Workflow-Zeitlimit 240 min.
 
 ---
 

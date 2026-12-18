@@ -394,6 +394,30 @@ class Lauf(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ih.main(["--probe", "--schreiben"])
 
+    def test_typen_nur_aus_fester_liste(self):
+        with self.assertRaises(SystemExit):
+            ih.main(["--probe", "--typen", "club,bahnhof"])
+
+    def test_orte_ohne_handle(self):
+        """Auswahl 18.12.: aktive Orte der Arten ohne Handle; Events nur für Reihenfolge und Ableitung."""
+        class FalscheDb:
+            def __init__(self):
+                self.abfragen = []
+
+            def alle(self, tabelle, params):
+                self.abfragen.append((tabelle, params))
+                if tabelle == "orte":
+                    return [{"id": "a", "name": "Bar B", "typ": "kneipe"}, {"id": "b", "name": "Haus A", "typ": "spielstaette"}]
+                return [{"ort_id": "b", "quelle_url": "https://haus.de/e/1"}, {"ort_id": "b", "quelle_url": None}]
+
+        db = FalscheDb()
+        orte = ih.orte_ohne_handle(db, "2026-12-18", {"kneipe", "spielstaette"})
+        self.assertEqual([o["id"] for o in orte], ["b", "a"])
+        self.assertEqual(orte[0]["events"], 2)
+        self.assertEqual(orte[0]["quell_urls"], ["https://haus.de/e/1"])
+        p = db.abfragen[0][1]
+        self.assertEqual((p["typ"], p["aktiv"], p["or"]), ("in.(kneipe,spielstaette)", "eq.true", "(instagram.is.null,instagram.eq.)"))
+
     def test_meta_abbruch_bei_limit(self):
         orte = [{"id": str(i), "name": f"Haus {i}", "webseite": f"https://h{i}.de/", "events": 1, "quell_urls": []} for i in range(3)]
         abr = FalscherAbrufer({f"https://h{i}.de/": f'<a href="https://instagram.com/haus{i}">i</a>' for i in range(3)})
