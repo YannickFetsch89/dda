@@ -259,7 +259,8 @@ WARUM = [{"event_id": e["id"], "text": "Kurz und gut."} for e in EVENTS]
 
 class PruefTests(unittest.TestCase):
     def p(self, ig, fb=None, warum=WARUM, events=EVENTS, t=T_WE):
-        return s.pruefen(t, events, ig, fb if fb is not None else ig, warum)
+        # Facebook-Text ohne @-Erwähnungen, wenn nicht eigens angegeben (dort sind keine erlaubt)
+        return s.pruefen(t, events, ig, fb if fb is not None else ig.replace("@", ""), warum)
 
     def test_gruen(self):
         r = self.p("Am Sa 5.12. lohnt sich @tonhalle – und kostenlos geht auch. Tickets ab 12 €.")
@@ -283,6 +284,12 @@ class PruefTests(unittest.TestCase):
         self.assertIn("nicht aus den Orten", " ".join(self.p("Mit @fremdeshaus")["meldungen"]))
         self.assertEqual(self.p("Mit @tonhalle.")["ergebnis"], "gruen")
         self.assertEqual(self.p("Schreib an hallo@diesdas.de")["ergebnis"], "rot")  # Adresse = Link-Muster
+
+    def test_facebook_ohne_erwaehnungen(self):
+        """Cursor-Prüfung Erwähnungen, Befund 1: auch ein Haus aus den Orten ist auf Facebook keine Erwähnung."""
+        r = self.p("Mit @tonhalle.", fb="Mit @tonhalle.")
+        self.assertIn("Facebook: keine @-Erwähnungen", " ".join(r["meldungen"]))
+        self.assertEqual(self.p("Mit @tonhalle.", fb="Mit der Tonhalle, mehr bei @dies.das.duesseldorf.")["ergebnis"], "gruen")
 
     def test_handles_hoechstzahl_je_format(self):
         """Plan Erwähnungen M3: Einzeltipp höchstens 3, Karussell und Reel höchstens 5 fremde Erwähnungen."""

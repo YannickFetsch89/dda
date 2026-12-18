@@ -80,8 +80,8 @@ export function postSichtbar(p: { typ: string; status: string }, arten: Readonly
 export const BEARBEITBAR = new Set(["vorschlag", "freigegeben", "bereit"]);
 
 // ── Erwähnungen und Collabs (Plan docs/plan-social-erwaehnungen-2026-12-18.md, M1, M3, M5) ──
-/** Höchstzahl fremder @-Erwähnungen in einem von Hand bearbeiteten Instagram-Text (Karussell/Reel; der Job prüft
- * beim Einzeltipp strenger mit 3) */
+/** Höchstzahl fremder @-Erwähnungen in einem von Hand bearbeiteten Instagram-Text bei Karussell und Reel
+ * (Einzeltipp: 3, siehe erwaehnungenMax) */
 export const ERWAEHNUNGEN_MAX = 5;
 export const COLLABS_MAX = 3;
 export const EIGENES_PROFIL = "dies.das.duesseldorf";
@@ -149,7 +149,10 @@ function ohneAusschnitt(bild: FolienBild): FolienBild {
  * Folienkorrektur: Bildausschnitt bei Event-Folie, Collage-Kachel und Zeitleisten-Kopf; Collage-Kacheln lassen sich
  * gegen Events tauschen, die als Event-Folie im Post stehen (Bild und Stand-Felder kommen aus der Event-Folie).
  */
-export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true; werte: Aenderungen } | { ok: false; fehler: string } {
+/** Höchstzahl der Erwähnungen je Format (M3): Einzeltipp 3, Karussell und Reel 5 (Cursor-Prüfung Erwähnungen, Befund 4) */
+export const erwaehnungenMax = (typ: string | null | undefined) => (typ === "feed" ? 3 : ERWAEHNUNGEN_MAX);
+
+export function aenderungenPruefen(roh: unknown, folienAlt: Folie[], typ?: string | null): { ok: true; werte: Aenderungen } | { ok: false; fehler: string } {
   if (!roh || typeof roh !== "object") return { ok: false, fehler: "Keine Änderungen." };
   const a = roh as Record<string, unknown>;
   const werte: Aenderungen = {};
@@ -159,11 +162,14 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
   if ("caption_ig" in a) {
     if (typeof a.caption_ig !== "string" || a.caption_ig.length > 2200) return { ok: false, fehler: "Instagram-Text: höchstens 2200 Zeichen." };
     if (/https?:\/\//i.test(a.caption_ig)) return { ok: false, fehler: "Instagram-Text ohne Links („Link in Bio“)." };
-    if (erwaehnungen(a.caption_ig).length > ERWAEHNUNGEN_MAX) return { ok: false, fehler: `Instagram-Text: höchstens ${ERWAEHNUNGEN_MAX} @-Erwähnungen.` };
+    const max = erwaehnungenMax(typ);
+    if (erwaehnungen(a.caption_ig).length > max) return { ok: false, fehler: `Instagram-Text: höchstens ${max} @-Erwähnungen.` };
     werte.caption_ig = a.caption_ig;
   }
   if ("caption_fb" in a) {
     if (typeof a.caption_fb !== "string" || a.caption_fb.length > 5000) return { ok: false, fehler: "Facebook-Text: höchstens 5000 Zeichen." };
+    // Facebook verlinkt keine Instagram-Profile (Cursor-Prüfung Erwähnungen, Befund 1)
+    if (erwaehnungen(a.caption_fb).length) return { ok: false, fehler: "Facebook-Text ohne @-Erwähnungen (die gibt es nur auf Instagram)." };
     werte.caption_fb = a.caption_fb;
   }
   if ("geplant_fuer" in a) {

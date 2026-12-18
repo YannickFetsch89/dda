@@ -181,9 +181,9 @@ export async function POST(request: Request) {
     }
 
     if (body.aktion === "bearbeiten") {
-      const { data: p } = await db.from("social_posts").select("folien").eq("id", id).maybeSingle();
+      const { data: p } = await db.from("social_posts").select("folien, typ").eq("id", id).maybeSingle();
       if (!p) return antwort(404, { fehler: grundText("fehlt") });
-      const g = aenderungenPruefen(body.aenderungen, p.folien as Folie[]);
+      const g = aenderungenPruefen(body.aenderungen, p.folien as Folie[], p.typ as string);
       if (!g.ok) return antwort(400, { fehler: g.fehler });
       const r = await db.rpc("admin_social_bearbeiten", { p_id: id, p_aenderungen: g.werte, p_erwartet: typeof body.erwartet === "string" ? body.erwartet : null });
       if (r.error) return antwort(500, { fehler: r.error.message });

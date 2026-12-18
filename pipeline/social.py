@@ -856,15 +856,18 @@ def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: li
     # Hashtags setzt nur das System
     if HASHTAG.search(text_ig) or HASHTAG.search(text_fb):
         meldungen.append("Hashtag im Text (die Hashtags setzt das System)")
-    # @-Erwähnungen nur aus orte.instagram, höchstens 3 (Einzeltipp) bzw. 5 (Karussell, Reel)
+    # @-Erwähnungen nur auf Instagram, nur aus orte.instagram, höchstens 3 (Einzeltipp) bzw. 5 (Karussell, Reel)
     handles = {str(e.get("ort_instagram") or "").lower() for e in events if e.get("ort_instagram")} | {EIGENES_PROFIL}
-    for name, text in (("Instagram", text_ig), ("Facebook", text_fb)):
-        genannt = [h.lower().rstrip(".") for h in HANDLE.findall(text)]
-        fremd = sorted({h for h in genannt if h not in handles})
-        if fremd:
-            meldungen.append(f"{name}: @-Erwähnung nicht aus den Orten: {', '.join('@' + h for h in fremd)}")
-        if len([h for h in genannt if h != EIGENES_PROFIL]) > handles_max(t):
-            meldungen.append(f"{name}: mehr als {handles_max(t)} @-Erwähnungen")
+    genannt = [h.lower().rstrip(".") for h in HANDLE.findall(text_ig)]
+    fremd = sorted({h for h in genannt if h not in handles})
+    if fremd:
+        meldungen.append(f"Instagram: @-Erwähnung nicht aus den Orten: {', '.join('@' + h for h in fremd)}")
+    if len([h for h in genannt if h != EIGENES_PROFIL]) > handles_max(t):
+        meldungen.append(f"Instagram: mehr als {handles_max(t)} @-Erwähnungen")
+    # Facebook verlinkt keine Instagram-Profile: dort gar keine fremden @-Erwähnungen (Cursor-Prüfung Erwähnungen, Befund 1)
+    fb_handles = sorted({h.lower().rstrip(".") for h in HANDLE.findall(text_fb)} - {EIGENES_PROFIL})
+    if fb_handles:
+        meldungen.append(f"Facebook: keine @-Erwähnungen ({', '.join('@' + h for h in fb_handles)})")
     # Clickbait, Verfügbarkeit, Preise
     if CLICKBAIT.search(alles):
         meldungen.append(f"Clickbait: „{CLICKBAIT.search(alles).group(0)}“")

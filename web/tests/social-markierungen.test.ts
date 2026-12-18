@@ -158,6 +158,15 @@ describe("Admin: Erwähnungen und Collabs", () => {
     const sechs = "@a1 @a2 @a3 @a4 @a5 @a6";
     expect(aenderungenPruefen({ caption_ig: sechs }, []).ok).toBe(false);
     expect(aenderungenPruefen({ caption_ig: "@a1 @a2 @a3 @a4 @a5" }, []).ok).toBe(true);
+    // Einzeltipp höchstens 3 (Cursor-Prüfung Befund 4)
+    expect(aenderungenPruefen({ caption_ig: "@a1 @a2 @a3 @a4" }, [], "feed").ok).toBe(false);
+    expect(aenderungenPruefen({ caption_ig: "@a1 @a2 @a3" }, [], "feed").ok).toBe(true);
+    expect(aenderungenPruefen({ caption_ig: "@a1 @a2 @a3 @a4" }, [], "karussell").ok).toBe(true);
+  });
+
+  it("Facebook-Text ohne fremde @-Erwähnungen (Cursor-Prüfung Befund 1)", () => {
+    expect(aenderungenPruefen({ caption_fb: "Im @zakk" }, []).ok).toBe(false);
+    expect(aenderungenPruefen({ caption_fb: "Im zakk, Mail an hallo@diesdas.events, mehr bei @dies.das.duesseldorf" }, []).ok).toBe(true);
   });
 
   it("Collab-Liste: bereinigt, höchstens 3, nicht das eigene Profil", () => {

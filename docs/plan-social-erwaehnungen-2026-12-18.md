@@ -1,6 +1,6 @@
 # Plan: Erwähnungen, Markierungen und Collabs in Social-Posts
 
-Stand 18.12.2026 · Social-Sitzung · **freigegeben 18.12.2026 (M1–M9), gebaut, wartet auf SQL und Cursor-Prüfung**
+Stand 18.12.2026 · Social-Sitzung · **freigegeben 18.12.2026 (M1–M9), gebaut, SQL ausgeführt, Cursor-Prüfung „pushfähig: ja“, live**
 
 Ergänzt `docs/plan-social-2026-11-25.md` (E15 und Zeile „später“ in Abschnitt 7). Dort bleibt alles gültig, was hier
 nicht geändert wird.
@@ -100,6 +100,16 @@ Ohne Handles in `orte.instagram` greifen nur M1(b) und M9. Die Orte-Sitzung lief
     beim Verarbeiten ab (Status ERROR), wird der Post wie bisher „fehler“; dann den Handle prüfen.
   - **M3 im Admin:** Von Hand bearbeitete Texte prüft der Admin mit höchstens 5 Erwähnungen, unabhängig vom Format
     (die Route kennt beim Speichern das Format nicht); der Job prüft den Einzeltipp weiter mit 3.
+
+- 18.12.2026: SQL vom Auftraggeber ausgeführt (alle Kontrollzeilen „ok“). Cursor-Prüfung
+  `docs/cursor-pruefung-social-erwaehnungen-2026-12-18.md`: pushfähig ja. Befunde:
+  - 1 (Facebook-@ nur per Prompt): behoben. Job-Prüfung und Admin lehnen fremde @-Erwähnungen im Facebook-Text ab.
+  - 2 (Admin ohne SQL): erledigt, SQL ist ausgeführt. `select("*")` bricht ohne die Spalte auch nicht.
+  - 3 (Ablehnung verwirft Markierungen und Collabs zusammen): bewusst belassen (Abweichung M2).
+  - 4 (Einzeltipp im Admin bis 5): behoben. Der Admin prüft jetzt je Format: Einzeltipp 3, sonst 5. Damit entfällt die
+    Abweichung M3.
+  - 5 (viele Story-Markierungen): beobachten; bei Bedarf Story-Markierungen hinter einen Schalter.
+- 18.12.2026: Abweichungen M1(b) und M2 vom Auftraggeber mit dem Push-Auftrag angenommen.
 
 ---
 
