@@ -438,13 +438,28 @@ export const ZUGPFERD_ORTE = [
   "kommödchen",
   "merkur spiel-arena",
   "psd bank dome",
+  // Highlights E22 (a): Open-Air-Gelände für Großkonzerte, beide Schreibweisen der Quellen
+  "open air park",
+  "messeparkplatz p1",
 ] as const;
 
 /** Erstes Wort hinter einem Zugpferd-Eintrag, das ein anderes Lokal meint („Tonhalle Terrace“, „Capitol Theater - Club Saal“). */
 const NEBENORTE = new Set(["terrace", "terrasse", "café", "cafe", "club", "bar", "tiefgarage"]);
 
-/** Titel, die unabhängig vom Ort Zugpferd sind. CSD mit derselben Ausnahme wie lib/symbolbild.ts („Pride and Prejudice“). */
-export const ZUGPFERD_TITEL = /rheinkirmes|japan-?tag|nacht der museen|\bcsd\b|\bpride\b(?!\s*(?:and|&)\s+prejudice)|christopher street/i;
+/**
+ * Titel, die unabhängig vom Ort Zugpferd sind. CSD mit derselben Ausnahme wie lib/symbolbild.ts („Pride and Prejudice“).
+ * Große Stadtereignisse aus Plan Highlights E22 (b): nur verankerte Phrasen – nicht „Marathon“, „Rosenmontag“,
+ * „Lichterfest“ oder „Festival“ allein (Lauftreffs, Karnevalssitzungen, kleine Feste).
+ */
+export const ZUGPFERD_TITEL = new RegExp(
+  [
+    "rheinkirmes", "japan-?tag", "nacht der museen", "\\bcsd\\b", "\\bpride\\b(?!\\s*(?:and|&)\\s+prejudice)", "christopher street",
+    "\\bfrankreichfest\\b", "\\brosenmontagszug\\b", "düsseldorf[-\\s]?marathon", "schützenfest\\s+neuss",
+    "neusser\\s+bürger[-\\s]?schützenfest", "lichterfest\\b.*\\bbenrath", "benrather\\s+lichterfest", "\\bbücherbummel\\b",
+    "henkel[-\\s]?renntag", "\\bopen\\s+source\\s+festival\\b", "\\bdüsseldorf\\s+festival\\b",
+  ].join("|"),
+  "i",
+);
 
 /** Orte, die für viele Häuser stehen: keine Serien-Regel 3, keine Ort-Eindeutigkeit in den Plätzen (Abschnitt 6). */
 export const SAMMELORTE = new Set(["düsseldorf", "stadtbüchereien düsseldorf"]);
@@ -470,6 +485,11 @@ const OMU_OV = /\bomu\b|\bov\b/i;
 const SZENE = /jam[- ]?session|\bjam\b|open[- ]?stage|open[- ]?mic|karaoke/i;
 /** Formate, die an einem Zugpferd-Ort höchstens Stufe 2 bekommen (Titel oder Ort). */
 const KLEINFORMAT = /workshop|atelier|foyer/i;
+
+/** Kleinformat: Mitmach-Kategorie oder Workshop/Atelier/Foyer in Titel oder Ort (auch für große Häuser, Highlights E23). */
+export function istKleinformat(e: DddEvent): boolean {
+  return e.kategorie === "community" || KLEINFORMAT.test(e.titel) || KLEINFORMAT.test(e.ort);
+}
 const HEIMSPIEL = /fortuna|\bdeg\b|düsseldorfer eg|psd bank dome|merkur spiel-?arena/i;
 // Linke Wortgrenze per Rückschau (\b kennt keine Umlaute): „Republic Viewing“ und „profan shop“ treffen nicht
 // Rechte Grenze bei Viewing und Shop („Fan Shopping“ trifft nicht); „Auswärtsfahrt“ soll treffen, daher dort offen
@@ -532,8 +552,7 @@ export function grundstufe(e: DddEvent): 1 | 2 | 3 {
   const nebenveranstaltung = KEIN_HEIMSPIEL.test(e.titel) || KEIN_HEIMSPIEL.test(e.ort);
   const ortTreffer = !nebenveranstaltung && istZugpferdOrt(e.ort);
   if (ortTreffer || ZUGPFERD_TITEL.test(e.titel) || istHeimspiel(e)) {
-    const kleinformat = e.kategorie === "community" || KLEINFORMAT.test(e.titel) || KLEINFORMAT.test(e.ort);
-    return ortTreffer && kleinformat ? 2 : 3;
+    return ortTreffer && istKleinformat(e) ? 2 : 3;
   }
   return SZENE.test(e.titel) ? 1 : 2;
 }

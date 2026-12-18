@@ -9,7 +9,7 @@ function ev(teil: Partial<DddEvent>): DddEvent {
   return {
     id: teil.id ?? "x", titel: "Konzert", datum: "2027-03-01", datum_bis: null, uhrzeit: "20:00", ort: "Tonhalle",
     adresse: null, kategorie: "musik", beschreibung: null, preis: null, quelle_name: "Tonhalle Düsseldorf",
-    quelle_url: "https://www.tonhalle.de/e/1", bild_url: null, stadtteil: null, erstellt_am: null, tipp_des_tages: false,
+    quelle_url: "https://www.tonhalle.de/e/1", bild_url: "https://bild/konzert.jpg", stadtteil: null, erstellt_am: null, tipp_des_tages: false,
     highlight_der_woche: false, top_event_des_monats: false, slug: "konzert", abgesagt: false, reihe: null,
     uhrzeiten: null, ort_id: "ort-tonhalle", ...teil,
   } as DddEvent;

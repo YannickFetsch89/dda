@@ -23,7 +23,7 @@ import { ortIndexierbar } from "@/lib/spielplaetze";
 import { spielplaetzeLadenMitStatus } from "@/lib/spielplaetze-daten";
 import { spielplatzPfad } from "@/lib/spielplaetze-json-ld";
 import { profil as spielstaettenProfil } from "@/lib/spielstaetten";
-import { indexierbareOrte, kommendeJeOrt, ortZeileAbfragen, spielstaettenLaden } from "@/lib/spielstaetten-daten";
+import { grosseOrtIdsLaden, indexierbareOrte, kommendeJeOrt, ortZeileAbfragen, spielstaettenLaden } from "@/lib/spielstaetten-daten";
 import { BEZIRKE } from "@/lib/stadtteile";
 import { istIndexierbar as wmIndexierbar, wmPfad } from "@/lib/weihnachtsmaerkte";
 import { weihnachtsmaerkteLadenMitStatus } from "@/lib/weihnachtsmaerkte-daten";
@@ -63,14 +63,15 @@ async function reihenDaten(): Promise<{ pool: EventPool; reihenZahl: Map<string,
 
 /** Zuordnung der Events (E3, E3a, E4) – für `events` und `ausblick`; Spielstätten-Fehler → 503 (istAusblickEvent). */
 async function eventDaten(): Promise<{ zuordnung: EventZuordnung }> {
-  const [{ pool, reihenZahl, kandidaten }, stand] = await Promise.all([reihenDaten(), spielstaettenLaden()]);
+  const [{ pool, reihenZahl, kandidaten }, stand, gross] = await Promise.all([reihenDaten(), spielstaettenLaden(), grosseOrtIdsLaden()]);
   pruefen(stand.fehler, "Spielstätten");
   const ortIds = new Set(stand.orte.map((o) => o.id));
+  const grosseOrtIds = new Set(gross); // Fehler → leer, kein 503 (Plan Highlights E23, Cursor 37)
   const zuordnung = eventsZuordnen({
     kandidaten,
     nahIds: new Set(pool.alle.map((e) => e.id)),
     heute: pool.heute,
-    istAusblick: (e) => istAusblickEvent(e, ortIds),
+    istAusblick: (e) => istAusblickEvent(e, ortIds, grosseOrtIds),
     reihenZahl,
   });
   return { zuordnung };

@@ -4,11 +4,11 @@
 // ohne Stammformate). Gleicher Titel am gleichen Ort wird ein Eintrag („6 Termine bis 14.03.“). Eingegrenzt nach der
 // Browser-Prüfung vom 25.11.2026: der breite Filter ließ 1.085 Karten durch, darunter Kurse und Kindertheater.
 // Die Suche auf /entdecken und die Ortsseiten nutzen den Fernpool ohne diesen Filter.
-import { grundstufe, istStamm, nachBeliebtheit } from "./ableitungen";
-import { fernPoolLaden } from "./daten";
+import { grundstufe, istKleinformat, istStamm, nachBeliebtheit } from "./ableitungen";
+import { eventPoolLaden, fernPoolLaden } from "./daten";
 import { kurzDatum } from "./datum";
 import { rangGespeichert, TICKETVERKAUF } from "./quellen-rang";
-import { spielstaettenLaden } from "./spielstaetten-daten";
+import { grosseOrtIdsLaden, spielstaettenLaden } from "./spielstaetten-daten";
 import { basisTitel, norm } from "./termine";
 import type { DddEvent } from "./typen";
 
@@ -28,17 +28,45 @@ function nachDatum(a: DddEvent, b: DddEvent): number {
 }
 
 /**
- * Gehört ein Event zum Ausblick? Nicht abgesagt, Rang ≤ 2, Ort mit Ortsseite, Grundstufe 3 ohne Stammformat. Dieselbe
- * Regel für die Seite /ausblick, die Startseiten-Box und die Teil-Sitemap `ausblick` (Plan Sitemap-Indexierung E4) –
- * ändert sich die Regel hier, ändert sich die Sitemap mit.
+ * Eigenes Bild (Plan Highlights E18): `bild_url` gesetzt und kein Symbolbild aus web/public/fallback/. Das Symbolbild
+ * ist nur ein Anzeige-Ersatz (lib/symbolbild.ts) und steht praktisch nie in `bild_url`.
  */
-export function istAusblickEvent(e: DddEvent, ortIds: ReadonlySet<string>): boolean {
-  return !e.abgesagt && rangGespeichert(e) <= TICKETVERKAUF && !!e.ort_id && ortIds.has(e.ort_id) && grundstufe(e) === 3 && !istStamm(e);
+export function hatEigenesBild(e: Pick<DddEvent, "bild_url">): boolean {
+  const b = e.bild_url?.trim();
+  return !!b && !b.startsWith("/fallback/") && !b.includes("/fallback/");
+}
+
+/**
+ * Großes Event: Grundstufe 3 (Zugpferd-Haus, Zugpferd-Titel, Heimspiel) oder ein Haus der Größenklasse L/XL
+ * (Plan Highlights E23) – dort ohne Kleinformat und ohne Szene-Format (Grundstufe 1).
+ */
+function istGross(e: DddEvent, grosseOrtIds: ReadonlySet<string>): boolean {
+  const stufe = grundstufe(e);
+  if (stufe === 3) return true;
+  return stufe === 2 && !!e.ort_id && grosseOrtIds.has(e.ort_id) && !istKleinformat(e);
+}
+
+/**
+ * Gehört ein Event zum Ausblick? Nicht abgesagt, Rang ≤ 2, Ort mit Ortsseite, großes Event (istGross), kein
+ * Stammformat, eigenes Bild (E18). Dieselbe Regel für die Seite /ausblick, die Startseiten-Box und die Teil-Sitemap
+ * `ausblick` (Plan Sitemap-Indexierung E4) – ändert sich die Regel hier, ändert sich die Sitemap mit.
+ * `grosseOrtIds`: Häuser der Klasse L/XL (grosseOrtIdsLaden); leer = Verhalten wie vor E23.
+ */
+export function istAusblickEvent(e: DddEvent, ortIds: ReadonlySet<string>, grosseOrtIds: ReadonlySet<string> = new Set()): boolean {
+  return (
+    !e.abgesagt &&
+    rangGespeichert(e) <= TICKETVERKAUF &&
+    !!e.ort_id &&
+    ortIds.has(e.ort_id) &&
+    istGross(e, grosseOrtIds) &&
+    !istStamm(e) &&
+    hatEigenesBild(e)
+  );
 }
 
 /** Auswahl für den Ausblick (istAusblickEvent), nach Datum. */
-export function ausblickAuswahl(events: DddEvent[], ortIds: ReadonlySet<string>): DddEvent[] {
-  return events.filter((e) => istAusblickEvent(e, ortIds)).sort(nachDatum);
+export function ausblickAuswahl(events: DddEvent[], ortIds: ReadonlySet<string>, grosseOrtIds: ReadonlySet<string> = new Set()): DddEvent[] {
+  return events.filter((e) => istAusblickEvent(e, ortIds, grosseOrtIds)).sort(nachDatum);
 }
 
 /** Gleicher Titel (ohne Uhrzeit im Titel, normalisiert) am gleichen Ort → ein Eintrag mit dem ersten Termin. */
@@ -101,11 +129,27 @@ export function ausblickKategorien(eintraege: AusblickEintrag[]): { slug: string
 }
 
 /**
- * Lädt den Ausblick: Fernpool (eigener Cache, bei Fehler leer – nie Beispieldaten) und die aktiven Spielstätten
- * (Orte mit Seite unter /orte). `heute` für Monats-Labels, `letzter` für den Seitentitel („bis <Monat Jahr>“).
+ * Events für den Ausblick ab heute (Plan Highlights E2, Schritt 2b): Nahpool (Tag 0–60) und Fernpool (Tag 61–365),
+ * ohne Dubletten. Beispieldaten des Nahpools (Supabase-Fehler) zählen nie – der Ausblick zeigt dann nur den Fernpool.
+ */
+export function ausblickPool(nah: { events: DddEvent[]; quelle: string }, fern: { events: DddEvent[] }): DddEvent[] {
+  const gesehen = new Set<string>();
+  const liste: DddEvent[] = [];
+  for (const e of [...(nah.quelle === "supabase" ? nah.events : []), ...fern.events]) {
+    if (gesehen.has(e.id)) continue;
+    gesehen.add(e.id);
+    liste.push(e);
+  }
+  return liste;
+}
+
+/**
+ * Lädt den Ausblick ab heute: Nah- und Fernpool (eigene Caches; Fernpool bei Fehler leer – nie Beispieldaten), die
+ * aktiven Spielstätten (Orte mit Seite unter /orte) und die großen Häuser (E23). `heute` für Monats-Labels, `letzter`
+ * für den Seitentitel („bis <Monat Jahr>“).
  */
 export async function ausblickLaden(): Promise<{ heute: string; eintraege: AusblickEintrag[]; letzter: string | null }> {
-  const [fern, { orte }] = await Promise.all([fernPoolLaden(), spielstaettenLaden()]);
-  const events = ausblickAuswahl(fern.events, new Set(orte.map((o) => o.id)));
+  const [nah, fern, { orte }, gross] = await Promise.all([eventPoolLaden(), fernPoolLaden(), spielstaettenLaden(), grosseOrtIdsLaden()]);
+  const events = ausblickAuswahl(ausblickPool(nah, fern), new Set(orte.map((o) => o.id)), new Set(gross));
   return { heute: fern.heute, eintraege: ausblickBuendeln(events), letzter: events.length ? events[events.length - 1].datum : null };
 }
