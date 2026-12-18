@@ -1,0 +1,434 @@
+{
+ "_hinweis": "Auszug aus den Toubiz-JSON der Eventseiten von visitduesseldorf.de, Stand 18.12.2026 (gekürzt). datesCache fehlte in der gekürzten Fassung; hier aus den Einzelterminen bzw. Regeln nachgebildet (einige Tage).",
+ "bierbrauer": {
+  "url": "https://www.visitduesseldorf.de/event/adolf-bierbrauer-das-innere-gesicht-auf-reisen-efa52fdc72",
+  "event": {
+   "name": "Adolf Bierbrauer: \"Das innere Gesicht auf Reisen\"",
+   "canceled": false,
+   "trashed": false,
+   "category": {
+    "rootlineNames": [
+     "Event",
+     "Ausstellung"
+    ]
+   },
+   "secondaryCategories": [],
+   "firstDate": {
+    "date": "2026-10-01",
+    "startAt": "11:00:00",
+    "endAt": "18:00:00"
+   },
+   "lastDate": {
+    "date": "2027-01-23",
+    "startAt": "11:00:00",
+    "endAt": "17:00:00"
+   },
+   "dateIntervals": [
+    {
+     "type": "weekly",
+     "date": "2026-10-01",
+     "end": "2027-01-22",
+     "configuration": {
+      "days": [
+       2,
+       3,
+       4,
+       5
+      ],
+      "week": "first"
+     },
+     "startAt": "11:00:00",
+     "endAt": "18:00:00",
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Jeden Di, Mi, Do, Fr"
+    },
+    {
+     "type": "weekly",
+     "date": "2026-10-03",
+     "end": "2027-01-23",
+     "configuration": {
+      "days": [
+       6
+      ],
+      "week": "first"
+     },
+     "startAt": "11:00:00",
+     "endAt": "17:00:00",
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Jeden Sa"
+    }
+   ],
+   "datesCache": [
+    {
+     "date": "2026-12-18",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2026-12-19",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2027-01-05",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    }
+   ]
+  }
+ },
+ "rock": {
+  "url": "https://www.visitduesseldorf.de/event/11-jahre-rock-im-apollo-9dd71b5096",
+  "event": {
+   "name": "11 Jahre Rock im Apollo",
+   "canceled": false,
+   "trashed": false,
+   "category": {
+    "rootlineNames": [
+     "Event",
+     "Ausstellung"
+    ]
+   },
+   "secondaryCategories": [],
+   "firstDate": {
+    "date": "2027-02-02",
+    "startAt": "18:00:00",
+    "endAt": null
+   },
+   "lastDate": {
+    "date": "2027-02-25",
+    "startAt": "09:00:00",
+    "endAt": "21:00:00"
+   },
+   "dateIntervals": [
+    {
+     "type": "none",
+     "date": "2027-02-02",
+     "end": "2027-02-02",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "18:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "weekly",
+     "date": "2027-02-03",
+     "end": "2027-02-26",
+     "configuration": {
+      "days": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "week": "first"
+     },
+     "startAt": "09:00:00",
+     "endAt": "21:00:00",
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Jeden Mo, Di, Mi, Do, Fr"
+    },
+    {
+     "type": "weekly",
+     "date": "2027-02-06",
+     "end": "2027-02-20",
+     "configuration": {
+      "days": [
+       6
+      ],
+      "week": "first"
+     },
+     "startAt": "09:00:00",
+     "endAt": "18:00:00",
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Jeden Sa"
+    },
+    {
+     "type": "weekly",
+     "date": "2027-02-07",
+     "end": "2027-02-21",
+     "configuration": {
+      "days": [
+       7
+      ],
+      "week": "first"
+     },
+     "startAt": "11:00:00",
+     "endAt": "18:00:00",
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Jeden So"
+    }
+   ],
+   "datesCache": []
+  }
+ },
+ "porzellan": {
+  "url": "https://www.visitduesseldorf.de/event/in-glaenzender-gesellschaft-die-porzellan-sammlung-van-meeteren-4b20c9d84b",
+  "event": {
+   "name": "In glänzender Gesellschaft - Die Porzellan-Sammlung van Meeteren",
+   "canceled": false,
+   "trashed": false,
+   "category": {
+    "rootlineNames": [
+     "Event",
+     "Ausstellung"
+    ]
+   },
+   "secondaryCategories": [],
+   "firstDate": {
+    "date": "2026-12-03",
+    "startAt": "12:00:00",
+    "endAt": "18:00:00"
+   },
+   "lastDate": {
+    "date": "2027-05-30",
+    "startAt": "12:00:00",
+    "endAt": "18:00:00"
+   },
+   "dateIntervals": [
+    {
+     "type": "weekly",
+     "date": "2026-12-03",
+     "end": "2027-05-30",
+     "configuration": {
+      "days": [
+       3
+      ],
+      "week": "first"
+     },
+     "startAt": "12:00:00",
+     "endAt": "21:00:00",
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Jeden Mi"
+    },
+    {
+     "type": "weekly",
+     "date": "2026-12-03",
+     "end": "2027-05-30",
+     "configuration": {
+      "days": [
+       4,
+       5,
+       6,
+       7
+      ],
+      "week": "first"
+     },
+     "startAt": "12:00:00",
+     "endAt": "18:00:00",
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Jeden Do, Fr, Sa, So"
+    }
+   ],
+   "datesCache": []
+  }
+ },
+ "hamlet": {
+  "url": "https://www.visitduesseldorf.de/event/hamlet-directors-cut-ad03c62d02",
+  "event": {
+   "name": "Hamlet - Director's Cut",
+   "canceled": false,
+   "trashed": false,
+   "category": {
+    "rootlineNames": [
+     "Event",
+     "Aufführung",
+     "Theater"
+    ]
+   },
+   "secondaryCategories": [],
+   "firstDate": {
+    "date": "2026-12-18",
+    "startAt": "11:00:00",
+    "endAt": null
+   },
+   "lastDate": {
+    "date": "2027-04-06",
+    "startAt": "11:00:00",
+    "endAt": null
+   },
+   "dateIntervals": [
+    {
+     "type": "none",
+     "date": "2026-12-18",
+     "end": "2026-12-18",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "11:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "none",
+     "date": "2026-12-19",
+     "end": "2026-12-19",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "19:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "none",
+     "date": "2027-01-30",
+     "end": "2027-01-30",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "19:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "none",
+     "date": "2027-02-01",
+     "end": "2027-02-01",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "11:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "none",
+     "date": "2027-02-02",
+     "end": "2027-02-02",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "11:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "none",
+     "date": "2027-04-03",
+     "end": "2027-04-03",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "19:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "none",
+     "date": "2027-04-05",
+     "end": "2027-04-05",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "11:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    },
+    {
+     "type": "none",
+     "date": "2027-04-06",
+     "end": "2027-04-06",
+     "configuration": {
+      "days": []
+     },
+     "startAt": "11:00:00",
+     "endAt": null,
+     "canceled": false,
+     "closed": false,
+     "humanReadableRepeatRule": "Täglich"
+    }
+   ],
+   "datesCache": [
+    {
+     "date": "2026-12-18",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2026-12-19",
+     "startAt": "19:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2027-01-30",
+     "startAt": "19:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2027-02-01",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2027-02-02",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2027-04-03",
+     "startAt": "19:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2027-04-05",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    },
+    {
+     "date": "2027-04-06",
+     "startAt": "11:00:00",
+     "active": true,
+     "isCancelled": false,
+     "closed": false
+    }
+   ]
+  }
+ }
+}

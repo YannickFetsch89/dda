@@ -131,13 +131,23 @@ class LaufzeitUpdateEintageszeileTest(unittest.TestCase):
 
 
 class DeduplizierenUhrzeitTest(unittest.TestCase):
-    def test_ausstellung_uebernimmt_uhrzeit_der_tageszeile_nicht(self):
-        haus = {"titel": "11 Jahre Rock im Apollo. Ausstellung", "ort": "Zentralbibliothek KAP1", "datum": "2027-02-02",
-                "datum_bis": "2027-02-26", "uhrzeit": None, "quelle_name": "Stadtbüchereien Düsseldorf",
-                "_scraper": "Stadtbüchereien Düsseldorf"}
-        visit = {**haus, "datum_bis": None, "uhrzeit": "18:00", "quelle_name": "VisitDüsseldorf",
-                 "_scraper": "VisitDüsseldorf", "preis": "kostenlos"}
-        ergebnis = deduplizieren([haus, visit])
+    HAUS = {"titel": "11 Jahre Rock im Apollo. Ausstellung", "ort": "Zentralbibliothek KAP1", "datum": "2027-02-02",
+            "datum_bis": "2027-02-26", "uhrzeit": None, "quelle_name": "Stadtbüchereien Düsseldorf",
+            "quelle_url": "https://www.duesseldorf.de/x", "_scraper": "Stadtbüchereien Düsseldorf"}
+
+    def test_termin_mit_uhrzeit_bleibt_neben_der_ausstellung(self):
+        # D14 (Schritt 5): die Vernissage um 18:00 am Beginn-Tag ist ein eigenes Event
+        visit = {**self.HAUS, "datum_bis": None, "uhrzeit": "18:00", "quelle_name": "VisitDüsseldorf",
+                 "quelle_url": "https://www.visitduesseldorf.de/event/x", "_scraper": "VisitDüsseldorf"}
+        ergebnis = deduplizieren([dict(self.HAUS), visit])
+        self.assertEqual(sorted(str(e["uhrzeit"]) for e in ergebnis), ["18:00", "None"])
+
+    def test_kopie_gibt_ihre_uhrzeit_nicht_weiter(self):
+        # D12e: die Rausgegangen-Kopie (Öffnungszeit 11:00) geht in die Ausstellung, ihre Uhrzeit nicht
+        kopie = {"titel": "11 Jahre Rock im Apollo. Ausstellung", "ort": "Zentralbibliothek KAP1", "datum": "2027-02-10",
+                 "uhrzeit": "11:00", "quelle_name": "Rausgegangen", "quelle_url": "https://rausgegangen.de/events/x/",
+                 "_scraper": "Rausgegangen", "preis": "kostenlos"}
+        ergebnis = deduplizieren([dict(self.HAUS), kopie])
         self.assertEqual(len(ergebnis), 1)
         self.assertIsNone(ergebnis[0]["uhrzeit"])
         self.assertEqual(ergebnis[0]["preis"], "kostenlos")  # andere Felder weiter ergänzt

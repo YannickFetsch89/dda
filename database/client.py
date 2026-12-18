@@ -17,8 +17,10 @@ from pipeline.deduplication import (
     KATEGORIE_FEST_FELD,
     TITEL_STATUS_FELD,
     bester_treffer,
+    ist_rausgegangen,
     kategorie_ersetzen,
     preis_normalisieren,
+    spannen_treffer,
 )
 from pipeline.quellen_rang import (
     AGGREGATOR, HAUS, QUELLEN_FELD, quellen_der_zeile, quellen_eintrag, quellen_rang, quellen_vereinigen, rang_gespeichert,
@@ -44,6 +46,7 @@ _ANREICHERBARE_FELDER: list[str] = [
     "bild_url",
     "kategorie",
     "stadtteil",
+    "uhrzeit_hinweis",  # Öffnungszeiten einer Ausstellung (VisitDüsseldorf, Plan Ausstellungen 4.1), nur wenn leer
 ]
 
 # Quellenangaben, die beim Vorrang-Wechsel (zur Quelle mit besserem Rang) mitgelesen werden
@@ -186,13 +189,16 @@ def _laufzeit_und_termin(bestehendes: dict, neu: dict) -> bool:
     Ausstellung (Laufzeit, ohne Uhrzeit) und Einzeltermin mit Uhrzeit am Beginn-Tag sind nicht dasselbe Event, auch bei
     gleichem Titel und Ort (Cursor-Befund 35: sonst bekäme die Ausstellung die Uhrzeit der Eröffnung oder Führung).
     Ohne geladenes datum_bis (Spalte ende_offen fehlt, _abgleich_spalten) gilt die bisherige Regel.
-    Dieselbe Quell-Seite ist immer dasselbe Event (D12): die Ausstellung der Stadtbüchereien, deren Zeile am ersten Tag
+    Ausnahme (D12d, nur in dieser Richtung): Die gespeicherte Zeile ist der Eintagestermin und die neue Laufzeit kommt
+    von einer Seite, die die Zeile schon als Quelle hat – die Ausstellung der Stadtbüchereien, deren Zeile am ersten Tag
     die Uhrzeit einer anderen Quelle bekommen hat, bleibt eine Zeile und wird zur Laufzeit (_laufzeit_update).
+    Umgekehrt (gespeicherte Laufzeit, neuer Termin von derselben Seite – die Vernissage auf der VisitDüsseldorf-Seite
+    der Ausstellung, Schritt 5) bleibt getrennt.
     """
-    if _gleiche_quellseite(bestehendes, neu):
-        return False
     lang_alt, lang_neu = _ist_laufzeit(bestehendes), _ist_laufzeit(neu)
     if lang_alt == lang_neu:
+        return False
+    if lang_neu and _gleiche_quellseite(bestehendes, neu):
         return False
     termin = neu if lang_alt else bestehendes
     return _uhrzeit_hhmm(termin.get("uhrzeit")) is not None
@@ -354,6 +360,34 @@ def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: O
         logger.info("Abgleich über Redaktionsänderung (Schritt 0): '%s' (%s)", titel[:40], datum)
         return passend[0]
     return None
+
+
+def _spannenbestand(db: Client, cache: dict) -> list[dict]:
+    """
+    Laufende Ausstellungen in der Datenbank (sichtbar, Laufzeit ab heute, ohne Uhrzeit) – einmal je Lauf geladen, mit
+    Ortszuordnung wie _tagesbestand. Rückfall für Rausgegangen-Tageskopien, wenn die Hausquelle im Lauf nichts geliefert
+    hat und die Ausstellung nur in der Datenbank steht (Plan Ausstellungen 4.4, Teil 2). Nur mit Spalte ende_offen
+    (sonst lädt _abgleich_spalten kein datum_bis).
+    """
+    if "spannen" not in cache:
+        cache["spannen"] = []
+        if _ENDE_SPALTE["da"]:
+            from datetime import date as _date
+            try:
+                antwort = (
+                    db.table("events")
+                    .select("id,titel,ort,datum,slug,abgelehnt," + _abgleich_spalten())
+                    .gte("datum_bis", _date.today().isoformat())
+                    .execute()
+                )
+                from pipeline.ort_zuordnung import annotieren
+                cache["spannen"] = [
+                    annotieren(z) for z in (antwort.data or [])
+                    if not z.get("abgelehnt") and _ist_laufzeit(z) and not z.get("uhrzeit")
+                ]
+            except Exception as e:
+                logger.warning("Spannen-Bestand nicht ladbar: %s", str(e))
+    return cache["spannen"]
 
 
 def _tagesbestand(db: Client, datum: str, cache: dict[str, list[dict]]) -> list[dict]:
@@ -610,6 +644,8 @@ def events_speichern(events: list[dict]) -> dict:
     angereichert = 0
     fehler = 0
     tagesbestand: dict[str, list[dict]] = {}  # Datum → gespeicherte Events (für den Ähnlichkeitsabgleich)
+    spannen_cache: dict = {}  # laufende Ausstellungen (Rückfall für Rausgegangen-Tageskopien, Plan Ausstellungen 4.4)
+    kopien = 0
     # Geänderte Uhrzeiten (10.12.2026): nur Seiten, für die die Quelle in diesem Lauf genau eine Uhrzeit liefert
     einzel = {k for k, zeiten in _lauf_zeiten(events).items() if len(zeiten) == 1 and None not in zeiten}
     from datetime import date as _date
@@ -705,6 +741,19 @@ def events_speichern(events: list[dict]) -> dict:
                         logger.info("Duplikat über Ähnlichkeit erkannt: '%s' ≈ '%s' (%s)",
                                     titel[:40], (bestehendes.get("titel") or "")[:40], datum)
 
+                # Schritt 4 (Plan Ausstellungen 4.4, Teil 2): Rausgegangen-Tageskopie einer Ausstellung, die nur in der
+                # Datenbank steht – in die Ausstellung des Hauses, ohne deren Uhrzeit zu ändern
+                aus_spanne = False
+                if bestehendes is None and ist_rausgegangen(event):
+                    bestehendes = spannen_treffer(
+                        _spannenbestand(db, spannen_cache), {**datensatz, "_haus_id": event.get("_haus_id")},
+                        rang=lambda z: rang_gespeichert(z.get("quelle_name"), z.get("quelle_url")),
+                    )
+                    aus_spanne = bestehendes is not None
+                    if aus_spanne:
+                        kopien += 1
+                        logger.info("Rausgegangen-Tageskopie in Ausstellung gemischt: '%s' (%s)", titel[:40], datum)
+
                 if bestehendes is None:
                     # Neues Event: direkt einfügen
                     antwort = db.table("events").insert(datensatz).execute()
@@ -728,6 +777,8 @@ def events_speichern(events: list[dict]) -> dict:
                     alte_zeit = _uhrzeit_hhmm(bestehendes.get("uhrzeit"))
                     if uhrzeit_verlegt and "uhrzeit" not in (bestehendes.get("redaktion_felder") or []):
                         update["uhrzeit"] = event["uhrzeit"]
+                    if aus_spanne:
+                        update.pop("uhrzeit", None)  # Öffnungszeit der Kopie (Nr. 30) gehört nicht an die Ausstellung
 
                     if update:
                         db.table("events").update(update).eq("id", bestehendes["id"]).execute()
@@ -775,6 +826,8 @@ def events_speichern(events: list[dict]) -> dict:
     )
     if uhrzeit_verlegt_anzahl:
         logger.info("Geänderte Uhrzeiten: %d Termine auf die neue Uhrzeit der Quelle umgestellt", uhrzeit_verlegt_anzahl)
+    if kopien:
+        logger.info("Rausgegangen-Tageskopien: %d in gespeicherte Ausstellungen gemischt (Plan Ausstellungen 4.4)", kopien)
     return {
         "gespeichert": gespeichert, "duplikate": duplikate, "angereichert": angereichert,
         "fehler": fehler, "neu_pro_quelle": neu_pro_quelle,

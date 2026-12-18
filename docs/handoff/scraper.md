@@ -62,11 +62,20 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    behoben, zweite Nachprüfung „pushfähig: ja“; am 18.12. auf den Hauptbranch gepusht (Deploy).** „Quelle testen“
    Kunstsammlung 18.12. (Run 50304836655): 4 Ausstellungen mit echtem Beginn und Haus (Marc, Playground K20; Schütte,
    Phillips K21), „K21 Sammlung“ übersprungen, keine Detailseite fehlte; dazu 132 Kalendertermine. **Nach dem Lauf am
-   20.12. prüfen:** 4 neue Zeilen mit datum_bis, ein weiterer Lauf legt keine zweite an. **Schritt 3 gebaut,
-   nicht gepusht** (Stadtbüchereien: 11 Ausstellungen mit Spanne; JSON-LD-Regel für Kunsthalle/Filmmuseum/Büchereien;
+   20.12. prüfen:** 4 neue Zeilen mit datum_bis, ein weiterer Lauf legt keine zweite an. **Schritt 3 live** (Stadtbüchereien: 11 Ausstellungen mit Spanne; JSON-LD-Regel für Kunsthalle/Filmmuseum/Büchereien;
    D12: Eintageszeile des Hauses wird Laufzeit, gleiche Quell-Seite trennt nicht, keine Tageszeilen-Uhrzeit auf
-   Ausstellungen) – Cursor-Prüfung „pushfähig: ja“ ohne Befunde, Push nur mit OK. Danach Schritt 4 (Kulturportal), Schritt 7
-   (Altzeilen der Kunstsammlung). Schritt 1:
+   Ausstellungen) – Cursor-Prüfung „pushfähig: ja“ ohne Befunde; am 18.12. auf den Hauptbranch gepusht (Deploy ok). Nach dem Lauf
+   am 20.12. prüfen: 11 Bücherei-Ausstellungen mit datum_bis, die drei Zeilen mit fremder Uhrzeit ohne Uhrzeit. **Schritt 4 (Kulturportal) gebaut, nicht gepusht** (laufende Ausstellungen mit Ende bleiben; derzeit 0 betroffen).
+   **Schritt 5 gebaut, nicht gepusht** (D14–D18 im Plan-Anhang D): VisitDüsseldorf fasst Ausstellungen zu einer Zeile
+   mit Öffnungszeiten (`uhrzeit_hinweis`) zusammen (18 von 25 Seiten, Vernissagen bleiben Termine), Rausgegangen-Kopien
+   gehen im Lauf und beim Speichern in die Ausstellung des Hauses, Ausstellung und Termin mit Uhrzeit werden nie
+   zusammengeführt. **Achtung D15:** visitduesseldorf.de hat am 18.12. nachmittags das Seitenformat geändert (Attribut
+   `data-tb-detail-event` ohne `datesCache`, volles JSON im Vue-Element `tb-w-event-detail`). Der Live-Code liest nur
+   das Attribut → neu geladene Seiten ohne Termine; der Branch liest beide Formate und lädt so gelesene Seiten nach.
+   Cursor-Prüfung Schritt 4+5 „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md`).
+   Nächste Schritte: Push nur mit OK, nach dem ersten Lauf
+   `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` (Auftraggeber). Danach Schritt 6, Schritt 7
+   (Altzeilen der Kunstsammlung). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests
