@@ -1,9 +1,11 @@
 # Instagram-Handles der Häuser (Plan docs/plan-orte-instagram-2026-12-16.md).
-# Nur von Hand (workflow_dispatch). Schreibt nichts in die Datenbank und nichts zu Meta; instagram.com wird nicht
-# abgerufen, nur die Websites der Häuser (robots.txt, 2 s Pause) und graph.facebook.com (Business Discovery).
+# Nur von Hand (workflow_dispatch). Schreibt nichts zu Meta; instagram.com wird nicht abgerufen, nur die Websites der
+# Häuser (robots.txt, 2 s Pause) und graph.facebook.com (Business Discovery). In die Datenbank schreibt nur „schreiben“.
 #   test  – Schritt 0: Rechte des Meta-Tokens auslesen, Business Discovery mit ein paar Handles testen
 #   probe – Schritt 1: Websites der Häuser mit kommenden Events durchsuchen, Kandidaten abgleichen und bewerten;
 #           Bericht in der Job-Zusammenfassung und als Artefakt „instagram-handles-bericht“ (bericht.json/.md)
+#   schreiben – Schritt 4: wie probe, dann Kandidaten nach orte.extras.instagram_kandidaten (Funktion
+#           ort_instagram_kandidaten_setzen); orte.instagram setzt nur der Admin („Übernehmen“, F3)
 # Ausnahme zu Social-Plan E13 (META_TOKEN nur auf dem Server), freigegeben 17.12.2026; Auflagen prüft
 # web/tests/social-bildquellen.test.ts.
 # Secrets/Variablen: META_TOKEN, META_IG_ID, META_PAGE_ID (wie deploy.yml), SUPABASE_URL, SUPABASE_SERVICE_KEY
@@ -13,16 +15,16 @@ on:
   workflow_dispatch:
     inputs:
       aufgabe:
-        description: "test (Schritt 0) oder probe (Schritt 1, nichts schreiben)"
+        description: "test (Schritt 0), probe (nichts schreiben) oder schreiben (Kandidaten zur Bestätigung im Admin)"
         type: choice
-        options: [test, probe]
+        options: [test, probe, schreiben]
         default: probe
       handles:
         description: "Nur bei test: Handles (Leerzeichen/Komma, höchstens 10). Leer = bekannte Häuser."
         type: string
         default: ""
       grenze:
-        description: "Nur bei probe: höchstens so viele Orte (0 = alle mit kommenden Events)"
+        description: "Nur bei probe/schreiben: höchstens so viele Orte (0 = alle mit kommenden Events)"
         type: string
         default: "0"
 
@@ -50,7 +52,7 @@ jobs:
       - name: Python-Pakete installieren
         run: pip install -r requirements.txt
 
-      - name: Instagram-Handles (test oder probe)
+      - name: Instagram-Handles (test, probe oder schreiben)
         env:
           META_TOKEN: ${{ secrets.META_TOKEN }}
           META_IG_ID: ${{ vars.META_IG_ID || secrets.META_IG_ID }}
@@ -62,15 +64,16 @@ jobs:
           INSTAGRAM_TEST_HANDLES: ${{ inputs.handles }}
           GRENZE: ${{ inputs.grenze }}
         run: |
-          if [ "$AUFGABE" = "test" ]; then
-            python -X utf8 -m scraper.orte.instagram_abgleich --test
-          else
-            case "$GRENZE" in ''|*[!0-9]*) GRENZE=0 ;; esac
-            python -X utf8 -m scraper.orte.instagram_handles --probe --bericht ausgabe --grenze "$GRENZE"
-          fi
+          case "$GRENZE" in ''|*[!0-9]*) GRENZE=0 ;; esac
+          case "$AUFGABE" in
+            test) python -X utf8 -m scraper.orte.instagram_abgleich --test ;;
+            probe) python -X utf8 -m scraper.orte.instagram_handles --probe --bericht ausgabe --grenze "$GRENZE" ;;
+            schreiben) python -X utf8 -m scraper.orte.instagram_handles --schreiben --bericht ausgabe --grenze "$GRENZE" ;;
+            *) exit 1 ;;
+          esac
 
       - name: Bericht als Artefakt sichern
-        if: always() && inputs.aufgabe == 'probe'
+        if: always() && inputs.aufgabe != 'test'
         uses: actions/upload-artifact@v4
         with:
           name: instagram-handles-bericht

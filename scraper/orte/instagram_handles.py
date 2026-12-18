@@ -1,9 +1,10 @@
 """
 instagram_handles.py – DiesDasDüsseldorf
-Instagram-Handles der Häuser sammeln und bewerten (Plan docs/plan-orte-instagram-2026-12-16.md, 4.1–4.3, Schritt 1).
+Instagram-Handles der Häuser sammeln und bewerten (Plan docs/plan-orte-instagram-2026-12-16.md, 4.1–4.3, Schritte 1 und 4).
 
 Ablauf je Lauf:
-  1. Orte mit kommenden Events laden (Welle 1, F1), absteigend nach Zahl der Events.
+  1. Orte mit kommenden Events laden (Welle 1, F1), absteigend nach Zahl der Events; Orte mit gesetztem
+     `orte.instagram` werden übersprungen, im Admin verworfene Handles fallen weg.
   2. Website je Ort: `orte.webseite`, sonst Ableitung aus `events.quelle_url` – nur über die feste ALLOWLIST der
      Haus-Scraper (Tier 2/3), Tier-1-Hosts und Ticketshops gesperrt (Cursor-Befund 2, Nachprüfung B).
   3. Startseite abrufen (robots.txt, ≥ 2 s Pause, Browser-User-Agent, Backoff bei 429), ohne Treffer bis zu zwei
@@ -11,10 +12,13 @@ Ablauf je Lauf:
   4. Instagram-Links mit eigenem Extraktor (Cursor-Befund 4, Nachprüfung C).
   5. Abgleich je Handle über Meta Business Discovery (scraper/orte/instagram_abgleich.py), Bewertung
      sicher / wahrscheinlich / prüfen (4.2), Gruppen gleicher Handles mit Empfehlung (F6).
-  6. Bericht als JSON + Markdown. **Schritt 1 schreibt nichts in die Datenbank** (nur `--probe`).
+  6. Bericht als JSON + Markdown. `--probe` schreibt nichts in die Datenbank.
+  7. Nur `--schreiben` (Schritt 4): Kandidaten je Ort über `ort_instagram_kandidaten_setzen`
+     (database/orte_instagram_2026-12-17.sql) nach `extras.instagram_kandidaten`. `orte.instagram` bleibt unberührt –
+     bestätigt wird im Admin (F3). Bei abgebrochenem Meta-Abgleich wird nichts geschrieben.
 
-Aufruf (GitHub-Workflow „Instagram-Handles“, Aufgabe „probe“):
-  python -X utf8 -m scraper.orte.instagram_handles --probe --bericht ausgabe [--grenze 20]
+Aufruf (GitHub-Workflow „Instagram-Handles“, Aufgabe „probe“ bzw. „schreiben“):
+  python -X utf8 -m scraper.orte.instagram_handles --probe|--schreiben --bericht ausgabe [--grenze 20]
 """
 from __future__ import annotations
 
@@ -515,7 +519,7 @@ def gruppen(ergebnisse: list[dict]) -> list[dict]:
 # ── Daten ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class Datenbank:
-    """Nur lesend (Schritt 1): PostgREST mit Service-Key."""
+    """PostgREST mit Service-Key: lesen; schreiben nur über ort_instagram_kandidaten_setzen (Schritt 4)."""
 
     def __init__(self, url: str, key: str):
         self.url = url.rstrip("/")
@@ -533,6 +537,14 @@ class Datenbank:
                 return aus
             start += 1000
 
+    def kandidaten_setzen(self, ort_id: str, kandidaten: list[dict]) -> str:
+        """Kandidaten eines Orts nach extras.instagram_kandidaten (database/orte_instagram_2026-12-17.sql): Die Funktion
+        prüft jedes Feld, lässt verworfene Handles weg und schreibt nichts, wenn orte.instagram schon gesetzt ist."""
+        antwort = self.client.post(f"{self.url}/rest/v1/rpc/ort_instagram_kandidaten_setzen",
+                                   json={"p_id": ort_id, "p_kandidaten": kandidaten})
+        antwort.raise_for_status()
+        return str(antwort.json())
+
 
 def orte_welle1(db: Datenbank, heute: str) -> list[dict]:
     """Orte mit kommenden Events (F1 Welle 1), absteigend nach Zahl; mit quell_urls für die Ableitung."""
@@ -545,7 +557,7 @@ def orte_welle1(db: Datenbank, heute: str) -> list[dict]:
     orte = []
     ids = list(zahl)
     for i in range(0, len(ids), 100):
-        orte += db.alle("orte", {"select": "id,name,typ,webseite,instagram", "id": f"in.({','.join(ids[i:i + 100])})"})
+        orte += db.alle("orte", {"select": "id,name,typ,webseite,instagram,verworfen:extras->instagram_verworfen", "id": f"in.({','.join(ids[i:i + 100])})"})
     for o in orte:
         o["events"] = zahl[o["id"]]
         o["quell_urls"] = urls[o["id"]]
@@ -573,6 +585,14 @@ def lauf(orte: list[dict], abrufer, meta_abfrage, heute: str) -> dict:
     ergebnisse, konten = [], {}
     abbruch_meta = None
     for nr, ort in enumerate(orte, 1):
+        # Schon bestätigt (F3): nicht erneut suchen – Nachprüfen vorhandener Handles erst mit 4.5
+        if (ort.get("instagram") or "").strip():
+            ergebnisse.append({
+                "id": ort["id"], "name": ort["name"], "typ": ort.get("typ"), "events": ort.get("events", 0),
+                "website": None, "herkunft": "–", "hinweis": "Handle schon gesetzt", "besucht": [],
+                "instagram_bisher": ort["instagram"], "kandidaten": [],
+            })
+            continue
         website, herkunft = website_waehlen(ort)
         handles, besucht, hinweis = ([], [], herkunft) if not website else website_durchsuchen(abrufer, website)
         # Liegt die eigene Seite auf einem Dach-Host und steht dort nichts, die eigene Domain aus den Haus-Scrapern
@@ -584,6 +604,9 @@ def lauf(orte: list[dict], abrufer, meta_abfrage, heute: str) -> dict:
                 besucht += b2
                 if h2:
                     handles, website, herkunft, hinweis = h2, abgeleitet, "abgeleitet (Dach-Seite ohne Treffer)", hinweis2
+        # Im Admin verworfene Handles kommen nicht wieder (und kosten keine Meta-Abfrage)
+        verworfen = set(ort.get("verworfen") or []) if isinstance(ort.get("verworfen"), list) else set()
+        handles = [h for h in handles if h not in verworfen]
         for h in handles[:KANDIDATEN_MAX]:
             if h in konten or abbruch_meta:
                 continue
@@ -609,11 +632,23 @@ def markdown(bericht: dict) -> str:
     orte = bericht["orte"]
     stufe = Counter((o["kandidaten"][0]["bewertung"] if o["kandidaten"] else "keiner") for o in orte)
     zeilen = [
-        f"## Instagram-Handles – Probe {bericht['datum']} (nichts geschrieben)", "",
+        (f"## Instagram-Handles – Schreiblauf {bericht['datum']}" if "geschrieben" in bericht
+         else f"## Instagram-Handles – Probe {bericht['datum']} (nichts geschrieben)"), "",
         f"{len(orte)} Orte · bester Kandidat: sicher {stufe['sicher']} · wahrscheinlich {stufe['wahrscheinlich']} · "
         f"prüfen {stufe['prüfen']} · keiner {stufe['keiner']} · Website-Abrufe {bericht.get('abrufe')} · "
         f"Meta-Abfragen {bericht.get('meta_abfragen')}",
     ]
+    if "geschrieben" in bericht:
+        g = bericht["geschrieben"]
+        if g.get("abgebrochen"):
+            zeilen.append(f"\n**Nichts geschrieben:** Meta-Abgleich abgebrochen ({g['abgebrochen']}).")
+        else:
+            zeilen.append(f"\nIn die Datenbank (extras.instagram_kandidaten): gesetzt {g.get('gesetzt', 0)} · alle verworfen "
+                          f"{g.get('leer', 0)} · Handle schon gesetzt {g.get('hat_instagram', 0)} · Fehler {g.get('fehler', 0)}. "
+                          "Bestätigen im Admin: Orte → Filter „Instagram prüfen“.")
+            if g.get("fehler_orte"):
+                # Cursor Schritt 4, Befund 2: welche Orte den alten Stand behalten haben
+                zeilen.append("Nicht gespeichert (alter Stand bleibt): " + ", ".join(g["fehler_orte"]).replace("|", "/"))
     if bericht.get("meta_abbruch"):
         zeilen.append(f"\n**Meta-Abgleich abgebrochen ({bericht['meta_abbruch']})** – spätere Kandidaten ungeprüft.")
     zeilen += ["", "⚠ = Kontoname passt nicht zum Haus – vor dem Übernehmen genau ansehen.", "",
@@ -634,14 +669,39 @@ def markdown(bericht: dict) -> str:
     return "\n".join(zeilen) + "\n"
 
 
+def schreiben(db, bericht: dict) -> dict:
+    """Schritt 4: Kandidaten je Ort über ort_instagram_kandidaten_setzen speichern (orte.instagram bleibt unberührt, F3).
+    Orte ohne Kandidaten werden nicht angefasst (frühere Kandidaten bleiben). Je Kandidat kommt der Gruppen-Hinweis
+    (F6) dazu: bei wie vielen Orten das Konto steht und die Empfehlung. Rückgabe: Zählung je Ergebnis der Funktion
+    (gesetzt/leer/hat_instagram/ort_fehlt), „fehler“ und die Namen der Orte mit Fehler (alter Stand bleibt dort)."""
+    je_gruppe = {g["handle"]: g for g in bericht.get("gruppen", [])}
+    stand: Counter = Counter()
+    fehler_orte: list[str] = []
+    for o in bericht["orte"]:
+        if not o["kandidaten"]:
+            continue
+        liste = []
+        for k in o["kandidaten"]:
+            g = je_gruppe.get(k["handle"])
+            liste.append({**k, **({"gruppe_orte": len(g["orte"]), "gruppe_empfehlung": g["empfehlung"]} if g else {})})
+        try:
+            stand[db.kandidaten_setzen(o["id"], liste)] += 1
+        except httpx.HTTPError as fehler:
+            stand["fehler"] += 1
+            fehler_orte.append(o["name"][:60])
+            logger.warning("Kandidaten für %s nicht gespeichert (%s)", o["name"][:40], type(fehler).__name__)
+    return {**stand, **({"fehler_orte": fehler_orte} if fehler_orte else {})}
+
+
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Instagram-Handles der Häuser sammeln und bewerten (Schritt 1: Probe)")
-    p.add_argument("--probe", action="store_true", help="sammeln + abgleichen, nichts schreiben (bisher einzige Art)")
+    p = argparse.ArgumentParser(description="Instagram-Handles der Häuser sammeln, bewerten und als Kandidaten speichern")
+    art = p.add_mutually_exclusive_group(required=True)
+    art.add_argument("--probe", action="store_true", help="sammeln + abgleichen, nichts schreiben")
+    art.add_argument("--schreiben", action="store_true",
+                     help="wie --probe, dann Kandidaten nach extras.instagram_kandidaten (Bestätigung im Admin)")
     p.add_argument("--bericht", default="ausgabe", help="Ordner für bericht.json und bericht.md")
     p.add_argument("--grenze", type=int, default=0, help="nur die ersten N Orte (0 = alle der Welle 1)")
     a = p.parse_args(argv)
-    if not a.probe:
-        p.error("Bisher gibt es nur --probe (Schritt 1). Schreiben folgt nach Freigabe in Schritt 4.")
 
     sb_url, sb_key = (os.environ.get("SUPABASE_URL") or "").rstrip("/"), os.environ.get("SUPABASE_SERVICE_KEY") or ""
     werte = abgleich.token_laden()
@@ -653,8 +713,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     heute = date.today().isoformat()
+    db = Datenbank(sb_url, sb_key)
     try:
-        orte = orte_welle1(Datenbank(sb_url, sb_key), heute)
+        orte = orte_welle1(db, heute)
     except httpx.HTTPError as fehler:
         print(f"✗ Datenbank nicht lesbar ({type(fehler).__name__})")
         return 1
@@ -673,6 +734,17 @@ def main(argv: list[str] | None = None) -> int:
         return abgleich.abfragen(meta, werte["META_IG_ID"], handle)
 
     bericht = lauf(orte, Abrufer(), meta_abfrage, heute)
+    ergebnis = 0
+    if a.schreiben:
+        if bericht["meta_abbruch"]:
+            # Ohne vollständigen Abgleich wären spätere Kandidaten ungeprüft – lieber gar nichts schreiben
+            logger.error("Meta-Abgleich abgebrochen (%s) – nichts geschrieben", bericht["meta_abbruch"])
+            bericht["geschrieben"] = {"abgebrochen": bericht["meta_abbruch"]}  # Titel „Schreiblauf“ (Cursor 4, Befund 1)
+            ergebnis = 1
+        else:
+            bericht["geschrieben"] = schreiben(db, bericht)
+            logger.info("Geschrieben: %s", bericht["geschrieben"])
+            ergebnis = 1 if bericht["geschrieben"].get("fehler") else 0
     ordner = Path(a.bericht)
     ordner.mkdir(parents=True, exist_ok=True)
     (ordner / "bericht.json").write_text(json.dumps(bericht, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -680,7 +752,7 @@ def main(argv: list[str] | None = None) -> int:
     (ordner / "bericht.md").write_text(text, encoding="utf-8")
     abgleich.zusammenfassung([text])
     print(text.splitlines()[2])
-    return 0
+    return ergebnis
 
 
 if __name__ == "__main__":

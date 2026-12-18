@@ -311,6 +311,89 @@ class Lauf(unittest.TestCase):
         # Plattform-Konten (wix, eventim …) sperrt nur der Lauf; im Admin bleiben sie eintragbar
         self.assertEqual(set(re.findall(r"'([^']+)'", liste)), ih.RESERVIERT - ih.PLATTFORM_KONTEN)
 
+    def test_gesetztes_handle_und_verworfene_werden_uebersprungen(self):
+        """Schritt 4: Orte mit orte.instagram nicht erneut suchen; im Admin verworfene Handles nicht wieder abfragen."""
+        orte = [{"id": "1", "name": "Zakk", "webseite": "https://zakk.de/", "instagram": "zakk_duesseldorf", "events": 9, "quell_urls": []},
+                {"id": "2", "name": "Tanzhaus NRW", "webseite": "https://tanzhaus-nrw.de/", "instagram": None, "events": 8,
+                 "verworfen": ["tanzhaus_alt"], "quell_urls": []}]
+        abr = FalscherAbrufer({"https://tanzhaus-nrw.de/": '<a href="https://instagram.com/tanzhaus_alt">a</a>'
+                                                           '<a href="https://instagram.com/tanzhausnrw">b</a>'})
+        abfragen = []
+
+        def meta(h):
+            abfragen.append(h)
+            return konto(h, "https://tanzhaus-nrw.de", "Tanzhaus NRW")
+
+        b = ih.lauf(orte, abr, meta, "d")
+        self.assertNotIn("https://zakk.de/", abr.geholt)
+        self.assertEqual(b["orte"][0]["hinweis"], "Handle schon gesetzt")
+        self.assertEqual(abfragen, ["tanzhausnrw"])
+        self.assertEqual([k["handle"] for k in b["orte"][1]["kandidaten"]], ["tanzhausnrw"])
+
+    def test_schreiben_mit_gruppenhinweis(self):
+        class FalscheDb:
+            def __init__(self):
+                self.aufrufe = []
+
+            def kandidaten_setzen(self, ort_id, kandidaten):
+                self.aufrufe.append((ort_id, kandidaten))
+                if ort_id == "3":
+                    raise ih.httpx.ConnectError("weg")
+                return "gesetzt"
+
+        k = lambda h: {"handle": h, "bewertung": "wahrscheinlich", "grund": "g"}
+        bericht = {"orte": [{"id": "1", "name": "Bücherei A", "kandidaten": [k("stadtbuechereien_duesseldorf")]},
+                            {"id": "2", "name": "Ohne", "kandidaten": []},
+                            {"id": "3", "name": "Bücherei B", "kandidaten": [k("stadtbuechereien_duesseldorf"), k("eigene_b")]}],
+                   "gruppen": [{"handle": "stadtbuechereien_duesseldorf", "orte": ["Bücherei A", "Bücherei B"],
+                                "empfehlung": "übergeordnetes Konto"}]}
+        db = FalscheDb()
+        stand = ih.schreiben(db, bericht)
+        self.assertEqual(stand, {"gesetzt": 1, "fehler": 1, "fehler_orte": ["Bücherei B"]})
+        self.assertEqual([a[0] for a in db.aufrufe], ["1", "3"])  # Ort ohne Kandidaten bleibt unberührt
+        self.assertEqual(db.aufrufe[0][1][0]["gruppe_orte"], 2)
+        self.assertEqual(db.aufrufe[0][1][0]["gruppe_empfehlung"], "übergeordnetes Konto")
+        self.assertNotIn("gruppe_orte", db.aufrufe[1][1][1])
+        md = ih.markdown({"datum": "d", "orte": [], "gruppen": [], "geschrieben": stand})
+        self.assertIn("Schreiblauf", md)
+        self.assertIn("gesetzt 1", md)
+        self.assertIn("Nicht gespeichert (alter Stand bleibt): Bücherei B", md)
+
+    def test_verworfen_in_jeder_form(self):
+        """extras.instagram_verworfen kann fehlen, NULL, kein Array oder gemischt sein (Cursor 4, Befund 3)."""
+        for verworfen, erwartet in [(None, ["a1", "b2"]), ("a1", ["a1", "b2"]), ({"a1": 1}, ["a1", "b2"]),
+                                    (["a1", 3, None], ["b2"])]:
+            orte = [{"id": "1", "name": "Haus", "webseite": "https://h.de/", "events": 1, "quell_urls": [], "verworfen": verworfen}]
+            abr = FalscherAbrufer({"https://h.de/": '<a href="https://instagram.com/a1">a</a><a href="https://instagram.com/b2">b</a>'})
+            b = ih.lauf(orte, abr, lambda h: konto(h, "https://h.de"), "d")
+            self.assertEqual(sorted(k["handle"] for k in b["orte"][0]["kandidaten"]), erwartet, verworfen)
+
+    def test_schreiblauf_bei_meta_abbruch_schreibt_nichts(self):
+        """main(--schreiben) ohne vollständigen Abgleich: kein RPC, Exit 1, Titel „Schreiblauf“ (Cursor 4, Befunde 1/3)."""
+        import tempfile
+        from unittest import mock
+        bericht = {"datum": "d", "orte": [{"id": "1", "name": "H", "typ": None, "events": 1, "website": None, "herkunft": "–",
+                                           "hinweis": "ok", "besucht": [], "instagram_bisher": None,
+                                           "kandidaten": [{"handle": "h1", "bewertung": "prüfen", "grund": "g"}]}],
+                   "gruppen": [], "meta_abbruch": "limit", "abrufe": 1, "meta_abfragen": 1}
+        umgebung = {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_SERVICE_KEY": "k"}
+        with tempfile.TemporaryDirectory() as ordner, mock.patch.dict(ih.os.environ, umgebung), \
+                mock.patch.object(ih.abgleich, "token_laden", return_value={"META_TOKEN": "t", "META_IG_ID": "1"}), \
+                mock.patch.object(ih.abgleich, "zusammenfassung"), \
+                mock.patch.object(ih, "orte_welle1", return_value=[]), mock.patch.object(ih, "lauf", return_value=bericht), \
+                mock.patch.object(ih.Datenbank, "kandidaten_setzen") as rpc:
+            self.assertEqual(ih.main(["--schreiben", "--bericht", ordner]), 1)
+            rpc.assert_not_called()
+            md = (ih.Path(ordner) / "bericht.md").read_text(encoding="utf-8")
+        self.assertIn("Schreiblauf", md)
+        self.assertIn("Nichts geschrieben", md)
+
+    def test_aufruf_braucht_art(self):
+        with self.assertRaises(SystemExit):
+            ih.main([])
+        with self.assertRaises(SystemExit):
+            ih.main(["--probe", "--schreiben"])
+
     def test_meta_abbruch_bei_limit(self):
         orte = [{"id": str(i), "name": f"Haus {i}", "webseite": f"https://h{i}.de/", "events": 1, "quell_urls": []} for i in range(3)]
         abr = FalscherAbrufer({f"https://h{i}.de/": f'<a href="https://instagram.com/haus{i}">i</a>' for i in range(3)})

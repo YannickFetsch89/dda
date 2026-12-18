@@ -102,10 +102,34 @@ ausschließen (siehe Plan, Historie 17.12.). **17.12.: Verbesserungen live (e5db
 **Schritte 2+3 gebaut, nicht gepusht** (SQL `database/orte_instagram_2026-12-17.sql` noch nicht ausgeführt, Admin-Abschnitt
 „Instagram“, Filter, Cockpit): wartet auf Cursor (`docs/cursor-auftrag-instagram-schritt2-3-2026-12-17.md`), dann SQL
 durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufgabe „schreiben“ über
-`ort_instagram_kandidaten_setzen`), Bestätigung im Admin.
+`ort_instagram_kandidaten_setzen`), Bestätigung im Admin. **17.12.: Schritte 2+3 live (7d50355), SQL ausgeführt
+(9× ok). Schritt 4 gebaut, nicht gepusht** (`--schreiben`, Workflow-Aufgabe „schreiben“); wartet auf Cursor
+(`docs/cursor-auftrag-instagram-schritt4-2026-12-17.md`), dann Push, Schreiblauf starten, Bestätigung im Admin
+(Filter „Instagram prüfen“, dabei Filter + Suche einmal prüfen – Cursor 2+3 Befund 4).
+**18.12.: Schritt 4 live (1774635), Schreiblauf gelaufen:** Kandidaten für 122 von 155 Orten gespeichert, 0 Fehler
+(`docs/instagram-handles-schreiblauf-2026-12-18.md`). Offen: Bestätigung im Admin durch den Auftraggeber, dann Abnahme
+(≥ 80 % der Häuser mit ≥ 10 Events mit Handle) und Welle 2 (Guide-Orte, Schritt 5).
 
 ## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
 Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und
 Ausflüge in und um Düsseldorf“ wurde am 17.12. für Version 1 der App aus den Store-Texten genommen (Ausflüge noch nicht
 live). Nach dem Livegang Texte wieder ergänzen und ein weiteres Store-Bild mit einem Ausflugstipp. Einzelheiten:
 `docs/store-auftritt-2026-12-16.md` Abschnitt 12 (App-Sitzung). Keine Arbeit für die Orte-Sitzung außer dem Hinweis.
+
+## Vorgemerkt (Auftraggeber 18.12.2026, über die Hauptsitzung): erst später umsetzen
+Nicht jetzt, erst nach der laufenden anderen Umsetzung des Auftraggebers; vorher Plan und Freigabe.
+1. **Neues Feld `orte.art`** (nichts löschen): Viele Orte mit `typ = spielstaette` sind keine Bühnen. Vorschlag Werte:
+   spielstaette, kino, museum, laden, gastro, buecherei, sport, studio, sonstiges. Startwerte: Prüfdatei
+   `docs/highlights/kapazitaet-pruefung-2026-12-18.csv` (Spalte `art`, 241 aktive Spielstätten; am 18.12. nur als lokaler
+   Commit im Hauptbranch-Checkout `C:\Claude_DDD`). Ergebnis dort: 77 Spielstätten, 33 Gastro, 35 Studios, 18 Museen,
+   15 Sport, 15 Büchereien, 13 Läden, 7 Kinos, 28 Sonstiges. Clubs und Kneipen waren nicht Teil der Prüfung. Wofür `art`
+   genutzt wird (Ortsseiten, Auswertungen, Highlights), legt ein eigener Plan fest; der Highlights-Plan
+   (`docs/plan-ausblick-highlights-2026-12-18.md`) braucht das Feld nicht zwingend.
+2. **Fehler in der Ortsliste korrigieren** (je Fall vorher prüfen):
+   - Doppeleintrag „Ghorban Delikatessen Manufaktur“ / „Ghorban Düsseldorf“ (gleiche Adresse und Website)
+   - „Coffee Brew Düsseldorf CAFÉ & BAR“: Website gehört einer Agentur (thecodeagency.de)
+   - Kulturhaus Süd: veraltete Website (passt zur Instagram-Probe: Konto @kulturhaus.sued)
+   - Theater an der Luegallee: Website nicht erreichbar (in beiden Instagram-Proben ohne Treffer)
+   - Prüfen: Palais Wittgenstein mit derselben Adresse wie das Marionetten-Theater (Doppeleintrag?); The Craft Studio
+     mit derselben Adresse wie Coffee Brew, aber anderer PLZ; Tonhalle „Trautvetter-Brückner-Saal“ ohne Quelle
+     (evtl. umbenannter Hentrich-Saal).

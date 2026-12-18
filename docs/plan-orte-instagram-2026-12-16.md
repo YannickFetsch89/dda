@@ -247,6 +247,18 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
 - 17.12.2026: Cursor-Prüfung Schritte 2+3 (`docs/cursor-pruefung-instagram-schritt2-3-2026-12-17.md`): „pushfähig: ja“,
   vier geringe Befunde eingearbeitet (Website-Feld nur http(s), Unterzeile der Liste, Gruppen-Empfehlung nur bekannte
   Werte, Filter nach SQL von Hand prüfen).
+- 17.12.2026: Push 7d50355 (Hauptbranch vorher eingemischt), Deploy ok. SQL vom Auftraggeber ausgeführt, Kontrollblock
+  9× „ok“. **Schritt 4 gebaut, nicht gepusht:** `instagram_handles.py --schreiben` (Workflow-Aufgabe „schreiben“) –
+  wie die Probe, dann je Ort mit Kandidaten `ort_instagram_kandidaten_setzen` (mit Gruppen-Hinweis F6); Orte mit
+  gesetztem Handle werden übersprungen, verworfene Handles nicht wieder abgefragt; bei abgebrochenem Meta-Abgleich wird
+  nichts geschrieben. Prüfauftrag `docs/cursor-auftrag-instagram-schritt4-2026-12-17.md`.
+- 18.12.2026: Cursor-Prüfung Schritt 4 (`docs/cursor-pruefung-instagram-schritt4-2026-12-17.md`): „pushfähig: ja“,
+  drei geringe Befunde eingearbeitet (Titel bei Abbruch, Orte mit Fehler im Bericht, zwei Tests).
+- 18.12.2026: Push 1774635 (Hauptbranch vorher eingemischt), Deploy ok. **Schreiblauf Welle 1** (Lauf 50272534560,
+  Bericht `docs/instagram-handles-schreiblauf-2026-12-18.md`): 155 Orte mit kommenden Events, Kandidaten für 122 Orte
+  in `extras.instagram_kandidaten` gespeichert, 0 Fehler, kein Meta-Abbruch (sicher 69 · wahrscheinlich 46 · prüfen 7 ·
+  keiner 33). Orte mit ≥ 10 Events: 51 von 58 mit Kandidat (88 %). Theatermuseum/Filmmuseum wieder gefunden.
+  Nächstes: Bestätigung im Admin durch den Auftraggeber (Filter „Instagram prüfen“); danach Abnahme (Abschnitt 9).
 
 ---
 

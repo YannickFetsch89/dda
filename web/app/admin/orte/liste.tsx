@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
-import { FOTO_ROLLE_TEXT, ORT_TYPEN, type FotoMarkierung } from "@/lib/admin/orte";
+import { FOTO_ROLLE_TEXT, ORT_TYPEN, type FotoMarkierung, type InstagramKandidat } from "@/lib/admin/orte";
+import { InstagramZelle } from "./instagram-zelle";
 
 interface Zeile {
   id: string;
@@ -27,6 +28,8 @@ interface Zeile {
   foto_neu: FotoMarkierung[];
   foto_erledigt: number;
   instagram_offen: number;
+  instagram: string | null;
+  ig_kandidaten: InstagramKandidat[];
 }
 
 const QUELLE_TEXT: Record<Zeile["wert"]["quelle"], string> = {
@@ -153,6 +156,7 @@ function Liste() {
                 <th>Stadtteil</th>
                 <th title="Wertung wie auf der Website; darunter der interne Score">Wertung</th>
                 <th>Hinweise</th>
+                <th title="Handle bearbeiten und mit ✓ speichern; ohne Handle steht der beste Vorschlag im Feld">Instagram</th>
               </tr>
             </thead>
             <tbody>
@@ -201,6 +205,9 @@ function Liste() {
                         Foto-Markierung erledigt
                       </span>
                     )}
+                  </td>
+                  <td>
+                    <InstagramZelle key={`${o.id}-${o.instagram ?? ""}`} id={o.id} instagram={o.instagram} kandidaten={o.ig_kandidaten} />
                   </td>
                 </tr>
               ))}
