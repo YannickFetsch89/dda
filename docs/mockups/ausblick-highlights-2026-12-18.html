@@ -190,12 +190,12 @@ body[data-login=aus] .grund,body[data-login=aus] .pk i{display:none}
   <h1 class="d">Ausblick</h1>
   <p class="unter">Große Events in Düsseldorf, Neuss und Ratingen – ab diesem Monat, nach Monat sortiert.</p>
   <div class="filter">
-    <button class="chip chip--hl chip--an">★ Highlights</button>
+    <button class="chip chip--hl" id="hl-chip" aria-controls="highlights" aria-expanded="false">★ Highlights</button>
     <button class="chip chip--an">Alle</button>
     <button class="chip">Musik</button><button class="chip">Kultur</button><button class="chip">Sport</button><button class="chip">Familie</button><button class="chip">Nightlife</button>
   </div>
 
-  <details class="hl" open>
+  <details class="hl" id="highlights">
     <summary>
       <span class="hl__stern">★</span>
       <span class="hl__text"><span class="d"><span class="nur-an">Deine persönlichen Highlights</span><span class="nur-aus">Highlights in Düsseldorf</span></span><span><span class="nur-an">Große Events der kommenden Monate in Düsseldorf</span><span class="nur-aus">Große Events der kommenden Monate</span></span></span>
@@ -312,6 +312,11 @@ body[data-login=aus] .grund,body[data-login=aus] .pk i{display:none}
   <p class="leer" style="margin:14px 0 60px">… darunter wie bisher die vollständige Ausblick-Liste nach Monaten.</p>
 </main>
 <script>
+// Abschnitt ist eingeklappt (E1). Der Chip klappt ihn auf und springt hin; „#highlights“ in der Adresse öffnet ihn auch.
+(function(){const d=document.getElementById("highlights"),c=document.getElementById("hl-chip");
+  const stand=()=>{c.classList.toggle("chip--an",d.open);c.setAttribute("aria-expanded",d.open);};
+  c.addEventListener("click",()=>{d.open=true;stand();d.scrollIntoView({behavior:"smooth",block:"start"});});
+  d.addEventListener("toggle",stand);if(location.hash==="#highlights")d.open=true;stand();})();
 const q=new URLSearchParams(location.search);
 if(q.get("rahmen")){document.body.classList.add("im-rahmen");document.body.dataset.login=q.get("login")||"an";}
 function handyLaden(){document.getElementById("handy").src=location.pathname+"?rahmen=1&login="+document.body.dataset.login;}

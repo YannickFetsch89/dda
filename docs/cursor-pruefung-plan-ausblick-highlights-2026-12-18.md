@@ -3,7 +3,8 @@
 Grundlage: `docs/plan-ausblick-highlights-2026-12-18.md` (Bauplan, Anhang A0; Nachprüfung Anhang A1), `CLAUDE.md`.
 Nichts geändert außer diesem Bericht. Nicht gepusht.
 
-**Nachprüfung:** Abschnitt unten; Ergebnis **baubereit: nein** (Befund 14).
+**Nachprüfung:** Abschnitt unten (Befunde 14–17 eingearbeitet).
+**Vollprüfung:** Abschnitt am Ende; Ergebnis **baubereit: nein** (Befunde 18–21).
 
 Gelesen und gegen den Code gehalten: Design-Referenz
 `docs/mockups/ausblick-highlights-2026-12-18.html` (als Datei; Browser `file://` war gesperrt,
@@ -355,10 +356,170 @@ immer (eingeloggt), persönliche Karten nur mit Einwilligung – oder Ansicht ü
 
 ### Gesamturteil Nachprüfung
 
+baubereit: **nein** *(Stand A1; Befunde 14–17 danach im Plan nachgezogen – siehe Vollprüfung)*
+
+Befunde 1–13 waren inhaltlich eingearbeitet. Offen war **Befund 14** (Spalten-UPDATE-Recht). Befunde
+15–17 niedrig. Danach Vollprüfung Anhang A2.
+
+---
+
+## Vollprüfung (18.12.2026, Anhang A2)
+
+Grundlage: Plan-Stand „Cursor-Befunde 1–17 eingearbeitet“, Historie Z. 164–173. Gelesen: gesamter Plan
+E1–E21, Abschnitt 4, Schritte 0–8, Abnahme, Risiken; Mockup (Markup/CSS/JS); Kalender-Plan (Entwurf);
+`docs/highlights/*.csv` (241 Orte / 43 belegt; 45 Jahreskalender-Zeilen); bisheriger Bericht. Code wie
+in A2 gefordert. Nichts geändert außer diesem Bericht. Nicht gepusht.
+
+Maßstab unverändert: **baubereit: ja** nur ohne offene **hoch**/**mittel**.
+
+### Bestätigung Befunde 14–17
+
+| Nr. | Im Plan? | Stelle |
+|---|---|---|
+| 14 GRANT + Kontrollblock | ja | Schritt 0 Z. 103 |
+| 15 Kosten-Text Schritt 4 | ja | Schritt 4 Z. 108 |
+| 16 eigene Katleiste-Variable | ja | E20 Z. 61 |
+| 17 PROFIL_SPALTEN + GET-Inhalt | ja | Schritt 5 Z. 109 |
+
+### Antworten auf die sechs Pflichtfragen
+
+**1. Schritte baubar?** Größtenteils ja gegen bestehenden Code (`ausblick.ts`, Pools, `eventsZuordnen`,
+`kontoRoute`, Merk-Weg, Admin-Muster). Offen: Kalender weiter Entwurf (5b/Risiko OK);
+**E11** ohne Python-Pendant zu `istAusblickEvent` (Befund 19); **Persönliche Punkte „Haus aus den
+Interessen“** ohne Datenfeld (Befund 18); neue Spalten in Orte-/Event-Selects und Admin-Whitelist
+müssen mitgebaut werden (in Schritten angelegt, Details Befund 22/23).
+
+**2. Widersprüche?** Mockup `details open` vs. E1 eingeklappt (Befund 20); Spaltenname
+`events.highlight` vs. bestehendes Empfelungs-`highlight_der_woche` / Admin-„Highlight“ (Befund 21);
+E13 „gleiche Regeln wie Für dich“ vs. erweiterte Merk-/Haus-Signale (teilweise Absicht, aber Haus-
+Signal unklar → 18). Sonst E2/E18/Sitemap, 8+4/E8, E15/GRANT, E20 konsistent.
+
+**3. Fehlende Schritte?** Kein eigener Schritt „Orte-Select / SPALTEN um Kapazität“ und
+„BEARBEITBAR + Admin-Feld“ – gehört in 3/7, sollte explizit werden (22, 23). Datenschutz in Schritt 6.
+Tests in 2–5 und Abnahme 11. App/Kalender in 5b. Dunkelmodus in Schritt 6, nicht in Abnahme (24).
+Rückweg vorhanden.
+
+**4. Zahlen?** 12 / 8+4 / 4/6/1 widerspruchsfrei mit E3 (&lt;12 OK). Schwelle 25: L allein reicht, S/ohne
+Klasse (0/5) praktisch nie ohne Bekanntheit/Quellen – gewollt, aber Abnahme sollte Stichprobe
+kleiner Häuser nennen (24). Seitengröße 1,5 MB / 130 kB + Ausweg OK. Kosten E11 OK. CSV 241/43
+stimmt mit E10.
+
+**5. Sicherheit / Datenschutz?** Konto-Route-Muster (Auth, Origin bei PATCH, `no-store`, eigene Zeile,
+GRANT) OK. Einwilligung und `event_sensibel` wie Für-dich. Merkliste inkl. Vergangenheit über
+`eventsFuerIds` ohne Datumsfilter (`merkliste-events.ts` Z. 19–20) – E13 belegbar. Seite bleibt
+öffentlich. Datenschutz-Texte in E15/Schritt 6 vorgesehen.
+
+**6. Abnahme vollständig?** Kernpfade ja. Lücken: Vielfalt 4/6/1 und Redaktion ja/nein nicht
+explizit; Dunkelmodus; `HIGHLIGHTS_AKTIV` aus (nur E2); Namenskollision Admin (21); Mockup-Default
+(20). Anhang A (nach Bau) deckt mehr ab.
+
+### Durchgang E1–E21 (kurz)
+
+| E | Urteil |
+|---|---|
+| E1 | Chip + Abschnitt eine Sache; Default eingeklappt – Mockup widerspricht (20) |
+| E2 | `ausblickLaden` + Nahpool baubar; 12 Monate wie Mockup |
+| E3 | 8+4 + Auffüllen + weniger als 12 – OK mit E8 |
+| E4 | Übersicht/Galerie + Material Symbols – Mockup deckt ab |
+| E5 | Texte = Mockup; keine Vorschaubilder im summary – OK |
+| E6 | `KONTEN_AKTIV` via `kontenAktiv()` (`konto/konfig.ts`); Mockup ohne Zustand „eingeloggt ohne Einwilligung“ (24) |
+| E7–E8 | Signale/Caps OK; Redaktion vs. Caps unklar (24) |
+| E9 | Feld nötig; Name kollidiert mental/Admin mit Wochen-Highlight (21) |
+| E10 | CSV 241/43; Clubs nachholen Schritt 1; Orte-Select muss Spalten laden (22) |
+| E11 | Kosten/Notaus OK; Filter in Python unklar (19) |
+| E12 | Band + Beleg; Admin Schritt 7 |
+| E13–E14 | Anschluss Für-dich/API OK; Haus-Signal nicht (18) |
+| E15 | Spalte + GRANT + PATCH – baubar nach Schritt 0/5 |
+| E16 | `schalter.ts`-Muster wie andere Website-Schalter |
+| E17 | `ausblickBox` / `AusblickStartBox` – aus Stadt-Highlights umbauen (6b) |
+| E18 | Erkennung + `eventsZuordnen` bestätigt |
+| E19–E21 | Mockup-Ablauf deckt ab; 5b Abhängigkeit |
+| E20 | `--kleben-oben` + eigene Variable – OK |
+
+### Neue Befunde (ab 18)
+
+### 18. mittel · Plan Abschnitt 4 / E13 · „Haus aus den Interessen“ nicht belegbar
+
+Persönliche Punkte: „Haus aus den Interessen 15“. In `praeferenzen` gibt es keine Lieblingshäuser.
+`vorlieben.ts` Z. 17: `orte` = Guide-Hubs (`restaurants-cafes`, `kneipen-bars`, `clubs`,
+`spielplaetze`). `fuer-dich.ts` `bewerten` (Z. 165–204) gewichtet Kategorie, Unterkategorie,
+Stadtteil, Merkmale und Merk-Bezug (Reihe/Ort) – **kein** Interessen-Haus.
+
+Vorschlag: Streichen oder umdeuten (z. B. Guide-`orte` → grobe Typ-Treffer). Echtes Haus-Signal nur
+über Merkliste („gleiches Haus 15“, schon in Abschnitt 4). E13-Satz „gleiche Regeln wie Für dich“
+anpassen: gleiche Datenquellen, Highlights-eigene Gewichte/Titelkern.
+
+### 19. mittel · Plan E11 / Schritt 4 · `istAusblickEvent` existiert nur in TypeScript
+
+Kandidatenfilter = `istAusblickEvent` + E18 (`ausblick.ts` Z. 35–37, `ableitungen.ts` `grundstufe`/
+`istStamm`/`ZUGPFERD_*`). `pipeline/categorizer.py` kennt das nicht und arbeitet an `status='neu'`.
+Nachlauf „nur Ausblick-Kandidaten“ ohne portierte Regel oder Website-Export wird zu weit oder zu eng.
+
+Vorschlag: In Schritt 4 festlegen: (a) Python-Hilfsmodul mit denselben Regeln/Fixtures wie die
+Website, oder (b) Kandidaten-IDs serverseitig (einmalig) exportieren und Nachlauf nur diese IDs, oder
+(c) grobe SQL-Näherung (Rang, `ort_id`, `bild_url`, nicht abgesagt) **und** Abweichung dokumentieren.
+Notaus und „je Event einmal“ bleiben.
+
+### 20. mittel · Mockup vs. E1 · Abschnitt standardmäßig offen
+
+E1 / Ziel 2: Abschnitt **eingeklappt**. Mockup Z. 198: `<details class="hl" open>`; Chip „★ Highlights“
+mit `chip--an`. Plan-Kopf: Mockup verbindlich für Aufbau und Abläufe.
+
+Vorschlag: Mockup `open` und Chip-Aktivzustand entfernen (Demo per URL-Hash ok) **oder** im Plan:
+„Mockup zeigt geöffneten Zustand zur Ansicht; Produkt-Default ohne `open`.“ Abnahme 2 bleibt
+verbindlich.
+
+### 21. mittel · Plan E9 · Spaltenname `events.highlight` kollidiert mit Empfelungs-Sprache
+
+Bestehend: `highlight_der_woche` / Admin-Empfehlungen-Flag „Highlight“
+(`admin/empfehlungen.ts` Z. 70, 128–129). Neu: `events.highlight` leer/ja/nein. `orte.highlight` ist
+bereits Freitext (`orte.ts` Z. 11). Verwechslungsgefahr in Admin, Selects und Gesprächen.
+
+Vorschlag: Spalte z. B. `ausblick_highlight` (`NULL`/`'ja'`/`'nein'`); Admin-Label „Ausblick-
+Highlight“. In BEARBEITBAR aufnehmen (Schritt 7) – heute nicht in der Whitelist
+(`admin/events.ts` Z. 9–29).
+
+### 22. niedrig · Plan Schritt 3 / E10 · Kapazität in Orte-Ladepfaden
+
+`web/lib/orte.ts` `SPALTEN` (Z. 10–21) und Spielstätten-Select ohne `kapazitaet*`. Ohne Erweiterung
+ist das Größen-Signal immer „unbekannt → 5“.
+
+Vorschlag: Schritt 3 oder 0: Spalten in `SPALTEN` / Typen / Admin-Orte; Fallback wenn Migration fehlt
+(wie andere neuen Spalten).
+
+### 23. niedrig · Plan Schritt 7 · Admin-Events-Whitelist und Orte-Kapazität
+
+`BEARBEITBAR` enthält weder das neue Event-Feld noch Kapazität an Orten. Schritt 7 nennt die UI, nicht
+die Whitelist/Validierung (nur `ja`/`nein`/leer; Klasse S–XL).
+
+Vorschlag: Schritt 7 um Whitelist, Prüfregeln und Tests ergänzen.
+
+### 24. niedrig · Plan Abnahme / E6 / E8 · Lücken
+
+- Vielfalt 4/6/1 und Redaktion ja/nein: kein eigener Abnahme-Punkt (Anhang A nach Bau teilweise).
+- Dunkelmodus: Schritt 6 ja, Abnahme nein.
+- `HIGHLIGHTS_AKTIV` aus: nur E2, kein Highlight-UI – nicht geprüft.
+- E6 eingeloggt ohne Einwilligung: Mockup nur login an/aus.
+- Doppelte Event-IDs in 8+4 (persönlich ∩ Stadt): nicht gesagt – Deduplizieren festschreiben.
+- Schwelle 25: Stichprobe mit Haus ohne/kleiner Klasse.
+
+### Geprüft ohne neuen Befund (Auswahl)
+
+- E18 ↔ `eventsZuordnen` (`sitemap.ts` Z. 205–219) und Sitemap-Gruppen-Aufruf.
+- E15 GRANT/CHECK/PROFIL_SPALTEN nach 14/17 im Plan.
+- E20 `--kleben-oben` + eigene Variable (nicht `--fb-leiste-h`).
+- Schritt 2b Sitemap-Text und Seitengröße mit Ausweg.
+- Schritt 5b + Kalender-Risiko.
+- E21 Merk-Weg, 500, sensibel, Gerät.
+- Abnahme 9 `HIGHLIGHT_KI_AUS`.
+- Recherche-Zahlen E10 (241/43).
+
+### Gesamturteil Vollprüfung
+
 baubereit: **nein**
 
-Befunde 1–13 sind inhaltlich eingearbeitet. Offen bleibt **Befund 14** (Spalten-UPDATE-Recht in
-Schritt 0) – ohne ihn ist E15 gegen den bestehenden Rechte-Schnitt nicht baubar. Befunde 15–17
-niedrig: mit demselben Plan-Nachzug oder im Bau. Danach reicht eine kurze Bestätigung zu Befund 14;
-Umsetzung nach Anhang A.
+Blocker für die Freigabe zum Bau: Befunde **18–21** (Haus-Signal, KI-Kandidaten in Python, Mockup-
+Default, Spaltenname/Admin). 22–24 niedrig mit einarbeiten oder im Bau. Befunde 1–17 sind im
+Plan-Text erledigt. Nach Nachzug von 18–21 kurze Bestätigung; dann Freigabe und Bau; Umsetzung
+danach Anhang A.
 )
