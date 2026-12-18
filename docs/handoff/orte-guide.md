@@ -109,6 +109,10 @@ durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufga
 **18.12.: Schritt 4 live (1774635), Schreiblauf gelaufen:** Kandidaten für 122 von 155 Orten gespeichert, 0 Fehler
 (`docs/instagram-handles-schreiblauf-2026-12-18.md`). Offen: Bestätigung im Admin durch den Auftraggeber, dann Abnahme
 (≥ 80 % der Häuser mit ≥ 10 Events mit Handle) und Welle 2 (Guide-Orte, Schritt 5).
+**18.12.: Welle 1 vom Auftraggeber bestätigt.** Danach Läufe über alle aktiven Clubs, Spielstätten, Kneipen ohne Handle
+(`--typen`, Filter „ohne Instagram“, Spalte „Instagram“ in der Orte-Liste): Vorschläge für 111 von 278 Orten
+(Berichte `docs/instagram-handles-{clubs,spielstaetten,kneipen}-2026-12-18.md`). Offen: Bestätigung im Admin; Commit
+97ea4a4 (Vorlagen-Hersteller als Plattform-Konten) noch nicht gepusht; Restaurants/Cafés (Welle 2) noch nicht gelaufen.
 
 ## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
 Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und

@@ -275,6 +275,11 @@ Urteil „freigabefähig: ja“. Neue geringe Punkte eingearbeitet:
   ohne Link, 9 nicht erreichbar. Viele „Spielstätten“ sind Läden/Gastro/Studios (siehe Merkposten `orte.art`); ⚠-Fälle
   u. a. Agentur-/Vorlagen-Konten (@thecodeagencyduesseldorf bei Coffee Brew – falsche Website, @themefusion) →
   Vorlagen-Hersteller in PLATTFORM_KONTEN (nicht gepusht). Lauf Kneipen + Clubs (50308338724) gestartet.
+- 18.12.2026: **Lauf Kneipen + Clubs** (50308338724, `docs/instagram-handles-kneipen-2026-12-18.md`): 141 Orte, 54 mit
+  Vorschlag (Kneipen 47/119, Clubs 7/22), 0 Fehler, kein Meta-Abbruch. Neue Regel wirkt: Knight Club, Tumult, Wyno,
+  f e tt, máti „sicher“ aus der Website-Adresse. ⚠-Fälle (fremde Konten: Hotel, Flughafen, Kaufhaus, Feinkost) beim
+  Bestätigen prüfen. Summe der drei Läufe: Vorschläge für 111 von 278 Orten ohne Handle. Offen: Bestätigung im Admin,
+  Push von 97ea4a4 (Vorlagen-Konten) beim nächsten Mal, Rest von Hand (Filter „ohne Instagram“).
 
 ---
 
