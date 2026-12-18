@@ -30,6 +30,7 @@ interface Event {
   abgelehnt: boolean;
   abgesagt: boolean;
   nicht_empfehlen: boolean;
+  ende_offen?: boolean;
   tipp_des_tages: boolean;
   erstellt_am: string | null;
   redaktion_felder: string[] | null;
@@ -114,6 +115,9 @@ export function EventBearbeiten() {
     for (const s of ["abgesagt", "abgelehnt", "nicht_empfehlen"] as const) {
       if ((f.get(s) === "on") !== e[s]) felder[s] = f.get(s) === "on";
     }
+    // Ende offen (Plan Ausstellungen 4.8): nur mitschicken, wenn es den Schalter gibt und er sich ändert. Ein neues
+    // Ende ohne Schalteränderung schaltet der Server selbst aus (updateBauen).
+    if (f.has("ende_offen") && (f.get("ende_offen") === "on") !== !!e.ende_offen) felder.ende_offen = f.get("ende_offen") === "on";
     if (!Object.keys(felder).length) return setMeldung({ art: "ok", text: "Keine Änderung." });
     setLaeuft(true);
     const { ok, daten } = await senden(e.id, { felder });
@@ -218,6 +222,11 @@ export function EventBearbeiten() {
         <fieldset className="admin-feld admin-feld--breit admin-schalter">
           <label><input type="checkbox" name="abgesagt" defaultChecked={e.abgesagt} /> abgesagt</label>
           <label><input type="checkbox" name="nicht_empfehlen" defaultChecked={e.nicht_empfehlen} /> nicht empfehlen</label>
+          {e.ende_offen !== undefined && (
+            <label title="Die Quelle nennt kein Ende; „bis“ ist vorläufig und wird auf der Website als „Ende offen“ gezeigt.">
+              <input type="checkbox" name="ende_offen" defaultChecked={e.ende_offen} /> Ende offen
+            </label>
+          )}
           <label><input type="checkbox" name="abgelehnt" defaultChecked={e.abgelehnt} /> abgelehnt (von der Website nehmen)</label>
         </fieldset>
         <div className="admin-feld--breit">

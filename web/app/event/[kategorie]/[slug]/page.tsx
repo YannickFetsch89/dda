@@ -95,7 +95,10 @@ async function EventInhalt({ params }: { params: Promise<{ kategorie: string; sl
 
   const online = istOnline(e);
   const adresse = e.adresse ?? `${e.ort}, Düsseldorf`;
-  const zeitText = e.datum_bis && e.datum_bis !== e.datum ? `${tagLang(e.datum, false)} bis ${kurzDatum(e.datum_bis)}` : tagLang(e.datum);
+  // Ende offen: nicht das vorläufige Datum nennen (Plan Ausstellungen 4.8)
+  const zeitText = e.ende_offen
+    ? `ab ${tagLang(e.datum, false)} · Ende offen`
+    : e.datum_bis && e.datum_bis !== e.datum ? `${tagLang(e.datum, false)} bis ${kurzDatum(e.datum_bis)}` : tagLang(e.datum);
   const pfad = eventPfad(e);
   const kat = kategorieInfo(e.kategorie);
   const katPfad = kategoriePfad(e.kategorie);

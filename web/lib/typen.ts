@@ -24,6 +24,8 @@ export interface DddEvent {
   uhrzeit_hinweis?: string | null;
   /** Bildausschnitt in beschnittenen Karten: links, rechts, oben, unten; leer = Mitte (database/event_bild_fokus_2026-12-15.sql) */
   bild_fokus?: string | null;
+  /** Die Quelle nennt kein Ende: datum_bis ist vorläufig, angezeigt wird „Ende offen“ (Plan Ausstellungen 4.8) */
+  ende_offen?: boolean;
   ort: string;
   adresse: string | null;
   kategorie: KategorieSlug;

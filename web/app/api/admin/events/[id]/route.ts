@@ -20,8 +20,12 @@ const SPALTEN =
 const SPALTEN_NEU = `${SPALTEN}, uhrzeit_hinweis`;
 // Mit Bildausschnitt (database/event_bild_fokus_2026-12-15.sql); fehlt die Spalte noch, ohne sie
 const SPALTEN_FOKUS = `${SPALTEN_NEU}, bild_fokus`;
+// Mit Ende offen (database/ausstellungen_ende_offen_2026-12-18.sql); fehlt die Spalte noch, ohne sie
+const SPALTEN_ENDE = `${SPALTEN_FOKUS}, ende_offen`;
 
 async function eventLaden(db: SupabaseClient, id: string) {
+  const ende = await db.from("events").select(SPALTEN_ENDE).eq("id", id).maybeSingle();
+  if (!(ende.error && ende.error.message.includes("ende_offen"))) return ende;
   const fokus = await db.from("events").select(SPALTEN_FOKUS).eq("id", id).maybeSingle();
   if (!(fokus.error && fokus.error.message.includes("bild_fokus"))) return fokus;
   const neu = await db.from("events").select(SPALTEN_NEU).eq("id", id).maybeSingle();

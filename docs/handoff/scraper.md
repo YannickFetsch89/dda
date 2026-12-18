@@ -57,15 +57,20 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    Fixture). Weltkunstzimmer (einmal HTTP 500), Tor 3 und Philara (Programm zu Ende) ohne Fehler. **Nach dem Lauf am
    20.12. prüfen:** W1 Fortuna und W4 StartupDorf weg?
 0. Plan Ausstellungen (`docs/plan-ausstellungen-2026-12-10.md`): **freigegeben 18.12.**, Cursor-Runden 1–6 geprüft,
-   Q1–Q7, Nr. 16, 24, 29–31 entschieden. Schritt 0 erledigt (Anhang C). **Schritt 1 gebaut, nicht gepusht:**
+   Q1–Q7, Nr. 16, 24, 29–31 entschieden. Schritt 0 erledigt (Anhang C). **Schritt 1 + 2 gebaut, nicht gepusht;
+   Cursor-Prüfung der Umsetzung offen (Prompt Plan Anhang D, Bericht
+   `docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`).** Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests
-   `tests/test_laufzeit.py`. SQL `database/ausstellungen_ende_offen_2026-12-18.sql` (Auftraggeber, vor dem Deploy,
-   zwei „ok“). Als Nächstes Schritt 2 (Kunstsammlung + Anzeige „Ende offen“), dann Cursor-Prüfung der Umsetzung 1+2,
-   erst danach Push.
+   `tests/test_laufzeit.py`. SQL `database/ausstellungen_ende_offen_2026-12-18.sql` **ausgeführt (18.12.)**.
+   Schritt 2: `scraper/tier2/kunstsammlung.py` liest Haus und Laufzeit von den Detailseiten (eine Zeile je Ausstellung,
+   Beginn = echter Beginn), Website zeigt „Ende offen“ (Pool, Meta-Zeile, Eventseite, JSON-LD), Admin-Schalter
+   `ende_offen`, Social-Eingabe ohne vorläufiges Ende; Tests `tests/test_kunstsammlung_ausstellungen.py`,
+   `web/tests/ende-offen.test.ts`. Lokal fehlt `@anthropic-ai/sdk` in `web/node_modules` (5 Social-Tests rot, nicht
+   von dieser Änderung). Nach dem Push: „Quelle testen“ Kunstsammlung, Abnahme Abschnitt 5.
 0a. Sensible Events: Bierbrauer-Ausstellung (Maxhaus, VisitDüsseldorf-Tageszeilen) als Ausnahme –
-   `database/sensibel_ausnahme_bierbrauer_2026-12-18.sql` (Auftraggeber; zwei „ok“), Ausführung noch nicht bestätigt.
+   `database/sensibel_ausnahme_bierbrauer_2026-12-18.sql` – vom Auftraggeber ausgeführt (18.12.).
 0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., **live 0a82f0a**, Cursor-geprüft): Ändert eine
    Quelle die Uhrzeit eines Termins, legte `events_speichern` eine zweite Zeile an (Website: „div. Zeiten“; d.live:
    Promi-Tischtennis-WM, Manifest Girls, Broilers). Jetzt in `database/client.py` Schritt 1b: Liefert die Quelle für ihre

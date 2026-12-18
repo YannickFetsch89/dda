@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-gebaut (nicht gepusht). Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+und 2 gebaut (nicht gepusht), Cursor-Prüfung der Umsetzung (Anhang D) offen. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -607,6 +607,79 @@ Regeln für beide Seiten:
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
 
+## Anhang D: Cursor-Prüfung der Umsetzung, Schritt 1 + 2 (18.12.2026)
+
+Umsetzungsnotizen von Claude (Abweichungen und Auslegungen, zur Prüfung):
+- **D1 Nr. 29 „Einträge ohne Ende“:** ausgelegt als „ohne jede Laufzeit“ (K21 Sammlung: Liste und Detailseite ohne
+  Datum). Ein Eintrag mit Beginn, aber ohne Ende bekommt das rollierende Ende (Q2) – sonst widersprächen sich Q2 und Nr. 29.
+- **D2 Detailseite nicht ladbar:** die Ausstellung fehlt in diesem Lauf. Ohne Detailseite fehlt das Haus; mit dem
+  Ersatzort „Kunstsammlung NRW“ entstünde eine zweite Zeile (Abgleich Titel + Beginn + Ort). Die gespeicherte Zeile hat
+  ihr echtes Ende und bleibt sichtbar; eine neue Ausstellung kommt im nächsten Lauf.
+- **D3 Haus:** aus der Klasse am Kopfbereich der Detailseite (`<div class="k21">`, Icon `icon-k21-…`); das aria-label
+  des Links sagt bei beiden Häusern „Ausstellungen K20“.
+- **D4 Titel:** Zeilen der Liste mit „. “ verbunden („Franz Marc. Die Suche nach einer besseren Welt“), Schreibweise wie
+  Rausgegangen – Vorbereitung für Nr. 30 (Schritt 5). Bisher „Franz Marc Die Suche …“; die Altzeilen räumt Schritt 7 auf.
+- **D5 `_ENDE_SPALTE`:** Standard „nicht da“, erst die Spaltenprobe in `events_speichern` schaltet ein. So scheitern
+  `quellen_nachziehen`/`rausgegangen_nachziehen` (nutzen `_abgleich_spalten()` ohne Probe) nie an der Spalte.
+- **D6 Kategorisierung:** zweite Abfrage nach den Events ab heute (`datum < heute`, `datum_bis >= heute`, sortiert nach
+  `datum_bis`), im selben Kontingent; scheitert sie, geht es mit den Events ab heute weiter (Q6).
+- **D7 Lauf-Report:** „ohne Beginn“ wird nur geloggt (Logzeile der Quelle), nicht in `scraper_laeufe` gezählt.
+- **D8 Meldungs-Mail** (`termin_text`) unverändert: `ende_offen` setzt nur der Scraper, gemeldete Events haben es nie;
+  die RPC `meldung_mail_beanspruchen` liefert die Spalte nicht.
+- **D9 Social:** die Auswahl-Route gibt `ende_offen` mit, `pipeline/social.py` gibt der KI dann `datum_bis = null` und
+  `ende_offen = true`. `erlaubte_tage` rechnet weiter mit dem vorläufigen Ende (Texte dürfen die Laufzeit nutzen).
+- **D10 Admin:** `ende_offen` in `BEARBEITBAR`, Schalter in der Bearbeitung (nur sichtbar, wenn die Spalte geladen
+  wurde). Ein neues `datum_bis` bei offenem Ende setzt `ende_offen = false` im selben Speichern (`updateBauen`), außer
+  der Schalter wird selbst mitgeschickt (Rückgängig). `admin/protokoll` lädt die Spalte für das Rückgängig.
+- **D11 Reihen:** `reihen_zuordnen` lädt Rückblick wie bisher plus alles, was noch läuft.
+
+```
+Prüfe die Umsetzung von Schritt 1 und 2 des Plans docs/plan-ausstellungen-2026-12-10.md auf dem Branch
+claude/fork-scraper-6874a2 (Commits ab 7e82dcc, Diff gegen claude/setup-project-structure-5QNOf). Die SQL
+database/ausstellungen_ende_offen_2026-12-18.sql ist ausgeführt. Belege bitte mit Datei:Zeile, Befunde nummeriert ab 32
+mit Schwere (hoch/mittel/niedrig) und Vorschlag. Mindestens:
+
+1. scraper/utils/laufzeit.py: spanne_parsen für alle Schreibweisen aus Plan 4.1 und Anhang C (Geviertstrich, „ - “,
+   „bis“, Monatsnamen, Beginn ohne Jahr über den Jahreswechsel). Falsche Treffer möglich (Uhrzeiten „15.30“, Daten in
+   Fließtext, „31.02.“)? laufzeit_felder: Ende vor heute, ohne Beginn, Ende vor Beginn, rollierendes Ende > 7 Tage.
+2. database/client.py: _laufzeit_update und _anreicherungs_update_bauen gegen Plan 4.8 (Cursor Nr. 18, 23): nachziehen
+   nur bei gleicher quelle_name oder strikt besserem Rang; echtes Ende auch früher; danach kein Rollieren; Feldschutz der
+   Redaktion; ende_offen nicht in _ANREICHERBARE_FELDER. Was passiert, wenn quelle_name gleich ist, der Rang aber
+   schlechter (z. B. umbenannte Quelle)? Fehlt die Spalte: speichert events_speichern ohne ende_offen, und lädt
+   _abgleich_spalten() sie nirgends ohne Probe (D5)? Was passiert bei einem Netzfehler in der Spaltenprobe?
+3. Pipeline-Filter (4.2): Sind alle Stellen aus Plan 1.3 umgestellt (categorizer, beschreibung_quellen x3,
+   unterkategorien x2, adressen_ergaenzen, reihen_zuordnen, quellen_nachziehen, rausgegangen_nachziehen?, vorschlaege
+   x2, quellen_kennzahlen)? Hinweis: pipeline/rausgegangen_nachziehen.py ist bewusst NICHT umgestellt (nur
+   Rausgegangen-Zeilen, die nie eine Laufzeit-Ausstellung sind) – stimmt das? PostgREST-Syntax von .or_() mit
+   anderen Filtern (and-Verknüpfung), auch in reihen_zuordnen (f-String). Kategorisierung (D6): Kontingent, Reihenfolge,
+   Fehlerfall; ändert sich die Laufzeit des Jobs spürbar?
+4. W7 (4.3, pipeline/quellen_kennzahlen.py): Spanne deckt Zwischentage ab; nur Direktquelle (Rang 1); Grenzen
+   (erster/letzter Tag) eingeschlossen. Kann eine lange Spanne einer Rang-1-Quelle echte Lücken verdecken (z. B. ein
+   Festival-Event über Wochen am selben Haus)? Ist das hinnehmbar?
+5. scraper/tier2/kunstsammlung.py (4.1): Liste + Detailseiten (Abstand 2 s über seite_abrufen), Haus (D3), Titel (D4),
+   Dauerausstellungen (Q3/Nr. 29, D1), Detailseite fehlt (D2), JSON-LD-Zweig (Beginn vor heute nur ohne Ende ab heute).
+   Fixture tests/fixtures/kunstsammlung_ausstellungen.json. Entsteht beim nächsten Lauf eine neue Zeile, wenn die
+   Kunstsammlung den Titel oder das Haus ändert? Kollidiert die Ausstellung mit den Kalender-Terminen derselben Quelle
+   (Führungen) in deduplizieren?
+6. Website (4.8): ende_offen im Pool (neue Spaltenvariante zuerst, spaltenFehlt erkennt „ende_offen“), metaZeile
+   („Ende offen“), Eventseite (zeitText), JSON-LD Event und Ortsseite ohne endDate. Gibt es weitere Stellen, die
+   datum_bis als echtes Ende anzeigen (Karten, Reihenseite, Ausblick, Newsletter, Geburtstagsmail, Kalender-Export .ics,
+   Magazin)? Stimmt die Sitemap (istAbgelaufen)?
+7. Admin (D10): eingabenPruefen/updateBauen, Formular (bearbeiten.tsx), Route (eventLaden mit Rückfall), Protokoll und
+   Rückgängig einer Ende-Änderung (vorher/nachher enthalten ende_offen?).
+8. Social (D9) und Meldungs-Mail (D8): Auslegung richtig? Folien (web/lib/social) – zeigen sie datum_bis irgendwo als
+   „bis …“?
+9. Tests: tests/test_laufzeit.py, tests/test_kunstsammlung_ausstellungen.py, web/tests/ende-offen.test.ts und die
+   angepassten Ersatz-Datenbanken (test_quellen_liste, test_redaktion_feldschutz, test_lauf_2026_11_25_fixes). Fehlen
+   Fälle aus Plan Abschnitt 7?
+10. Reihenfolge beim Deploy: SQL ist ausgeführt; kann der erste Lauf nach dem Deploy etwas kaputt machen (bestehende
+   Kunstsammlung-Altzeilen mit Lauftag als Datum, Rausgegangen-Kopien bis Schritt 5)? Passt die Abnahme aus Abschnitt 5
+   („beim nächsten Lauf keine neue Zeile“)?
+
+Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md und gib am Ende an:
+„pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -634,3 +707,4 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
 - 18.12.2026: Schritt 0 gemessen (Anhang C): Kunstsammlung 4, Stadtbüchereien 7+5, VisitDüsseldorf 17 Ausstellungen; Rausgegangen-Kopien mit 11:00. Befunde Nr. 29–31 zur Entscheidung.
 - 18.12.2026: Auftraggeber übernimmt Nr. 29–31 wie vorgeschlagen; in 4.1, 4.4, Schritt 3 und Tests eingearbeitet. Schritt 1 beginnt.
 - 18.12.2026: Schritt 1 gebaut (Baustein `laufzeit.py`, Spalte `ende_offen` + Speicherlogik 4.8, Pipeline-Filter 4.2, W7 4.3, `tests/test_laufzeit.py`; 1.324 Tests grün). Nicht gepusht: Cursor-Prüfung nach Schritt 1 + 2.
+- 18.12.2026: SQL `ausstellungen_ende_offen` und Bierbrauer-Ausnahme vom Auftraggeber ausgeführt. Schritt 2 gebaut (Kunstsammlung mit Detailseiten, Anzeige „Ende offen“ in Pool, Meta-Zeile, Eventseite, JSON-LD, Admin-Schalter, Social-Eingabe); Umsetzungsnotizen D1–D11 und Prüfauftrag in Anhang D.

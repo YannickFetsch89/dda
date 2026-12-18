@@ -156,6 +156,8 @@ export async function POST(req: NextRequest) {
       titel: g.event.titel,
       datum: g.event.datum,
       datum_bis: g.event.datum_bis,
+      // Ende offen: datum_bis ist vorläufig, der Text nennt es nicht (Plan Ausstellungen 4.8)
+      ende_offen: g.event.ende_offen === true,
       uhrzeit: g.event.uhrzeit,
       ort: g.event.ort,
       ort_id: g.event.ort_id ?? null,

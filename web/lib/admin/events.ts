@@ -10,6 +10,7 @@ export const BEARBEITBAR = [
   "titel",
   "datum",
   "datum_bis",
+  "ende_offen", // Ende offen: datum_bis vorläufig (Plan Ausstellungen 4.8)
   "uhrzeit",
   "uhrzeit_hinweis", // Zeitfenster statt fester Uhrzeit (26.11.2026)
   "ort",
@@ -65,6 +66,7 @@ export function eingabenPruefen(eingabe: Record<string, unknown>): { ok: true; f
       case "abgesagt":
       case "abgelehnt":
       case "nicht_empfehlen":
+      case "ende_offen":
         if (typeof wert !== "boolean") return { ok: false, fehler: `${feld}: ja oder nein erwartet.` };
         felder[feld] = wert;
         break;
@@ -167,6 +169,13 @@ function vergleich(feld: string, wert: unknown): unknown {
  */
 export function updateBauen(bisher: EventZeile, felder: Partial<Record<Feld, Wert>>): { update: Record<string, unknown>; geaendert: Feld[] } {
   const geaendert = (Object.keys(felder) as Feld[]).filter((f) => vergleich(f, felder[f]) !== vergleich(f, bisher[f]));
+  // Setzt die Redaktion bei offenem Ende ein Datum, ist es ein echtes Ende: ende_offen im selben Speichern aus und
+  // geschützt (Plan Ausstellungen 4.8) – sonst zeigte die Website weiter „Ende offen“. Wer ende_offen selbst mitschickt
+  // (Schalter, Rückgängig), behält seinen Wert.
+  if (geaendert.includes("datum_bis") && felder.datum_bis && bisher.ende_offen === true && felder.ende_offen === undefined) {
+    felder = { ...felder, ende_offen: false };
+    geaendert.push("ende_offen");
+  }
   const update: Record<string, unknown> = {};
   for (const f of geaendert) update[f] = felder[f];
   if (!geaendert.length) return { update, geaendert };

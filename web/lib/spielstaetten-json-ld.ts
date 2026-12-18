@@ -38,7 +38,7 @@ export function spielstaetteJsonLd(
       "@type": "Event",
       name: e.titel,
       startDate: e.datum,
-      ...(e.datum_bis ? { endDate: e.datum_bis } : {}),
+      ...(e.datum_bis && !e.ende_offen ? { endDate: e.datum_bis } : {}),
       url: `${siteUrl}${eventPfad(e)}`,
       location: { "@type": "Place", name: o.name },
     }));
