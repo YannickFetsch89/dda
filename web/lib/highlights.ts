@@ -322,15 +322,18 @@ export interface HighlightMonatKarten {
   liste: HighlightKarte[];
 }
 
-/** Nur, was Karte und Zeile zeigen (Titel, Termin, Ort, Bild, Preis, Kategorie, Pfad); Seitengröße, Plan Schritt 2b. */
+/**
+ * Nur, was Karte und Zeile zeigen (Titel, Termin, Ort, Bild, Preis, Kategorie, Pfad); Seitengröße, Plan Schritt 2b.
+ * Die übrigen Felder von DddEvent fehlen ganz (nicht null), denn jeder Schlüssel steht in den Seitendaten je Karte
+ * (124 Karten). Karte und Zeile lesen sie nicht oder nur als „falsy“ (stadtteil, beschreibung).
+ */
 function schlank(e: DddEvent): DddEvent {
-  return {
+  const karte: Partial<DddEvent> = {
     id: e.id, titel: e.titel, datum: e.datum, datum_bis: e.datum_bis, uhrzeit: e.uhrzeit, uhrzeiten: e.uhrzeiten,
-    ende_offen: e.ende_offen, ort: e.ort, adresse: null, kategorie: e.kategorie, beschreibung: null, preis: e.preis,
-    quelle_name: e.quelle_name, quelle_url: null, bild_url: e.bild_url, bild_fokus: e.bild_fokus, stadtteil: null,
-    erstellt_am: null, tipp_des_tages: false, highlight_der_woche: false, top_event_des_monats: false, slug: e.slug,
-    abgesagt: e.abgesagt, reihe: null,
+    ende_offen: e.ende_offen, ort: e.ort, kategorie: e.kategorie, preis: e.preis, quelle_name: e.quelle_name,
+    bild_url: e.bild_url, bild_fokus: e.bild_fokus, slug: e.slug, abgesagt: e.abgesagt,
   };
+  return karte as DddEvent;
 }
 
 export function alsKarten(monate: HighlightMonat[]): HighlightMonatKarten[] {

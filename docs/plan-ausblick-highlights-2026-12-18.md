@@ -146,8 +146,10 @@ Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anha
 10. **Startseiten-Box (6b)**: `ausblickBox` bekommt `nachRang = false`, damit die Reihenfolge der Stadt-Highlights
     bleibt.
 11. **Seitengröße** (Build mit Schalter an, Spalten noch ohne Daten): `/ausblick` 1,30 MB roh, 124 kB gzip – unter dem
-    Ziel. Die Karten der Highlights tragen nur die nötigen Felder (`schlank`). Nach dem SQL (mehr Kandidaten durch E23)
-    neu messen; liegt die Seite über 130 kB gzip, gilt der Rückweg aus Schritt 2b.
+    Ziel. Die Karten der Highlights tragen nur die nötigen Felder (`schlank`, leere Felder fehlen ganz). **Nach dem SQL
+    (18.12., Schalter lokal an):** 1,36 MB roh, **130,5 kB gzip** (Stufe 6) – knapp über dem Ziel. Anteil der Highlights
+    ≈ 11 kB gzip HTML plus Seitendaten, der Rest ist die Liste (Nahpool und E23). Rückweg aus Schritt 2b (Liste bis Ende
+    des übernächsten Monats, Rest per „Weitere Monate zeigen“) – Entscheidung des Auftraggebers steht aus.
 12. **Offen aus Schritt 7**: KI-Schätzung der Kapazität für neue Spielstätten ist nicht gebaut; neue Häuser bekommen ihre
     Größe vorerst von Hand im Admin. Club-Kapazitäten wurden nicht erhoben (Clubs sind keine Ausblick-Häuser).
 
