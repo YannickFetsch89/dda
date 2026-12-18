@@ -4,7 +4,8 @@ Grundlage: `docs/plan-ausblick-highlights-2026-12-18.md` (Bauplan, Anhang A0; Na
 Nichts geändert außer diesem Bericht. Nicht gepusht.
 
 **Nachprüfung:** Befunde 14–17 · **Vollprüfung:** 18–24 · **Zweite:** 25–28 ·
-**Dritte Vollprüfung:** Abschnitt am Ende; Ergebnis **baubereit: ja**.
+**Dritte Vollprüfung:** **baubereit: ja** · **Nachprüfung vor dem Bau (A5):** Befunde 31–35;
+Ergebnis **baubereit: nein**.
 
 Gelesen und gegen den Code gehalten: Design-Referenz
 `docs/mockups/ausblick-highlights-2026-12-18.html` (als Datei; Browser `file://` war gesperrt,
@@ -724,4 +725,81 @@ baubereit: **ja**
 Befunde 1–28 sind eingearbeitet; 25–28 erzeugen keine neuen Blocker. Nur niedrige Feinschliffe 29–30
 (Formulierung Abs. 4, leere Kapazitätsklasse im Admin) – mit Freigabe oder im Bau. Der Bauplan ist
 entscheidungsfest und gegen den bestehenden Code anschlussfähig. Umsetzung danach Anhang A.
+
+---
+
+## Nachprüfung vor dem Bau (Anhang A5)
+
+Datum: 18.12.2026 · Grundlage: Plan nach Befunden 29–30, Castello/zakk entschieden, **E22** neu.
+Nichts geändert außer diesem Bericht. Nicht gepusht.
+Maßstab: **baubereit: ja** nur ohne offene **hoch**/**mittel**.
+
+### Bestätigung Änderungen 1–3
+
+| Nr. | Erledigt? | Beleg |
+|---|---|---|
+| 29 Redaktionszeile Abs. 4 | ja | Plan Z. 86: „ja → dabei, innerhalb der Vielfaltsgrenzen aus E8 · nein → nie (Cursor 29)“ |
+| 30 Klasse leer + Prüfzweige | ja | Schritt 7 Z. 115: `kapazitaet_klasse` S/M/L/XL **oder leer**; eigene Zweige für `kapazitaet` / `kapazitaet_quelle` |
+| Castello / zakk – Halle | ja | `docs/highlights/kapazitaet-pruefung-2026-12-18.csv`: Castello 3300 XL `entschieden`; zakk – Halle 800 L `entschieden`. Passt zu E10 (Klasse am Ort, Import Schritt 1) |
+
+Keine Widersprüche zu E8/E9/E10 oder Abnahme 11.
+
+### E22 gegen Code und Daten
+
+**`ZUGPFERD_TITEL` wirkt global** (`web/lib/ableitungen.ts` Z. 447, 534, 637): `grundstufe` / `breite` steuern Startseiten-Plätze und Empfehlungen (`ableitungen.ts` ≈ Z. 354–410), Für-dich-Filter `breite >= 1` (`fuer-dich.ts` Z. 132), Ausblick/`istAusblickEvent` nur bei Stufe 3 (`ausblick.ts` Z. 35–37) und damit die Sitemap-Gruppe `ausblick`. Social nutzt die Listen nicht. Eine eigene Highlights-only-Liste ist **nicht** nötig – gleiche Stadtereignisse sollen auch auf der Startseite Zugpferd sein; Nebenwirkung ist beabsichtigt, Fehltreffer aber teurer (Homepage + Ausblick).
+
+**(b) allein ≠ Ausblick-Karte:** Freiflächen ohne `ort_id` bleiben durch `istAusblickEvent` draußen; Weg (c) Band ist der vorgesehene Weg. Titel-Treffer heben nur `grundstufe`/`breite` (Startseite/Für-dich), solange kein Ort.
+
+**(a) Ort allein ≠ Ausblick:** `grundstufe === 3` braucht Zugpferd-Ort, Zugpferd-Titel oder Heimspiel. E22 nennt für `ZUGPFERD_ORTE` nur den Open Air Park – **nicht** Rheinterrasse und Paul-Janes-Stadion. Ohne Eintrag bleiben typische Rheinterrasse-Konzerte bei Stufe 2 und kommen nie in Ausblick/Highlights (XL-Klasse hilft nur im Highlight-Wert *nach* der Kandidatenfilterung).
+
+**Ortszuordnung:** Bei `typ = spielstaette` indexiert `OrteIndex` den **Namen nicht**, nur `extras.spielstaette.event_orte` (`pipeline/ort_zuordnung.py` Z. 134–138). Bestand: `python -m pipeline.ort_zuordnung --sql` → SQL-Nachtrag. Schritt 1 („über die Ortszuordnung“) nennt weder `event_orte`-Schreibweisen noch den Nachtrag-Befehl. Zusätzlich prüft `istZugpferdOrt` den Event-String `e.ort`, nicht den Orte-Namen – `ZUGPFERD_ORTE` muss die realen Schreibweisen abdecken (z. B. „Open Air Park …“ und ggf. „Messeparkplatz P1“).
+
+**Fehltreffer Titel:** Plan schließt nacktes „Marathon“ aus; „Rosenmontagszug“ ist enger als „Rosenmontag“. „Düsseldorf Festival“ / „Open Source Festival“ brauchen **zusammenhängende** Phrasen (nicht `Festival` allein). Schritt 1 fordert Bestandstests, spezifiziert aber keine Negativfälle (Lauftreffs, Karnevalssitzungen, generische Festival-Titel).
+
+**E18 / E11 / E8 / E10:** Kein Widerspruch. Neue Spielstätten brauchen weiter eigenes Bild (E18); Bekanntheit-Näherung greift nach `ort_id`. Caps E8 gelten unverändert. XL für die drei Häuser passt zu E10. Band-Einträge (c) folgen E12 („Termin nur mit Quelle“ / „Termin folgt“) – Schritt 1 nennt unsichere Termine, Abnahme 7 deckt die **neuen** Band-Namen und die drei Orte aber nicht ab.
+
+### Neue Befunde (ab 31)
+
+### 31. hoch · Plan E22(a) / `ableitungen.ts` · Rheinterrasse & Paul-Janes nicht in `ZUGPFERD_ORTE`
+
+Nur Open Air Park soll Zugpferd-Haus werden. `istAusblickEvent` verlangt `grundstufe(e) === 3` (`ausblick.ts` Z. 35–37); ohne Listeneintrag (und ohne passenden Titel/Heimspiel) bleiben Events trotz neuer Spielstätte und XL-Klasse draußen – die 11 Rheinterrasse-Termine erreichen den Ausblick nicht.
+
+Vorschlag: In E22 und Schritt 1 explizit: Rheinterrasse, Paul-Janes-Stadion und Open Air Park (alle gängigen `e.ort`-Schreibweisen, mind. „open air park“ und „messeparkplatz p1“) in `ZUGPFERD_ORTE`; Test: Event mit `ort` „Rheinterrasse“ → `grundstufe === 3` und `istAusblickEvent` true (mit `ort_id`, Rang, Bild).
+
+### 32. mittel · Plan Schritt 1 / `ort_zuordnung.py` · Spielstätten brauchen `event_orte` + Bestands-Nachtrag
+
+Anlegen der Zeile reicht nicht: Zuordnung nur über `extras.spielstaette.event_orte` (Name der Spielstätte zählt nicht). Bestand nur über `ort_zuordnung --sql` (Auftraggeber führt SQL aus).
+
+Vorschlag: Schritt 1: Schreibweisen in `event_orte` (mind. „Rheinterrasse“, „Paul-Janes-Stadion“, Open-Air-/Messeparkplatz-Varianten); danach Nachtrag-SQL erzeugen und ausführen; Abnahme: Stichprobe der 11 d-live- und PRINZ-Termine hat `ort_id`.
+
+### 33. mittel · Plan Abnahme · E22 fehlt
+
+Abnahme 7 nennt Japan-Tag, Rheinkirmes, Karneval, Weihnachtsmärkte – nicht Band-Ergänzungen (c), nicht die drei Orte, nicht Titel-Negativtests (b).
+
+Vorschlag: Abnahme 17 (oder Erweiterung von 7): Rheinterrasse/Paul-Janes/Open-Air (mit Bild) im Ausblick; Band-Einträge Kinderfest, Bücherbummel, Schützenfest Neuss, Marathon, Henkel-Renntag, Lichterfest; Negativstichprobe ohne Fehltreffer auf Lauftreffs/„Rosenmontag“-Sitzungen/generische Festivals.
+
+### 34. mittel · Plan E22(b) / Schritt 1 · Regex und Negativtests zu dünn
+
+Namen sind als Wörter gelistet, nicht als verankerte Muster. Besonders „Düsseldorf Festival“ und „Open Source Festival“ drohen Teiltreffer; „Lichterfest Benrath“ muss enger sein als „Lichterfest“ allein.
+
+Vorschlag: In E22/Schritt 1 Phrasen wie bestehende Liste verankern (Wortgrenzen, `benrath` beim Lichterfest, `neuss` beim Schützenfest, `düsseldorf[-\s]?marathon`); Vitest-Negativfälle gegen typische Bestandstitel.
+
+### 35. niedrig · Plan E22 · Nebenwirkungen `ZUGPFERD_TITEL` und E18
+
+Globale Wirkung auf Startseite/Für-dich/Ausblick/Sitemap ist gewollt; Social unberührt; eigene Highlights-Liste unnötig. E18 schließt weiterhin Events ohne eigenes Bild aus – auch an den neuen Orten. (b) füllt keine Ausblick-Karten ohne Ort – Band (c) bleibt der Freiflächen-Weg (Plan sagt das, Abnahme sollte es mitprüfen).
+
+Vorschlag: Ein Satz in E22 oder Risiken: „Titel-Erweiterung wirkt über `grundstufe`/`breite` global; Ausblick-Karten weiter nur mit `ort_id` + E18.“
+
+### Geprüft ohne neuen Befund
+
+- Änderungen 1–3 (29, 30, Castello/zakk) widerspruchsfrei.
+- E22 widerspricht E8/E10/E11/E18 nicht inhaltlich; Konflikt ist die fehlende Zugpferd-Ort-Anbindung (31).
+- E12-Pflege/Regel „Termin nur mit Quelle“ für Band-Erweiterungen in Schritt 1 angelegt.
+- Keine Social-Nebenwirkung von `ZUGPFERD_*`.
+
+### Gesamturteil Nachprüfung vor dem Bau
+
+baubereit: **nein**
+
+Blocker: **31** (hoch) – neue Spielstätten Rheinterrasse/Paul-Janes erreichen `istAusblickEvent` ohne `ZUGPFERD_ORTE` nicht; **32–34** (mittel) – Zuordnung/`event_orte`/Nachtrag, Abnahme E22, Regex-Negativtests. Nach Einarbeitung dieser Punkte erneute Kurzprüfung; 35 im Bau oder als Formulierung.
 )

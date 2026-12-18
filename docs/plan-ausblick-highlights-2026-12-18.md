@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 18.12.2026 · Status: **Bauplan, baubereit laut Cursor (dritte Vollprüfung 18.12.), Befunde 1–30 eingearbeitet; E22 Sonderflächen entschieden – wartet auf die Freigabe zum Bau** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
+Stand 18.12.2026 · Status: **Bauplan, baubereit laut Cursor (dritte Vollprüfung 18.12.), Befunde 1–30 eingearbeitet; Nachprüfung A5 (Befunde 31–35) eingearbeitet, neu E23 große Häuser – zur Kurzprüfung (Anhang A6)** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -60,7 +60,8 @@ schlage ich vor, sie werden mit der Freigabe verbindlich.
 | E19 | Kalender-Export mit Auswahl (Auftraggeber) | Kein Abo (verworfen). „In meinen Kalender“ öffnet unter der Leiste eine Auswahl mit **„Alle Events markieren“** und **„Eigene Auswahl erstellen“** (dazu „Abbrechen“). Im Auswahlmodus öffnen Kacheln nicht ihr Event; ein Tipp legt ein halbtransparentes grünes Overlay „Für Kalender-Export markiert“ darüber, ein zweiter Tipp nimmt es wieder weg. Nach „Eigene Auswahl erstellen“ heißt der Knopf sofort **„Erstelle deine Auswahl“** (zurückhaltend gefärbt), und alle nicht markierten Kacheln bekommen einen leichten Graufilter mit „Wird nicht exportiert“ – so ist sichtbar, dass der Auswahlmodus läuft. Sobald ein Event markiert ist, heißt der Knopf **„Auswahl exportieren (n)“** (wird die letzte Markierung entfernt, wieder „Erstelle deine Auswahl“); exportiert werden nur die markierten Events als eine `.ics`-Datei (Bausteine aus `docs/plan-kalender-export-2026-12-18.md`). „Alle Events markieren“ markiert alle Events der aktuellen Ansicht (Übersicht: alle Monate; Galerie: der gezeigte Monat); danach lässt sich einzeln abwählen. Stadtereignisse mit „Termin folgt“ sind nicht exportierbar. |
 | E20 | Klebende Leiste (Auftraggeber) | Am Handy (und am Desktop) klebt unter dem Website-Kopf eine Leiste: in der Galerie mit Ansichtsumschalter und „In meinen Kalender“, in der Übersicht zusätzlich mit der Monatsnavigation (Tipp springt zur Monatsspalte, der sichtbare Monat ist hervorgehoben). Die offene Export-Auswahl klebt mit. Der Abschnitt darf dafür kein `overflow: hidden` haben (`overflow: clip`). Die Leiste klebt nicht an der Fensterkante wie im Mockup (`top: 0`), sondern **unter dem klebenden Website-Kopf**: `top: var(--kleben-oben)` (enthält schon `--app-oben` der App-Hülle); am Handy zusätzlich unter der Kategorie-Leiste, solange diese klebt (`.katleiste`, mobil `sticky`, `z-index: 30`; Verhalten `LeisteVerhalten` in `web/components/client.tsx`). Dafür eine **eigene** CSS-Variable für die Höhe der Kategorie-Leiste, gemessen am Handy mit kompakter und offener Leiste und in der App – nach dem Muster der Guide-Filterleiste, aber nicht deren Variable `--fb-leiste-h`. Monatssprünge berücksichtigen die Höhe beider Leisten (Cursor 6, 16). |
 | E21 | Nach dem Export merken (Auftraggeber) | Nach dem Download fragt ein Dialog: „Im Kalender – auch merken?“ mit „Ja, merken“ (Standard-Fokus) und „Nein, danke“. Text je nach Anzahl („Soll er …“ / „Sollen sie …“ / „Sollen die 3 noch nicht gemerkten …“); schon gemerkte Events werden übersprungen. „Ja“ nutzt den bestehenden Merk-Weg (`web/lib/konto/merk-logik.ts`, `merk-store.ts`): mit Konto in die Konto-Merkliste (Regeln für sensible Events, Mindestalter und 500er-Grenze gelten unverändert; abgewiesene Events werden im Hinweis genannt), ohne Konto in die Geräte-Merkliste. Danach ein kurzer Hinweis („3 Events in deiner Merkliste“). Abbrechen per Esc oder Tipp daneben = „Nein“. |
-| E22 | Sonderflächen und Freiflächen (Auftraggeber 18.12.) | Recherche 18.12. (`docs/highlights/sonderflaechen-recherche-2026-12-18.csv`, 32 Flächen): Großevents auf Freiflächen (Rheinwiesen, Rheinufer, Burgplatz, Kö, Zugwege) haben bei uns **keinen Ort** (`ort_id` leer) und können deshalb nie in den Ausblick. Drei Wege: **(a) fehlende feste Orte anlegen** (`typ = spielstaette`, mit Größe): Rheinterrasse (Joseph-Beuys-Ufer 33, bis 3.000, XL; 11 Events von D.LIVE stehen heute ohne Ort), Paul-Janes-Stadion (Flinger Broich 87, 7.200, XL), Open Air Park auf dem Messeparkplatz P1 (bis 80.000, XL, und als Zugpferd-Haus in `ZUGPFERD_ORTE`, weil dort nur Großkonzerte stattfinden); **(b) Großereignisse am Titel erkennen** (`ZUGPFERD_TITEL` erweitern, nur eindeutige Namen, gegen den Bestand auf Fehltreffer getestet): Frankreichfest, Rosenmontagszug, Düsseldorf-Marathon, Bürger-Schützenfest Neuss, Lichterfest Benrath, Bücherbummel, Henkel-Renntag, Open Source Festival, Düsseldorf Festival – allgemeine Wörter wie „Marathon“ allein nicht (Fehltreffer „Weekly 5KM Run (+ marathon prep)“); **(c) Band der Stadtereignisse ergänzen** um Kinderfest am Rheinufer (September), Bücherbummel, Bürger-Schützenfest Neuss (August), Marathon (April), Henkel-Renntag (August), Lichterfest (Juli). Freiflächen selbst werden **keine** Orte: Dort beginnen auch Stadtführungen und Rallyes (z. B. 202 Termine „Eingang Schlossturm (Burgplatz)“), die nie Highlights sein sollen. Das Lichterfest steht heute am Ort Schloss Benrath (Orangerie, Klasse S) und braucht deshalb Weg (b). |
+| E22 | Sonderflächen und Freiflächen (Auftraggeber 18.12.) | Recherche 18.12. (`docs/highlights/sonderflaechen-recherche-2026-12-18.csv`, 32 Flächen): Großevents auf Freiflächen (Rheinwiesen, Rheinufer, Burgplatz, Kö, Zugwege) haben bei uns **keinen Ort** (`ort_id` leer) und können deshalb nie in den Ausblick. Drei Wege: **(a) fehlende feste Orte anlegen** (`typ = spielstaette`, mit Größe): Rheinterrasse (Joseph-Beuys-Ufer 33, bis 3.000, XL; 11 Events von D.LIVE stehen heute ohne Ort), Paul-Janes-Stadion (Flinger Broich 87, 7.200, XL), Open Air Park auf dem Messeparkplatz P1 (bis 80.000, XL). Ausblick-Kandidaten werden alle drei über E23 (Klasse XL), nicht über `ZUGPFERD_ORTE` (Cursor 31). Der Open Air Park kommt zusätzlich in `ZUGPFERD_ORTE`, weil dort nur Großkonzerte stattfinden – mit den Schreibweisen `open air park` und `messeparkplatz p1` (`istZugpferdOrt` prüft den Text `e.ort`, nicht den Orte-Namen). Weil die Ortszuordnung bei `typ = spielstaette` den Namen nicht liest, bekommt jeder neue Ort seine Schreibweisen in `extras.spielstaette.event_orte` (mindestens „Rheinterrasse“, „Rheinterrasse Düsseldorf“, „Rheinterrassen“, „Paul-Janes-Stadion“, „Open Air Park“, „Messeparkplatz P1“); der Bestand wird über `python -m pipeline.ort_zuordnung --sql` nachgezogen (Cursor 32); **(b) Großereignisse am Titel erkennen** (`ZUGPFERD_TITEL` erweitern, nur verankerte Phrasen mit Wortgrenzen wie in der bestehenden Liste, gegen den Bestand auf Fehltreffer getestet; Cursor 34): `\bfrankreichfest\b`, `\brosenmontagszug\b` (nicht „Rosenmontag“ allein: Sitzungen und Partys), `düsseldorf[-\s]?marathon` (nicht „Marathon“ allein: „Weekly 5KM Run (+ marathon prep)“), `schützenfest\s+neuss|neusser\s+bürger[-\s]?schützenfest`, `lichterfest\b.*\bbenrath|benrather\s+lichterfest` (nicht „Lichterfest“ allein), `\bbücherbummel\b`, `henkel[-\s]?renntag`, `\bopen\s+source\s+festival\b`, `\bdüsseldorf\s+festival\b` (zusammenhängend, nicht „Festival in Düsseldorf“). Vitest-Negativfälle aus echten Bestandstiteln: Lauftreffs mit „Marathon“, Karnevalssitzungen und -partys mit „Rosenmontag“, allgemeine Festival-Titel, „Lichterfest“ an anderen Orten; **(c) Band der Stadtereignisse ergänzen** um Kinderfest am Rheinufer (September), Bücherbummel, Bürger-Schützenfest Neuss (August), Marathon (April), Henkel-Renntag (August), Lichterfest (Juli). Freiflächen selbst werden **keine** Orte: Dort beginnen auch Stadtführungen und Rallyes (z. B. 202 Termine „Eingang Schlossturm (Burgplatz)“), die nie Highlights sein sollen. Das Lichterfest steht heute am Ort Schloss Benrath (Orangerie, Klasse S) und braucht deshalb Weg (b). **Wirkung (Cursor 35):** Die Titel-Erweiterung wirkt über `grundstufe`/`breite` global (Startseite, Für dich, Ausblick, Sitemap-Gruppe `ausblick`), nicht auf Social; das ist gewollt. Eine Karte im Ausblick gibt es aber weiter nur mit `ort_id` und eigenem Bild (E18) – für Freiflächen bleibt das Band (c). |
+| E23 | Große Häuser sind Ausblick-Kandidaten (Auftraggeber 18.12.) | Bisher kommt nur ins Ausblick, wer Grundstufe 3 hat (Zugpferd-Haus, Zugpferd-Titel, Heimspiel). Große Häuser ohne Zugpferd-Eintrag fehlten deshalb ganz: Castello, Areal Böhler, Messe (z. B. boot), Henkel-Saal, zakk – Halle, Wetthalle Neuss, dazu die neuen Orte aus E22. Neu: **Ein Event ist auch Ausblick-Kandidat, wenn sein Ort (`ort_id`) die Größenklasse L oder XL hat** (`orte.kapazitaet_klasse`, E10) – mit denselben übrigen Bedingungen (Rang ≤ 2, Ortsseite, kein Stammformat, nicht abgesagt, eigenes Bild nach E18) und ohne Kleinformat (Kategorie `community` oder `KLEINFORMAT` in Titel/Ort, wie bei den Zugpferd-Häusern in `grundstufe`). Die Startseite ändert sich nicht: `ZUGPFERD_ORTE` und `grundstufe` bleiben, die Regel steht nur in `istAusblickEvent`. Folge: Seite `/ausblick` und Teil-Sitemap `ausblick` bekommen mehr Events (Stand 18.12. rund 100 kommende Termine an L/XL-Häusern ohne Zugpferd-Eintrag, vor dem Bildfilter). Häuser ohne Klasse (Kinos, Museen) bleiben außen vor. |
 
 ### Fragen an den Auftraggeber
 
@@ -86,7 +87,7 @@ Startgewichte, die nach dem ersten echten Lauf angepasst werden (Abnahme 8):
 | Mehrere Tage oder Serie | `datum_bis`, Bündelung | +5 |
 | Redaktion | `events.ausblick_highlight` | ja → dabei, innerhalb der Vielfaltsgrenzen aus E8 · nein → nie (Cursor 29) |
 
-**Kandidaten** sind genau die Ausblick-Events (`istAusblickEvent` mit E18) – alle haben Grundstufe 3, deshalb ist die Grundstufe kein Signal im Wert (Cursor 4). Ausgeschlossen bleiben abgesagte und abgelehnte Events, Stammformate, sensible Events und Events ohne eigenes Bild (E18). Bei Gleichstand gilt die
+**Kandidaten** sind genau die Ausblick-Events (`istAusblickEvent` mit E18 und E23) – sie haben Grundstufe 3 oder stehen an einem Haus der Klasse L/XL; die Grundstufe ist kein Signal im Wert (Cursor 4), die Größe zählt über die Ortsklasse. Ausgeschlossen bleiben abgesagte und abgelehnte Events, Stammformate, sensible Events und Events ohne eigenes Bild (E18). Bei Gleichstand gilt die
 bestehende Beliebtheit (`nachBeliebtheit`).
 
 **Persönliche Punkte** (nur mit Einwilligung, zusätzlich zum Wert): passende Kategorie 10, Unterkategorie 15, Stadtteil
@@ -103,9 +104,9 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 | Nr. | Schritt | Inhalt |
 |---|---|---|
 | 0 | SQL | `database/ausblick_highlights_<datum>.sql`: Spalten an `orte` (E10), `events` (`ausblick_highlight` mit CHECK, `bekanntheit` 1–5 mit CHECK) und `profiles` (`highlights_ansicht` mit CHECK `NULL`/`'uebersicht'`/`'galerie'`, E15; die RLS-Regel „Eigenes Profil ändern“ erlaubt nur die eigene Zeile, das Spaltenrecht kommt aber nicht von allein – `konten_2026-11-16.sql` gibt `authenticated` UPDATE nur auf vier Spalten –, deshalb `GRANT UPDATE (highlights_ansicht) ON public.profiles TO authenticated` und im Kontrollblock `has_column_privilege('authenticated', 'public.profiles', 'highlights_ansicht', 'UPDATE')`, Cursor 14), Tabelle `stadtereignisse` mit RLS (lesen öffentlich, schreiben nur Service-Rolle) und Kontrollblock. Führt der Auftraggeber aus. |
-| 1 | Daten | Kapazitäten nach Prüf-Agent und Durchsicht durch den Auftraggeber importieren (E10). Sonderflächen nach E22 (neue Orte, Zuordnung der bestehenden Events über die Ortszuordnung, Titel-Liste mit Tests, Stadtereignisse). Prüfen, ob der D.LIVE-Scraper Termine im Open Air Park liefert (heute keiner im Bestand). Stadtereignisse importieren, vorher jeden Termin gegen seine Quelle prüfen. Unsichere Termine (Rheinkirmes-Ende, Frankreichfest, Lichterfest) stehen bis zur Bestätigung als „Termin folgt“. |
-| 2 | Ausblick ab heute, nur mit eigenem Bild | Regel E18 in `istAusblickEvent` (Tests). |
-| 2b | Ausblick ab heute | Nur die **Seite** ändert sich: `ausblickLaden` nimmt den Nahpool (Tag 0–60) und den Fernpool. Die Teil-Sitemaps bleiben unverändert nach Plan Sitemap-Indexierung E4: Jedes Ausblick-Event steht – unabhängig vom Datum, also schon heute Tag 0–365 – in `ausblick` und nicht in `events`; durch E18 werden es weniger (Cursor 1, 7). **Seitengröße** messen (heute `/ausblick` 1,04 MB roh, 85 kB gzip, nur Fernpool): Ziel nach dem Bau höchstens 1,5 MB roh und 130 kB gzip. Liegt die Seite darüber, rendert der Server die Liste nur bis Ende des übernächsten Monats und lädt spätere Monate per „Weitere Monate zeigen“ nach (Cursor 3). Tests anpassen. |
+| 1 | Daten | Kapazitäten nach Prüf-Agent und Durchsicht durch den Auftraggeber importieren (E10). Sonderflächen nach E22: drei neue Spielstätten mit Größe und `extras.spielstaette.event_orte`; danach `python -m pipeline.ort_zuordnung --sql` erzeugen, der Auftraggeber führt das SQL aus, Stichprobe: die 11 Rheinterrasse-Termine (d-live, PRINZ) und die Paul-Janes-Termine haben `ort_id` (Cursor 32). `ZUGPFERD_ORTE` um den Open Air Park, `ZUGPFERD_TITEL` um die verankerten Phrasen aus E22 (b), jeweils mit Positiv- und Negativtests (Cursor 34). Stadtereignisse ergänzen (E22 c). Prüfen, ob der D.LIVE-Scraper Termine im Open Air Park liefert (heute keiner im Bestand). Stadtereignisse importieren, vorher jeden Termin gegen seine Quelle prüfen. Unsichere Termine (Rheinkirmes-Ende, Frankreichfest, Lichterfest) stehen bis zur Bestätigung als „Termin folgt“. |
+| 2 | Ausblick ab heute, nur mit eigenem Bild, große Häuser | Regeln E18 und E23 in `istAusblickEvent`. Für E23 braucht die Funktion die IDs der Häuser mit Klasse L/XL: `spielstaettenLaden` (`web/lib/spielstaetten-daten.ts`) liest `kapazitaet_klasse` mit (Rückfall ohne Spalte: leere Menge, Verhalten wie heute), alle Aufrufer übergeben sie (`ausblickAuswahl`, `ausblickLaden`, `web/lib/sitemap-gruppen.ts`). Tests: Event an XL-Haus mit Grundstufe 2 → Kandidat; dasselbe als Workshop/`community` → nicht; Haus ohne Klasse → nicht; Rheinterrasse-Event mit `ort_id`, Rang und Bild → `istAusblickEvent` true. |
+| 2b | Ausblick ab heute | Nur die **Seite** ändert sich: `ausblickLaden` nimmt den Nahpool (Tag 0–60) und den Fernpool. Die Teil-Sitemaps bleiben unverändert nach Plan Sitemap-Indexierung E4: Jedes Ausblick-Event steht – unabhängig vom Datum, also schon heute Tag 0–365 – in `ausblick` und nicht in `events`; durch E18 werden es weniger, durch E23 mehr (Cursor 1, 7). **Seitengröße** messen (heute `/ausblick` 1,04 MB roh, 85 kB gzip, nur Fernpool): Ziel nach dem Bau höchstens 1,5 MB roh und 130 kB gzip. Liegt die Seite darüber, rendert der Server die Liste nur bis Ende des übernächsten Monats und lädt spätere Monate per „Weitere Monate zeigen“ nach (Cursor 3). Tests anpassen. |
 | 3 | Highlight-Wert und Auswahl | `web/lib/highlights.ts` (rein, getestet): Wert, Vielfalt, 12 je Monat, Mischung 8 + 4 mit Auffüllen. Die Vielfaltsgrenzen gelten auch für Redaktion „ja“ (E8, Test mit fünf „ja“ aus einem Haus). Ein Event steht je Monat nur einmal: Was persönlich gewählt ist, fällt aus den Stadt-Highlights heraus, aufgefüllt wird mit dem nächsten (Cursor 24). Daten: `kapazitaet`, `kapazitaet_klasse` in `SPALTEN` und Typen von `web/lib/orte.ts` und im Spielstätten-Select, `ausblick_highlight`, `bekanntheit`, `quellen` im Event-Select (`SPALTEN_VARIANTEN`, `web/lib/daten.ts`) – jeweils mit Rückfall, solange das SQL fehlt, wie bei früheren neuen Spalten (Cursor 22). |
 | 4 | Bekanntheit per KI | Frage in `pipeline/categorizer.py` mit dem Filter der Näherung aus E11, Nachlauf für den Bestand, Python-Tests (Filter, Notaus, je Event einmal). Kosten laut E11; Notaus und Nachlauf testen (Cursor 15). |
 | 5 | Personalisierung | Route `/api/konto/highlights` (`kontoRoute`): `GET` liefert immer `highlights_ansicht` (eingeloggt), die persönlichen Karten nur mit Einwilligung; `PATCH` setzt nur die Ansicht. Spalte in `PROFIL_SPALTEN` und `KontoProfil` (`web/lib/konto/route.ts`) aufnehmen (Cursor 17). Nutzt die Logik von „Für dich“, Einwilligung, sensible Events und Gründe. Tests. |
@@ -144,6 +145,13 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 15. Die Schwelle 25 für persönliche Highlights ist in der Stichprobe auch an Häusern ohne Größe oder mit Klasse S
     geprüft (Abnahme 8).
 16. Tests (vitest, Python), `tsc` und Lint sind grün. Handy und Desktop sind geprüft.
+17. Sonderflächen (E22, Cursor 33): Rheinterrasse, Paul-Janes-Stadion und Open Air Park sind Orte mit Größe; ihre
+    Events (mit Bild) stehen im Ausblick. Das Band zeigt zusätzlich Kinderfest, Bücherbummel, Schützenfest Neuss,
+    Marathon, Henkel-Renntag und Lichterfest (Termin nur mit Quelle, sonst „Termin folgt“). Eine Stichprobe der neuen
+    Titel-Muster gegen den Bestand findet keine Fehltreffer (Lauftreffs, Karnevalssitzungen, allgemeine Festivals).
+18. Große Häuser (E23): Events an Castello, Areal Böhler, Messe, Henkel-Saal und zakk – Halle (mit Bild, ohne
+    Kleinformat) stehen im Ausblick und in der Teil-Sitemap `ausblick`; die Startseite ist unverändert (Vergleich der
+    Plätze vor und nach dem Deploy). Die Seitengröße liegt weiter im Ziel aus Schritt 2b.
 
 ## 7. Risiken und Rückweg
 
@@ -152,7 +160,10 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 - **KI-Bekanntheit irrt bei unbekannten Namen:** Das Signal ist eins von mehreren und auf 32 Punkte begrenzt.
 - **Sommer und Herbst sind dünn**, weil die Quellen wenig weit voraus melden. Das Band der Stadtereignisse füllt
   diese Monate. Leere Monate zeigen einen ehrlichen Hinweis.
-- **Seitengröße:** Nah- und Fernpool zusammen machen `/ausblick` größer (Cursor 3). Ziel und Ausweg in Schritt 2b.
+- **Seitengröße:** Nah- und Fernpool zusammen und die großen Häuser aus E23 machen `/ausblick` größer (Cursor 3).
+  Ziel und Ausweg in Schritt 2b.
+- **Große Häuser mit Kleinkram (E23):** An L/XL-Häusern finden auch Führungen, Kurse oder Kindervorstellungen statt.
+  Kleinformat und Stammformate fallen heraus; was durchrutscht, nimmt die Redaktion mit „nein“ heraus.
 - **Kalender-Abhängigkeit:** Schritt 6 braucht die Bausteine aus dem Kalender-Plan (Schritt 5b). Ist der noch nicht
   freigegeben, kann der Rest gebaut und der Export-Knopf hinter `KALENDER_EXPORT_AKTIV` nachgereicht werden.
 - **Rückweg:** Schalter `HIGHLIGHTS_AKTIV` aus. Die neuen Spalten stören nicht, wenn sie leer sind.
@@ -198,6 +209,11 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
   Freiflächen haben keinen Ort, Rheinterrasse, Paul-Janes-Stadion und Open Air Park fehlen als Spielstätten. Vorschlag
   E22 (neue Orte, Titel-Erkennung, Band); vom Auftraggeber so übernommen (18.12.). Nachprüfung vor dem Bau
   beauftragt (Anhang A5).
+- 18.12.2026: Nachprüfung A5 „baubereit: nein“ – eingearbeitet: neue Orte werden über E23 Kandidaten statt über
+  `ZUGPFERD_ORTE`, Open Air Park mit Schreibweisen (31); `event_orte` und Nachtrag `ort_zuordnung --sql` (32);
+  Abnahme 17 und 18 (33); verankerte Titel-Muster mit Negativtests (34); Satz zur globalen Wirkung (35). Neu E23 vom
+  Auftraggeber: Häuser der Klasse L und XL sind Ausblick-Kandidaten, Startseite unverändert. Kurzprüfung beauftragt
+  (Anhang A6).
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -349,6 +365,39 @@ Prüfe vor allem E22 gegen den Code und die Daten:
 - Sind die Änderungen 1–3 sauber und widerspruchsfrei?
 Bericht: Abschnitt „Nachprüfung vor dem Bau“ an docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md anhängen,
 Befunde ab 31 mit Schwere (hoch/mittel/niedrig), Planstelle bzw. Datei:Zeile und Vorschlag; am Ende „baubereit: ja/nein“.
+```
+
+## Anhang A6 – Kurzprüfung vor dem Bau (Befunde 31–35 und E23)
+
+```text
+Kurzprüfung des Bauplans docs/plan-ausblick-highlights-2026-12-18.md im Projekt DiesDasDüsseldorf (C:\Claude_DDD)
+vor dem Baustart. Deine Nachprüfung (Anhang A5) ergab „baubereit: nein“ mit den Befunden 31–35. Seitdem geändert:
+1. Befund 31: Rheinterrasse und Paul-Janes-Stadion werden NICHT über ZUGPFERD_ORTE Kandidaten, sondern über die neue
+   Entscheidung E23 (siehe 6). Open Air Park zusätzlich in ZUGPFERD_ORTE mit „open air park“ und „messeparkplatz p1“.
+2. Befund 32: event_orte-Schreibweisen der drei neuen Orte, Nachtrag per python -m pipeline.ort_zuordnung --sql,
+   Stichprobe in Schritt 1.
+3. Befund 33: Abnahme 17 (Sonderflächen) und 18 (große Häuser).
+4. Befund 34: verankerte Titel-Muster in E22 (b) mit Negativfällen, Schritt 1.
+5. Befund 35: Satz zur globalen Wirkung in E22.
+6. NEU E23 (Auftraggeber): Ein Event ist auch Ausblick-Kandidat, wenn sein Ort die Größenklasse L oder XL hat
+   (orte.kapazitaet_klasse), ohne Kleinformat, mit allen übrigen Bedingungen; Startseite unverändert (ZUGPFERD_ORTE
+   und grundstufe bleiben). Umsetzung in Schritt 2 (istAusblickEvent bekommt die IDs der L/XL-Häuser über
+   spielstaettenLaden; Aufrufer ausblickAuswahl, ausblickLaden, sitemap-gruppen.ts). Abschnitt 4 „Kandidaten“,
+   Schritt 2b und Risiken angepasst.
+Nichts ändern außer deinem Bericht, nicht pushen. Grundlage CLAUDE.md.
+Prüfe:
+- Sind 31–35 erledigt, ohne neue Widersprüche?
+- E23 gegen den Code: web/lib/ausblick.ts (istAusblickEvent, ausblickLaden), web/lib/spielstaetten-daten.ts,
+  web/lib/sitemap-gruppen.ts, web/lib/ableitungen.ts (grundstufe, KLEINFORMAT, istStamm), Startseiten-Box
+  ausblickBox. Sind alle Aufrufer genannt? Ist der Rückfall ohne Spalte kapazitaet_klasse sicher? Wirkt E23 ungewollt
+  auf Startseite, Für dich oder Social? Kollidiert E23 mit Plan Sitemap-Indexierung E4 (Gruppe ausblick vs. events,
+  Serienregel) oder mit E11 (Python-Näherung der KI-Kandidaten – deckt sie L/XL-Häuser ab)?
+- Passt die Kleinformat-Regel für E23 zu den Daten? Stichprobe: kommende Events an L/XL-Häusern ohne Zugpferd-Eintrag
+  (Castello, Areal Böhler, Messe, Henkel-Saal, zakk – Halle, Wetthalle Neuss) – was würde durchrutschen, das kein
+  Ausblick-Event sein sollte?
+- Seitengröße (Schritt 2b) und Abnahme 18 realistisch?
+Bericht: Abschnitt „Kurzprüfung vor dem Bau“ an docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md anhängen,
+Befunde ab 36 mit Schwere (hoch/mittel/niedrig), Planstelle bzw. Datei:Zeile und Vorschlag; am Ende „baubereit: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)
