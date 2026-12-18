@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-und 2 gebaut (nicht gepusht); Cursor-Prüfung der Umsetzung erledigt, Befunde 32–35 behoben. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+und 2 gebaut (nicht gepusht); Cursor-Prüfung der Umsetzung erledigt, Befunde 32–37 behoben; zweite Nachprüfung offen. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -607,6 +607,8 @@ Regeln für beide Seiten:
 | U1 | Cursor | 33 | mittel | Umsetzung 1+2 | Admin: „Ende offen“ ließ sich nicht abwählen (abgewähltes Kontrollfeld fehlt im Formular) | angenommen, behoben: Vergleich wie bei „abgesagt“, nur wenn die Spalte geladen wurde |
 | U1 | Cursor | 34 | niedrig | Umsetzung 1+2 | Merk-Dialog und Magazin-Eingabe nannten das vorläufige Ende | angenommen, behoben: Dialog „Ein Ende steht noch nicht fest“, Magazin `datum_bis = null` bei `ende_offen` |
 | U1 | Cursor | 35 | niedrig | Umsetzung 1+2 | Termin mit Uhrzeit und gleichem Titel am Beginn-Tag lief in die Ausstellung | angenommen, behoben: `_laufzeit_und_termin` in `events_speichern`; Tests (auch durch events_speichern) |
+| U2 | Cursor | 36 | mittel | Nachprüfung 1+2 | Eröffnung am Beginn-Tag lief über den gleichen Slug (`_slug_pruefen`) doch in die Ausstellung | angenommen, behoben: `_laufzeit_und_termin` auch in `_slug_pruefen`, Eröffnung bekommt Slug -b; Test mit Slug durch events_speichern |
+| U2 | Cursor | 37 | niedrig | Nachprüfung 1+2 | JSON-LD-Ausstellung ohne Untertitel („Playground“) kam zusätzlich zur Listenzeile | angepasst angenommen: gleicher Titelanfang zählt als schon gelesen, aber nur bei mehrtägigen JSON-LD-Einträgen (sonst fiele „Thomas Schütte – Dialogführung“ weg); Tests beider Fälle |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -713,6 +715,28 @@ nummeriert ab 36. Ergänze den Bericht docs/cursor-pruefung-ausstellungen-umsetz
 Abschnitt „Nachprüfung“ und gib am Ende an: „pushfähig: ja/nein“.
 ```
 
+**Zweite Nachprüfung (Korrekturen 36–37):**
+
+```
+Zweite Nachprüfung zu docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md auf dem Branch
+claude/fork-scraper-6874a2 (neuester Commit, Diff gegen 24de8b5). Kein Code ändern. Prüfe mit Datei:Zeile:
+
+36. database/client.py: _slug_pruefen bekommt das neue Event (datensatz) und überspringt Kandidaten, bei denen
+    _laufzeit_und_termin greift (datum aus dem neuen Event, weil der Slug den Tag enthält und die Select es nicht lädt).
+    Die Eröffnung bekommt dann den freien Slug (-b). Test AusstellungSpeichernTest.
+    test_eroeffnung_ueber_den_slug_bleibt_eigenes_event (tests/test_uhrzeit_verlegt_2026_12_10.py) mit gesetztem Slug.
+    Gibt es weitere Stellen in events_speichern, über die ein Einzeltermin mit Uhrzeit in eine Laufzeit-Zeile ohne
+    Uhrzeit läuft (Schritt 0 _abgleich_redaktion, Schritt 1b _verlegter_termin, Schritt 3 Ähnlichkeitsabgleich
+    bester_treffer/_tagesbestand)? Belege oder Gegenbelege.
+37. scraper/tier2/kunstsammlung.py, _ausstellungen_lesen: JSON-LD-Eintrag entfällt bei gleichem Titelschlüssel oder –
+    nur wenn er mehrtägig ist (datum_bis > datum) und der Schlüssel ≥ 5 Zeichen hat – bei gleichem Titelanfang in
+    eine der beiden Richtungen. Bewusst abweichend vom Vorschlag „steckt im Schlüssel“: ein Termin „Thomas Schütte –
+    Dialogführung“ beginnt mit dem Ausstellungstitel und bleibt. Tests JsonLdKurzerTitelTest. Tragbar?
+
+Außerdem: Modulkommentar kunstsammlung.py (Strategie) jetzt aktuell? Verschlechtert sich etwas aus der ersten Prüfung
+oder der Nachprüfung? Neue Befunde ab 38. Ergänze den Bericht um „Zweite Nachprüfung“ und gib an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -743,3 +767,4 @@ Abschnitt „Nachprüfung“ und gib am Ende an: „pushfähig: ja/nein“.
 - 18.12.2026: SQL `ausstellungen_ende_offen` und Bierbrauer-Ausnahme vom Auftraggeber ausgeführt. Schritt 2 gebaut (Kunstsammlung mit Detailseiten, Anzeige „Ende offen“ in Pool, Meta-Zeile, Eventseite, JSON-LD, Admin-Schalter, Social-Eingabe); Umsetzungsnotizen D1–D11 und Prüfauftrag in Anhang D.
 - 18.12.2026: Cursor-Prüfung der Umsetzung 1+2 (`docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`, „pushfähig: nein“): Nr. 32–35 angenommen und behoben, Tests ergänzt (Python 1.337 grün, vitest grün bis auf 5 Social-Tests mit fehlendem lokalem Paket).
 - 18.12.2026: Prompt für die Cursor-Nachprüfung der Korrekturen 32–35 in Anhang D.
+- 18.12.2026: Cursor-Nachprüfung (Bericht ergänzt, „pushfähig: nein“): 32–34 behoben bestätigt; Nr. 36 behoben, Nr. 37 angepasst behoben; Prompt für die zweite Nachprüfung in Anhang D. Python 1.340 Tests grün.

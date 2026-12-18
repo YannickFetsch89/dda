@@ -116,3 +116,24 @@ class JsonLdVerdraengtListeNichtTest(unittest.TestCase):
         self.assertEqual(len(marc), 1)  # JSON-LD-Doppel mit gleichem Titel entfällt
         self.assertEqual((marc[0]["datum"], marc[0]["datum_bis"], marc[0]["ort"]),
                          ("2026-09-12", "2027-01-24", "K20 Grabbeplatz"))
+
+
+class JsonLdKurzerTitelTest(unittest.TestCase):
+    """Cursor-Befund 37: JSON-LD-Ausstellung ohne den Untertitel der Liste ist kein zusätzliches Event."""
+
+    def lesen(self, json_ld: str) -> list[str]:
+        html = FIXTURE["liste"].replace("<body>", "<body>" + json_ld)
+        return [e["titel"] for e in k._ausstellungen_lesen(BeautifulSoup(html, "html.parser"), HEUTE,
+                                                           FIXTURE["details"].get)]
+
+    def test_kurzer_titel_mit_laufzeit_entfaellt(self):
+        titel = self.lesen("""<script type="application/ld+json">{"@type": "ExhibitionEvent", "name": "Playground",
+            "startDate": "2026-04-25", "endDate": "2027-05-09"}</script>""")
+        self.assertEqual(len(titel), 4)
+        self.assertNotIn("Playground", titel)
+
+    def test_termin_mit_ausstellungstitel_am_anfang_bleibt(self):
+        titel = self.lesen("""<script type="application/ld+json">{"@type": "Event",
+            "name": "Thomas Schütte – Dialogführung", "startDate": "2026-12-20"}</script>""")
+        self.assertIn("Thomas Schütte – Dialogführung", titel)
+        self.assertEqual(len(titel), 5)

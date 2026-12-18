@@ -6,10 +6,11 @@ Beide Häuser werden über dieselbe Programm-Seite abgedeckt.
 K20 – Grabbeplatz 5, 40213 Düsseldorf
 K21 – Ständehausstr. 1, 40217 Düsseldorf
 
-Strategie:
-1. Primär: JSON-LD structured data (schema.org/Event)
-2. Fallback: __NEXT_DATA__ JSON (Next.js App)
-3. Fallback: HTML-Parsing der Programm-Liste
+Strategie (Plan Ausstellungen 4.1, Cursor-Befund 32):
+1. Ausstellungsliste mit Detailseiten – immer (Haus, Laufzeit, ende_offen)
+2. JSON-LD (schema.org/Event) nur ergänzend, für Titel, die die Liste nicht hat
+3. Fallback: __NEXT_DATA__ JSON (Next.js App), nur wenn 1 und 2 leer sind
+4. Veranstaltungskalender (/de/calendar/): Führungen, Workshops, Aktionen
 
 URL: https://www.kunstsammlung.de/de/exhibitions/
 Erstellt: 2026-03-05
@@ -605,7 +606,19 @@ def _ausstellungen_lesen(soup: BeautifulSoup, heute: date, detail_laden=None) ->
     events = _events_aus_ausstellungsliste(soup, heute, detail_laden)
     logger.info("Ausstellungsliste: %d Ausstellungen", len(events))
     bekannt = {_titel_schluessel(e["titel"]) for e in events}
-    zusatz = [e for e in _events_aus_json_ld(soup, heute) if _titel_schluessel(e["titel"]) not in bekannt]
+
+    def schon_in_der_liste(e: dict) -> bool:
+        schluessel = _titel_schluessel(e["titel"])
+        if schluessel in bekannt:
+            return True
+        # Mehrtägiger JSON-LD-Eintrag ohne den Untertitel der Liste („Playground“ ↔ „Playground. Ein Spielplatz …“,
+        # Cursor-Befund 37): gleicher Titelanfang. Nur bei Laufzeiten – ein Termin „Thomas Schütte – Dialogführung“
+        # beginnt auch mit dem Ausstellungstitel und ist trotzdem ein eigenes Event.
+        if not (e.get("datum_bis") and e["datum_bis"] > e["datum"]) or len(schluessel) < 5:
+            return False
+        return any(b.startswith(schluessel) or schluessel.startswith(b) for b in bekannt)
+
+    zusatz = [e for e in _events_aus_json_ld(soup, heute) if not schon_in_der_liste(e)]
     if zusatz:
         logger.info("JSON-LD: %d weitere Events", len(zusatz))
     return events + zusatz

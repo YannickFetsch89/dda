@@ -240,3 +240,23 @@ class AusstellungSpeichernTest(unittest.TestCase):
         zeilen = {z["id"]: z for z in sichtbar(db)}
         self.assertEqual(len(zeilen), 2)
         self.assertIsNone(zeilen["a"]["uhrzeit"])  # die Ausstellung bekommt die Uhrzeit der Eröffnung nicht
+
+    def test_eroeffnung_ueber_den_slug_bleibt_eigenes_event(self):
+        # Cursor-Befund 36: In der echten Datenbank hat die Ausstellung einen Slug aus Titel, Ort und Beginn. Die
+        # Eröffnung am Beginn-Tag bekommt denselben – _slug_pruefen darf sie nicht in die Ausstellung legen.
+        from pipeline.slug_generator import slug_fuer_event
+        slug = slug_fuer_event(self.ausstellung())
+        self.assertTrue(slug)
+        db = FakeDb([{**self.ausstellung(), "id": "a", "slug": slug, "datum_bis": "2027-04-11", "ende_offen": False,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        # anderer Titel-Schreibweise, damit Schritt 1 (Titel + Datum + Ort) nicht trifft und der Slug-Abgleich zählt
+        eroeffnung = self.ausstellung(titel="THOMAS SCHÜTTE", uhrzeit="19:00",
+                                      quelle_url="https://www.kunstsammlung.de/de/calendar/x")
+        self.assertEqual(slug_fuer_event(eroeffnung), slug)
+        speichern(db, [eroeffnung])
+        zeilen = {z["id"]: z for z in sichtbar(db)}
+        self.assertEqual(len(zeilen), 2)
+        self.assertIsNone(zeilen["a"]["uhrzeit"])
+        neu = next(z for i, z in zeilen.items() if i != "a")
+        self.assertEqual(neu["slug"], f"{slug}-b")

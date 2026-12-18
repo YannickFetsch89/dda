@@ -451,7 +451,8 @@ def _uhrzeit_hhmm(wert: Optional[str]) -> Optional[str]:
     return str(wert)[:5]
 
 
-def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str]) -> tuple[Optional[dict], str]:
+def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str],
+                  neu: Optional[dict] = None) -> tuple[Optional[dict], str]:
     """
     Prüft einen neuen Slug gegen bereits gespeicherte Events.
 
@@ -459,6 +460,11 @@ def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str]) -> tuple[Optio
       gleicher Uhrzeit (oder fehlt bei einem der beiden die Uhrzeit), ist es dasselbe Event
       aus einer anderen Quelle → dieses Event wird zur Anreicherung zurückgegeben.
     - Sonst ist es eine weitere Vorstellung am selben Tag → erster freier Slug (-b, -c …).
+    - Ausstellung (Laufzeit) und Einzeltermin mit Uhrzeit sind nie dasselbe Event (_laufzeit_und_termin, Cursor-Befund
+      36): die Eröffnung am Beginn-Tag hat denselben Slug wie die Ausstellung, bekommt aber einen eigenen (-b).
+
+    Args:
+        neu: das neue Event (für datum/datum_bis); ohne Angabe gilt nur die Uhrzeit-Regel
 
     Returns:
         (bestehendes_event_oder_None, freier_slug)
@@ -485,6 +491,9 @@ def _slug_pruefen(db: Client, basis: str, uhrzeit: Optional[str]) -> tuple[Optio
     neue_zeit = _uhrzeit_hhmm(uhrzeit)
     for kandidat in kandidaten:
         alte_zeit = _uhrzeit_hhmm(kandidat.get("uhrzeit"))
+        # datum steht nicht in der Select – der Slug enthält den Tag, es ist der des neuen Events
+        if neu is not None and _laufzeit_und_termin({**kandidat, "datum": neu.get("datum")}, neu):
+            continue
         if neue_zeit is None or alte_zeit is None or neue_zeit == alte_zeit:
             logger.info(
                 "Duplikat über Slug erkannt: '%s' (%s) – wird angereichert statt neu angelegt",
@@ -648,7 +657,8 @@ def events_speichern(events: list[dict]) -> dict:
                     # Umlaute, Satzzeichen und kürzt den Ort – so fallen Duplikate aus anderen Quellen auf
                     # ("DIE MÖWE" vs. "Die Möwe"). Gleiche Uhrzeit = Duplikat, andere Uhrzeit = weitere Vorstellung.
                     if datensatz.get("slug"):
-                        bestehendes, freier_slug = _slug_pruefen(db, datensatz["slug"], datensatz.get("uhrzeit"))
+                        bestehendes, freier_slug = _slug_pruefen(db, datensatz["slug"], datensatz.get("uhrzeit"),
+                                                                 datensatz)
                         if bestehendes is None:
                             datensatz["slug"] = freier_slug
 

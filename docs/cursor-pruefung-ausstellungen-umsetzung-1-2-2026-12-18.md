@@ -4,6 +4,8 @@ Geprüft am 18.12.2026 auf `claude/fork-scraper-6874a2`, Commits `7e82dcc` (Schr
 
 **Ergebnis:** 1 hoch, 1 mittel, 2 niedrig. pushfähig: nein.
 
+Nachprüfung (Commit `2de4796`): Befunde 32, 33 und 34 behoben, 35 nur in Schritt 1. Neu: 1 mittel, 1 niedrig. pushfähig: nein. Abschnitt „Nachprüfung“.
+
 ## Befunde
 
 | Nr. | Schwere | Stelle | Befund | Vorschlag |
@@ -127,5 +129,52 @@ Die SQL ist ausgeführt. Der erste Lauf legt für die vier Ausstellungen **neue*
 Rausgegangen-Kopien bleiben bis Schritt 5 eigene Events. Sie stehen neben der neuen Spanne. Das ist der Plan, kein Datenverlust.
 
 Abnahme „beim nächsten Lauf keine neue Zeile“: ja, solange Titel, Beginn und Haus gleich bleiben (`test_gleiche_zeile_in_jedem_lauf`). Der erste Lauf erzeugt die vier Zeilen erst. „4 laufende Ausstellungen mit Spanne und Haus“ gilt auf dem Stand von Anhang C, weil JSON-LD dort nichts behält und die Liste läuft. Sobald die Seite ein behaltenes JSON-LD-Event hat, gilt die Abnahme nicht mehr (Befund 32).
+
+pushfähig: nein
+
+---
+
+## Nachprüfung
+
+Commit `2de4796` gegen `c7698d7`, gelesen am 18.12.2026. Kein Code geändert. Die Punkte 1–10 der ersten Prüfung sind nicht schlechter geworden: `laufzeit.py`, die Filter, W7, Haus/Titel/Dauerausstellung, die Anzeige „Ende offen“, Social und die Meldungs-Mail sind unverändert. Der Modulkommentar von `kunstsammlung.py:8–12` beschreibt die alte Reihenfolge (JSON-LD zuerst); `scrape` tut das nicht mehr.
+
+### 32 behoben
+
+`_ausstellungen_lesen` holt die Liste mit Detailseiten immer und hängt JSON-LD nur an, wenn der Titelschlüssel noch nicht vorkommt (`kunstsammlung.py:605–611`). `__NEXT_DATA__` läuft nur, wenn diese Liste leer ist (`:638–640`). Der Test `JsonLdVerdraengtListeNichtTest` (`tests/test_kunstsammlung_ausstellungen.py:102–118`) hält Franz Marc aus der Liste (Spanne, K20) und nimmt die Führung aus JSON-LD dazu.
+
+Der Schlüssel (`:594–596`) lässt nur Buchstaben und Ziffern übrig, klein. Zwei verschiedene Ausstellungen fallen nur zusammen, wenn sie sich ausschließlich in Leerzeichen oder Satzzeichen unterscheiden („Thomas Schütte“ und „Thomas Schütte!“). Das ist an diesem Haus kein realistisches Paar. Ein Untertitel nur auf einer Seite lässt das Doppel durch: „Playground“ und „Playground. Ein Spielplatz …“ sind verschiedene Schlüssel. Die Listen-Zeile bleibt; die JSON-LD-Zeile kommt zusätzlich, mit anderem Titel und oft anderem Ort (`_ort_erkennen`, `:143–158`). Heute trifft das die vier laufenden Ausstellungen nicht: JSON-LD ohne `endDate` und mit Beginn vor heute wird vorher verworfen (`:198–200`, Anhang C). Eine künftige Ausstellung mit kurzem JSON-LD-Namen würde doppelt gespeichert. Befund 37.
+
+### 33 behoben
+
+Der Schalter geht in beide Richtungen, aber nur wenn die Spalte geladen wurde (`bearbeiten.tsx:121`). Abgewählt fehlt das Feld in den Formulardaten; verglichen wird trotzdem mit `e.ende_offen`, wie bei „abgesagt“ (`:115–116`).
+
+Zusammenspiel mit `updateBauen` (`events.ts:175–177`):
+
+- Schalter bleibt an, neues Ende: der Client schickt `ende_offen` nicht mit. Der Server setzt es auf false und schützt beide Felder.
+- Schalter abgewählt und neues Ende: der Client schickt `false` mit. Die Server-Regel greift nur, wenn `ende_offen` fehlt, und lässt den mitgeschickten Wert stehen.
+- Nur abwählen, Datum unverändert: `false` wird gespeichert und geschützt.
+
+### 34 behoben, Erinnerung tragbar
+
+Der Dialog nennt bei offenem Ende kein Datum (`push.tsx:284–286`). „Tag ändern“ aus der Merkliste gibt `endeOffen` mit (`:352`). Herz, Karte und Eventseite reichen es durch (`client.tsx:56`, `karten.tsx:105`, `page.tsx:154`). Das Magazin gibt der KI bei `ende_offen` kein `datum_bis` (`magazin-auswahl.ts:63`); `pipeline/magazin.py:475` kopiert nur noch dieses Feld.
+
+Keine weitere Stelle nennt das vorläufige Ende als „bis …“. Karten und Eventseite bleiben bei „Ende offen“. Der Merk-Dialog begrenzt die Datumsauswahl weiter auf `datumBis` (`push.tsx:294`); das ist das Fenster, kein angezeigtes Datum. „Erlebt“ sortiert nach dem Endtag (`mein-bereich.tsx:220`), ohne ihn hinzuschreiben.
+
+Die Erinnerung ohne gewählten Tag bleibt am Vorabend von `datum_bis` (`pipeline/push_versand.py:148` und `:158`). Bei offenem Ende wandert dieses Datum mit jedem Lauf um zehn Tage weiter. Die Erinnerung rutscht mit und fällt erst, wenn die Quelle die Ausstellung nicht mehr führt und das letzte vorläufige Ende erreicht ist. Ein selbst gewählter Tag erinnert weiter am Vorabend dieses Tags. Das ist tragbar: es steht kein falsches Enddatum im Text, und die Erinnerung ohne Tag kommt nicht mitten in der Laufzeit.
+
+### 35 nur in Schritt 1 behoben
+
+`_laufzeit_und_termin` (`client.py:161–171`) trennt eine Spanne und einen Termin mit Uhrzeit. `datum` kommt aus dem Suchwert, weil die Abgleich-Select es nicht lädt (`:625–626`). Ohne geladenes `datum_bis` bleibt die alte Regel (`:167–168`, Test `test_laufzeit.py:242–244`). Der Test durch `events_speichern` legt die Eröffnung als zweite Zeile an (`test_uhrzeit_verlegt_2026_12_10.py:235–242`). Die gespeicherte Zeile in diesem Test hat keinen Slug.
+
+Die Regel trifft auch andere mehrtägige Events: Festival oder Markt mit `datum_bis` und ein Einzeltermin mit Uhrzeit am ersten Tag, gleicher Titel und Ort, bleiben zwei Zeilen. Das ist dieselbe Entscheidung wie bei der Ausstellung und hier richtig. Zwei Spannen, oder eine Spanne und eine Tageszeile ohne Uhrzeit, fallen weiter zusammen (`:168–169`). Eine Spanne, die selbst schon eine Uhrzeit hat, nimmt einen Einzeltermin mit Uhrzeit ebenfalls nicht mehr auf, auch bei gleicher Uhrzeit. Kunstsammlung-Ausstellungen haben keine Uhrzeit; für sie ändert das nichts.
+
+In der echten Datenbank hat die Ausstellung einen Slug aus Titel, Ort und Beginn (`slug_generator.py:102–108`). Die Eröffnung am Beginn-Tag bekommt denselben Slug. `_slug_pruefen` behandelt eine fehlende Uhrzeit als dasselbe Event (`client.py:488`) und gibt die Ausstellung zurück. Die Anreicherung schreibt die Uhrzeit der Eröffnung darauf (`:231`). Schritt 1b und der Ähnlichkeitsabgleich tun das bei gleicher Quelle und verschiedener Uhrzeit nicht (`deduplication.py:249–252`). Der Test sieht das nicht, weil die Ersatzzeile keinen Slug hat. Befund 36.
+
+### Neue Befunde
+
+| Nr. | Schwere | Stelle | Befund | Vorschlag |
+|---|---|---|---|---|
+| 36 | mittel | `database/client.py:486–493` | Befund 35 gilt nur für den Titel-Abgleich in Schritt 1. Dieselbe Eröffnung läuft über den Slug wieder in die Ausstellung, sobald die Zeile einen Slug hat. | Dieselbe Regel `_laufzeit_und_termin` in `_slug_pruefen`. Test mit gesetztem Slug an der Ausstellungszeile. |
+| 37 | niedrig | `kunstsammlung.py:594–608` | Ein JSON-LD-Name ohne den Untertitel der Liste ist ein anderer Schlüssel und wird zusätzlich gespeichert. | JSON-LD-Ausstellung verwerfen, wenn ihr Schlüssel im Listenschlüssel steckt oder umgekehrt. Test mit „Playground“ gegen „Playground. Ein Spielplatz …“. |
 
 pushfähig: nein
