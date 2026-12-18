@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. **Schritt 3 gebaut und am 18.12.2026 gepusht, mit Umsetzungsnotiz D12 (Anhang D, Abschnitt Schritt 3); Cursor-Prüfung „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md`).** Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. **Schritt 3 gebaut und am 18.12.2026 gepusht, mit Umsetzungsnotiz D12 (Anhang D, Abschnitt Schritt 3); Cursor-Prüfung „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md`).** **Schritt 4 (Kulturportal) gebaut, nicht gepusht (Anhang D, Abschnitt Schritt 4).** Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -794,6 +794,18 @@ Schwere und Vorschlag. Mindestens:
 Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md und gib an: „pushfähig: ja/nein“.
 ```
 
+### Schritt 4 (18.12.2026, nicht gepusht)
+
+- **D13 Kulturportal:** `endDate` wird vor der Datumsprüfung gelesen; dieselbe Regel `json_ld_zeitfelder` wie in den
+  JSON-LD-Zweigen (Beginn vor heute nur ohne Ende ab heute verwerfen; laufend: echter Beginn, keine Uhrzeit,
+  `ende_offen` false). Laufend nur mit Datum **mit Jahr** (Microdata `startDate` oder Text „1.11. | 2026“): das beim Text
+  ohne Jahr geschätzte Jahr könnte zwischen zwei Läufen kippen und eine neue Zeile erzeugen. Die Jahresschätzung nutzt
+  jetzt das übergebene `heute` statt `date.today()` (im Lauf derselbe Tag, in Tests fest). Das Fenster `vorschau_ende`
+  gilt weiter nur für den Beginn.
+- **Abnahme:** lokaler Lauf 18.12. (nur lesend): 12 Teaser, 0 mit Ende – wie Schritt 0 (Anhang C). Das KI-Kontingent
+  ändert sich nicht. Tests `tests/test_kulturportal_laufzeit.py`; Python 1.370 grün.
+- Keine Änderung der Speicherlogik; eigene Cursor-Prüfung laut Abschnitt 5 erst nach Schritt 5 (zusammen mit 3–5).
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -829,3 +841,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-1
 - 18.12.2026: Schritt 3 gebaut (Stadtbüchereien-Spanne, JSON-LD-Regel, Umsetzungsnotiz D12 zur Speicherlogik), nicht gepusht; Prüfauftrag für Cursor in Anhang D.
 - 18.12.2026: Cursor-Prüfung Schritt 3 „pushfähig: ja“, keine Befunde.
 - 18.12.2026: Schritt 3 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy erfolgreich).
+- 18.12.2026: Schritt 4 gebaut (Kulturportal, D13), nicht gepusht; Abnahme wie Schritt 0 (12 Teaser, 0 mit Ende).
