@@ -3,8 +3,9 @@
 Grundlage: `docs/plan-ausblick-highlights-2026-12-18.md` (Bauplan, Anhang A0; Nachprüfung Anhang A1), `CLAUDE.md`.
 Nichts geändert außer diesem Bericht. Nicht gepusht.
 
-**Nachprüfung:** Abschnitt unten (Befunde 14–17 eingearbeitet).
-**Vollprüfung:** Abschnitt am Ende; Ergebnis **baubereit: nein** (Befunde 18–21).
+**Nachprüfung:** Befunde 14–17.
+**Vollprüfung:** Befunde 18–24.
+**Zweite Vollprüfung:** Abschnitt am Ende; Ergebnis **baubereit: nein** (Befund 25).
 
 Gelesen und gegen den Code gehalten: Design-Referenz
 `docs/mockups/ausblick-highlights-2026-12-18.html` (als Datei; Browser `file://` war gesperrt,
@@ -516,10 +517,127 @@ Vorschlag: Schritt 7 um Whitelist, Prüfregeln und Tests ergänzen.
 
 ### Gesamturteil Vollprüfung
 
+baubereit: **nein** *(Stand A2; 18–24 danach eingearbeitet – siehe Zweite Vollprüfung)*
+
+Blocker damals: Befunde **18–21**. 22–24 niedrig.
+
+---
+
+## Zweite Vollprüfung (18.12.2026, Anhang A3)
+
+Grundlage: Plan-Stand „Cursor-Befunde 1–24 eingearbeitet“, Historie Z. 182–186. Erneut der ganze Plan
+E1–E21, Abschnitt 4, Schritte 0–8, Abnahme 1–16, Risiken; Mockup (jetzt ohne `open`, Chip
+`aria-expanded="false"`, JS Z. 315–319); Kalender-Plan (Entwurf); `docs/highlights/*.csv`;
+bisheriger Bericht. Code wie A2 plus `orte.ts`, `admin/events.ts`, `admin/empfehlungen.ts`,
+`admin/orte.ts` (`STAMMDATEN_FELDER`). Nichts geändert außer diesem Bericht. Nicht gepusht.
+
+Maßstab: **baubereit: ja** nur ohne offene **hoch**/**mittel**.
+
+### Bestätigung Korrekturen 18–24
+
+| Nr. | Erledigt? | Beleg |
+|---|---|---|
+| 18 kein Haus-Interesse | ja | E13 Z. 54; Abschnitt 4 Z. 91–94 nur Merkliste-Haus |
+| 19 Python-Näherung | ja | E11 Z. 52; Schritt 4 Z. 108 |
+| 20 Mockup eingeklappt | ja | Mockup Z. 198 ohne `open`; Plan-Kopf Z. 3; Chip Z. 193 |
+| 21 `ausblick_highlight` | ja | E9, Abs. 4, Schritte 0/3/7 durchgängig |
+| 22 Ladepfade Kapazität/Quellen | ja | Schritt 3 Z. 107 |
+| 23 Admin-Whitelists | ja | Schritt 7 Z. 113 |
+| 24 Abnahme 11–15 | ja | Abnahme Z. 135–142 |
+
+### Sechs Pflichtfragen
+
+**1. Baubar?** Ja, gegen den bestehenden Schnitt: `istAusblickEvent`/`ausblickLaden`, Pools,
+`eventsZuordnen`, `kontoRoute`+GRANT, Merk-Weg, `schalter.ts`, Admin-Whitelists
+(`BEARBEITBAR` / `STAMMDATEN_FELDER`). Kalender weiter Entwurf → Schritt 5b/Risiko. Python-Näherung
+E11 ist baubar und bewusst weiter als TS (siehe unten). Ein offener Regelkonflikt E8↔E9 (Befund 25)
+muss vor dem Bau im Plan geklärt sein, sonst sind Tests/Abnahme 11 nicht eindeutig.
+
+**2. Widersprüche?** E8 Caps vs. E9 „ja immer dabei“ unklar bei &gt;4 „ja“ je Haus (25). Sonst:
+Mockup↔E1 OK; `ausblick_highlight` konsistent und klar von `highlight_der_woche`/
+`orte.highlight`/`empfehlungen` getrennt; persönliche Gründe im Mockup (Konzerte/Klassik/Comedy/
+Fortuna gemerkt) passen zu Kategorie/Unterkategorie/Merkliste ohne Haus-Interesse; E11-Näherung
+widerspricht `istAusblickEvent` nicht (nur weiter, Nutzung nur bei echten Kandidaten).
+
+**3. Fehlende Schritte?** Keine strukturelle Lücke. Feinschliff: Orte-Whitelist explizit
+`STAMMDATEN_FELDER` nennen (26); Merkmale in E13 vs. Abschnitt 4 (27). Datenschutz, Tests, App,
+Dunkelmodus, Leistung, Rückweg sind abgedeckt.
+
+**4. Zahlen?** 12 / 8+4 / Dedup / 4/6/1 / Schwelle 25 / Seitengröße / Kosten E11 (inkl. ~2.200
+Näherung) stimmig. CSV 241/43. Caps vs. Redaktion: siehe 25.
+
+**5. Sicherheit / Datenschutz?** Unverändert in Ordnung (Auth, Origin, `no-store`, eigene Zeile,
+Einwilligung, sensibel, Vergangenheit über `eventsFuerIds`). Datenschutz in Schritt 6/E15.
+
+**6. Abnahme?** 1–16 prüfbar und deutlich vollständiger als vor 24. Nach Klärung 25 ist Abnahme 11
+eindeutig testbar.
+
+### Korrekturen 18–24 – gezielte Widerspruchsprüfung
+
+**E11-Näherung vs. `istAusblickEvent`:** Echte Kandidaten brauchen u. a. `ortIds` aus
+`spielstaettenLaden` (`typ = "spielstaette"` only, `spielstaetten-daten.ts` Z. 47) und Rang ≤ 2,
+Grundstufe 3, kein Stamm (`ausblick.ts` Z. 35–37). Die Näherung (Spielstätte **oder** Club, Bild,
+nicht abgesagt/abgelehnt) ist echt weiter; Clubs liegen heute gar nicht in `ortIds`, sind also nur
+Mehrkosten, kein Verpassen. „Verpasst keinen“ hält für den aktuellen Ausblick-Kreis. Scoring nutzt
+`bekanntheit` nur bei echten Kandidaten – kein Widerspruch, höchstens Kostenrisiko (28).
+
+**`ausblick_highlight` überall:** E9, Abs. 4, SQL-Schritt 0, Select-Schritt 3, Admin-Schritt 7 –
+kein Rest `events.highlight` als Redaktionsfeld. Passt zu `empfehlungen.ts` (weiter
+`highlight_der_woche`) und `orte.highlight` (Freitext).
+
+**Persönliche Punkte / Mockup-Gründe:** Kein „Haus aus Interessen“. Mockup-Gründe sind
+Unterkategorie/Kategorie („Konzerte“, „Klassik“, „Comedy“) und Merkliste („Fortuna gemerkt“) –
+deckungsgleich mit Abschnitt 4. Merkmale: in E13 genannt, in Abschnitt 4 ohne Punkte (27).
+
+### Neue Befunde (ab 25)
+
+### 25. mittel · Plan E8 / E9 / Abnahme 11 · Caps vs. Redaktion „ja“
+
+E8: höchstens 4 je Haus / 6 je Kategorie. E9: „ja“ ist **immer** dabei und zählt in die 12.
+Abnahme 11 verlangt beides. Unklar, ob fünf redaktionelle „ja“ derselben Oper alle erscheinen
+(E8 gebrochen) oder ob Caps auch „ja“ begrenzen (E9 „immer“ relativ).
+
+Vorschlag: Festschreiben z. B. „Caps gelten auch für `ausblick_highlight = ja` (höchstens 4 ja je
+Haus); überschüssige ja nach Beliebtheit / Datum weglassen“ **oder** „ja bricht Caps, Caps nur für
+die restliche Auswahl“. In Schritt 3 und Abnahme 11 denselben Satz.
+
+### 26. niedrig · Plan Schritt 7 · Orte-Whitelist heißt `STAMMDATEN_FELDER`
+
+Schritt 7 sagt „Orte-Bearbeitung“; Code: `STAMMDATEN_FELDER` in `web/lib/admin/orte.ts` Z. 33–49
+(nicht `BEARBEITBAR`). Kapazität gehört dorthin (oder eigene Pflege), nicht in Events-Whitelist.
+
+Vorschlag: Schritt 7 um `STAMMDATEN_FELDER` (+ ggf. separates Kapazitäts-UI) ergänzen.
+
+### 27. niedrig · Plan E13 vs. Abschnitt 4 · Merkmale ohne Punkte
+
+E13 listet Merkmale als Interessendaten; Abschnitt 4 vergibt keine Merkmal-Punkte (`fuer-dich.ts`
+tut das, Z. 183–192). Nutzer nur mit Merkmalen (z. B. „abends“) bekommen keine persönlichen
+Punkte.
+
+Vorschlag: Merkmal-Punkte (z. B. 5) in Abschnitt 4 **oder** Merkmale aus dem E13-Satz streichen.
+
+### 28. niedrig · Plan E11 · Kostenformulierung Nachlauf
+
+„Zusätzliches Feld in einer ohnehin laufenden Anfrage“ gilt für neue `status=neu`-Läufe; der
+Nachlauf ~2.200 Events sind eigene Haiku-Aufrufe. Die Größenschätzung bleibt plausibel, die
+Formulierung vermischt beides.
+
+Vorschlag: Zwei Sätze (täglich vs. Nachlauf). Optional Risiko: Näherung inkl. Clubs ohne
+Ausblick-Nutzen.
+
+### Geprüft ohne neuen Befund (Kern)
+
+- E1–E7, E10, E12, E14–E21 inkl. Sticky, Kalender-Abhängigkeit, Sitemap/E18, GRANT/E15, Dedup 8+4.
+- Mockup eingeklappt + Chip/`#highlights`.
+- Abnahme 1–16 (bis auf E8/E9-Klärung in 11).
+- Risiken/Rückweg; Historie A3.
+
+### Gesamturteil Zweite Vollprüfung
+
 baubereit: **nein**
 
-Blocker für die Freigabe zum Bau: Befunde **18–21** (Haus-Signal, KI-Kandidaten in Python, Mockup-
-Default, Spaltenname/Admin). 22–24 niedrig mit einarbeiten oder im Bau. Befunde 1–17 sind im
-Plan-Text erledigt. Nach Nachzug von 18–21 kurze Bestätigung; dann Freigabe und Bau; Umsetzung
-danach Anhang A.
+Ein **mittel**-Punkt bleibt: **Befund 25** (E8 Caps vs. E9 Redaktion „ja“). Nach einem klaren Satz
+im Plan dazu ist der Bauplan freigabefähig; 26–28 können mit oder im Bau. Befunde 1–24 sind
+eingearbeitet und erzeugen keine weiteren Blocker (E11-Näherung und `ausblick_highlight` ok,
+Mockup-Gründe ok).
 )
