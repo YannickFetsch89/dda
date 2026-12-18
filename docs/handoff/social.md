@@ -65,6 +65,10 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
   Karussell und Reel 5, `#visitduesseldorf` fest in der Liste. Lehnt Meta Markierungen ab, geht der Post ohne raus.
   Facebook-Texte ohne @-Erwähnungen. Wirkt erst, wenn `orte.instagram` Handles hat (Orte-Sitzung). Beobachten:
   Story-Markierungen (Cursor-Befund 5).
+- **18.12.: Story „Heute“ nimmt zuerst alle Tipp-Markierungen des Tages** (`rangliste` in `web/lib/social/auswahl.ts`,
+  Plan-Ergänzung in Abschnitt 4, Tabelle der Slots). Anlass 19.12.: sechs markierte Tipps, der Startseiten-Tipp
+  (100blumen) hatte ein zu kleines Bild (957 × 671, Mindestmaß 800), danach rückten die Picks nach (Whale Songs).
+  Weiterhin gilt die Bildprüfung: Tipps mit zu kleinem, fehlendem oder gesperrtem Bild fallen raus.
 
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
