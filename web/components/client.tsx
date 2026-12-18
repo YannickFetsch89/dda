@@ -39,7 +39,7 @@ function erstesMerkenMelden() {
  */
 export function HerzButton({
   id, titel, gross = false, laufzeit,
-}: { id: string; titel: string; gross?: boolean; laufzeit?: { datum: string; datumBis: string | null } }) {
+}: { id: string; titel: string; gross?: boolean; laufzeit?: { datum: string; datumBis: string | null; endeOffen?: boolean } }) {
   const gemerkt = useMerkliste().includes(id);
   return (
     <button
@@ -53,7 +53,7 @@ export function HerzButton({
         const jetztGemerkt = merkenUmschalten(id);
         if (jetztGemerkt) erstesMerkenMelden();
         if (jetztGemerkt && APP_PUSH && laufzeit?.datumBis && istApp() && kontomodus()) {
-          wannVormerken({ id, titel, datum: laufzeit.datum, datumBis: laufzeit.datumBis }, heuteBerlin());
+          wannVormerken({ id, titel, datum: laufzeit.datum, datumBis: laufzeit.datumBis, endeOffen: laufzeit.endeOffen }, heuteBerlin());
         }
       }}
     >

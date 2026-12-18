@@ -728,12 +728,21 @@ def vorlage(t: Termin) -> str:
     return VORLAGEN_SERIE.get(t.serie or "") or VORLAGEN[t.slot]
 
 
+def _event_eingabe(e: dict, felder: tuple) -> dict:
+    """Event-Felder für den Text; bei offenem Ende (Plan Ausstellungen 4.8) ohne das vorläufige datum_bis."""
+    d = {k: e.get(k) for k in felder}
+    if e.get("ende_offen"):
+        d["datum_bis"] = None
+        d["ende_offen"] = True
+    return d
+
+
 def eingabe_bauen(t: Termin, events: list[dict], beitrag_titel: str | None, hinweise: list[str] | None = None,
                   zahlen: dict | None = None) -> str:
     felder = ("id", "titel", "datum", "datum_bis", "uhrzeit", "ort", "kategorie", "gratis", "preis",
               "beschreibung_kurz", "ort_instagram")
     d: dict[str, Any] = {"slot": t.slot, "serie": t.serie or "klassisch", "posttag": t.tag.isoformat(),
-                         "beitrag_titel": beitrag_titel, "events": [{k: e.get(k) for k in felder} for e in events]}
+                         "beitrag_titel": beitrag_titel, "events": [_event_eingabe(e, felder) for e in events]}
     if zahlen:
         d["zahlen"] = {"gesamt": zahlen.get("gesamt"), "balken": zahlen.get("balken")}
     if hinweise:

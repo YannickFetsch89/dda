@@ -1,6 +1,6 @@
 # Handoff: Scraper (Event-Quellen, täglicher Lauf) und Partnerlinks
 
-**Stand:** 17.12.2026 · Bereichs-Sitzung „Scraper“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 18.12.2026 · Bereichs-Sitzung „Scraper“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Ein Lauf alle 3 Tage holt Events aus 82 Quellen (Häuser, Ticketing, Portale, Aggregatoren; Rausgegangen als letzte Quelle),
@@ -52,9 +52,27 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    Regel „Unix-Tag durch 3 teilbar“ übersprang ihn (W5, letzter Lauf 12.12.). `scrape.yml`, Job `rhythmus`: läuft jetzt,
    wenn der letzte Pipeline-Lauf (Erfolg/Fehler/Zeitüberschreitung, über die GitHub-API) ≥ 3 Kalendertage (UTC)
    zurückliegt; API nicht erreichbar → alte Regel. Cron 04:17 statt 05:00 UTC. Lauf am 17.12. von Hand gestartet
-   (Run 50072464070) – Ergebnis, Warnungen und Logzeile „Geänderte Uhrzeiten“ prüfen.
-0. Plan Ausstellungen (`docs/plan-ausstellungen-2026-12-10.md`): Cursor-Runden 1–4 eingearbeitet und geprüft, Q1–Q7 und
-   Nr. 16 entschieden (Q2: rollierendes Ende 4.8). **Steht zur Freigabe**; danach Schritt 0 (Messung, nur lesen).
+   (Run 50072464070), erfolgreich. Warnungen des Laufs 17.12. bearbeitet (live 80e5713): Fortuna lädt ohne
+   networkidle-Abbruch (`_seite_laden`), W4 nicht mehr nach erkannter Pause (StartupDorf; Python + Admin, gemeinsame
+   Fixture). Weltkunstzimmer (einmal HTTP 500), Tor 3 und Philara (Programm zu Ende) ohne Fehler. **Nach dem Lauf am
+   20.12. prüfen:** W1 Fortuna und W4 StartupDorf weg?
+0. Plan Ausstellungen (`docs/plan-ausstellungen-2026-12-10.md`): **freigegeben 18.12.**, Cursor-Runden 1–6 geprüft,
+   Q1–Q7, Nr. 16, 24, 29–31 entschieden. Schritt 0 erledigt (Anhang C). **Schritt 1 + 2 gebaut, nicht gepusht;
+   Cursor-Prüfung der Umsetzung erledigt (`docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`), Nr. 32–38
+   behoben, zweite Nachprüfung „pushfähig: ja“; am 18.12. auf den Hauptbranch gepusht (Deploy).** Als Nächstes:
+   „Quelle testen“ Kunstsammlung (nur mit OK), Abnahme Schritt 2: 4 Ausstellungen, zweiter Lauf ohne neue Zeile;
+   danach Schritt 3 (Stadtbüchereien). Schritt 1:
+   `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
+   `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
+   Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests
+   `tests/test_laufzeit.py`. SQL `database/ausstellungen_ende_offen_2026-12-18.sql` **ausgeführt (18.12.)**.
+   Schritt 2: `scraper/tier2/kunstsammlung.py` liest Haus und Laufzeit von den Detailseiten (eine Zeile je Ausstellung,
+   Beginn = echter Beginn), Website zeigt „Ende offen“ (Pool, Meta-Zeile, Eventseite, JSON-LD), Admin-Schalter
+   `ende_offen`, Social-Eingabe ohne vorläufiges Ende; Tests `tests/test_kunstsammlung_ausstellungen.py`,
+   `web/tests/ende-offen.test.ts`. Lokal fehlt `@anthropic-ai/sdk` in `web/node_modules` (5 Social-Tests rot, nicht
+   von dieser Änderung). Nach dem Push: „Quelle testen“ Kunstsammlung, Abnahme Abschnitt 5.
+0a. Sensible Events: Bierbrauer-Ausstellung (Maxhaus, VisitDüsseldorf-Tageszeilen) als Ausnahme –
+   `database/sensibel_ausnahme_bierbrauer_2026-12-18.sql` – vom Auftraggeber ausgeführt (18.12.).
 0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., **live 0a82f0a**, Cursor-geprüft): Ändert eine
    Quelle die Uhrzeit eines Termins, legte `events_speichern` eine zweite Zeile an (Website: „div. Zeiten“; d.live:
    Promi-Tischtennis-WM, Manifest Girls, Broilers). Jetzt in `database/client.py` Schritt 1b: Liefert die Quelle für ihre

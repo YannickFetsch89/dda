@@ -127,6 +127,9 @@ class FakeDb:
     def gte(self, *_):
         return self
 
+    def or_(self, *_):
+        return self
+
     def order(self, *_):
         return self
 

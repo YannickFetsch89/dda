@@ -99,7 +99,7 @@ class TestWeitereSchreiber(unittest.TestCase):
         ]
         db = MagicMock()
         kette = db.table.return_value.select.return_value
-        for m in ("eq", "gte", "range"):
+        for m in ("eq", "gte", "or_", "range"):
             getattr(kette, m).return_value = kette
         kette.not_.is_.return_value = kette
         kette.execute.return_value = MagicMock(data=zeilen)

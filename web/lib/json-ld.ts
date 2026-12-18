@@ -100,7 +100,8 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
         },
   };
   // Ende: letzter Tag; bei eintägigen Events der Starttag (Uhrzeit des Endes kennen wir nicht; Search Console 19.11.2026)
-  daten.endDate = e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
+  // Ende offen (Plan Ausstellungen 4.8): kein endDate statt des vorläufigen Endes
+  if (!e.ende_offen) daten.endDate = e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
   if (e.reihe) {
     daten.superEvent = { "@type": "EventSeries", name: e.reihe.titel, url: `${siteUrl}/reihe/${encodeURIComponent(e.reihe.slug)}` };
   }

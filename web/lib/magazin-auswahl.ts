@@ -59,7 +59,8 @@ const MAX_MONAT = 15;
 
 function kandidat(e: DddEvent, stufe: number): Kandidat {
   return {
-    id: e.id, titel: e.titel, datum: e.datum, datum_bis: e.datum_bis, uhrzeit: e.uhrzeit, ort: e.ort, stadtteil: e.stadtteil,
+    // Ende offen: kein vorläufiges Ende an die KI (Plan Ausstellungen 4.8, Cursor-Befund 34)
+    id: e.id, titel: e.titel, datum: e.datum, datum_bis: e.ende_offen ? null : e.datum_bis, uhrzeit: e.uhrzeit, ort: e.ort, stadtteil: e.stadtteil,
     kategorie: e.kategorie, preis: e.preis, beschreibung: e.beschreibung, pfad: eventPfad(e), stufe,
   };
 }
