@@ -73,12 +73,20 @@ _ABGLEICH_SPALTEN: str = _ABGLEICH_SPALTEN_BASIS + ",quellen"
 _QUELLEN_SPALTE: dict[str, bool] = {"da": True}
 # Dasselbe für events.ticket_url (Schritt P1): ohne Spalte wird ohne Ticket-Link gespeichert
 _TICKET_SPALTE: dict[str, bool] = {"da": True}
+# events.ende_offen (Plan Ausstellungen 4.8, database/ausstellungen_ende_offen_2026-12-18.sql): Standard „nicht da“ –
+# erst die Spaltenprobe in events_speichern schaltet sie ein. So scheitern Abfragen anderer Schritte, die
+# _abgleich_spalten() nutzen (quellen_nachziehen, rausgegangen_nachziehen), nie an einer fehlenden Spalte. Ohne Spalte
+# wird ohne ende_offen gespeichert und kein Ende nachgezogen.
+_ENDE_SPALTE: dict[str, bool] = {"da": False}
 
 
 def _abgleich_spalten() -> str:
-    """Spalten für den Abgleich – mit quellen und ticket_url, wenn es die Spalten gibt."""
+    """Spalten für den Abgleich – mit quellen, ticket_url und Laufzeit (datum_bis, ende_offen), wenn es sie gibt."""
     spalten = _ABGLEICH_SPALTEN if _QUELLEN_SPALTE["da"] else _ABGLEICH_SPALTEN_BASIS
-    return spalten + ",ticket_url" if _TICKET_SPALTE["da"] else spalten
+    if _TICKET_SPALTE["da"]:
+        spalten += ",ticket_url"
+    # Ohne gespeichertes Ende sähe der nächste Lauf das vorläufige Ende nicht (Plan 4.8, Cursor Nr. 18)
+    return spalten + ",datum_bis,ende_offen" if _ENDE_SPALTE["da"] else spalten
 
 
 def _spalte_pruefen(db, spalte: str, schalter: dict, sql_datei: str, ohne: str) -> bool:
@@ -109,6 +117,40 @@ def _quellen_spalte_pruefen(db) -> bool:
 def _ticket_spalte_pruefen(db) -> bool:
     """Gibt es events.ticket_url? Ohne Spalte wird ohne Ticket-Link gespeichert."""
     return _spalte_pruefen(db, "ticket_url", _TICKET_SPALTE, "database/ticket_url_2026-11-24.sql", "Ticket-Link")
+
+def _ende_spalte_pruefen(db) -> bool:
+    """Gibt es events.ende_offen? Ohne Spalte wird ohne sie gespeichert und kein vorläufiges Ende nachgezogen."""
+    return _spalte_pruefen(db, "ende_offen", _ENDE_SPALTE, "database/ausstellungen_ende_offen_2026-12-18.sql",
+                           "ende_offen (kein Nachziehen des vorläufigen Endes)")
+
+
+def _laufzeit_update(bestehendes: dict, neu: dict, rang_neu: int, rang_alt: int) -> dict:
+    """
+    Ende einer Ausstellung mit vorläufigem Ende nachziehen (Plan Ausstellungen 4.8, Cursor Nr. 18, 23).
+
+    Nur wenn die gespeicherte Zeile ende_offen hat (die Spalte also geladen wurde) und dieselbe Quelle oder eine mit
+    strikt besserem Rang liefert – eine andere Quelle gleichen Rangs und schlechtere (Rausgegangen) nie:
+    - wieder ohne Ende (ende_offen) → späteres vorläufiges Ende übernehmen, ein früheres nie;
+    - mit echtem Ende → dieses Ende, auch wenn es früher liegt, und ende_offen = false (danach kein Rollieren mehr).
+    ende_offen steht bewusst nicht in _ANREICHERBARE_FELDER: dort gälte false als leer.
+    """
+    if not bestehendes.get("ende_offen"):
+        return {}
+    gleiche_quelle = bool(neu.get("quelle_name")) and neu.get("quelle_name") == bestehendes.get("quelle_name")
+    if not (gleiche_quelle or rang_neu < rang_alt):
+        return {}
+    neu_bis, alt_bis = neu.get("datum_bis"), bestehendes.get("datum_bis")
+    if not neu_bis:
+        return {}
+    if neu.get("ende_offen"):
+        return {"datum_bis": neu_bis} if not alt_bis or neu_bis > alt_bis else {}
+    if "ende_offen" not in neu:
+        return {}  # Quelle ohne Laufzeit-Angabe (alter Scraper): nichts ändern
+    update = {"ende_offen": False}
+    if neu_bis != alt_bis:
+        update["datum_bis"] = neu_bis
+    return update
+
 
 # Spalten die noch nicht in der DB existieren – werden aus Inserts/Selects herausgefiltert
 # Nachtragen via Supabase Dashboard: ALTER TABLE events ADD COLUMN instagram_location_id TEXT;
@@ -225,6 +267,9 @@ def _anreicherungs_update_bauen(
         liste, geaendert = quellen_vereinigen(quellen_der_zeile(bestehendes), neu["quellen"])
         if geaendert or not bestehendes.get("quellen"):
             update["quellen"] = liste
+
+    # Laufzeit: vorläufiges Ende nachziehen oder echtes Ende übernehmen (Plan Ausstellungen 4.8)
+    update.update(_laufzeit_update(bestehendes, neu, rang_neu, rang_alt))
 
     # Feldschutz (Plan docs/plan-admin-dashboard-2026-11-23.md, 4.4 Teil A, E7): Felder, die die Redaktion im
     # Admin-Bereich geändert hat, schreibt die Pipeline nie – an keiner der vier Stellen oben (ort_id-Nachtrag,
@@ -500,6 +545,7 @@ def events_speichern(events: list[dict]) -> dict:
     db = get_supabase_client()
     _quellen_spalte_pruefen(db)
     _ticket_spalte_pruefen(db)
+    _ende_spalte_pruefen(db)
     gespeichert = 0
     duplikate = 0
     angereichert = 0
@@ -523,6 +569,9 @@ def events_speichern(events: list[dict]) -> dict:
         # Ticket-Link nur speichern, wenn es die Spalte gibt; leere Werte gar nicht erst mitschicken
         if not _TICKET_SPALTE["da"] or not datensatz.get("ticket_url"):
             datensatz.pop("ticket_url", None)
+        # Laufzeit-Merker nur mit Spalte (Plan Ausstellungen 4.8); datum_bis wird wie bisher gespeichert
+        if not _ENDE_SPALTE["da"]:
+            datensatz.pop("ende_offen", None)
         # Einheitliche Schreibweise für freien Eintritt („Eintritt frei“, „gratis“ … → „kostenlos“)
         if datensatz.get("preis"):
             datensatz["preis"] = preis_normalisieren(datensatz["preis"])

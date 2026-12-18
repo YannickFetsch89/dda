@@ -38,6 +38,7 @@ from typing import Optional
 from pipeline.deduplication import _titel_passt, ist_rausgegangen, titel_kern
 from pipeline.ortsnamen import einheitlicher_name, schluessel
 from pipeline.stadtteil_mapper import PLZ_STADTTEIL, VENUE_STADTTEIL, stadtteil_ermitteln
+from scraper.utils.laufzeit import laeuft_noch_filter
 
 logger = logging.getLogger(__name__)
 
@@ -406,7 +407,7 @@ def main():
     offen = [
         e for e in _alle(
             lambda: db.table("events").select("id,titel,datum,ort,ort_id,adresse,stadtteil,quelle_name,quelle_url")
-            .gte("datum", heute).is_("adresse", "null")
+            .or_(laeuft_noch_filter(heute)).is_("adresse", "null")  # läuft noch (Plan Ausstellungen 4.2)
         )
         if ist_rausgegangen(e)
     ]

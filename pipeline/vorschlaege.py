@@ -20,6 +20,7 @@ import logging
 import re
 from datetime import date
 from typing import Optional
+from scraper.utils.laufzeit import laeuft_noch_filter
 
 logger = logging.getLogger(__name__)
 
@@ -268,7 +269,7 @@ def _orte_vorschlaege(db, lauf_id: Optional[str]) -> dict[str, int]:
 
         index = index_laden(db)
         events = _seiten(db, "events", "id,titel,datum,ort,adresse,ort_id,redaktion_felder",
-                         lambda q: q.gte("datum", heute).eq("abgelehnt", False))
+                         lambda q: q.or_(laeuft_noch_filter(heute)).eq("abgelehnt", False))  # läuft noch (Plan Ausstellungen 4.2)
         ergebnis["ort_id"] = vorschlaege_schreiben(db, ort_id_vorschlaege(events, index, lauf_id))
     except Exception as e:
         logger.error("Ortszuordnungs-Vorschläge nicht erzeugt: %s", e)
@@ -281,7 +282,8 @@ def _orte_vorschlaege(db, lauf_id: Optional[str]) -> dict[str, int]:
         orte, bestand = daten_laden(db)
         offen = [e for e in _seiten(db, "events", "id,titel,datum,ort,ort_id,adresse,stadtteil,quelle_name,quelle_url,"
                                                    "redaktion_felder",
-                                    lambda q: q.gte("datum", heute).is_("adresse", "null").eq("abgelehnt", False))
+                                    lambda q: q.or_(laeuft_noch_filter(heute)).is_("adresse", "null")
+                                    .eq("abgelehnt", False))  # läuft noch (Plan Ausstellungen 4.2)
                  if ist_rausgegangen(e) and not _geschuetzt(e, "adresse")]
         adressen_ergaenzen(offen, adressbuch_bauen(orte, bestand), titel_index_bauen(bestand),
                            ort_adressen_bauen(index_laden(db)))

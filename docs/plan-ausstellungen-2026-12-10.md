@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-in Arbeit. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+gebaut (nicht gepusht). Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -633,3 +633,4 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
 - 18.12.2026: Claude prüft Runde 6: Nr. 28 angenommen. Auftraggeber gibt den Plan frei und beauftragt Schritt 0.
 - 18.12.2026: Schritt 0 gemessen (Anhang C): Kunstsammlung 4, Stadtbüchereien 7+5, VisitDüsseldorf 17 Ausstellungen; Rausgegangen-Kopien mit 11:00. Befunde Nr. 29–31 zur Entscheidung.
 - 18.12.2026: Auftraggeber übernimmt Nr. 29–31 wie vorgeschlagen; in 4.1, 4.4, Schritt 3 und Tests eingearbeitet. Schritt 1 beginnt.
+- 18.12.2026: Schritt 1 gebaut (Baustein `laufzeit.py`, Spalte `ende_offen` + Speicherlogik 4.8, Pipeline-Filter 4.2, W7 4.3, `tests/test_laufzeit.py`; 1.324 Tests grün). Nicht gepusht: Cursor-Prüfung nach Schritt 1 + 2.

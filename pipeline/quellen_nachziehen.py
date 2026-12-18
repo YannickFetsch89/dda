@@ -53,6 +53,7 @@ from pipeline.deduplication import (
 )
 from pipeline.quellen_rang import HAUS, QUELLEN_FELD, quellen_rang, rang_gespeichert
 from pipeline.slug_generator import slug_fuer_event
+from scraper.utils.laufzeit import laeuft_noch_filter
 
 logger = logging.getLogger("quellen_nachziehen")
 
@@ -71,7 +72,7 @@ def bestand_laden(db) -> list[dict]:
         antwort = (
             db.table("events")
             .select("id,titel,ort,datum,slug," + _abgleich_spalten())
-            .gte("datum", heute)
+            .or_(laeuft_noch_filter(heute))  # läuft noch (Plan Ausstellungen 4.2)
             .order("id")
             .range(start, start + SEITE - 1)
             .execute()

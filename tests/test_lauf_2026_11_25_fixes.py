@@ -146,11 +146,16 @@ class GleicheAdresseVerschiedeneHaeuser(unittest.TestCase):
 class FakeAbfrage:
     """Supabase-Abfrage-Kette; liefert `gesamt` Zeilen seitenweise und merkt sich die angefragten Bereiche."""
 
-    def __init__(self, gesamt, bereiche):
-        self.gesamt, self.bereiche = gesamt, bereiche
+    def __init__(self, gesamt, bereiche, laufend=0):
+        self.gesamt, self.bereiche, self.laufend, self.zweite = gesamt, bereiche, laufend, False
 
     def __getattr__(self, name):
         return lambda *a, **k: self
+
+    def lt(self, *_):
+        # zweite Abfrage der Kategorisierung: laufende Events mit Beginn vor heute (Plan Ausstellungen 4.2)
+        self.zweite = True
+        return self
 
     def range(self, von, bis):
         self.bereiche.append((von, bis))
@@ -158,15 +163,18 @@ class FakeAbfrage:
         return self
 
     def execute(self):
+        if self.zweite:
+            bis = min(self.bis, self.laufend - 1, self.von + 999)
+            return mock.Mock(data=[{"id": f"L{i}", "titel": f"L{i}"} for i in range(self.von, bis + 1)])
         bis = min(self.bis, self.gesamt - 1, self.von + 999)  # PostgREST: höchstens 1.000 Zeilen
         return mock.Mock(data=[{"id": str(i), "titel": f"E{i}"} for i in range(self.von, bis + 1)])
 
 
 class KategorisierungSeitenweise(unittest.TestCase):
-    def laden(self, gesamt, limit, max_sekunden=None, ki=None):
+    def laden(self, gesamt, limit, max_sekunden=None, ki=None, laufend=0):
         bereiche = []
         db = mock.Mock()
-        db.table.return_value = FakeAbfrage(gesamt, bereiche)
+        db.table.return_value = FakeAbfrage(gesamt, bereiche, laufend)
         with mock.patch.object(categorizer, "get_supabase_client", return_value=db), \
                 mock.patch.object(categorizer, "_claude_client_erstellen", return_value=object()), \
                 mock.patch.object(categorizer, "_event_kategorisieren_und_beschreiben",
@@ -182,7 +190,22 @@ class KategorisierungSeitenweise(unittest.TestCase):
         self.assertTrue(any("1500 Events zur Kategorisierung geladen" in z for z in log.output))
 
     def test_weniger_als_eine_seite(self):
-        self.assertEqual(self.laden(gesamt=40, limit=1500), [(0, 999)])
+        # zweite Abfrage (laufende Events, Plan Ausstellungen 4.2) mit dem Rest des Kontingents
+        self.assertEqual(self.laden(gesamt=40, limit=1500), [(0, 999), (0, 999)])
+
+    def test_laufende_nach_den_kuenftigen_im_selben_kontingent(self):
+        aufrufe = []
+
+        def ki(client, event):
+            aufrufe.append(event["id"])
+            return None, None, None, None
+
+        bereiche = self.laden(gesamt=3, limit=5, ki=ki, laufend=10)
+        self.assertEqual(aufrufe, ["0", "1", "2", "L0", "L1"])
+        self.assertEqual(bereiche, [(0, 4), (0, 1)])
+
+    def test_volles_kontingent_ohne_zweite_abfrage(self):
+        self.assertEqual(self.laden(gesamt=3000, limit=1000, laufend=10), [(0, 999)])
 
     def test_zeitbudget_bricht_ab(self):
         uhr = iter([0.0, 0.0, 10.0, 99999.0, 99999.0, 99999.0])
