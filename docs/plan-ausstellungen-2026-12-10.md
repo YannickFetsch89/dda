@@ -1,8 +1,9 @@
 # Plan: Laufende Ausstellungen – einmal gespeichert, mit Beginn und Ende, auf der Website auffindbar – erste Fassung
 
-Status: **Entwurf vom 10.12.2026, nicht freigegeben.** Cursor-Prüfung Runde 1 erledigt und von Claude geprüft (Anhang B); Rückfrage
-Nr. 10 entschieden (Q7, 4.7). Runde 2 prüft Nr. 11 und 4.7. Dann entscheidet der Auftraggeber die Fragen in Abschnitt 3. Gebaut wird danach Schritt für Schritt
-(Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy; SQL führt der Auftraggeber im
+Status: **Entwurf vom 10.12.2026, zur Freigabe.** Cursor-Prüfung Runde 1 bis 4 erledigt und von Claude geprüft (Anhang B).
+Q1–Q7 und Nr. 16 entschieden. Runde 4 brachte einen mittleren Befund (Nr. 22: Anzeige „Ende offen“ von Schritt 6 nach
+Schritt 2 vorgezogen) – eine Umstellung der Reihenfolge, von Claude geprüft. Gebaut wird nach Freigabe Schritt für
+Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy; SQL führt der Auftraggeber im
 Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -108,8 +109,9 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
 
 ### 1.5 Dubletten und W7
 
-- Gleich ist ein Event bei gleichem Titel, Datum und Ort (`database/client.py:379` ff.). Ändert sich das Datum mit jedem
-  Lauf (Kunstsammlung heute), entsteht je Lauf eine neue Zeile.
+- Gleich ist ein Event bei gleichem Titel, Datum und Ort und gleicher oder fehlender Uhrzeit (`database/client.py:541–559`).
+  Ändert sich das Datum mit jedem Lauf (Kunstsammlung heute), entsteht je Lauf eine neue Zeile. Schritt 1b (geänderte Uhrzeit,
+  `client.py:561–568`, Commit `0a82f0a`) trifft eine Kopie an einem anderen Tag nicht: anderes `datum`, keine Umstellung.
 - W7 (`pipeline/quellen_kennzahlen.py:32–49`) zählt einen Rausgegangen-Termin als Lücke, wenn die Direktquelle an diesem
   **Tag** am selben Haus nichts hat. `datum_bis` spielt dabei keine Rolle. Deshalb meldet W7 die Tageskopien von
   Rausgegangen als Lücken (W7 K21, Lauf 30.11.).
@@ -134,13 +136,13 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
 
 | Nr. | Frage | Vorschlag | Abschnitt |
 |---|---|---|---|
-| Q1 | Welche Quellen in diesem Plan? | Kunstsammlung, Kunsthalle, Stadtbüchereien und Filmmuseum (gemeinsames JSON-LD-Muster), NRW-Forum (falls Schritt 0 Ausstellungen findet), Kulturportal, VisitDüsseldorf (Tageszeilen einer Ausstellung zusammenfassen). Kunstpalast bleibt abgeschaltet. Die bewusst ausgelassenen Häuser (Goethe-Museum, Insel Hombroich, Oberschlesisches Landesmuseum …) später in einem zweiten Schritt | 1.2, 4.1 |
-| Q2 | Ausstellung ohne erkennbares Ende? | nicht als laufend speichern. Liegt der Beginn in der Zukunft, als Eröffnungstermin (ein Tag) wie bisher; sonst weglassen und im Lauf-Report zählen | 4.1 |
-| Q3 | Dauerausstellungen und Sammlungen („K21 Sammlung“, „Ständige Sammlung“)? | nicht als Event. Sie gehören auf die Ortsseite (Orte-Guide), nicht in den Kalender | 4.1 |
-| Q4 | Wie sichtbar auf der Website? | (a) wie heute: Langläufer in Wochen-/Monats-Highlights und Zeiträumen, auf der Ortsseite, in der Suche und in der Unterkategorie „Ausstellungen“ (Wochenend-Tipps: siehe Q7); **plus** (b) eine eigene Seite `/ausstellungen` („Ausstellungen in Düsseldorf – jetzt laufend“, sortiert nach Ende, mit „läuft bis …“). Wird oft gesucht. Keine Box auf der Startseite | 1.4, 4.5 |
-| Q5 | Alte Tageszeilen (Kunstsammlung-Ausstellungen mit dem Datum eines Laufs, alle vergangen)? | per SQL ausblenden (`abgelehnt = true`), damit keine Seite „bereits stattgefunden“ zu einer laufenden Ausstellung im Index bleibt. Genaue Auswahl in Schritt 0 | 4.6 |
-| Q6 | KI-Kontingent | laufende Ausstellungen zählen in die 600 je Lauf (`main.py:125`). Laufende werden nach den Events der nächsten Tage kategorisiert. Schritt 0 misst die Menge | 4.2 |
-| Q7 | „Ganztägig“ (Antwort des Auftraggebers auf Rückfrage Nr. 10, 10.12.2026: **ja**, als eigene Angabe, nicht nur für Ausstellungen, auch für Stadtführungen zum Selbermachen und andere Angebote, die den ganzen Tag offen sind)? | Wie wird ein Event ganztägig, und wo wirkt das? Vorschlag: siehe 4.7 | 4.7 |
+| Q1 | Welche Quellen in diesem Plan? | Kunstsammlung, Kunsthalle, Stadtbüchereien und Filmmuseum (gemeinsames JSON-LD-Muster), NRW-Forum (falls Schritt 0 Ausstellungen findet), Kulturportal, VisitDüsseldorf (Tageszeilen einer Ausstellung zusammenfassen). Kunstpalast bleibt abgeschaltet. Die bewusst ausgelassenen Häuser (Goethe-Museum, Insel Hombroich, Oberschlesisches Landesmuseum …) später in einem zweiten Schritt | 1.2, 4.1 · **entschieden 10.12.2026: wie vorgeschlagen** |
+| Q2 | Ausstellung ohne erkennbares Ende? | **Entschieden 10.12.2026: Variante (b) „rollierendes Ende“**, unabhängig davon, wie oft es vorkommt (Auftraggeber: „sauber“). Solange die Quelle die Ausstellung führt, bekommt sie ein vorläufiges Ende (Lauftag + `ROLL_TAGE`) und die Markierung `ende_offen`; die Website zeigt „Ende offen“ statt „läuft bis …“. Fällt sie aus der Quelle, läuft sie spätestens nach `ROLL_TAGE` ab. Nennt die Quelle später ein Ende, gilt das echte Ende. Verworfen: (a) nur Eröffnungstag bzw. weglassen – dann wäre die Ausstellung nur am Eröffnungstag sichtbar. Umsetzung 4.8 | 4.1, 4.8 |
+| Q3 | Dauerausstellungen und Sammlungen („K21 Sammlung“, „Ständige Sammlung“)? | nicht als Event. Sie gehören auf die Ortsseite (Orte-Guide), nicht in den Kalender | 4.1 · **entschieden 10.12.2026: wie vorgeschlagen** |
+| Q4 | Wie sichtbar auf der Website? | (a) wie heute: Langläufer in Wochen-/Monats-Highlights und Zeiträumen, auf der Ortsseite, in der Suche und in der Unterkategorie „Ausstellungen“ (Wochenend-Tipps: siehe Q7); **plus** (b) eine eigene Seite `/ausstellungen` („Ausstellungen in Düsseldorf – jetzt laufend“, sortiert nach Ende, mit „läuft bis …“). Wird oft gesucht. Keine Box auf der Startseite | 1.4, 4.5 · **entschieden 10.12.2026: wie vorgeschlagen** |
+| Q5 | Alte Tageszeilen (Kunstsammlung-Ausstellungen mit dem Datum eines Laufs, alle vergangen)? | per SQL ausblenden (`abgelehnt = true`), damit keine Seite „bereits stattgefunden“ zu einer laufenden Ausstellung im Index bleibt. Genaue Auswahl in Schritt 0 | 4.6 · **entschieden 10.12.2026: wie vorgeschlagen** |
+| Q6 | KI-Kontingent | laufende Ausstellungen zählen in die 600 je Lauf (`main.py:125`). Laufende werden nach den Events der nächsten Tage kategorisiert. Schritt 0 misst die Menge | 4.2 · **entschieden 10.12.2026: wie vorgeschlagen** |
+| Q7 | „Ganztägig“ (Antwort des Auftraggebers auf Rückfrage Nr. 10, 10.12.2026: **ja**, als eigene Angabe, nicht nur für Ausstellungen, auch für Stadtführungen zum Selbermachen und andere Angebote, die den ganzen Tag offen sind)? | Wie wird ein Event ganztägig, und wo wirkt das? Vorschlag: siehe 4.7 | 4.7 · **entschieden 10.12.2026: wie vorgeschlagen** |
 
 ---
 
@@ -150,9 +152,9 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
 
 - **Kunstsammlung:** für jede Ausstellung der Liste die Detailseite holen (4–8 Abrufe, 2 s Abstand nach
   `scraper/utils/http_client.py`). Spanne „T.M.JJJJ — T.M.JJJJ“ lesen, das Haus (K20/K21) von der Detailseite oder aus
-  dem Titel. Ende vor heute → weglassen. Ohne Ende → Q2. „K21 Sammlung“ und Ähnliches → Q3. Der JSON-LD-Zweig
+  dem Titel. Ende vor heute → weglassen. Ohne Ende → rollierendes Ende (Q2, 4.8). „K21 Sammlung“ und Ähnliches → Q3. Der JSON-LD-Zweig
   (`:194`) behält Einträge mit Ende ab heute.
-- **Gemeinsamer Baustein** `scraper/utils/laufzeit.py`: `laeuft_noch(beginn, ende, heute)` und
+- **Gemeinsamer Baustein** `scraper/utils/laufzeit.py`: `laeuft_noch(beginn, ende, heute)`, `rollierendes_ende(beginn, heute)` (4.8) und
   `spanne_parsen(text)` für die üblichen deutschen Schreibweisen („12.9.2026 — 24.1.2027“, „bis 24. Januar 2027“,
   „12.09.–24.01.2027“). Tests mit Beispielen aus allen Quellen.
 - **JSON-LD-Häuser** (Kunsthalle, Stadtbüchereien, Filmmuseum; Kunstpalast beim Wiedereinschalten): Beginn vor heute
@@ -184,63 +186,165 @@ das gespeicherte Feld `scraper_laeufe.luecken` – **keine eigene Änderung** n�
 ### 4.4 Rausgegangen-Tageskopien
 
 Ein Rausgegangen-Event ohne Uhrzeit, dessen Tag in der Spanne einer Direktquellen-Ausstellung am selben Haus liegt und
-dessen Titel ähnlich ist (`pipeline/deduplication.py` `aehnliches_event` / `_titel_passt`, `:231` ff.), wird nicht neu
-gespeichert. Es zählt als Treffer der Ausstellung: Dubletten-Pfad in `database/client.py` `events_speichern` (Anreicherung,
-`quellen` vereinigen, `:493–500`), Rang bleibt beim Haus.
+dessen Titel passt (`_titel_passt`, `pipeline/deduplication.py:182–198`), wird nicht neu gespeichert. `aehnliches_event`
+(`:231`, Datumsgleichheit `:239`) scheidet aus, weil Beginn und Tageskopie verschiedene Daten haben. Der Treffer läuft
+über den Dubletten-Pfad in `events_speichern` (Anreicherung `database/client.py:610–616`, `quellen` schon im Lauf
+vereinigt). Der Rang bleibt beim Haus.
 
-**Problem heute:** `_tagesbestand` lädt nur Events mit **gleichem** `datum` (`client.py:264–280`). `bester_treffer`
-(`deduplication.py:336`, Aufruf `client.py:478`) sieht eine Ausstellung mit Beginn 12.9. am Tag 10.12. deshalb nicht.
+**Problem heute:** `_tagesbestand` lädt nur Events mit **gleichem** `datum` (`client.py:264–280`; die Zeilen stehen auch nach
+Commit `0a82f0a`, der Block davor ist unverändert). `bester_treffer` (`deduplication.py:336`, Aufruf `client.py:592`) sieht
+eine Ausstellung mit Beginn 12.9. am Tag 10.12. deshalb nicht. `aehnliches_event` verlangt dasselbe Datum
+(`deduplication.py:239`) und taugt für den Spannen-Abgleich nicht. Die Anreicherung eines Treffers steht bei
+`client.py:610–616`.
 
-**Festlegung für die Umsetzung (zwei Stellen, Claude Runde 1, Nr. 11):**
+**Festlegung für die Umsetzung (zwei Stellen, Claude Runde 1, Nr. 11; Runde 2 präzisiert):**
 1. **Im Lauf, vor dem Speichern:** `deduplizieren` (`pipeline/deduplication.py`, Aufruf `main.py:295`) vergleicht
-   ähnliche Events nur innerhalb desselben Datums (`pro_datum`, `deduplication.py:549`). Die Ausstellung der Hausquelle
-   (Beginn 12.9.) und die Rausgegangen-Kopie (10.12.) kommen aber im **selben Lauf** an; die Ortszuordnung mit
-   `_haus_id` läuft vorher (`main.py:285`, `pipeline/ort_zuordnung.py:216–220`). `deduplizieren` legt deshalb zusätzlich
-   einen Index der Spannen je Haus an (Events mit `datum_bis > datum`). Ein Rausgegangen-Event **ohne** Uhrzeit, dessen
-   Tag in einer Spanne desselben Hauses liegt und dessen Titel passt, wird hineingemischt wie eine Dublette (Quellen
-   vereinigt, Rang bleibt beim Haus). Das ist der Normalfall, weil die Hausquelle in jedem Lauf mitläuft.
-2. **Beim Speichern, als Rückfall:** Liefert die Hausquelle in einem Lauf nichts (Ausfall), steht die Ausstellung nur in
-   der Datenbank. Dann lädt `events_speichern` vor dem Insert für Rausgegangen-Events ohne Uhrzeit einen Spannen-Bestand:
-   aktive Events desselben Hauses mit `datum <= Tag` und `datum_bis >= Tag`, einmal je Haus und Lauf geladen (wie
-   `_tagesbestand`). Darauf `bester_treffer` bzw. Titelähnlichkeit. Treffer → Anreichern, kein Insert.
+   ähnliche Events nur innerhalb desselben Datums (`pro_datum.get(datum)`, `deduplication.py:579`). Die Ausstellung der Hausquelle
+   (Beginn 12.9.) und die Rausgegangen-Kopie (10.12.) kommen im **selben Lauf** an. Die Ortszuordnung setzt `_haus_id`
+   vorher (`main.py:280–287`, `zuordnen_alle` → `annotieren`, `pipeline/ort_zuordnung.py:215–222`; `_haus_id` ist
+   `parent_id` oder die eigene `ort_id`, `:129`). Rausgegangen steht in `QUELLEN` **zuletzt** (`main.py:218–220`), die
+   Hauszeile ist im Index also schon da, wenn die Kopie drankommt. Der Abgleich läuft an der Kopie, nicht umgekehrt.
+   Index: Haus-Zeilen **ohne Uhrzeit** mit `datum_bis > datum` und Rang Haus (`quellen_rang == HAUS`, wie
+   `quellen_kennzahlen.py:38`). Eine Rausgegangen-Zeile **ohne** Uhrzeit, deren Tag in **genau einer** solchen Spanne
+   desselben Hauses liegt und deren Titel passt (`_titel_passt`, `deduplication.py:182–198`, nicht `aehnliches_event`),
+   wird hineingemischt (`_events_mergen`, `:446`). Fehlt `_haus_id` (Zuordnung „kein“ oder „mehrdeutig“,
+   `ort_zuordnung.py:169–171`), gilt `_ort_passt` (`deduplication.py:167–179`). Mehrere passende Spannen: nicht mischen.
+   Das Haus hat Rang 1, Rausgegangen Rang 5 (`quellen_rang.py:29`, `:33`): die Basis bleibt das Haus (`:463–471`),
+   `datum` und `datum_bis` bleiben (nicht in `_ANREICHERBARE_FELDER`, `:26–36`), `quellen` werden vereinigt (`:475–476`)
+   und beim Speichern geschrieben (`client.py:521–522`). Die Zeile zählt danach nicht als `nur_rausgegangen`
+   (`quellen_kennzahlen.py:65`).
+2. **Beim Speichern, als Rückfall:** Liefert die Hausquelle in einem Lauf nichts, steht die Ausstellung nur in der
+   Datenbank. Dann lädt `events_speichern` vor dem Insert für Rausgegangen-Events ohne Uhrzeit einen Spannen-Bestand:
+   sichtbare Events (`abgelehnt = false`) mit `datum <= Tag` und `datum_bis >= Tag`, einmal je Haus und Lauf, Zeilen
+   mit `annotieren` (`ort_zuordnung.py:215`) wie `_tagesbestand` (`client.py:275–276`). Treffer nach derselben Regel wie
+   in 1 (`_titel_passt`, genau eine Spanne), nicht über `bester_treffer`. Treffer → Anreichern (`client.py:610–616`),
+   kein Insert.
 
-Rausgegangen-Termine **mit** Uhrzeit bleiben in beiden Fällen eigene Events.
+Rausgegangen-Termine **mit** Uhrzeit bleiben in beiden Fällen eigene Events. Philara-Tageszeilen tragen schon
+`datum_bis` (`philara.py:192–193`); mehrere Zeilen derselben Spanne lösen keinen Mix aus (Regel „genau eine“).
 
 ### 4.5 Website (nur nach Q4 b)
 
 - Neue Seite `/ausstellungen`: alle laufenden und in den nächsten 30 Tagen beginnenden Events mit Unterkategorie
   „Ausstellungen“ oder Langläufer der Kategorie Kultur. Sortierung: läuft bald aus, dann neu eröffnet. Je Karte das Haus
-  und „läuft bis …“. Daten aus `eventPoolLaden` (Tag `EVENTS_CACHE_TAG` in `web/lib/daten.ts` – kein Extra-Cache).
+  und „läuft bis …“; bei `ende_offen` „Ende offen“ ohne Datum (4.8). Daten aus `eventPoolLaden` (Tag `EVENTS_CACHE_TAG` in `web/lib/daten.ts` – kein Extra-Cache).
   Canonical, Sitemap-Eintrag (wie andere Listenseiten in `web/app/sitemap.ts`), Link bei den Event-Links
   (`web/components/rahmen.tsx`). In `web/proxy.ts` die Route analog zu `/ausblick` bzw. Listenpfaden in Matcher und
   ggf. Bremse aufnehmen (`proxy.ts:67–68`, `:168`).
 - Tageslisten bleiben wie heute (Langläufer nur am Starttag). Wochenend-Tipps: siehe 4.7 („ganztägig“).
 - Hinweis „Ausstellung, läuft bis …“ auf der Eventseite, falls noch nicht vorhanden (prüfen; Meta-Zeile kann „läuft bis“
-  schon, `datum.ts:90`).
+  schon, `datum.ts:90`). Bei `ende_offen` ohne Datum, wie in 4.8.
 
 ### 4.7 „Ganztägig“ (nach Q7)
 
 Heute hat ein Event entweder eine Uhrzeit oder keine. „Keine Uhrzeit“ heißt aber zweierlei: unbekannt (die Quelle nennt
 sie nicht) oder den ganzen Tag offen (Ausstellung, Stadtführung zum Selbermachen, Rätselrallye, Lichtinstallation).
-Nur das zweite soll „ganztägig“ heißen. Eine solche Angabe gibt es im Code noch nicht (grep „ganztägig“ ohne Treffer).
+Nur das zweite soll „ganztägig“ heißen. Ein Schalter dieses Namens existiert nicht. Es gibt schon `uhrzeit_hinweis`
+(Zeitfenster, `database/uhrzeit_hinweis_2026-11-26.sql`, Eventseite `web/app/event/[kategorie]/[slug]/page.tsx:213`):
+der Hinweis ersetzt „Uhrzeit siehe Veranstalter“. Das Wort „ganztägig“ steht dort nur im SQL-Kommentar zu den Listen.
 
-Vorschlag (Cursor prüft die Belege):
+Vorschlag (Runde 2):
 - **Datenbank:** neue Spalte `events.ganztaegig` (boolean, `null` = automatisch). SQL-Datei `ganztaegig_<datum>.sql`,
-  wiederholbar, mit Kontrollblock. Die Pipeline schreibt die Spalte nie; sie ist nur für die Redaktion (Feldschutz wie
-  `redaktion_felder`).
-- **Automatisch ganztägig** (eine Funktion in `web/lib/datum.ts`, dieselbe Regel in Python für Tests und Social): keine
-  Uhrzeit **und** mehrtägig (`datum_bis > datum`) **und** nicht `nightlife`/`food` (wie bei den Langläufern). Das trifft
-  laufende Ausstellungen aus diesem Plan. Eintägige Angebote ohne Uhrzeit (etwa eine Stadtführung zum Selbermachen an
-  einem Tag) bleiben „ohne Uhrzeit“, bis die Redaktion sie markiert. Scraper, die „ganztägig“ ausdrücklich lesen können
-  (Toubiz-Feld, Text „ganztägig“), sind ein späterer Schritt, kein Teil dieses Plans.
-- **Admin:** in der Event-Bearbeitung ein Schalter „ganztägig“ (automatisch / ja / nein).
-- **Anzeige:** In der Zeitspalte steht „ganztägig“ statt nichts (`zeitKurz`/`zeitLang`, `web/lib/termine.ts:143–150`),
-  in der Meta-Zeile „ganztägig · läuft bis …“. JSON-LD bleibt beim Datum ohne Uhrzeit.
-- **Wochenend-Tipps** (`web/lib/ableitungen.ts:343–345`): ganztägige Events zählen wie Events mit Uhrzeit, aber
-  höchstens **einer** je Tag, sortiert hinter die Termine mit Uhrzeit, damit die Tipps Termine bleiben. Bei Langläufern
-  gilt weiter `amFokustag`; zu prüfen ist, ob das eine laufende Ausstellung am Samstag zulässt (Cursor, Anhang A).
-- **Tageslisten:** unverändert (Langläufer nur am Starttag, siehe 1.4); eintägige ganztägige Events stehen dort mit
-  „ganztägig“.
+  wiederholbar, mit Kontrollblock. Die Pipeline schreibt die Spalte nie. Der Admin nimmt sie in `BEARBEITBAR` auf
+  (`web/lib/admin/events.ts:9–14`); eine gesetzte Ja/Nein-Wahl landet in `redaktion_felder` wie die anderen Felder
+  (`updateBauen`). Die Website liest sie im Event-Pool mit (`web/lib/daten.ts:21`, neben `uhrzeit_hinweis`).
+- **Automatisch ganztägig** (eine Funktion in `web/lib/datum.ts`, dieselbe Regel in Python für Tests): keine Uhrzeit
+  **und** Langläufer (`istLanglaeufer`, `datum.ts:84–86`: `datum_bis`, mehr als 7 Tage, nicht `nightlife`/`food`).
+  Das trifft die Ausstellungen dieses Plans. „Mehrtägig“ allein (`datum_bis > datum`) trifft auch kurze Märkte ohne
+  Uhrzeit, zum Beispiel den Handmade-Adventsmarkt 28.–29.11., Kategorie `community`
+  (`data/weihnachtsmaerkte/kleine_maerkte.csv`, Zeile „Handmade-Adventsmarkt“). Food-Märkte bleiben wegen der Kategorie
+  draußen. Messen haben heute keine Uhrzeit und Kategorie `community` (`messe.py:35`, `:221`), speichern aber kein
+  `datum_bis` (`:217–233`) und werden deshalb nicht automatisch ganztägig. Ein Markt ohne Uhrzeit, der länger als sieben
+  Tage läuft, bliebe ganztägig; in der CSV der kleinen Märkte ist keiner so. Eintägige Angebote ohne Uhrzeit (Stadtführung
+  zum Selbermachen) bleiben „ohne Uhrzeit“, bis die Redaktion sie markiert. Scraper, die „ganztägig“ ausdrücklich lesen,
+  sind ein späterer Schritt.
+- **Vorrang:** Steht `uhrzeit_hinweis`, zeigt die Eventseite den Hinweis, nicht das Wort „ganztägig“. Eine Uhrzeit
+  schlägt beides.
+- **Admin:** Schalter „ganztägig“ (automatisch / ja / nein) in `web/app/admin/events/[id]/bearbeiten.tsx`. `updateBauen`
+  (`web/lib/admin/events.ts:158`) schreibt gesetzte Felder nach `redaktion_felder` (`:164`).
+- **Anzeige:** Zeitspalte `zeitKurz`/`zeitLang` (`web/lib/termine.ts:143–150`); Meta-Zeile `metaZeile`
+  (`datum.ts:89–93`, laufende Events zeigen heute nur „läuft bis …“, die Uhrzeit fällt weg) wird zu
+  „ganztägig · läuft bis …“, solange das Event schon läuft. Bei `ende_offen` steht dort „Ende offen“ statt des
+  vorläufigen Datums (4.8), also „ganztägig · Ende offen“. Eventseite: das leere „Uhrzeit siehe Veranstalter“
+  (`page.tsx:213`) wird „ganztägig“, wenn die Regel greift und kein `uhrzeit_hinweis` da ist. JSON-LD bleibt beim Datum
+  ohne Uhrzeit (`json-ld.ts:34–36`, `startDatum`). Social-Folien: `wannText` lässt eine leere Uhrzeit weg
+  (`web/lib/social/folien.tsx:166–169`); dort dasselbe Wort, die Python-Seite reicht die Uhrzeit nur durch
+  (`pipeline/social.py:336`). Meldungs-Mail: `termin_text` (`pipeline/meldung_mail.py:85–92`) nennt ohne Uhrzeit keinen
+  Zusatz; ganztägig ergänzt das Wort. Ein Newsletter-Layout mit eigener Uhrzeit-Zeile gibt es daneben nicht.
+- **Wochenend-Tipps** (Funktion `wochenendProgramm`, `ableitungen.ts:328–349`; die Prüfliste nennt sie `wochenendTipps`).
+  Die Auswahl mit Uhrzeit bleibt: `e.uhrzeit && breite >= 1 && amFokustag` (`:343–345`), dann `vielfaeltig`
+  (`:262–286`, Plätze Fr 3 / Sa 4 / So 3, `:317`). `vielfaeltig` sortiert nach Bild und Kategorie, nicht nach Uhrzeit.
+  `nachZeit` (`:346`, fehlende Uhrzeit wie „99“, `:104`) sortiert nur die schon gewählte Menge. Ein ganztägiger
+  Langläufer in derselben Kandidatenliste würde deshalb einen Termin mit Uhrzeit verdrängen. **Bau:** die bisherigen
+  Kandidaten zuerst. Ist danach noch ein Platz frei, höchstens **ein** ganztägiger Langläufer dazu (Stufe mindestens 1,
+  nicht in `benutzt`), ans Ende. `benutzt` (`:334`, `:347`) sperrt dieselbe Id am nächsten Wochenendtag. Volle Tage
+  bleiben bei den Terminen; die Ausstellung rückt auf den nächsten Tag mit freiem Platz, nicht auf alle drei.
+  `beliebtheitOhneFlaggen` gibt für eine Uhrzeit +3 (`:57`); ganztägig bekommt diese Punkte nicht. Keine künstliche
+  Uhrzeit speichern.
+- **Fokustag (Nr. 16, entschieden 10.12.2026):** `amFokustag` (`ableitungen.ts:687–688`) und `fokustag` (`:680–684`)
+  bleiben, wie sie sind. Die Ausnahme steht nur in `wochenendProgramm`. Unverändert bleiben damit die fünf Plätze
+  (`startPlaetze`, `:771`, Fokustag `:780`; Aufruf `startseite.ts:44`), „Beliebt“ (`beliebtAuswahl`, `:839–842`),
+  „Für dich“ (`fuer-dich.ts:111`) und `tippGilt` (`:695`). Die Wochenend-Box der Startseite (`startseite.ts:50`) und
+  `/wochenende` (`web/app/wochenende/page.tsx:47`) nutzen `wochenendProgramm` und zeigen die Ausstellung damit.
+  Social hängt an derselben Funktion: `wochenendKandidaten` (`web/lib/social/auswahl.ts:175–178`) stellt die Tipps
+  vor den Rest, `wochenendZahlen` (`ableitungen.ts:864`) nimmt je Tag das erste Beispiel. Beide filtern danach weiter
+  auf `e.uhrzeit`, sonst rutscht die Ausstellung ins Karussell und in „Wochenende in Zahlen“. `tagesRang`
+  (`auswahl.ts:171`) verlangt Uhrzeit und Fokustag schon selbst. Magazin ruft `wochenendProgramm` nicht auf.
+  Bei rollierendem Ende (4.8) würde `fokustag` mit jedem Lauf springen (Nr. 17); die Tipps-Ausnahme umgeht das.
+  Auf Startseiten-Plätzen und in „Für dich“ bleibt der Sprung, weil dort `amFokustag` gilt. Das ist die Entscheidung
+  Nr. 16, kein zweiter Weg.
+- **Tageslisten:** unverändert (Langläufer nur am Starttag, `datum.ts:212–215`). Eintägige Events, die die Redaktion
+  auf ganztägig setzt, stehen dort mit „ganztägig“.
+
+### 4.8 Rollierendes Ende (Q2 b)
+
+- **Regel im Scraper** (über `laufzeit.py`): Ausstellung mit bekanntem Beginn, ohne Ende, von der Quelle aktuell geführt →
+  `datum` = Beginn, `datum_bis` = max(Beginn, Lauftag) + `ROLL_TAGE`, `ende_offen = true`. `ROLL_TAGE = 10` bleibt.
+  Der Job läuft nur, wenn der Unix-Tag durch 3 teilbar ist (`scrape.yml:27–28`), also alle 3 Tage. `datum_bis` liegt
+  10 Tage nach dem letzten erfolgreichen Lauf. Sichtbar ist die Ausstellung, solange das Ende nicht vor heute liegt
+  (`istAbgelaufen`, `web/lib/abgelaufen.ts:12–13`). Ein ausgefallener Lauf lässt 6 Tage bis zum nächsten, zwei lassen 9:
+  beides liegt unter 10. Drei ausgefallene Läufe (12 Tage) nehmen sie einen Tag von der Website; der nächste Lauf
+  findet dieselbe Zeile (Titel + Beginn + Ort) und zieht `datum_bis` nach. Es entsteht keine zweite Zeile.
+  `istLanglaeufer` verlangt mehr als 7 Tage (`datum.ts:33–35`, `:84–86`). 10 Tage sind das auch bei Beginn heute,
+  deshalb ist eine offene Ausstellung vom ersten Tag an Langläufer und kann ganztägig sein (4.7). 7 Tage oder weniger
+  würden die Automatik und die Tipps-Ausnahme verfehlen. **Ohne Beginn und ohne Ende** (nur „aktuell“) wird nichts
+  gespeichert und im Lauf-Report gezählt: `datum` wäre sonst der Lauftag und jeder Lauf erzeugte eine neue Zeile
+  (genau der heutige Fehler der Kunstsammlung).
+- **Datenbank:** Spalte `events.ende_offen` (boolean, `not null default false`), SQL `ausstellungen_ende_offen_<datum>.sql`,
+  wiederholbar, mit Kontrollblock; ausführen **vor** dem Deploy des ersten Scrapers, der sie setzt. Fehlt die Spalte,
+  speichert `events_speichern` ohne sie weiter und zieht `datum_bis` nicht nach (Muster `_spalte_pruefen`,
+  `database/client.py:84–111`, Feld weglassen wie `ticket_url` bei `:524–525`).
+- **Speichern** (`events_speichern`, `_anreicherungs_update_bauen`, `client.py:138–235`): Heute füllt die Anreicherung
+  nur leere Felder (`:189`); `datum_bis` steht nicht in `_ANREICHERBARE_FELDER` (`:38–47`) und wird nicht nachgezogen.
+  Die Abgleich-Select lädt das Ende heute nicht (`_ABGLEICH_SPALTEN`, `:64–67`, `_abgleich_spalten` `:78–81`).
+  `datum_bis` und `ende_offen` müssen in diese Select, sonst sieht der zweite Lauf das gespeicherte Ende nicht.
+  `ende_offen` kommt nicht in `_ANREICHERBARE_FELDER`: `not db_wert` (`:189`) nähme `false` für leer und würde ein
+  echtes Ende wieder aufklappen. Neu, vor dem Feldschutz (`:232–234`, der schützt am Schluss auch diese Felder):
+  Hat die Zeile `ende_offen` und liefert **dieselbe** `quelle_name` oder eine Quelle mit strikt besserem Rang
+  (`rang_neu < rang_alt`, wie der Quellenwechsel `:200`) ein **späteres** vorläufiges Ende → `datum_bis` nachziehen.
+  Gleicher Rang einer anderen Quelle zieht nicht nach. Liefert dieselbe oder eine bessere Quelle ein **echtes** Ende
+  (`ende_offen` aus, `datum_bis` gesetzt) → `datum_bis` wird dieses Ende, auch wenn es **früher** ist als das
+  vorläufige, und `ende_offen = false`. Danach wird nicht wieder rolliert. Im Lauf bleibt die Haus-Spanne die Basis
+  (4.4, `deduplication.py:26–36`); der Speicher-Rückfall nur mit Rausgegangen hat Rang 5 und zieht `datum_bis` nicht nach.
+  Der Abgleich (Titel + `datum` + Ort, `:541–559`) bleibt stabil, weil `datum` der echte Beginn ist.
+- **Website:** Die Spalte muss im Event-Pool stehen (`web/lib/daten.ts:15`, Mapping neben `datum_bis` `:69`) und auf
+  `DddEvent` (`web/lib/typen.ts:21`). Meta-Zeile „Ende offen“ statt „läuft bis …“ (`datum.ts:90`); die Karten lesen
+  nur diese Zeile (`web/components/karten.tsx:108`, ebenso `:135`, `:180`, `:197`). Die Eventseite baut das Datum
+  extra (`web/app/event/[kategorie]/[slug]/page.tsx:98`, „bis {Ende}“) und muss bei `ende_offen` ebenfalls „Ende offen“
+  sagen, nicht das vorläufige Datum. JSON-LD ohne `endDate`, wenn `ende_offen` (`web/lib/json-ld.ts:103`; dasselbe auf
+  der Ortsseite `web/lib/spielstaetten-json-ld.ts:41`). Sitemap nennt kein Ende: sie filtert mit `istAbgelaufen`
+  (`web/app/sitemap.ts:109`). `/ausstellungen` sortiert `ende_offen` hinter die Ausstellungen mit bekanntem Ende.
+  Social-Texte bekommen `datum_bis` als wäre es echt (`pipeline/social.py:733`); bei `ende_offen` das Feld weglassen
+  oder „Ende offen“ setzen, falls so eine Ausstellung doch in einen Beitrag kommt. Meldungs-Mail `termin_text`
+  (`pipeline/meldung_mail.py:90–92`) ebenso, sonst steht dort das vorläufige „bis …“. „Abgelaufen“ bleibt an
+  `datum_bis`. „ganztägig“ und die Langläufer-Regel bleiben (4.7): die Spanne ist länger als 7 Tage, die Meta-Zeile
+  wird „ganztägig · Ende offen“. Diese Anzeige (Pool, Meta-Zeile, Eventseite, JSON-LD) geht mit dem ersten Scraper
+  live (Schritt 2). Bis dahin zeigen `metaZeile` (`datum.ts:90`) und `endDate` (`json-ld.ts:103`) das vorläufige Datum
+  als echtes Ende. `/ausstellungen`, „ganztägig“ und die Wochenend-Tipps bleiben Schritt 6.
+- **Admin:** `ende_offen` in `BEARBEITBAR` (`web/lib/admin/events.ts:9`; `datum_bis` steht schon `:12`) und in der
+  Event-Bearbeitung sichtbar. Setzt die Redaktion ein Ende, schreibt derselbe Speichervorgang `ende_offen = false`.
+  `updateBauen` (`:158–164`) schützt nur Felder, die sich in diesem Speichern ändern. Beide müssen sich ändern,
+  sonst zeigt die Website weiter „Ende offen“, obwohl ein Datum gesetzt ist.
 
 ### 4.6 Alte Daten (nach Q5)
 
@@ -254,13 +358,13 @@ Kontrollblock. Ausführen erst nach dem Deploy von Schritt 2.
 
 | Schritt | Inhalt | SQL | Abnahme |
 |---|---|---|---|
-| **0** | Messung, nur lesen: Scraper lokal ohne Datenbank laufen lassen und zählen. Wie viele laufende Ausstellungen liefern Kunstsammlung, Kunsthalle, Stadtbüchereien, Filmmuseum, NRW-Forum, Kulturportal und VisitDüsseldorf? Wie viele davon ohne Ende? Wie viele Rausgegangen-Tageskopien hängen daran (Website-Pool, anon-Schlüssel)? Ergebnis als Anhang C | – | Zahlen je Quelle; Q1–Q6 entschieden |
-| **1** | Baustein `laufzeit.py`, Pipeline-Filter (4.2), W7 (4.3), Tests | – | Tests grün; Scraper unverändert. **Hinweis:** W7 kann sich für bereits mehrtägige Direktquellen-Events mit `datum_bis` ändern (weniger Scheinlücken). Pipeline greift für neue Zeilen mit vergangenem Beginn erst ab Schritt 2 |
-| **2** | Kunstsammlung (4.1) | – | Lauf mit „Quelle testen“: 4 laufende Ausstellungen mit Spanne und Haus; beim nächsten Lauf keine neue Zeile |
+| **0** | Messung, nur lesen: Scraper lokal ohne Datenbank laufen lassen und zählen. Wie viele laufende Ausstellungen liefern Kunstsammlung, Kunsthalle, Stadtbüchereien, Filmmuseum, NRW-Forum, Kulturportal und VisitDüsseldorf? Wie viele davon ohne Ende? Wie viele Rausgegangen-Tageskopien hängen daran (Website-Pool, anon-Schlüssel)? Ergebnis als Anhang C | – | Zahlen je Quelle (auch: wie viele ohne Ende, wie viele ohne Beginn und Ende) |
+| **1** | Baustein `laufzeit.py` inkl. rollierendem Ende, Spalte `ende_offen` und Speicherlogik (4.8), Pipeline-Filter (4.2), W7 (4.3), Tests | `ausstellungen_ende_offen_<datum>.sql` (vor dem Deploy) | Tests grün; Scraper unverändert. **Hinweis:** W7 kann sich für bereits mehrtägige Direktquellen-Events mit `datum_bis` ändern (weniger Scheinlücken). Pipeline greift für neue Zeilen mit vergangenem Beginn erst ab Schritt 2 |
+| **2** | Kunstsammlung (4.1) und Anzeige „Ende offen“ (4.8: Pool, Meta-Zeile, Eventseite, JSON-LD inkl. Ortsseite, Admin-Schalter `ende_offen`) | – | Lauf mit „Quelle testen“: 4 laufende Ausstellungen mit Spanne und Haus; beim nächsten Lauf keine neue Zeile. Ausstellung ohne Ende: Karte und Eventseite „Ende offen“, JSON-LD ohne `endDate` |
 | **3** | Kunsthalle, Stadtbüchereien, Filmmuseum, NRW-Forum (4.1) | – | je Quelle laufende Ausstellungen mit Ende, keine Dubletten |
 | **4** | Kulturportal (4.1) | – | Anzahl wie in Schritt 0, KI-Kontingent hält |
 | **5** | VisitDüsseldorf zusammenfassen (4.1) und Rausgegangen-Tageskopien (4.4) | – | Ausstellung eine Zeile; W7 für K21 ohne Scheinlücken |
-| **6** | Website `/ausstellungen` (Q4 b) und „ganztägig“ (Q7, 4.7) | `ganztaegig_<datum>.sql` | Seite zeigt Franz Marc bis 24.1.2027; Sitemap; Zeitspalte „ganztägig“; Wochenend-Tipps mit höchstens einem ganztägigen Event je Tag; Schalter im Admin |
+| **6** | Website `/ausstellungen` (Q4 b) und „ganztägig“ (Q7, 4.7), inklusive Wochenend-Tipps und Social-Filter | `ganztaegig_<datum>.sql` (vor dem Deploy; die Spalte steht im Event-Pool, eine fehlende Spalte lässt die Pool-Abfrage scheitern) | Seite zeigt Franz Marc bis 24.1.2027; Sitemap; Zeitspalte „ganztägig“; Wochenend-Tipps höchstens ein ganztägiger Langläufer je Tag und nicht zweimal am selben Wochenende, volle Tage bleiben bei den Terminen; Social-Karussell ohne diese Ausstellung; Schalter „ganztägig“ im Admin. „Ende offen“ ist seit Schritt 2 live |
 | **7** | Altlasten (Q5) | `ausstellungen_aufraeumen_<datum>.sql` | alte Tageszeilen ausgeblendet |
 
 Cursor-Prüfungen: dieser Plan vor der Freigabe (Anhang A/B); die Umsetzung nach Schritt 1 + 2 und nach Schritt 5.
@@ -280,15 +384,28 @@ Rückweg je Schritt: Commit zurücknehmen. Die Daten sind nur neue Zeilen; Schri
 
 ## 7. Tests
 
-- `tests/test_laufzeit.py`: Spannen in allen Schreibweisen; Ende vor heute; ohne Ende; Jahreswechsel.
+- `tests/test_laufzeit.py`: Spannen in allen Schreibweisen; Ende vor heute; ohne Ende → rollierendes Ende
+  (Beginn gestern/in einer Woche); ohne Beginn und Ende → nichts; Jahreswechsel.
+- Speichern (4.8): zweiter Lauf derselben Quelle zieht `datum_bis` nach, keine zweite Zeile; die Abgleich-Select enthält
+  `datum_bis` und `ende_offen`; andere Quelle gleichen Rangs zieht nicht nach; strikt bessere Quelle darf das Ende setzen,
+  auch ein früheres echtes; schlechtere Quelle (Rausgegangen, Rang 5), auch der Rückfall aus 4.4, zieht weder das
+  vorläufige noch ein echtes Ende nach; danach kein Rollieren; Redaktion hat `datum_bis` und `ende_offen` gesetzt →
+  beides bleibt; ohne Spalte `ende_offen` → Speichern wie bisher, `datum_bis` unverändert.
+- Website (vitest): „Ende offen“ in Meta-Zeile, Karte und Eventseite (nicht das vorläufige Datum); bei ganztägig
+  „ganztägig · Ende offen“; JSON-LD ohne `endDate` (Event und Ortsseite); Sortierung auf `/ausstellungen`.
 - Kunstsammlung mit Fixtures (Liste und Detailseite vom 10.12.2026): 4 Ausstellungen, Spanne, K20/K21; „K21 Sammlung“
   entfällt.
 - Pipeline: eine laufende Ausstellung mit Beginn gestern wird kategorisiert und beschrieben (Abfrage-Filter).
 - W7: Ausstellung 12.9.–24.1. plus Rausgegangen-Tageskopien am 10.12. → keine Lücke; Konzert nur bei Rausgegangen → Lücke.
-- Rausgegangen-Tageskopie ohne Uhrzeit in der Spanne, **im selben Lauf** wie die Ausstellung → `deduplizieren` mischt
-  sie hinein (ein Event, beide Quellen); mit Uhrzeit → eigenes Event.
+- Rausgegangen-Tageskopie ohne Uhrzeit in der Spanne, **im selben Lauf** wie die Ausstellung (Hauszeile vorher in der
+  Liste, wie `QUELLEN`) → `deduplizieren` mischt sie über `_titel_passt` hinein (ein Event, Haus bleibt Basis, beide
+  Quellen); mit Uhrzeit → eigenes Event. Zwei passende Spannen → kein Mix. `aehnliches_event` darf den Test nicht
+  tragen (gleiches Datum).
 - Dasselbe **ohne** Hausquelle im Lauf → `events_speichern` findet die Ausstellung über den Spannen-Bestand, kein Insert
   (Mock); Bestand nur mit gleichem `datum` reicht nicht (Regression).
+- Ganztägig: Langläufer ohne Uhrzeit ja (auch Spanne von genau 10 Tagen); Handmade-Adventsmarkt (zwei Tage, `community`)
+  nein; mit `uhrzeit_hinweis` gewinnt der Hinweis. Wochenend-Tipp: voller Tag verdrängt die Ausstellung nicht; freier
+  Platz nimmt eine, nicht am zweiten Tag; `startPlaetze` und `amFokustag` unverändert; Social-Kandidaten ohne sie.
 - VisitDüsseldorf: Zusammenfassen nur bei Toubiz-Kategorie mit „ausstellung“ und ohne `startAt`; Gegenbeispiel Theater/Markt.
 - Website (vitest): `/ausstellungen` filtert und sortiert; Langläufer-Regel unverändert; Proxy/Sitemap-Pfad vorhanden.
 
@@ -306,7 +423,8 @@ Prüfe den Plan docs/plan-ausstellungen-2026-12-10.md kritisch gegen den Code. M
    Newsletter), und warum? Folgen für KATEGORIEN_LIMIT (main.py:125) und max_sekunden.
 3. Abschnitt 4.4: Wo im Speicherablauf (database/client.py `speichern`, `_tagesbestand`, `bester_treffer`;
    pipeline/deduplication.py) lässt sich „Rausgegangen-Tageskopie in der Spanne einer Ausstellung“ sauber erkennen?
-   Der Tagesbestand lädt nur Events mit gleichem `datum` (client.py:264–280): Wie findet man die Ausstellung mit früherem
+   Der Tagesbestand lädt nur Events mit gleichem `datum` (client.py:264–280; Aufruf von `bester_treffer` steht nach
+   Commit 0a82f0a bei client.py:592, Anreicherung bei :610–616): Wie findet man die Ausstellung mit früherem
    Beginn? Was passiert mit `events.quellen`, Rang und `nur_rausgegangen`?
 4. Abschnitt 4.3: Reicht die Änderung in `luecken_berechnen`, oder brauchen auch die Website-Warnregeln
    (web/lib/admin/warnregeln.ts) etwas?
@@ -321,6 +439,12 @@ Prüfe den Plan docs/plan-ausstellungen-2026-12-10.md kritisch gegen den Code. M
 9. Runde 2 – Abschnitt 4.7 „ganztägig“: Wo muss die Angabe überall ankommen (Zeitspalten, Meta-Zeile, Wochenend-Tipps
    mit `amFokustag`, Admin-Bearbeitung, Feldschutz, Social/Newsletter, JSON-LD)? Passt die Regel „ohne Uhrzeit und
    mehrtägig, nicht nightlife/food“, oder trifft sie Falsches (Märkte, Festivals, Messen)?
+10. Runde 2 – Abschnitt 4.8 „rollierendes Ende“ (Q2 b, entschieden): Trägt die Speicherlogik (Nachziehen von
+   `datum_bis`, Wechsel zu echtem Ende, Feldschutz, fehlende Spalte)? Wo liest die Website `datum_bis` und müsste
+   `ende_offen` beachten (Meta-Zeile, Karten, JSON-LD, Sitemap, abgelaufen, Social/Newsletter)? Reicht `ROLL_TAGE = 10`?
+11. Runde 3 – Abschnitt 4.7 Wochenend-Tipps (Nr. 16, entschieden): Lässt sich „ganztägige Langläufer ohne `amFokustag`,
+   höchstens einer je Tag, nicht zweimal je Wochenende“ in `wochenendTipps` (`ableitungen.ts`) sauber bauen, ohne andere
+   Nutzer von `amFokustag`/`fokustag` (Startseite, Social, Magazin, Für dich) zu verändern?
 ```
 
 ## Anhang B: Prüfschleife Cursor ↔ Claude
@@ -335,7 +459,7 @@ Regeln für beide Seiten:
   Andere Ordner nicht anfassen.
 - Geändert wird nur diese Plan-Datei. Kein Code, kein SQL ausführen, kein Commit, kein Push. Claude committet nach seiner
   Prüfung; gepusht wird erst mit OK des Auftraggebers.
-- Q1–Q6 sind Vorschläge; entscheiden muss der Auftraggeber. Hält Cursor einen Vorschlag technisch für falsch, kommt er als
+- Q1–Q7 sind entschieden (10.12.2026); hält Cursor eine Entscheidung technisch für falsch, als Rückfrage eintragen. Hält Cursor einen Vorschlag technisch für falsch, kommt er als
   „Rückfrage an den Auftraggeber“ in die Runde.
 - Jede Tatsachenbehauptung über den Code mit `Datei:Zeile` belegen. Keine Zahlen erfinden; Unbekanntes als offen
   kennzeichnen.
@@ -357,6 +481,17 @@ Regeln für beide Seiten:
 | 1 | Cursor | 10 | Rückfrage Auftraggeber | Q4 / 1.4 | Sollen laufende Ausstellungen (ohne Uhrzeit) irgendwann in den Wochenend-Tipps erscheinen, oder reichen Zeiträume + `/ausstellungen` (Q4 b)? Technisch wären Tipps mit Pflicht-`uhrzeit` heute ausgeschlossen. | – | Q7 und 4.7 neu | entschieden (Auftraggeber 10.12.: ja, „ganztägig“ als eigene Angabe, auch für Stadtführungen zum Selbermachen u. a.) |
 | 1 | Claude | 11 | mittel | 4.4 | Die Hausquelle läuft in jedem Lauf mit; die Rausgegangen-Kopien kommen im selben Lauf. `deduplizieren` vergleicht nur innerhalb eines Datums (`deduplication.py:549`), deshalb landen beide bis zum Speichern als getrennte Events. Ein Spannen-Bestand nur aus der Datenbank sähe die Ausstellung desselben Laufs nicht, solange sie noch nicht gespeichert ist. Ortszuordnung mit `_haus_id` läuft vorher (`main.py:285`, `ort_zuordnung.py:216–220`). | 4.4: Hauptweg im Lauf (`deduplizieren` mit Spannen-Index je Haus), Datenbank-Bestand nur als Rückfall bei Ausfall der Hausquelle; Tests für beide Wege | angenommen |
 | 1 | Claude | 12 | gering | 1.3 | Zu Nr. 7: `ist_wiederkehrend` wird auf der Website nicht gelesen (grep in `web/lib`, `web/app`, `web/components`). „Hinnehmen“ ist damit unschädlich. | – | angenommen |
+| 2 | Cursor | 13 | gering | 1.5, 4.4 | Nach Commit `0a82f0a` (Uhrzeit-Fix, Merge in diesen Branch): `_tagesbestand` bleibt `client.py:264–280`. Der Gleichheitsabgleich ist `client.py:541–559` (der Plan zitierte `:379`, das ist jetzt die Titelprüfung in `_verlegter_termin`). `bester_treffer`-Aufruf `:592`, Anreicherung `:610–616`. Schritt 1b trifft eine Tageskopie mit anderem Datum nicht. | Belege in 1.5 und 4.4 auf diese Zeilen gestellt | angenommen (Claude: Belege geprüft – `main.py:218–220`, `deduplication.py:239`, `kleine_maerkte.csv` Z. 5, `page.tsx:213`) |
+| 2 | Cursor | 14 | mittel | 4.4 | Der Spannen-Abgleich trägt so nicht, wenn man `aehnliches_event`/`bester_treffer` nimmt: die verlangen dasselbe Datum (`deduplication.py:239`). Der Index muss an der Rausgegangen-Zeile laufen, und die steht in `QUELLEN` zuletzt (`main.py:218–220`); käme sie vorher, wäre die Haus-Spanne noch nicht im Index. Mehrere passende Spannen dürfen nicht in eine beliebige Ausstellung gemischt werden. Ohne `_haus_id` (Zuordnung „kein“/„mehrdeutig“, `ort_zuordnung.py:169–171`) braucht es `_ort_passt`. Anker nur Haus-Rang, ohne Uhrzeit, `datum_bis > datum`. Mischen über `_events_mergen`: Haus bleibt Basis (Rang 1 gegen 5), `datum`/`datum_bis` bleiben, `quellen` vereinigt, nicht `nur_rausgegangen`. | 4.4 entsprechend festgezogen; Tests ergänzt | angenommen (Claude: Belege geprüft – `main.py:218–220`, `deduplication.py:239`, `kleine_maerkte.csv` Z. 5, `page.tsx:213`) |
+| 2 | Cursor | 15 | mittel | 4.7 | „Mehrtägig und keine Uhrzeit, nicht nightlife/food“ trifft den Handmade-Adventsmarkt (28.–29.11., `community`, ohne Uhrzeit, `kleine_maerkte.csv`). `uhrzeit_hinweis` gibt es schon und muss vor „ganztägig“ stehen (`page.tsx:213`). Die Anzeige fehlt in `metaZeile` (`datum.ts:89–93`), auf der Eventseite, in `wannText` (`folien.tsx:166–169`) und in `termin_text` (`meldung_mail.py:85–92`). Die Spalte muss in den Event-Pool (`daten.ts:21`) und nach `BEARBEITBAR` (`admin/events.ts:9`). JSON-LD bleibt ohne Uhrzeit (`json-ld.ts:34–36`). | Automatik an `istLanglaeufer` plus fehlende Uhrzeit gebunden; Vorrang `uhrzeit_hinweis`; Stellenliste in 4.7; Test gegen den Markt | angenommen (Claude: Belege geprüft – `main.py:218–220`, `deduplication.py:239`, `kleine_maerkte.csv` Z. 5, `page.tsx:213`) |
+| 2 | Cursor | 16 | Rückfrage Auftraggeber | 4.7, Q7 | `amFokustag` (`ableitungen.ts:687–688`) lässt Franz Marc nur an einem Hash-Tag der gesamten Spanne in die Wochenend-Tipps (`fokustag`, `:680–684`), nicht an jedem Samstag. Q7 will Ausstellungen über „ganztägig“ in den Tipps. Beides zugleich zeigt eine laufende Ausstellung an fast keinem Wochenende. | Fakt in 4.7 festgehalten; Vorschlag unverändert, bis der Auftraggeber wählt | entschieden (Auftraggeber 10.12.: ganztägige Langläufer an jedem Wochenendtag, höchstens einer je Tag, nicht zweimal je Wochenende; 4.7) |
+| 2 | Claude | 17 | mittel | 4.7, 4.8, Nr. 16 | Mit dem rollierenden Ende (Q2 b, 4.8) wächst `datum_bis` bei jedem Lauf. `fokustag` rechnet `hash(id) % Laufzeit` (`ableitungen.ts:680–684`) – der Fokustag einer Ausstellung mit offenem Ende springt damit alle 3 Tage. Spricht zusätzlich dafür, ganztägige Langläufer in den Tipps nicht über `amFokustag` zu steuern. | Hinweis bei Nr. 16; Entscheidung beim Auftraggeber | angenommen |
+| 3 | Cursor | 18 | mittel | 4.8 | Das Nachziehen sieht das gespeicherte Ende nicht: die Abgleich-Select lädt `datum_bis` und `ende_offen` nicht (`client.py:64–67`, `:78–81`). `ende_offen` darf nicht in `_ANREICHERBARE_FELDER` (`:38–47`), weil `not db_wert` (`:189`) `false` überschreibt. „Gleicher Rang“ wäre jede andere Rang-1-Quelle; der Quellenwechsel ist strikt besser (`:200`). Ein echtes Ende kann vor dem vorläufigen liegen. Der Feldschutz läuft am Schluss der Funktion (`:232–234`). Fehlt die Spalte, darf `datum_bis` nicht mitwandern (`:84–111`, `:524–525`). | 4.8: Select, Rang, früheres echtes Ende, Feldschutz, fehlende Spalte | angenommen (Claude: Belege geprüft, u. a. `client.py:64–67`, `:189`) |
+| 3 | Cursor | 19 | mittel | 4.8, 4.7 | Karten hängen an `metaZeile` (`karten.tsx:108`). Die Eventseite zeigt das Ende extra (`page.tsx:98`). Der Pool lädt `ende_offen` nicht (`daten.ts:15`, `typen.ts:21`). `endDate` setzen `json-ld.ts:103` und `spielstaetten-json-ld.ts:41`. Social-Eingabe (`social.py:733`) und `termin_text` (`meldung_mail.py:90–92`) würden das vorläufige Datum als echtes Ende nennen. Zusammen mit 4.7 müsste die Zeile „ganztägig · Ende offen“ heißen, nicht „läuft bis …“. Die Sitemap filtert nur über `istAbgelaufen` (`sitemap.ts:109`) und nennt kein Ende. | Stellen in 4.8; Anzeige in 4.7 angeglichen | angenommen (Claude: Belege geprüft, u. a. `page.tsx:98`, `daten.ts:15`) |
+| 3 | Cursor | 20 | gering | 4.8 | `ROLL_TAGE = 10` reicht. Läufe alle 3 Tage (`scrape.yml:27–28`): ein Ausfall sind 6 Tage, zwei sind 9, drei (12) lassen die Ausstellung einen Tag verschwinden, dieselbe Zeile kommt beim nächsten Lauf zurück. 10 Tage sind mehr als die Langläufer-Schwelle (`datum.ts:84–86`, `tageZwischen` `:33–35`); 7 oder weniger würde „ganztägig“ und die Tipps-Ausnahme bei Beginn heute verfehlen. | Beleg und die Schwelle in 4.8 | angenommen (Claude: Belege geprüft, u. a. `scrape.yml:27–28`) |
+| 3 | Cursor | 21 | mittel | 4.7 | `vielfaeltig` (`ableitungen.ts:262–286`) verdrängt einen Termin, `benutzt` (`:347`) verhindert nur dieselbe Id am nächsten Tag. Die Ausnahme darf `amFokustag` nicht ändern: Start-Plätze (`startseite.ts:44`, `startPlaetze` `:780`), „Beliebt“ (`:842`) und „Für dich“ (`fuer-dich.ts:111`) blieben sonst mitbetroffen. Die Wochenend-Box (`startseite.ts:50`, `wochenende/page.tsx:47`) soll sich ändern. Social übernimmt die Tipps (`auswahl.ts:178`, `wochenendZahlen` `:864`) und muss auf Uhrzeit filtern. | Bau: erst Termine, dann höchstens ein ganztägiger Langläufer bei freiem Platz; Social-Filter; `amFokustag` unangetastet | angenommen (Claude: Belege geprüft, u. a. `ableitungen.ts:262–286`) |
+| 4 | Cursor | 22 | mittel | 5, 4.5, 4.8 | Die Anzeige „Ende offen“ und das Weglassen von `endDate` stehen in Schritt 6, der erste Scraper mit rollierendem Ende in Schritt 2. Bis dahin zeigen `metaZeile` (`datum.ts:90`) und `endDate` (`json-ld.ts:103`, ebenso die Eventseite `page.tsx:98`) das vorläufige Datum als echtes Ende. 4.5 sagt für `/ausstellungen` nur „läuft bis …“. | Anzeige und Admin-Schalter `ende_offen` nach Schritt 2; 4.5 verweist auf 4.8; `ganztaegig`-SQL in Schritt 6 vor dem Deploy | angenommen (Claude: `datum.ts:90`, `json-ld.ts:103` geprüft; reine Umstellung der Schritt-Reihenfolge, keine neue Festlegung) |
+| 4 | Cursor | 23 | gering | 7, 4.4, 4.8 | Abschnitt 7 prüft „gleicher Rang zieht nicht nach“ und das frühere echte Ende, nicht die strikt bessere Quelle und nicht die schlechtere (Rausgegangen, auch der Rückfall aus 4.4). Tipps-Bau und Social-Filter stehen schon in Abschnitt 7. 4.4 lässt die Haus-Spanne im Lauf stehen; das widerspricht dem Nachziehen in der Datenbank nicht, solange Rang 5 es nicht anstößt. | Tests um bessere und schlechtere Quelle ergänzt; Satz in 4.8 | angenommen |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -369,3 +504,14 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
   Runden-Tabelle Anhang B. Kein Commit durch Cursor.
 - 10.12.2026: Claude prüft Runde 1: Nr. 1, 3–9 angenommen, Nr. 2 angepasst (Abgleich im Lauf, Nr. 11), Nr. 12 ergänzt; Nr. 10 an den Auftraggeber. Keine kritischen Befunde; nächste Cursor-Runde prüft Nr. 11.
 - 10.12.2026: Auftraggeber zu Nr. 10: „ganztägig“ als eigene Angabe (auch Stadtführungen zum Selbermachen). Neu: Q7, Abschnitt 4.7, Schritt 6 erweitert.
+- 10.12.2026: Cursor-Prüfung Runde 2 (Worktree `fork-scraper-6874a2` @ `0a82f0a`, gegen den Code nach dem Uhrzeit-Fix). Punkte 1–7
+  ohne neuen Widerspruch, außer den Zeilen in `client.py` (Nr. 13). Nr. 14 und 15 im Plan geändert, Nr. 16 Rückfrage.
+  Kein Code, kein SQL, kein Commit.
+- 10.12.2026: Auftraggeber entscheidet Q1, Q3–Q7 wie vorgeschlagen. Q2 offen (Rückfrage zur Folge ohne Ende); Variante (b) „rollierendes Ende“ ergänzt, Entscheidung nach der Messung in Schritt 0.
+- 10.12.2026: Q2 entschieden: Variante (b) rollierendes Ende. Neu Abschnitt 4.8, Schritte 0/1/6 und Tests angepasst, Prüfpunkt 10 für Cursor.
+- 10.12.2026: Claude prüft Runde 2: Nr. 13–15 angenommen, Nr. 17 ergänzt (Fokustag springt bei rollierendem Ende); Nr. 16 an den Auftraggeber.
+- 10.12.2026: Auftraggeber entscheidet Nr. 16 wie vorgeschlagen (ganztägige Langläufer an jedem Wochenendtag, höchstens einer je Tag). Prüfpunkt 11 für Runde 3.
+- 10.12.2026: Cursor-Prüfung Runde 3 (Worktree `fork-scraper-6874a2`, Prüfpunkte 10 und 11, Zusammenspiel 4.7/4.8). Nr. 18–21 im Plan geändert. `ROLL_TAGE = 10` bleibt. Keine Rückfrage. Kein Code, kein SQL, kein Commit.
+- 10.12.2026: Claude prüft Runde 3: Nr. 18–21 angenommen. Kurze Runde 4 (Abschnitte 4.7, 4.8) als Abschluss der Prüfschleife.
+- 10.12.2026: Cursor-Prüfung Runde 4 (nur 4.7 und 4.8 gegen 4.1, 4.4, 4.5, Abschnitt 5 und 7). Nr. 22 und 23. Tipps-Bau und Social-Filter sind in den Tests schon benannt. Keine Rückfrage. Kein Code, kein SQL, kein Commit.
+- 10.12.2026: Claude prüft Runde 4: Nr. 22 (Schritt-Reihenfolge) und Nr. 23 (Tests) angenommen. Plan zur Freigabe vorgelegt.

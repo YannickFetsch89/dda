@@ -122,6 +122,96 @@
       ],
       "ergebnisse": [],
       "erwartet": []
+    },
+    {
+      "name": "W4 nicht, wenn der letzte Lauf eine Pause erkannt hat (StartupDorf 17.12.2026); ohne Pause bleibt W4",
+      "jetzt": "2026-12-17T20:00:00Z",
+      "laeufe": [
+        {
+          "id": "p1",
+          "gestartet_am": "2026-12-06T05:00:00Z",
+          "beendet_am": "2026-12-06T08:00:00Z",
+          "status": "erfolgreich",
+          "speicher_fehler": 0
+        },
+        {
+          "id": "p2",
+          "gestartet_am": "2026-12-09T05:00:00Z",
+          "beendet_am": "2026-12-09T08:00:00Z",
+          "status": "erfolgreich",
+          "speicher_fehler": 0
+        },
+        {
+          "id": "p3",
+          "gestartet_am": "2026-12-12T05:00:00Z",
+          "beendet_am": "2026-12-12T08:00:00Z",
+          "status": "erfolgreich",
+          "speicher_fehler": 0
+        },
+        {
+          "id": "p4",
+          "gestartet_am": "2026-12-17T05:00:00Z",
+          "beendet_am": "2026-12-17T08:00:00Z",
+          "status": "erfolgreich",
+          "speicher_fehler": 0
+        }
+      ],
+      "ergebnisse": [
+        {
+          "lauf_id": "p4",
+          "quelle": "pause_erkannt",
+          "status": "saisonal",
+          "anzahl": 0
+        },
+        {
+          "lauf_id": "p3",
+          "quelle": "pause_erkannt",
+          "status": "leer",
+          "anzahl": 0
+        },
+        {
+          "lauf_id": "p2",
+          "quelle": "pause_erkannt",
+          "status": "leer",
+          "anzahl": 0
+        },
+        {
+          "lauf_id": "p1",
+          "quelle": "pause_erkannt",
+          "status": "leer",
+          "anzahl": 0
+        },
+        {
+          "lauf_id": "p4",
+          "quelle": "dauerleer",
+          "status": "leer",
+          "anzahl": 0
+        },
+        {
+          "lauf_id": "p3",
+          "quelle": "dauerleer",
+          "status": "saisonal",
+          "anzahl": 0
+        },
+        {
+          "lauf_id": "p2",
+          "quelle": "dauerleer",
+          "status": "leer",
+          "anzahl": 0
+        },
+        {
+          "lauf_id": "p1",
+          "quelle": "dauerleer",
+          "status": "leer",
+          "anzahl": 0
+        }
+      ],
+      "erwartet": [
+        {
+          "regel": "W4",
+          "quelle": "dauerleer"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Handoff: Scraper (Event-Quellen, täglicher Lauf) und Partnerlinks
 
-**Stand:** 10.12.2026 · Bereichs-Sitzung „Scraper“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 17.12.2026 · Bereichs-Sitzung „Scraper“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Ein Lauf alle 3 Tage holt Events aus 82 Quellen (Häuser, Ticketing, Portale, Aggregatoren; Rausgegangen als letzte Quelle),
@@ -48,9 +48,14 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Cursor-Prüfung, dann Q1–Q6). Die W7-Ausnahme für Ausstellungen entfällt damit (W7 wird spannenbewusst, Plan 4.3).
 
 ## Nächste Schritte
-0. Plan Ausstellungen: Cursor-Runde 1 eingearbeitet und geprüft; Nr. 10 entschieden („ganztägig“, Q7/4.7). Als
-   Nächstes Cursor-Runde 2 (Prüfpunkte 8–9), dann Q1–Q7 mit dem Auftraggeber.
-0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., Branch, **noch nicht live**, Cursor-geprüft): Ändert eine
+00. Scraper-Takt repariert (17.12., live 61a8236): Der Anstoß für den 15.12. kam erst am 16.12. 00:56 UTC, die alte
+   Regel „Unix-Tag durch 3 teilbar“ übersprang ihn (W5, letzter Lauf 12.12.). `scrape.yml`, Job `rhythmus`: läuft jetzt,
+   wenn der letzte Pipeline-Lauf (Erfolg/Fehler/Zeitüberschreitung, über die GitHub-API) ≥ 3 Kalendertage (UTC)
+   zurückliegt; API nicht erreichbar → alte Regel. Cron 04:17 statt 05:00 UTC. Lauf am 17.12. von Hand gestartet
+   (Run 50072464070) – Ergebnis, Warnungen und Logzeile „Geänderte Uhrzeiten“ prüfen.
+0. Plan Ausstellungen (`docs/plan-ausstellungen-2026-12-10.md`): Cursor-Runden 1–4 eingearbeitet und geprüft, Q1–Q7 und
+   Nr. 16 entschieden (Q2: rollierendes Ende 4.8). **Steht zur Freigabe**; danach Schritt 0 (Messung, nur lesen).
+0b. Fix „geänderte Uhrzeit wird zweiter Termin“ (10.12., **live 0a82f0a**, Cursor-geprüft): Ändert eine
    Quelle die Uhrzeit eines Termins, legte `events_speichern` eine zweite Zeile an (Website: „div. Zeiten“; d.live:
    Promi-Tischtennis-WM, Manifest Girls, Broilers). Jetzt in `database/client.py` Schritt 1b: Liefert die Quelle für ihre
    eigene Event-Seite an einem Tag genau eine Uhrzeit und ist dieselbe Seite mit genau einer Zeile gleichen Titels und
@@ -58,7 +63,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    aus (Cursor Befund 1). Tests `tests/test_uhrzeit_verlegt_2026_12_10.py`, Bericht
    `docs/cursor-pruefung-uhrzeit-verlegt-2026-12-10.md`. SQL `database/uhrzeit_verlegt_2026-12-10.sql`: Teil 1
    Verdachtsfälle ansehen, Teil 2 blendet die drei d.live-Fälle aus (+301) – **am 10.12. ausgeführt, 3× ok, 301 live
-   geprüft**. Offen: Push (OK), Log des
+   geprüft**. Offen: Log des
    nächsten Laufs („Geänderte Uhrzeiten: …“) prüfen; Frieren 10.7.2027 (ohne Uhrzeit) ggf. im Admin ausblenden.
 1. Offen beim Auftraggeber: GetYourGuide bestätigt / API-Token? Anwalt-Freigabe für Partnerlinks (P2)?
 2. T3 (Tiqets-Angebote) kann starten – Tiqets ist zugesagt, Token vorhanden; GetYourGuide kommt dazu, sobald ein Token da ist.

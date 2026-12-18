@@ -4,10 +4,11 @@ name: Täglicher Scraper-Lauf
 # Systembibliotheken für Chromium, die Playwright-Scraper starten dort nicht.
 on:
   schedule:
-    # GitHub rechnet in UTC: 05:00 UTC = 06:00 Uhr (Winterzeit) bzw. 07:00 Uhr (Sommerzeit).
-    # Täglich angestoßen, der Job "rhythmus" lässt aber nur jeden 3. Tag durch
+    # GitHub rechnet in UTC: 04:17 UTC = 05:17 Uhr (Winterzeit) bzw. 06:17 Uhr (Sommerzeit). Krumme Minute, weil GitHub
+    # Anstöße zur vollen Stunde besonders stark verzögert (Dezember 2026: „0 5“ startete erst zwischen 11 und 01 Uhr UTC).
+    # Täglich angestoßen, der Job "rhythmus" lässt aber nur alle 3 Tage durch
     # (ein Cron mit */3 würde am Monatsende springen, z.B. 31. und direkt danach 1.).
-    - cron: "0 5 * * *"
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 # Nie zwei Läufe gleichzeitig
@@ -18,18 +19,55 @@ concurrency:
 jobs:
   rhythmus:
     runs-on: ubuntu-latest
+    # Nur lesen: die letzten Läufe dieses Workflows abfragen
+    permissions:
+      actions: read
     outputs:
       laufen: ${{ steps.pruefen.outputs.laufen }}
     steps:
+      # Bis 17.12.2026 galt „Unix-Tag durch 3 teilbar“ – gerechnet am Tag, an dem GitHub den Job wirklich startet. Der
+      # Anstoß für den 15.12. kam erst am 16.12. um 00:56 UTC, der Lauf fiel aus (Warnung W5). Jetzt zählt der Abstand
+      # zum letzten Pipeline-Lauf in Kalendertagen (UTC): ab 3 Tagen wird gelaufen, auch wenn ein Anstoß verspätet war
+      # oder ein Lauf ausgefallen ist. Antwortet GitHub nicht, gilt die alte Regel.
       - name: Alle 3 Tage laufen (manueller Start immer)
         id: pruefen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          tag=$(( $(date -u +%s) / 86400 ))
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ $(( tag % 3 )) -eq 0 ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "laufen=true" >> "$GITHUB_OUTPUT"; echo "Manueller Start"; exit 0
+          fi
+          # Letzter Pipeline-Lauf (erfolgreich oder fehlgeschlagen; übersprungene zählen nicht)
+          letzter=""; fehler=""
+          if ids=$(gh api "repos/$REPO/actions/workflows/scrape.yml/runs?per_page=20" --jq '.workflow_runs[].id'); then
+            for id in $ids; do
+              if ! start=$(gh api "repos/$REPO/actions/runs/$id/jobs" \
+                  --jq '[.jobs[] | select(.name == "pipeline" and (.conclusion == "success" or .conclusion == "failure" or .conclusion == "timed_out")) | .started_at][0] // empty'); then
+                fehler="ja"; break
+              fi
+              if [ -n "$start" ]; then letzter="$start"; break; fi
+            done
+          else
+            fehler="ja"
+          fi
+          heute=$(( $(date -u +%s) / 86400 ))
+          if [ -n "$fehler" ]; then
+            echo "Letzte Läufe nicht abfragbar – alte Regel (Tag durch 3 teilbar)"
+            if [ $(( heute % 3 )) -eq 0 ]; then echo "laufen=true" >> "$GITHUB_OUTPUT"; else echo "laufen=false" >> "$GITHUB_OUTPUT"; fi
+            exit 0
+          fi
+          if [ -z "$letzter" ]; then
+            echo "Kein Pipeline-Lauf unter den letzten 20 – laufen"
+            echo "laufen=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          tage=$(( heute - $(date -u -d "$letzter" +%s) / 86400 ))
+          if [ "$tage" -ge 3 ]; then
+            echo "Letzter Lauf $letzter, vor $tage Tag(en) – laufen"
             echo "laufen=true" >> "$GITHUB_OUTPUT"
           else
+            echo "Letzter Lauf $letzter, vor $tage Tag(en) – heute kein Lauf (nächster in $(( 3 - tage )) Tag(en))"
             echo "laufen=false" >> "$GITHUB_OUTPUT"
-            echo "Heute kein Lauf (nächster in $(( 3 - tag % 3 )) Tag(en))"
           fi
 
   pipeline:
