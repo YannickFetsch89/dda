@@ -124,9 +124,10 @@ export function warnungenBerechnen(laeufe: LaufZeile[], ergebnisse: ErgebnisZeil
       }
     }
 
-    // W4: in den letzten 3 zählenden Läufen kein ok (saisonal und uebersprungen zählen nicht)
+    // W4: in den letzten 3 zählenden Läufen kein ok (saisonal und uebersprungen zählen nicht); nicht, wenn der letzte
+    // Lauf eine Pause erkannt hat – sonst warnten ältere leere Läufe weiter (StartupDorf, Lauf 17.12.2026)
     const zaehlend = liste.filter((e) => e.status !== "saisonal" && e.status !== "uebersprungen").slice(0, 3);
-    if (zaehlend.length === 3 && zaehlend.every((e) => e.status !== "ok")) {
+    if (aktuell.status !== "saisonal" && zaehlend.length === 3 && zaehlend.every((e) => e.status !== "ok")) {
       warnungen.push({ regel: "W4", stufe: "rot", quelle, text: "Seit 3 Läufen ohne Erfolg." });
     }
   }
