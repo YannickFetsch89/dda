@@ -684,6 +684,35 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-
 „pushfähig: ja/nein“.
 ```
 
+**Nachprüfung der Korrekturen 32–35 (Commit `2de4796`):**
+
+```
+Nachprüfung zu docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md auf dem Branch claude/fork-scraper-6874a2,
+Commit 2de4796 (Diff gegen c7698d7). Kein Code ändern. Prüfe je Befund, ob er behoben ist, mit Datei:Zeile:
+
+32. scraper/tier2/kunstsammlung.py: _ausstellungen_lesen liest die Ausstellungsliste mit Detailseiten immer; JSON-LD
+    ergänzt nur Einträge, deren Titel (_titel_schluessel: nur Buchstaben/Ziffern, klein) die Liste nicht hat.
+    __NEXT_DATA__ nur, wenn beides leer ist. Test JsonLdVerdraengtListeNichtTest. Kann der Titelschlüssel zwei
+    verschiedene Ausstellungen gleichsetzen oder ein JSON-LD-Doppel durchlassen (z. B. Untertitel nur in einer Quelle)?
+33. web/app/admin/events/[id]/bearbeiten.tsx: „Ende offen“ geht in beide Richtungen (Vergleich wie bei „abgesagt“), nur
+    wenn die Spalte geladen wurde (e.ende_offen !== undefined). Zusammenspiel mit updateBauen (neues Ende bei
+    angehaktem Schalter → Server schaltet aus; Schalter abgewählt + neues Ende → false wird mitgeschickt).
+34. Merk-Dialog: lib/wann.ts (endeOffen), components/client.tsx (HerzButton), components/karten.tsx, Eventseite,
+    components/push.tsx (Dialogtext und „Tag ändern“ aus der Merkliste). Magazin: lib/magazin-auswahl.ts gibt bei
+    ende_offen datum_bis = null an die KI. Bleiben Stellen, die das vorläufige Ende nennen? Hinweis: Die Erinnerung
+    „ohne Tag am Abend vor dem letzten Tag“ rechnet weiter mit datum_bis – bei offenem Ende rollt das mit jedem Lauf
+    weiter; ist das tragbar?
+35. database/client.py: _laufzeit_und_termin / _ist_laufzeit im Abgleich von events_speichern (datum kommt aus dem
+    Suchwert, weil die Abgleich-Select es nicht lädt). Ohne geladenes datum_bis (Spalte fehlt) bisherige Regel.
+    Tests: tests/test_laufzeit.py (LaufzeitUndTerminTest), tests/test_uhrzeit_verlegt_2026_12_10.py
+    (AusstellungSpeichernTest, durch events_speichern). Trifft die neue Regel andere mehrtägige Events (Festivals,
+    Märkte mit datum_bis und einem Einzeltermin mit Uhrzeit am ersten Tag) ungewollt – und ist das richtig so?
+
+Außerdem: Haben die Korrekturen etwas anderes aus der ersten Prüfung verschlechtert (Punkte 1–10)? Neue Befunde
+nummeriert ab 36. Ergänze den Bericht docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md um einen
+Abschnitt „Nachprüfung“ und gib am Ende an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -713,3 +742,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-
 - 18.12.2026: Schritt 1 gebaut (Baustein `laufzeit.py`, Spalte `ende_offen` + Speicherlogik 4.8, Pipeline-Filter 4.2, W7 4.3, `tests/test_laufzeit.py`; 1.324 Tests grün). Nicht gepusht: Cursor-Prüfung nach Schritt 1 + 2.
 - 18.12.2026: SQL `ausstellungen_ende_offen` und Bierbrauer-Ausnahme vom Auftraggeber ausgeführt. Schritt 2 gebaut (Kunstsammlung mit Detailseiten, Anzeige „Ende offen“ in Pool, Meta-Zeile, Eventseite, JSON-LD, Admin-Schalter, Social-Eingabe); Umsetzungsnotizen D1–D11 und Prüfauftrag in Anhang D.
 - 18.12.2026: Cursor-Prüfung der Umsetzung 1+2 (`docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`, „pushfähig: nein“): Nr. 32–35 angenommen und behoben, Tests ergänzt (Python 1.337 grün, vitest grün bis auf 5 Social-Tests mit fehlendem lokalem Paket).
+- 18.12.2026: Prompt für die Cursor-Nachprüfung der Korrekturen 32–35 in Anhang D.
