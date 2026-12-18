@@ -106,6 +106,9 @@ durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufga
 (9× ok). Schritt 4 gebaut, nicht gepusht** (`--schreiben`, Workflow-Aufgabe „schreiben“); wartet auf Cursor
 (`docs/cursor-auftrag-instagram-schritt4-2026-12-17.md`), dann Push, Schreiblauf starten, Bestätigung im Admin
 (Filter „Instagram prüfen“, dabei Filter + Suche einmal prüfen – Cursor 2+3 Befund 4).
+**18.12.: Schritt 4 live (1774635), Schreiblauf gelaufen:** Kandidaten für 122 von 155 Orten gespeichert, 0 Fehler
+(`docs/instagram-handles-schreiblauf-2026-12-18.md`). Offen: Bestätigung im Admin durch den Auftraggeber, dann Abnahme
+(≥ 80 % der Häuser mit ≥ 10 Events mit Handle) und Welle 2 (Guide-Orte, Schritt 5).
 
 ## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
 Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und
