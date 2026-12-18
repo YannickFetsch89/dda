@@ -1,10 +1,9 @@
 # Plan: Laufende Ausstellungen – einmal gespeichert, mit Beginn und Ende, auf der Website auffindbar – erste Fassung
 
-Status: **Entwurf vom 10.12.2026, zur Freigabe.** Cursor-Prüfung Runde 1 bis 5 erledigt und von Claude geprüft
-(Anhang B). Q1–Q7 und Nr. 16 entschieden; Nr. 24 (VisitDüsseldorf) vom Auftraggeber freigegeben, Runde 5 eingearbeitet,
-dazu Nr. 27 (Nachladen statt neuer Cache-Version, wird mit der Umsetzung von Schritt 5 geprüft). Gebaut wird nach
-Freigabe Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy; SQL führt
-der Auftraggeber im Supabase-SQL-Editor aus.
+Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
+(Anhang B); Q1–Q7, Nr. 16 und Nr. 24 entschieden. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit
+eigenem OK; Schritt 0 (Messung, nur lesen) läuft. Jeder Push ist ein Live-Deploy; SQL führt der Auftraggeber im
+Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
 uns fast nie auffindbar sind.
@@ -178,12 +177,16 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
   **Lesen:** Der Kalender sieht nur den gekürzten Zwischenspeicher (`visitduesseldorf.py:84`, `datesCache` `:89`).
   `_event_lesen` behält `firstDate`, `lastDate`, `dateIntervals` und `endAt` heute nicht
   (`visitduesseldorf_fuehrungen.py:221–234`, `datesCache` nur `date`/`startAt`/`active`/`isCancelled`/`closed`/`soldOut`).
-  Die Regel ergänzt diese Felder dort. Fehlen sie im Roh-JSON, bleiben die Tageszeilen. **Nachladen (Nr. 27):**
-  `CACHE_VERSION` (`visitduesseldorf_fuehrungen.py:96–97`) wird **nicht** erhöht – eine neue Version leert den ganzen
-  Zwischenspeicher (`_cache_laden` `:107–108`), und mit `MAX_NEU_JE_LAUF = 200` fehlten VisitDüsseldorf-Events dann
-  über mehrere Läufe. Stattdessen lädt `seiten_laden` Seiten nach, deren `roh` eine Ausstellungs-Kategorie hat, aber
-  noch kein `firstDate`: vorrangig, im selben Kontingent von 200 je Lauf, auch bei unverändertem `lastmod`. Bis dahin
-  bleiben die Tageszeilen (sicherer Rückfall). Die Spanne kommt nicht aus
+  Die Regel ergänzt diese Felder dort. Fehlen sie im Roh-JSON, bleiben die Tageszeilen. **Nachladen (Nr. 27, Runde 6):**
+  `CACHE_VERSION` (`visitduesseldorf_fuehrungen.py:97`) wird **nicht** erhöht – eine neue Version leert den ganzen
+  Zwischenspeicher (`_cache_laden` `:107–108`), und mit `MAX_NEU_JE_LAUF = 200` (`:301`) fehlten VisitDüsseldorf-Events
+  dann über mehrere Läufe. `seiten_laden` überspringt eine Seite, deren `lastmod` schon im Zwischenspeicher steht
+  (`:333–334`). Ausstellungs-Seiten ohne den Schlüssel `firstDate` im `roh` werden trotzdem nachgeladen, Führungen
+  nicht (`ist_fuehrung`). Der Merker ist der **Schlüssel**, nicht ein gefülltes Datum: nach dem Laden steht
+  `firstDate` im `roh`, auch wenn der Wert leer ist, sonst käme dieselbe Seite jeden Lauf wieder. Geänderte Seiten
+  (neuer `lastmod`) gehen **vor** dem Nachladen; das Nachladen füllt nur den Rest des Kontingents 200. „Vorrangig“
+  würde sonst einen ganzen Lauf nur mit Ausstellungs-Seiten füllen und neue Termine liegen lassen (`:337–339`).
+  Bis die Seite nachgeladen ist, bleiben die Tageszeilen. Die Spanne kommt nicht aus
   `datesCache` im Fenster `heute` bis `vorschau_ende` (`visitduesseldorf.py:96`): `firstDate` darf vor heute liegen,
   `lastDate` hinter den 120 Tagen. Sonst wanderte `datum` jeden Lauf und es entstünde eine neue Zeile.
   `dateIntervals` steht im Roh-Attribut (Weihnachtsmarkt-Plan, dort als Feld genannt); `endAt` unterscheidet Sa 11–17
@@ -446,8 +449,9 @@ Rückweg je Schritt: Commit zurücknehmen. Die Daten sind nur neue Zeilen; Schri
   mit `endAt`. Bierbrauer (Ausstellung, wöchentliche Regeln, `startAt` 11:00, Sa anderes `endAt`, Schließtage, Beginn
   vor heute) → eine Zeile 01.10.2026–23.01.2027, `uhrzeit` leer, `uhrzeit_hinweis` „Di–Fr 11–18 Uhr, Sa 11–17 Uhr“.
   Dieselbe Seite ohne diese Felder im Zwischenspeicher → weiter Tageszeilen, Spanne nicht aus dem 120-Tage-Fenster.
-  Nachladen (Nr. 27): Ausstellungs-Seite ohne `firstDate` bei gleichem `lastmod` wird neu geladen, andere Seiten mit
-  gleichem `lastmod` nicht; Kontingent 200 gilt gemeinsam; der Zwischenspeicher bleibt bei Version 3 erhalten.
+  Nachladen (Nr. 27): Ausstellungs-Seite ohne den Schlüssel `firstDate` bei gleichem `lastmod` wird neu geladen,
+  danach nicht wieder (Schlüssel gesetzt, Wert darf leer sein); Führung und andere Seiten mit gleichem `lastmod`
+  nicht. Geänderte Seiten gehen vor, das Nachladen füllt nur den Rest von 200. Version 3 bleibt.
   Gegenbeispiele bleiben Einzelzeilen: Theater/Markt/Festival (Kategorie ohne „ausstellung“), Vernissage als einziger
   Termin, Ausstellung nur mit Einzelterminen, Vernissage mit anderer Uhrzeit neben der Wochenregel, Titel „Sammlung“
   oder „Dauerausstellung“. Mehr als drei Regeln → kurzer Hinweis, nicht leer. Meta-Zeile zeigt den Hinweis, nicht
@@ -545,6 +549,7 @@ Regeln für beide Seiten:
 | 5 | Cursor | 25 | mittel | 4.1 | `firstDate`, `lastDate`, `dateIntervals` und `endAt` stehen nicht im Zwischenspeicher. `_event_lesen` kopiert sie nicht (`visitduesseldorf_fuehrungen.py:221–234`); der Kalender liest nur dieses `roh` (`visitduesseldorf.py:84`) und `datesCache` (`:89`) im Fenster `heute` bis `vorschau_ende` (`:96`). Eine Spanne aus diesem Fenster verschöbe `datum` bei Beginn vor heute jeden Lauf. `endAt` fehlt, Sa 11–17 wäre von Di–Fr 11–18 nicht zu unterscheiden. `dateIntervals` ist im Roh-Attribut belegt (Weihnachtsmarkt-Plan), im Scraper nirgends gelesen. | Regel liest die Felder erst nach Ergänzung der Whitelist; fehlen sie, bleiben Tageszeilen; Spanne nicht aus dem Fenster | angenommen (Claude: `visitduesseldorf_fuehrungen.py:221–234` geprüft – `_event_lesen` behält nur ausgewählte Felder) |
 | 5 | Cursor | 26 | gering | 4.1, 4.6, 4.7 | Theater, Markt und Festival ohne das Wort „ausstellung“ fasst die Regel nicht zusammen (`KATEGORIE_MAP` `:38–42`). „Sammlung“/„Dauerausstellung“ würde sie treffen (Q3). Ein Einzeltermin neben der Wochenregel ist nicht genannt. Leerer Hinweis bei mehr als drei Regeln wird auf der Karte „ganztägig“, obwohl es Öffnungszeiten sind; die Eventseite zeigt einen gesetzten Hinweis (`page.tsx:213`), die Meta-Zeile bisher das Wort. Die SQL-Auswahl `datum_bis` leer trifft auch vergangene Tageszeilen derselben `quelle_url`. | Ausschluss Sammlung; Vernissage bleibt eigene Zeile; Hinweis immer gesetzt (≤ 60 Zeichen) und in der Meta-Zeile; Aufräumen nennt die vergangenen Zeilen; Tests ergänzt | angenommen |
 | 5 | Claude | 27 | mittel | 4.1, 7 | Folge aus Nr. 25: Die neuen Felder kommen erst mit neu geladenen Seiten in den Zwischenspeicher. Seiten mit unverändertem `lastmod` lädt `seiten_laden` nie neu; eine höhere `CACHE_VERSION` (`visitduesseldorf_fuehrungen.py:96–97`) leert den ganzen Speicher (`:107–108`), bei `MAX_NEU_JE_LAUF = 200` (`:301`) fehlten dann über mehrere Läufe Events. | 4.1: gezieltes Nachladen von Ausstellungs-Seiten ohne `firstDate`, Version bleibt; Test in Abschnitt 7. Cursor prüft das mit der Umsetzung von Schritt 5 | angenommen |
+| 6 | Cursor | 28 | mittel | 4.1, Nr. 27 | Das Nachladen ist nötig (`seiten_laden` überspringt gleichen `lastmod`, `:333–334`). „Vorrangig“ im Kontingent 200 (`:301`, `:337–339`) kann einen Lauf nur mit Ausstellungs-Seiten füllen; geänderte Seiten warten dann. „Noch kein `firstDate`“ als leerer Wert lädt eine Seite ohne das Feld jeden Lauf neu. Führungen enthalten „ausstellung“ im Namen (`ausstellungsführung`) und brauchen die Felder nicht. | Geänderte Seiten zuerst, Nachladen nur den Rest; Merker ist der Schlüssel, auch bei leerem Wert; Führungen ausnehmen; Test entsprechend | angenommen (Claude: `visitduesseldorf_fuehrungen.py:331–339` geprüft – Schleife nach `lastmod` absteigend, Kontingent zählt alle Abrufe) |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -571,3 +576,5 @@ Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenom
 - 18.12.2026: Befund Nr. 24 (Claude, aus dem Admin „Sensible Events“): VisitDüsseldorf-Regel in 4.1 neu gefasst (Toubiz `firstDate`/`lastDate`/`dateIntervals`, Uhrzeit kein Ausschluss), Aufräumen der Tageszeilen in 4.6, Schritt 5, Risiken, Tests, Prüfpunkt 12. Fehltreffer Bierbrauer separat per `database/sensibel_ausnahme_bierbrauer_2026-12-18.sql`.
 - 18.12.2026: Cursor-Prüfung Runde 5 (nur Nr. 24, gegen `visitduesseldorf.py` und `visitduesseldorf_fuehrungen.py`). Nr. 25 und 26. Theater, Markt und Festival ohne „ausstellung“ bleiben Einzelzeilen. Keine Rückfrage. Kein Code, kein SQL, kein Commit.
 - 18.12.2026: Claude prüft Runde 5: Nr. 25 und 26 angenommen; Nr. 27 ergänzt (gezieltes Nachladen der Ausstellungs-Seiten, `CACHE_VERSION` bleibt). Plan zur Freigabe.
+- 18.12.2026: Cursor-Prüfung Runde 6 (gesamter Plan nach der Überarbeitung). Abschnitte 1–4.8 und 5–7 ohne neuen Widerspruch zu den angenommenen Befunden. Nr. 28 zum Nachladen. Keine Rückfrage. Kein Code, kein SQL, kein Commit.
+- 18.12.2026: Claude prüft Runde 6: Nr. 28 angenommen. Auftraggeber gibt den Plan frei und beauftragt Schritt 0.
