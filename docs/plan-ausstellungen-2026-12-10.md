@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. **Schritt 3 gebaut (nicht gepusht), mit Umsetzungsnotiz D12 (Anhang D, Abschnitt Schritt 3); Cursor-Prüfung „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md`).** Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. **Schritt 3 gebaut und am 18.12.2026 gepusht, mit Umsetzungsnotiz D12 (Anhang D, Abschnitt Schritt 3); Cursor-Prüfung „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md`).** Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -828,3 +828,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-1
 - 18.12.2026: Zweite Cursor-Nachprüfung „pushfähig: ja“; Nr. 38 behoben, Docstring `scrape` angepasst (Python 1.342 grün). Auftraggeber: „befund beheben, dann pushen“ – Schritt 1 + 2 auf den Hauptbranch.
 - 18.12.2026: Schritt 3 gebaut (Stadtbüchereien-Spanne, JSON-LD-Regel, Umsetzungsnotiz D12 zur Speicherlogik), nicht gepusht; Prüfauftrag für Cursor in Anhang D.
 - 18.12.2026: Cursor-Prüfung Schritt 3 „pushfähig: ja“, keine Befunde.
+- 18.12.2026: Schritt 3 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy erfolgreich).

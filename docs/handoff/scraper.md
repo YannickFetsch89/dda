@@ -62,10 +62,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    behoben, zweite Nachprüfung „pushfähig: ja“; am 18.12. auf den Hauptbranch gepusht (Deploy).** „Quelle testen“
    Kunstsammlung 18.12. (Run 50304836655): 4 Ausstellungen mit echtem Beginn und Haus (Marc, Playground K20; Schütte,
    Phillips K21), „K21 Sammlung“ übersprungen, keine Detailseite fehlte; dazu 132 Kalendertermine. **Nach dem Lauf am
-   20.12. prüfen:** 4 neue Zeilen mit datum_bis, ein weiterer Lauf legt keine zweite an. **Schritt 3 gebaut,
-   nicht gepusht** (Stadtbüchereien: 11 Ausstellungen mit Spanne; JSON-LD-Regel für Kunsthalle/Filmmuseum/Büchereien;
+   20.12. prüfen:** 4 neue Zeilen mit datum_bis, ein weiterer Lauf legt keine zweite an. **Schritt 3 live** (Stadtbüchereien: 11 Ausstellungen mit Spanne; JSON-LD-Regel für Kunsthalle/Filmmuseum/Büchereien;
    D12: Eintageszeile des Hauses wird Laufzeit, gleiche Quell-Seite trennt nicht, keine Tageszeilen-Uhrzeit auf
-   Ausstellungen) – Cursor-Prüfung „pushfähig: ja“ ohne Befunde, Push nur mit OK. Danach Schritt 4 (Kulturportal), Schritt 7
+   Ausstellungen) – Cursor-Prüfung „pushfähig: ja“ ohne Befunde; am 18.12. auf den Hauptbranch gepusht (Deploy ok). Nach dem Lauf
+   am 20.12. prüfen: 11 Bücherei-Ausstellungen mit datum_bis, die drei Zeilen mit fremder Uhrzeit ohne Uhrzeit. Danach Schritt 4 (Kulturportal), Schritt 7
    (Altzeilen der Kunstsammlung). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
