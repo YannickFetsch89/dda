@@ -24,5 +24,29 @@ class TicketUrlTest(unittest.TestCase):
         self.assertIsNone(self.events[1]["ticket_url"])
 
 
+class AdresseTest(unittest.TestCase):
+    """Sonderregel 18.12.2026: nie die versteckte Adresse (immer Opernhaus), nur eigene Spielstätten."""
+
+    def test_versteckte_adresse_wird_nicht_uebernommen(self):
+        # Fixture-Vorstellungen tragen den versteckten Block mit Heinrich-Heine-Allee 16a – Ergebnis nur nach Ortsname
+        for e in oper._events_aus_html(HTML, date(2026, 11, 24), set()):
+            self.assertEqual(e["adresse"], oper._adresse(e["ort"]))
+
+    def test_eigene_spielstaetten(self):
+        self.assertEqual(oper._adresse("Opernhaus Düsseldorf"), oper.STANDARD_ADRESSE)
+        self.assertEqual(oper._adresse("Opernhaus Düsseldorf – Foyer"), oper.STANDARD_ADRESSE)
+        self.assertEqual(oper._adresse("Deutsche Oper am Rhein"), oper.STANDARD_ADRESSE)
+        self.assertEqual(oper._adresse("Balletthaus Studio 1"), "Merowingerstraße 88, 40225 Düsseldorf")
+
+    def test_fremde_orte_ohne_adresse(self):
+        for ort in ("Maxhaus", "Filmkunstkino BAMBI", "Burgplatz Düsseldorf", "Theater Duisburg", "Theater Winterthur"):
+            self.assertIsNone(oper._adresse(ort), ort)
+
+    def test_stadtteil_balletthaus(self):
+        from pipeline.stadtteil_mapper import stadtteil_ermitteln
+        self.assertEqual(stadtteil_ermitteln("Balletthaus Studio 1", oper._adresse("Balletthaus Studio 1"), oper.QUELLE_NAME), "Bilk")
+        self.assertEqual(stadtteil_ermitteln("Opernhaus Düsseldorf", oper.STANDARD_ADRESSE, oper.QUELLE_NAME), "Stadtmitte")
+
+
 if __name__ == "__main__":
     unittest.main()

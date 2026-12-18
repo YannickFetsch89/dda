@@ -27,6 +27,12 @@ BASE_URL = "https://www.operamrhein.de"
 SPIELPLAN_URL = "https://www.operamrhein.de/spielplan/"
 QUELLE_NAME = "Deutsche Oper am Rhein"
 STANDARD_ADRESSE = "Heinrich-Heine-Allee 16a, 40213 Düsseldorf"
+# Adressen der eigenen Spielstätten der Oper in Düsseldorf (Ortsname klein, Teilstring → Adresse). Andere Orte bekommen
+# keine Adresse vom Scraper (Sonderregel Oper, Auftraggeber 18.12.2026, siehe _adresse).
+EIGENE_SPIELSTAETTEN: dict[str, str] = {
+    "opernhaus düsseldorf": STANDARD_ADRESSE,
+    "balletthaus": "Merowingerstraße 88, 40225 Düsseldorf",
+}
 
 # Anzahl der zukünftigen Monate, die zusätzlich zur Startseite abgerufen werden.
 # Die Startseite enthält bereits den laufenden und den Folgemonat.
@@ -321,15 +327,8 @@ def _event_aus_performance(performance_el, heute: date) -> Optional[dict]:
         if not ort:
             ort = QUELLE_NAME
 
-        # --- Adresse: aus itemprop="address" (im versteckten Location-Block) ---
-        # Die Standard-Adresse (Opernhaus Düsseldorf) nur für Vorstellungen dort. Andere Spielorte (Theater Duisburg,
-        # „UFO am Rather Carré“ …) bekamen sie bisher auch und standen dann falsch in Pempelfort bzw. der Altstadt
-        # (Bestandsaufnahme 18.11.2026). Duisburg fällt danach im Gebietsfilter heraus (pipeline/gebiet.py).
-        im_opernhaus = ort == QUELLE_NAME or "opernhaus düsseldorf" in ort.lower()
-        adresse_el = performance_el.select_one("[itemprop='address']")
-        adresse = _text_bereinigen(adresse_el.get_text(strip=True)) if adresse_el else ""
-        if not adresse:
-            adresse = STANDARD_ADRESSE if im_opernhaus else None
+        # --- Adresse: nur aus dem Ortsnamen (_adresse), nie aus dem versteckten itemprop="address" ---
+        adresse = _adresse(ort)
 
         # --- Kategorie ---
         css_klassen = performance_el.get("class", [])
@@ -399,6 +398,24 @@ def _event_aus_performance(performance_el, heute: date) -> Optional[dict]:
             "Fehler beim Parsen einer Performance: %s", str(fehler), exc_info=True
         )
         return None
+
+
+def _adresse(ort: str) -> Optional[str]:
+    """Adresse zum sichtbaren Ortsnamen einer Vorstellung – Sonderregel nur für die Oper (Auftraggeber 18.12.2026).
+
+    Der versteckte Schema.org-Block jedes Termins (itemprop="location", display: none) nennt immer die Oper selbst
+    als Veranstalter mit der Adresse des Opernhauses – auch für Balletthaus, Maxhaus, Kino oder Gastspiele. Diese
+    Adresse wird deshalb nie übernommen. Eigene Spielstätten bekommen ihre feste Adresse, alle anderen Orte keine;
+    die Adresse ergänzt dann die Pipeline bzw. die Website aus dem Ort. (Bis 18.12. stand z. B. „Inside Out“ im
+    Balletthaus Studio 1 mit Heinrich-Heine-Allee 16a und Karte am Opernhaus.)
+    """
+    name = (ort or "").lower()
+    if not name or ort == QUELLE_NAME:
+        return STANDARD_ADRESSE
+    for schluessel, adresse in EIGENE_SPIELSTAETTEN.items():
+        if schluessel in name:
+            return adresse
+    return None
 
 
 def _events_aus_html(html: str, heute: date, gesehene_ids: set[str]) -> list[dict]:

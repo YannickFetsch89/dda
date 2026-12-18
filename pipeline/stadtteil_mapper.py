@@ -99,6 +99,7 @@ VENUE_STADTTEIL: dict[str, str] = {
     "Heinrich-Heine-Institut": "Altstadt",
     "Haus der Universität": "Altstadt",
     "Maxhaus": "Altstadt",
+    "Balletthaus": "Bilk",  # Ballett am Rhein, Merowingerstraße 88 (vor der Quelle „Deutsche Oper am Rhein“ → Stadtmitte)
     "Brauerei Kürzer": "Altstadt",
     "Uerige": "Altstadt",
     "Füchschen": "Altstadt",
