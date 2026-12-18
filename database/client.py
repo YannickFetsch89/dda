@@ -133,15 +133,28 @@ def _laufzeit_update(bestehendes: dict, neu: dict, rang_neu: int, rang_alt: int)
     - wieder ohne Ende (ende_offen) → späteres vorläufiges Ende übernehmen, ein früheres nie;
     - mit echtem Ende → dieses Ende, auch wenn es früher liegt, und ende_offen = false (danach kein Rollieren mehr).
     ende_offen steht bewusst nicht in _ANREICHERBARE_FELDER: dort gälte false als leer.
+
+    Außerdem (Schritt 3, Umsetzungsnotiz D12): Eine gespeicherte Zeile mit nur einem Tag (kein datum_bis nach dem Beginn,
+    ende_offen false) wird zur Laufzeit, wenn ihr Haus sie jetzt mit Spanne liefert – die Stadtbüchereien haben ihre
+    künftigen Ausstellungen bisher nur am ersten Tag gespeichert. Die Uhrzeit einer anderen Quelle (Öffnungszeit,
+    Vernissage der VisitDüsseldorf-Tageszeile) fällt dabei weg, wenn das Haus keine nennt.
     """
-    if not bestehendes.get("ende_offen"):
-        return {}
     gleiche_quelle = bool(neu.get("quelle_name")) and neu.get("quelle_name") == bestehendes.get("quelle_name")
     if not (gleiche_quelle or rang_neu < rang_alt):
         return {}
     neu_bis, alt_bis = neu.get("datum_bis"), bestehendes.get("datum_bis")
     if not neu_bis:
         return {}
+    if not bestehendes.get("ende_offen"):
+        # Spalte nicht geladen (Schlüssel fehlt) oder schon echte Laufzeit → nichts ändern
+        if "ende_offen" not in bestehendes or "ende_offen" not in neu or not _ist_laufzeit(neu):
+            return {}
+        if alt_bis and str(alt_bis)[:10] > str(neu.get("datum"))[:10]:
+            return {}
+        update = {"datum_bis": neu_bis, "ende_offen": bool(neu["ende_offen"])}
+        if _uhrzeit_hhmm(neu.get("uhrzeit")) is None and bestehendes.get("uhrzeit"):
+            update["uhrzeit"] = None
+        return update
     if neu.get("ende_offen"):
         return {"datum_bis": neu_bis} if not alt_bis or neu_bis > alt_bis else {}
     if "ende_offen" not in neu:
@@ -158,12 +171,26 @@ def _ist_laufzeit(zeile: dict) -> bool:
     return bool(bis and von and str(bis)[:10] > str(von)[:10])
 
 
+def _gleiche_quellseite(bestehendes: dict, neu: dict) -> bool:
+    """Der neue Eintrag kommt von einer Seite, die die Zeile schon als Quelle hat (quelle_url oder Quellenliste)."""
+    url = (neu.get("quelle_url") or "").strip()
+    if not url:
+        return False
+    if url == (bestehendes.get("quelle_url") or "").strip():
+        return True
+    return any(isinstance(q, dict) and (q.get("url") or "").strip() == url for q in (bestehendes.get("quellen") or []))
+
+
 def _laufzeit_und_termin(bestehendes: dict, neu: dict) -> bool:
     """
     Ausstellung (Laufzeit, ohne Uhrzeit) und Einzeltermin mit Uhrzeit am Beginn-Tag sind nicht dasselbe Event, auch bei
     gleichem Titel und Ort (Cursor-Befund 35: sonst bekäme die Ausstellung die Uhrzeit der Eröffnung oder Führung).
     Ohne geladenes datum_bis (Spalte ende_offen fehlt, _abgleich_spalten) gilt die bisherige Regel.
+    Dieselbe Quell-Seite ist immer dasselbe Event (D12): die Ausstellung der Stadtbüchereien, deren Zeile am ersten Tag
+    die Uhrzeit einer anderen Quelle bekommen hat, bleibt eine Zeile und wird zur Laufzeit (_laufzeit_update).
     """
+    if _gleiche_quellseite(bestehendes, neu):
+        return False
     lang_alt, lang_neu = _ist_laufzeit(bestehendes), _ist_laufzeit(neu)
     if lang_alt == lang_neu:
         return False

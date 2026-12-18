@@ -26,7 +26,7 @@ from bs4 import BeautifulSoup
 
 from config import vorschau_ende
 from scraper.utils.http_client import seite_abrufen
-from scraper.utils.laufzeit import laufzeit_felder, spanne_parsen
+from scraper.utils.laufzeit import json_ld_zeitfelder, laufzeit_felder, spanne_parsen
 from scraper.utils.ticket_link import ticket_link_aus
 from scraper.utils.datum import datum_entfernen  # noqa: E402
 
@@ -196,11 +196,10 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
             ende_roh = eintrag.get("endDate") or eintrag.get("endDateTime")
             datum_bis = _datum_parsen(str(ende_roh)) if ende_roh else None
             # Beginn vor heute nur verwerfen, wenn kein Ende ab heute da ist (laufende Ausstellung, Plan Ausstellungen 4.1)
-            if not datum or (date.fromisoformat(datum) < heute
-                             and not (datum_bis and date.fromisoformat(datum_bis) >= heute)):
+            zeit = json_ld_zeitfelder(datum, datum_bis, _uhrzeit_parsen(str(datum_roh)), heute)
+            if zeit is None:
                 continue
-
-            uhrzeit = _uhrzeit_parsen(str(datum_roh))
+            uhrzeit = zeit["uhrzeit"]
 
             ort_roh = eintrag.get("location", {})
             if isinstance(ort_roh, dict):
@@ -252,6 +251,7 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
                 "bild_url": bild_url,
                 "instagram_caption": None,
                 "datum_bis": datum_bis,
+                **({"ende_offen": zeit["ende_offen"]} if "ende_offen" in zeit else {}),
                 "ist_wiederkehrend": False,
                 "status": "neu",
             })

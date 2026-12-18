@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. **Schritt 3 gebaut (nicht gepusht), mit Umsetzungsnotiz D12 (Anhang D, Abschnitt Schritt 3).** Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -738,6 +738,61 @@ Außerdem: Modulkommentar kunstsammlung.py (Strategie) jetzt aktuell? Verschlech
 oder der Nachprüfung? Neue Befunde ab 38. Ergänze den Bericht um „Zweite Nachprüfung“ und gib an: „pushfähig: ja/nein“.
 ```
 
+### Schritt 3 (18.12.2026, nicht gepusht)
+
+Umsetzung wie 4.1, dazu eine Ergänzung der Speicherlogik (**D12**), die der Plan nicht vorsah – hier offen vermerkt:
+
+- **D12a Stadtbüchereien (Nr. 31):** `ausstellung_laufzeit` liest die Spanne vor dem Titel („28.09.2026 - 18.12.2026 |“,
+  `spanne_parsen`), Ausstellung = Rubrik „Ausstellung“ oder „Ausstellung“ im Titel. Eine Zeile von Beginn bis Ende,
+  `uhrzeit` None, `kategorie` kultur, `ende_offen` false; vorbei → weg. Adventtreff und Einzeltermine wie bisher.
+  Lokaler Lauf 18.12. (nur lesend): 11 Ausstellungen mit Spanne und Bücherei, 339 Events gesamt.
+- **D12b JSON-LD-Regel:** Baustein `json_ld_zeitfelder` (`laufzeit.py`) in Kunsthalle, Filmmuseum, Stadtbüchereien und
+  Kunstsammlung: Beginn vor heute nur ohne Ende ab heute verwerfen; laufend → echter Beginn, `uhrzeit` None,
+  `ende_offen` false; Beginn ab heute unverändert. NRW-Forum hat keinen JSON-LD-Zweig (Playwright), dort nichts zu tun.
+  Kunstpalast bleibt bis zum Wiedereinschalten unverändert.
+- **D12c Eintageszeile wird Laufzeit (`_laufzeit_update`):** Der Bestand hat die künftigen Ausstellungen der Büchereien
+  nur am ersten Tag (8 Zeilen ohne `datum_bis`, drei davon mit einer Uhrzeit aus VisitDüsseldorf/Rausgegangen: Fotobuchpreis
+  09:00, Rock im Apollo 18:00, „Nicht gegeneinander …“ 09:00). Ohne Ergänzung bekämen sie nie ein Ende. Neu: Zeile mit
+  `ende_offen` false und ohne `datum_bis` nach dem Beginn, neue Lieferung mit `ende_offen`-Angabe und Laufzeit, gleiche
+  Quelle oder strikt besserer Rang → `datum_bis` und `ende_offen` übernehmen; nennt das Haus keine Uhrzeit, wird die
+  fremde Uhrzeit geleert. Ohne geladene Spalte oder ohne Laufzeit-Angabe des Scrapers: nichts. Feldschutz gilt weiter.
+- **D12d Gleiche Quell-Seite (`_gleiche_quellseite`):** `_laufzeit_und_termin` (Befunde 35, 36, 38) trennt nicht, wenn der
+  neue Eintrag von einer Seite kommt, die die Zeile schon als `quelle_url` oder in `quellen` hat – sonst entstünde für
+  die drei Zeilen mit fremder Uhrzeit eine zweite Zeile. Eröffnungen haben eigene Seiten und bleiben getrennt.
+- **D12e Zusammenführen im Lauf (`_events_mergen`):** Eine Laufzeit ohne Uhrzeit übernimmt die Uhrzeit einer Tageszeile
+  am Beginn-Tag nicht mehr (so kam Rock im Apollo zu 18:00). Andere Felder werden weiter ergänzt.
+- **Noch nicht „keine Dubletten“:** Die VisitDüsseldorf-Tageszeilen der drei Zentralbibliotheks-Ausstellungen
+  (Fotobuchpreis, Rock im Apollo, „Nicht gegeneinander …“) bleiben neben der Spanne stehen, bis Schritt 5 sie
+  zusammenfasst – wie im Plan (4.1 Stadtbüchereien → Spannen-Abgleich 4.4 Teil 1).
+- **Nebenbefund (nicht behoben):** `_uhrzeit_parsen` in Kunsthalle, Filmmuseum, Stadtbüchereien erkennt die Zeit in
+  ISO-Angaben „2026-12-19T19:30“ nicht (keine Wortgrenze vor der Stunde) – JSON-LD-Termine kämen ohne Uhrzeit.
+  Derzeit liefert keines der Häuser JSON-LD (Anhang C).
+
+Tests: `tests/test_stadtbuechereien_ausstellungen.py` (Liste vom 18.12. als Vorlage
+`tests/fixtures/stadtbuechereien_liste_2026-12-18.html`, JSON-LD-Regel je Haus, D12c/d/e), `AusstellungSpeichernTest.
+test_eintageszeile_des_hauses_wird_laufzeit` (scheitert ohne D12d). Python 1.362 grün.
+
+Prüfauftrag für Cursor (Schritt 3, vor dem Push, weil D12 die Speicherlogik ändert):
+
+```
+Prüfe Schritt 3 des Plans docs/plan-ausstellungen-2026-12-10.md auf dem Branch claude/fork-scraper-6874a2 (neuester
+Commit, Diff gegen claude/setup-project-structure-5QNOf). Kein Code ändern. Belege mit Datei:Zeile, Befunde ab 39 mit
+Schwere und Vorschlag. Mindestens:
+1. scraper/tier2/stadtbuechereien.py ausstellung_laufzeit/_events_aus_html: Spanne, Rubrik/Titel-Regel, vorbei → weg,
+   Adventtreff und Einzeltermine unverändert, Fenster vorschau_ende nur für den Beginn.
+2. scraper/utils/laufzeit.py json_ld_zeitfelder und die vier JSON-LD-Zweige (kunsthalle, filmmuseum, stadtbuechereien,
+   kunstsammlung): gleiches Verhalten wie vorher für Beginn ab heute?
+3. database/client.py _laufzeit_update (D12c): Kann eine Zeile zu Unrecht zur Laufzeit werden oder ihre Uhrzeit
+   verlieren (andere Quelle, Rang, Feldschutz redaktion_felder, Schritt 1b verlegter Termin, Schritt 3 Ähnlichkeit)?
+4. _gleiche_quellseite in _laufzeit_und_termin (D12d): Hebt das die Befunde 35/36/38 für einen echten Fall wieder auf
+   (Eröffnung oder Führung mit derselben URL wie die Ausstellung, z. B. Quellen, die für alle Termine nur die
+   Listen-URL setzen)? Prüfe die Scraper, deren quelle_url für mehrere Events gleich ist.
+5. pipeline/deduplication.py _events_mergen (D12e): Nebenwirkungen auf Festivals/Märkte mit datum_bis ohne Uhrzeit?
+6. Die drei Bestandszeilen mit fremder Uhrzeit (Fotobuchpreis, Rock im Apollo, „Nicht gegeneinander …“): ergibt der
+   nächste Lauf je eine Zeile mit Spanne und ohne Uhrzeit?
+Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md und gib an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -770,3 +825,4 @@ oder der Nachprüfung? Neue Befunde ab 38. Ergänze den Bericht um „Zweite Nac
 - 18.12.2026: Prompt für die Cursor-Nachprüfung der Korrekturen 32–35 in Anhang D.
 - 18.12.2026: Cursor-Nachprüfung (Bericht ergänzt, „pushfähig: nein“): 32–34 behoben bestätigt; Nr. 36 behoben, Nr. 37 angepasst behoben; Prompt für die zweite Nachprüfung in Anhang D. Python 1.340 Tests grün.
 - 18.12.2026: Zweite Cursor-Nachprüfung „pushfähig: ja“; Nr. 38 behoben, Docstring `scrape` angepasst (Python 1.342 grün). Auftraggeber: „befund beheben, dann pushen“ – Schritt 1 + 2 auf den Hauptbranch.
+- 18.12.2026: Schritt 3 gebaut (Stadtbüchereien-Spanne, JSON-LD-Regel, Umsetzungsnotiz D12 zur Speicherlogik), nicht gepusht; Prüfauftrag für Cursor in Anhang D.

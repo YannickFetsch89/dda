@@ -286,3 +286,13 @@ class AusstellungSpeichernTest(unittest.TestCase):
         db.tabellen["events"][0].pop("_scraper")
         speichern(db, [self.ausstellung(datum_bis="2027-04-11", ende_offen=False)])
         self.assertEqual([z["id"] for z in sichtbar(db)], ["a"])
+
+    def test_eintageszeile_des_hauses_wird_laufzeit(self):
+        # D12 (Schritt 3): Die Stadtbüchereien haben „Rock im Apollo“ bisher nur am 02.02. gespeichert, die Zeile trägt die
+        # Uhrzeit der VisitDüsseldorf-Tageszeile. Jetzt kommt die Spanne: dieselbe Zeile, Ende nachgetragen, Uhrzeit weg.
+        db = FakeDb([{**self.ausstellung(), "id": "a", "uhrzeit": "18:00:00", "datum_bis": None, "ende_offen": False,
+                      "abgelehnt": False, "redaktion_felder": None}])
+        db.tabellen["events"][0].pop("_scraper")
+        speichern(db, [self.ausstellung(datum_bis="2027-04-11", ende_offen=False)])
+        self.assertEqual([(z["id"], z["datum_bis"], z["ende_offen"], z["uhrzeit"]) for z in sichtbar(db)],
+                         [("a", "2027-04-11", False, None)])

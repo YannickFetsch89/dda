@@ -138,6 +138,26 @@ def laufzeit_felder(beginn: Optional[date], ende: Optional[date], heute: Optiona
     return {"datum": beginn.isoformat(), "datum_bis": rollierendes_ende(beginn, heute).isoformat(), "ende_offen": True}
 
 
+def json_ld_zeitfelder(datum: Optional[str], datum_bis: Optional[str], uhrzeit: Optional[str],
+                       heute: Optional[date] = None) -> Optional[dict]:
+    """
+    Regel für die JSON-LD-Zweige der Häuser (Plan Ausstellungen 4.1): Beginn vor heute nur verwerfen, wenn kein Ende ab
+    heute da ist. Gibt {"datum", "datum_bis", "uhrzeit"} zurück (laufend zusätzlich "ende_offen": False) oder None.
+
+    - Beginn ab heute → wie bisher, unverändert.
+    - Beginn vor heute, Ende ab heute → laufende Ausstellung: datum bleibt der echte Beginn (sonst wanderte er jeden
+      Lauf und es entstünde eine neue Zeile), uhrzeit None – die Zeit des Beginns ist keine Uhrzeit für die Tage danach.
+    """
+    heute = heute or date.today()
+    if not datum:
+        return None
+    if date.fromisoformat(datum) >= heute:
+        return {"datum": datum, "datum_bis": datum_bis, "uhrzeit": uhrzeit}
+    if not datum_bis or date.fromisoformat(datum_bis) < heute:
+        return None
+    return {"datum": datum, "datum_bis": datum_bis, "uhrzeit": None, "ende_offen": False}
+
+
 def laeuft_noch_filter(heute: Optional[str] = None) -> str:
     """PostgREST-Bedingung für .or_(): Beginn ab heute oder Ende ab heute (wie pipeline/indexnow.py)."""
     heute = heute or date.today().isoformat()
