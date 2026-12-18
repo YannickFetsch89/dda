@@ -611,6 +611,7 @@ Regeln für beide Seiten:
 | U2 | Cursor | 37 | niedrig | Nachprüfung 1+2 | JSON-LD-Ausstellung ohne Untertitel („Playground“) kam zusätzlich zur Listenzeile | angepasst angenommen: gleicher Titelanfang zählt als schon gelesen, aber nur bei mehrtägigen JSON-LD-Einträgen (sonst fiele „Thomas Schütte – Dialogführung“ weg); Tests beider Fälle |
 | U3 | Cursor | 38 | niedrig | 2. Nachprüfung 1+2 | Eröffnung lief nach einer Redaktionsänderung über Schritt 0 (`_abgleich_redaktion`) in die Ausstellung | angenommen, behoben: `_laufzeit_und_termin` auch in Schritt 0 (lädt `datum` der Zeile); Tests mit Gegenprobe |
 | S3 | Cursor | – | – | Prüfung Schritt 3 inkl. D12 | keine Befunde; D12c/d nur für das Haus selbst bzw. dieselbe Seite, Eröffnungen mit eigener Seite bleiben getrennt | pushfähig: ja |
+| S4/5 | Cursor | – | – | Prüfung Schritt 4 + 5 inkl. D13–D18 und SQL 4.6 | keine Befunde; Bericht `docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md` | pushfähig: ja |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -919,3 +920,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12
 - 18.12.2026: Schritt 3 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy erfolgreich).
 - 18.12.2026: Schritt 4 gebaut (Kulturportal, D13), nicht gepusht; Abnahme wie Schritt 0 (12 Teaser, 0 mit Ende).
 - 18.12.2026: Schritt 5 gebaut (VisitDüsseldorf zusammengefasst, Rausgegangen-Kopien im Lauf und beim Speichern, SQL 4.6; Umsetzungsnotizen D14–D18). Nebenbefund D15: VisitDüsseldorf hat am 18.12. das Seitenformat geändert (Attribut ohne Termine) – behoben auf dem Branch. Nicht gepusht; Prüfauftrag für Cursor (Schritt 4+5) in Anhang D.
+- 18.12.2026: Cursor-Prüfung Schritt 4 + 5 „pushfähig: ja“, keine Befunde.

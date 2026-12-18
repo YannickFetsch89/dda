@@ -72,7 +72,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    zusammengeführt. **Achtung D15:** visitduesseldorf.de hat am 18.12. nachmittags das Seitenformat geändert (Attribut
    `data-tb-detail-event` ohne `datesCache`, volles JSON im Vue-Element `tb-w-event-detail`). Der Live-Code liest nur
    das Attribut → neu geladene Seiten ohne Termine; der Branch liest beide Formate und lädt so gelesene Seiten nach.
-   Nächste Schritte: Cursor-Prüfung Schritt 4+5 (Prompt in Anhang D), dann Push nur mit OK, nach dem ersten Lauf
+   Cursor-Prüfung Schritt 4+5 „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md`).
+   Nächste Schritte: Push nur mit OK, nach dem ersten Lauf
    `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` (Auftraggeber). Danach Schritt 6, Schritt 7
    (Altzeilen der Kunstsammlung). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
