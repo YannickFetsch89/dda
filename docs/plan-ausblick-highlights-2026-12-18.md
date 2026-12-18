@@ -196,7 +196,8 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
   (`docs/highlights/kapazitaet-pruefung-2026-12-18.csv`).
 - 18.12.2026: Recherche Sonderflächen auf Wunsch des Auftraggebers (32 Flächen, CSV in `docs/highlights/`). Befund:
   Freiflächen haben keinen Ort, Rheinterrasse, Paul-Janes-Stadion und Open Air Park fehlen als Spielstätten. Vorschlag
-  E22 (neue Orte, Titel-Erkennung, Band); vom Auftraggeber so übernommen (18.12.).
+  E22 (neue Orte, Titel-Erkennung, Band); vom Auftraggeber so übernommen (18.12.). Nachprüfung vor dem Bau
+  beauftragt (Anhang A5).
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -314,6 +315,40 @@ Kapazitätsfelder in STAMMDATEN_FELDER (web/lib/admin/orte.ts) ohne Konflikt mit
 Bericht: Abschnitt „Dritte Vollprüfung“ an docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md anhängen,
 Befunde ab 29 mit Schwere (hoch/mittel/niedrig), Planstelle bzw. Datei:Zeile und Vorschlag; am Ende
 „baubereit: ja/nein“.
+```
+
+## Anhang A5 – Nachprüfung vor dem Bau (Änderungen seit der dritten Vollprüfung)
+
+```text
+Nachprüfung des Bauplans docs/plan-ausblick-highlights-2026-12-18.md im Projekt DiesDasDüsseldorf (C:\Claude_DDD)
+vor dem Baustart. Deine dritte Vollprüfung (Anhang A4) ergab „baubereit: ja“. Seitdem hat sich geändert:
+1. Befund 29: Redaktionszeile in Abschnitt 4 („ja → dabei, innerhalb der Vielfaltsgrenzen aus E8“).
+2. Befund 30: Schritt 7 – kapazitaet_klasse S/M/L/XL oder leer (Kinos, Museen), eigene Prüfzweige in
+   stammdatenPruefen für kapazitaet (ganze Zahl > 0 oder leer) und kapazitaet_quelle.
+3. Ortsgrößen vom Auftraggeber entschieden: Castello 3.300 (XL; Betreiber nennt für den Innenraum 1.500, 3.300 von
+   Drittportalen), zakk – Halle Klasse L (docs/highlights/kapazitaet-pruefung-2026-12-18.csv).
+4. NEU E22 Sonderflächen (vom Auftraggeber übernommen), Grundlage docs/highlights/sonderflaechen-recherche-2026-12-18.csv
+   (32 Flächen): (a) neue Spielstätten Rheinterrasse, Paul-Janes-Stadion, Open Air Park (Messeparkplatz P1, zusätzlich
+   in ZUGPFERD_ORTE); (b) ZUGPFERD_TITEL (web/lib/ableitungen.ts) um eindeutige Namen erweitern (Frankreichfest,
+   Rosenmontagszug, Düsseldorf-Marathon, Bürger-Schützenfest Neuss, Lichterfest Benrath, Bücherbummel, Henkel-Renntag,
+   Open Source Festival, Düsseldorf Festival); (c) Band der Stadtereignisse ergänzen; Freiflächen werden keine Orte.
+   Schritt 1 und Historie entsprechend ergänzt.
+Nichts ändern außer deinem Bericht, nicht pushen. Grundlage CLAUDE.md.
+Prüfe vor allem E22 gegen den Code und die Daten:
+- Wirkt eine Erweiterung von ZUGPFERD_TITEL über die Highlights hinaus (Grundstufe, Plätze/Ranking, Für dich,
+  Ausblick-Zugehörigkeit, Sitemap-Gruppe ausblick, Social)? Welche Nebenwirkungen, und braucht es eine eigene Liste nur
+  für Highlights?
+- Fehltreffer-Gefahr der neuen Titel gegen typische Event-Titel (z. B. „Marathon“-Lauftreffs, „Festival“ allgemein,
+  Karnevalssitzungen mit „Rosenmontag“ im Namen) – sind die Muster eng genug, und ist der geplante Test ausreichend?
+- Neue Orte: Wie kommen die heute ortlosen Events (z. B. 11 Termine „Rheinterrasse“ von d-live, PRINZ „Paul-Janes-Stadion“)
+  an den neuen Ort – reicht die bestehende Ortszuordnung (Alias/Abgleich), oder fehlt ein Schritt (Nachzuordnung im
+  Bestand, SQL)? Passt E18 (nur Events mit eigenem Bild) und istAusblickEvent (ortIds, grundstufe 3) dazu?
+- Stadtereignisse (E12): passen die neuen Einträge zu Tabelle, Pflege und Regel „Termin nur mit Quelle“?
+- Widerspricht E22 einer anderen Entscheidung (E8 Vielfalt, E10 Ortsklassen, E11 Bekanntheit, E18 Bild) oder einer
+  Abnahme-Zeile? Fehlt eine Abnahme für E22?
+- Sind die Änderungen 1–3 sauber und widerspruchsfrei?
+Bericht: Abschnitt „Nachprüfung vor dem Bau“ an docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md anhängen,
+Befunde ab 31 mit Schwere (hoch/mittel/niedrig), Planstelle bzw. Datei:Zeile und Vorschlag; am Ende „baubereit: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)
