@@ -31,6 +31,8 @@ interface Event {
   abgesagt: boolean;
   nicht_empfehlen: boolean;
   ende_offen?: boolean;
+  /** undefined: Spalte fehlt noch (SQL nicht ausgeführt) → kein Feld */
+  ausblick_highlight?: "ja" | "nein" | null;
   tipp_des_tages: boolean;
   erstellt_am: string | null;
   redaktion_felder: string[] | null;
@@ -119,6 +121,10 @@ export function EventBearbeiten() {
     // ein abgewähltes Kontrollfeld fehlt in den Formulardaten (Cursor-Befund 33). Ein neues Ende ohne Schalteränderung
     // schaltet der Server selbst aus (updateBauen).
     if (e.ende_offen !== undefined && (f.get("ende_offen") === "on") !== e.ende_offen) felder.ende_offen = f.get("ende_offen") === "on";
+    if (e.ausblick_highlight !== undefined) {
+      const hl = String(f.get("ausblick_highlight") ?? "");
+      if (hl !== (e.ausblick_highlight ?? "")) felder.ausblick_highlight = hl;
+    }
     if (!Object.keys(felder).length) return setMeldung({ art: "ok", text: "Keine Änderung." });
     setLaeuft(true);
     const { ok, daten } = await senden(e.id, { felder });
@@ -220,6 +226,18 @@ export function EventBearbeiten() {
             ))}
           </select>
         </label>
+        {e.ausblick_highlight !== undefined && (
+          <label className="admin-feld">
+            <span>
+              Ausblick-Highlight{geschuetzt.has("ausblick_highlight") && <small> · geschützt</small>}
+            </span>
+            <select name="ausblick_highlight" defaultValue={e.ausblick_highlight ?? ""}>
+              <option value="">automatisch (Highlight-Wert)</option>
+              <option value="ja">ja – immer dabei (in den Grenzen je Haus und Kategorie)</option>
+              <option value="nein">nein – nie in den Highlights</option>
+            </select>
+          </label>
+        )}
         <fieldset className="admin-feld admin-feld--breit admin-schalter">
           <label><input type="checkbox" name="abgesagt" defaultChecked={e.abgesagt} /> abgesagt</label>
           <label><input type="checkbox" name="nicht_empfehlen" defaultChecked={e.nicht_empfehlen} /> nicht empfehlen</label>

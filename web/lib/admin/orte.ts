@@ -46,7 +46,16 @@ export const STAMMDATEN_FELDER = [
   "preis_niveau",
   "sortierung",
   "aktiv",
+  // Ortsgröße für die Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E10, Schritt 7)
+  "kapazitaet",
+  "kapazitaet_klasse",
+  "kapazitaet_quelle",
+  "kapazitaet_quelle_url",
 ] as const;
+
+/** Spalten aus database/ausblick_highlights_2026-12-18.sql – fehlen sie noch, lädt der Admin ohne sie */
+export const KAPAZITAET_FELDER = ["kapazitaet", "kapazitaet_klasse", "kapazitaet_quelle", "kapazitaet_quelle_url"] as const;
+export const OHNE_KAPAZITAET = STAMMDATEN_FELDER.filter((f) => !(KAPAZITAET_FELDER as readonly string[]).includes(f));
 
 const LAENGEN: Record<string, number> = {
   name: 120,
@@ -113,6 +122,29 @@ export function stammdatenPruefen(eingabe: Record<string, unknown>, typ: string)
       const z = Number(w);
       if (!Number.isInteger(z) || z < -1000 || z > 1000) return { ok: false, fehler: "Sortierung: ganze Zahl von -1000 bis 1000." };
       felder[k] = z;
+    } else if (k === "kapazitaet") {
+      // Eigene Zweige statt des allgemeinen Text-Zweigs (Cursor 30); leer = unbekannt
+      const roh = typeof w === "string" ? w.trim().replace(/[.\s]/g, "") : w;
+      if (roh === null || roh === "" || roh === undefined) {
+        felder[k] = null;
+        continue;
+      }
+      const z = Number(roh);
+      if (!Number.isInteger(z) || z < 1 || z > 200000) return { ok: false, fehler: "Kapazität: ganze Zahl über 0 (Personen) oder leer." };
+      felder[k] = z;
+    } else if (k === "kapazitaet_klasse") {
+      const s = typeof w === "string" ? w.trim().toUpperCase() : "";
+      // Kinos und Museen bleiben ohne Klasse (E10)
+      if (s && !["S", "M", "L", "XL"].includes(s)) return { ok: false, fehler: "Größenklasse: S, M, L, XL oder leer." };
+      felder[k] = s || null;
+    } else if (k === "kapazitaet_quelle") {
+      const s = typeof w === "string" ? w.trim().toLowerCase().replace("geschaetzt", "geschätzt") : "";
+      if (s && s !== "belegt" && s !== "geschätzt") return { ok: false, fehler: "Quelle der Kapazität: belegt, geschätzt oder leer." };
+      felder[k] = s || null;
+    } else if (k === "kapazitaet_quelle_url") {
+      const s = typeof w === "string" ? w.trim() : "";
+      if (s && (s.length > 500 || !/^https:\/\/[^\s]+$/.test(s))) return { ok: false, fehler: "Beleg der Kapazität: https-Adresse oder leer." };
+      felder[k] = s || null;
     } else if (k === "preis_niveau") {
       const s = typeof w === "string" ? w.trim() : "";
       if (s && !["€", "€€", "€€€"].includes(s)) return { ok: false, fehler: "Preisniveau: €, €€ oder €€€." };

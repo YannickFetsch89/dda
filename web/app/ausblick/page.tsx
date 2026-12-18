@@ -1,4 +1,5 @@
-// Ausblick (Plan docs/plan-quellen-ausbau-2026-11-23.md, 6.1/6.4, Schritt W2): große Events von Tag 61 bis 365,
+// Ausblick (Plan docs/plan-quellen-ausbau-2026-11-23.md, 6.1/6.4, Schritt W2): große Events ab heute bis Tag 365
+// (seit Plan Ausblick-Highlights E2, vorher ab Tag 61),
 // nach Monaten, Filter Kategorie. Nur Quellen mit Rang 1–2, Orte mit Ortsseite und große Events; gleiche Titel am
 // gleichen Ort gebündelt (lib/ausblick.ts).
 // Seit Plan Sitemap-Indexierung 6a (E12): Die Liste wird nur einmal gerendert (vorher Standardansicht als
@@ -16,6 +17,12 @@ import { kategorie as kategorieInfo } from "@/lib/kategorien";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
 import { seitenMetadaten } from "@/lib/seo";
 import { EventsUmschalter } from "@/components/events-umschalter";
+import { AusblickHighlights, HighlightsChip } from "@/components/ausblick-highlights";
+import { alsKarten, highlightsJeMonat, zwoelfMonate } from "@/lib/highlights";
+import { kontenAktiv } from "@/lib/konto/konfig";
+import { HIGHLIGHTS_AKTIV } from "@/lib/schalter";
+import { ortKlassenLaden } from "@/lib/spielstaetten-daten";
+import { bandJeMonat, stadtereignisseLaden } from "@/lib/stadtereignisse";
 
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
 const PFAD = "/ausblick";
@@ -35,11 +42,24 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+async function highlightsDaten(heute: string, eintraege: Awaited<ReturnType<typeof ausblickLaden>>["eintraege"]) {
+  const [klassen, ereignisse] = await Promise.all([ortKlassenLaden(), stadtereignisseLaden()]);
+  return {
+    heute,
+    monate: zwoelfMonate(heute),
+    stadt: alsKarten(highlightsJeMonat(eintraege, new Map(klassen), heute)),
+    band: bandJeMonat(ereignisse, heute, eintraege),
+    kontenAktiv: kontenAktiv(),
+  };
+}
+
 export default async function Ausblick() {
   const { heute, eintraege, letzter } = await ausblickLaden();
   const kategorien = ausblickKategorien(eintraege);
   const nachEvent = new Map(eintraege.map((x) => [x.e.id, x]));
   const titel = seitenTitel(letzter);
+  // Highlights (Plan Ausblick-Highlights, E16): Stadt-Highlights rendert der Server, das Persönliche lädt der Browser
+  const highlights = HIGHLIGHTS_AKTIV && eintraege.length ? await highlightsDaten(heute, eintraege) : null;
   const jsonLd = eventListeJsonLd(SITE_URL, titel, [{ name: "Start", pfad: "/" }, { name: "Ausblick", pfad: PFAD }], eintraege.map((x) => x.e));
 
   return (
@@ -52,8 +72,8 @@ export default async function Ausblick() {
           <span className="overline overline--gold">Zum Vormerken</span>
           <h1 className="d">{titel}</h1>
           <p>
-            Große Konzerte, Shows, Theater und Sport später im Jahr – direkt von den Häusern und Ticketanbietern. Was in den
-            nächsten zwei Monaten passiert, findest du unter <Link href="/entdecken">Entdecken</Link>.
+            Große Konzerte, Shows, Theater und Sport ab diesem Monat – direkt von den Häusern und Ticketanbietern. Alles für
+            die nächsten Tage findest du unter <Link href="/entdecken">Entdecken</Link>.
           </p>
         </div>
       </section>
@@ -64,6 +84,8 @@ export default async function Ausblick() {
             pfad={PFAD}
             gesamt={eintraege.length}
             kategorien={kategorien.map((k) => ({ ...k, name: kategorieInfo(k.slug).name }))}
+            vorne={highlights ? <HighlightsChip /> : undefined}
+            zwischen={highlights ? <AusblickHighlights {...highlights} /> : undefined}
           >
             {nachMonat(eintraege.map((x) => x.e)).map((g) => (
               <section

@@ -99,3 +99,31 @@ describe("Ausblick ab heute (E2, Schritt 2b)", () => {
     expect(ausblickPool({ events: nah, quelle: "beispiel" }, { events: fern }).map((e) => e.id)).toEqual(["b", "c"]);
   });
 });
+
+describe("Rückfall auf ältere Spalten, solange das Highlights-SQL fehlt (Plan Schritt 3, Cursor 22)", () => {
+  it("fehlende Spalten ausblick_highlight, bekanntheit oder quellen → nächste Variante statt Beispieldaten", async () => {
+    const { mitSpalten } = await import("@/lib/daten");
+    for (const spalte of ["ausblick_highlight", "bekanntheit", "quellen"]) {
+      const versuche: string[] = [];
+      const r = await mitSpalten(async (spalten: string) => {
+        versuche.push(spalten);
+        return versuche.length === 1
+          ? { data: null, error: { message: `column events.${spalte} does not exist` } }
+          : { data: [] as unknown[], error: null };
+      });
+      expect(r.error).toBeNull();
+      expect(versuche).toHaveLength(2);
+      expect(versuche[1]).not.toContain("ausblick_highlight");
+    }
+  });
+});
+
+describe("Startseiten-Box aus den Stadt-Highlights (E17)", () => {
+  it("nachRang = false behält die Reihenfolge der Eingabe je Monat, je Haus einer, über die Monate verteilt", async () => {
+    const { ausblickBox } = await import("@/lib/ausblick");
+    const x = (id: string, datum: string, ort_id: string) => ({ e: ev({ id, datum, ort_id, ort: ort_id }), termine: 1, bis: datum });
+    const eingabe = [x("a1", "2027-01-20", "h1"), x("a2", "2027-01-05", "h2"), x("a3", "2027-01-06", "h1"), x("b1", "2027-02-10", "h3")];
+    const auswahl = ausblickBox(eingabe, 3, false).map((y) => y.e.id);
+    expect(auswahl).toEqual(["a2", "a1", "b1"]); // a1 zuerst gewählt (Eingabe), a3 fällt weg (Haus h1), Ausgabe nach Datum
+  });
+});

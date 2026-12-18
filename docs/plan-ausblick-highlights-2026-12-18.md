@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 18.12.2026 · Status: **Bauplan, baubereit laut Cursor (dritte Vollprüfung 18.12.), Befunde 1–30 eingearbeitet; baubereit laut Cursor (letzte Kurzprüfung A7, 18.12.), Befunde 1–39 eingearbeitet – wartet auf die Freigabe zum Bau** · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
+Stand 18.12.2026 · Status: **gebaut bis Schritt 7 (außer 5b), lokal auf Branch `claude/highlights`, Schalter `HIGHLIGHTS_AKTIV` aus – wartet auf SQL, Nachlauf Bekanntheit und Cursor-Prüfung der Umsetzung (Anhang A)**; Bauplan baubereit laut Cursor (A7), Befunde 1–39 eingearbeitet, Bau freigegeben 18.12. („Ja, bauen“) · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -115,6 +115,41 @@ Mindestschwelle (Vorschlag: 25), die zu den Interessen passen, sortiert nach Int
 | 6b | Startseite | Ausblick-Box aus den Stadt-Highlights (E17). |
 | 7 | Admin | „Ausblick-Highlight“ ja/nein/leer an Events, Kapazität an Orten, Seite „Stadtereignisse“. KI-Schätzung der Kapazität für neue Spielstätten. Felder in die Whitelists `BEARBEITBAR` (`web/lib/admin/events.ts`, für `ausblick_highlight`) und `STAMMDATEN_FELDER` (`web/lib/admin/orte.ts`, für `kapazitaet`, `kapazitaet_klasse`, `kapazitaet_quelle`; Cursor 26), Prüfregeln (`ausblick_highlight` nur `ja`/`nein`/leer; `kapazitaet_klasse` S/M/L/XL **oder leer** – Kinos und Museen bleiben ohne Klasse, E10; in `stammdatenPruefen` eigene Zweige statt des allgemeinen Text-Zweigs: `kapazitaet` ganze Zahl > 0 oder leer, `kapazitaet_quelle` belegt/geschätzt plus gültige https-URL oder leer; Cursor 30), Änderungen in `redaktion_felder` und im Admin-Protokoll, Tests (Cursor 23). |
 | 8 | Prüfung und Livegang | Cursor-Prüfung (Anhang A). Danach Deploy mit Schalter aus, Schalter an nach der Abnahme. |
+
+### Abweichungen beim Bau (18.12.2026)
+
+Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anhang A):
+
+1. **Bekanntheit (Schritt 4)** als eigener Schritt `pipeline/bekanntheit.py` (Schritt 3a2 in `main.py`, nach den
+   Unterkategorien) statt als Frage in `pipeline/categorizer.py`. Grund: Bei der Kategorisierung ist `ort_id` oft noch
+   nicht gesetzt, und dieselbe Funktion dient als Nachlauf (`python -m pipeline.bekanntheit [--limit N] [--dry-run]`).
+   Claude Haiku in Stapeln zu 25, höchstens 400 je Lauf, nur Kandidaten nach E11 ohne Wert; Notaus `HIGHLIGHT_KI_AUS=1`.
+2. **`highlights_ansicht` nicht in `PROFIL_SPALTEN`** (Schritt 5): Die Route `/api/konto/highlights` liest die Spalte mit
+   eigener Abfrage. Sonst würde jede Konto-Route bis zum SQL mit 503 antworten. Der Konto-Export nimmt sie ebenso
+   getrennt auf.
+3. **E19 und E21 (Kalender-Export, Merkliste-Frage) zurückgestellt** bis Schritt 5b: Der Kalender-Plan ist noch nicht
+   freigegeben (Q1/Q2 offen). Abnahme 4 und 5 entfallen bis dahin.
+4. **Ladefunktionen vor dem SQL**: `ortKlassenLaden()` (Klasse je Ort, für den Highlight-Wert) neben
+   `grosseOrtIdsLaden()`; beide und `stadtereignisseLaden()` cachen Fehler mit `FEHLT_NOCH` (5 min / 15 min) statt
+   `KURZ`, weil ein Cache unter 5 Minuten beim Vorrendern als Laufzeitdaten gilt und die statische Seite bricht.
+5. **Rückfall der Event-Spalten** (`web/lib/daten.ts`, `spaltenFehlt`) kennt jetzt `ausblick_highlight`, `bekanntheit`,
+   `quellen` – ohne das fiel die ganze Website bis zum SQL auf Beispieldaten zurück (Fehler aus Commit 0748b07, mit
+   Test).
+6. **E23 schließt auch Grundstufe 1 aus**, nicht nur Kleinformate (wie in `istAusblickEvent` umgesetzt).
+7. **Aufklappen über den Chip**: Das globale Schließen offener `<details>` (`components/client.tsx`) nimmt Elemente mit
+   `data-bleibt-offen` aus, sonst klappte der Abschnitt sofort wieder zu.
+8. **Kapazitäts-Beleg** steht in eigener Spalte `kapazitaet_quelle_url` (SQL Schritt 0); `kapazitaet_quelle` ist nur
+   belegt/geschätzt. Das Ortsformular zeigt die vier Felder erst, wenn die Spalten da sind.
+9. **Admin Stadtereignisse** schreibt mit dem Service-Schlüssel nach der Admin-Prüfung (RLS: schreiben sonst niemand),
+   protokolliert jede Änderung und leert den Cache `stadtereignisse`. Ausblenden statt Löschen. Ein belegter Termin
+   verschiebt den Monat auf den Monat des Beginns.
+10. **Startseiten-Box (6b)**: `ausblickBox` bekommt `nachRang = false`, damit die Reihenfolge der Stadt-Highlights
+    bleibt.
+11. **Seitengröße** (Build mit Schalter an, Spalten noch ohne Daten): `/ausblick` 1,30 MB roh, 124 kB gzip – unter dem
+    Ziel. Die Karten der Highlights tragen nur die nötigen Felder (`schlank`). Nach dem SQL (mehr Kandidaten durch E23)
+    neu messen; liegt die Seite über 130 kB gzip, gilt der Rückweg aus Schritt 2b.
+12. **Offen aus Schritt 7**: KI-Schätzung der Kapazität für neue Spielstätten ist nicht gebaut; neue Häuser bekommen ihre
+    Größe vorerst von Hand im Admin. Club-Kapazitäten wurden nicht erhoben (Clubs sind keine Ausblick-Häuser).
 
 ## 6. Abnahme
 
@@ -435,13 +470,20 @@ anhängen, Befunde ab 39 mit Schwere, Planstelle bzw. Datei:Zeile und Vorschlag;
 Prüfe im Projekt DiesDasDüsseldorf (C:\Claude_DDD) den Plan docs/plan-ausblick-highlights-2026-12-18.md und – sobald
 gebaut – die Umsetzung (git diff origin/claude/setup-project-structure-5QNOf..HEAD). Nichts ändern außer deinem Bericht,
 nicht pushen. Grundlage CLAUDE.md.
-Prüfe besonders: Ausblick ab heute ohne Doppelungen mit der Event-Sitemap; Regel „nur mit eigenem Bild“ (E18) überall im Ausblick; Kalender-Auswahl (E19) und klebende Leiste (E20); Highlight-Wert und Vielfalt (Tests,
+Lies zuerst Abschnitt 5 „Abweichungen beim Bau“; E19/E21 (Kalender-Export) sind bewusst zurückgestellt (Schritt 5b).
+Der Bau liegt auf dem lokalen Branch claude/highlights (Commits seit 8366b8a), das SQL ist noch nicht ausgeführt: Prüfe
+deshalb auch, dass alles ohne die neuen Spalten und ohne die Tabelle stadtereignisse wie bisher läuft (Rückfälle,
+Cache-Dauer der Fehlerfälle, keine 503 in Konto-Routen und Sitemap).
+Prüfe besonders: Ausblick ab heute ohne Doppelungen mit der Event-Sitemap; Regel „nur mit eigenem Bild“ (E18) und große
+Häuser (E23) überall im Ausblick; klebende Leiste (E20) unter der Kategorie-Leiste auf Handy und Desktop; Highlight-Wert und Vielfalt (Tests,
 Grenzfälle: Monat mit < 12 Kandidaten, nur Heimspiele, Redaktion ja/nein); Mischung 8 + 4 mit Auffüllen; Einwilligung
 und sensible Events wie in lib/fuer-dich.ts; Route /api/konto/highlights (nur eingeloggt, kein Cache, keine fremden
 Daten); Texte eingeloggt/nicht eingeloggt; Ansicht B Standard und gespeichert; Termine der Stadtereignisse nur mit
 Beleg; SQL wiederholbar mit Kontrollblock und RLS; Schalter HIGHLIGHTS_AKTIV und HIGHLIGHT_KI_AUS; Barrierefreiheit
-(Tastatur, Vorlesen, Kontrast) und Handy.
-Tests: cd web; npx vitest run; npx tsc --noEmit · Python: .\.venv\Scripts\python.exe -m unittest discover -s tests
+(Tastatur, Vorlesen, Kontrast) und Handy; Admin: Whitelists und Prüfregeln (ausblick_highlight, Kapazität,
+Stadtereignisse), redaktion_felder und Protokoll, Service-Schlüssel nur nach Admin-Prüfung; pipeline/bekanntheit.py
+(Kandidatenfilter nach E11, Kostenrahmen, Notaus); Datenschutzerklärung und Konto-Export (highlights_ansicht).
+Tests: cd web; npx vitest run; npx tsc --noEmit; npm run lint (bekannte Altfehler: cookie-banner.tsx, deploy/jail-shim.cjs) · Python: .\.venv\Scripts\python.exe -m unittest discover -s tests
 Bericht nach docs/cursor-pruefung-ausblick-highlights-<datum>.md, Befunde mit Schwere, Datei:Zeile, Ersatztext, am
 Ende „pushfähig: ja/nein“.
 ```

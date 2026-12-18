@@ -675,12 +675,14 @@ function LeisteEinklappen() {
 }
 
 // ---------- Dropdowns (<details>) schließen nach Auswahl oder Klick daneben ----------
+// Ausgenommen: Klappen mit data-bleibt-offen (Abschnitte wie die Highlights im Ausblick, keine Dropdowns)
+const OFFENE_DROPDOWNS = "details[open]:not([data-bleibt-offen])";
 
 export function DetailsVerhalten() {
   useEffect(() => {
     const klick = (ev: MouseEvent) => {
       const ziel = ev.target as HTMLElement;
-      document.querySelectorAll<HTMLDetailsElement>("details[open]").forEach((d) => {
+      document.querySelectorAll<HTMLDetailsElement>(OFFENE_DROPDOWNS).forEach((d) => {
         const innen = d.contains(ziel);
         const aufSummary = innen && !!ziel.closest("summary") && ziel.closest("details") === d;
         if (!innen || (!aufSummary && ziel.closest("a"))) d.open = false;
@@ -689,7 +691,7 @@ export function DetailsVerhalten() {
       });
     };
     const taste = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") document.querySelectorAll<HTMLDetailsElement>("details[open]").forEach((d) => (d.open = false));
+      if (ev.key === "Escape") document.querySelectorAll<HTMLDetailsElement>(OFFENE_DROPDOWNS).forEach((d) => (d.open = false));
     };
     // Such-Klappe im Kopf (1200–1599 px): beim Aufklappen gleich ins Suchfeld springen
     const umschalten = (ev: Event) => {

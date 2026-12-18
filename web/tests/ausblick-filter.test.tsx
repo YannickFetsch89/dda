@@ -15,6 +15,19 @@ vi.mock("@/lib/ausblick", async (original) => ({
   ...(await original<object>()),
   ausblickLaden: async () => ({ heute: "2026-12-12", eintraege, letzter: "2027-04-02" }),
 }));
+// Highlights (Plan Ausblick-Highlights E16): Schalter je Test, Ladefunktionen ohne Datenbank
+const schalter = vi.hoisted(() => ({ highlights: false }));
+vi.mock("@/lib/schalter", async (original) => {
+  const echt = await original<object>();
+  return Object.defineProperty({ ...echt }, "HIGHLIGHTS_AKTIV", { get: () => schalter.highlights, enumerable: true });
+});
+vi.mock("@/lib/spielstaetten-daten", async (original) => ({ ...(await original<object>()), ortKlassenLaden: async () => [] }));
+vi.mock("@/lib/stadtereignisse", async (original) => ({
+  ...(await original<object>()),
+  stadtereignisseLaden: async () => [
+    { id: "s1", name: "Japan-Tag", kategorie: "kultur", monat: "2027-05", datum_von: "2027-05-22", datum_bis: null, termin_belegt: true, ort: "Rheinufer", beschreibung: null, website: "https://www.japantag-duesseldorf-nrw.de", link_intern: null },
+  ],
+}));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 describe("Filter-Logik", () => {
@@ -68,6 +81,31 @@ describe("Seite /ausblick", () => {
     // Ohne JavaScript (Server-HTML): kein Filter aktiv, „Alle“ markiert
     expect(html).toContain('data-filter=""');
     expect(html).toMatch(/<a href="\/ausblick" class="chip" aria-current="true">Alle/);
+  });
+
+  it("mit HIGHLIGHTS_AKTIV: Chip vorne, eingeklappter Abschnitt mit 12 Monaten und Band, Liste unverändert", async () => {
+    schalter.highlights = true;
+    try {
+      const { default: Ausblick } = await import("@/app/ausblick/page");
+      const html = renderToStaticMarkup(await Ausblick());
+      expect(html).toMatch(/<nav class="chip-wolke ausblick-filter"[^>]*><a href="#highlights" class="chip chip--hl"/);
+      expect(html).toMatch(/<details class="hl" id="highlights" data-bleibt-offen="">/); // ohne open: eingeklappt
+      expect(html.match(/class="hl-sp"/g)).toHaveLength(12);
+      expect(html).toContain("Highlights in Düsseldorf");
+      expect(html).toContain("Japan-Tag");
+      // Die Liste darunter bleibt: jede Karte genau einmal als <article>, die Highlights sind Zeilen
+      expect(html.match(/<article/g)).toHaveLength(3);
+      expect(html.indexOf('id="highlights"')).toBeLessThan(html.indexOf('class="ausblick-liste"'));
+    } finally {
+      schalter.highlights = false;
+    }
+  });
+
+  it("ohne HIGHLIGHTS_AKTIV: kein Chip, kein Abschnitt (E16, Abnahme 14)", async () => {
+    const { default: Ausblick } = await import("@/app/ausblick/page");
+    const html = renderToStaticMarkup(await Ausblick());
+    expect(html).not.toContain("chip--hl");
+    expect(html).not.toContain('id="highlights"');
   });
 
   it("Metadaten ohne searchParams: Canonical /ausblick, indexierbar", async () => {

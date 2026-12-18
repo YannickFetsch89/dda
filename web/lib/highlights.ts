@@ -53,6 +53,9 @@ const MERKMAL_TEXT: Record<string, string> = {
 const UNTER_NAME = new Map<string, string>(KATEGORIEN.flatMap((k) => k.unterkategorien.map((u) => [`${k.slug}/${u.slug}`, u.name] as [string, string])));
 const KATEGORIE_NAME = new Map<string, string>(KATEGORIEN.map((k) => [k.slug as string, k.name] as [string, string]));
 
+// Ansichten (E4, E15) in eigener kleiner Datei, damit die Client-Komponente nur diese lädt
+export { ANSICHTEN, ANSICHT_SCHLUESSEL, type HighlightsAnsicht } from "./highlights-ansicht";
+
 // ── Typen ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type HighlightArt = "persoenlich" | "stadt";
@@ -308,4 +311,43 @@ export function highlightsJeMonat(
 /** Stadt-Highlights aller Monate in Wertreihenfolge je Monat – Eingabe der Startseiten-Box (E17). */
 export function stadtHighlightEintraege(monate: HighlightMonat[]): AusblickEintrag[] {
   return monate.flatMap((m) => [...m.liste].sort((a, b) => b.wert - a.wert).map((h) => h.eintrag));
+}
+
+// ── Karten für die Darstellung ────────────────────────────────────────────────────────────────────────────────
+
+/** Event-Felder einer Highlight-Karte (ohne Beschreibung, damit Seite und Route klein bleiben) plus Art und Grund. */
+export type HighlightKarte = DddEvent & { art: HighlightArt; grund: string | null; termine: number };
+export interface HighlightMonatKarten {
+  monat: string;
+  liste: HighlightKarte[];
+}
+
+/** Nur, was Karte und Zeile zeigen (Titel, Termin, Ort, Bild, Preis, Kategorie, Pfad); Seitengröße, Plan Schritt 2b. */
+function schlank(e: DddEvent): DddEvent {
+  return {
+    id: e.id, titel: e.titel, datum: e.datum, datum_bis: e.datum_bis, uhrzeit: e.uhrzeit, uhrzeiten: e.uhrzeiten,
+    ende_offen: e.ende_offen, ort: e.ort, adresse: null, kategorie: e.kategorie, beschreibung: null, preis: e.preis,
+    quelle_name: e.quelle_name, quelle_url: null, bild_url: e.bild_url, bild_fokus: e.bild_fokus, stadtteil: null,
+    erstellt_am: null, tipp_des_tages: false, highlight_der_woche: false, top_event_des_monats: false, slug: e.slug,
+    abgesagt: e.abgesagt, reihe: null,
+  };
+}
+
+export function alsKarten(monate: HighlightMonat[]): HighlightMonatKarten[] {
+  return monate.map((m) => ({
+    monat: m.monat,
+    liste: m.liste.map((h) => ({ ...schlank(h.eintrag.e), art: h.art, grund: h.grund, termine: h.eintrag.termine })),
+  }));
+}
+
+/** Die 12 Monate ab dem aktuellen (E2), YYYY-MM. */
+export function zwoelfMonate(heute: string): string[] {
+  let [j, m] = heute.slice(0, 7).split("-").map(Number);
+  const monate: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    monate.push(`${j}-${String(m).padStart(2, "0")}`);
+    m += 1;
+    if (m > 12) { m = 1; j += 1; }
+  }
+  return monate;
 }

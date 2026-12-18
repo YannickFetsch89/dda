@@ -94,7 +94,7 @@ export function termineHinweis(x: AusblickEintrag): string | null {
  * Startseiten-Box: höchstens ein Eintrag je Haus, über die Monate verteilt (reihum, je Monat der beliebteste
  * noch freie Eintrag; Events mit eigenem Bild zuerst, über nachBeliebtheit), danach nach Datum.
  */
-export function ausblickBox(eintraege: AusblickEintrag[], anzahl = AUSBLICK_BOX): AusblickEintrag[] {
+export function ausblickBox(eintraege: AusblickEintrag[], anzahl = AUSBLICK_BOX, nachRang = true): AusblickEintrag[] {
   const monate = new Map<string, AusblickEintrag[]>();
   for (const x of eintraege) {
     const m = x.e.datum.slice(0, 7);
@@ -102,7 +102,8 @@ export function ausblickBox(eintraege: AusblickEintrag[], anzahl = AUSBLICK_BOX)
     if (liste) liste.push(x);
     else monate.set(m, [x]);
   }
-  const reihen = [...monate.keys()].sort().map((m) => monate.get(m)!.sort((a, b) => nachBeliebtheit(a.e, b.e)));
+  // nachRang = false: Reihenfolge der Eingabe behalten (Stadt-Highlights kommen schon nach Highlight-Wert, E17)
+  const reihen = [...monate.keys()].sort().map((m) => (nachRang ? monate.get(m)!.sort((a, b) => nachBeliebtheit(a.e, b.e)) : monate.get(m)!));
   const haeuser = new Set<string>();
   const auswahl: AusblickEintrag[] = [];
   let weiter = true;
