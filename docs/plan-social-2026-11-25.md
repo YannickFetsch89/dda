@@ -115,7 +115,7 @@ Ist der Magazin-Beitrag bis zum letzten Termin (E7) nicht veröffentlicht, **ent
 
 | Slot | Stichtag (`pool.heute`) | Logik (vorhandene Funktionen) |
 |---|---|---|
-| `story-heute` | Tag der Story | `startseitenAuswahl(pool, [], undefined)` → `tipp` + die ersten 3 `picks` (Zeitraum „heute“ = Stichtag). **Ergänzung 18.12.2026 (Auftraggeber „Ja, so umbauen“):** davor alle Events mit geltender Tipp-Markierung des Tages (`tippGilt`, Bild vor ohne Bild), weil die Startseite nur eine davon als Tipp zeigt und sonst bei einem untauglichen Bild die Picks nachrückten |
+| `story-heute` | Tag der Story | `startseitenAuswahl(pool, [], undefined)` → `tipp` + die ersten 3 `picks` (Zeitraum „heute“ = Stichtag). **Ergänzung 18.12.2026 (Auftraggeber „Ja, so umbauen“):** davor alle Events mit geltender Tipp-Markierung des Tages (`tippGilt`, Bild vor ohne Bild), weil die Startseite nur eine davon als Tipp zeigt und sonst bei einem untauglichen Bild die Picks nachrückten. **Ergänzung 18.12.2026 (Auftraggeber):** Ziel 5 Events Mo–Do, 8 Fr–So statt 4 (`regelFuer`, `STORY_HEUTE_WOCHENENDE`); überzählige löscht der Auftraggeber im Admin |
 | `tipp-woche` | Tag des Posts | `highlightsImZeitraum(pool, {von: stichtag, bis: stichtag + 6}, "highlight")` |
 | `wochenende` | Donnerstag des Slots | `wochenendProgramm(pool)` (hat kein Datumsargument und hängt nur an `pool.heute`) |
 | `wochenvorschau`, `monats-tipps` | – | `magazin_beitraege.event_ids` des veröffentlichten Beitrags für den Zeitraum. Die IDs stammen aus den Einbettungen `{{event:<uuid>}}` in der Reihenfolge des Beitrags (`web/lib/admin/magazin-pruefung.ts:44`). Die Event-Daten kommen aus einem Pool mit Stichtag = Posttag. |

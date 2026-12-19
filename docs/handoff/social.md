@@ -69,6 +69,9 @@ R1–R6, Layouts L1–L6, mehr Posts ohne neue Dienste. Stufen 2b–2h sind Konz
   Plan-Ergänzung in Abschnitt 4, Tabelle der Slots). Anlass 19.12.: sechs markierte Tipps, der Startseiten-Tipp
   (100blumen) hatte ein zu kleines Bild (957 × 671, Mindestmaß 800), danach rückten die Picks nach (Whale Songs).
   Weiterhin gilt die Bildprüfung: Tipps mit zu kleinem, fehlendem oder gesperrtem Bild fallen raus.
+- **18.12.: Story „Heute“ mit 5 Events Mo–Do und 8 Fr–So** (vorher 4); zu viele löscht der Auftraggeber im
+  Admin. Posten dauert dann bis gut 3 Minuten (6 Folien bisher 60–100 s); „unklar“ erst nach 15 Minuten. Erste
+  Wochenend-Story mit 10 Folien beobachten.
 
 ## Offen
 1. Eine Woche Abnahme der Serien im Admin (seit 09./10.12.), Ergebnis im Plan Stufe 2a vermerken.
