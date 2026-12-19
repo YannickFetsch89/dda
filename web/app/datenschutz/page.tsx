@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { kontenAktiv } from "@/lib/konto/konfig";
+import { HIGHLIGHTS_AKTIV } from "@/lib/schalter";
 import { KontoAbschnitt } from "./konto-abschnitt";
 import { PartnerLinksDatenschutz } from "@/components/partner-links";
 import { KartenZustimmung } from "@/components/client";
@@ -154,6 +155,9 @@ export default function DatenschutzSeite() {
         <li>Speicherung Ihrer Merkliste (favorisierte Events)</li>
         <li>Speicherung Ihrer Theme-Einstellung (hell/dunkel)</li>
         <li>Speicherung Ihrer Cookie-Consent-Entscheidung</li>
+        {HIGHLIGHTS_AKTIV && (
+          <li>Speicherung der gewählten Darstellung der Highlights im Ausblick („Übersicht“ oder „Galerie“)</li>
+        )}
         <li>
           Speicherung Ihrer Entscheidung, Google-Maps-Karten auf Event-Seiten dauerhaft anzuzeigen – nur wenn Sie
           „Karte anzeigen“ wählen; bei „Nur dieses Mal“ wird nichts gespeichert (siehe Abschnitt 9)

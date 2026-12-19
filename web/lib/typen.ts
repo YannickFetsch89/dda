@@ -26,6 +26,12 @@ export interface DddEvent {
   bild_fokus?: string | null;
   /** Die Quelle nennt kein Ende: datum_bis ist vorläufig, angezeigt wird „Ende offen“ (Plan Ausstellungen 4.8) */
   ende_offen?: boolean;
+  /** Redaktion für die Highlights im Ausblick: „ja“ immer (in den Vielfaltsgrenzen), „nein“ nie (Plan Highlights E9) */
+  ausblick_highlight?: "ja" | "nein" | null;
+  /** KI-Schätzung 1–5, wie bekannt Künstler oder Event überregional sind (Plan Highlights E11) */
+  bekanntheit?: number | null;
+  /** Zahl der Quellen in events.quellen (Dubletten-Zusammenführung); null = unbekannt */
+  quellen_anzahl?: number | null;
   ort: string;
   adresse: string | null;
   kategorie: KategorieSlug;

@@ -17,6 +17,8 @@ const SPALTEN_OHNE_ORT =
 const SPALTEN_BASIS = `${SPALTEN_OHNE_ORT}, ort_id`;
 // Neuere Spalten zuerst; fehlen sie in der DB noch, wird mit der nächsten Variante geladen (siehe spaltenFehlt)
 const SPALTEN_VARIANTEN = [
+  // Highlights im Ausblick: Redaktion, KI-Bekanntheit, Quellenliste (database/ausblick_highlights_2026-12-18.sql)
+  `${SPALTEN_BASIS}, abgesagt, unterkategorie, highlight_gesetzt_am, top_gesetzt_am, nicht_empfehlen, ticket_url, uhrzeit_hinweis, inhalt_geaendert_am, bild_fokus, ende_offen, ausblick_highlight, bekanntheit, quellen, reihe:reihen(slug, titel)`,
   // Ende offen: datum_bis ist vorläufig (Plan Ausstellungen 4.8, database/ausstellungen_ende_offen_2026-12-18.sql)
   `${SPALTEN_BASIS}, abgesagt, unterkategorie, highlight_gesetzt_am, top_gesetzt_am, nicht_empfehlen, ticket_url, uhrzeit_hinweis, inhalt_geaendert_am, bild_fokus, ende_offen, reihe:reihen(slug, titel)`,
   // Bildausschnitt des Event-Bilds (database/event_bild_fokus_2026-12-15.sql)
@@ -87,6 +89,9 @@ export function normalisieren(z: Zeile): DddEvent {
     bild_url: text(z.bild_url),
     bild_fokus: text(z.bild_fokus),
     ende_offen: z.ende_offen === true,
+    ausblick_highlight: z.ausblick_highlight === "ja" || z.ausblick_highlight === "nein" ? z.ausblick_highlight : null,
+    bekanntheit: typeof z.bekanntheit === "number" && z.bekanntheit >= 1 && z.bekanntheit <= 5 ? z.bekanntheit : null,
+    quellen_anzahl: Array.isArray(z.quellen) ? z.quellen.length : null,
     stadtteil: text(z.stadtteil),
     slug: text(z.slug),
     erstellt_am: text(z.erstellt_am),
@@ -111,7 +116,7 @@ function reiheAus(wert: unknown): DddEvent["reihe"] {
 
 /** Supabase meldet eine unbekannte Spalte/Beziehung (Migration noch nicht ausgeführt). */
 function spaltenFehlt(meldung: string | undefined): boolean {
-  return !!meldung && /abgesagt|reihe|unterkategorie|gesetzt_am|nicht_empfehlen|ticket_url|ort_id|uhrzeit_hinweis|inhalt_geaendert_am|bild_fokus|ende_offen/.test(meldung);
+  return !!meldung && /abgesagt|reihe|unterkategorie|gesetzt_am|nicht_empfehlen|ticket_url|ort_id|uhrzeit_hinweis|inhalt_geaendert_am|bild_fokus|ende_offen|ausblick_highlight|bekanntheit|quellen/.test(meldung);
 }
 
 /** Events laden mit der neuesten Spaltenvariante, die die DB schon kennt. */

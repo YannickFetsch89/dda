@@ -57,6 +57,10 @@ export const GET = kontoRoute(
     const s = ctx.sitzung!;
     const db = ctx.db!;
 
+    // Eigene Abfrage: fehlt die Spalte noch (SQL nicht ausgeführt), bleibt der Export wie bisher. Bewusst ohne Schalter:
+    // Was gespeichert ist, gehört in die Auskunft (Art. 15 DSGVO); gespeichert wird nur mit Schalter (Route).
+    const ansichtZeile = await db.from("profiles").select("highlights_ansicht").eq("id", s.nutzerId).maybeSingle();
+    const highlightsAnsicht = ansichtZeile.error ? null : ((ansichtZeile.data as { highlights_ansicht?: string | null } | null)?.highlights_ansicht ?? null);
     const [einw, texte, merk] = await Promise.all([
       db.from("einwilligungen").select("art, erteilt, textversion, handlung, zeitpunkt").order("zeitpunkt"),
       db.from("einwilligungstexte").select("version, text"),
@@ -105,6 +109,8 @@ export const GET = kontoRoute(
         : AUSKUNFT,
       konto: { email: s.email, vorname: p.vorname, nachname: p.nachname, angelegt: p.erstellt_am, letzte_anmeldung: letzteAnmeldung },
       interessen: p.praeferenzen ?? {},
+      // Highlights im Ausblick (Plan Ausblick-Highlights E15): gewählte Darstellung, nur wenn gesetzt
+      ...(highlightsAnsicht ? { highlights_ansicht: highlightsAnsicht } : {}),
       geburtsdatum: p.geburtsdatum,
       letzte_geburtstagsmail: p.geburtstagsmail_zuletzt,
       schalter: {

@@ -14,10 +14,14 @@ function abonnieren(neu: () => void): () => void {
   };
 }
 
-export function AusblickFilter({ pfad, kategorien, gesamt, children }: {
+export function AusblickFilter({ pfad, kategorien, gesamt, vorne, zwischen, children }: {
   pfad: string;
   kategorien: { slug: string; name: string; anzahl: number }[];
   gesamt: number;
+  /** Erster Chip vor „Alle“ (Highlights, Plan Ausblick-Highlights E1) */
+  vorne?: ReactNode;
+  /** Zwischen Filterreihe und Liste, vom Kategorie-Filter nicht betroffen (Highlights-Abschnitt) */
+  zwischen?: ReactNode;
   children: ReactNode;
 }) {
   // Server und erstes Rendern: ohne Filter (gleiches HTML); danach aus location.search
@@ -32,8 +36,9 @@ export function AusblickFilter({ pfad, kategorien, gesamt, children }: {
 
   return (
     <>
-      {kategorien.length > 1 && (
+      {(kategorien.length > 1 || vorne) && (
         <nav className="chip-wolke ausblick-filter" aria-label="Kategorie wählen">
+          {vorne}
           <a href={pfad} className="chip" aria-current={!aktiv ? "true" : undefined} onClick={waehlen()}>
             Alle <small>{gesamt}</small>
           </a>
@@ -44,6 +49,7 @@ export function AusblickFilter({ pfad, kategorien, gesamt, children }: {
           ))}
         </nav>
       )}
+      {zwischen}
       <div className="ausblick-liste" data-filter={aktiv ?? ""}>
         {children}
       </div>

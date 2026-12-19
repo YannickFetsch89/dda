@@ -88,6 +88,7 @@ vi.mock("@/lib/spielstaetten-daten", () => {
     indexierbareOrte: (alle: { id: string }[], anzahl: Map<string, number>) => alle.filter((o) => (anzahl.get(o.id) ?? 0) > 0),
     spielstaettenLaden: async () => ({ orte: [haus("tonhalle"), haus("leer"), haus("saal")], fehler: z.spielstaettenFehler }),
     kommendeJeOrt: async () => ({ anzahl: new Map([["tonhalle", 3]]), fehler: false }),
+    grosseOrtIdsLaden: async () => [],
     ortZeileLaden: async () => null,
     ortZeileAbfragen: async () => ({ ort: null, fehler: z.hausFehler }),
   };

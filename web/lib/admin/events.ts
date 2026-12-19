@@ -27,6 +27,7 @@ export const BEARBEITBAR = [
   "abgesagt",
   "abgelehnt",
   "nicht_empfehlen",
+  "ausblick_highlight", // Redaktion „ja“/„nein“/leer für die Highlights im Ausblick (Plan Ausblick-Highlights E9)
 ] as const;
 export type Feld = (typeof BEARBEITBAR)[number];
 
@@ -107,6 +108,13 @@ export function eingabenPruefen(eingabe: Record<string, unknown>): { ok: true; f
         if (!t.ok || (w !== null && !["links", "rechts", "oben", "unten"].includes(w))) {
           return { ok: false, fehler: "bild_fokus: links, rechts, oben, unten oder leer (Mitte)." };
         }
+        felder[feld] = w;
+        break;
+      }
+      case "ausblick_highlight": {
+        const t = text(wert, 4, false);
+        const w = t.ok && t.wert !== null ? t.wert.toLowerCase() : null;
+        if (!t.ok || (w !== null && w !== "ja" && w !== "nein")) return { ok: false, fehler: "ausblick_highlight: ja, nein oder leer (automatisch)." };
         felder[feld] = w;
         break;
       }
