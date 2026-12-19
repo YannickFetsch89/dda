@@ -127,3 +127,16 @@ describe("Startseiten-Box aus den Stadt-Highlights (E17)", () => {
     expect(auswahl).toEqual(["a2", "a1", "b1"]); // a1 zuerst gewählt (Eingabe), a3 fällt weg (Haus h1), Ausgabe nach Datum
   });
 });
+
+describe("Ausblick-Seite: Monate ab heute", () => {
+  it("laufende Termine stehen im aktuellen Monat, nicht unter ihrem Startmonat", async () => {
+    const { ausblickMonate } = await import("@/lib/ausblick");
+    const e = (id: string, datum: string, datum_bis: string | null = null) => ({ id, datum, datum_bis }) as DddEvent;
+    const g = ausblickMonate([e("ausstellung", "2026-11-06", "2027-07-12"), e("heute", "2026-12-19"), e("januar", "2027-01-09")], "2026-12-19");
+    expect(g.map((x) => [x.schluessel, x.termine.map((t) => t.id)])).toEqual([
+      ["2026-12", ["ausstellung", "heute"]],
+      ["2027-01", ["januar"]],
+    ]);
+    expect(g[0].monat).toBe("Dezember 2026");
+  });
+});

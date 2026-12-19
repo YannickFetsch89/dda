@@ -72,3 +72,22 @@ class NotausTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EinheitlichTest(unittest.TestCase):
+    """Gleicher Titel am gleichen Ort → ein Wert (Musical-Serie nicht mal 4, mal 5)."""
+
+    def test_vertreter_und_uebernahme(self):
+        from pipeline.bekanntheit import auf_alle_termine, vereinheitlichen
+        events = [
+            {"id": "a", "titel": "Disney Der Glöckner", "ort_id": "capitol"},
+            {"id": "b", "titel": "disney  der glöckner ", "ort_id": "capitol"},
+            {"id": "c", "titel": "Disney Der Glöckner", "ort_id": "anderer-ort"},
+            {"id": "d", "titel": "Tosca", "ort_id": "oper"},
+        ]
+        vertreter, werte = vereinheitlichen(events, {("tosca", "oper"): 4})
+        self.assertEqual([e["id"] for e in vertreter], ["a", "c"])
+        self.assertEqual(werte, {"d": 4})
+        werte.update(auf_alle_termine(events, {"a": 5, "c": 2}))
+        self.assertEqual(werte, {"a": 5, "b": 5, "c": 2, "d": 4})
+

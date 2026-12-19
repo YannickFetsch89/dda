@@ -279,6 +279,20 @@ export function AusblickHighlights({ heute, monate, stadt, band, kontenAktiv }: 
   const [sichtbar, setSichtbar] = useState(monate[0]);
   useLeistenHoehe(abschnittRef);
 
+  // Direkter Aufruf von /ausblick#highlights (z. B. zurück nach der Anmeldung) oder Klick auf den Chip vor der
+  // Hydrierung: Abschnitt aufklappen (Plan Cursor 20)
+  useEffect(() => {
+    const pruefen = () => {
+      const abschnitt = abschnittRef.current;
+      if (!abschnitt || window.location.hash !== `#${ABSCHNITT_ID}`) return;
+      abschnitt.open = true;
+      abschnitt.scrollIntoView({ block: "start" });
+    };
+    pruefen();
+    window.addEventListener("hashchange", pruefen);
+    return () => window.removeEventListener("hashchange", pruefen);
+  }, []);
+
   const mitGruenden = persoenlich.art === "da";
   const quelle = persoenlich.art === "da" ? persoenlich.monate : stadt;
   const karten = new Map(quelle.map((m) => [m.monat, m.liste]));

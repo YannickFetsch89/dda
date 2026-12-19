@@ -1,6 +1,6 @@
 # Handoff: Highlights im Ausblick
 
-**Stand:** 18.12.2026 · Sitzung „Highlights“ · Branch `claude/highlights` (lokal, **nicht gepusht**) · Regeln:
+**Stand:** 19.12.2026 · Sitzung „Highlights“ · Branch `claude/highlights` (lokal, **nicht gepusht**) · Regeln:
 `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
@@ -26,13 +26,15 @@ Schritte 0–4, 5, 6, 6b und 7 gebaut und lokal committet; 5b (Kalender-Export E
 Tests grün (Web 1.287, Python 1.377), Build ok. Ohne SQL läuft alles wie bisher (Rückfälle für fehlende Spalten und
 Tabelle).
 
+Erledigt 18./19.12.: SQL (Schema, Daten), Ort-Nachtrag, Nachlauf Bekanntheit (2.175 Events, je Serie einheitlich),
+Größenziel vom Auftraggeber auf 150 kB gzip angehoben (gemessen 130,5 kB), Sichtung mit echten Daten.
+
 ## Nächste Schritte (in dieser Reihenfolge)
-1. Auftraggeber: beide SQL-Dateien ausführen (erst Schema, dann Daten), danach `python -m pipeline.ort_zuordnung --sql`
-   erzeugen und ausführen (Stichprobe Rheinterrasse, Paul-Janes-Stadion).
-2. Nachlauf Bekanntheit: `python -m pipeline.bekanntheit --dry-run`, dann ohne `--dry-run`.
+1. d-live-Bilder: alle kommenden d-live-Termine haben tote Bildadressen (404 beim Anbieter) – Scraper-Sitzung.
+2. Hobbit im Schauspielhaus: eine Zeile (dhaus 2859) hat Preis „kostenlos“ – Scraper-Sitzung prüfen lassen.
 3. Cursor-Prüfung der Umsetzung (Plan Anhang A), Befunde einarbeiten.
 4. Push nach Rückfrage (mit Schalter aus), lokal mit Schalter an abnehmen (Plan Abschnitt 6), Seitengröße `/ausblick`
-   neu messen (Ziel ≤ 130 kB gzip), dann Schalter an.
+   neu messen (Ziel ≤ 150 kB gzip), dann Schalter an.
 5. Später: Schritt 5b nach Freigabe des Kalender-Plans; KI-Schätzung der Kapazität für neue Spielstätten.
 
 ## Offen beim Auftraggeber

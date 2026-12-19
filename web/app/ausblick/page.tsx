@@ -9,9 +9,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AusblickFilter } from "@/components/ausblick-filter";
 import { EventKarte, Icon, Leer } from "@/components/karten";
-import { ausblickKategorien, ausblickLaden, termineHinweis } from "@/lib/ausblick";
+import { ausblickKategorien, ausblickLaden, ausblickMonate, termineHinweis } from "@/lib/ausblick";
 import { filterRegeln } from "@/lib/ausblick-filter";
-import { monatName, nachMonat } from "@/lib/datum";
+import { monatName } from "@/lib/datum";
 import { jsonLdText } from "@/lib/json-ld";
 import { kategorie as kategorieInfo } from "@/lib/kategorien";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
@@ -87,15 +87,15 @@ export default async function Ausblick() {
             vorne={highlights ? <HighlightsChip /> : undefined}
             zwischen={highlights ? <AusblickHighlights {...highlights} /> : undefined}
           >
-            {nachMonat(eintraege.map((x) => x.e)).map((g) => (
+            {ausblickMonate(eintraege.map((x) => x.e), heute).map((g) => (
               <section
-                key={g.monat}
+                key={g.schluessel}
                 className="sektion"
-                aria-labelledby={`ab-${g.termine[0].datum.slice(0, 7)}`}
+                aria-labelledby={`ab-${g.schluessel}`}
                 data-kategorien={[...new Set(g.termine.map((e) => e.kategorie))].join(" ")}
               >
                 <div className="sektionskopf">
-                  <h2 className="d" id={`ab-${g.termine[0].datum.slice(0, 7)}`}>{g.monat}</h2>
+                  <h2 className="d" id={`ab-${g.schluessel}`}>{g.monat}</h2>
                 </div>
                 <div className="raster" role="list">
                   {g.termine.map((e) => (

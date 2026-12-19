@@ -6,7 +6,7 @@
 // Die Suche auf /entdecken und die Ortsseiten nutzen den Fernpool ohne diesen Filter.
 import { grundstufe, istKleinformat, istStamm, nachBeliebtheit } from "./ableitungen";
 import { eventPoolLaden, fernPoolLaden } from "./daten";
-import { kurzDatum } from "./datum";
+import { kurzDatum, monatName } from "./datum";
 import { rangGespeichert, TICKETVERKAUF } from "./quellen-rang";
 import { grosseOrtIdsLaden, spielstaettenLaden } from "./spielstaetten-daten";
 import { basisTitel, norm } from "./termine";
@@ -88,6 +88,19 @@ export function ausblickBuendeln(events: DddEvent[]): AusblickEintrag[] {
 export function termineHinweis(x: AusblickEintrag): string | null {
   if (x.termine < 2) return null;
   return x.bis === x.e.datum ? `${x.termine} Termine an diesem Tag` : `${x.termine} Termine bis ${kurzDatum(x.bis)}`;
+}
+
+/**
+ * Monate der Ausblick-Seite. Laufende Termine (Beginn vor heute, z. B. eine Ausstellung seit November) stehen im
+ * aktuellen Monat, nicht unter ihrem Startmonat – die Seite zeigt erst ab heute (Plan Ausblick-Highlights E2).
+ */
+export function ausblickMonate(events: DddEvent[], heute: string): { schluessel: string; monat: string; termine: DddEvent[] }[] {
+  const gruppen = new Map<string, DddEvent[]>();
+  for (const e of events) {
+    const m = (e.datum < heute ? heute : e.datum).slice(0, 7);
+    gruppen.set(m, [...(gruppen.get(m) ?? []), e]);
+  }
+  return [...gruppen.keys()].sort().map((m) => ({ schluessel: m, monat: monatName(`${m}-01`), termine: gruppen.get(m)! }));
 }
 
 /**

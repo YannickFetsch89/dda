@@ -7,6 +7,10 @@ Kandidaten über eine bewusst weitere Näherung an istAusblickEvent (das nur in 
 Tag 0–365, ort_id an einem Ort vom Typ spielstaette oder club, eigenes Bild (bild_url gesetzt, kein /fallback/),
 nicht abgesagt, nicht abgelehnt, noch ohne Wert. Je Event einmal.
 
+Einheitlich je Veranstaltung: Termine mit gleichem Titel am gleichen Ort (schluessel()) bekommen denselben Wert. Die KI
+sieht jede Veranstaltung nur einmal, und ein Wert, den ein anderer Termin schon hat, wird übernommen statt neu
+geschätzt (sonst schwankte z. B. eine Musical-Serie zwischen 4 und 5).
+
 Gebündelt: bis zu 25 Events je Anfrage (wie pipeline/unterkategorien.py). Abweichung vom Plan: eine eigene kleine
 Anfrage nach der Kategorisierung statt eines Feldes in der Kategorisierungs-Anfrage – zur Kategorisierung steht die
 Ortszuordnung oft noch nicht fest, und so deckt dieselbe Funktion den Nachlauf für den Bestand ab.
@@ -93,6 +97,60 @@ def antwort_lesen(text: str, anzahl: int) -> dict[int, int]:
         if 1 <= nr <= anzahl:
             ergebnis[nr] = wert
     return ergebnis
+
+
+def schluessel(e: dict) -> tuple[str, str]:
+    """Gleiche Veranstaltung: Titel (klein, Leerraum vereinheitlicht) und ort_id."""
+    return (re.sub(r"\s+", " ", (e.get("titel") or "").strip().lower()), str(e.get("ort_id") or ""))
+
+
+def vereinheitlichen(events: list[dict], bekannt: dict[tuple[str, str], int]) -> tuple[list[dict], dict[str, int]]:
+    """
+    Teilt Kandidaten in (je Veranstaltung ein Vertreter für die KI) und (Event-ID → schon bekannter Wert).
+    `bekannt`: Werte anderer Termine derselben Veranstaltung aus der Datenbank.
+    """
+    vertreter: dict[tuple[str, str], dict] = {}
+    uebernommen: dict[str, int] = {}
+    for e in events:
+        k = schluessel(e)
+        if k in bekannt:
+            uebernommen[e["id"]] = bekannt[k]
+        else:
+            vertreter.setdefault(k, e)
+    return list(vertreter.values()), uebernommen
+
+
+def auf_alle_termine(events: list[dict], werte: dict[str, int]) -> dict[str, int]:
+    """Werte der Vertreter auf alle Termine derselben Veranstaltung übertragen."""
+    je_schluessel = {schluessel(e): werte[e["id"]] for e in events if e["id"] in werte}
+    return {e["id"]: je_schluessel[schluessel(e)] for e in events if schluessel(e) in je_schluessel}
+
+
+def bekannte_werte_laden(db, events: list[dict]) -> dict[tuple[str, str], int]:
+    """Schon gespeicherte Werte zu den Veranstaltungen der Kandidaten (gleiche Orte, gleicher Titel)."""
+    ort_ids = sorted({str(e["ort_id"]) for e in events if e.get("ort_id")})
+    titel = {schluessel(e) for e in events}
+    gesammelt: dict[tuple[str, str], list[int]] = {}
+    for start in range(0, len(ort_ids), 50):
+        daten = (
+            db.table("events")
+            .select("titel,ort_id,bekanntheit")
+            .in_("ort_id", ort_ids[start:start + 50])
+            .not_.is_("bekanntheit", "null")
+            .gte("datum", (date.today() - timedelta(days=60)).isoformat())
+            .limit(5000)
+            .execute()
+        ).data or []
+        for z in daten:
+            k = schluessel(z)
+            if k in titel:
+                gesammelt.setdefault(k, []).append(int(z["bekanntheit"]))
+    return {k: mittelwert(v) for k, v in gesammelt.items()}
+
+
+def mittelwert(werte: list[int]) -> int:
+    """Oberer Median: robust gegen einzelne Ausreißer der KI (Serie 4, 4, 4, 5 → 4)."""
+    return sorted(werte)[len(werte) // 2]
 
 
 def bestimmen(client, events: list[dict]) -> dict[str, int]:
@@ -185,7 +243,15 @@ def nachtragen(limit: int | None = STANDARD_LIMIT, dry_run: bool = False) -> int
     if not api_key:
         logger.error("Bekanntheit: ANTHROPIC_API_KEY fehlt")
         return 0
-    werte = bestimmen(anthropic.Anthropic(api_key=api_key), events)
+    try:
+        bekannt = bekannte_werte_laden(db, events)
+    except Exception as e:
+        logger.warning("Bekanntheit: gespeicherte Werte nicht ladbar, schätze alle neu: %s", e)
+        bekannt = {}
+    vertreter, werte = vereinheitlichen(events, bekannt)
+    logger.info("Bekanntheit: %d Termine, %d Veranstaltungen für die KI, %d Werte übernommen",
+                len(events), len(vertreter), len(werte))
+    werte.update(auf_alle_termine(events, bestimmen(anthropic.Anthropic(api_key=api_key), vertreter)))
     verteilung = {s: sum(1 for w in werte.values() if w == s) for s in range(1, 6)}
     logger.info("Bekanntheit: %d von %d Events geschätzt – %s", len(werte), len(events),
                 ", ".join(f"Stufe {s}: {n}" for s, n in verteilung.items()))
