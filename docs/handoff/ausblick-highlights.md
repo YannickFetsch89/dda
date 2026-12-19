@@ -1,6 +1,6 @@
 # Handoff: Highlights im Ausblick
 
-**Stand:** 19.12.2026 · Sitzung „Highlights“ · Code auf dem Hauptbranch (Push 19.12.), **Schalter aus** · Regeln:
+**Stand:** 19.12.2026 · Sitzung „Highlights“ · live seit 19.12., **Schalter an** · Regeln:
 `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
@@ -32,11 +32,10 @@ Größenziel 150 kB gzip, Sichtung mit echten Daten; d-live-Bilder (.webp) und f
 Schauspielhaus an die Scraper-Sitzung übergeben (Branch `claude/fork-scraper-6874a2`, eigene SQL-Dateien).
 
 ## Nächste Schritte (in dieser Reihenfolge)
-1. Auftraggeber: `database/stadtereignisse_frankreichfest_2026-12-19.sql` ausführen (Pflicht vor dem Einschalten).
-2. Datenschutzerklärung: die zwei neuen Sätze mit dem Anwalt abstimmen (Pflicht vor dem Einschalten, die Konto-Route
-   speichert erst mit Schalter an).
-3. Abnahme nach Plan Abschnitt 6 (lokal mit Schalter an), dann `HIGHLIGHTS_AKTIV = true` per Commit + Push nach Rückfrage.
-4. Später: Schritt 5b nach Freigabe des Kalender-Plans; KI-Schätzung der Kapazität für neue Spielstätten.
+1. 19.12.: Frankreichfest-SQL ausgeführt, Datenschutz-Sätze vom Anwalt genehmigt, Schalter an und gepusht.
+   Abnahme (Plan Abschnitt 6) macht der Auftraggeber auf der Live-Seite; Befunde hier einarbeiten.
+2. Rückweg bei Problemen: `HIGHLIGHTS_AKTIV = false` + Deploy (Daten bleiben, Konto-Route antwortet dann 404).
+3. Später: Schritt 5b nach Freigabe des Kalender-Plans; KI-Schätzung der Kapazität für neue Spielstätten.
 
 ## Offen beim Auftraggeber
 - Datenschutzerklärung: zwei neue Sätze (Abschnitt 7 und Konto-Abschnitt, nur mit Schalter an) mit dem Anwalt abstimmen.

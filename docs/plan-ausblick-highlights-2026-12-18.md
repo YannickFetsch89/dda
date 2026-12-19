@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 19.12.2026 · Status: **gebaut bis Schritt 7 (außer 5b), lokal auf Branch `claude/highlights`, Schalter `HIGHLIGHTS_AKTIV` aus; SQL und Nachlauf erledigt, Cursor-Befunde 1–8 eingearbeitet – wartet auf die Nachprüfung (Anhang A8) und den Push nach Rückfrage**; Bauplan baubereit laut Cursor (A7), Befunde 1–39 eingearbeitet, Bau freigegeben 18.12. („Ja, bauen“) · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
+Stand 19.12.2026 · Status: **live mit Schalter an (19.12.), Abnahme durch den Auftraggeber auf der Live-Seite; Schritt 5b offen**; Bauplan baubereit laut Cursor (A7), Befunde 1–39 eingearbeitet, Bau freigegeben 18.12. („Ja, bauen“) · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -294,6 +294,9 @@ Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anha
   Anbieter 404 – betrifft die großen Häuser in den Highlights (Symbolbild statt Foto); an die Scraper-Sitzung übergeben.
 - 19.12.2026: Cursor-Prüfung der Umsetzung (Anhang A) „pushfähig: nein“ (Befund 1 mittel, 2–8 niedrig) – alle
   eingearbeitet (Abweichung 16). Nachprüfung beauftragt (Anhang A8).
+- 19.12.2026: Nachprüfung A8 „pushfähig: ja“. Frankreichfest-SQL ausgeführt, Sätze der Datenschutzerklärung vom
+  Anwalt genehmigt; auf Anweisung des Auftraggebers Schalter `HIGHLIGHTS_AKTIV` an und live gepusht, Abnahme auf der
+  Live-Seite durch den Auftraggeber.
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
