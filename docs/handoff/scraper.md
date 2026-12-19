@@ -48,6 +48,16 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Cursor-Prüfung, dann Q1–Q6). Die W7-Ausnahme für Ausstellungen entfällt damit (W7 wird spannenbewusst, Plan 4.3).
 
 ## Nächste Schritte
+
+- **Bilder d-live und Preis Schauspielhaus (19.12., Auftrag der Hauptsitzung, Branch, nicht gepusht):**
+  d-live liefert Bilder jetzt als `.webp` statt `.jpg`/`.png` (gleicher Hash); alle 202 kommenden Zeilen hatten tote
+  Adressen, weil die Anreicherung ein vorhandenes Bild nie ersetzte. Neu: Bildadresse der Hauptquelle wird erneuert
+  (`_gleiche_hauptquelle` in `database/client.py`, gleicher `quelle_name` und `quelle_url`, Feldschutz gilt). Bestand:
+  `database/dlive_bilder_webp_2026-12-19.sql` (sofort ausführbar). Schauspielhaus: nacktes „frei“ im Text des ganzen
+  Spieltags machte 57 Termine „kostenlos“ (Hobbit wegen „Freies Training“); jetzt zählt `.performance__priceinfotext`
+  der Vorstellung, Textregel nur noch eindeutig (`_KOSTENLOS`). Bestand: `database/schauspielhaus_preis_kostenlos_2026-12-19.sql`
+  erst nach dem Deploy. Tests `tests/test_bild_und_preis_2026_12_19.py`. Nebenbefund (offen): Schauspielhaus liefert
+  Müllzeilen „0211. 36 99 11“ (Telefonnummer als Titel) und „HALBZEIT!“ mit quelle_url = Startseite.
 00. Scraper-Takt repariert (17.12., live 61a8236): Der Anstoß für den 15.12. kam erst am 16.12. 00:56 UTC, die alte
    Regel „Unix-Tag durch 3 teilbar“ übersprang ihn (W5, letzter Lauf 12.12.). `scrape.yml`, Job `rhythmus`: läuft jetzt,
    wenn der letzte Pipeline-Lauf (Erfolg/Fehler/Zeitüberschreitung, über die GitHub-API) ≥ 3 Kalendertage (UTC)
