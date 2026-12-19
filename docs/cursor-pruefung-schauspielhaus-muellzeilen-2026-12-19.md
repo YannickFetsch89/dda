@@ -61,3 +61,21 @@ Nicht abgedeckt: der Monatslauf mit zwei Terminen auf derselben Monatsseite, der
 `.performance` lässt die Vorstellungen der Vorlagen stehen, einschließlich Central, Kleinem Haus, Foyer und der Termine ohne eigenen Link. `_ist_terminseite` erkennt Termin-Seiten mit und ohne Monat. Die SQL-Datei ist wiederholbar und setzt `gone` für die Müllzeile. Der Monatslauf muss die zweite Vorstellung mit der Monatsseite noch behalten.
 
 pushfähig: nein
+
+## Nachprüfung
+
+Geprüft am 19.12.2026, Commit `ce23f46`, Diff gegen `17836c2`. Kein Code geändert. `python -m unittest tests.test_bild_und_preis_2026_12_19 tests.test_schauspielhaus`: 16 Tests, OK.
+
+**Befund 40: behoben.**
+
+`_monatlichen_spielplan_scrapen` sammelt jeden Container und übergibt die Liste an `_deduplizieren` (`scraper/tier2/schauspielhaus.py:745–753`). Die alte Schleife, die jede schon gesehene `quelle_url` verwarf, ist weg. `_deduplizieren` fasst über die Adresse nur Termin-Seiten zusammen (`:1104`). Die Monatsseite zählt dort nicht als Dublette. Gleicher Titel, gleiches Datum und gleiche Uhrzeit fallen weiter zusammen (`:1106–1107`).
+
+Mit der Januar-Vorlage liefert der Monatslauf 4 Termine: HALBZEIT und VOM RAUM ZUM SPIEL mit `https://www.dhaus.de/programm/spielplan/2027-01/`, die Touchtour und „Die Tür“ mit ihren Termin-Seiten. Steht „Die Tür“ ein zweites Mal in derselben Vorlage, bleibt es bei diesen 4 Terminen. Zwei Einträge mit derselben Termin-Seite `/die-tuer/3216/` werden in `_deduplizieren` zu einem.
+
+Die Dezember-Vorlage liefert weiter die vier Vorstellungen vom 23.12.: Hobbit 15:30 und 18:00, Freestyle Session Space, BLUTBUCH. Die November-Vorlage liefert weiter ihre vier Termine mit Adressen ohne Monat. Gegenüber `17836c2` kommt im Januar-Auszug VOM RAUM ZUM SPIEL dazu. Die Telefonnummer bleibt draußen, „Die Tür“ bleibt drin. Weitere Titel der beiden Vorlagen ändern sich durch diesen Commit nicht.
+
+`test_monatslauf_behaelt_beide_termine_ohne_eigene_seite` ruft `_monatlichen_spielplan_scrapen` mit der Januar-Vorlage auf (`tests/test_bild_und_preis_2026_12_19.py:119–128`). Er verlangt HALBZEIT, VOM RAUM ZUM SPIEL und „Die Tür“ und schließt einen Titel mit „0211“ aus. Damit fällt der alte Monatslauf durch. Die Touchtour und die genaue Zahl der Termine prüft er nicht; der Lauf selbst liefert beide.
+
+Keine neuen Befunde.
+
+pushfähig: ja
