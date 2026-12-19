@@ -11,6 +11,9 @@
 -- Vorstellungen mit dem Hinweis „Frei“ des Spielplans (Klima Café, Move it!, Theaterbar …), sonst den Preis einer
 -- anderen Quelle, falls es einen gibt. Von der Redaktion gepflegte Preise (redaktion_felder) bleiben.
 -- Rückweg: keiner nötig – der Lauf setzt den richtigen Wert.
+-- EINMALIG: Die Kontrolle gilt nur unmittelbar nach Teil 2. Nach dem nächsten Lauf stehen echte Gratis-Termine
+-- wieder auf „kostenlos“ – dann Teil 2 NICHT erneut ausführen, sonst leert es sie wieder (Cursor-Befund 39).
+-- Ausgeführt am 19.12.2026 (vor dem Deploy der Korrektur – diese muss vor dem Lauf am 20.12. live sein).
 
 -- ── Teil 1: ansehen (nur lesen) ─────────────────────────────────────────────────────────────────────────────────────
 SELECT datum, left(uhrzeit::text, 5) AS uhrzeit, titel, quelle_url

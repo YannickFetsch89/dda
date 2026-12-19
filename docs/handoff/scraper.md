@@ -56,7 +56,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   `database/dlive_bilder_webp_2026-12-19.sql` (sofort ausführbar). Schauspielhaus: nacktes „frei“ im Text des ganzen
   Spieltags machte 57 Termine „kostenlos“ (Hobbit wegen „Freies Training“); jetzt zählt `.performance__priceinfotext`
   der Vorstellung, Textregel nur noch eindeutig (`_KOSTENLOS`). Bestand: `database/schauspielhaus_preis_kostenlos_2026-12-19.sql`
-  erst nach dem Deploy. Tests `tests/test_bild_und_preis_2026_12_19.py`. Nebenbefund (offen): Schauspielhaus liefert
+  (am 19.12. ausgeführt, vor dem Deploy). Tests `tests/test_bild_und_preis_2026_12_19.py`. Cursor „pushfähig: ja“,
+  Befund 39 (Kontrolle nur direkt nach Teil 2) im SQL-Kopf vermerkt (`docs/cursor-pruefung-dlive-bilder-schauspielhaus-preis-2026-12-19.md`). Nebenbefund (offen): Schauspielhaus liefert
   Müllzeilen „0211. 36 99 11“ (Telefonnummer als Titel) und „HALBZEIT!“ mit quelle_url = Startseite.
 00. Scraper-Takt repariert (17.12., live 61a8236): Der Anstoß für den 15.12. kam erst am 16.12. 00:56 UTC, die alte
    Regel „Unix-Tag durch 3 teilbar“ übersprang ihn (W5, letzter Lauf 12.12.). `scrape.yml`, Job `rhythmus`: läuft jetzt,
