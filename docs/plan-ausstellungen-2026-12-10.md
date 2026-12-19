@@ -921,3 +921,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12
 - 18.12.2026: Schritt 4 gebaut (Kulturportal, D13), nicht gepusht; Abnahme wie Schritt 0 (12 Teaser, 0 mit Ende).
 - 18.12.2026: Schritt 5 gebaut (VisitDüsseldorf zusammengefasst, Rausgegangen-Kopien im Lauf und beim Speichern, SQL 4.6; Umsetzungsnotizen D14–D18). Nebenbefund D15: VisitDüsseldorf hat am 18.12. das Seitenformat geändert (Attribut ohne Termine) – behoben auf dem Branch. Nicht gepusht; Prüfauftrag für Cursor (Schritt 4+5) in Anhang D.
 - 18.12.2026: Cursor-Prüfung Schritt 4 + 5 „pushfähig: ja“, keine Befunde.
+- 18.12.2026: Schritt 4 + 5 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy erfolgreich). SQL 4.6 nach dem ersten Lauf.

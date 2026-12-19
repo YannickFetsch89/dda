@@ -213,6 +213,13 @@ _NICHT_IN_DB: set[str] = {"instagram_location_id", "post_typ"}
 _RAUSGEGANGEN_MUSTER = re.compile(r"rausgegangen", re.IGNORECASE)
 
 
+def _gleiche_hauptquelle(bestehendes: dict, neu: dict) -> bool:
+    """Neue Lieferung stammt von der Hauptquelle der Zeile und vom selben Termin (quelle_name und quelle_url gleich)."""
+    name_alt, name_neu = (bestehendes.get("quelle_name") or "").strip(), (neu.get("quelle_name") or "").strip()
+    url_alt, url_neu = (bestehendes.get("quelle_url") or "").strip(), (neu.get("quelle_url") or "").strip()
+    return bool(name_alt and url_alt) and name_alt == name_neu and url_alt == url_neu
+
+
 def _ist_rausgegangen_bild(bild_url: Optional[str]) -> bool:
     """Erkennt ob eine Bild-URL von Rausgegangen stammt."""
     return bool(bild_url and _RAUSGEGANGEN_MUSTER.search(bild_url))
@@ -239,7 +246,9 @@ def _anreicherungs_update_bauen(
     - Feld wird ergänzt wenn im bestehenden Eintrag None/leer und im neuen Eintrag belegt
       (gilt in jede Richtung – auch Rausgegangen füllt Lücken einer anderen Quelle)
     - bild_url: Rausgegangen-Bild wird durch nicht-Rausgegangen-Bild ersetzt,
-      auch wenn bereits vorhanden
+      auch wenn bereits vorhanden. Liefert die gespeicherte Quelle selbst (gleicher quelle_name und gleiche
+      quelle_url) eine andere Bildadresse, gilt die neue: die alte ist dann meist tot (d-live stellte am 19.12.2026
+      von .jpg/.png auf .webp um, die alten Adressen liefern 404)
     - Vorrang (Plan Quellen-Ausbau 4.2, Schritt R1): Hat der neue Eintrag einen strikt besseren Rang
       (pipeline/quellen_rang.py) und einen eigenen Link, wechselt die Quelle (quelle_name, quelle_url); Preis,
       Adresse und Beschreibung kommen dann von der besseren Quelle, soweit sie dort belegt sind, das Bild nur, wenn
@@ -276,6 +285,8 @@ def _anreicherungs_update_bauen(
                 update[feld] = neu_wert
             elif not db_wert and neu_wert:
                 update[feld] = neu_wert
+            elif neu_wert and neu_wert != db_wert and _gleiche_hauptquelle(bestehendes, neu):
+                update[feld] = neu_wert  # die Quelle hat ihre Bildadresse geändert
         elif feld == "kategorie" and kategorie_ersetzen(db_wert, neu_wert, kategorie_fest):
             # z.B. Kalender lieferte "kultur", Führungs-Scraper weiß: "stadtfuehrung"
             update[feld] = neu_wert

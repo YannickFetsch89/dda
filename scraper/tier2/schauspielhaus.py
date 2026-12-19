@@ -264,7 +264,11 @@ def _preis_aus_text(text: str) -> Optional[str]:
 
     text_klein = text.lower()
 
-    if "kostenlos" in text_klein or "eintritt frei" in text_klein or "frei" in text_klein:
+    # Nur eindeutige Angaben: ein nacktes „frei“ traf bis 19.12.2026 auch „Freies Training“ einer anderen Vorstellung
+    # desselben Tages, „Freitag“ oder „freigegeben ab 6“ – 57 Termine (Hobbit, NEINhorn, Samurai X …) standen als
+    # „kostenlos“ da. Der Spielplan nennt Gratis-Termine im Feld .performance__priceinfotext („Frei“), siehe
+    # _preis_der_vorstellung.
+    if _KOSTENLOS.search(text_klein):
         return "kostenlos"
 
     # Preisbereich: "8 – 25 €" oder "8€ - 25€"
@@ -276,12 +280,42 @@ def _preis_aus_text(text: str) -> Optional[str]:
         return f"{treffer.group(1)} – {treffer.group(2)} €"
 
     # Einzelpreis: "12 €" oder "12€" oder "ab 8 €"
-    treffer = re.search(r"(?:ab\s+)?(\d+(?:[.,]\d+)?)\s*€", text)
+    treffer = re.search(r"(\bab\s+)?(\d+(?:[.,]\d+)?)\s*€", text, re.IGNORECASE)
     if treffer:
-        prefix = "ab " if "ab" in text_klein else ""
-        return f"{prefix}{treffer.group(1)} €"
+        prefix = "ab " if treffer.group(1) else ""
+        return f"{prefix}{treffer.group(2)} €"
 
     return None
+
+
+_KOSTENLOS = re.compile(r"\bkostenlos\b|\beintritt(?:\s+ist)?\s*:?\s*frei\b|\bfreier\s+eintritt\b")
+
+
+def _vorstellung(container, link_el):
+    """Vorstellung (div.performance), zu der der Titel-Link gehört, oder der Container selbst, wenn er eine ist."""
+    if link_el is not None:
+        bereich = link_el.find_parent(lambda t: "performance" in (t.get("class") or []))
+        if bereich is not None:
+            return bereich
+    return container if "performance" in (container.get("class") or []) else None
+
+
+def _preis_der_vorstellung(container, link_el) -> Optional[str]:
+    """
+    Preis einer Vorstellung des Spielplans. Mit erkennbarer Vorstellung zählt nur deren Preisfeld
+    (.performance__priceinfotext: „Frei“ = kostenlos, sonst eine Preisangabe) – nie der Text anderer Vorstellungen
+    desselben Tages. Ohne Vorstellung (anderes Seitenformat) wie bisher aus dem Text des Containers.
+    """
+    bereich = _vorstellung(container, link_el)
+    if bereich is None:
+        return _preis_aus_text(container.get_text(" ", strip=True))
+    feld = bereich.select_one(".performance__priceinfotext")
+    if feld is None:
+        return None
+    text = feld.get_text(" ", strip=True)
+    if re.fullmatch(r"(?i)\s*(frei|eintritt frei|kostenlos)\s*", text):
+        return "kostenlos"
+    return _preis_aus_text(text)
 
 
 # --- Strategie 1: Monatlicher Spielplan -----------------------------------
@@ -295,11 +329,7 @@ def _ticket_url(container, link_el) -> Optional[str]:
     Ticket-Link enthält.
     """
     try:
-        bereich = None
-        if link_el is not None:
-            bereich = link_el.find_parent(lambda t: "performance" in (t.get("class") or []))
-        if bereich is None and "performance" in (container.get("class") or []):
-            bereich = container
+        bereich = _vorstellung(container, link_el)
         if bereich is not None:
             for a in bereich.select("a.ticketbutton[href]") or bereich.find_all("a", href=True):
                 treffer = ticket_link(a["href"], BASE_URL)
@@ -502,9 +532,7 @@ def _event_aus_container(container, heute: date, kontext_jahr: int, kontext_mona
                     break
 
         # --- Preis ---
-        preis = None
-        gesamt_text = container.get_text(" ", strip=True)
-        preis = _preis_aus_text(gesamt_text)
+        preis = _preis_der_vorstellung(container, link_el)
 
         # --- Bild ---
         bild_url = None
