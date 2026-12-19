@@ -162,3 +162,16 @@ def laeuft_noch_filter(heute: Optional[str] = None) -> str:
     """PostgREST-Bedingung für .or_(): Beginn ab heute oder Ende ab heute (wie pipeline/indexnow.py)."""
     heute = heute or date.today().isoformat()
     return f"datum.gte.{heute},datum_bis.gte.{heute}"
+
+
+# Dauerausstellungen und Sammlungen gehören auf die Ortsseite, nicht in den Kalender (Plan Ausstellungen Q3, Nr. 29):
+# „Dauerausstellung“, „Ständige Sammlung“ und Titel, die nur „<Haus> Sammlung“ heißen. „Sammlung“ in einem Titel mit
+# echtem Ende ist eine Sonderausstellung („Die Porzellan-Sammlung van Meeteren“). Genutzt von Kunstsammlung und
+# VisitDüsseldorf.
+_DAUER = re.compile(r"dauerausstellung|ständige\s+sammlung|^\s*(?:K20|K21)\s+sammlung\b", re.IGNORECASE)
+_UNSICHTBAR = re.compile(r"[\u200b\u200c\u200d\ufeff]")
+
+
+def ist_dauerausstellung(titel: str) -> bool:
+    """Dauerausstellung oder Sammlung (Q3, Nr. 29) – kein Event."""
+    return bool(_DAUER.search(_UNSICHTBAR.sub("", titel or "")))

@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     const hosts = await bildHostsLaden(db);
     const bildPruefen = (e: Parameters<typeof eventBildPruefen>[0]) => eventBildPruefen(e, db, hosts);
     const kontext = (s: Serie): RegelKontext => ({ sensibel, kuerzlichImFeed, typ: typFuer(slot, s), ohneSperre: magazin });
-    const standard = (s: Serie) => waehlen(regelFuer(slot, s), rangliste(slot, pool, beitragIds, s), kontext(s), bildPruefen);
+    const standard = (s: Serie) => waehlen(regelFuer(slot, s, datum), rangliste(slot, pool, beitragIds, s), kontext(s), bildPruefen);
 
     let serie: Serie = ersteSerie(slot, datum);
     let rueckfall: string | null = null;

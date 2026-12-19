@@ -33,6 +33,7 @@ _ANREICHERBARE_FELDER: list[str] = [
     "instagram_location_id",
     "kategorie",
     "ticket_url",  # Ticket-Link des Hauses (Plan Quellen-Ausbau 5.5.2, P1): die bessere Quelle zuerst, sonst ergänzen
+    "uhrzeit_hinweis",  # Öffnungszeiten einer Ausstellung (VisitDüsseldorf), wenn das Haus keine nennt (Plan Ausst. 4.1)
 ]
 
 # Erkennung von Rausgegangen-Bildern
@@ -333,13 +334,65 @@ def gleiche_eigene_url(a: dict, b: dict) -> bool:
     return any(url_ist_eigen(u, a.get("titel") or "") and url_ist_eigen(u, b.get("titel") or "") for u in gemeinsam)
 
 
+def ist_laufzeit(event: dict) -> bool:
+    """Mehrtägig: datum_bis nach datum (Ausstellung, Festival)."""
+    bis, von = event.get("datum_bis"), event.get("datum")
+    return bool(bis and von and str(bis)[:10] > str(von)[:10])
+
+
+def laufzeit_und_termin(a: dict, b: dict) -> bool:
+    """
+    Ausstellung (Laufzeit) und ein Einzeltermin mit Uhrzeit sind nicht dasselbe Event, auch bei gleichem Titel, Ort und
+    Tag (Vernissage, Eröffnung, Führung am Beginn-Tag) – im Lauf dieselbe Regel wie beim Speichern
+    (database/client._laufzeit_und_termin, Cursor-Befunde 35/36/38; Plan Ausstellungen, D14).
+    """
+    lang_a, lang_b = ist_laufzeit(a), ist_laufzeit(b)
+    if lang_a == lang_b:
+        return False
+    return _uhrzeit(b if lang_a else a) is not None
+
+
+_UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
+
+
+def titel_norm(titel: str) -> str:
+    """Titel für den Vergleich: klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern (wie database/client)."""
+    return " ".join(re.findall(r"[a-z0-9]+", (titel or "").lower().translate(_UMLAUTE)))
+
+
+def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Optional[dict]:
+    """
+    Rausgegangen-Tageskopie einer Ausstellung (Plan Ausstellungen 4.4): die eine Ausstellung des Hauses, in deren
+    Spanne der Tag liegt – Rang Haus, Laufzeit ohne Uhrzeit, Titel normalisiert gleich (nicht _titel_passt: das träfe
+    auch „K21 Ausstellungseröffnung: Thomas Schütte“), dasselbe Haus (_haus_id, ohne Zuordnung _ort_passt).
+    Uhrzeit der Kopie egal (Nr. 30: sie trägt die Öffnungszeit). Mehrere passende Spannen → None (nicht mischen).
+    rang: Rang einer Zeile – im Lauf quellen_rang, für gespeicherte Zeilen rang_gespeichert über quelle_name.
+    """
+    tag, titel = str(event.get("datum") or "")[:10], titel_norm(event.get("titel") or "")
+    if not tag or not titel:
+        return None
+    passend = []
+    for k in bestand:
+        if k is event or not ist_laufzeit(k) or _uhrzeit(k) or rang(k) != HAUS:
+            continue
+        if not (str(k["datum"])[:10] <= tag <= str(k["datum_bis"])[:10]) or titel_norm(k.get("titel") or "") != titel:
+            continue
+        haus_k, haus_e = k.get("_haus_id"), event.get("_haus_id")
+        if (haus_k and haus_e and haus_k != haus_e) or (not (haus_k and haus_e) and not _ort_passt(k, event)):
+            continue
+        passend.append(k)
+    return passend[0] if len(passend) == 1 else None
+
+
 def bester_treffer(bestand: list[dict], event: dict) -> Optional[dict]:
     """
     Das passendste Event eines Tagesbestands: zuerst dieselbe eigene Quell-Adresse zur selben Uhrzeit (nur bei genau
     einem Treffer), dann gleiche Uhrzeit vor naher Uhrzeit.
     Liegen mehrere Termine derselben Quelle in Reichweite (Matinee 18:00 und Abend 20:00, Aggregator 19:00),
     ist die Zuordnung mehrdeutig – dann bleibt das Event lieber getrennt, statt mit dem falschen zu verschmelzen.
+    Ausstellung und Einzeltermin mit Uhrzeit sind nie ein Treffer (laufzeit_und_termin).
     """
+    bestand = [k for k in bestand if not laufzeit_und_termin(k, event)]
     gleiche_url = [k for k in bestand if k is not event and gleiche_eigene_url(k, event)]
     if len(gleiche_url) == 1:
         return gleiche_url[0]
@@ -527,8 +580,7 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
 
 def _laufzeit_ohne_uhrzeit(event: dict) -> bool:
     """Mehrtägig (datum_bis nach datum) und ohne Uhrzeit – eine Ausstellung, wie die Scraper sie mit Laufzeit liefern."""
-    bis, von = event.get("datum_bis"), event.get("datum")
-    return bool(bis and von and str(bis)[:10] > str(von)[:10]) and not _uhrzeit(event)
+    return ist_laufzeit(event) and not _uhrzeit(event)
 
 
 def deduplizieren(events: list[dict]) -> list[dict]:
@@ -555,6 +607,8 @@ def deduplizieren(events: list[dict]) -> list[dict]:
 
     reihenfolge: list[str] = []
     index: dict[str, dict] = {}
+    spannen: list[str] = []  # Schlüssel mehrtägiger Events (für Rausgegangen-Tageskopien, Plan Ausstellungen 4.4)
+    kopien_anzahl = 0
     varianten: dict[str, list[str]] = {}  # Titel|Datum|Ort → Schlüssel der einzelnen Uhrzeiten
     pro_datum: dict[str, list[str]] = {}  # Datum → Schlüssel (für den Ähnlichkeitsvergleich)
     duplikat_anzahl = 0
@@ -579,11 +633,22 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         else:
             basis = _normalisiere_schluessel(titel, datum, ort)
             zeit = _uhrzeit(event)
-            # Gleiche Uhrzeit (oder eine fehlt) = dasselbe Event, sonst weiterer Termin am selben Tag
-            schluessel = next(
-                (k for k in varianten.get(basis, []) if zeit is None or _uhrzeit(index[k]) in (None, zeit)),
-                None,
-            )
+            schluessel = None
+            # Rausgegangen-Tageskopie einer laufenden Ausstellung des Hauses (4.4): in die Ausstellung, Uhrzeit egal.
+            # Rausgegangen steht in QUELLEN zuletzt – die Hauszeile ist dann schon im Index.
+            if ist_rausgegangen(event):
+                treffer = spannen_treffer([index[k] for k in spannen], event)
+                schluessel = next((k for k in spannen if index[k] is treffer), None) if treffer else None
+                if schluessel:
+                    kopien_anzahl += 1
+            # Gleiche Uhrzeit (oder eine fehlt) = dasselbe Event, sonst weiterer Termin am selben Tag; Ausstellung und
+            # Einzeltermin mit Uhrzeit bleiben getrennt (D14)
+            if schluessel is None:
+                schluessel = next(
+                    (k for k in varianten.get(basis, [])
+                     if (zeit is None or _uhrzeit(index[k]) in (None, zeit)) and not laufzeit_und_termin(index[k], event)),
+                    None,
+                )
             if schluessel is None:
                 # Abweichende Schreibweise aus einer anderen Quelle (Titel/Ort leicht anders, gleiche Zeit)?
                 kandidaten = pro_datum.get(datum, [])
@@ -597,6 +662,8 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         if schluessel not in index:
             index[schluessel] = event
             reihenfolge.append(schluessel)
+            if ist_laufzeit(event):
+                spannen.append(schluessel)
         else:
             # Duplikat gefunden: mergen statt verwerfen
             duplikat_anzahl += 1
@@ -629,4 +696,6 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         "Deduplizierung: %d → %d Events (%d Duplikate, %d angereichert)",
         len(events), len(ergebnis), duplikat_anzahl, angereichert_anzahl,
     )
+    if kopien_anzahl:
+        logger.info("Deduplizierung: %d Rausgegangen-Tageskopien in Ausstellungen der Häuser gemischt", kopien_anzahl)
     return ergebnis

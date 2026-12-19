@@ -203,20 +203,45 @@ def _ist_fuehrung(event: dict) -> bool:
     return bool(kategorien & FUEHRUNG_KATEGORIEN) and not (kategorien & AUSSCHLUSS_KATEGORIEN)
 
 
+# Seit 18.12.2026 steht das vollständige Event-JSON (mit datesCache) im Vue-Element <tb-w-event-detail :event='…'>;
+# das Attribut data-tb-detail-event enthält nur noch eine gekürzte Fassung ohne Termine (Seite 555 statt 1.760 KB).
+# Ohne datesCache entstünden aus einer geänderten Seite keine Termine mehr.
+_EVENT_JSON_MUSTER = (
+    re.compile(r"<tb-w-event-detail[^>]*?\s:event='([^']*)'"),
+    re.compile(r'<tb-w-event-detail[^>]*?\s:event="([^"]*)"'),
+    re.compile(r"data-tb-detail-event='([^']*)'"),
+    re.compile(r'data-tb-detail-event="([^"]*)"'),
+)
+
+
+def _event_json(seite: str) -> Optional[dict]:
+    """Event-JSON einer Seite: das vollständige (mit datesCache) zuerst, sonst die gekürzte Fassung."""
+    rueckfall = None
+    for muster in _EVENT_JSON_MUSTER:
+        treffer = muster.search(seite or "")
+        if not treffer:
+            continue
+        try:
+            event = json.loads(html.unescape(treffer.group(1)))
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if event.get("datesCache"):
+            return event
+        rueckfall = rueckfall or event
+    return rueckfall
+
+
 def _event_lesen(seite: str, url: str) -> Optional[dict]:
     """
     Liest das Event-JSON einer Seite und behält nur die Rohfelder, die die Auswertung braucht
     (gleiche Feldnamen wie bei Toubiz). Ausgewertet wird erst in _event_aufbereiten – so wirken
     Änderungen an Filter/Adresserkennung sofort, ohne alle Seiten neu zu laden.
     """
-    treffer = re.search(r"data-tb-detail-event='([^']*)'", seite) or re.search(r'data-tb-detail-event="([^"]*)"', seite)
-    if not treffer:
-        logger.warning("%s: Kein Event-JSON auf %s", QUELLE_NAME, url)
-        return None
-    try:
-        event = json.loads(html.unescape(treffer.group(1)))
-    except json.JSONDecodeError:
-        logger.warning("%s: Event-JSON nicht lesbar auf %s", QUELLE_NAME, url)
+    event = _event_json(seite)
+    if event is None:
+        logger.warning("%s: Kein lesbares Event-JSON auf %s", QUELLE_NAME, url)
         return None
     felder = (
         "name", "canceled", "trashed", "additionalMeetingPointInformation", "description", "intro", "price",
@@ -232,7 +257,52 @@ def _event_lesen(seite: str, url: str) -> Optional[dict]:
         {k: d.get(k) for k in ("date", "startAt", "active", "isCancelled", "closed", "soldOut")}
         for d in event.get("datesCache") or []
     ]
+    # Laufzeit und Öffnungsregeln für Ausstellungen (Plan Ausstellungen 4.1, Nr. 24): Beginn/Ende der ganzen Reihe und
+    # die Regeln mit Öffnungszeiten. Der Schlüssel „firstDate“ steht immer da (auch leer) – er ist der Merker, dass die
+    # Seite mit diesen Feldern gelesen wurde (seiten_laden lädt ältere Ausstellungs-Seiten einmal nach).
+    roh["firstDate"] = _termin_kurz(event.get("firstDate"))
+    roh["lastDate"] = _termin_kurz(event.get("lastDate"))
+    roh["dateIntervals"] = [
+        {
+            "type": i.get("type"),
+            "date": i.get("date"),
+            "end": i.get("end"),
+            "days": (i.get("configuration") or {}).get("days") or [],
+            "startAt": i.get("startAt"),
+            "endAt": i.get("endAt"),
+            "canceled": bool(i.get("canceled")),
+            "closed": bool(i.get("closed")),
+        }
+        for i in event.get("dateIntervals") or [] if isinstance(i, dict)
+    ]
     return roh
+
+
+def _termin_kurz(termin) -> Optional[dict]:
+    """firstDate/lastDate des Toubiz-JSON → {"date", "startAt", "endAt"} (None ohne Datum)."""
+    if not isinstance(termin, dict) or not termin.get("date"):
+        return None
+    return {k: termin.get(k) for k in ("date", "startAt", "endAt")}
+
+
+def ohne_termine_gelesen(roh: Optional[dict]) -> bool:
+    """
+    Seite, die mit dem alten Code nach der Format-Änderung vom 18.12.2026 gelesen wurde: kein datesCache, aber
+    Termin-Regeln vorhanden bzw. noch ohne Laufzeit-Felder. seiten_laden lädt sie einmal nach (wie Nr. 27).
+    """
+    return bool(roh) and "firstDate" not in roh and not roh.get("datesCache")
+
+
+def ausstellung_ohne_spanne(roh: Optional[dict]) -> bool:
+    """
+    Ausstellungs-Seite (Toubiz-Kategorie enthält „ausstellung“, keine Führung), die noch ohne Laufzeit-Felder im
+    Zwischenspeicher steht – seiten_laden lädt sie einmal nach (Nr. 27). Merker ist der Schlüssel, nicht der Wert.
+    """
+    if not roh or "firstDate" in roh or _ist_fuehrung(roh):
+        return False
+    namen = list((roh.get("category") or {}).get("rootlineNames") or [])
+    namen += [k.get("name") or "" for k in roh.get("secondaryCategories") or []]
+    return any("ausstellung" in (n or "").lower() for n in namen)
 
 
 def _event_aufbereiten(event: dict) -> Optional[dict]:
@@ -359,6 +429,31 @@ async def seiten_laden() -> dict:
             if offen:
                 logger.info("%s: %d geänderte Seiten warten auf den nächsten Lauf (Grenze %d je Lauf)",
                             QUELLE_NAME, offen, MAX_NEU_JE_LAUF)
+
+            # Ausstellungs-Seiten aus der Zeit vor den Laufzeit-Feldern einmal nachladen – erst NACH den geänderten
+            # Seiten, nur im Rest des Kontingents (Plan Ausstellungen 4.1, Nr. 27). CACHE_VERSION bleibt: eine neue
+            # Version leerte den ganzen Zwischenspeicher. Bis eine Seite nachgeladen ist, bleiben ihre Tageszeilen.
+            # Danach Seiten, die nach der Format-Änderung vom 18.12.2026 ohne Termine gelesen wurden
+            nachladen = [url for url, e in cache.items()
+                         if url in kandidaten and ausstellung_ohne_spanne(e.get("roh"))]
+            nachladen += [url for url, e in cache.items()
+                          if url in kandidaten and url not in nachladen and ohne_termine_gelesen(e.get("roh"))]
+            nachgeladen = 0
+            for url in nachladen:
+                if neu_geladen >= MAX_NEU_JE_LAUF:
+                    break
+                seite = await _abrufen(client, url)
+                roh = _event_lesen(seite, url) if seite else None
+                if roh is None:
+                    continue  # nächster Lauf versucht erneut; der alte Stand bleibt
+                cache[url] = {**cache[url], "roh": roh}
+                neu_geladen += 1
+                nachgeladen += 1
+                if neu_geladen % 10 == 0:
+                    _cache_speichern(cache)
+            if nachladen:
+                logger.info("%s: %d von %d Seiten nachgeladen (Ausstellungen ohne Laufzeit, Seiten ohne Termine)",
+                            QUELLE_NAME, nachgeladen, len(nachladen))
     except Exception as fehler:
         logger.error("%s: Abruf abgebrochen (%s) – nutze Zwischenspeicher", QUELLE_NAME, fehler)
         sitemap_ok = False

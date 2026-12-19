@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 
 from config import vorschau_ende
 from scraper.utils.datum import datum_parsen as _datum_parsen, uhrzeit_parsen as _uhrzeit_parsen
+from scraper.utils.laufzeit import json_ld_zeitfelder
 
 logger = logging.getLogger(__name__)
 
@@ -129,6 +130,9 @@ def _event_aus_teaser(teaser_el, heute: date) -> Optional[dict]:
         # --- Datum: itemprop="startDate" oder aus Text wie "Dienstag | 27.10. | 2026" ---
         datum_el = teaser_el.select_one("[itemprop='startDate']")
         datum = None
+        # Nur ein Datum mit Jahr (Microdata oder Text mit Jahr) ist fest genug für eine laufende Ausstellung: das
+        # geschätzte Jahr beim Text ohne Jahr kann zwischen zwei Läufen kippen, dann entstünde eine neue Zeile
+        jahr_fehlt = False
         if datum_el:
             datum = _datum_parsen(datum_el.get("content", ""))
             if not datum:
@@ -155,10 +159,11 @@ def _event_aus_teaser(teaser_el, heute: date) -> Optional[dict]:
                     tag, monat = int(treffer.group(1)), int(treffer.group(2))
                     try:
                         from datetime import date as _date_cls2
-                        kandidat = _date_cls2(date.today().year, monat, tag)
-                        if kandidat < date.today() - timedelta(days=30):
-                            kandidat = _date_cls2(date.today().year + 1, monat, tag)
+                        kandidat = _date_cls2(heute.year, monat, tag)
+                        if kandidat < heute - timedelta(days=30):
+                            kandidat = _date_cls2(heute.year + 1, monat, tag)
                         datum = kandidat.isoformat()
+                        jahr_fehlt = True
                     except ValueError:
                         pass
 
@@ -166,14 +171,24 @@ def _event_aus_teaser(teaser_el, heute: date) -> Optional[dict]:
             logger.debug("Kein Datum gefunden für Event: %s", titel)
             return None
 
-        if date.fromisoformat(datum) < heute:
-            return None
+        # --- Enddatum: itemprop="endDate" content="YYYY-MM-DD" (für laufende Ausstellungen) ---
+        datum_bis = None
+        enddatum_el = teaser_el.select_one("[itemprop='endDate']")
+        if enddatum_el:
+            datum_bis = _datum_parsen(enddatum_el.get("content", "") or enddatum_el.get_text(strip=True))
 
         # --- Uhrzeit: aus .tb-teaser-date__time oder allgemeinem Text ---
         uhrzeit = None
         zeit_el = teaser_el.select_one(".tb-teaser-date__time, .tb-teaser__time")
         if zeit_el:
             uhrzeit = _uhrzeit_parsen(zeit_el.get_text(strip=True))
+
+        # Beginn vor heute nur verwerfen, wenn kein Ende ab heute da ist (laufende Ausstellung, Plan Ausstellungen 4.1);
+        # laufend: echter Beginn, keine Uhrzeit, ende_offen false
+        zeit = json_ld_zeitfelder(datum, datum_bis, uhrzeit, heute)
+        if zeit is None or ("ende_offen" in zeit and jahr_fehlt):
+            return None
+        uhrzeit = zeit["uhrzeit"]
 
         # --- Ort: zwei <span class="tb-teaser__location"> ---
         ort_els = teaser_el.select(".tb-teaser__location")
@@ -208,12 +223,6 @@ def _event_aus_teaser(teaser_el, heute: date) -> Optional[dict]:
         if topline_el:
             beschreibung = topline_el.get_text(strip=True)[:300] or None
 
-        # --- Enddatum: itemprop="endDate" content="YYYY-MM-DD" (für laufende Ausstellungen) ---
-        datum_bis = None
-        enddatum_el = teaser_el.select_one("[itemprop='endDate']")
-        if enddatum_el:
-            datum_bis = _datum_parsen(enddatum_el.get("content", "") or enddatum_el.get_text(strip=True))
-
         # --- Bild ---
         bild_url = None
         bild_el = teaser_el.select_one("img")
@@ -240,6 +249,7 @@ def _event_aus_teaser(teaser_el, heute: date) -> Optional[dict]:
             "bild_url": bild_url,
             "instagram_caption": None,
             "datum_bis": datum_bis,
+            **({"ende_offen": zeit["ende_offen"]} if "ende_offen" in zeit else {}),
             "ist_wiederkehrend": datum_bis is not None,
             "status": "neu",
         }

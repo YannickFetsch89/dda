@@ -18,8 +18,10 @@ Erstellt: 2026-02-24, neu gebaut 2026-11-24
 import logging
 import re
 from datetime import date
+from typing import Optional
 
 from config import vorschau_ende
+from scraper.utils.laufzeit import ist_dauerausstellung
 from scraper.tier1.visitduesseldorf_fuehrungen import (
     _preis,
     _treffpunkt,
@@ -77,14 +79,142 @@ def ist_fuehrung(event: dict) -> bool:
     return any(wort in FUEHRUNG for k in _kategorien(event) for wort in re.findall(r"\w+", k))
 
 
+# ── Ausstellungen: eine Zeile statt Tageszeilen (Plan Ausstellungen 4.1, Nr. 24) ─────────────────────────────────────
+WIEDERKEHREND = ("weekly", "daily")
+WOCHENTAGE = {1: "Mo", 2: "Di", 3: "Mi", 4: "Do", 5: "Fr", 6: "Sa", 7: "So"}
+HINWEIS_LAENGE = 60  # database/uhrzeit_hinweis_2026-11-26.sql: höchstens 60 Zeichen
+HINWEIS_VIELE = "Öffnungszeiten auf der Seite des Hauses"
+
+
+def _regeln(event: dict) -> list[dict]:
+    """Wiederkehrende Öffnungsregeln (wöchentlich/täglich), ohne abgesagte."""
+    return [i for i in event.get("dateIntervals") or []
+            if i.get("type") in WIEDERKEHREND and not i.get("canceled") and not i.get("closed")]
+
+
+def ist_ausstellung_mit_laufzeit(event: dict) -> bool:
+    """
+    Regel nach Nr. 24: Toubiz-Kategorie enthält „ausstellung“ (nicht die DDA-Kategorie kultur), Beginn vor Ende, und
+    die Termine kommen aus wiederkehrenden Öffnungsregeln. Theater, Konzerte, Märkte mit lauter Einzelterminen bleiben
+    Tageszeilen. Dauerausstellungen und „<Haus> Sammlung“ gehören nicht in den Kalender (Q3, Nr. 29).
+    """
+    erster, letzter = (event.get("firstDate") or {}).get("date"), (event.get("lastDate") or {}).get("date")
+    if not erster or not letzter or erster >= letzter:
+        return False
+    if not any("ausstellung" in k for k in _kategorien(event)) or ist_dauerausstellung(event.get("name") or ""):
+        return False
+    return bool(_regeln(event))
+
+
+def _uhr(wert: Optional[str]) -> str:
+    """„11:00:00“ → „11“, „18:30:00“ → „18.30“."""
+    stunde, minute = (wert or "")[:5].split(":") if wert and ":" in wert else ("", "")
+    if not stunde:
+        return ""
+    return str(int(stunde)) if minute == "00" else f"{int(stunde)}.{minute}"
+
+
+def _tage(tage: list) -> str:
+    """[2, 3, 4, 5] → „Di–Fr“, [3, 5, 6, 7] → „Mi, Fr–So“."""
+    tage = sorted({int(t) for t in tage if str(t).isdigit() and 1 <= int(t) <= 7})
+    gruppen: list[list[int]] = []
+    for t in tage:
+        if gruppen and t == gruppen[-1][-1] + 1:
+            gruppen[-1].append(t)
+        else:
+            gruppen.append([t])
+    teile = []
+    for g in gruppen:
+        if len(g) >= 3:
+            teile.append(f"{WOCHENTAGE[g[0]]}–{WOCHENTAGE[g[-1]]}")
+        else:
+            teile.extend(WOCHENTAGE[t] for t in g)
+    return ", ".join(teile)
+
+
+def oeffnungszeiten(event: dict) -> str:
+    """
+    Öffnungszeiten als uhrzeit_hinweis („Di–Fr 11–18 Uhr, Sa 11–17 Uhr“). Höchstens drei Regeln und 60 Zeichen, sonst
+    ein kurzer Hinweis – nie leer, sonst zeigte die Karte „ganztägig“ (4.7), obwohl es Öffnungszeiten gibt.
+    """
+    regeln = sorted(_regeln(event), key=lambda i: min(i.get("days") or [8]) if i.get("type") == "weekly" else 0)
+    if not regeln or len(regeln) > 3:
+        return HINWEIS_VIELE
+    teile = []
+    for r in regeln:
+        tage = "täglich" if r.get("type") == "daily" or len(set(r.get("days") or [])) == 7 else _tage(r.get("days") or [])
+        von, bis = _uhr(r.get("startAt")), _uhr(r.get("endAt"))
+        zeit = f"{von}–{bis} Uhr" if von and bis else (f"ab {von} Uhr" if von else "")
+        if not tage:
+            return HINWEIS_VIELE
+        teile.append(f"{tage} {zeit}".strip())
+    text = ", ".join(teile)
+    return text if len(text) <= HINWEIS_LAENGE else HINWEIS_VIELE
+
+
+def _ausstellung_events(url: str, event: dict, heute: date, enddatum: date) -> list[dict]:
+    """
+    Eine Zeile von firstDate bis lastDate (echtes Ende, ohne Uhrzeit, Öffnungszeiten als Hinweis) – datum bleibt der
+    echte Beginn, auch wenn er vor heute liegt (sonst wanderte er jeden Lauf). Das Fenster gilt nur für den Beginn.
+    Dazu Einzeltermine mit eigener Uhrzeit neben den Regeln (Vernissage): eigene Zeilen, ab heute im Fenster.
+    """
+    erster, letzter = event["firstDate"]["date"], event["lastDate"]["date"]
+    if date.fromisoformat(letzter) < heute:
+        return []
+    ergebnis = []
+    if date.fromisoformat(erster) <= enddatum:
+        ergebnis.append({**_basis(url, event), "datum": erster, "datum_bis": letzter, "ende_offen": False,
+                         "uhrzeit": None, "uhrzeit_hinweis": oeffnungszeiten(event)})
+    regel_zeiten = {(r.get("startAt") or "")[:5] for r in _regeln(event)}
+    for i in event.get("dateIntervals") or []:
+        zeit = (i.get("startAt") or "")[:5]
+        if i.get("type") != "none" or i.get("canceled") or i.get("closed") or not zeit or zeit in regel_zeiten:
+            continue
+        try:
+            tag = date.fromisoformat(i.get("date") or "")
+        except ValueError:
+            continue
+        if heute <= tag <= enddatum:
+            ergebnis.append({**_basis(url, event), "datum": tag.isoformat(), "uhrzeit": zeit})
+    return ergebnis
+
+
+def _basis(url: str, event: dict) -> dict:
+    """Gemeinsame Felder eines Events aus einer Eventseite."""
+    ort, adresse = _treffpunkt(event)
+    return {
+        "titel": event["name"].strip(),
+        "ort": ort,
+        "adresse": adresse,
+        "kategorie": kategorie_zuordnen(event),
+        "beschreibung": None,
+        "preis": _preis(event),
+        "quelle_name": QUELLE_NAME,
+        "quelle_url": url,
+        "bild_url": (event.get("mainImage") or {}).get("url"),
+        "bild_generiert": False,
+        "post_typ": "feed",
+        "instagram_caption": None,
+        "instagram_location_id": None,
+        "status": "neu",
+    }
+
+
 def events_aus_cache(cache: dict, heute: date, enddatum: date) -> list[dict]:
-    """Alle Termine der Kalender-Events (ohne Führungen) zwischen heute und enddatum, je Titel/Tag/Uhrzeit einmal."""
+    """
+    Alle Termine der Kalender-Events (ohne Führungen) zwischen heute und enddatum, je Titel/Tag/Uhrzeit einmal.
+    Ausstellungen mit Öffnungsregeln kommen als eine Zeile mit Laufzeit (ist_ausstellung_mit_laufzeit).
+    """
     roh: list[tuple[str, dict, dict]] = []
+    ausstellungen: list[dict] = []
     for url, eintrag in cache.items():
         event = eintrag.get("roh")
         if not event or event.get("canceled") or event.get("trashed") or not (event.get("name") or "").strip():
             continue
         if ist_fuehrung(event) or any(w in k for k in _kategorien(event) for w in AUSSCHLUSS):
+            continue
+        if ist_ausstellung_mit_laufzeit(event):
+            ausstellungen.extend(_ausstellung_events(url, event, heute, enddatum))
             continue
         for d in event.get("datesCache") or []:
             if not d.get("date") or not d.get("active", True) or d.get("isCancelled") or d.get("closed"):
@@ -105,26 +235,10 @@ def events_aus_cache(cache: dict, heute: date, enddatum: date) -> list[dict]:
         if schluessel in gesehen:
             continue
         gesehen.add(schluessel)
-        ort, adresse = _treffpunkt(event)
-        events.append({
-            "titel": titel,
-            "datum": d["date"],
-            "uhrzeit": uhrzeit,
-            "ort": ort,
-            "adresse": adresse,
-            "kategorie": kategorie_zuordnen(event),
-            "beschreibung": None,
-            "preis": _preis(event),
-            "quelle_name": QUELLE_NAME,
-            "quelle_url": url,
-            "bild_url": (event.get("mainImage") or {}).get("url"),
-            "bild_generiert": False,
-            "post_typ": "feed",
-            "instagram_caption": None,
-            "instagram_location_id": None,
-            "status": "neu",
-        })
-    return events
+        events.append({**_basis(url, event), "datum": d["date"], "uhrzeit": uhrzeit})
+    if ausstellungen:
+        logger.info("%s: %d Ausstellungs-Zeilen mit Laufzeit (inkl. Einzeltermine)", QUELLE_NAME, len(ausstellungen))
+    return events + ausstellungen
 
 
 async def scrape() -> list[dict]:
