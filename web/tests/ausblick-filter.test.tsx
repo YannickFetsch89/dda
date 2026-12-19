@@ -28,6 +28,9 @@ vi.mock("@/lib/stadtereignisse", async (original) => ({
     { id: "s1", name: "Japan-Tag", kategorie: "kultur", monat: "2027-05", datum_von: "2027-05-22", datum_bis: null, termin_belegt: true, ort: "Rheinufer", beschreibung: null, website: "https://www.japantag-duesseldorf-nrw.de", link_intern: null },
   ],
 }));
+// Sensibel-Menge (event_sensibel) ohne Datenbank; null = nicht lesbar
+const sensibel = vi.hoisted(() => ({ menge: new Set<string>() as Set<string> | null }));
+vi.mock("@/lib/highlights-sensibel", () => ({ sensibleIdsLaden: async () => (sensibel.menge ? [...sensibel.menge] : null) }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
 describe("Filter-Logik", () => {
@@ -98,6 +101,36 @@ describe("Seite /ausblick", () => {
       expect(html.indexOf('id="highlights"')).toBeLessThan(html.indexOf('class="ausblick-liste"'));
     } finally {
       schalter.highlights = false;
+    }
+  });
+
+  it("sensible Events sind keine Stadt-Highlights, stehen aber weiter in der Liste (Cursor-Prüfung Befund 1)", async () => {
+    schalter.highlights = true;
+    sensibel.menge = new Set(["a"]);
+    try {
+      const { default: Ausblick } = await import("@/app/ausblick/page");
+      const html = renderToStaticMarkup(await Ausblick());
+      const abschnitt = html.slice(html.indexOf('id="highlights"'), html.indexOf('class="ausblick-liste"'));
+      expect(abschnitt).not.toContain("Konzert A");
+      expect(abschnitt).toContain("Theater B");
+      expect(html.match(/<article/g)).toHaveLength(3);
+    } finally {
+      schalter.highlights = false;
+      sensibel.menge = new Set();
+    }
+  });
+
+  it("Sensibel-Menge nicht lesbar: kein Highlights-Abschnitt, Liste wie bisher", async () => {
+    schalter.highlights = true;
+    sensibel.menge = null;
+    try {
+      const { default: Ausblick } = await import("@/app/ausblick/page");
+      const html = renderToStaticMarkup(await Ausblick());
+      expect(html).not.toContain('id="highlights"');
+      expect(html.match(/<article/g)).toHaveLength(3);
+    } finally {
+      schalter.highlights = false;
+      sensibel.menge = new Set();
     }
   });
 

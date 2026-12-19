@@ -308,6 +308,14 @@ export function highlightsJeMonat(
   return ergebnis;
 }
 
+/**
+ * Sensible Events sind nie Highlight-Kandidaten (Plan Abschnitt 4, Cursor-Prüfung Umsetzung Befund 1) – auch nicht in
+ * den öffentlichen Stadt-Highlights von Seite und Startseiten-Box. Die Menge (event_sensibel) verlässt den Server nie.
+ */
+export function ohneSensible(eintraege: AusblickEintrag[], sensibel: ReadonlySet<string>): AusblickEintrag[] {
+  return eintraege.filter((x) => !sensibel.has(x.e.id));
+}
+
 /** Stadt-Highlights aller Monate in Wertreihenfolge je Monat – Eingabe der Startseiten-Box (E17). */
 export function stadtHighlightEintraege(monate: HighlightMonat[]): AusblickEintrag[] {
   return monate.flatMap((m) => [...m.liste].sort((a, b) => b.wert - a.wert).map((h) => h.eintrag));

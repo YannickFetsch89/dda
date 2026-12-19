@@ -57,7 +57,8 @@ export const GET = kontoRoute(
     const s = ctx.sitzung!;
     const db = ctx.db!;
 
-    // Eigene Abfrage: fehlt die Spalte noch (SQL nicht ausgeführt), bleibt der Export wie bisher
+    // Eigene Abfrage: fehlt die Spalte noch (SQL nicht ausgeführt), bleibt der Export wie bisher. Bewusst ohne Schalter:
+    // Was gespeichert ist, gehört in die Auskunft (Art. 15 DSGVO); gespeichert wird nur mit Schalter (Route).
     const ansichtZeile = await db.from("profiles").select("highlights_ansicht").eq("id", s.nutzerId).maybeSingle();
     const highlightsAnsicht = ansichtZeile.error ? null : ((ansichtZeile.data as { highlights_ansicht?: string | null } | null)?.highlights_ansicht ?? null);
     const [einw, texte, merk] = await Promise.all([

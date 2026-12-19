@@ -100,14 +100,31 @@ const normal = (t: string) =>
   t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
+ * Kurzer Kern eines langen Namens für den Abgleich mit Event-Titeln (Cursor-Prüfung Befund 4): Teil vor Klammer,
+ * Schrägstrich oder Gedankenstrich, ohne führende Ordnungszahl und ohne „Düsseldorf(er)“/„NRW“.
+ * „Japan-Tag Düsseldorf/NRW“ → „japan tag“, „25. Düsseldorfer Frankreichfest“ → „frankreichfest“.
+ * Kürzer als 6 Zeichen (z. B. „Art“, „boot“, „CSD“) → null, damit kein allgemeines Wort trifft.
+ */
+export function kernName(name: string): string | null {
+  const vorne = name.split(/\s*[(/]|\s+[–-]\s+/)[0].replace(/^\s*\d+\.\s*/, "");
+  const kern = normal(vorne)
+    .split(" ")
+    .filter((w) => !["dusseldorf", "dusseldorfer", "nrw"].includes(w))
+    .join(" ");
+  return kern.length >= 6 ? kern : null;
+}
+
+/**
  * Ziel des Band-Eintrags (E12): ein passendes echtes Event (Name im Titel, Termin in der belegten Spanne), sonst der
  * interne Link (Guide), sonst die Website. Der Weihnachtsmarkt-Guide nur, solange er verlinkt ist (Schalter).
  */
 export function bandZiel(s: Stadtereignis, eintraege: readonly AusblickEintrag[]): { href: string | null; extern: boolean } {
   const name = normal(s.name);
-  if (s.termin_belegt && s.datum_von && name.length >= 4) {
+  const namen = [...new Set([name.length >= 4 ? name : null, kernName(s.name)].filter((n): n is string => !!n))];
+  if (s.termin_belegt && s.datum_von && namen.length) {
     const bis = s.datum_bis ?? s.datum_von;
-    const treffer = eintraege.find((x) => x.e.datum >= s.datum_von! && x.e.datum <= bis && ` ${normal(x.e.titel)} `.includes(` ${name} `));
+    const passt = (titel: string) => namen.some((n) => ` ${normal(titel)} `.includes(` ${n} `));
+    const treffer = eintraege.find((x) => x.e.datum >= s.datum_von! && x.e.datum <= bis && passt(x.e.titel));
     if (treffer) return { href: eventPfad(treffer.e), extern: false };
   }
   const intern = s.link_intern && /^\/[a-z0-9/_-]*$/.test(s.link_intern) ? s.link_intern : null;

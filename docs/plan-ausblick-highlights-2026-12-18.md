@@ -158,6 +158,21 @@ Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anha
     November laufende Ausstellung unter „November 2026“. Sie steht jetzt im aktuellen Monat.
 15. **`/ausblick#highlights` klappt auf**, auch beim direkten Aufruf (zurück nach der Anmeldung) und bei einem Klick auf
     den Chip vor der Hydrierung (Cursor 20).
+16. **Cursor-Prüfung der Umsetzung (19.12., `docs/cursor-pruefung-ausblick-highlights-2026-12-19.md`, „pushfähig:
+    nein“ wegen 1) – alle Befunde eingearbeitet:**
+    1 (mittel) Sensible Events sind auch in den öffentlichen Stadt-Highlights (Seite und Startseiten-Box) keine
+    Kandidaten (`ohneSensible`). Geladen über die eigene, gecachte `sensibleIdsLaden()` (`web/lib/highlights-sensibel.ts`),
+    weil `sensibelMenge()` `Date.now()` liest und das Vorrendern bricht (im Browser gefunden). Nicht lesbar → Seite ohne
+    Highlights-Abschnitt, Box wie bisher. · 2 `ausblickBox` mit `heute`: laufende Termine zählen zum aktuellen Monat. ·
+    3 Route `/api/konto/highlights` nur mit Schalter (sonst 404), gespeichert wird also erst, wenn die
+    Datenschutzerklärung es nennt; der Konto-Export nimmt einen gespeicherten Wert bewusst immer auf (Art. 15 DSGVO). ·
+    4 Band trifft Events auch über den Kern des Namens (`kernName`: „Japan-Tag Düsseldorf/NRW“ → „japan tag“, Kerne unter
+    6 Zeichen nie). · 5 Frankreichfest 2027 auf „Termin folgt“ (Visit Düsseldorf nennt nur den Beginn 02.07.),
+    Beschreibung ohne falschen Bezug zum Nationalfeiertag; SQL `database/stadtereignisse_frankreichfest_2026-12-19.sql`,
+    Daten-SQL und CSV angeglichen. · 6 PATCH bei fehlender Spalte 409 statt 503. · 7 Sprung auf `#highlights` mit
+    `scroll-margin-top` für die klebende Kategorie-Leiste (Handy geprüft: 12 px darunter). · 8 Übernahme gespeicherter
+    Bekanntheit über 365 statt 60 Tage. Tests: Web 1.295, Python 1.378 grün; Build mit Schalter an ok, `/ausblick`
+    129,4 kB gzip.
 12. **Offen aus Schritt 7**: KI-Schätzung der Kapazität für neue Spielstätten ist nicht gebaut; neue Häuser bekommen ihre
     Größe vorerst von Hand im Admin. Club-Kapazitäten wurden nicht erhoben (Clubs sind keine Ausblick-Häuser).
 

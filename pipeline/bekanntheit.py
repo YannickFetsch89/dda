@@ -137,7 +137,7 @@ def bekannte_werte_laden(db, events: list[dict]) -> dict[tuple[str, str], int]:
             .select("titel,ort_id,bekanntheit")
             .in_("ort_id", ort_ids[start:start + 50])
             .not_.is_("bekanntheit", "null")
-            .gte("datum", (date.today() - timedelta(days=60)).isoformat())
+            .gte("datum", (date.today() - timedelta(days=TAGE_VORAUS)).isoformat())  # auch nach langer Pause (Cursor 8)
             .limit(5000)
             .execute()
         ).data or []

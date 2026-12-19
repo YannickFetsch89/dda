@@ -18,7 +18,8 @@ import { eventListeJsonLd } from "@/lib/listen-json-ld";
 import { seitenMetadaten } from "@/lib/seo";
 import { EventsUmschalter } from "@/components/events-umschalter";
 import { AusblickHighlights, HighlightsChip } from "@/components/ausblick-highlights";
-import { alsKarten, highlightsJeMonat, zwoelfMonate } from "@/lib/highlights";
+import { alsKarten, highlightsJeMonat, ohneSensible, zwoelfMonate } from "@/lib/highlights";
+import { sensibleIdsLaden } from "@/lib/highlights-sensibel";
 import { kontenAktiv } from "@/lib/konto/konfig";
 import { HIGHLIGHTS_AKTIV } from "@/lib/schalter";
 import { ortKlassenLaden } from "@/lib/spielstaetten-daten";
@@ -43,11 +44,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function highlightsDaten(heute: string, eintraege: Awaited<ReturnType<typeof ausblickLaden>>["eintraege"]) {
-  const [klassen, ereignisse] = await Promise.all([ortKlassenLaden(), stadtereignisseLaden()]);
+  const [klassen, ereignisse, sensibleIds] = await Promise.all([ortKlassenLaden(), stadtereignisseLaden(), sensibleIdsLaden()]);
+  // Ohne Sensibel-Menge keine Highlights (lieber keinen Abschnitt als ein sensibles Event als Stadt-Highlight)
+  if (!sensibleIds) return null;
+  const sensibel = new Set(sensibleIds);
   return {
     heute,
     monate: zwoelfMonate(heute),
-    stadt: alsKarten(highlightsJeMonat(eintraege, new Map(klassen), heute)),
+    stadt: alsKarten(highlightsJeMonat(ohneSensible(eintraege, sensibel), new Map(klassen), heute)),
     band: bandJeMonat(ereignisse, heute, eintraege),
     kontenAktiv: kontenAktiv(),
   };

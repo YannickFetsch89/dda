@@ -128,6 +128,24 @@ describe("Startseiten-Box aus den Stadt-Highlights (E17)", () => {
   });
 });
 
+describe("Startseiten-Box: laufende Termine im aktuellen Monat (Cursor-Prüfung Befund 2)", () => {
+  it("mit heute zählt eine seit November laufende Ausstellung zum Dezember", async () => {
+    const { ausblickBox } = await import("@/lib/ausblick");
+    const x = (id: string, datum: string, ort_id: string) => ({ e: ev({ id, datum, ort_id, ort: ort_id }), termine: 1, bis: datum });
+    // Dezember hat zwei Einträge (laufend + echt), Januar einen: mit anzahl 2 kommt je Monat einer
+    const eingabe = [x("laufend", "2026-11-06", "h1"), x("dez", "2026-12-20", "h2"), x("jan", "2027-01-09", "h3")];
+    expect(ausblickBox(eingabe, 2, false, "2026-12-19").map((y) => y.e.id)).toEqual(["laufend", "jan"]);
+    // ohne heute (alt): November und Dezember getrennt, Januar fehlt
+    expect(ausblickBox(eingabe, 2, false).map((y) => y.e.id)).toEqual(["laufend", "dez"]);
+  });
+
+  it("ohneSensible entfernt sensible Events aus den Kandidaten", async () => {
+    const { ohneSensible } = await import("@/lib/highlights");
+    const x = (id: string) => ({ e: ev({ id, datum: "2027-01-01" }), termine: 1, bis: "2027-01-01" });
+    expect(ohneSensible([x("a"), x("b")], new Set(["b"])).map((y) => y.e.id)).toEqual(["a"]);
+  });
+});
+
 describe("Ausblick-Seite: Monate ab heute", () => {
   it("laufende Termine stehen im aktuellen Monat, nicht unter ihrem Startmonat", async () => {
     const { ausblickMonate } = await import("@/lib/ausblick");

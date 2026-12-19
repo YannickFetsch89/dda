@@ -1,7 +1,7 @@
 // Band der Stadtereignisse (Plan docs/plan-ausblick-highlights-2026-12-18.md, E12, E22 c): Termin nur mit Beleg,
 // Monate, Ziel des Links, Reihenfolge.
 import { describe, expect, it, vi } from "vitest";
-import { bandJeMonat, bandZiel, ereignisMonate, wannText, type Stadtereignis } from "@/lib/stadtereignisse";
+import { bandJeMonat, bandZiel, ereignisMonate, kernName, wannText, type Stadtereignis } from "@/lib/stadtereignisse";
 import { ev } from "./hilfen";
 
 vi.mock("@/lib/schalter", async (original) => ({ ...(await original<object>()), WEIHNACHTSMAERKTE_VERLINKT: true }));
@@ -35,6 +35,22 @@ describe("Stadtereignisse", () => {
     expect(bandZiel(japan, [anderesJahr])).toEqual({ href: "https://www.japantag-duesseldorf-nrw.de", extern: true });
     expect(bandZiel(s({ link_intern: "/weihnachtsmaerkte" }), [])).toEqual({ href: "/weihnachtsmaerkte", extern: false });
     expect(bandZiel(s({ link_intern: "javascript:alert(1)", website: "http://unsicher.de" }), [])).toEqual({ href: null, extern: false });
+  });
+
+  it("langer Name trifft über den Kern (Cursor-Prüfung Befund 4), kurze Kerne nie", () => {
+    expect(kernName("Japan-Tag Düsseldorf/NRW")).toBe("japan tag");
+    expect(kernName("25. Düsseldorfer Frankreichfest")).toBe("frankreichfest");
+    expect(kernName("Tag der Deutschen Einheit – Bürgerfest")).toBe("tag der deutschen einheit");
+    expect(kernName("Kirchentag 2027 (40. Deutscher Evangelischer Kirchentag)")).toBe("kirchentag 2027");
+    expect(kernName("Art Düsseldorf")).toBeNull();
+    expect(kernName("boot Düsseldorf")).toBeNull();
+    expect(kernName("CSD Düsseldorf")).toBeNull();
+    const japan = s({ name: "Japan-Tag Düsseldorf/NRW", termin_belegt: true, datum_von: "2027-05-22", website: "https://www.japantag-duesseldorf-nrw.de" });
+    const event = { e: ev({ id: "j", titel: "Japan-Tag 2027", datum: "2027-05-22", kategorie: "kultur", slug: "japan-tag" }), termine: 1, bis: "2027-05-22" };
+    expect(bandZiel(japan, [event])).toEqual({ href: "/event/kultur/japan-tag", extern: false });
+    // Wortgrenzen bleiben: „Japan-Tagung“ trifft nicht
+    const tagung = { ...event, e: { ...event.e, titel: "Japan-Tagung" } };
+    expect(bandZiel(japan, [tagung]).extern).toBe(true);
   });
 
   it("Band je Monat ab heute: vergangene belegte fallen weg, belegte vor „Termin folgt“", () => {

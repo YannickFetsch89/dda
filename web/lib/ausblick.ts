@@ -107,10 +107,11 @@ export function ausblickMonate(events: DddEvent[], heute: string): { schluessel:
  * Startseiten-Box: höchstens ein Eintrag je Haus, über die Monate verteilt (reihum, je Monat der beliebteste
  * noch freie Eintrag; Events mit eigenem Bild zuerst, über nachBeliebtheit), danach nach Datum.
  */
-export function ausblickBox(eintraege: AusblickEintrag[], anzahl = AUSBLICK_BOX, nachRang = true): AusblickEintrag[] {
+export function ausblickBox(eintraege: AusblickEintrag[], anzahl = AUSBLICK_BOX, nachRang = true, heute?: string): AusblickEintrag[] {
   const monate = new Map<string, AusblickEintrag[]>();
   for (const x of eintraege) {
-    const m = x.e.datum.slice(0, 7);
+    // Laufende Termine zählen zum aktuellen Monat, wie auf der Seite (ausblickMonate, Cursor-Prüfung Befund 2)
+    const m = (heute && x.e.datum < heute ? heute : x.e.datum).slice(0, 7);
     const liste = monate.get(m);
     if (liste) liste.push(x);
     else monate.set(m, [x]);

@@ -15,6 +15,12 @@ const zustand = vi.hoisted(() => ({
   token: { sub: "11111111-1111-4111-8111-111111111111", email: "a@example.org" } as { sub: string; email: string | null } | null,
 }));
 
+const schalter = vi.hoisted(() => ({ highlights: true }));
+vi.mock("@/lib/schalter", async (original) => {
+  const echt = await original<object>();
+  return Object.defineProperty({ ...echt }, "HIGHLIGHTS_AKTIV", { get: () => schalter.highlights, enumerable: true });
+});
+
 function kette(ergebnis: Ergebnis): unknown {
   const p: unknown = new Proxy(function () {}, {
     get(_z, prop) {
@@ -109,6 +115,7 @@ beforeEach(() => {
     "event_sensibel.select": () => ({ data: [{ event_id: sensibel.id }], error: null }),
   };
   process.env.KONTEN_AKTIV = "1";
+  schalter.highlights = true;
   bremslimitZuruecksetzen();
   aktivitaetZuruecksetzen();
   sensibelCacheLeeren();
@@ -170,9 +177,23 @@ describe("PATCH /api/konto/highlights", () => {
     }
   });
 
-  it("Speichern scheitert (Spalte fehlt): 503", async () => {
+  it("Speichern scheitert (Spalte fehlt): 409, kein 503 für die ganze Konto-API", async () => {
     zustand.antworten["profiles.update"] = () => ({ data: null, error: { code: "42703" } });
     const { PATCH } = await import("@/app/api/konto/highlights/route");
+    expect((await PATCH(anfrage("PATCH", { ansicht: "uebersicht" }), ctx())).status).toBe(409);
+  });
+
+  it("Speichern scheitert sonst: 503", async () => {
+    zustand.antworten["profiles.update"] = () => ({ data: null, error: { code: "08006" } });
+    const { PATCH } = await import("@/app/api/konto/highlights/route");
     expect((await PATCH(anfrage("PATCH", { ansicht: "uebersicht" }), ctx())).status).toBe(503);
+  });
+
+  it("Schalter aus: GET und PATCH 404, nichts gespeichert", async () => {
+    schalter.highlights = false;
+    const { GET, PATCH } = await import("@/app/api/konto/highlights/route");
+    expect((await GET(anfrage("GET"), ctx())).status).toBe(404);
+    expect((await PATCH(anfrage("PATCH", { ansicht: "galerie" }), ctx())).status).toBe(404);
+    expect(zustand.aufrufe.some((a) => a.op === "update" && JSON.stringify(a.args).includes("highlights_ansicht"))).toBe(false);
   });
 });

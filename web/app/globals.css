@@ -3183,6 +3183,9 @@ p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
 :root[data-theme="dark"] .chip--hl { background: rgba(201, 168, 76, 0.16); color: var(--ddd-gold); }
 /* overflow: clip statt hidden, sonst klebt die Leiste nicht (E20) */
 .hl { border-radius: var(--r-card); background: var(--ddd-navy); color: var(--ddd-on-navy); margin: 16px 0 28px; overflow: clip; box-shadow: var(--sh-m); }
+/* Sprung auf #highlights: html hält schon Abstand für den Kopf (scroll-padding-top); dazu die klebende Kategorie-Leiste,
+   wenn sie klebt (--hl-oben = ihr top + ihre Höhe, gemessen in useLeistenHoehe; sonst 0). Cursor-Prüfung Befund 7 */
+.hl { scroll-margin-top: calc(var(--hl-oben, var(--kleben-oben)) - var(--kleben-oben)); }
 .hl > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px 16px; }
 .hl > summary::-webkit-details-marker { display: none; }
 .hl > summary:focus-visible { outline: 3px solid var(--ddd-gold); outline-offset: -3px; border-radius: var(--r-card); }
