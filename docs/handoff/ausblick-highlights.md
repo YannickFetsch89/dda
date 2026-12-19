@@ -1,6 +1,6 @@
 # Handoff: Highlights im Ausblick
 
-**Stand:** 19.12.2026 · Sitzung „Highlights“ · Branch `claude/highlights` (lokal, **nicht gepusht**) · Regeln:
+**Stand:** 19.12.2026 · Sitzung „Highlights“ · Code auf dem Hauptbranch (Push 19.12.), **Schalter aus** · Regeln:
 `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
@@ -22,20 +22,21 @@ zählen als Kandidaten. Die Ausblick-Box der Startseite nimmt die Stadt-Highligh
 - Schalter: `HIGHLIGHTS_AKTIV` in `web/lib/schalter.ts` (aus), `HIGHLIGHT_KI_AUS=1` (Notaus der KI-Frage)
 
 ## Aktueller Stand
-Schritte 0–4, 5, 6, 6b und 7 gebaut und lokal committet; 5b (Kalender-Export E19/E21) wartet auf den Kalender-Plan.
-Tests grün (Web 1.287, Python 1.377), Build ok. Ohne SQL läuft alles wie bisher (Rückfälle für fehlende Spalten und
-Tabelle).
+Schritte 0–4, 5, 6, 6b und 7 gebaut und gepusht (19.12.), Schalter `HIGHLIGHTS_AKTIV` aus – die Website verhält sich
+wie vorher; 5b (Kalender-Export E19/E21) wartet auf den Kalender-Plan. Cursor-Prüfung der Umsetzung: Befunde 1–8
+eingearbeitet (Plan Abweichung 16), Nachprüfung „pushfähig: ja“. Tests nach dem Merge mit dem Hauptbranch grün
+(Web 1.295, Python 1.402), Build ok, `/ausblick` mit Schalter an 129,4 kB gzip.
 
 Erledigt 18./19.12.: SQL (Schema, Daten), Ort-Nachtrag, Nachlauf Bekanntheit (2.175 Events, je Serie einheitlich),
-Größenziel vom Auftraggeber auf 150 kB gzip angehoben (gemessen 130,5 kB), Sichtung mit echten Daten.
+Größenziel 150 kB gzip, Sichtung mit echten Daten; d-live-Bilder (.webp) und falsche „kostenlos“-Preise beim
+Schauspielhaus an die Scraper-Sitzung übergeben (Branch `claude/fork-scraper-6874a2`, eigene SQL-Dateien).
 
 ## Nächste Schritte (in dieser Reihenfolge)
-1. d-live-Bilder: alle kommenden d-live-Termine haben tote Bildadressen (404 beim Anbieter) – Scraper-Sitzung.
-2. Hobbit im Schauspielhaus: eine Zeile (dhaus 2859) hat Preis „kostenlos“ – Scraper-Sitzung prüfen lassen.
-3. Cursor-Prüfung der Umsetzung (Plan Anhang A), Befunde einarbeiten.
-4. Push nach Rückfrage (mit Schalter aus), lokal mit Schalter an abnehmen (Plan Abschnitt 6), Seitengröße `/ausblick`
-   neu messen (Ziel ≤ 150 kB gzip), dann Schalter an.
-5. Später: Schritt 5b nach Freigabe des Kalender-Plans; KI-Schätzung der Kapazität für neue Spielstätten.
+1. Auftraggeber: `database/stadtereignisse_frankreichfest_2026-12-19.sql` ausführen (Pflicht vor dem Einschalten).
+2. Datenschutzerklärung: die zwei neuen Sätze mit dem Anwalt abstimmen (Pflicht vor dem Einschalten, die Konto-Route
+   speichert erst mit Schalter an).
+3. Abnahme nach Plan Abschnitt 6 (lokal mit Schalter an), dann `HIGHLIGHTS_AKTIV = true` per Commit + Push nach Rückfrage.
+4. Später: Schritt 5b nach Freigabe des Kalender-Plans; KI-Schätzung der Kapazität für neue Spielstätten.
 
 ## Offen beim Auftraggeber
 - Datenschutzerklärung: zwei neue Sätze (Abschnitt 7 und Konto-Abschnitt, nur mit Schalter an) mit dem Anwalt abstimmen.

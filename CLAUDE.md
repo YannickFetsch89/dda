@@ -326,10 +326,10 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
   nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).
   Rückweg: Schalter aus + Deploy.
-- **18.12.: Highlights im Ausblick gebaut, noch nicht live** (Plan `docs/plan-ausblick-highlights-2026-12-18.md`,
-  Handoff `docs/handoff/ausblick-highlights.md`): lokal auf Branch `claude/highlights`, Schalter `HIGHLIGHTS_AKTIV` aus.
-  Vor dem Push: SQL `database/ausblick_highlights_2026-12-18.sql` + `…_daten_…sql` durch den Auftraggeber, Nachlauf
-  `python -m pipeline.bekanntheit`, Cursor-Prüfung der Umsetzung (Plan Anhang A).
+- **19.12.: Highlights im Ausblick gepusht, Schalter `HIGHLIGHTS_AKTIV` aus** (Plan `docs/plan-ausblick-highlights-2026-12-18.md`,
+  Handoff `docs/handoff/ausblick-highlights.md`, Cursor `docs/cursor-pruefung-ausblick-highlights-2026-12-19.md`
+  „pushfähig: ja“): SQL und Nachlauf Bekanntheit erledigt. Vor dem Einschalten: Frankreichfest-SQL
+  (`database/stadtereignisse_frankreichfest_2026-12-19.sql`), Sätze der Datenschutzerklärung mit dem Anwalt, Abnahme.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
