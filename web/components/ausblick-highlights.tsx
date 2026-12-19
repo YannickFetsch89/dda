@@ -297,20 +297,46 @@ export function AusblickHighlights({ heute, monate, stadt, band, kontenAktiv }: 
   const quelle = persoenlich.art === "da" ? persoenlich.monate : stadt;
   const karten = new Map(quelle.map((m) => [m.monat, m.liste]));
 
-  // Sichtbarer Monat der Übersicht (Monatsnavigation hervorheben)
+  // Sichtbarer Monat der Übersicht (Monatsnavigation hervorheben): der linke der sichtbaren Monate. Der Beobachter meldet
+  // nur Spalten, deren Sichtbarkeit sich ändert – deshalb die sichtbaren Monate merken, sonst gewinnt beim Sprung die
+  // gerade hereinrollende Spalte ganz rechts. Nach einem Klick auf einen Monat bleibt der geklickte hervorgehoben (der
+  // letzte lässt sich nicht ganz nach links scrollen), bis man selbst scrollt oder er aus dem Bild ist.
+  const sichtbareRef = useRef(new Set<string>());
+  const klickRef = useRef<{ ziel: string | null; erreicht: boolean }>({ ziel: null, erreicht: false });
   useEffect(() => {
     const planer = planerRef.current;
     if (ansicht !== "uebersicht" || !planer) return;
+    const sichtbare = sichtbareRef.current;
+    const klick = klickRef.current;
+    sichtbare.clear();
+    const spalten = [...planer.querySelectorAll<HTMLElement>(".hl-sp")];
     const io = new IntersectionObserver(
       (eintraege) => {
-        const links = eintraege.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.left - b.boundingClientRect.left)[0];
-        const m = (links?.target as HTMLElement | undefined)?.dataset.monat;
-        if (m) setSichtbar(m);
+        for (const e of eintraege) {
+          const m = (e.target as HTMLElement).dataset.monat;
+          if (!m) continue;
+          if (e.isIntersecting) sichtbare.add(m);
+          else sichtbare.delete(m);
+        }
+        if (klick.ziel) {
+          if (sichtbare.has(klick.ziel)) klick.erreicht = true;
+          if (!klick.erreicht || sichtbare.has(klick.ziel)) return;
+          klick.ziel = null;
+        }
+        const links = spalten.find((el) => sichtbare.has(el.dataset.monat ?? ""))?.dataset.monat;
+        if (links) setSichtbar(links);
       },
       { root: planer, threshold: 0.6 },
     );
-    planer.querySelectorAll<HTMLElement>(".hl-sp").forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    spalten.forEach((el) => io.observe(el));
+    // Eigenes Scrollen (Maus, Finger, Tastatur, Leiste) beendet die Hervorhebung des geklickten Monats
+    const selbst = () => (klick.ziel = null);
+    const arten = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    arten.forEach((a) => planer.addEventListener(a, selbst, { passive: true }));
+    return () => {
+      io.disconnect();
+      arten.forEach((a) => planer.removeEventListener(a, selbst));
+    };
   }, [ansicht]);
 
   const ansichtWaehlen = (a: HighlightsAnsicht) => {
@@ -320,6 +346,7 @@ export function AusblickHighlights({ heute, monate, stadt, band, kontenAktiv }: 
   };
 
   const zuMonat = (m: string) => {
+    Object.assign(klickRef.current, { ziel: m, erreicht: false });
     setSichtbar(m);
     const spalte = document.getElementById(`hl-${m}`);
     const planer = planerRef.current;
