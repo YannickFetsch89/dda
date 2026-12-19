@@ -87,3 +87,58 @@ Vorschlag: Fenster auf den Ausblick-Horizont (oder ohne Datumsgrenze, nur gleich
 pushfähig: **nein**
 
 Offen ist der mittlere Befund 1 (sensible Events in den öffentlichen Stadt-Highlights). Die übrigen Punkte sind Feinschliff. Nach Einarbeitung von 1 und erneutem Testlauf kann der Push mit Schalter aus erfolgen; die Oberflächen-Abnahme bleibt der Lauf mit Schalter an.
+
+## Nachprüfung
+
+Grundlage: Plan `docs/plan-ausblick-highlights-2026-12-18.md`, Abschnitt 5, Abweichung 16; Diff `git diff 24ddea1..claude/highlights` (Commits `fb03f54`, `2c67da3`). Nichts geändert außer diesem Abschnitt. Nicht gepusht. `HIGHLIGHTS_AKTIV` bleibt `false` (`web/lib/schalter.ts` Z. 68).
+
+Die Oberfläche der Highlights ist bei Schalter aus weiter nicht klickbar. Geprüft an Code, Tests und – für `kernName` – am Live-Bestand der kommenden Events.
+
+### Tests
+
+| Lauf | Ergebnis |
+|---|---|
+| `cd web; npx vitest run` | 103 Dateien, 1295 Tests, grün |
+| `npx tsc --noEmit` | grün |
+| `.\.venv\Scripts\python.exe -m unittest discover -s tests` | 1378 Tests, OK |
+
+### Befunde 1–8
+
+**1. mittel – eingearbeitet.** Stadt-Highlights der Seite ziehen die Sensibel-Menge vor `highlightsJeMonat` ab (`web/app/ausblick/page.tsx` Z. 47–54, `ohneSensible` in `web/lib/highlights.ts` Z. 315–316). Die Startseiten-Box lädt die Menge nur mit Schalter an und filtert ebenso (`web/components/ausblick-box.tsx` Z. 18–21). Ist die Menge nicht lesbar, lässt die Seite den Abschnitt weg (Z. 49); die Box bleibt die bisherige Ausblick-Auswahl (Z. 19–23). Tests: sensibles Event fehlt im Abschnitt und steht weiter in der Liste; Menge `null` → kein Abschnitt (`web/tests/ausblick-filter.test.tsx` Z. 107–135).
+
+**2. niedrig – eingearbeitet.** `ausblickBox` legt Termine mit Beginn vor `heute` in den aktuellen Monat (`web/lib/ausblick.ts` Z. 113–114). Die Box übergibt `heute` immer, auch bei Schalter aus (Z. 23). Test mit laufender Ausstellung (`web/tests/ausblick-highlights-regeln.test.ts` Z. 131–139).
+
+**3. niedrig – eingearbeitet, mit dokumentierter Abweichung.** GET und PATCH von `/api/konto/highlights` antworten mit Schalter aus 404, bevor etwas gelesen oder gespeichert wird (`web/app/api/konto/highlights/route.ts` Z. 31 und Z. 63; Test Z. 192–198). Ohne Sitzung bleibt es bei 401 aus `kontoRoute` (`web/lib/konto/route.ts` Z. 160–162), gleich bei Schalter an und aus. Der Konto-Export nimmt einen schon gespeicherten Wert weiter auf (`web/app/api/konto/export/route.ts` Z. 60–62 und Z. 113); Abweichung 16 begründet das mit Art. 15. Gespeichert wird nur mit Schalter.
+
+**4. niedrig – eingearbeitet.** `kernName` nimmt den Teil vor Klammer, Schrägstrich oder Gedankenstrich, streicht Ordnungszahl und „Düsseldorf(er)“/„NRW“, und liefert unter 6 Zeichen `null` (`web/lib/stadtereignisse.ts` Z. 108–115). `bandZiel` prüft den vollen Namen und den Kern mit Wortgrenzen (Z. 121–128). Tests: Japan-Tag über den Kern, „Japan-Tagung“ trifft nicht, kurze Kerne `null` (`web/tests/stadtereignisse.test.ts` Z. 40–53).
+
+**5. niedrig – im Repo eingearbeitet.** CSV, Daten-SQL und `database/stadtereignisse_frankreichfest_2026-12-19.sql` setzen das Frankreichfest auf `termin_belegt = false`, `datum_bis` leer. Die Live-Zeile steht noch auf belegt mit Ende 04.07.2027. Das Korrektur-SQL (oder das wiederholbare Daten-SQL) führt der Auftraggeber vor dem Einschalten des Schalters aus. Mit Schalter aus ist das Band unsichtbar.
+
+**6. niedrig – eingearbeitet.** PATCH bei `42703` antwortet 409, sonst 503 (`route.ts` Z. 72–75; Tests Z. 180–189).
+
+**7. niedrig – eingearbeitet.** `.hl { scroll-margin-top: calc(var(--hl-oben, var(--kleben-oben)) - var(--kleben-oben)); }` (`web/app/globals.css` Z. 3188). `html` hält schon `scroll-padding-top: calc(var(--kleben-oben) + 12px)` (Z. 135); zusammen bleibt der Kopf plus die klebende Kategorie-Leiste plus 12 px. Den Handy-Abstand habe ich in diesem Lauf nicht neu gemessen (Schalter aus); die Rechnung passt zu Abweichung 16.
+
+**8. niedrig – eingearbeitet.** Gespeicherte Bekanntheit wird 365 Tage zurück gesucht (`pipeline/bekanntheit.py` Z. 39 und Z. 140, `TAGE_VORAUS`).
+
+### Zusatzprüfungen
+
+**`web/lib/highlights-sensibel.ts`.** `server-only` und `"use cache"` (Z. 5 und Z. 15). Fehlender Dienst-Client, Lesefehler und Ausnahme setzen `FEHLT_NOCH` mit `revalidate: 300` (Z. 10, Z. 18, Z. 27, Z. 35), Erfolg `NORMAL`. Die Funktion gibt `string[] | null` nur an Server-Bausteine. Seite und Box bauen daraus eine Menge und reichen Karten bzw. Event-Karten weiter, keine Sensibel-IDs. `AusblickHighlights` kennt die Menge nicht. Die Konto-Route filtert weiter über `sensibelMenge()` und gibt die IDs nicht aus (bestehender Test).
+
+Ein eigenes `cacheTag` fehlt. Nach einer Änderung an `event_sensibel` kann die Stadt-Auswahl bis `revalidate` 900 s den alten Stand halten. Dieselbe Verzögerung hat der Prozess-Cache von `sensibelMenge()` (10 min). Kein neuer Weg, die IDs nach außen zu geben.
+
+**`ausblickBox` mit `heute` bei Schalter aus.** Die einzige Aufrufstelle ist die Startseiten-Box; sie übergibt `heute` unabhängig vom Schalter. Bei Schalter aus bleibt `nachRang` wahr, die Monatsschlüssel folgen trotzdem dem aktuellen Monat.
+
+**404 der Route bei Schalter aus.** Mit gültiger Sitzung: GET und PATCH 404, kein Update. Ohne Sitzung: 401, weil die Anmeldung vor dem Handler läuft. Das verrät den Schalter nicht.
+
+**`kernName`.** Alle 45 Startnamen: kurze Reste (`boot`, `Art`, `CSD`, `photo`) werden `null`. „Japan-Tag Düsseldorf/NRW“ → `japan tag`, Frankreichfest → `frankreichfest`. „Düsseldorf Festival!“ → `festival`, Weihnachtsmarkt → `weihnachtsmarkt`. Abgleich gegen kommende Events ab 19.12.2026, eingeengt auf Quelle Rang grob Haus/Ticket, `ort_id`, eigenes Bild, nicht `community`: die Kern-Treffer sind die gemeinten Termine (Leuchtende Gärten, Foo Fighters, Die Toten Hosen, KAROL G). „Charity Weihnachtsmarkt“ (Rausgegangen, ohne `ort_id`) und der zakk-Markt (`community`) liegen außerhalb von `bandZiel`. Im Fenster 15.09.–03.10.2027 steht derzeit kein Event-Titel mit dem Wort Festival. Ein späteres Ausblick-Event mit bloßem „Festival“ oder „Weihnachtsmarkt“ im Titel könnte das Band-Ziel vom Guide bzw. von der Website wegziehen. Das Band erscheint erst mit Schalter an.
+
+### Hinweise ohne neuen Befund
+
+- Vor `HIGHLIGHTS_AKTIV` an: `database/stadtereignisse_frankreichfest_2026-12-19.sql` im SQL-Editor ausführen und die Kontrollzeile `ok` prüfen.
+- Oberflächen-Abnahme (Chip, Leiste, Galerie, Sprungabstand) bleibt der Lauf mit Schalter an.
+
+### Gesamturteil der Nachprüfung
+
+Befunde 1–8 sind eingearbeitet. Die Zusatzprüfungen zeigen keinen neuen mittleren oder hohen Fehler. Schalter aus, Push nach Rückfrage.
+
+pushfähig: **ja**
