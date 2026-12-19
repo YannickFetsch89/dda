@@ -117,6 +117,7 @@ class SchauspielhausMuellTest(unittest.TestCase):
 
     def test_terminseite(self):
         self.assertTrue(s._ist_terminseite("https://www.dhaus.de/programm/spielplan/2026-12/der-hobbit/2859/"))
+        self.assertTrue(s._ist_terminseite("https://www.dhaus.de/programm/spielplan/move-it/3103/"))
         for url in ("https://www.dhaus.de", "https://www.dhaus.de/programm/spielplan/2027-01/", "tel:+49211369911",
                     "mailto:theaterpaedagogik@dhaus.de"):
             self.assertFalse(s._ist_terminseite(url), url)

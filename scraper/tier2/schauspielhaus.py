@@ -291,7 +291,8 @@ def _preis_aus_text(text: str) -> Optional[str]:
 _KOSTENLOS = re.compile(r"\bkostenlos\b|\beintritt(?:\s+ist)?\s*:?\s*frei\b|\bfreier\s+eintritt\b")
 
 
-_TERMINSEITE = re.compile(r"^https://www\.dhaus\.de/programm/spielplan/\d{4}-\d{2}/[^/?#]+/\d+/?$")
+# Mit Monat (…/spielplan/2026-12/der-hobbit/2859/, Stand 12/2026) oder ohne (…/spielplan/move-it/3103/, 11/2026)
+_TERMINSEITE = re.compile(r"^https://www\.dhaus\.de/programm/spielplan/(?:\d{4}-\d{2}/)?[^/?#]+/\d+/?$")
 
 
 def _ist_terminseite(url: str) -> bool:
