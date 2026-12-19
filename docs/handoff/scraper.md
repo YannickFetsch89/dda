@@ -49,7 +49,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 
 ## Nächste Schritte
 
-- **Bilder d-live und Preis Schauspielhaus (19.12., Auftrag der Hauptsitzung, Branch, nicht gepusht):**
+- **Bilder d-live und Preis Schauspielhaus (19.12., Auftrag der Hauptsitzung) – live seit 19.12. (Deploy 50483638252 ok),
+  beide SQL ausgeführt; d-live 202/202 auf .webp, Stichprobe 12/12 Bilder über /bild/event 200.** Nach dem Lauf am 20.12.
+  prüfen: Schauspielhaus „kostenlos“ nur bei Frei-Terminen (Klima Café, Move it!, Theaterbar …).
   d-live liefert Bilder jetzt als `.webp` statt `.jpg`/`.png` (gleicher Hash); alle 202 kommenden Zeilen hatten tote
   Adressen, weil die Anreicherung ein vorhandenes Bild nie ersetzte. Neu: Bildadresse der Hauptquelle wird erneuert
   (`_gleiche_hauptquelle` in `database/client.py`, gleicher `quelle_name` und `quelle_url`, Feldschutz gilt). Bestand:
@@ -57,8 +59,13 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Spieltags machte 57 Termine „kostenlos“ (Hobbit wegen „Freies Training“); jetzt zählt `.performance__priceinfotext`
   der Vorstellung, Textregel nur noch eindeutig (`_KOSTENLOS`). Bestand: `database/schauspielhaus_preis_kostenlos_2026-12-19.sql`
   (am 19.12. ausgeführt, vor dem Deploy). Tests `tests/test_bild_und_preis_2026_12_19.py`. Cursor „pushfähig: ja“,
-  Befund 39 (Kontrolle nur direkt nach Teil 2) im SQL-Kopf vermerkt (`docs/cursor-pruefung-dlive-bilder-schauspielhaus-preis-2026-12-19.md`). Nebenbefund (offen): Schauspielhaus liefert
-  Müllzeilen „0211. 36 99 11“ (Telefonnummer als Titel) und „HALBZEIT!“ mit quelle_url = Startseite.
+  Befund 39 (Kontrolle nur direkt nach Teil 2) im SQL-Kopf vermerkt (`docs/cursor-pruefung-dlive-bilder-schauspielhaus-preis-2026-12-19.md`). Müllzeilen Schauspielhaus (19.12., Branch, nicht gepusht):
+  Container nur noch `.performance` (vorher `[class*='performance']`, 812 statt 32 Container → „0211. 36 99 11“ aus dem
+  Touchtour-Hinweis), quelle_url nur Termin-Seiten des Spielplans (`_ist_terminseite`), ohne eigene Seite die
+  Monatsseite (HALBZEIT!, VOM RAUM ZUM SPIEL); „Die Tür“ 28.01. wird nicht mehr verschluckt. Bestand:
+  `database/schauspielhaus_muellzeilen_2026-12-19.sql` (Müllzeile 410, zwei Links gerichtet); am 19.12. ausgeführt, Kontrolle ok).
+  Cursor `docs/cursor-pruefung-schauspielhaus-muellzeilen-2026-12-19.md`: „pushfähig: nein“, Befund 40 (Monatslauf verwarf
+  den zweiten Termin mit derselben Monatsseite) behoben – Monatslauf nutzt `_deduplizieren`; Nachprüfung „pushfähig: ja“.
 00. Scraper-Takt repariert (17.12., live 61a8236): Der Anstoß für den 15.12. kam erst am 16.12. 00:56 UTC, die alte
    Regel „Unix-Tag durch 3 teilbar“ übersprang ihn (W5, letzter Lauf 12.12.). `scrape.yml`, Job `rhythmus`: läuft jetzt,
    wenn der letzte Pipeline-Lauf (Erfolg/Fehler/Zeitüberschreitung, über die GitHub-API) ≥ 3 Kalendertage (UTC)
