@@ -59,7 +59,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Spieltags machte 57 Termine „kostenlos“ (Hobbit wegen „Freies Training“); jetzt zählt `.performance__priceinfotext`
   der Vorstellung, Textregel nur noch eindeutig (`_KOSTENLOS`). Bestand: `database/schauspielhaus_preis_kostenlos_2026-12-19.sql`
   (am 19.12. ausgeführt, vor dem Deploy). Tests `tests/test_bild_und_preis_2026_12_19.py`. Cursor „pushfähig: ja“,
-  Befund 39 (Kontrolle nur direkt nach Teil 2) im SQL-Kopf vermerkt (`docs/cursor-pruefung-dlive-bilder-schauspielhaus-preis-2026-12-19.md`). Müllzeilen Schauspielhaus (19.12., Branch, nicht gepusht):
+  Befund 39 (Kontrolle nur direkt nach Teil 2) im SQL-Kopf vermerkt (`docs/cursor-pruefung-dlive-bilder-schauspielhaus-preis-2026-12-19.md`). Müllzeilen Schauspielhaus (19.12., live seit 19.12., Deploy 50491671545):
   Container nur noch `.performance` (vorher `[class*='performance']`, 812 statt 32 Container → „0211. 36 99 11“ aus dem
   Touchtour-Hinweis), quelle_url nur Termin-Seiten des Spielplans (`_ist_terminseite`), ohne eigene Seite die
   Monatsseite (HALBZEIT!, VOM RAUM ZUM SPIEL); „Die Tür“ 28.01. wird nicht mehr verschluckt. Bestand:
