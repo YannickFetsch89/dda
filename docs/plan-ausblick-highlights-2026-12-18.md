@@ -1,6 +1,6 @@
 # Plan: Highlights im Ausblick
 
-Stand 18.12.2026 · Status: **gebaut bis Schritt 7 (außer 5b), lokal auf Branch `claude/highlights`, Schalter `HIGHLIGHTS_AKTIV` aus – wartet auf SQL, Nachlauf Bekanntheit und Cursor-Prüfung der Umsetzung (Anhang A)**; Bauplan baubereit laut Cursor (A7), Befunde 1–39 eingearbeitet, Bau freigegeben 18.12. („Ja, bauen“) · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
+Stand 19.12.2026 · Status: **gebaut bis Schritt 7 (außer 5b), lokal auf Branch `claude/highlights`, Schalter `HIGHLIGHTS_AKTIV` aus; SQL und Nachlauf erledigt, Cursor-Befunde 1–8 eingearbeitet – wartet auf die Nachprüfung (Anhang A8) und den Push nach Rückfrage**; Bauplan baubereit laut Cursor (A7), Befunde 1–39 eingearbeitet, Bau freigegeben 18.12. („Ja, bauen“) · Design-Referenz: `docs/mockups/ausblick-highlights-2026-12-18.html` (verbindlich für Aufbau, Texte und Abläufe; Farben und Schriften aus `web/app/globals.css`; der Abschnitt ist dort wie im Produkt eingeklappt, der Chip oder `#highlights` klappt ihn auf – Cursor 20)
 Abhängigkeit: `docs/plan-kalender-export-2026-12-18.md` (Bausteine für die `.ics`-Datei, Route mit ID-Liste)
 Recherche-Entwürfe: `docs/highlights/jahreskalender-entwurf-2026-12-18.csv`, `docs/highlights/kapazitaet-entwurf-2026-12-18.csv`
 
@@ -284,6 +284,16 @@ Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anha
   Letzte Kurzprüfung beauftragt (Anhang A7).
 - 18.12.2026: Letzte Kurzprüfung A7: „baubereit: ja“. Befund 39 (niedrig) eingearbeitet: Abnahme 18 nennt auch die
   Empfehlungen der Startseite.
+- 18.12.2026: Bau freigegeben („Ja, bauen“). Schritte 0–4, 5, 6, 6b und 7 gebaut, lokal auf `claude/highlights`
+  (Schalter aus), 5b zurückgestellt; Abweichungen in Abschnitt 5 unter „Abweichungen beim Bau“. Tests grün, Build ok.
+- 18.12.2026: SQL (Schema, Daten) und Ort-Nachtrag (Rheinterrasse 11, Paul-Janes-Stadion 2) vom Auftraggeber
+  ausgeführt, Nachlauf Bekanntheit: 2.175 Events (Stufe 1: 838, 2: 756, 3: 362, 4: 185, 5: 34). Seitengröße 130,5 kB gzip.
+- 19.12.2026: Auftraggeber hebt das Größenziel auf 150 kB gzip an; Rückweg aus 2b entfällt vorerst. Sichtung mit
+  echten Daten (Schalter lokal an): 12 Monate gefüllt (Dez–Mai je 12, Aug 1), Band richtig belegt; behoben:
+  Abweichungen 13–15. Befund außerhalb des Plans: Bildadressen aller kommenden d-live-Termine (202) liefern beim
+  Anbieter 404 – betrifft die großen Häuser in den Highlights (Symbolbild statt Foto); an die Scraper-Sitzung übergeben.
+- 19.12.2026: Cursor-Prüfung der Umsetzung (Anhang A) „pushfähig: nein“ (Befund 1 mittel, 2–8 niedrig) – alle
+  eingearbeitet (Abweichung 16). Nachprüfung beauftragt (Anhang A8).
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -487,6 +497,20 @@ Ablauf in Schritt 2 mit grosseOrtIdsLaden() gegen web/lib/ausblick.ts, web/lib/s
 (ORTE_CACHE_TAG, cacheLife) baubar?
 Bericht: Abschnitt „Letzte Kurzprüfung vor dem Bau“ an docs/cursor-pruefung-plan-ausblick-highlights-2026-12-18.md
 anhängen, Befunde ab 39 mit Schwere, Planstelle bzw. Datei:Zeile und Vorschlag; am Ende „baubereit: ja/nein“.
+```
+
+## Anhang A8 – Nachprüfung der Umsetzung (Befunde 1–8 vom 19.12.)
+
+```text
+Prüfe im Projekt DiesDasDüsseldorf (C:\Claude_DDD) auf dem lokalen Branch claude/highlights, ob die Befunde 1–8 aus
+docs/cursor-pruefung-ausblick-highlights-2026-12-19.md richtig eingearbeitet sind (Plan
+docs/plan-ausblick-highlights-2026-12-18.md, Abschnitt 5, Abweichung 16). Diff: git diff 24ddea1..claude/highlights.
+Nichts ändern außer deinem Bericht, nicht pushen. Prüfe außerdem, ob die Änderungen etwas Neues kaputt machen –
+besonders: web/lib/highlights-sensibel.ts ("use cache", Fehler nie kürzer als 5 Minuten gecacht, IDs nie in einer
+Antwort), ausblickBox mit heute auch bei Schalter aus, 404 der Route bei Schalter aus, kernName (keine falschen Treffer).
+Tests: cd web; npx vitest run; npx tsc --noEmit · Python: .\.venv\Scripts\python.exe -m unittest discover -s tests
+Bericht als Abschnitt „Nachprüfung“ an docs/cursor-pruefung-ausblick-highlights-2026-12-19.md anhängen, am Ende
+„pushfähig: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)
