@@ -742,19 +742,15 @@ def _monatlichen_spielplan_scrapen(
             )
             return _events_aus_links_extrahieren(soup, heute, jahr, monat)
 
-        events: list[dict] = []
-        gesehene_urls: set[str] = set()
-
+        roh: list[dict] = []
         for container in container_liste:
             event = _event_aus_container(container, heute, jahr, monat)
-            if event is None:
-                continue
-
-            url_event = event["quelle_url"]
-            if url_event in gesehene_urls:
-                continue
-            gesehene_urls.add(url_event)
-            events.append(event)
+            if event is not None:
+                roh.append(event)
+        # Dieselbe Regel wie _deduplizieren: gleiche Termin-Seite = derselbe Termin; Termine ohne eigene Seite teilen
+        # sich die Monatsseite und zählen nur über Titel + Datum + Uhrzeit (Cursor-Befund 40: sonst fiel
+        # „VOM RAUM ZUM SPIEL“ hinter „HALBZEIT!“ weg)
+        events = _deduplizieren(roh)
 
         logger.info(
             "Monat %d-%02d: %d Events extrahiert", jahr, monat, len(events)

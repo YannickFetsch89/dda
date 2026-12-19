@@ -63,7 +63,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Container nur noch `.performance` (vorher `[class*='performance']`, 812 statt 32 Container → „0211. 36 99 11“ aus dem
   Touchtour-Hinweis), quelle_url nur Termin-Seiten des Spielplans (`_ist_terminseite`), ohne eigene Seite die
   Monatsseite (HALBZEIT!, VOM RAUM ZUM SPIEL); „Die Tür“ 28.01. wird nicht mehr verschluckt. Bestand:
-  `database/schauspielhaus_muellzeilen_2026-12-19.sql` (Müllzeile 410, zwei Links gerichtet).
+  `database/schauspielhaus_muellzeilen_2026-12-19.sql` (Müllzeile 410, zwei Links gerichtet); am 19.12. ausgeführt, Kontrolle ok).
+  Cursor `docs/cursor-pruefung-schauspielhaus-muellzeilen-2026-12-19.md`: „pushfähig: nein“, Befund 40 (Monatslauf verwarf
+  den zweiten Termin mit derselben Monatsseite) behoben – Monatslauf nutzt `_deduplizieren`; Nachprüfung offen.
 00. Scraper-Takt repariert (17.12., live 61a8236): Der Anstoß für den 15.12. kam erst am 16.12. 00:56 UTC, die alte
    Regel „Unix-Tag durch 3 teilbar“ übersprang ihn (W5, letzter Lauf 12.12.). `scrape.yml`, Job `rhythmus`: läuft jetzt,
    wenn der letzte Pipeline-Lauf (Erfolg/Fehler/Zeitüberschreitung, über die GitHub-API) ≥ 3 Kalendertage (UTC)

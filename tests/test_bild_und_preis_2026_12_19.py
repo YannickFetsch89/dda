@@ -9,6 +9,7 @@ python -m unittest tests.test_bild_und_preis_2026_12_19
 """
 import unittest
 from datetime import date
+from unittest import mock
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -114,6 +115,17 @@ class SchauspielhausMuellTest(unittest.TestCase):
     def test_die_tuer_wird_nicht_mehr_verschluckt(self):
         self.assertEqual(self.events["Die Tür"]["quelle_url"],
                          "https://www.dhaus.de/programm/spielplan/2027-01/die-tuer/3216/")
+
+    def test_monatslauf_behaelt_beide_termine_ohne_eigene_seite(self):
+        # Cursor-Befund 40: der Monatslauf verwarf den zweiten Termin mit derselben Monatsseite
+        html = (Path(__file__).parent / "fixtures" / "dhaus_auszug_2027-01.html").read_text(encoding="utf-8")
+        with mock.patch.object(s, "seite_abrufen", return_value=html):
+            events = s._monatlichen_spielplan_scrapen(2027, 1, date(2026, 12, 19))
+        titel = sorted(e["titel"] for e in events)
+        self.assertIn("HALBZEIT!", titel)
+        self.assertIn("VOM RAUM ZUM SPIEL", titel)
+        self.assertIn("Die Tür", titel)
+        self.assertFalse([t for t in titel if "0211" in t])
 
     def test_terminseite(self):
         self.assertTrue(s._ist_terminseite("https://www.dhaus.de/programm/spielplan/2026-12/der-hobbit/2859/"))
