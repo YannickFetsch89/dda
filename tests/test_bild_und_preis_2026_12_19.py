@@ -90,5 +90,37 @@ class SchauspielhausPreisTest(unittest.TestCase):
         self.assertEqual(s._preis_aus_text("8 – 25 €"), "8 – 25 €")
 
 
+
+class SchauspielhausMuellTest(unittest.TestCase):
+    """Müllzeilen (19.12.): Telefonnummer als Termin, Startseite/fremder Link als quelle_url."""
+
+    def setUp(self):
+        html = (Path(__file__).parent / "fixtures" / "dhaus_auszug_2027-01.html").read_text(encoding="utf-8")
+        soup = BeautifulSoup(html, "html.parser")
+        roh = [e for c in s._container_aus_soup_extrahieren(soup)
+               if (e := s._event_aus_container(c, date(2026, 12, 19), 2027, 1))]
+        self.events = {e["titel"]: e for e in s._deduplizieren(roh)}
+
+    def test_keine_telefonnummer_und_nur_spielplan_links(self):
+        self.assertFalse([t for t in self.events if "0211" in t])
+        for e in self.events.values():
+            self.assertTrue(e["quelle_url"].startswith("https://www.dhaus.de/programm/spielplan/2027-01/"), e)
+
+    def test_ohne_eigene_seite_monatsseite(self):
+        monat = "https://www.dhaus.de/programm/spielplan/2027-01/"
+        self.assertEqual(self.events["HALBZEIT!"]["quelle_url"], monat)
+        self.assertEqual(self.events["VOM RAUM ZUM SPIEL"]["quelle_url"], monat)
+
+    def test_die_tuer_wird_nicht_mehr_verschluckt(self):
+        self.assertEqual(self.events["Die Tür"]["quelle_url"],
+                         "https://www.dhaus.de/programm/spielplan/2027-01/die-tuer/3216/")
+
+    def test_terminseite(self):
+        self.assertTrue(s._ist_terminseite("https://www.dhaus.de/programm/spielplan/2026-12/der-hobbit/2859/"))
+        for url in ("https://www.dhaus.de", "https://www.dhaus.de/programm/spielplan/2027-01/", "tel:+49211369911",
+                    "mailto:theaterpaedagogik@dhaus.de"):
+            self.assertFalse(s._ist_terminseite(url), url)
+
+
 if __name__ == "__main__":
     unittest.main()

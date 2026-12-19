@@ -291,6 +291,14 @@ def _preis_aus_text(text: str) -> Optional[str]:
 _KOSTENLOS = re.compile(r"\bkostenlos\b|\beintritt(?:\s+ist)?\s*:?\s*frei\b|\bfreier\s+eintritt\b")
 
 
+_TERMINSEITE = re.compile(r"^https://www\.dhaus\.de/programm/spielplan/\d{4}-\d{2}/[^/?#]+/\d+/?$")
+
+
+def _ist_terminseite(url: str) -> bool:
+    """Eigene Seite eines Termins (…/programm/spielplan/2026-12/der-hobbit/2859/), nicht Monats- oder Startseite."""
+    return bool(_TERMINSEITE.match(url or ""))
+
+
 def _vorstellung(container, link_el):
     """Vorstellung (div.performance), zu der der Titel-Link gehört, oder der Container selbst, wenn er eine ist."""
     if link_el is not None:
@@ -381,13 +389,19 @@ def _event_aus_container(container, heute: date, kontext_jahr: int, kontext_mona
     """
     try:
         # --- URL und Titel ---
-        # Bevorzugt: Link mit /programm/spielplan/-Pfad
+        # Nur ein Link auf eine Termin-Seite des Spielplans zählt. Andere Links (Logo auf die Startseite, tel:,
+        # mailto:) wurden bis 19.12.2026 zur quelle_url („HALBZEIT!“ → Startseite, „VOM RAUM ZUM SPIEL“ → mailto:).
         link_el = container.select_one("a[href*='/programm/spielplan/']")
-        if not link_el:
-            link_el = container.find("a", href=True)
-
-        href = link_el.get("href", "") if link_el else ""
-        quelle_url = urljoin(BASE_URL, href) if href else SPIELPLAN_URL
+        if link_el is not None and not _ist_terminseite(urljoin(BASE_URL, link_el.get("href", ""))):
+            link_el = None
+        if link_el is not None:
+            quelle_url = urljoin(BASE_URL, link_el.get("href", ""))
+        elif _vorstellung(container, None) is not None:
+            # Vorstellung ohne eigene Seite (Spielzeit-Vorschau, Fortbildung): Monatsseite des Spielplans
+            quelle_url = (f"{SPIELPLAN_URL}{kontext_jahr}-{kontext_monat:02d}/"
+                          if kontext_jahr and kontext_monat else SPIELPLAN_URL)
+        else:
+            return None  # kein Termin: Teil einer Vorstellung, Hinweistext o. ä.
 
         # Titel aus verschiedenen Quellen
         titel = None
@@ -596,6 +610,10 @@ def _container_aus_soup_extrahieren(soup: BeautifulSoup) -> list:
     """
     # Strategie 1: Klassen-basiert (Spiritec CMS Muster)
     for selector in [
+        # Eine Vorstellung des Spielplans (div.performance, Stand 12/2026) – exakt die Klasse, nicht
+        # [class*='performance']: das traf auch performance__infotext, performance__area und den Tages-Wrapper
+        # (812 statt 32 Container; aus dem Hinweistext der Touchtour wurde ein Termin „0211. 36 99 11“ mit tel:-Link)
+        ".performance",
         "[class*='event-item']",
         "[class*='event_item']",
         "[class*='spielplan-item']",
@@ -1086,7 +1104,7 @@ def _deduplizieren(events: list[dict]) -> list[dict]:
         url = event.get("quelle_url", "")
         schluessel = f"{event.get('titel', '')}|{event.get('datum', '')}|{event.get('uhrzeit', '')}"
 
-        if url and url != SPIELPLAN_URL and url in gesehene_urls:
+        if _ist_terminseite(url) and url in gesehene_urls:  # Monatsseite teilen sich mehrere Termine
             continue
         if schluessel in gesehene_schluessel:
             continue
