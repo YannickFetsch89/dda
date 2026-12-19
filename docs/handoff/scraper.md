@@ -49,7 +49,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 
 ## Nächste Schritte
 
-- **Bilder d-live und Preis Schauspielhaus (19.12., Auftrag der Hauptsitzung, Branch, nicht gepusht):**
+- **Bilder d-live und Preis Schauspielhaus (19.12., Auftrag der Hauptsitzung) – live seit 19.12. (Deploy 50483638252 ok),
+  beide SQL ausgeführt; d-live 202/202 auf .webp, Stichprobe 12/12 Bilder über /bild/event 200.** Nach dem Lauf am 20.12.
+  prüfen: Schauspielhaus „kostenlos“ nur bei Frei-Terminen (Klima Café, Move it!, Theaterbar …).
   d-live liefert Bilder jetzt als `.webp` statt `.jpg`/`.png` (gleicher Hash); alle 202 kommenden Zeilen hatten tote
   Adressen, weil die Anreicherung ein vorhandenes Bild nie ersetzte. Neu: Bildadresse der Hauptquelle wird erneuert
   (`_gleiche_hauptquelle` in `database/client.py`, gleicher `quelle_name` und `quelle_url`, Feldschutz gilt). Bestand:
