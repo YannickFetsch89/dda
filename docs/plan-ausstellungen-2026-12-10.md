@@ -2,7 +2,7 @@
 
 Status: **Freigegeben am 18.12.2026** (Auftraggeber). Cursor-Prüfung Runde 1 bis 6 erledigt und von Claude geprüft
 (Anhang B); Q1–Q7, Nr. 16, Nr. 24 und Nr. 29–31 (aus Schritt 0, Anhang C) entschieden. Schritt 0 erledigt, Schritt 1
-und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. **Schritt 3 gebaut und am 18.12.2026 gepusht, mit Umsetzungsnotiz D12 (Anhang D, Abschnitt Schritt 3); Cursor-Prüfung „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md`).** **Schritt 4 (Kulturportal) gebaut, nicht gepusht (Anhang D, Abschnitt Schritt 4).** Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
+und 2 gebaut; Cursor-Prüfung der Umsetzung erledigt („pushfähig: ja“ nach der zweiten Nachprüfung), Befunde 32–38 behoben; Push auf den Hauptbranch am 18.12.2026 mit OK des Auftraggebers. **Schritt 3 gebaut und am 18.12.2026 gepusht, mit Umsetzungsnotiz D12 (Anhang D, Abschnitt Schritt 3); Cursor-Prüfung „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-3-2026-12-18.md`).** **Schritt 4 (Kulturportal) gebaut, nicht gepusht (Anhang D, Abschnitt Schritt 4).** *(Stand 21.12.2026: Schritte 4–7 und D26–D28 gepusht; Selbstprüfung und Cursor-Gesamtprüfung vom 21.12. mit D29–D32 in Anhang D, Abschnitt „Prüfung 21.12.“ – Stand siehe Historie.)* Gebaut wird Schritt für Schritt (Abschnitt 5), jeder Schritt mit eigenem OK. Jeder Push ist ein Live-Deploy;
 SQL führt der Auftraggeber im Supabase-SQL-Editor aus.
 
 Auslöser: Frage des Auftraggebers zur Warnung W7 bei K21 (10.12.2026). Dabei zeigte sich, dass laufende Ausstellungen bei
@@ -157,7 +157,7 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
   `spanne_parsen(text)` für die üblichen deutschen Schreibweisen („12.9.2026 — 24.1.2027“, „bis 24. Januar 2027“,
   „12.09.–24.01.2027“). Tests mit Beispielen aus allen Quellen.
 - **JSON-LD-Häuser** (Kunsthalle, Stadtbüchereien, Filmmuseum; Kunstpalast beim Wiedereinschalten): Beginn vor heute
-  nur noch verwerfen, wenn kein `endDate` ab heute da ist. Laut Anhang C liefert derzeit keines dieser Häuser JSON-LD.
+  nur noch verwerfen, wenn kein `endDate` ab heute da ist. *(Kunstpalast mit D32 schon jetzt umgestellt, 21.12.2026.)* Laut Anhang C liefert derzeit keines dieser Häuser JSON-LD.
 - **Stadtbüchereien (Nr. 31):** Der HTML-Zweig liest die Spanne der Liste („28.09.2026 - 18.12.2026“, `spanne_parsen`).
   Ausstellung = Kategorie „Ausstellung“ oder „Ausstellung“ im Titel; andere Einträge mit Spanne (Adventtreff) bleiben
   wie heute. Ausstellungen der Zentralbibliothek kommen auch über VisitDüsseldorf („Zentralbibliothek im KAP1“): der
@@ -191,6 +191,8 @@ Andere Stellen fragen schon „läuft noch“ ab: `pipeline/indexnow.py:215`, `p
   `firstDate` im `roh`, auch wenn der Wert leer ist, sonst käme dieselbe Seite jeden Lauf wieder. Geänderte Seiten
   (neuer `lastmod`) gehen **vor** dem Nachladen; das Nachladen füllt nur den Rest des Kontingents 200. „Vorrangig“
   würde sonst einen ganzen Lauf nur mit Ausstellungs-Seiten füllen und neue Termine liegen lassen (`:337–339`).
+  *(Geändert mit D29, 21.12.2026: Jeder Lauf hatte über 200 geänderte Seiten, das Nachladen kam nie dran. Jetzt fester
+  Vorrang von bis zu 30 Seiten (`NACHLADEN_VORRANG`) vor den geänderten Seiten, der Rest wie bisher danach.)*
   Bis die Seite nachgeladen ist, bleiben die Tageszeilen. Die Spanne kommt nicht aus
   `datesCache` im Fenster `heute` bis `vorschau_ende` (`visitduesseldorf.py:96`): `firstDate` darf vor heute liegen,
   `lastDate` hinter den 120 Tagen. Sonst wanderte `datum` jeden Lauf und es entstünde eine neue Zeile.
@@ -254,7 +256,7 @@ eine Ausstellung mit Beginn 12.9. am Tag 10.12. deshalb nicht. `aehnliches_event
    Datenbank. Dann lädt `events_speichern` vor dem Insert für Rausgegangen-Events einen Spannen-Bestand:
    sichtbare Events (`abgelehnt = false`) mit `datum <= Tag` und `datum_bis >= Tag`, einmal je Haus und Lauf, Zeilen
    mit `annotieren` (`ort_zuordnung.py:215`) wie `_tagesbestand` (`client.py:275–276`). Treffer nach derselben Regel wie
-   in 1 (`_titel_passt`, genau eine Spanne), nicht über `bester_treffer`. Treffer → Anreichern (`client.py:610–616`),
+   in 1 (`_titel_passt`, genau eine Spanne), nicht über `bester_treffer`. *(Umgesetzt mit normiertem Titelvergleich, `deduplication.py`, Nr. 30.)* Treffer → Anreichern (`client.py:610–616`),
    kein Insert.
 
 Rausgegangen-Termine mit **eigenem** Titel (Eröffnung, Sneak Peek, Führung, „Eintritt frei von 15–18 Uhr“, meet+talk) bleiben in beiden Fällen eigene Events, auch in der Spanne. Philara-Tageszeilen tragen schon
@@ -282,7 +284,7 @@ der Hinweis ersetzt „Uhrzeit siehe Veranstalter“. Das Wort „ganztägig“ 
 
 Vorschlag (Runde 2):
 - **Datenbank:** neue Spalte `events.ganztaegig` (boolean, `null` = automatisch). SQL-Datei `ganztaegig_<datum>.sql`,
-  wiederholbar, mit Kontrollblock. Die Pipeline schreibt die Spalte nie. *(Geändert mit D27, 21.12.2026: Scraper setzen `true`, wenn die Quelle einen Termin ausdrücklich ganztägig nennt – nur bei `null`, nie `false`; Anhang D.)* Der Admin nimmt sie in `BEARBEITBAR` auf
+  wiederholbar, mit Kontrollblock. ~~Die Pipeline schreibt die Spalte nie.~~ *(Geändert mit D27, 21.12.2026: Scraper setzen `true`, wenn die Quelle einen Termin ausdrücklich ganztägig nennt – nur bei `null`, nie `false`; Anhang D.)* Der Admin nimmt sie in `BEARBEITBAR` auf
   (`web/lib/admin/events.ts:9–14`); eine gesetzte Ja/Nein-Wahl landet in `redaktion_felder` wie die anderen Felder
   (`updateBauen`). Die Website liest sie im Event-Pool mit (`web/lib/daten.ts:21`, neben `uhrzeit_hinweis`).
 - **Automatisch ganztägig** (eine Funktion in `web/lib/datum.ts`, dieselbe Regel in Python für Tests): keine Uhrzeit
@@ -294,7 +296,9 @@ Vorschlag (Runde 2):
   `datum_bis` (`:217–233`) und werden deshalb nicht automatisch ganztägig. Ein Markt ohne Uhrzeit, der länger als sieben
   Tage läuft, bliebe ganztägig; in der CSV der kleinen Märkte ist keiner so. Eintägige Angebote ohne Uhrzeit (Stadtführung
   zum Selbermachen) bleiben „ohne Uhrzeit“, bis die Redaktion sie markiert. Scraper, die „ganztägig“ ausdrücklich lesen,
-  sind ein späterer Schritt. *(Umgesetzt als D27, 21.12.2026, Anhang D.)*
+  sind ein späterer Schritt. *(Umgesetzt als D27, 21.12.2026, Anhang D.)* *(Geändert mit D30, 21.12.2026: Langläufer
+  der Kategorie `musik` und Kultur mit Unterkategorie theater/oper-tanz/film/comedy sind **nicht** automatisch ganztägig
+  – Tonhalle-Konzertreihen und Varieté-Shows ohne Uhrzeit hießen sonst „ganztägig“; `ganztaegigAutomatisch`.)*
 - **Vorrang:** Steht `uhrzeit_hinweis`, zeigen Eventseite und Meta-Zeile den Hinweis, nicht das Wort „ganztägig“.
   Eine Uhrzeit schlägt beides. Die Wochenend-Tipps (Langläufer ohne Uhrzeit) bleiben.
 - **Admin:** Schalter „ganztägig“ (automatisch / ja / nein) in `web/app/admin/events/[id]/bearbeiten.tsx`. `updateBauen`
@@ -337,7 +341,8 @@ Vorschlag (Runde 2):
 
 - **Regel im Scraper** (über `laufzeit.py`): Ausstellung mit bekanntem Beginn, ohne Ende, von der Quelle aktuell geführt →
   `datum` = Beginn, `datum_bis` = max(Beginn, Lauftag) + `ROLL_TAGE`, `ende_offen = true`. `ROLL_TAGE = 10` bleibt.
-  Der Job läuft nur, wenn der Unix-Tag durch 3 teilbar ist (`scrape.yml:27–28`), also alle 3 Tage. `datum_bis` liegt
+  Der Job läuft nur, wenn der Unix-Tag durch 3 teilbar ist (`scrape.yml:27–28`), also alle 3 Tage. *(Seit 17.12.2026
+  nach Abstand zum letzten Lauf, weiter etwa alle 3 Tage; `scrape.yml`.)* `datum_bis` liegt
   10 Tage nach dem letzten erfolgreichen Lauf. Sichtbar ist die Ausstellung, solange das Ende nicht vor heute liegt
   (`istAbgelaufen`, `web/lib/abgelaufen.ts:12–13`). Ein ausgefallener Lauf lässt 6 Tage bis zum nächsten, zwei lassen 9:
   beides liegt unter 10. Drei ausgefallene Läufe (12 Tage) nehmen sie einen Tag von der Website; der nächste Lauf
@@ -425,7 +430,7 @@ Rückweg je Schritt: Commit zurücknehmen. Die Daten sind nur neue Zeilen; Schri
   neu (heute entsteht je Lauf eine neue Zeile). Schritt 0 misst.
 - **Falsches Zusammenfassen** bei VisitDüsseldorf oder Rausgegangen (z. B. ein Festival mit täglichen Programmpunkten):
   bei VisitDüsseldorf nur Toubiz-Kategorie „ausstellung“ mit Spanne aus wiederkehrenden Regeln (4.1, Nr. 24), bei
-  Rausgegangen nur Termine ohne Uhrzeit; Tests mit echten Beispielen, Sichtprüfung der Trefferliste aus Schritt 0.
+  Rausgegangen nur Termine ohne Uhrzeit *(nach Nr. 30: gleicher Titel, Uhrzeit der Kopie zählt nicht)*; Tests mit echten Beispielen, Sichtprüfung der Trefferliste aus Schritt 0.
 - **Tageslisten** zeigen eine laufende Ausstellung weiterhin nicht (bewusst, `web/lib/datum.ts:80`). Auffindbar ist sie
   über `/ausstellungen` (Q4 b), Zeiträume, Ortsseite und Suche.
 
@@ -618,6 +623,14 @@ Regeln für beide Seiten:
 | S7 | Cursor | 44 | niedrig | Prüfung Schritt 7, Kontrolle | Kontrolle der Weiterleitungen sah nur Zeilen mit der Seite der Ausstellung, nicht die Titel-Treffer | angenommen, behoben: Kontrolle nimmt dieselbe Auswahl wie Teil 2 (ausgeblendet, ohne Weiterleitung) |
 | S7 | Cursor | 45 | niedrig | Nachprüfung Schritt 7 / Gesamtprüfung | Hausregel zu weit: „Grabbeplatz“ trifft auch die Kunsthalle, „Ständehaus“ die Ständehausanlagen; „Düsseldorf“ ohne Adresse galt für jede Quelle | angenommen, behoben: nur K20/K21 (als Wort) oder Kunstsammlung; „Düsseldorf“ ohne Adresse nur bei VisitDüsseldorf und Kulturportal |
 | Gesamt | Cursor | 46 | niedrig | Gesamtprüfung der Umsetzung | Am Eröffnungstag fehlt „läuft bis“ auf der Karte unter „Läuft gerade“ (Plan 4.5: Ende auf jeder Karte) | angenommen, behoben: `metaZeile` zeigt am ersten Tag eines Mehrtages-Events „Heute · … · läuft bis …“ (bzw. „Ende offen“); Test mit Gegenprobe |
+| P21 | Claude | 49 | hoch | Selbstprüfung 21.12., 4.1/Schritt 5 | Nachladen der Visit-Ausstellungsseiten kam nie dran (17.12.: 216, 20.12.: 204 geänderte Seiten bei Kontingent 200; „0 von 19 nachgeladen“); Schritt-5-Abnahme nicht erfüllt, ~14 Ausstellungen weiter als Tageszeilen | angenommen (Auftraggeber 21.12.: „1-3 beheben“), behoben: D29; Cursor nannte denselben Punkt |
+| P21 | Claude | 50 | mittel | Selbstprüfung 21.12., 4.7 | „ganztägig“ automatisch auch bei Tonhalle-Konzertreihen und Varieté-Shows ohne Uhrzeit (22 Zeilen, live auf der Eventseite) | angenommen (Auftraggeber 21.12.), Planänderung D30 |
+| P21 | Claude | 51 | mittel | Selbstprüfung 21.12., D26 | Ausstellungs-Hinweis im Unterkategorie-Prompt galt für alle Kategorien („kein Konzert“ bei Musikreihen) | angenommen, behoben: D31; Cursor nannte denselben Punkt |
+| P21 | Cursor | 52 | niedrig | Gesamtprüfung 21.12., D27 | Craft Studio und RSH ohne direkte Tests | angenommen, behoben: Tests in `tests/test_ganztaegig_quellen.py` |
+| P21 | Cursor | 53 | niedrig | Gesamtprüfung 21.12., 4.1 | Kunstpalast verwirft weiter Beginn vor heute, keine ISO-Uhrzeit | angenommen, behoben: D32 |
+| P21 | Cursor | 54 | niedrig | Gesamtprüfung 21.12., Plantext | Kopf, 4.4, 4.7, 4.8, Abschnitt 6 und Historie mit altem Stand | angenommen: sichtbare Vermerke an den Stellen (nicht still umgeschrieben) |
+| P21 | Cursor | 55 | – | Gesamtprüfung 21.12., live | „Heavy Hearts“ (salonj75) auf `/ausstellungen` mit „läuft bis 08.01.“ – echte Laufzeit? | geprüft: Event-Meldung, Gruppenausstellung 11.12.2026–08.01.2027, Unterkategorie „ausstellungen“ – richtig, keine Änderung |
+| P21 | Cursor | – | – | Gesamtprüfung 21.12., Q1 | Zweiter Häuser-Schritt (Goethe-Museum, Hombroich, OSLM u. a.) entschieden, aber nicht geplant | offen: eigener Plan, Vorschlag an den Auftraggeber |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -1029,6 +1042,35 @@ sind (Diff gegen c759835). Kein Code ändern. Belege mit Datei:Zeile, neue Befun
 Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“.
 ```
 
+### Prüfung 21.12.2026 (Selbstprüfung Claude und Cursor-Gesamtprüfung, Auftrag „1-3 beheben“)
+
+| Nr. | Abweichung / Ergänzung | Grund |
+|---|---|---|
+| D29 | **Nachladen mit festem Vorrang** (ändert 4.1 / Nr. 28): `seiten_laden` lädt zuerst bis zu `NACHLADEN_VORRANG = 30` Seiten aus der Nachlade-Liste (Ausstellungen ohne `firstDate`, dann Seiten ohne Termine), dann die geänderten Seiten (neueste zuerst), dann im Rest des Kontingents 200 die übrigen Nachlade-Seiten. Eine nachgeladene Seite übernimmt den `lastmod` der Sitemap und wird in derselben Runde nicht noch einmal geladen | Nr. 49. Das Kontingent bleibt 200; 30 Seiten ≈ 2 min. Nach dem nächsten Lauf mit Spannen muss `ausstellungen_visit_tageszeilen_2026-12-18.sql` erneut laufen (deckt alle Visit-Ausstellungen ab, nicht nur Bierbrauer) |
+| D30 | **Automatisch „ganztägig“ nur noch ohne Konzertreihen und Spielzeiten** (ändert 4.7): `ganztaegigAutomatisch` (`web/lib/datum.ts`) = Langläufer, aber nicht `musik` und nicht Kultur mit Unterkategorie theater/oper-tanz/film/comedy (`BUEHNE_UNTERKATEGORIEN`, dieselbe Menge wie `/ausstellungen`); Python-Spiegel `pipeline/ganztaegig.py`. Eine gespeicherte Wahl (Redaktion, Quelle D27) gilt weiter für jede Kategorie | Nr. 50. Wirkt auf Karten, Eventseite, Wochenend-Tipps (`ableitungen.ts`), Social-Auswahl. Die Meldungs-Mail bekommt keine Unterkategorie (`meldung_mail_beanspruchen`): dort greift nur der Ausschluss `musik` – gemeldete Bühnen-Langläufer ohne Uhrzeit sind selten, SQL dafür nicht nötig |
+| D31 | Der D26-Hinweis („fast immer eine Ausstellung …“) nur noch bei Kategorie `kultur`; die Laufzeit steht weiter in jeder Zeile | Nr. 51. Tonhalle-Reihen (musik) wären sonst eher „keine“ statt „klassik“ geworden |
+| D32 | **Kunstpalast** wie die anderen JSON-LD-Häuser: `iso_tag`/`iso_uhrzeit`, laufende Ausstellung über `json_ld_zeitfelder` (mit `ende_offen`) | Nr. 53. Das Haus ist im Admin aus (403); Wiedereinschalten genügt jetzt |
+
+Prüfauftrag für Cursor:
+
+```
+Prüfe auf dem Branch claude/fork-scraper-6874a2 die Umsetzungsnotizen D29–D32 aus
+docs/plan-ausstellungen-2026-12-10.md (Anhang D, „Prüfung 21.12.2026“; Befunde 49–55 in Anhang B), Diff gegen adb90f6.
+Kein Code ändern. Belege mit Datei:Zeile, neue Befunde ab 56 mit Schwere und Vorschlag.
+1. D29 scraper/tier1/visitduesseldorf_fuehrungen.py seiten_laden: Reihenfolge Vorrang → geänderte → Rest; zählt
+   neu_geladen richtig gegen MAX_NEU_JE_LAUF; kann eine Seite doppelt geladen werden; bleibt eine nachgeladene Seite mit
+   neuem lastmod danach „unverändert“; Fehlversuche (roh None) – Endlosschleife oder Dauer-Nachladen; Log
+   „x von y nachgeladen“ korrekt.
+2. D30 web/lib/datum.ts ganztaegigAutomatisch/istGanztaegig, web/lib/landing-listen.ts, pipeline/ganztaegig.py: gleiche
+   Regel in TS und Python; alle Aufrufer (termine.ts, Eventseite, ableitungen.ts Wochenend-Tipps, social-auswahl,
+   meldung_mail.py) haben kategorie/unterkategorie; Ausstellung ohne Unterkategorie bleibt ganztägig.
+3. D31 pipeline/unterkategorien.py prompt_bauen: Hinweis nur bei kultur.
+4. D32 scraper/tier2/kunstpalast.py wie kunsthalle.py (iso_tag, json_ld_zeitfelder, ende_offen).
+5. Tests: tests/test_visit_ausstellungen.py, test_ganztaegig.py, test_ganztaegig_quellen.py (Craft/RSH/Kunstpalast),
+   test_unterkategorien_laufzeit.py, web/tests/ganztaegig-ausstellungen.test.ts – prüfen sie das Richtige?
+Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-d29-d32-2026-12-21.md und gib an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -1076,6 +1118,7 @@ Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“
 - 21.12.2026: `ausstellungen_aufraeumen_2026-12-21.sql` vom Auftraggeber ausgeführt (Kontrolle 4× ok): 104 Weiterleitungen, Unterkategorie der vier Ausstellungen „ausstellungen“; live 301 geprüft (nach dem 10-Minuten-Zwischenspeicher). Cursor-Prüfung folgt nachträglich.
 - 21.12.2026: Cursor-Prüfung Schritt 7 „pushfähig: nein“ (Nr. 43, 44); beide in der SQL-Datei behoben (Titelregel an Haus/Ort gebunden, Kontrolle vollständig), Nachprüfauftrag in Anhang D.
 - 21.12.2026: Cursor-Nachprüfung Schritt 7 „pushfähig: ja“, Gesamtprüfung der Umsetzung (`docs/cursor-pruefung-ausstellungen-umsetzung-gesamt-2026-12-21.md`) „pushfähig: ja“; Nr. 45 (SQL-Hausregel) und Nr. 46 („läuft bis“ am Eröffnungstag) behoben, mit OK des Auftraggebers auf den Hauptbranch gepusht.
-- 21.12.2026: D26 – Laufzeit im Unterkategorie-Prompt (`pipeline/unterkategorien.py`), Tests grün, nicht gepusht.
+- 21.12.2026: D26 – Laufzeit im Unterkategorie-Prompt (`pipeline/unterkategorien.py`), Tests grün, nicht gepusht (mit dem nächsten Eintrag gepusht).
 - 21.12.2026: D27 („ganztägig“ aus den Scrapern) und D28 (ISO-Uhrzeit) umgesetzt; mit D26 auf Auftrag des Auftraggebers auf den Hauptbranch gepusht.
 - 21.12.2026: Cursor-Prüfung D27/D28 „pushfähig: ja“, Befunde 47 (ISO-Tag mit Zeitzone) und 48 (Doku „schreibt nie“) behoben.
+- 21.12.2026: Selbstprüfung (Claude) und Cursor-Gesamtprüfung: Schritt 5 wirkt live nicht (Nr. 49), „ganztägig“ bei Konzertreihen (Nr. 50), D26-Hinweis zu breit (Nr. 51), dazu Nr. 52–55. Auftraggeber: „1-3 beheben“. D29–D32 umgesetzt, Plantext mit Vermerken nachgezogen, nicht gepusht; Prüfauftrag in Anhang D.

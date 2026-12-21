@@ -85,16 +85,29 @@ export function istLanglaeufer(e: DddEvent): boolean {
   return !!e.datum_bis && tageZwischen(e.datum, e.datum_bis) > 7 && !LAEUFT_JEDEN_TAG.has(e.kategorie);
 }
 
+/** Unterkategorien für Spielzeiten (Bühne, Film): ein Kultur-Langläufer damit ist keine Ausstellung (Varieté-Show). */
+export const BUEHNE_UNTERKATEGORIEN = new Set(["theater", "oper-tanz", "film", "comedy"]);
+
+/**
+ * Automatisch ganztägig: Langläufer, aber keine Konzertreihe (Musik) und keine Spielzeit (Kultur mit Bühnen-/Film-
+ * Unterkategorie). Tonhalle-Reihen und Varieté-Shows ohne Uhrzeit hießen sonst „ganztägig“ (Prüfung 21.12., D29).
+ */
+export function ganztaegigAutomatisch(e: Pick<DddEvent, "datum" | "datum_bis" | "kategorie"> & Partial<Pick<DddEvent, "unterkategorie">>): boolean {
+  if (e.kategorie === "musik") return false;
+  if (e.kategorie === "kultur" && BUEHNE_UNTERKATEGORIEN.has(e.unterkategorie ?? "")) return false;
+  return istLanglaeufer(e as DddEvent);
+}
+
 /**
  * Ganztägig (Plan Ausstellungen 4.7): den ganzen Tag offen, nicht „Uhrzeit unbekannt“. Eine Uhrzeit schlägt alles;
- * sonst gilt die Wahl der Redaktion (events.ganztaegig ja/nein), sonst automatisch: Langläufer (> 7 Tage, nicht
- * nightlife/food). Kurze Märkte ohne Uhrzeit und Messen ohne datum_bis bleiben „ohne Uhrzeit“.
- * Dieselbe Regel in Python: pipeline/ganztaegig.py.
+ * sonst gilt die gespeicherte Wahl (events.ganztaegig ja/nein: Redaktion, „ja“ auch aus der Quelle, D27), sonst
+ * automatisch (ganztaegigAutomatisch: Langläufer > 7 Tage, nicht nightlife/food/musik, keine Spielzeit). Kurze Märkte
+ * ohne Uhrzeit und Messen ohne datum_bis bleiben „ohne Uhrzeit“. Dieselbe Regel in Python: pipeline/ganztaegig.py.
  */
-export function istGanztaegig(e: Pick<DddEvent, "datum" | "datum_bis" | "kategorie" | "uhrzeit"> & Partial<Pick<DddEvent, "ganztaegig" | "uhrzeiten">>): boolean {
+export function istGanztaegig(e: Pick<DddEvent, "datum" | "datum_bis" | "kategorie" | "uhrzeit"> & Partial<Pick<DddEvent, "ganztaegig" | "uhrzeiten" | "unterkategorie">>): boolean {
   if (e.uhrzeit || e.uhrzeiten) return false;
   if (typeof e.ganztaegig === "boolean") return e.ganztaegig;
-  return istLanglaeufer(e as DddEvent);
+  return ganztaegigAutomatisch(e);
 }
 
 /**

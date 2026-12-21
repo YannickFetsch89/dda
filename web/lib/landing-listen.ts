@@ -1,7 +1,7 @@
 // Event-Listen und Indexierungsregeln der Landingpages – eine Quelle für Seiten, Sitemap und Eventseite
 // (Feinschliff-Roadmap Nov. 2026). Gleiches Fenster überall: die nächsten LANDING_TAGE Tage, gebündelt, ohne Langläufer.
 import { filtern, nachZeit } from "./ableitungen";
-import { istLanglaeufer, plusTage } from "./datum";
+import { BUEHNE_UNTERKATEGORIEN, istLanglaeufer, plusTage } from "./datum";
 import { AUSSTELLUNGEN_TEXTE, KOSTENLOS_TEXTE, UNTERKATEGORIE_TEXTE } from "./landing-texte";
 import { LANDING_TAGE, MIN_EINTRAEGE, unterkategorieGueltig } from "./landing";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
@@ -35,8 +35,8 @@ export function unterkategorieIndexierbar(pool: EventPool, kategorie: KategorieS
 
 // ---------- /ausstellungen (Plan Ausstellungen 4.5, Schritt 6) ----------
 
-/** Unterkategorien für Spielzeiten (Bühne, Film): ein Kultur-Langläufer damit ist keine Ausstellung (Varieté-Show). */
-const KEINE_AUSSTELLUNG = new Set(["theater", "oper-tanz", "film", "comedy"]);
+/** Spielzeiten (Bühne, Film): ein Kultur-Langläufer damit ist keine Ausstellung (Varieté-Show) – web/lib/datum.ts */
+const KEINE_AUSSTELLUNG = BUEHNE_UNTERKATEGORIEN;
 
 /**
  * Ausstellung mit Laufzeit: datum_bis nach datum UND (Unterkategorie „Ausstellungen“ ODER Kultur-Langläufer, der nicht

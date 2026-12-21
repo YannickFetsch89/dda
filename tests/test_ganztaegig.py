@@ -35,6 +35,18 @@ class RegelTest(unittest.TestCase):
         self.assertFalse(ist_ganztaegig({"datum": "2026-12-22", "datum_bis": None, "kategorie": "community"}))
 
 
+class AutomatikTest(unittest.TestCase):
+    """Prüfung 21.12. (D29): Konzertreihen und Spielzeiten sind nicht automatisch ganztägig – wie web/lib/datum.ts."""
+
+    def test_musik_und_buehne_nicht(self):
+        reihe = {"datum": "2026-11-06", "datum_bis": "2027-07-12", "uhrzeit": None, "kategorie": "musik"}
+        self.assertFalse(ist_ganztaegig(reihe))
+        self.assertFalse(ist_ganztaegig({**reihe, "kategorie": "kultur", "unterkategorie": "comedy"}))
+        self.assertTrue(ist_ganztaegig({**reihe, "kategorie": "kultur", "unterkategorie": "ausstellungen"}))
+        self.assertTrue(ist_ganztaegig({**reihe, "kategorie": "kultur"}))
+        self.assertTrue(ist_ganztaegig({**reihe, "ganztaegig": True}))
+
+
 class AnzeigeTest(unittest.TestCase):
     def test_meldungs_mail(self):
         self.assertEqual(termin_text("2027-01-02", None, None, True), "Sa., 2. Januar 2027, ganztägig")

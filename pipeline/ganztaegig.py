@@ -14,6 +14,8 @@ from typing import Any, Optional
 # Party und Food laufen an jedem Tag der Spanne – keine Langläufer (wie LAEUFT_JEDEN_TAG in web/lib/datum.ts)
 LAEUFT_JEDEN_TAG = {"nightlife", "food"}
 LANGLAEUFER_TAGE = 7
+# Spielzeiten (Bühne, Film) wie BUEHNE_UNTERKATEGORIEN in web/lib/datum.ts
+BUEHNE_UNTERKATEGORIEN = {"theater", "oper-tanz", "film", "comedy"}
 
 
 def _tag(wert: Any) -> Optional[date]:
@@ -32,13 +34,22 @@ def ist_langlaeufer(e: dict) -> bool:
     return bool(von and bis) and (bis - von).days > LANGLAEUFER_TAGE and e.get("kategorie") not in LAEUFT_JEDEN_TAG
 
 
+def ganztaegig_automatisch(e: dict) -> bool:
+    """Wie ganztaegigAutomatisch: Langläufer, aber keine Konzertreihe (musik) und keine Spielzeit (D29)."""
+    if e.get("kategorie") == "musik":
+        return False
+    if e.get("kategorie") == "kultur" and (e.get("unterkategorie") or "") in BUEHNE_UNTERKATEGORIEN:
+        return False
+    return ist_langlaeufer(e)
+
+
 def ist_ganztaegig(e: dict) -> bool:
-    """Wie istGanztaegig: Uhrzeit → nein; Redaktion ja/nein; sonst Langläufer ohne Uhrzeit."""
-    if e.get("uhrzeit"):
+    """Wie istGanztaegig: Uhrzeit → nein; gespeicherte Wahl ja/nein; sonst automatisch (ganztaegig_automatisch)."""
+    if e.get("uhrzeit") or e.get("uhrzeiten"):
         return False
     if isinstance(e.get("ganztaegig"), bool):
         return e["ganztaegig"]
-    return ist_langlaeufer(e)
+    return ganztaegig_automatisch(e)
 
 
 def ganztaegig_anzeigen(e: dict) -> bool:

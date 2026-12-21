@@ -8,13 +8,18 @@ from unittest import mock
 
 from database import client
 from pipeline.deduplication import _events_mergen
-from scraper.tier2 import filmmuseum, kunsthalle, stadtbuechereien
+import json
+from pathlib import Path
+
+from scraper.tier2 import craft_studio, filmmuseum, kunsthalle, kunstpalast, rsh_hochschule, stadtbuechereien
 from scraper.utils.ical import termine_aus_ics
 from bs4 import BeautifulSoup
 
 from scraper.utils.jsonld_events import iso_tag, iso_uhrzeit
 from scraper.utils.wp_tribe import termin_aus_tribe
 from tests.test_uhrzeit_verlegt_2026_12_10 import FakeDb, sichtbar, speichern
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 ICS = """BEGIN:VCALENDAR
 BEGIN:VEVENT
@@ -51,6 +56,30 @@ class QuellenTest(unittest.TestCase):
         termine = {t["titel"]: t for t in termine_aus_ics(ICS, date(2027, 1, 1), date(2027, 1, 31))}
         self.assertTrue(termine["Museumsfest"]["ganztaegig"])
         self.assertFalse(termine["Vortrag"]["ganztaegig"])
+
+    def test_craft_studio_all_day(self):
+        # Cursor-Prüfung 21.12.: Craft Studio direkt prüfen (Auszug tests/fixtures/craft_studio_kalender.json)
+        daten = json.loads((FIXTURES / "craft_studio_kalender.json").read_text(encoding="utf-8"))
+        heute, ende = date(2026, 11, 25), date(2027, 3, 25)
+        normal = craft_studio._termine_aus_daten(daten["slots"], daten["dienste"], heute, ende)
+        self.assertFalse(any("ganztaegig" in e for e in normal))
+        for antwort in daten["slots"]:
+            for slot in antwort.get("timeSlots") or []:
+                slot["allDay"] = True
+        ganz = craft_studio._termine_aus_daten(daten["slots"], daten["dienste"], heute, ende)
+        self.assertTrue(ganz)
+        self.assertTrue(all(e["ganztaegig"] is True and e["uhrzeit"] is None for e in ganz))
+
+    def test_rsh_ganztaegig_im_zeittext(self):
+        html = (FIXTURES / "rsh_hochschule_liste.html").read_text(encoding="utf-8")
+        normal = rsh_hochschule._termine_aus_html(html, date(2026, 11, 25), date(2027, 3, 25))
+        self.assertFalse(any("ganztaegig" in e for e in normal))
+        events = rsh_hochschule._termine_aus_html(html.replace("<span>19:30 Uhr</span>", "<span>ganztägig</span>"),
+                                                  date(2026, 11, 25), date(2027, 3, 25))
+        ganz = [e for e in events if "ganztaegig" in e]
+        self.assertTrue(ganz)
+        self.assertTrue(all(e["ganztaegig"] is True and e["uhrzeit"] is None for e in ganz))
+        self.assertTrue(all(e["uhrzeit"] for e in events if "ganztaegig" not in e))
 
     def test_zusammenfuehren_behaelt_ganztaegig(self):
         merged = _events_mergen(neu(quelle_name="Rausgegangen"), neu(ganztaegig=True))
@@ -107,8 +136,15 @@ class IsoUhrzeitTest(unittest.TestCase):
         self.assertIsNone(iso_uhrzeit("2026-12-19"))
         self.assertIsNone(iso_uhrzeit("Sa., 19.12.2026, 19.30 Uhr"))
 
+    def test_kunstpalast_behaelt_laufende_ausstellung(self):
+        # Prüfung 21.12.: Kunstpalast wie die anderen JSON-LD-Häuser (Plan 4.1), damit Wiedereinschalten genügt
+        html = ('<script type="application/ld+json">{"@type": "ExhibitionEvent", "name": "Schau", '
+                '"startDate": "2026-10-01", "endDate": "2027-02-01"}</script>')
+        events = kunstpalast._events_aus_json_ld(BeautifulSoup(html, "html.parser"), date(2026, 12, 21))
+        self.assertEqual([(e["datum"], e["datum_bis"], e["uhrzeit"]) for e in events], [("2026-10-01", "2027-02-01", None)])
+
     def test_haeuser(self):
-        for haus in (kunsthalle, filmmuseum, stadtbuechereien):
+        for haus in (kunsthalle, filmmuseum, stadtbuechereien, kunstpalast):
             self.assertEqual(haus._uhrzeit_parsen("2026-12-19T19:30:00+01:00"), "19:30", haus.__name__)
             self.assertEqual(haus._uhrzeit_parsen("Mo., 09.11.2026, 19.30 Uhr"), "19:30", haus.__name__)
             self.assertIsNone(haus._uhrzeit_parsen("2026-12-19"), haus.__name__)
@@ -120,7 +156,7 @@ class IsoUhrzeitTest(unittest.TestCase):
         self.assertIsNone(iso_tag("Sa., 19.12.2026"))
         html = ('<script type="application/ld+json">{"@type": "Event", "name": "Nachtführung", '
                 '"startDate": "2026-12-19T23:30:00Z"}</script>')
-        for haus in (kunsthalle, filmmuseum, stadtbuechereien):
+        for haus in (kunsthalle, filmmuseum, stadtbuechereien, kunstpalast):
             events = haus._events_aus_json_ld(BeautifulSoup(html, "html.parser"), date(2026, 12, 18))
             self.assertEqual([(e["datum"], e["uhrzeit"]) for e in events], [("2026-12-20", "00:30")], haus.__name__)
 

@@ -107,7 +107,8 @@ class NachladenTest(unittest.TestCase):
     def tearDown(self):
         vf._GELADEN["cache"] = None
 
-    def test_geaenderte_zuerst_dann_ausstellungen_dann_seiten_ohne_termine(self):
+    def test_nachladen_vor_den_geaenderten(self):
+        # Prüfung 21.12.: Nachladen hat einen festen Vorrang vor den geänderten Seiten (sonst kam es nie dran)
         alt_ausstellung = {"name": "A", "category": {"rootlineNames": ["Event", "Ausstellung"]}, "datesCache": [{"date": "x"}]}
         alt_kaputt = {"name": "K", "category": {"rootlineNames": ["Event", "Konzert"]}, "datesCache": []}
         alt_gut = {"name": "G", "category": {"rootlineNames": ["Event", "Konzert"]}, "datesCache": [{"date": "x"}]}
@@ -125,10 +126,32 @@ class NachladenTest(unittest.TestCase):
         with mock.patch.object(vf, "_abrufen", abrufen), mock.patch.object(vf, "_cache_laden", lambda: dict(vorhanden)), \
                 mock.patch.object(vf, "_cache_speichern", lambda c: None), mock.patch.object(vf, "MAX_NEU_JE_LAUF", 3):
             ergebnis = asyncio.run(vf.seiten_laden())
-        self.assertEqual(abrufe[1:], ["https://v/event/neu", "https://v/event/a", "https://v/event/k"])
+        self.assertEqual(abrufe[1:], ["https://v/event/a", "https://v/event/k", "https://v/event/neu"])
         self.assertIn("firstDate", ergebnis["https://v/event/a"]["roh"])
         self.assertEqual(ergebnis["https://v/event/a"]["lastmod"], "1")
         self.assertNotIn("firstDate", ergebnis["https://v/event/g"]["roh"])  # funktioniert, bleibt
+
+    def test_volles_kontingent_laesst_nachladen_trotzdem_zu(self):
+        alt_ausstellung = {"name": "A", "category": {"rootlineNames": ["Event", "Ausstellung"]}, "datesCache": [{"date": "x"}]}
+        vorhanden = {"https://v/event/a": {"lastmod": "1", "roh": alt_ausstellung}}
+        geaendert = {f"https://v/event/n{i}": f"2{i}" for i in range(10)}
+        urls = {**geaendert, "https://v/event/a": "3"}  # die Ausstellung selbst hat auch einen neuen Stand
+        sitemap = "<urlset>" + "".join(f"<url><loc>{u}</loc><lastmod>{m}</lastmod></url>" for u, m in urls.items()) + "</urlset>"
+        abrufe = []
+
+        async def abrufen(_client, url):
+            abrufe.append(url)
+            return sitemap if url == vf.SITEMAP_URL else seite(VORLAGE["bierbrauer"]["event"])
+
+        with mock.patch.object(vf, "_abrufen", abrufen), mock.patch.object(vf, "_cache_laden", lambda: dict(vorhanden)), \
+                mock.patch.object(vf, "_cache_speichern", lambda c: None), mock.patch.object(vf, "MAX_NEU_JE_LAUF", 3), \
+                mock.patch.object(vf, "NACHLADEN_VORRANG", 1):
+            ergebnis = asyncio.run(vf.seiten_laden())
+        self.assertEqual(abrufe[1], "https://v/event/a")
+        self.assertEqual(abrufe.count("https://v/event/a"), 1)  # neuer lastmod übernommen, kein zweiter Abruf
+        self.assertEqual(ergebnis["https://v/event/a"]["lastmod"], "3")
+        self.assertIn("firstDate", ergebnis["https://v/event/a"]["roh"])
+        self.assertEqual(len(abrufe), 1 + 3)
 
 
 KUNSTSAMMLUNG = {"titel": "Franz Marc. Die Suche nach einer besseren Welt", "ort": "K20 Grabbeplatz",

@@ -369,6 +369,9 @@ def _kandidaten(sitemap: str, alle: bool = True) -> dict[str, str]:
 # Höchstens so viele Seiten je Lauf neu laden (je ≈ 1,5 MB, 2 s Pause): Beim ersten Lauf mit allen ≈ 780 Eventseiten
 # verteilt sich das Nachladen auf zwei, drei Läufe statt den Lauf um 40 Minuten zu verlängern (Plan Quellen-Ausbau 5.3)
 MAX_NEU_JE_LAUF = 200
+# Davon fest vorweg für das einmalige Nachladen (Ausstellungen ohne Laufzeit, Seiten ohne Termine): Im Rest des
+# Kontingents kamen sie nie dran, weil jeder Lauf über 200 geänderte Seiten hat (20.12.: „0 von 19 nachgeladen“)
+NACHLADEN_VORRANG = 30
 
 # Ein Lauf lädt die Seiten nur einmal, auch wenn Kalender- und Führungs-Scraper sie beide brauchen
 _GELADEN: dict = {"cache": None}
@@ -396,6 +399,37 @@ async def seiten_laden() -> dict:
                 logger.error("%s: Sitemap fehlt oder ist unvollständig – nutze den Zwischenspeicher", QUELLE_NAME)
                 kandidaten = {**{url: e.get("lastmod", "") for url, e in cache.items()}, **kandidaten}
             logger.info("%s: %d Eventseiten in der Sitemap", QUELLE_NAME, len(kandidaten))
+
+            # Ausstellungs-Seiten aus der Zeit vor den Laufzeit-Feldern und Seiten, die nach der Format-Änderung vom
+            # 18.12.2026 ohne Termine gelesen wurden, einmal nachladen (Plan Ausstellungen 4.1, Nr. 27). CACHE_VERSION
+            # bleibt: eine neue Version leerte den ganzen Zwischenspeicher. Bis eine Seite nachgeladen ist, bleiben ihre
+            # Tageszeilen. Bis zu NACHLADEN_VORRANG Seiten VOR den geänderten (sonst blieben sie liegen, Prüfung
+            # 21.12.), der Rest danach im Rest des Kontingents.
+            nachladen = [url for url, e in cache.items()
+                         if url in kandidaten and ausstellung_ohne_spanne(e.get("roh"))]
+            nachladen += [url for url, e in cache.items()
+                          if url in kandidaten and url not in nachladen and ohne_termine_gelesen(e.get("roh"))]
+            erledigt: set[str] = set()
+
+            async def nachladen_bis(grenze: int) -> None:
+                nonlocal neu_geladen
+                for url in nachladen:
+                    if neu_geladen >= grenze:
+                        break
+                    if url in erledigt:
+                        continue
+                    seite = await _abrufen(client, url)
+                    roh = _event_lesen(seite, url) if seite else None
+                    erledigt.add(url)
+                    if roh is None:
+                        continue  # nächster Lauf versucht erneut; der alte Stand bleibt
+                    # frisch gelesen = aktueller Stand der Seite; die Schleife der geänderten Seiten lädt sie nicht noch mal
+                    cache[url] = {**cache[url], "roh": roh, "lastmod": kandidaten.get(url) or cache[url].get("lastmod", "")}
+                    neu_geladen += 1
+                    if neu_geladen % 10 == 0:
+                        _cache_speichern(cache)
+
+            await nachladen_bis(min(NACHLADEN_VORRANG, MAX_NEU_JE_LAUF))
 
             offen = 0
             for url, lastmod in sorted(kandidaten.items(), key=lambda kv: kv[1], reverse=True):
@@ -430,28 +464,10 @@ async def seiten_laden() -> dict:
                 logger.info("%s: %d geänderte Seiten warten auf den nächsten Lauf (Grenze %d je Lauf)",
                             QUELLE_NAME, offen, MAX_NEU_JE_LAUF)
 
-            # Ausstellungs-Seiten aus der Zeit vor den Laufzeit-Feldern einmal nachladen – erst NACH den geänderten
-            # Seiten, nur im Rest des Kontingents (Plan Ausstellungen 4.1, Nr. 27). CACHE_VERSION bleibt: eine neue
-            # Version leerte den ganzen Zwischenspeicher. Bis eine Seite nachgeladen ist, bleiben ihre Tageszeilen.
-            # Danach Seiten, die nach der Format-Änderung vom 18.12.2026 ohne Termine gelesen wurden
-            nachladen = [url for url, e in cache.items()
-                         if url in kandidaten and ausstellung_ohne_spanne(e.get("roh"))]
-            nachladen += [url for url, e in cache.items()
-                          if url in kandidaten and url not in nachladen and ohne_termine_gelesen(e.get("roh"))]
-            nachgeladen = 0
-            for url in nachladen:
-                if neu_geladen >= MAX_NEU_JE_LAUF:
-                    break
-                seite = await _abrufen(client, url)
-                roh = _event_lesen(seite, url) if seite else None
-                if roh is None:
-                    continue  # nächster Lauf versucht erneut; der alte Stand bleibt
-                cache[url] = {**cache[url], "roh": roh}
-                neu_geladen += 1
-                nachgeladen += 1
-                if neu_geladen % 10 == 0:
-                    _cache_speichern(cache)
+            await nachladen_bis(MAX_NEU_JE_LAUF)
             if nachladen:
+                nachgeladen = sum(1 for u in erledigt if not (ausstellung_ohne_spanne(cache[u].get("roh"))
+                                                             or ohne_termine_gelesen(cache[u].get("roh"))))
                 logger.info("%s: %d von %d Seiten nachgeladen (Ausstellungen ohne Laufzeit, Seiten ohne Termine)",
                             QUELLE_NAME, nachgeladen, len(nachladen))
     except Exception as fehler:

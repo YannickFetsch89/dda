@@ -27,6 +27,12 @@ class LaufzeitPromptTest(unittest.TestCase):
         self.assertIn("1. Thomas Schütte | Ort: K21 Ständehaus | ", p)
         self.assertNotIn("Laufzeit", p)
 
+    def test_hinweis_nur_bei_kultur(self):
+        # Tonhalle-Konzertreihe: Laufzeit steht da, der Ausstellungs-Hinweis nicht (Prüfung 21.12.)
+        p = prompt_bauen("musik", OPTIONEN, [ev(titel="Von Sternen zu Stars", datum="2026-11-06", datum_bis="2027-07-12")])
+        self.assertIn("Laufzeit: 06.11.2026–12.07.2027", p)
+        self.assertNotIn("fast immer eine Ausstellung", p)
+
     def test_kurze_spanne_ohne_hinweis(self):
         # Zweitägiger Markt: Laufzeit steht da, der Ausstellungs-Hinweis nicht
         p = prompt_bauen("kultur", OPTIONEN, [ev(titel="Adventsmarkt", datum="2026-11-28", datum_bis="2026-11-29")])

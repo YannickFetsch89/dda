@@ -82,7 +82,9 @@ def prompt_bauen(kategorie: str, optionen: list[dict], events: list[dict]) -> st
         beschreibung = re.sub(r"\s+", " ", e.get("beschreibung") or "")[:220]
         zeilen.append(f"{nr}. {e.get('titel') or ''} | Ort: {e.get('ort') or '-'}{laufzeit_text(e)} | {beschreibung}")
     hinweis = ""
-    if any(laufzeit_tage(e) >= LANGLAEUFER_TAGE for e in events):
+    # Nur bei Kultur (dort gibt es „ausstellungen“): bei Musik sind lange Laufzeiten Konzertreihen der Tonhalle, die
+    # der Hinweis („kein Konzert“) zu „keine“ triebe (Prüfung 21.12.)
+    if kategorie == "kultur" and any(laufzeit_tage(e) >= LANGLAEUFER_TAGE for e in events):
         hinweis = ("\nLäuft ein Event über eine Woche oder länger (Laufzeit), ist es fast immer eine Ausstellung, Schau "
                    "oder ein Dauerangebot – kein einzelner Auftritt, keine Lesung, kein Vortrag, kein Konzert. Ein "
                    "Personenname als Titel ist dann meist der Name der ausstellenden Künstlerin oder des Künstlers.\n")

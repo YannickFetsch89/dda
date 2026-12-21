@@ -246,3 +246,18 @@ describe("/ausstellungen (4.5)", () => {
     expect(quelle("components/rahmen.tsx")).toContain('href="/ausstellungen"');
   });
 });
+
+describe("Automatisch ganztägig nur ohne Konzertreihen und Spielzeiten (Prüfung 21.12., D29)", () => {
+  const reihe = { datum: "2026-11-06", datum_bis: "2027-07-12", uhrzeit: null, kategorie: "musik" } as const;
+  it("Tonhalle-Reihe (Musik) und Varieté-Show (Comedy) sind nicht ganztägig", () => {
+    expect(istGanztaegig(reihe)).toBe(false);
+    expect(istGanztaegig({ ...reihe, kategorie: "kultur", unterkategorie: "comedy" })).toBe(false);
+    expect(istGanztaegig({ ...reihe, kategorie: "kultur", unterkategorie: "theater" })).toBe(false);
+  });
+  it("Ausstellung, Kultur ohne Unterkategorie und Familie bleiben ganztägig; Wahl ja gilt auch bei Musik", () => {
+    expect(istGanztaegig({ ...reihe, kategorie: "kultur", unterkategorie: "ausstellungen" })).toBe(true);
+    expect(istGanztaegig({ ...reihe, kategorie: "kultur" })).toBe(true);
+    expect(istGanztaegig({ ...reihe, kategorie: "outdoor" })).toBe(true);
+    expect(istGanztaegig({ ...reihe, ganztaegig: true })).toBe(true);
+  });
+});
