@@ -614,6 +614,8 @@ Regeln für beide Seiten:
 | S4/5 | Cursor | – | – | Prüfung Schritt 4 + 5 inkl. D13–D18 und SQL 4.6 | keine Befunde; Bericht `docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md` | pushfähig: ja |
 | S6 | Cursor | 41 | mittel | Prüfung Schritt 6, 4.7 | Wochenend-Tipps: `vergangeneWochenendEvents` lud nur `datum ≥ Freitag`; eine laufende Ausstellung vom Freitag fehlte am Samstag in `benutzt` und kam wieder; `/wochenende` übergab die vergangenen Tage nicht | angenommen, behoben: Abfrage zusätzlich `datum_bis ≥ Freitag` (Beginn vor heute); `/wochenende` rechnet mit den vergangenen Tagen, zeigt sie aber wie bisher nicht; Tests mit Sa/So und Gegenprobe |
 | S6 | Cursor | 42 | mittel | Prüfung Schritt 6, Admin | Rückgängig der ersten Wahl „ganztägig“ (vorher `null`) wurde zu leerem Text und von `eingabenPruefen` abgewiesen | angenommen, behoben: `alsEingabe` lässt `null` für `ganztaegig`, `eingabenPruefen` nimmt leeren Text als automatisch; Tests mit Gegenprobe |
+| S7 | Cursor | 43 | mittel | Prüfung Schritt 7 (SQL nach Ausführung) | Titelregel prüft weder Ort noch Haus: ein gleichnamiger vergangener Termin („Franz Marc“) an einem anderen Ort würde auf die Kunstsammlung umgeleitet | angenommen, behoben: Titelregel nur, wenn Ort/Adresse das Haus nennt (K20, K21, Kunstsammlung, Grabbeplatz, Ständehaus) oder kein Ort bekannt ist („Düsseldorf“ ohne Adresse). Die Ausführung vom 21.12. betraf das nicht: die 32 Titel-Treffer waren laut Simulation vorher Rausgegangen mit Ort K20/K21 und die VisitDüsseldorf-/Kulturportal-Seiten der Ausstellungen |
+| S7 | Cursor | 44 | niedrig | Prüfung Schritt 7, Kontrolle | Kontrolle der Weiterleitungen sah nur Zeilen mit der Seite der Ausstellung, nicht die Titel-Treffer | angenommen, behoben: Kontrolle nimmt dieselbe Auswahl wie Teil 2 (ausgeblendet, ohne Weiterleitung) |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -986,7 +988,7 @@ Beginn: Schütte-Eröffnung 13.11.).
 | D24 | Ausgeblendet wird mit **301 auf die Ausstellung** (`event_seo_entscheidungen`), nicht nur `abgelehnt = true`; dazu auch **Tageszeilen anderer Quellen** mit gleichem Titel (oder nur dem Teil vor dem ersten Punkt: „Franz Marc“) und einem Tag in der Laufzeit | Nur ausgeblendet liefen die Adressen auf 404; der 301 hält Links und Index bei der laufenden Ausstellung (wie die Tageszeilen-SQL aus Schritt 5). Die Rausgegangen-/VisitDüsseldorf-Tageszeilen derselben Ausstellungen zeigen sonst weiter „bereits stattgefunden“ – genau das soll Q5 verhindern |
 | D25 | Dieselbe SQL setzt bei den Kunstsammlung-Ausstellungen die Unterkategorie **„ausstellungen“** (Schütte und Phillips standen auf „lesungen“), außer die Redaktion hat das Feld selbst gesetzt | Die KI sieht nur „Thomas Schütte · K21“ und rät „Lesung“. Die Pipeline füllt nur leere Unterkategorien, der Wert bleibt also stehen. Ursache (die KI kennt die Laufzeit nicht) ist nicht behoben – Vorschlag für später: Laufzeit im Prompt nennen |
 
-Cursor-Prüfauftrag:
+Cursor-Prüfauftrag (erste Runde):
 
 ```
 Prüfe auf dem Branch claude/fork-scraper-6874a2 die SQL database/ausstellungen_aufraeumen_2026-12-21.sql
@@ -1002,6 +1004,23 @@ Belege mit Datei:Zeile, Befunde ab 43 mit Schwere und Vorschlag.
 4. Unterkategorie (D25): Feldschutz redaktion_felder, Pipeline pipeline/unterkategorien.py überschreibt nicht.
 5. Postgres-Syntax (Supabase, Postgres 15): datenändernde CTEs, DISTINCT ON, regexp_replace mit Umlauten.
 Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-7-2026-12-21.md und gib an: „pushfähig: ja/nein“.
+```
+
+Cursor 21.12. (nachträglich, SQL lief schon): „pushfähig: nein“, Nr. 43 und 44 (Anhang B), beide in der SQL-Datei
+behoben. Teil 2 muss nicht erneut laufen (die Regel wird nur enger); die neue Kontrolle kann zur Bestätigung einmal laufen.
+Nachprüfauftrag:
+
+```
+Prüfe auf dem Branch claude/fork-scraper-6874a2 nach, ob die Befunde 43 und 44 aus
+docs/cursor-pruefung-ausstellungen-schritt-7-2026-12-21.md in database/ausstellungen_aufraeumen_2026-12-21.sql behoben
+sind (Diff gegen c759835). Kein Code ändern. Belege mit Datei:Zeile, neue Befunde ab 45 mit Schwere und Vorschlag.
+1. Nr. 43: Ort-/Hausbedingung der Titelregel in Teil 1, Teil 2 und Kontrolle gleich? Zu eng oder zu weit (Rausgegangen
+   „K20 Grabbeplatz / Kunstsammlung NRW“, „K21 / Kunstsammlung NRW“, VisitDüsseldorf/Kulturportal „Düsseldorf“ ohne
+   Adresse; Umlaut in „Ständehaus“ mit ~*)?
+2. Nr. 44: ohne_ziel nimmt dieselbe Auswahl wie Teil 2 (auch Titel-Treffer); falsche Alarme durch früher aus anderem Grund
+   ausgeblendete Zeilen?
+3. Hätte die Ausführung vom 21.12. (alte Fassung) nach den Daten in Anhang D „Schritt 7“ etwas Falsches getroffen?
+Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“.
 ```
 
 ## Historie
@@ -1049,3 +1068,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-7-2026-12-2
 - 21.12.2026: SQL `ganztaegig_2026-12-21.sql` und `ausstellungen_visit_tageszeilen_2026-12-18.sql` ausgeführt (Kontrolle ok; 3 Bücherei-Ausstellungen, 92 Tageszeilen mit 301); Schritt 6 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy 50776219719 ok). Live: `/ausstellungen` 200, Franz Marc „ganztägig · läuft bis 24.01.“, Sitemap-Eintrag, 301 der Tageszeilen. Offen: Schritt 7.
 - 21.12.2026: Schritt 7 gebaut: `database/ausstellungen_aufraeumen_2026-12-21.sql` (104 Altzeilen → 301, Unterkategorie Schütte/Phillips; D24, D25); Cursor-Prüfung und Ausführung stehen aus.
 - 21.12.2026: `ausstellungen_aufraeumen_2026-12-21.sql` vom Auftraggeber ausgeführt (Kontrolle 4× ok): 104 Weiterleitungen, Unterkategorie der vier Ausstellungen „ausstellungen“; live 301 geprüft (nach dem 10-Minuten-Zwischenspeicher). Cursor-Prüfung folgt nachträglich.
+- 21.12.2026: Cursor-Prüfung Schritt 7 „pushfähig: nein“ (Nr. 43, 44); beide in der SQL-Datei behoben (Titelregel an Haus/Ort gebunden, Kontrolle vollständig), Nachprüfauftrag in Anhang D.

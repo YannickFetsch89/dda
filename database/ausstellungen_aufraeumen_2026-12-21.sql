@@ -14,7 +14,9 @@
 -- - Altzeile: sichtbar, ohne datum_bis, vor heute, und entweder
 --   a) gleiche Seite (quelle_url) wie die Ausstellung – die Laufdatum-Zeilen der Kunstsammlung (Plan 4.6), oder
 --   b) gleicher Titel (ohne Satzzeichen, oder nur der Teil vor dem ersten Punkt: „Franz Marc“) und Tag in der Laufzeit,
---      aus beliebiger Quelle (Rausgegangen, VisitDüsseldorf, Kulturportal) – Umsetzungsnotiz D24.
+--      aus beliebiger Quelle (Rausgegangen, VisitDüsseldorf, Kulturportal) – Umsetzungsnotiz D24 –, und Ort oder Adresse
+--      nennt das Haus (K20, K21, Kunstsammlung, Grabbeplatz, Ständehaus) oder es ist kein Ort bekannt („Düsseldorf“
+--      ohne Adresse, so liefern VisitDüsseldorf und Kulturportal) – Cursor-Befund 43.
 --   Führungen, Workshops, Eröffnungen haben eigene Titel oder liegen vor dem Beginn und bleiben.
 -- Ausgeblendet heißt abgelehnt = true plus 301 auf die Ausstellung (event_seo_entscheidungen, wie
 -- ausstellungen_visit_tageszeilen_2026-12-18.sql; D24), damit die Adressen nicht ins Leere (404) laufen.
@@ -38,7 +40,11 @@ treffer AS (
   JOIN public.events d ON d.abgelehnt = false AND d.id <> s.id AND d.datum_bis IS NULL AND d.datum < CURRENT_DATE
    AND (d.quelle_url = s.quelle_url
         OR (d.datum BETWEEN s.datum AND s.datum_bis
-            AND regexp_replace(lower(d.titel), '[^a-z0-9äöüß]', '', 'g') IN (s.t_voll, s.t_kurz)))
+            AND regexp_replace(lower(d.titel), '[^a-z0-9äöüß]', '', 'g') IN (s.t_voll, s.t_kurz)
+            -- Haus der Kunstsammlung oder kein Ort bekannt („Düsseldorf“ ohne Adresse, VisitDüsseldorf/Kulturportal);
+            -- ein gleichnamiger Termin an einem anderen Ort bleibt (Cursor-Befund 43)
+            AND (concat_ws(' ', d.ort, d.adresse) ~* '(K20|K21|Kunstsammlung|Grabbeplatz|Ständehaus)'
+                 OR (d.ort = 'Düsseldorf' AND COALESCE(d.adresse, '') = ''))))
   ORDER BY d.id, (d.quelle_url = s.quelle_url) DESC
 )
 SELECT ausstellung, ausstellung_slug, grund, quelle_name, count(*) AS ausblenden,
@@ -64,7 +70,11 @@ treffer AS (
   JOIN public.events d ON d.abgelehnt = false AND d.id <> s.id AND d.datum_bis IS NULL AND d.datum < CURRENT_DATE
    AND (d.quelle_url = s.quelle_url
         OR (d.datum BETWEEN s.datum AND s.datum_bis
-            AND regexp_replace(lower(d.titel), '[^a-z0-9äöüß]', '', 'g') IN (s.t_voll, s.t_kurz)))
+            AND regexp_replace(lower(d.titel), '[^a-z0-9äöüß]', '', 'g') IN (s.t_voll, s.t_kurz)
+            -- Haus der Kunstsammlung oder kein Ort bekannt („Düsseldorf“ ohne Adresse, VisitDüsseldorf/Kulturportal);
+            -- ein gleichnamiger Termin an einem anderen Ort bleibt (Cursor-Befund 43)
+            AND (concat_ws(' ', d.ort, d.adresse) ~* '(K20|K21|Kunstsammlung|Grabbeplatz|Ständehaus)'
+                 OR (d.ort = 'Düsseldorf' AND COALESCE(d.adresse, '') = ''))))
   ORDER BY d.id, (d.quelle_url = s.quelle_url) DESC
 ),
 uk_neu AS (  -- Unterkategorie der Ausstellung (D25)
@@ -96,14 +106,22 @@ offen AS (  -- Altzeilen, die Teil 2 hätte ausblenden müssen
   JOIN public.events d ON d.abgelehnt = false AND d.id <> s.id AND d.datum_bis IS NULL AND d.datum < CURRENT_DATE
    AND (d.quelle_url = s.quelle_url
         OR (d.datum BETWEEN s.datum AND s.datum_bis
-            AND regexp_replace(lower(d.titel), '[^a-z0-9äöüß]', '', 'g') IN (s.t_voll, s.t_kurz)))
+            AND regexp_replace(lower(d.titel), '[^a-z0-9äöüß]', '', 'g') IN (s.t_voll, s.t_kurz)
+            -- Haus der Kunstsammlung oder kein Ort bekannt („Düsseldorf“ ohne Adresse, VisitDüsseldorf/Kulturportal);
+            -- ein gleichnamiger Termin an einem anderen Ort bleibt (Cursor-Befund 43)
+            AND (concat_ws(' ', d.ort, d.adresse) ~* '(K20|K21|Kunstsammlung|Grabbeplatz|Ständehaus)'
+                 OR (d.ort = 'Düsseldorf' AND COALESCE(d.adresse, '') = ''))))
 ),
-ohne_ziel AS (  -- ausgeblendete Altzeilen der Kunstsammlung-Seiten ohne Weiterleitung
-  SELECT d.id
-  FROM public.events d
-  LEFT JOIN public.event_seo_entscheidungen z ON z.event_id = d.id AND z.aktion = 'weiterleiten'
-  WHERE d.abgelehnt = true AND d.datum_bis IS NULL AND z.event_id IS NULL
-    AND d.quelle_url IN (SELECT quelle_url FROM spanne)
+ohne_ziel AS (  -- ausgeblendete Altzeilen (gleiche Seite oder gleicher Titel) ohne Weiterleitung (Cursor-Befund 44)
+  SELECT DISTINCT d.id
+  FROM spanne s
+  JOIN public.events d ON d.abgelehnt = true AND d.id <> s.id AND d.datum_bis IS NULL AND d.datum < CURRENT_DATE
+   AND (d.quelle_url = s.quelle_url
+        OR (d.datum BETWEEN s.datum AND s.datum_bis
+            AND regexp_replace(lower(d.titel), '[^a-z0-9äöüß]', '', 'g') IN (s.t_voll, s.t_kurz)
+            AND (concat_ws(' ', d.ort, d.adresse) ~* '(K20|K21|Kunstsammlung|Grabbeplatz|Ständehaus)'
+                 OR (d.ort = 'Düsseldorf' AND COALESCE(d.adresse, '') = ''))))
+  WHERE NOT EXISTS (SELECT 1 FROM public.event_seo_entscheidungen z WHERE z.event_id = d.id AND z.aktion = 'weiterleiten')
 )
 SELECT 'Altzeilen ausgeblendet' AS pruefung,
        CASE WHEN (SELECT count(*) FROM offen) = 0 THEN 'ok'
@@ -111,7 +129,7 @@ SELECT 'Altzeilen ausgeblendet' AS pruefung,
 UNION ALL
 SELECT 'Weiterleitungen vorhanden',
        CASE WHEN (SELECT count(*) FROM ohne_ziel) = 0 THEN 'ok'
-            ELSE (SELECT count(*) FROM ohne_ziel) || ' ausgeblendete Altzeilen ohne Weiterleitung – bitte ansehen' END
+            ELSE (SELECT count(*) FROM ohne_ziel) || ' ausgeblendete Altzeilen ohne Weiterleitung – bitte ansehen (evtl. früher aus anderem Grund ausgeblendet)' END
 UNION ALL
 SELECT 'Unterkategorie der Ausstellungen',
        CASE WHEN NOT EXISTS (SELECT 1 FROM spanne WHERE unterkategorie IS DISTINCT FROM 'ausstellungen'
