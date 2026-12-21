@@ -116,7 +116,7 @@ export function istGanztaegig(e: Pick<DddEvent, "datum" | "datum_bis" | "kategor
  */
 export function ganztaegigAnzeigen(e: Partial<DddEvent>): boolean {
   if (!e.datum || !e.kategorie || e.uhrzeit_hinweis) return false;
-  return istGanztaegig({ datum: e.datum, datum_bis: e.datum_bis ?? null, kategorie: e.kategorie, uhrzeit: e.uhrzeit ?? null, ganztaegig: e.ganztaegig, uhrzeiten: e.uhrzeiten });
+  return istGanztaegig({ datum: e.datum, datum_bis: e.datum_bis ?? null, kategorie: e.kategorie, uhrzeit: e.uhrzeit ?? null, ganztaegig: e.ganztaegig, uhrzeiten: e.uhrzeiten, unterkategorie: e.unterkategorie });
 }
 
 /**

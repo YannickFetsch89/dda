@@ -631,6 +631,7 @@ Regeln für beide Seiten:
 | P21 | Cursor | 54 | niedrig | Gesamtprüfung 21.12., Plantext | Kopf, 4.4, 4.7, 4.8, Abschnitt 6 und Historie mit altem Stand | angenommen: sichtbare Vermerke an den Stellen (nicht still umgeschrieben) |
 | P21 | Cursor | 55 | – | Gesamtprüfung 21.12., live | „Heavy Hearts“ (salonj75) auf `/ausstellungen` mit „läuft bis 08.01.“ – echte Laufzeit? | geprüft: Event-Meldung, Gruppenausstellung 11.12.2026–08.01.2027, Unterkategorie „ausstellungen“ – richtig, keine Änderung |
 | P21 | Cursor | – | – | Gesamtprüfung 21.12., Q1 | Zweiter Häuser-Schritt (Goethe-Museum, Hombroich, OSLM u. a.) entschieden, aber nicht geplant | offen: eigener Plan, Vorschlag an den Auftraggeber |
+| D29–32 | Cursor | 56 | mittel | Prüfung D29–D32 (`docs/cursor-pruefung-ausstellungen-d29-d32-2026-12-21.md`) | `ganztaegigAnzeigen` gab die Unterkategorie nicht an `istGanztaegig` weiter: Comedy-/Bühnen-Laufzeit ohne Uhrzeit zeigte in Meta-Zeile, Zeitspalte und Eventseite weiter „ganztägig“ | angenommen, behoben: Unterkategorie durchgereicht (`web/lib/datum.ts`); Tests über `metaZeile`, `zeitKurz`, `zeitLang`, `ganztaegigAnzeigen` mit Gegenprobe |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -1071,6 +1072,20 @@ Kein Code ändern. Belege mit Datei:Zeile, neue Befunde ab 56 mit Schwere und Vo
 Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-d29-d32-2026-12-21.md und gib an: „pushfähig: ja/nein“.
 ```
 
+Cursor 21.12.: „pushfähig: nein“, Nr. 56 (Anhang B) – behoben. Nachprüfauftrag:
+
+```
+Prüfe auf dem Branch claude/fork-scraper-6874a2 nach, ob Befund 56 aus
+docs/cursor-pruefung-ausstellungen-d29-d32-2026-12-21.md behoben ist (Diff gegen 5395007). Kein Code ändern. Belege mit
+Datei:Zeile, neue Befunde ab 57 mit Schwere und Vorschlag.
+1. web/lib/datum.ts ganztaegigAnzeigen reicht unterkategorie an istGanztaegig weiter; gibt es weitere Stellen, die
+   „ganztägig“ ohne Unterkategorie berechnen (TS: termine.ts, metaZeile, Eventseite, social-auswahl, ableitungen.ts;
+   Python: pipeline/ganztaegig.py, meldung_mail.py, social.py)?
+2. Tests web/tests/ganztaegig-ausstellungen.test.ts „Anzeige folgt D30“: prüfen sie Meta-Zeile, Zeitspalte und
+   Eventseiten-Logik?
+Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -1122,3 +1137,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-d29-d32-2026-12-21.
 - 21.12.2026: D27 („ganztägig“ aus den Scrapern) und D28 (ISO-Uhrzeit) umgesetzt; mit D26 auf Auftrag des Auftraggebers auf den Hauptbranch gepusht.
 - 21.12.2026: Cursor-Prüfung D27/D28 „pushfähig: ja“, Befunde 47 (ISO-Tag mit Zeitzone) und 48 (Doku „schreibt nie“) behoben.
 - 21.12.2026: Selbstprüfung (Claude) und Cursor-Gesamtprüfung: Schritt 5 wirkt live nicht (Nr. 49), „ganztägig“ bei Konzertreihen (Nr. 50), D26-Hinweis zu breit (Nr. 51), dazu Nr. 52–55. Auftraggeber: „1-3 beheben“. D29–D32 umgesetzt, Plantext mit Vermerken nachgezogen, nicht gepusht; Prüfauftrag in Anhang D.
+- 21.12.2026: Cursor-Prüfung D29–D32 „pushfähig: nein“ (Nr. 56: Anzeige ohne Unterkategorie); behoben, Nachprüfauftrag in Anhang D.

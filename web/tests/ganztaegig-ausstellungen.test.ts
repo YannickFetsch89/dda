@@ -261,3 +261,20 @@ describe("Automatisch ganztägig nur ohne Konzertreihen und Spielzeiten (Prüfun
     expect(istGanztaegig({ ...reihe, ganztaegig: true })).toBe(true);
   });
 });
+
+describe("Anzeige folgt D30 (Cursor-Befund 56)", () => {
+  const HEUTE = "2026-12-21";
+  const show = ev({ id: "schmaeh", titel: "Leise rieselt der Schmäh", datum: "2026-11-20", datum_bis: "2027-01-10", uhrzeit: null, kategorie: "kultur", unterkategorie: "comedy" });
+  it("Comedy-Laufzeit ohne Uhrzeit: kein „ganztägig“ in Meta-Zeile, Zeitspalte und Eventseite", () => {
+    expect(ganztaegigAnzeigen(show)).toBe(false);
+    expect(metaZeile(show, HEUTE)).toBe("läuft bis 10.01.");
+    expect(zeitKurz(show)).toBeNull();
+    expect(zeitLang(show)).toBeNull();
+  });
+  it("dieselbe Laufzeit als Ausstellung bleibt „ganztägig“", () => {
+    const schau = { ...show, unterkategorie: "ausstellungen" };
+    expect(ganztaegigAnzeigen(schau)).toBe(true);
+    expect(metaZeile(schau, HEUTE)).toBe("ganztägig · läuft bis 10.01.");
+    expect(zeitKurz(schau)).toBe("ganztägig");
+  });
+});
