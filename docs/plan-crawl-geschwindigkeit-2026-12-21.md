@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 21.12.2026 · **Status:** Entwurf Runde 5 (Cursor P1–P13, N1–N10, R1–R9, S1–S6 eingearbeitet, F1–F6 beantwortet), wartet auf
-Cursor-Nachprüfung Runde 5 (Anhang E) und Freigabe · **Bereich:** Website (`web/`), SEO
+**Stand:** 21.12.2026 · **Status:** Entwurf Runde 6 (Cursor P, N, R, S, T1–T6 eingearbeitet, F1–F6 beantwortet), wartet auf
+Cursor-Nachprüfung Runde 6 (Anhang F) und Freigabe · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -158,19 +158,52 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   verworfene Variante B, die nur aus dem Arbeitsspeicher ausgeliefert hätte).
 - `connection()`, Server-`searchParams` und Uhrzeit dürfen in der Grenze nicht vorkommen – das deckt sich mit E3 und
   wird von `'navigation'` beim Build geprüft.
+- **Tags laufen anders als die Lebensdauer** (Cursor T1): Die Tags aller inneren Lader gehen an den Seiteneintrag
+  (`propagateCacheLifeAndTagsToRevalidateStore`, `collectResult`). Wird **irgendein** Tag eines Eintrags mit
+  `{ expire: 0 }` verworfen, ist der nächste Abruf blockierend (`areTagsExpired`). Regel deshalb: **Ein Tag, der an
+  einer gespeicherten Seite hängen kann, wird nur mit `'max'` verworfen – außer den Einzel-Tags je Datensatz (E5).**
+  Erlaubt mit `{ expire: 0 }` bleiben: `event-<id>`, `event-seite-<id>`, `ort-<id>`, `ort-seite-<id>`, `event-bild-<id>`,
+  `ort-foto:<slug>` (nur in Bild-Routen genutzt), `magazin` (nach dem Umbau unten an keiner gespeicherten Seite mehr),
+  `stadtereignisse` (lädt keine Seite der Gruppen 1–4). Ein Test durchsucht `web/app` nach allen
+  `revalidateTag(…, { expire: 0 })` und prüft den Tag gegen diese Liste. Spike Punkt 4 liest die Tags des gespeicherten
+  Eintrags aus der Ablage (Meta-Datei, Kopf `x-next-cache-tags`) und vergleicht sie mit der Liste.
+- **Magazin-Verweise auf Event-Seiten** (`components/magazin-verweise.tsx`, `ErwaehntImMagazin`): rufen heute
+  `beitraegeLaden()` (Tag `magazin`) auf – jede Event-Seite trüge damit `magazin`, und jede Veröffentlichung oder
+  Korrektur (`{ expire: 0 }` in `app/api/admin/magazin/…`) machte alle Event-Seiten kalt. Neu: eigener kleiner Lader
+  `magazinVerweiseLaden()` (eine Abfrage auf die veröffentlichten Beiträge mit den für Verweise nötigen Spalten,
+  `cacheLife` wie heute, **eigener Tag `magazin-verweise`**, ruft keinen Lader mit Tag `magazin`). Die Magazin-Routen
+  verwerfen `magazin` weiter mit `{ expire: 0 }` (Magazin-Seiten bleiben sofort aktuell, z. B. ist ein neuer Beitrag
+  sofort erreichbar) und zusätzlich `magazin-verweise` mit `'max'` (Event-Seiten zeigen einen neuen Verweis nach
+  ≈ 10 Minuten). Ebenso prüft Schritt 3 die Bausteine der Gruppen 2–4 auf Lader mit Tag `magazin`.
+- Über `rahmenDaten()` trägt jede Seite außerdem `events` und `orte` (Guide-Zahlen) – unkritisch, weil beide künftig nur
+  mit `'max'` verworfen werden.
 
 Das bleibt eine **Annahme aus dem Quelltext, die der Spike bestätigen muss** (Schritt 2, Punkte 3, 5 und 6). Erwarteter
 Antwort-Kopf genau `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`. Zeigt der Kopf einen anderen Wert oder
 fällt die Seite nach einem Neustart oder nach über einer Stunde Pause auf den langsamen Weg zurück: Rückfrage vor
 Gruppe 1, gemessener Kopf in die Historie.
 
-*Fehler beim Laden* (Cursor N4/R3/S4):
-- **Hauptdatensatz der Seite** (Einzel-Lader aus E5, `reiheLaden` bei Reihen, die Hauptliste bei Kategorie-, Stadtteil-
-  und Tagesseiten): unterscheidet **„nicht gefunden“** (`null` → `notFound()`) von **„nicht ladbar“** (fehlender
-  Client, Abfragefehler, Ausnahme, `fehler: true` → **werfen**). Das heutige Verhalten von `ortLaden`, `eventLaden`,
-  `reiheLaden` (bei Fehler `null`) wird dafür nicht übernommen – sonst entstünde bei einem Datenbankfehler eine
-  gespeicherte 404- oder Leerseite.
-- **Nebenblöcke** (Magazin-Verweise, Nähe, Cafés, ähnliche Orte, Programm): liefern bei Fehler wie heute einen leeren
+*Fehler beim Laden* (Cursor N4/R3/S4/T2):
+- **Hauptdatensatz der Seite** unterscheidet **„nicht gefunden“** (`null` → `notFound()`) von **„nicht ladbar“**
+  (fehlender Client, Abfragefehler, Ausnahme, `fehler: true`, **Beispieldaten** `quelle !== "supabase"` → **werfen**).
+  Das heutige Verhalten von `ortLaden`, `eventLaden`, `reiheLaden` (bei Fehler `null`) und der weiche Pfad von
+  `eventPoolLaden` (Beispieldaten) bzw. `fernPoolLaden` (leere Liste) werden dafür nicht übernommen – sonst entstünde
+  bei einem Datenbankfehler eine gespeicherte 404-, Beispiel- oder Leerseite. Je Route:
+
+  | Route | Hauptdatensatz (wirft bei Fehler) | Nebenblöcke (bei Fehler leer) |
+  |---|---|---|
+  | `/event/[kategorie]/[slug]` | `eventEinzelnLaden`; Pool für „heute“/abgelaufen (Beispieldaten → werfen) | Nachbarn, ähnliche Events, Clubs, Guide-Orte, Ticket-Quellen, Ortszeile, Weihnachtsmärkte, Magazin-Verweise |
+  | Restaurant, Kneipe, Club, Spielplatz, Weihnachtsmarkt `[slug]` | `ortEinzelnLaden` bzw. `ortLaden` (neu: wirft) | Nähe, ähnliche Orte, Cafés, Programm im Guide-Detail, „Zum Aufwärmen in der Nähe“ |
+  | `/orte/[slug]` | `spielstaetteLaden` **und das Programm** (`programmLaden`, `spielstaettenLaden`): Hauptinhalt; bei `fehler`/`listeFehler` wird geworfen, gespeichert wird weder der Hinweis „Programm gerade nicht verfügbar“ noch `noindex` | ähnliche Orte, Nähe |
+  | `/reihe/[slug]` | `reiheLaden` inkl. Termin-Abfrage (deren `error` wird neu ausgewertet) | – |
+  | `/kategorie/[slug]`, `/kategorie/[slug]/[unter]`, `/stadtteil/[slug]` | Pool (`eventPoolLaden`, Beispieldaten → werfen) | Guide-Kacheln, Magazin |
+  | `/tag/[datum]` | Pool bzw. hinter Tag 60 `fernPoolLaden` (Fehler → werfen, nicht leere Liste) | – |
+  | Guide-Stadtteilseiten (`/guides/{restaurants-cafes,kneipen-bars,clubs,spielplaetze}/stadtteil/[slug]`) | `hubOrteMitStatus` (`fehler: true` → werfen) | Events im Stadtteil |
+
+  Schritt 3 prüft die Tabelle je Route gegen den Code und trägt Abweichungen in die Historie ein.
+- **`rahmenDaten()`** behält den weichen Pfad (Leiste ohne Zahlen, Beispieldaten-Hinweis) und setzt auch auf dem
+  Fehlerpfad ausdrücklich `cacheLife("seite")` (Cursor Runde 5, Prüffrage 3).
+- **Nebenblöcke** (siehe Tabelle): liefern bei Fehler wie heute einen leeren
   Block. Bewusste Entscheidung: Ein Fehler in einem Nebenblock soll nicht die ganze Seite verhindern. Folge: Nach einem
   Datenbankfehler kann eine Seite bis zur nächsten Erneuerung (≈ 10 Minuten nach dem nächsten Abruf) ohne diesen Block
   gespeichert sein. Der kurze Fehler-Takt ihrer Lader (`KURZ`) wirkt innerhalb der äußeren Grenze nicht nach außen
@@ -224,13 +257,13 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   |---|---|---|---|
   | `events/[id]` | alle | das Event | Pfad |
   | `events/[id]` | `dublette` | das Event und das behaltene Event | Pfad, `body.behalten` |
-  | `orte/[id]` | bearbeiten, Bild, `score`, freigegebener `text`, `instagram` (übernehmen), `club`, `wm`, `spielplatz` | der Ort | Pfad |
+  | `orte/[id]` | bearbeiten, Bild, `bild_fokus`, `score`, freigegebener `text`, `instagram` (übernehmen), `club`, `wm`, `spielplatz` | der Ort | Pfad |
   | `orte/[id]` | `zuordnung_loesen` | der Ort, das gelöste Event | Pfad, Body |
   | `orte/[id]` | `schliessen`, `zusammenlegen` | der Ort, ggf. der zweite Ort, alle umgehängten Events | Pfad, Body; Event-IDs liest die Route **vor** der Änderung (`select id … where ort_id = …`) |
   | `meldungen` | `vorhanden` | das gemeldete Event | `ziel.id` |
   | `meldungen` | `freigeben` | neues Event (hat noch keinen Seiteneintrag) | Rückgabe von `freigeben`; Seiten-Tag nicht nötig, nur Sammel-Tag `'max'` |
   | `protokoll` | Rückgängig | `ziel_id` (Event oder Ort je `art`) | vorhandene Zeile |
-  | `vorschlaege/[id]` | je `art` | `dublette`: `behalten` und `dublette`; Gebiet/Adresse: `event`; `ort_id`: `event` und `ort_id`; Ortsname: alle IDs im Array `events` (und der Ort) | liest vor der Änderung `art, vorschlag` (`database/admin_vorschlaege_orte_2026-11-23.sql`) |
+  | `vorschlaege/[id]` | nur `annehmen` (bei `ablehnen` wird wie heute nichts geleert), je `art` | `dublette`: `behalten` und `dublette`; Gebiet/Adresse: `event`; `ort_id`: `event`, neuer Ort `ort_id` **und bisheriger Ort `bisher`** (falls gesetzt – sonst zeigt dessen Programm den Termin weiter); Ortsname: alle Event-IDs im Array `events` (keine Orts-Zeile betroffen; Reihen-Seiten über den Sammel-Tag `events`) | liest vor der Änderung `art, vorschlag` (`database/admin_vorschlaege_orte_2026-11-23.sql`, `pipeline/vorschlaege.py`) |
   | `vorschlaege/sammel` | je Vorschlag wie `vorschlaege/[id]` | Vereinigung über alle gewählten Vorschläge | liest zusätzlich die Spalte `vorschlag` der gewählten Zeilen (höchstens 200 Vorschläge, wie heute) |
   | `empfehlungen` | Tipp, Highlight, Top | das Event | Pfad (`flaggenUpdate` setzt nur dieses Event) |
 
@@ -241,8 +274,10 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   die dabei auffallen (Historie); Tests prüfen je Route und Aktion die gesetzten Tags.
   - Bild-Tags `event-bild-<id>`, `ort-foto:<slug>` bleiben `{ expire: 0 }`; ändert sich `bild_url` oder der
     Bildausschnitt, gehört das Event bzw. der Ort zu den geänderten IDs.
-  - `stadtereignisse` und Magazin-Tags betreffen die Gruppen 1–4 nicht und bleiben unverändert. Magazin-Verweise auf
-    Event-Seiten erneuern sich mit der Seite (≈ 10 Minuten nach dem nächsten Abruf).
+  - `stadtereignisse` betrifft die Gruppen 1–4 nicht. Magazin: siehe E4 (`magazin` bleibt `{ expire: 0 }`,
+    neu `magazin-verweise` mit `'max'` auf allen Magazin-Routen, die heute `magazin` leeren).
+  - `orteZwischenspeicherVerwerfen()` (Proxy-Entscheidungen zu Orts-Adressen) bleibt in allen Routen, die ihn heute
+    rufen, unverändert (Cursor T6).
 - **Andere Seiten:** Nach `'max'` liefert der nächste Abruf einer anderen gespeicherten Seite die alte Fassung und
   stößt die Erneuerung an. Weil auch der Pool dabei erst im Hintergrund neu lädt, kann diese Erneuerung noch alte
   Nachbardaten speichern; spätestens die nächste Erneuerung (≈ 10 Minuten später, `revalidate` 600) ist aktuell. Für eine
@@ -317,9 +352,17 @@ mit `'navigation'` nicht baubar. Kandidat für später ist höchstens die Starts
 Nutzen zeigt, als eigener Planschritt mit Rückfrage. `/orte` (Filter schon in Suspense, ungefilterte Ansicht als
 Fallback) ebenso nur nach Schritt 0.
 
-**E13 – Reihenfolge der Routen:** (1) Event-Detail (≈ 2.000 Adressen in der Sitemap), (2) Orts-Seiten und Guide-Details
-(Restaurants, Kneipen, Clubs, Spielplätze, Weihnachtsmärkte, ≈ 1.000), (3) Reihen, (4) Kategorie-, Unterkategorie-,
-Stadtteil-, Guide-Stadtteil- und Tagesseiten. Jede Gruppe ist ein eigener Commit.
+**E13 – Routen und Reihenfolge** (Cursor T4), jede Gruppe ein eigener Commit; die Abnahme gilt genau für diese Routen:
+1. `/event/[kategorie]/[slug]` (≈ 2.000 Adressen in der Sitemap).
+2. `/orte/[slug]`, `/guides/restaurants-cafes/[slug]`, `/guides/kneipen-bars/[slug]`, `/guides/clubs/[slug]`,
+   `/guides/spielplaetze/[slug]`, `/guides/weihnachtsmaerkte/[slug]` (≈ 1.000).
+3. `/reihe/[slug]`.
+4. `/kategorie/[slug]`, `/kategorie/[slug]/[unter]`, `/stadtteil/[slug]`, `/tag/[datum]`,
+   `/guides/{restaurants-cafes,kneipen-bars,clubs,spielplaetze}/stadtteil/[slug]`.
+Nicht dabei: `/heute`, `/morgen`, `/kostenlos` sind schon vorgerendert (gemessen 21.12.: `x-nextjs-prerender`, 70–120 ms);
+**`/wochenende`** liest `searchParams` in Seite und `generateMetadata` (`?tag=`) und bleibt dynamisch – gemessen 21.12.
+mit 5,3 s TTFB auffällig langsam; eigener Folgepunkt nach diesem Plan (`?tag=` in den Browser legen wie die Saal-Knöpfe).
+Startseite, `/entdecken`, `/orte`: E12.
 
 ## 5. Fragen an den Auftraggeber
 
@@ -368,7 +411,9 @@ Lokal mit Produktions-Build messen und protokollieren:
 3. Zweiter Abruf: `x-nextjs-cache: HIT`, Kopf **genau** `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`,
    TTFB.
 4. Ablagepfad der erzeugten Seite im Build-Ordner (erwartet `<distDir>/server/app/event/…`, möglich auch
-   `<distDir>/server/route-cache/…`; der gemessene Pfad kommt in die Historie, Cursor R9) und Größe je Seite.
+   `<distDir>/server/route-cache/…`; der gemessene Pfad kommt in die Historie, Cursor R9) und Größe je Seite. **Tags des
+   Eintrags** aus der Meta-Datei (`x-next-cache-tags`): erwartet nur `events`, `orte`, `magazin-verweise` und die
+   Einzel-Tags der Seite – kein `magazin` (E4).
 5. Abruf nach > 1 h ohne weiteren Abruf (echtes Warten, Server läuft weiter): `HIT` oder `STALE`, TTFB wie Punkt 3.
 6. **Neustart** von `next start`, dann dieselbe Adresse: `HIT`/`STALE`, TTFB wie Punkt 3 (Platte, nicht Arbeitsspeicher).
 7. **Admin-Probe** über eine lokale Test-Route (nur im Spike, nicht committet), je Fall danach abrufen:
@@ -379,7 +424,9 @@ Lokal mit Produktions-Build messen und protokollieren:
    b) `revalidateTag("events", "max")` → eine unveränderte andere Event-Seite kommt sofort (`STALE`, schnell) und ist
       beim folgenden Abruf wieder `HIT`;
    c) `revalidateTag("events", {expire:0})` (heutiges Verhalten) zum Vergleich → bestätigt, dass dann alle Seiten kalt
-      sind (Begründung für E5).
+      sind (Begründung für E5);
+   d) `revalidateTag("magazin", {expire:0})` und `revalidateTag("magazin-verweise", "max")` → eine Event-Seite mit und
+      eine ohne Magazin-Verweis bleiben `HIT`/`STALE` und schnell (Cursor T1).
    Dass die geänderte Seite den neuen **Inhalt** zeigt, prüft die Live-Abnahme mit einer echten Admin-Änderung.
 8. **Verdrängung:** 300 verschiedene Event-Seiten außerhalb der Startmenge erzeugen (mehr als 50 MB), dann die erste
    erneut abrufen: weiter `HIT` und schnell (Cursor N7).
@@ -399,8 +446,11 @@ sauber umsetzen mit Tests (u. a. `tests/seiten-speicher.test.ts` für Seite, `ge
 `reiheLaden` mit Fehlerunterscheidung (E4/E5, Vergleichstest Liste ↔ Einzel-Lader inkl. `auch_club` und unsichtbarem
 Club);
 Layouts auf dem Weg zur Route geprüft (E4); Suspense-Grenzen je Route in die Historie (Inhalt → gespeichert,
-Uhrzeit → Browser); Admin-Routen nach E5 (alle sieben, ID-Herkunft je Route gegen den Code geprüft, Tests für die
-gesetzten Tags); eigener Commit je Gruppe.
+Uhrzeit → Browser); Admin-Routen nach E5 (alle sieben, ID-Herkunft je Route und Aktion gegen den Code geprüft, Tests
+für die gesetzten Tags inkl. `bild_fokus` und `bisher`); Magazin-Routen um `magazin-verweise` (`'max'`) ergänzt; Test
+„`{ expire: 0 }` nur für erlaubte Tags“ (E4); Restaurant- und Kneipen-Detail: eine zum Club umgetypte Adresse liefert
+aus der gespeicherten Komponente weiter 308 auf die Club-Seite, ein unbekannter Slug weiter 404 (Cursor T5); eigener
+Commit je Gruppe.
 
 **Schritt 4 – Nächtliches Vorwärmen (E11).** `web/deploy/vorwaermen.sh` mit Trockenlauf-Skript
 `web/deploy/vorwaermen-trockenlauf.sh` (Sperre mit lebendem/totem Prozess, Tagesmarke, Notaus, Ordnerwechsel,
@@ -602,6 +652,36 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung5-crawl-geschwindigkeit-plan-
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang F – Nachprüfung für Cursor (Plan, Runde 6)
+
+Runde 5: Prompt Anhang E, Ergebnis `docs/cursor-nachpruefung5-crawl-geschwindigkeit-plan-2026-12-21.md` (T1–T6,
+„umsetzungsreif: nein“), eingearbeitet in Runde 6.
+
+```
+Du prüfst die sechste Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4.6 mit
+cacheComponents und partialPrefetching unter web/). Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md,
+docs/plan-crawl-geschwindigkeit-2026-12-21.md und deinen letzten Bericht
+docs/cursor-nachpruefung5-crawl-geschwindigkeit-plan-2026-12-21.md. Nutze die Next-Doku unter
+web/node_modules/next/dist/docs/ und den Quelltext unter web/node_modules/next/dist/server/.
+
+Prüfe:
+1. Sind T1–T6 vollständig und richtig eingearbeitet? Je Befund „erledigt“ oder was fehlt.
+2. E4 Tag-Regel: Ist die Liste der Tags, die mit { expire: 0 } verworfen werden dürfen, vollständig und richtig? Trägt
+   nach dem Umbau (magazinVerweiseLaden mit eigenem Tag) irgendeine Seite der Gruppen 1–4 noch einen Tag, den irgendein
+   Code unter web/app mit { expire: 0 } verwirft? Suche alle revalidateTag/updateTag/revalidatePath-Aufrufe.
+3. E4 Hauptdatensätze: Stimmt die Tabelle je Route gegen den Code? Fehlen Lader, deren Fehler eine falsche Seite
+   speichern würde?
+4. E5: Ist die Admin-Tabelle mit bisher, bild_fokus und „nur annehmen“ jetzt vollständig?
+5. E13: Ist die Routenliste vollständig und baubar mit 'navigation' (searchParams, connection(), cookies, headers in
+   Seite, generateMetadata und Layouts)?
+6. Fehlen Schritte, Tests oder Abnahmepunkte?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung6-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(U1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -672,3 +752,17 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung5-crawl-geschwindigkeit-plan-
     E4); Abnahme Reihen.
   - S5 → Test-Satz in Schritt 2 angeglichen; S6 → Vergleichstest mit `auch_club` und unsichtbarem Club.
   Nächster Schritt: Cursor-Nachprüfung Runde 5 (Anhang E), dann Freigabe.
+- 21.12.2026: Cursor-Nachprüfung Runde 5 (`docs/cursor-nachpruefung5-crawl-geschwindigkeit-plan-2026-12-21.md`,
+  „umsetzungsreif: nein“, T1 hoch, T2–T4 mittel, T5–T6 niedrig; neuer Schnitt E4 und S2-Begründung bestätigt).
+  Runde 6 eingearbeitet:
+  - T1 → E4 Tag-Regel: Tags an gespeicherten Seiten nur mit `'max'` verwerfen, außer Einzel-Tags; Liste der erlaubten
+    `{ expire: 0 }`-Tags mit Test über `web/app`; Magazin-Verweise über eigenen Lader `magazinVerweiseLaden()` mit Tag
+    `magazin-verweise` (Magazin-Routen zusätzlich `'max'`); Spike Punkt 4 liest die Tags des Eintrags, Punkt 7 d.
+  - T2 → E4 Tabelle Hauptdatensatz/Nebenblöcke je Route; Beispieldaten und leere Fernliste werfen; Ortsprogramm ist
+    Hauptinhalt; `reiheLaden` wertet den Termin-Fehler aus; `rahmenDaten()` setzt das Profil auch auf dem Fehlerpfad.
+  - T3/T6 → Admin-Tabelle: `bisher` bei `ort_id`, Ortsname ohne „und der Ort“, `bild_fokus`, Vorschläge nur bei
+    `annehmen`, `orteZwischenspeicherVerwerfen()` bleibt.
+  - T4 → E13 feste Routenliste; `/heute`, `/morgen`, `/kostenlos` schon vorgerendert (gemessen); `/wochenende`
+    ausgenommen (bleibt dynamisch, 5,3 s TTFB gemessen → Folgepunkt).
+  - T5 → Schritt 3 prüft 308 und 404 an Restaurant/Kneipe.
+  Nächster Schritt: Cursor-Nachprüfung Runde 6 (Anhang F), dann Freigabe.
