@@ -973,6 +973,37 @@ Ergänze den Bericht docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md 
 „pushfähig: ja/nein“.
 ```
 
+### Schritt 7 (21.12.2026, SQL nicht ausgeführt)
+
+`database/ausstellungen_aufraeumen_2026-12-21.sql` (4.6, Q5). Bestand 21.12. (anon gelesen, Simulation der Auswahl):
+4 Kunstsammlung-Ausstellungen mit Laufzeit, **104 vergangene Altzeilen** – 72 Laufdatum-Zeilen der Kunstsammlung (gleiche
+Seite, wie Anhang C) und 32 Tageszeilen anderer Quellen mit gleichem Titel in der Laufzeit (Rausgegangen 15,
+VisitDüsseldorf 15, Kulturportal 2). Keine Führung, kein Workshop, keine Eröffnung darunter (eigene Titel bzw. vor dem
+Beginn: Schütte-Eröffnung 13.11.).
+
+| Nr. | Abweichung / Ergänzung | Grund |
+|---|---|---|
+| D24 | Ausgeblendet wird mit **301 auf die Ausstellung** (`event_seo_entscheidungen`), nicht nur `abgelehnt = true`; dazu auch **Tageszeilen anderer Quellen** mit gleichem Titel (oder nur dem Teil vor dem ersten Punkt: „Franz Marc“) und einem Tag in der Laufzeit | Nur ausgeblendet liefen die Adressen auf 404; der 301 hält Links und Index bei der laufenden Ausstellung (wie die Tageszeilen-SQL aus Schritt 5). Die Rausgegangen-/VisitDüsseldorf-Tageszeilen derselben Ausstellungen zeigen sonst weiter „bereits stattgefunden“ – genau das soll Q5 verhindern |
+| D25 | Dieselbe SQL setzt bei den Kunstsammlung-Ausstellungen die Unterkategorie **„ausstellungen“** (Schütte und Phillips standen auf „lesungen“), außer die Redaktion hat das Feld selbst gesetzt | Die KI sieht nur „Thomas Schütte · K21“ und rät „Lesung“. Die Pipeline füllt nur leere Unterkategorien, der Wert bleibt also stehen. Ursache (die KI kennt die Laufzeit nicht) ist nicht behoben – Vorschlag für später: Laufzeit im Prompt nennen |
+
+Cursor-Prüfauftrag:
+
+```
+Prüfe auf dem Branch claude/fork-scraper-6874a2 die SQL database/ausstellungen_aufraeumen_2026-12-21.sql
+(Plan docs/plan-ausstellungen-2026-12-10.md, Abschnitt 4.6, Q5, Anhang D „Schritt 7“, D24/D25). Kein Code ändern.
+Belege mit Datei:Zeile, Befunde ab 43 mit Schwere und Vorschlag.
+1. Auswahl: Kann Teil 2 etwas anderes treffen als Altzeilen der vier Ausstellungen (Führungen, Eröffnungen, künftige
+   Termine, Zeilen mit datum_bis, Ausstellungen anderer Häuser mit gleichem Titel)? Ist die Kurztitel-Regel (Teil vor dem
+   ersten Punkt) zu weit? Trifft eine Zeile zwei Ausstellungen?
+2. Teil 1, Teil 2 und Kontrolle wählen identisch aus; Teil 2 ist eine Anweisung (atomar) und wiederholbar
+   (ON CONFLICT, abgelehnt = false als Bedingung); der Kontrollblock meldet „ok“ nur, wenn alles erledigt ist.
+3. Weiterleitungen: Ziel-Pfad /event/<kategorie>/<slug> wie in ausstellungen_visit_tageszeilen_2026-12-18.sql;
+   Verhalten in web/proxy.ts und web/lib/seo-entscheidungen.ts (Ketten, Ziel ausgeblendet).
+4. Unterkategorie (D25): Feldschutz redaktion_felder, Pipeline pipeline/unterkategorien.py überschreibt nicht.
+5. Postgres-Syntax (Supabase, Postgres 15): datenändernde CTEs, DISTINCT ON, regexp_replace mit Umlauten.
+Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-7-2026-12-21.md und gib an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -1016,3 +1047,4 @@ Ergänze den Bericht docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md 
 - 21.12.2026: Cursor-Prüfung Schritt 6 „pushfähig: nein“ (Nr. 41, 42); beide behoben, Nachprüfauftrag in Anhang D.
 - 21.12.2026: Cursor-Nachprüfung Schritt 6 „pushfähig: ja“, keine neuen Befunde.
 - 21.12.2026: SQL `ganztaegig_2026-12-21.sql` und `ausstellungen_visit_tageszeilen_2026-12-18.sql` ausgeführt (Kontrolle ok; 3 Bücherei-Ausstellungen, 92 Tageszeilen mit 301); Schritt 6 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy 50776219719 ok). Live: `/ausstellungen` 200, Franz Marc „ganztägig · läuft bis 24.01.“, Sitemap-Eintrag, 301 der Tageszeilen. Offen: Schritt 7.
+- 21.12.2026: Schritt 7 gebaut: `database/ausstellungen_aufraeumen_2026-12-21.sql` (104 Altzeilen → 301, Unterkategorie Schütte/Phillips; D24, D25); Cursor-Prüfung und Ausführung stehen aus.
