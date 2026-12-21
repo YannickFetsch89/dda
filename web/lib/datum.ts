@@ -113,14 +113,15 @@ export function ganztaegigAnzeigen(e: Partial<DddEvent>): boolean {
  */
 export function metaZeile(e: DddEvent, heute: string): string {
   const zeit = e.uhrzeit || e.uhrzeiten ? null : e.uhrzeit_hinweis || (ganztaegigAnzeigen(e) ? "ganztägig" : null);
-  if (e.datum_bis && e.datum < heute) {
-    // Ende offen: das gespeicherte Ende ist vorläufig und wird nicht gezeigt (Plan Ausstellungen 4.8)
-    const ende = e.ende_offen ? "Ende offen" : `läuft bis ${kurzDatum(e.datum_bis)}`;
-    return zeit ? `${zeit} · ${ende}` : ende;
-  }
+  // Ende offen: das gespeicherte Ende ist vorläufig und wird nicht gezeigt (Plan Ausstellungen 4.8)
+  const ende = e.datum_bis && e.datum_bis > e.datum && e.datum <= heute
+    ? e.ende_offen ? "Ende offen" : `läuft bis ${kurzDatum(e.datum_bis)}`
+    : null;
+  if (ende && e.datum < heute) return zeit ? `${zeit} · ${ende}` : ende;
   const tag = e.datum === heute ? "Heute" : e.datum === plusTage(heute, 1) ? "Morgen" : tagKurz(e.datum);
-  if (e.uhrzeiten) return `${tag} · Diverse Uhrzeiten`;
-  return e.uhrzeit ? `${tag} · ${e.uhrzeit}` : zeit ? `${tag} · ${zeit}` : tag;
+  const wann = e.uhrzeiten ? "Diverse Uhrzeiten" : e.uhrzeit || zeit;
+  // Eröffnungstag: das Ende gehört auch hier auf die Karte (Plan Ausstellungen 4.5, Cursor-Befund 46)
+  return [tag, wann, ende].filter(Boolean).join(" · ");
 }
 
 export function uhrzeitMinuten(e: DddEvent): number | null {

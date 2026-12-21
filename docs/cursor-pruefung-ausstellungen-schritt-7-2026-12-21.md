@@ -56,3 +56,35 @@ Teil 2 setzt `ausstellungen` nur, wenn der Wert anders ist und `unterkategorie` 
 Steht im Kopf der Datei (`:23`): `abgelehnt = false`, Eintrag in `event_seo_entscheidungen` löschen, Unterkategorie im Admin. Die Kennungen der 104 Zeilen stehen nach dem Lauf in `event_seo_entscheidungen`, Ziel ist der Pfad der jeweiligen Ausstellung. Eine Zeile, die Nr. 43 treffen konnte, erkennt man daran, dass Titel und Ort nicht zur Kunstsammlung gehören. Die vier Ausstellungen selbst hat Teil 2 nicht ausgeblendet; die Spanne verlangt `datum_bis > datum`, die Altzeile `datum_bis IS NULL`.
 
 ## pushfähig: nein
+
+## Nachprüfung
+
+Geprüft am 21.12.2026, Commit `39028a8`, Diff gegen `c759835`. Kein Code geändert, SQL nicht ausgeführt, Bestand nicht gelesen.
+
+**Befund 43: behoben. Befund 44: behoben.** Ein neuer Befund, Nr. 45 niedrig.
+
+### Nr. 43
+
+Die Titelregel verlangt jetzt zusätzlich das Haus oder den unbekannten Ort. Dieselbe Bedingung steht in Teil 1 (`ausstellungen_aufraeumen_2026-12-21.sql:46–47`), Teil 2 (`:76–77`), in `offen` (`:112–113`) und in `ohne_ziel` (`:122–123`): `concat_ws(' ', d.ort, d.adresse) ~* '(K20|K21|Kunstsammlung|Grabbeplatz|Ständehaus)'` oder `d.ort = 'Düsseldorf'` und leere Adresse. Die Regel der gleichen Seite bleibt ohne diese Prüfung (`:41`, `:71`, `:107`, `:119`).
+
+Die genannten Rausgegangen-Orte treffen. „K20 Grabbeplatz / Kunstsammlung NRW“ enthält K20, Grabbeplatz und Kunstsammlung; „K21 / Kunstsammlung NRW“ enthält K21 und Kunstsammlung (`tests/test_spielstaetten_kandidaten.py:118`). Die Kunstsammlung selbst speichert „K20 Grabbeplatz“ bzw. „K21 Ständehaus“ (`kunstsammlung.py:44–45`). `~*` unterscheidet Groß- und Kleinschreibung nicht. Das Muster trägt „Ständehaus“ mit Umlaut; `lower()` in der Titelregel lässt den Umlaut stehen, die Hausprüfung läuft auf dem Rohtext. „Staendehaus“ ohne Umlaut trifft dieses Wort nicht; eine Zeile mit „K21“ trifft trotzdem über K21.
+
+Kulturportal setzt `adresse` immer auf leer und fällt ohne Ortsangabe auf „Düsseldorf“ zurück (`kulturportal.py:201–204`, `:243`). Diese Zeilen treffen den zweiten Zweig. VisitDüsseldorf nimmt den Ortsnamen aus dem Treffpunkt oder `location.name` und fällt sonst auf „Treffpunkt laut Visit Düsseldorf“ zurück (`visitduesseldorf_fuehrungen.py:176–179`). Der zweite Zweig verlangt genau „Düsseldorf“. Eine Visit-Zeile ohne Haus im Ort und ohne diese genaue Schreibweise fiele aus der neuen Titelregel. Die 15 Visit-Zeilen vom 21.12. sind schon ausgeblendet; Teil 2 muss dafür nicht erneut laufen.
+
+Die Hausregel bleibt an zwei Stellen weiter als das Haus. Das ist Befund Nr. 45.
+
+### Nr. 44
+
+`ohne_ziel` nimmt ausgeblendete Zeilen mit derselben Seiten- oder Titelregel wie Teil 2, einschließlich der Hausbedingung, und meldet die ohne Weiterleitung (`:115–124`, `:130–132`). Die Titel-Treffer von Rausgegangen, VisitDüsseldorf und Kulturportal sind damit in der Kontrolle. Die Meldung sagt „ok“ nur bei null solchen Zeilen (`:131`).
+
+Ein falscher Alarm ist möglich. `ohne_ziel` verlangt `abgelehnt = true` und dieselbe Auswahl, prüft aber nicht, ob Teil 2 die Zeile ausgeblendet hat. Eine Zeile, die früher aus anderem Grund ausgeblendet wurde, denselben Titel, denselben Tag in der Laufzeit und denselben Ort trägt und keine Weiterleitung hat, zählt mit. Der Hinweistext nennt diesen Fall (`:132`). Teil 2 legt für sie keine Weiterleitung an, weil es nur `abgelehnt = false` liest (`:70`). Die Kontrolle der Visit-Tageszeilen hat dieselbe Form (`ausstellungen_visit_tageszeilen_2026-12-18.sql:126–132`). Nach dem Lauf vom 21.12. habe ich die neue Kontrolle nicht ausgeführt.
+
+### Ausführung vom 21.12.
+
+Anhang D beschreibt die Simulation der alten Auswahl: 4 Ausstellungen, 104 Altzeilen, davon 72 mit der Seite der Kunstsammlung und 32 mit gleichem Titel (Rausgegangen 15, VisitDüsseldorf 15, Kulturportal 2). Keine Führung, kein Workshop, keine Eröffnung (`docs/plan-ausstellungen-2026-12-10.md:980–984`). 72 + 15 + 15 + 2 ist 104. Nach diesen Zahlen blieb keine weitere Quelle und kein anderer Titel in der Auswahl. Die alte Titelregel hatte keine Ortsprüfung (`c759835`, Titelzweig ohne Hausbedingung). Ob eine der 32 Zeilen einen fremden Ort trug, steht in Anhang D nicht; die Aufteilung nennt nur diese drei Quellen. Den Bestand habe ich nicht gelesen. Nach Anhang D hat die Ausführung vom 21.12. nichts außerhalb dieser 104 Zeilen getroffen.
+
+### Nr. 45, niedrig, Hausregel noch zu weit
+
+`Grabbeplatz` und `Ständehaus` stehen als Teilzeichenkette im Muster (`:46`, `:76`, `:112`, `:122`). Die Kunsthalle speichert die Adresse „Grabbeplatz 4, 40213 Düsseldorf“ (`kunsthalle.py:33`, `:218`). Eine vergangene Kunsthallen-Zeile mit genau dem Ausstellungstitel, ohne `datum_bis`, träfe die Titelregel. `Ständehaus` steckt auch in „Ständehausanlagen“ (`spielplaetze_adressen_2026-11-25.sql:35`). Der zweite Zweig nimmt jede Quelle mit Ort genau „Düsseldorf“ und leerer Adresse; AllEvents setzt genau das, wenn kein Ort da ist (`allevents.py:210–212`, `:237`), Kulturportal ebenso (`kulturportal.py:201–204`, `:243`). Ein gleichnamiger Termin mit bekanntem fremden Ort bleibt draußen. Anhang D zählt für den 21.12. keine solche Extra-Zeile. Vorschlag: `Grabbeplatz` und `Ständehaus` nur zusammen mit K20, K21 oder Kunstsammlung zulassen; den Zweig „Düsseldorf“ ohne Adresse auf VisitDüsseldorf und Kulturportal begrenzen.
+
+pushfähig: ja

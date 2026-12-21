@@ -80,3 +80,21 @@ describe("Admin: Ende offen", () => {
     expect(updateBauen(bisher, { datum_bis: null }).geaendert).toEqual(["datum_bis"]);
   });
 });
+
+describe("Eröffnungstag einer Ausstellung (Cursor-Befund 46)", () => {
+  const HEUTE_46 = "2026-12-21";
+  const basis = { id: "x46", titel: "Neue Ausstellung", datum: HEUTE_46, datum_bis: "2027-01-24", uhrzeit: null,
+    ort: "K20", kategorie: "kultur" } as unknown as Parameters<typeof metaZeile>[0];
+
+  it("zeigt am Eröffnungstag „Heute“ und das Ende", () => {
+    expect(metaZeile(basis, HEUTE_46)).toBe("Heute · ganztägig · läuft bis 24.01.");
+    expect(metaZeile({ ...basis, ende_offen: true }, HEUTE_46)).toBe("Heute · ganztägig · Ende offen");
+    expect(metaZeile({ ...basis, uhrzeit: "18:00" }, HEUTE_46)).toBe("Heute · 18:00 · läuft bis 24.01.");
+  });
+
+  it("ändert nichts an kommenden Terminen und eintägigen Events", () => {
+    expect(metaZeile({ ...basis, datum: "2026-12-22" }, HEUTE_46)).toBe("Morgen · ganztägig");
+    expect(metaZeile({ ...basis, datum_bis: null, uhrzeit: "20:00" }, HEUTE_46)).toBe("Heute · 20:00");
+    expect(metaZeile({ ...basis, datum_bis: HEUTE_46, uhrzeit: "20:00" }, HEUTE_46)).toBe("Heute · 20:00");
+  });
+});
