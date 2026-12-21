@@ -1015,3 +1015,4 @@ Ergänze den Bericht docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md 
 - 21.12.2026: Schritt 6 umgesetzt (Claude, nicht gepusht): `/ausstellungen`, „ganztägig“, Wochenend-Tipps, Social-Filter, Admin-Schalter; Umsetzungsnotizen D19–D23 in Anhang D, SQL `database/ganztaegig_2026-12-21.sql`.
 - 21.12.2026: Cursor-Prüfung Schritt 6 „pushfähig: nein“ (Nr. 41, 42); beide behoben, Nachprüfauftrag in Anhang D.
 - 21.12.2026: Cursor-Nachprüfung Schritt 6 „pushfähig: ja“, keine neuen Befunde.
+- 21.12.2026: SQL `ganztaegig_2026-12-21.sql` und `ausstellungen_visit_tageszeilen_2026-12-18.sql` ausgeführt (Kontrolle ok; 3 Bücherei-Ausstellungen, 92 Tageszeilen mit 301); Schritt 6 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy 50776219719 ok). Live: `/ausstellungen` 200, Franz Marc „ganztägig · läuft bis 24.01.“, Sitemap-Eintrag, 301 der Tageszeilen. Offen: Schritt 7.
