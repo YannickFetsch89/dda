@@ -67,3 +67,31 @@ Nach SQL und Deploy kann `/ausstellungen` Franz Marc bis 24.1.2027 zeigen, die S
 **Nr. 42, mittel, Rückgängig auf „automatisch“.** Die erste Wahl schreibt `vorher.ganztaegig = null` (`route.ts:115`). `rueckgaengigPlan` macht aus `null` einen leeren Text, außer bei den Schaltern `abgesagt`, `abgelehnt`, `nicht_empfehlen` und `aktiv` (`rueckgaengig.ts:35`). `eingabenPruefen` weist den leeren Text ab (`admin/events.ts:117`). Die Protokoll-Route antwortet dann 400 (`protokoll/route.ts:58–59`). Nachgestellt: Plan `{ ganztaegig: "" }`, Prüfung `ganztaegig: ja, nein oder leer (automatisch).` Der Weg von „ja“ zurück auf „nein“ bleibt prüfbar, weil der alte Wert ein Boolean ist. `ausblick_highlight` kommt mit demselben leeren Text durch, weil `text()` ihn als `null` liest (`admin/events.ts:121–122`). Vorschlag: `ganztaegig` in `alsEingabe` als `null` lassen, oder in `eingabenPruefen` den leeren Text wie bei `ausblick_highlight` als `null` nehmen. Test: Rückgängig von `null` auf `true`.
 
 ## pushfähig: nein
+
+## Nachprüfung
+
+Geprüft am 21.12.2026, Commit `6d2750a`, Diff gegen `4bb5775`. Kein Code geändert. Vitest `ganztaegig-ausstellungen.test.ts`, `ende-offen.test.ts`, `admin-rest.test.ts` und `empfehlungen.test.ts`: 124 Tests grün.
+
+**Befund 41: behoben. Befund 42: behoben.** Keine neuen Befunde.
+
+### Nr. 41
+
+`vergangeneWochenendEvents` lädt weiter nur nicht abgelehnte Zeilen mit Beginn vor heute, jetzt aber mit `datum ≥ Freitag` oder `datum_bis ≥ Freitag` (`daten.ts:207–209`). Eine Ausstellung mit Beginn im September und Ende nach dem Freitag kommt damit in die Liste. Eine Zeile ohne `datum_bis` bleibt an `datum ≥ Freitag` gebunden. Die Schleife bleibt bei fünf Seiten à 1000 (`:203`, `:52`), die Spaltenvarianten und der Rückfall bei fehlender Spalte ebenfalls (`:206`, `:213–216`). Sortiert wird weiter nach `datum`, dann `id` (`:210–211`).
+
+`wochenendProgramm` nimmt für einen vergangenen Tag diese Liste (`ableitungen.ts:352`). Steht die Ausstellung dort und hatte der Freitag einen freien Platz, wandert ihre Id nach `benutzt` (`:363`) und `vielfaeltig` lässt sie am Samstag und Sonntag aus (`:278`). Die Startseite übergibt die Liste weiter (`page.tsx:70`, `startseite.ts:50`) und zeigt die vergangenen Tage. `/wochenende` lädt dieselbe Liste (`wochenende/page.tsx:36`), rechnet damit (`:52`) und leert danach die Events der vergangenen Tage. Tabs, Satz und JSON-LD lesen weiter `tage`, `!t.vergangen` und `gewaehlt.events` (`:56`, `:62`, `:64–69`). Ein vergangener Tab bleibt leer und zeigt „Dieser Tag ist schon vorbei.“ (`:122`). Der Samstag sieht die Ausstellung nicht noch einmal, weil die Freitagsrechnung vorher `benutzt` gefüllt hat.
+
+Eine Ausstellung kann am Wochenende noch zweimal stehen, wenn der Lader fehlschlägt und eine leere Liste liefert (`daten.ts:222–224`). Das galt schon vorher für jeden vergangenen Tag. Bei erfolgreichem Laden und weniger als 5000 Treffern bleibt sie an dem Tag, an dem sie zuerst einen freien Platz bekam. War der Freitag voll, kommt sie am nächsten freien Tag, nicht zusätzlich.
+
+Die weiteren Tipps vergangener Tage ändern sich dort, wo ein Termin mit Uhrzeit vor dem Freitag begonnen hat und der Freitag noch in seiner Spanne liegt. Bisher fehlte er in der Freitagsliste vom Samstag. Jetzt ist er Kandidat, sofern sein Fokustag der Freitag ist (`ableitungen.ts:354`, `datum.ts:722–723`). Ein Langläufer mit Uhrzeit und Fokustag Freitag kann damit in der Freitagsspalte der Startseite wieder stehen, so wie am Freitag selbst aus dem Pool. Am Samstag erscheint er nicht, weil der Fokustag ein anderer Tag ist. Die Abfrage holt keine Zeile mit Beginn ab heute.
+
+### Nr. 42
+
+`alsEingabe` lässt `null` bei `ganztaegig` stehen (`rueckgaengig.ts:36`). `eingabenPruefen` nimmt `null` und den leeren Text und speichert den leeren Text als `null` (`events.ts:117–118`). Rückgängig von `null` auf `true` liefert damit `felder.ganztaegig = null`, und die Prüfung nimmt das an. `true` und `false` bleiben unverändert (`rueckgaengig.ts:37`).
+
+Die `erwartet`-Bedingung ist unverändert: `null`, fehlend oder leer wird zu `null` (`rueckgaengig.ts:53`), die Route schreibt dann `.is("ganztaegig", null)`, sonst `.eq` (`protokoll/route.ts:63`). Rückgängig auf automatisch prüft also, dass die Spalte noch leer ist. `updateBauen` behandelt `null` als leer (`events.ts:177`) und schreibt die Änderung.
+
+### Tests
+
+„Vergangene Wochenendtage“ setzt Freitag, Samstag und Sonntag und übergibt die Ausstellung in der Liste der vergangenen Tage (`ganztaegig-ausstellungen.test.ts:174–178`). Erwartet ist die Ausstellung nur am Freitag. Der zweite Test liest die neue Abfrage und den Aufruf auf `/wochenende` im Quelltext (`:181–188`); das Leeren der vergangenen Tage prüft er nicht, der Code tut es (`wochenende/page.tsx:52`). „Rückgängig“ nimmt `null` auf `true` zurück und prüft `erwartet` sowie den leeren Text (`:196–206`).
+
+pushfähig: ja
