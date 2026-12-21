@@ -297,6 +297,9 @@ Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anha
 - 19.12.2026: Nachprüfung A8 „pushfähig: ja“. Frankreichfest-SQL ausgeführt, Sätze der Datenschutzerklärung vom
   Anwalt genehmigt; auf Anweisung des Auftraggebers Schalter `HIGHLIGHTS_AKTIV` an und live gepusht, Abnahme auf der
   Live-Seite durch den Auftraggeber.
+- 19.12.2026: Abnahme live, Befund 1: In der Übersicht hob die Monatsnavigation nach einem Klick den letzten sichtbaren
+  Monat hervor statt des geklickten (der Beobachter meldet nur Spalten, deren Sichtbarkeit sich ändert). Behoben: sichtbare
+  Monate werden gemerkt, der geklickte Monat bleibt hervorgehoben, bis man selbst scrollt (`ausblick-highlights.tsx`).
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
