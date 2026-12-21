@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 21.12.2026 · **Status:** Entwurf Runde 7 (Cursor P, N, R, S, T, U1–U5 eingearbeitet, F1–F6 beantwortet), wartet auf
-Cursor-Nachprüfung Runde 7 (Anhang G) und Freigabe · **Bereich:** Website (`web/`), SEO
+**Stand:** 21.12.2026 · **Status:** Runde 8 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2 und eigene Schlussprüfung eingearbeitet,
+F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -178,9 +178,12 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   `cacheLife` wie heute, **eigener Tag `magazin-verweise`**, ruft keinen Lader mit Tag `magazin`). Die Magazin-Routen
   verwerfen `magazin` weiter mit `{ expire: 0 }` (Magazin-Seiten bleiben sofort aktuell, z. B. ist ein neuer Beitrag
   sofort erreichbar) und zusätzlich `magazin-verweise` mit `'max'` (Event-Seiten zeigen einen neuen Verweis nach
-  ≈ 10 Minuten). Ebenso prüft Schritt 3 die Bausteine der Gruppen 2–4 auf Lader mit Tag `magazin`.
+  ≈ 10 Minuten). Geprüft 21.12.: Von den Routen der Gruppen 1–4 nutzt nur die Event-Seite Magazin-Lader
+  (`ErwaehntImMagazin` ruft nur `beitraegeLaden()`, nicht `magazinHeute()`); die übrigen Nutzer (Startseite,
+  Guide-Übersichten, `/wochenende`, `/links`, `/rss`) werden nicht umgestellt. Schritt 3 prüft das je Gruppe erneut.
 - Über `rahmenDaten()` trägt jede Seite außerdem `events` und `orte` (Guide-Zahlen) – unkritisch, weil beide künftig nur
-  mit `'max'` verworfen werden.
+  mit `'max'` verworfen werden; einzige Ausnahme ist der Notfall `sammelTagNotfall()` (E5), der dann bewusst alle
+  Seiten kalt macht.
 
 Das bleibt eine **Annahme aus dem Quelltext, die der Spike bestätigen muss** (Schritt 2, Punkte 3, 5 und 6). Erwarteter
 Antwort-Kopf genau `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`. Zeigt der Kopf einen anderen Wert oder
@@ -196,7 +199,7 @@ Gruppe 1, gemessener Kopf in die Historie.
 
   | Route | Hauptdatensatz (wirft bei Fehler) | Nebenblöcke (bei Fehler leer) |
   |---|---|---|
-  | `/event/[kategorie]/[slug]` | `eventEinzelnLaden`; Pool für „heute“/abgelaufen (Beispieldaten → werfen) | Nachbarn, ähnliche Events, Clubs, Guide-Orte, Ticket-Quellen, Ortszeile, Weihnachtsmärkte, Magazin-Verweise |
+  | `/event/[kategorie]/[slug]` | `eventEinzelnLaden`; Pool (Beispieldaten → werfen; speist „heute“/abgelaufen, weitere Uhrzeiten, Nachbarn, ähnliche und kommende Events, siehe Pool-Regel) | Clubs, Guide-Orte, Ticket-Quellen, Ortszeile, Weihnachtsmärkte, Magazin-Verweise |
   | Restaurant, Kneipe, Club, Spielplatz, Weihnachtsmarkt `[slug]` | `ortEinzelnLaden` bzw. `ortLaden` (neu: wirft) | „Events in der Nähe“ bzw. „Familien-Events“ (aus dem Pool, siehe Pool-Regel unten), ähnliche Orte, Cafés, Programm im Guide-Detail, „Zum Aufwärmen in der Nähe“ |
   | `/orte/[slug]` | `spielstaetteLaden` **und das Programm** (`programmLaden`, `spielstaettenLaden`, bei Sälen `ortZeileAbfragen` für das Haus): Hauptinhalt; bei `fehler`/`listeFehler` wird geworfen, gespeichert wird weder der Hinweis „Programm gerade nicht verfügbar“ noch `noindex` | ähnliche Orte, Nähe |
   | `/reihe/[slug]` | `reiheLaden` inkl. Termin-Abfrage (deren `error` wird neu ausgewertet) | – |
@@ -209,8 +212,11 @@ Gruppe 1, gemessener Kopf in die Historie.
 - **Pool-Regel** (Cursor U1): `eventPoolLaden` liefert bei einem Datenbankfehler Beispieldaten (`quelle: "beispiel"`)
   mit normalem Takt. **Beispieldaten stehen nie im gespeicherten HTML.** Jeder Aufruf des Pools innerhalb einer
   gespeicherten Seite prüft `quelle`: als Hauptdatensatz → werfen; als Nebenblock („Events in der Nähe“ bei Restaurant
-  und Kneipe, „Familien-Events“ beim Spielplatz, Nachbarn auf der Event-Seite) → Block leer. Clubs tun das schon
-  (`naechsteEvents` in `clubs-daten.ts`). Umsetzung über einen gemeinsamen Helfer (z. B. `echteEvents(pool)` → leere
+  und Kneipe, „Familien-Events“ beim Spielplatz) → Block leer. **Auf der Event-Seite ist der Pool Hauptdatensatz**
+  (Cursor V1): Er wird einmal geladen und speist `heute`/abgelaufen, weitere Uhrzeiten (`termineAmTag`), „Kommende
+  Events“ (`kommendeEmpfehlungen`), den Link „Weitere Events an diesem Ort“ und „Ähnliche Events“; bei Beispieldaten
+  wirft die Seite (und ebenso `eventMetaDaten`, das `heute` aus dem Pool liest), damit keiner dieser Blöcke Beispieldaten
+  speichern kann. Der Club-Detail-Block tut das schon (`naechsteEvents` in `clubs-daten.ts`). Umsetzung über einen gemeinsamen Helfer (z. B. `echteEvents(pool)` → leere
   Liste bei Beispieldaten), Test mit Beispiel-Pool je Block; Schritt 3 prüft Restaurant, Kneipe, Spielplatz und die
   Event-Seite darauf.
 - **`rahmenDaten()`** ist die einzige Ausnahme: Es behält den weichen Pfad (Leiste ohne Zahlen, Beispieldaten-Hinweis)
@@ -224,14 +230,17 @@ Gruppe 1, gemessener Kopf in die Historie.
   der vorhandene Seiteneintrag bleibt. Laut Quelltext (`server/response-cache/index.js`, `retainPreviousCacheEntry`)
   behält Next den Inhalt und versucht es nach 3–30 Sekunden erneut – erwartet, kein Fehler (Cursor R6). Beim ersten
   Abruf einer noch nie erzeugten Adresse endet ein Wurf mit Fehlerstatus, ein Seiteneintrag entsteht nicht.
-- Lokal ohne Datenbank (Beispieldaten) zeigen die umgestellten Detailseiten keine Beispieldaten mehr, sondern einen Fehler.
+- Lokal ohne Datenbank (Beispieldaten) zeigen die umgestellten Seiten keine Beispieldaten mehr, sondern einen Fehler,
+  und `npm run build` scheitert (`generateStaticParams` wirft). Lokal bauen geht nur mit `SUPABASE_URL`/`SUPABASE_KEY`
+  (F1). Geprüft 21.12.: Nur `deploy.yml` baut die Website, und zwar auf dem Server mit den Schlüsseln; `npm test`
+  braucht keinen Build.
 
 Folge für die Aktualität: Ein Abruf nach mehr als 10 Minuten bekommt sofort die gespeicherte Fassung, die Seite wird im
 Hintergrund neu erzeugt. Nach langer Pause kann diese erste Fassung älter als 10 Minuten sein; der nächste Abruf ist
 aktuell (F5 a). Die Daten-Lader behalten ihre Werte (Listen und Startseite halten den Pool warm).
 
 **E5 – Admin-Änderungen** (Cursor P3/N1/R2/R4, eigener Befund). Weil Tags nach außen weitergegeben werden (E4), trägt
-jede gespeicherte Event-Seite den Sammel-Tag `events`, jede Orts- bzw. Guide-Seite `orte`. Die Admin-Routen rufen heute
+jede gespeicherte Seite die Sammel-Tags `events` und `orte` (über ihre Lader und `rahmenDaten()`). Die Admin-Routen rufen heute
 `revalidateTag(<Sammel-Tag>, { expire: 0 })` – an gespeicherten Seiten würde **jede** Admin-Änderung alle Seiten auf
 einmal kalt machen. Ein bloßes `'max'` reicht aber nicht für die geänderte Seite: Liest sie ihren Eintrag aus einer
 Liste (Pool, Ortsliste), liefert diese beim Erneuern noch die alte Fassung, und die Seite speichert sie erneut. Laut
@@ -281,7 +290,8 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
 
   **Keine Obergrenze für die Zahl der IDs** (Cursor S3): Die Route verwirft für jede ermittelte ID die Einzel-Tags
   (`revalidateTag` ist ein billiger Eintrag im Tag-Verzeichnis). Nur wenn die IDs **nicht ermittelbar** sind (Lesefehler
-  vor der Änderung), ruft sie `sammelTagNotfall()` (Sammel-Tag mit `{ expire: 0 }`: einmalig alle Seiten kalt, das
+  vor der Änderung), ruft sie `sammelTagNotfall(tag, grund)` mit dem Sammel-Tag ihrer Änderung (`events` bzw. `orte`;
+  ändert die Route beides, für beide Tags) (Sammel-Tag mit `{ expire: 0 }`: einmalig alle Seiten kalt, das
   nächtliche Vorwärmen holt sie zurück; Logzeile mit Route und Grund). Schritt 3 prüft die Tabelle gegen den Code jeder Route und ergänzt Fälle,
   die dabei auffallen (Historie); Tests prüfen je Route und Aktion die gesetzten Tags.
   - Bild-Tags `event-bild-<id>`, `ort-foto:<slug>` bleiben `{ expire: 0 }`; ändert sich `bild_url` oder der
@@ -414,8 +424,8 @@ P5). Eigener Commit; Push nur nach Rückfrage (klein, kann vorgezogen werden).
 
 **Schritt 2 – Spike Event-Detail (E2, E4, E5).** `/event/[kategorie]/[slug]` umbauen (`generateStaticParams`,
 `ensureStatic = 'navigation'`, gespeicherte Komponente `EventSeiteGespeichert` mit Profil `seite` und Tags um den ganzen
-bisherigen Inhalt inkl. `ErwaehntImMagazin`, `eventMetaDaten` für `generateMetadata`, `eventEinzelnLaden`,
-`rahmenDaten()` im Rahmen).
+bisherigen Inhalt inkl. `ErwaehntImMagazin` über `magazinVerweiseLaden()`, `eventMetaDaten` für `generateMetadata`,
+`eventEinzelnLaden`, Pool-Regel, `rahmenDaten()` im Rahmen).
 Lokal mit Produktions-Build messen und protokollieren:
 1. Build grün mit `'navigation'` (sonst Fundstellen in die Historie, beheben).
 2. Erster Abruf eines Slugs **außerhalb** der Startmenge: HTTP 200, HTML enthält H1, Termin und JSON-LD
@@ -508,12 +518,15 @@ Je umgestellter Gruppe, live:
   zeigt trotz Rahmen `stale-while-revalidate=1209000` (E4).
 - Unbekannte Slugs liefern weiter 404 (proxy.ts), abgelaufene Events den Hinweis, nach 30 Tagen noindex.
 - **Magazin-Verweise:** Eine Event-Seite mit „Erwähnt im Magazin“ zeigt den Block weiter im gespeicherten HTML, der Kopf
-  bleibt `stale-while-revalidate=1209000`.
+  bleibt `stale-while-revalidate=1209000`. Nach einer echten Magazin-Korrektur im Admin bleibt eine andere Event-Seite
+  schnell (`HIT`/`STALE`), der neue Verweis erscheint spätestens etwa 10 Minuten nach dem ersten Abruf.
 - **Reihen:** Ein Lesefehler speichert keine 404 (lokal wie Spike Punkt 9 an einer Reihe geprüft).
 - **Karte:** robots.txt enthält `Disallow: /karte/`; `/karte/region.pmtiles` ohne Googlebot-Kennung weiter HTTP 200
   mit `max-age=86400`; URL-Prüfung „Live-Test“ einer Guide-Seite: Seite abrufbar, Text und Canonical da (gesperrte
   `/karte/`-Dateien als blockierte Ressource sind erwartet, Cursor P9).
-- `npm test`, `npx tsc --noEmit`, ESLint der geänderten Dateien grün; Build auf dem Server grün.
+- `npm test` (darin `tests/seiten-speicher.test.ts`, Tag-Regel-Test, Admin-Tag-Tests je Aktion, Vergleichstest
+  Liste ↔ Einzel-Lader, Pool-Regel mit Beispiel-Pool, Öffnungszeiten mit fester Uhr), `npx tsc --noEmit`, ESLint der
+  geänderten Dateien grün; Build auf dem Server grün.
 
 ## 8. Risiken
 
@@ -525,6 +538,9 @@ Je umgestellter Gruppe, live:
   je Gruppe behoben, nie per `ensureStatic` abgeschwächt ohne Rückfrage.
 - **Datenbank beim Build nicht erreichbar:** Build scheitert, Deploy schaltet nicht um (E2). Zur Laufzeit bleibt die
   gespeicherte Fassung, bis die Datenbank wieder antwortet (E4, Spike Punkt 9).
+- **Späterer Code verletzt die Tag-Regel** (neues `revalidateTag(…, { expire: 0 })` auf einem Sammel-Tag, neuer
+  Baustein mit Tag `magazin` auf einer gespeicherten Seite): Der Tag-Regel-Test schlägt beim ersten Fall fehl; den
+  zweiten zeigt Spike Punkt 4 bzw. der Antwort-Kopf. Die Regel kommt zusätzlich in `docs/handoff/` (Website).
 - **Serverlast durch Vorwärmen:** nachts, eine Anfrage gleichzeitig, Abbruch bei Fehlern oder Deploy, Schalter (E11).
 - **GitHub lässt geplante Läufe aus:** dann fehlt das Vorwärmen einer Nacht; die Seiten bleiben gespeichert (14 Tage).
 - **Speicher:** E10.
@@ -810,3 +826,17 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung7-crawl-geschwindigkeit-plan-
   - U3 → `empfehlungen` mit allen vier Flaggen; U4 → Tabelle Nebenblöcke an den Code angepasst, `ortZeileAbfragen`
     genannt; U5 → `/stadtteile` bleibt dynamisch (E13).
   Nächster Schritt: Cursor-Nachprüfung Runde 7 (Anhang G), dann Freigabe.
+- 21.12.2026: Cursor-Nachprüfung Runde 7 (`docs/cursor-nachpruefung7-crawl-geschwindigkeit-plan-2026-12-21.md`):
+  **„umsetzungsreif: ja“**, kein Befund hoch oder mittel offen; V1/V2 (niedrig) eingearbeitet: Pool auf der Event-Seite
+  als Hauptdatensatz für alle daraus gespeisten Blöcke und `eventMetaDaten`; `sammelTagNotfall(tag, grund)` mit Tag je
+  Route, Rahmen-Absatz nennt die Notfall-Ausnahme.
+- 21.12.2026: Eigene Schlussprüfung des ganzen Plans (Runde 8), gegen den Code geprüft:
+  - Event-Zeile der Tabelle E4 an V1 angeglichen (ähnliche Events nicht mehr als Nebenblock, sondern aus dem Pool).
+  - Magazin-Lader: nur die Event-Seite der Gruppen 1–4 nutzt sie; `ErwaehntImMagazin` ruft nur `beitraegeLaden()`.
+    Tags im Code: `events`, `orte`, `magazin`, `stadtereignisse`, `event-bild-<id>` (nur `app/bild/event/[id]`),
+    `ort-foto:<slug>` (nur `app/ort-foto/[slug]`) – die Liste in E4 ist vollständig.
+  - Alle `revalidateTag`-Aufrufe unter `web/app` aufgelistet (empfehlungen, events, magazin ×3, meldungen, orte,
+    protokoll, stadtereignisse, vorschlaege ×2, ort-foto) – deckt sich mit E4/E5.
+  - E5-Kopf: jede Seite trägt beide Sammel-Tags. Lokaler Build braucht die Schlüssel; nur `deploy.yml` baut.
+  - Schritt 2 nennt `magazinVerweiseLaden()` und Pool-Regel; Abnahme um Magazin-Korrektur und Testliste ergänzt;
+    Risiko „spätere Verletzung der Tag-Regel“ ergänzt. Status: wartet auf Freigabe.
