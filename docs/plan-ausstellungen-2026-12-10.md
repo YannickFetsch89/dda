@@ -612,6 +612,8 @@ Regeln für beide Seiten:
 | U3 | Cursor | 38 | niedrig | 2. Nachprüfung 1+2 | Eröffnung lief nach einer Redaktionsänderung über Schritt 0 (`_abgleich_redaktion`) in die Ausstellung | angenommen, behoben: `_laufzeit_und_termin` auch in Schritt 0 (lädt `datum` der Zeile); Tests mit Gegenprobe |
 | S3 | Cursor | – | – | Prüfung Schritt 3 inkl. D12 | keine Befunde; D12c/d nur für das Haus selbst bzw. dieselbe Seite, Eröffnungen mit eigener Seite bleiben getrennt | pushfähig: ja |
 | S4/5 | Cursor | – | – | Prüfung Schritt 4 + 5 inkl. D13–D18 und SQL 4.6 | keine Befunde; Bericht `docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md` | pushfähig: ja |
+| S6 | Cursor | 41 | mittel | Prüfung Schritt 6, 4.7 | Wochenend-Tipps: `vergangeneWochenendEvents` lud nur `datum ≥ Freitag`; eine laufende Ausstellung vom Freitag fehlte am Samstag in `benutzt` und kam wieder; `/wochenende` übergab die vergangenen Tage nicht | angenommen, behoben: Abfrage zusätzlich `datum_bis ≥ Freitag` (Beginn vor heute); `/wochenende` rechnet mit den vergangenen Tagen, zeigt sie aber wie bisher nicht; Tests mit Sa/So und Gegenprobe |
+| S6 | Cursor | 42 | mittel | Prüfung Schritt 6, Admin | Rückgängig der ersten Wahl „ganztägig“ (vorher `null`) wurde zu leerem Text und von `eingabenPruefen` abgewiesen | angenommen, behoben: `alsEingabe` lässt `null` für `ganztaegig`, `eingabenPruefen` nimmt leeren Text als automatisch; Tests mit Gegenprobe |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -954,6 +956,23 @@ Code ändern. Belege mit Datei:Zeile, Befunde ab 41 mit Schwere und Vorschlag. M
 Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md und gib an: „pushfähig: ja/nein“.
 ```
 
+Cursor-Prüfung 21.12.: „pushfähig: nein“, Befunde 41 und 42 (Anhang B), beide behoben. Nachprüfauftrag:
+
+```
+Prüfe auf dem Branch claude/fork-scraper-6874a2 nach, ob die Befunde 41 und 42 aus
+docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md behoben sind (Diff gegen den letzten geprüften Commit 4bb5775).
+Kein Code ändern. Belege mit Datei:Zeile, neue Befunde ab 43 mit Schwere und Vorschlag.
+1. Nr. 41: web/lib/daten.ts vergangeneWochenendEvents (Abfrage datum_bis ≥ Freitag, Beginn vor heute, Seitenzahl,
+   Spaltenvarianten), web/app/wochenende/page.tsx (rechnet mit vergangenen Tagen, zeigt sie nicht; JSON-LD, Satz, Tabs
+   unverändert), Startseite. Kann eine Ausstellung am Wochenende noch zweimal erscheinen? Ändert sich sonst etwas an den
+   Tipps vergangener Tage (Langläufer mit Uhrzeit und Fokustag Freitag)?
+2. Nr. 42: web/lib/admin/rueckgaengig.ts alsEingabe, web/lib/admin/events.ts eingabenPruefen: Rückgängig null↔true/false,
+   erwartet-Bedingung im UPDATE.
+3. Tests web/tests/ganztaegig-ausstellungen.test.ts (Abschnitte „Vergangene Wochenendtage“, „Rückgängig“).
+Ergänze den Bericht docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md um „Nachprüfung“ und gib an:
+„pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -994,3 +1013,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-2
 - 18.12.2026: Cursor-Prüfung Schritt 4 + 5 „pushfähig: ja“, keine Befunde.
 - 18.12.2026: Schritt 4 + 5 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy erfolgreich). SQL 4.6 nach dem ersten Lauf.
 - 21.12.2026: Schritt 6 umgesetzt (Claude, nicht gepusht): `/ausstellungen`, „ganztägig“, Wochenend-Tipps, Social-Filter, Admin-Schalter; Umsetzungsnotizen D19–D23 in Anhang D, SQL `database/ganztaegig_2026-12-21.sql`.
+- 21.12.2026: Cursor-Prüfung Schritt 6 „pushfähig: nein“ (Nr. 41, 42); beide behoben, Nachprüfauftrag in Anhang D.

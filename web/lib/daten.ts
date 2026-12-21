@@ -183,6 +183,9 @@ async function ausSupabaseLaden(heute: string, ende?: string, fern = false): Pro
  * Events der schon vergangenen Tage des laufenden Wochenendes (Fr/Sa, Stand Sa oder So), nur für die Wochenend-Box
  * der Startseite: Sie zeigt bis einschließlich Sonntag alle drei Tage (Auftraggeber 16.11.2026). Der Pool selbst
  * beginnt bei heute und bleibt so. An Mo–Fr leer. Fehler → leer (die Box zeigt dann „Noch keine Tipps“ wie bisher).
+ * Mit den Events, die vor heute begonnen haben und den Freitag noch erreichen (datum_bis ≥ Freitag): Ein ganztägiger
+ * Langläufer, der am Freitag einen Tipp-Platz hatte, bleibt so für Samstag und Sonntag gesperrt (Plan Ausstellungen
+ * 4.7, Cursor-Befund 41).
  */
 export async function vergangeneWochenendEvents(heute: string): Promise<DddEvent[]> {
   "use cache";
@@ -202,7 +205,7 @@ export async function vergangeneWochenendEvents(heute: string): Promise<DddEvent
         .from("events")
         .select(SPALTEN_VARIANTEN[variante])
         .eq("abgelehnt", false)
-        .gte("datum", fr)
+        .or(`datum.gte.${fr},datum_bis.gte.${fr}`)
         .lt("datum", heute)
         .order("datum", { ascending: true })
         .order("id", { ascending: true })

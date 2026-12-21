@@ -4,12 +4,12 @@ import { hatParameter, seitenMetadaten } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bild, Icon, KatBadge, Leer, eventPfad } from "@/components/karten";
-import { eventPoolLaden, sensibelIdsLaden } from "@/lib/daten";
+import { eventPoolLaden, sensibelIdsLaden, vergangeneWochenendEvents } from "@/lib/daten";
 import { wochenendProgramm, wochenendZahlen } from "@/lib/ableitungen";
 import { jsonLdText } from "@/lib/json-ld";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
 import { wochenendSatz } from "@/lib/tagestext";
-import type { EventPool } from "@/lib/typen";
+import type { DddEvent, EventPool } from "@/lib/typen";
 
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
 import { kurzDatum, tagMonat } from "@/lib/datum";
@@ -32,21 +32,24 @@ export async function generateMetadata(props: PageProps<"/wochenende">): Promise
 // Standardansicht (ohne ?tag=) im ersten HTML – Daten aus dem Cache. Nur die Tab-Variante wartet in Suspense auf
 // searchParams; ihr Fallback ist genau diese Standardansicht (Muster der Guide-Hubs, SEO-/GEO-Plan Maßnahme 1).
 export default async function Wochenende(props: PageProps<"/wochenende">) {
-  const [pool, sensibel] = await Promise.all([eventPoolLaden(), sensibelIdsLaden()]);
+  const pool = await eventPoolLaden();
+  const [sensibel, vergangene] = await Promise.all([sensibelIdsLaden(), vergangeneWochenendEvents(pool.heute)]);
   return (
-    <Suspense fallback={<WochenendeAnsicht pool={pool} sensibel={sensibel} />}>
-      <MitTab searchParams={props.searchParams} pool={pool} sensibel={sensibel} />
+    <Suspense fallback={<WochenendeAnsicht pool={pool} sensibel={sensibel} vergangene={vergangene} />}>
+      <MitTab searchParams={props.searchParams} pool={pool} sensibel={sensibel} vergangene={vergangene} />
     </Suspense>
   );
 }
 
-async function MitTab({ searchParams, pool, sensibel }: Pick<PageProps<"/wochenende">, "searchParams"> & { pool: EventPool; sensibel: string[] | null }) {
+async function MitTab({ searchParams, pool, sensibel, vergangene }: Pick<PageProps<"/wochenende">, "searchParams"> & { pool: EventPool; sensibel: string[] | null; vergangene: DddEvent[] }) {
   const sp = await searchParams;
-  return <WochenendeAnsicht pool={pool} sensibel={sensibel} tagWahl={typeof sp.tag === "string" ? sp.tag : undefined} />;
+  return <WochenendeAnsicht pool={pool} sensibel={sensibel} vergangene={vergangene} tagWahl={typeof sp.tag === "string" ? sp.tag : undefined} />;
 }
 
-function WochenendeAnsicht({ pool, sensibel, tagWahl }: { pool: EventPool; sensibel: string[] | null; tagWahl?: string }) {
-  const tage = wochenendProgramm(pool);
+function WochenendeAnsicht({ pool, sensibel, vergangene, tagWahl }: { pool: EventPool; sensibel: string[] | null; vergangene: DddEvent[]; tagWahl?: string }) {
+  // Vergangene Tage rechnen mit, damit eine Ausstellung vom Freitag nicht am Samstag wiederkommt (Plan Ausstellungen
+  // 4.7, Cursor-Befund 41); gezeigt werden sie hier wie bisher nicht („Dieser Tag ist schon vorbei.“)
+  const tage = wochenendProgramm(pool, vergangene).map((t) => (t.vergangen ? { ...t, events: [] } : t));
 
   // Standard-Tab: heute, falls gerade Wochenende ist, sonst der erste noch kommende Tag
   const gewaehlt =

@@ -102,7 +102,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    **Schritt 6 gebaut, nicht gepusht (21.12.):** `/ausstellungen`, „ganztägig“ (Spalte `events.ganztaegig`, SQL
    `database/ganztaegig_2026-12-21.sql` **vor dem Deploy**), Wochenend-Tipps (ein ganztägiger Langläufer auf freiem Platz),
    Social/„Wochenende in Zahlen“ ohne ihn, Admin-Auswahl automatisch/ja/nein, Meldungs-Mail und Folien mit dem Wort.
-   Notizen D19–D23 und Cursor-Prüfauftrag im Plan-Anhang D „Schritt 6“. Vorgerendert (echte Daten): 10 laufende,
+   Notizen D19–D23 und Cursor-Prüfauftrag im Plan-Anhang D „Schritt 6“. Cursor 21.12. „pushfähig: nein“ (Nr. 41 vergangene Wochenendtage, Nr. 42 Rückgängig) – beide behoben, Nachprüfung steht aus. Vorgerendert (echte Daten): 10 laufende,
    3 kommende Ausstellungen, Franz Marc bis 24.01. `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),

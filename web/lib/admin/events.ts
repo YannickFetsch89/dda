@@ -113,9 +113,9 @@ export function eingabenPruefen(eingabe: Record<string, unknown>): { ok: true; f
         break;
       }
       case "ganztaegig":
-        // ja/nein von der Redaktion, null = wieder automatisch (Plan Ausstellungen 4.7)
-        if (wert !== null && typeof wert !== "boolean") return { ok: false, fehler: "ganztaegig: ja, nein oder leer (automatisch)." };
-        felder[feld] = wert;
+        // ja/nein von der Redaktion, null oder leerer Text = wieder automatisch (Plan Ausstellungen 4.7, Cursor-Befund 42)
+        if (wert !== null && wert !== "" && typeof wert !== "boolean") return { ok: false, fehler: "ganztaegig: ja, nein oder leer (automatisch)." };
+        felder[feld] = wert === "" ? null : wert;
         break;
       case "ausblick_highlight": {
         const t = text(wert, 4, false);

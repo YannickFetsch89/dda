@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { amFokustag, fokustag, startPlaetze, stufenKontext, wochenendProgramm, wochenendZahlen } from "@/lib/ableitungen";
 import { eingabenPruefen, updateBauen, type EventZeile } from "@/lib/admin/events";
+import { rueckgaengigPlan } from "@/lib/admin/rueckgaengig";
 import { normalisieren } from "@/lib/daten";
 import { ganztaegigAnzeigen, istGanztaegig, istLanglaeufer, metaZeile } from "@/lib/datum";
 import { ausstellungenListe, istAusstellung } from "@/lib/landing-listen";
@@ -129,7 +130,7 @@ describe("Wochenend-Tipps mit ganztägigen Langläufern (4.7, Nr. 16)", () => {
     expect(box.map((t) => t.events.length)).toEqual([1, 1, 0]);
   });
 
-  it("Redaktion „nein“, Stamm und ohne Stufe bleiben draußen; eintägig „ja“ ist kein Langläufer", () => {
+  it("Redaktion „nein“ und „nicht empfehlen“ (ohne Stufe) bleiben draußen; eintägig „ja“ ist kein Langläufer", () => {
     expect(wochenendProgramm(pool([{ ...marc, ganztaegig: false }], HEUTE)).flatMap((t) => t.events)).toHaveLength(0);
     expect(wochenendProgramm(pool([{ ...marc, nicht_empfehlen: true }], HEUTE)).flatMap((t) => t.events)).toHaveLength(0);
     const eintaegig = ev({ id: "r", titel: "Rätselrallye", kategorie: "outdoor", datum: "2026-12-19", ganztaegig: true, bild_url: BILD });
@@ -158,6 +159,50 @@ describe("Wochenend-Tipps mit ganztägigen Langläufern (4.7, Nr. 16)", () => {
     expect(wochenendProgramm(p).flatMap((t) => t.events).map((e) => e.id)).toContain("marc");
     expect(wochenendKandidaten(p).map((e) => e.id)).not.toContain("marc");
     expect(wochenendZahlen(p, HEUTE, new Set()).beispiele.map((e) => e.id)).not.toContain("marc");
+  });
+});
+
+describe("Vergangene Wochenendtage (Cursor-Befund 41)", () => {
+  const termin = (id: string, datum: string, kategorie: DddEvent["kategorie"]) =>
+    ev({ id, titel: `Konzert ${id}`, kategorie, ort: `Ort ${id}`, datum, uhrzeit: "20:00", bild_url: BILD });
+  // Freitag mit freiem Platz (2 von 3), Samstag und Sonntag ebenso
+  const fr = [termin("f1", "2026-12-18", "musik"), termin("f2", "2026-12-18", "sport")];
+  const sa = [termin("s1", "2026-12-19", "musik"), termin("s2", "2026-12-19", "sport")];
+  const so = [termin("o1", "2026-12-20", "musik")];
+  const ids = (box: ReturnType<typeof wochenendProgramm>) => box.map((t) => t.events.filter((e) => e.id === "marc").length);
+
+  it("Freitag nimmt die Ausstellung; am Samstag und Sonntag bleibt sie beim Freitag", () => {
+    expect(ids(wochenendProgramm(pool([marc, ...fr, ...sa, ...so], "2026-12-18")))).toEqual([1, 0, 0]);
+    // Am Samstag: die vergangenen Events enthalten die laufende Ausstellung (vergangeneWochenendEvents lädt sie mit)
+    expect(ids(wochenendProgramm(pool([marc, ...sa, ...so], "2026-12-19"), [marc, ...fr]))).toEqual([1, 0, 0]);
+    expect(ids(wochenendProgramm(pool([marc, ...so], "2026-12-20"), [marc, ...fr, ...sa]))).toEqual([1, 0, 0]);
+  });
+
+  it("vergangeneWochenendEvents lädt Events, die vor heute begonnen haben und den Freitag noch erreichen", () => {
+    const quelle = readFileSync(join(__dirname, "..", "lib/daten.ts"), "utf8");
+    const funktion = quelle.slice(quelle.indexOf("export async function vergangeneWochenendEvents"));
+    expect(funktion.slice(0, 1500)).toContain(".or(`datum.gte.${fr},datum_bis.gte.${fr}`)");
+    expect(funktion.slice(0, 1500)).toContain('.lt("datum", heute)');
+    // /wochenende rechnet mit den vergangenen Tagen (zeigt sie aber nicht)
+    const seite = readFileSync(join(__dirname, "..", "app/wochenende/page.tsx"), "utf8");
+    expect(seite).toContain("wochenendProgramm(pool, vergangene)");
+  });
+});
+
+describe("Rückgängig der Wahl „ganztägig“ (Cursor-Befund 42)", () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  const eintrag = (vorher: unknown, nachher: unknown) => ({ id: "p1", aktion: "event_bearbeiten", tabelle: "events", ziel_id: ID, vorher, nachher });
+
+  it("erste Wahl (vorher automatisch = null) lässt sich zurücknehmen", () => {
+    const p = rueckgaengigPlan(eintrag({ ganztaegig: null }, { ganztaegig: true }), { ganztaegig: true });
+    expect(p).toEqual({ ok: true, tabelle: "events", id: ID, felder: { ganztaegig: null }, erwartet: [["ganztaegig", true]] });
+    if (p.ok) expect(eingabenPruefen(p.felder)).toEqual({ ok: true, felder: { ganztaegig: null } });
+  });
+  it("ja → nein zurück; leerer Text gilt als automatisch", () => {
+    const p = rueckgaengigPlan(eintrag({ ganztaegig: true }, { ganztaegig: false }), { ganztaegig: false });
+    expect(p.ok && p.felder).toEqual({ ganztaegig: true });
+    expect(p.ok && p.erwartet).toEqual([["ganztaegig", false]]);
+    expect(eingabenPruefen({ ganztaegig: "" })).toEqual({ ok: true, felder: { ganztaegig: null } });
   });
 });
 
