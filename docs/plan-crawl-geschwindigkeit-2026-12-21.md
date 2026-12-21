@@ -1,6 +1,6 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 21.12.2026 · **Status:** Entwurf, wartet auf Antworten zu F1–F3 und Freigabe · **Bereich:** Website (`web/`), SEO
+**Stand:** 21.12.2026 · **Status:** Entwurf, F1–F3 beantwortet (21.12.) – wartet auf Cursor-Prüfung (Anhang A) und Freigabe · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -109,12 +109,15 @@ unkritisch; der Deploy leert den jeweils anderen Ordner wie heute. Die Größe w
 
 ## 5. Fragen an den Auftraggeber
 
-- **F1:** Für die lokale Messung (Schritt 0) braucht `web/.env.local` einen gültigen öffentlichen Supabase-Schlüssel
-  (anon/publishable, nur lesend). Trägst du ihn ein? Ohne ihn messe ich nur live von außen (weniger genau, keine
-  Aufteilung der Rechenzeit).
+- **F1:** Für die lokale Messung (Schritt 0) braucht es einen gültigen öffentlichen Supabase-Schlüssel.
+  **Antwort 21.12.:** liegt schon in `C:\Claude_DDD\web\.env.local` (`SUPABASE_KEY`, Lesetest auf `events` HTTP 200).
+  Der Worktree hat keine eigene `.env.local` – daher kamen die früheren lokalen Build-Abbrüche („SUPABASE_URL /
+  SUPABASE_KEY fehlen“). Für Schritt 0 werden `SUPABASE_URL` und `SUPABASE_KEY` beim Start aus dieser Datei in die
+  Umgebung geladen (nicht kopiert, nichts committet); `SUPABASE_SERVICE_KEY` wird für die Messung nicht gesetzt.
 - **F2:** Ist es in Ordnung, dass eine Event-Seite nach einer Änderung durch den Scraper bis zu 10 Minuten die alte
-  Fassung zeigt (wie die Listen heute schon)? Änderungen im Admin wirken sofort.
+  Fassung zeigt (wie die Listen heute schon)? Änderungen im Admin wirken sofort. **Antwort 21.12.: ja.**
 - **F3:** Einverstanden, `/karte/` per robots.txt für Suchmaschinen zu sperren (die Karte selbst bleibt für Besucher)?
+  **Antwort 21.12.: ja.**
 
 ## 6. Schritte
 
@@ -188,3 +191,6 @@ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe n
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
   F1–F3, Cursor-Prüfung des Plans (Anhang A) und Freigabe.
+- 21.12.2026: F1–F3 beantwortet (Abschnitt 5): Schlüssel vorhanden und gültig (im Hauptordner, nicht im Worktree),
+  10 Minuten Verzögerung nach Scraper-Änderungen in Ordnung, `/karte/` darf gesperrt werden. Nächster Schritt:
+  Cursor-Prüfung des Plans (Anhang A), dann Freigabe.
