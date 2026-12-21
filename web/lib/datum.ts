@@ -85,13 +85,42 @@ export function istLanglaeufer(e: DddEvent): boolean {
   return !!e.datum_bis && tageZwischen(e.datum, e.datum_bis) > 7 && !LAEUFT_JEDEN_TAG.has(e.kategorie);
 }
 
-/** Meta-Zeile der Cards, z.B. "Fr 30.10. · 20:00" oder "bis 12.01." bei laufenden Events. */
+/**
+ * Ganztägig (Plan Ausstellungen 4.7): den ganzen Tag offen, nicht „Uhrzeit unbekannt“. Eine Uhrzeit schlägt alles;
+ * sonst gilt die Wahl der Redaktion (events.ganztaegig ja/nein), sonst automatisch: Langläufer (> 7 Tage, nicht
+ * nightlife/food). Kurze Märkte ohne Uhrzeit und Messen ohne datum_bis bleiben „ohne Uhrzeit“.
+ * Dieselbe Regel in Python: pipeline/ganztaegig.py.
+ */
+export function istGanztaegig(e: Pick<DddEvent, "datum" | "datum_bis" | "kategorie" | "uhrzeit"> & Partial<Pick<DddEvent, "ganztaegig" | "uhrzeiten">>): boolean {
+  if (e.uhrzeit || e.uhrzeiten) return false;
+  if (typeof e.ganztaegig === "boolean") return e.ganztaegig;
+  return istLanglaeufer(e as DddEvent);
+}
+
+/**
+ * Das Wort „ganztägig“ anzeigen? Wie istGanztaegig, aber ein Zeitfenster (uhrzeit_hinweis) geht vor: dann zeigt die
+ * Eventseite den Hinweis und Karten/Zeitspalte nennen kein Wort (Vorrang 4.7). Die Wochenend-Tipps fragen istGanztaegig.
+ */
+export function ganztaegigAnzeigen(e: Partial<DddEvent>): boolean {
+  if (!e.datum || !e.kategorie || e.uhrzeit_hinweis) return false;
+  return istGanztaegig({ datum: e.datum, datum_bis: e.datum_bis ?? null, kategorie: e.kategorie, uhrzeit: e.uhrzeit ?? null, ganztaegig: e.ganztaegig, uhrzeiten: e.uhrzeiten });
+}
+
+/**
+ * Meta-Zeile der Cards, z.B. "Fr 30.10. · 20:00", "Fr 30.10. · ganztägig" oder bei laufenden Events "läuft bis 12.01."
+ * bzw. "ganztägig · läuft bis 12.01." / "ganztägig · Ende offen" (Plan Ausstellungen 4.7, 4.8). Ohne Uhrzeit steht ein
+ * Zeitfenster (uhrzeit_hinweis, z. B. Öffnungszeiten) an der Stelle von „ganztägig“ (Vorrang 4.7, Befund 26).
+ */
 export function metaZeile(e: DddEvent, heute: string): string {
-  // Ende offen: das gespeicherte Ende ist vorläufig und wird nicht gezeigt (Plan Ausstellungen 4.8)
-  if (e.datum_bis && e.datum < heute) return e.ende_offen ? "Ende offen" : `läuft bis ${kurzDatum(e.datum_bis)}`;
+  const zeit = e.uhrzeit || e.uhrzeiten ? null : e.uhrzeit_hinweis || (ganztaegigAnzeigen(e) ? "ganztägig" : null);
+  if (e.datum_bis && e.datum < heute) {
+    // Ende offen: das gespeicherte Ende ist vorläufig und wird nicht gezeigt (Plan Ausstellungen 4.8)
+    const ende = e.ende_offen ? "Ende offen" : `läuft bis ${kurzDatum(e.datum_bis)}`;
+    return zeit ? `${zeit} · ${ende}` : ende;
+  }
   const tag = e.datum === heute ? "Heute" : e.datum === plusTage(heute, 1) ? "Morgen" : tagKurz(e.datum);
   if (e.uhrzeiten) return `${tag} · Diverse Uhrzeiten`;
-  return e.uhrzeit ? `${tag} · ${e.uhrzeit}` : tag;
+  return e.uhrzeit ? `${tag} · ${e.uhrzeit}` : zeit ? `${tag} · ${zeit}` : tag;
 }
 
 export function uhrzeitMinuten(e: DddEvent): number | null {

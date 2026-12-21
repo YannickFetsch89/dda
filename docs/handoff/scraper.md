@@ -94,7 +94,16 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    **Schritt 4+5 am 18.12. auf den Hauptbranch gepusht (Deploy 50367745637 ok, Website 200).** Nach dem Lauf am 20.12.:
    Bierbrauer als eine Zeile mit Öffnungszeiten, Log „Seiten nachgeladen“ ansehen; dann nach dem ersten Lauf
    `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` (Auftraggeber, Teil 1 ansehen, dann Teil 2 + Kontrolle). Danach Schritt 6, Schritt 7
-   (Altzeilen der Kunstsammlung). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
+   (Altzeilen der Kunstsammlung). **Lauf 20.12. geprüft (21.12.):** Kunstsammlung 4 Zeilen mit Spanne, Bücherei 10,
+   Schauspielhaus „kostenlos“ nur bei Frei-Terminen, „Die Tür“ 28.01. da, keine Zeile ohne Terminseite. VisitDüsseldorf:
+   „0 von 19 Seiten nachgeladen“ – 204 geänderte Seiten füllten das Kontingent 200; Bierbrauer steht noch als 11
+   Tageszeilen. **Die Tageszeilen-SQL erst, wenn Bierbrauer als eine Zeile mit datum_bis da ist.** „Thomas Schütte“ und
+   „Julia Phillips“ (K21) stehen als Unterkategorie „Lesungen“ (falsch; im Admin oder mit Schritt 7 korrigieren).
+   **Schritt 6 gebaut, nicht gepusht (21.12.):** `/ausstellungen`, „ganztägig“ (Spalte `events.ganztaegig`, SQL
+   `database/ganztaegig_2026-12-21.sql` **vor dem Deploy**), Wochenend-Tipps (ein ganztägiger Langläufer auf freiem Platz),
+   Social/„Wochenende in Zahlen“ ohne ihn, Admin-Auswahl automatisch/ja/nein, Meldungs-Mail und Folien mit dem Wort.
+   Notizen D19–D23 und Cursor-Prüfauftrag im Plan-Anhang D „Schritt 6“. Vorgerendert (echte Daten): 10 laufende,
+   3 kommende Ausstellungen, Franz Marc bis 24.01. `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests

@@ -18,7 +18,8 @@ const EVENT_SPALTEN =
   "id, slug, titel, datum, datum_bis, uhrzeit, ort, adresse, stadtteil, kategorie, unterkategorie, preis, beschreibung, " +
   "bild_url, ort_id, quelle_name, quelle_url, abgelehnt, abgesagt, nicht_empfehlen, tipp_des_tages, highlight_der_woche, " +
   "top_event_des_monats, erstellt_am, redaktion_felder, abgleich_titel, abgleich_datum, abgleich_uhrzeit, abgleich_ort, " +
-  "ende_offen"; // Rückgängig einer Ende-Änderung (Plan Ausstellungen 4.8; Spalte seit 18.12.2026)
+  "ende_offen, " + // Rückgängig einer Ende-Änderung (Plan Ausstellungen 4.8; Spalte seit 18.12.2026)
+  "ganztaegig"; // Rückgängig einer Ganztägig-Wahl (Plan Ausstellungen 4.7; database/ganztaegig_2026-12-21.sql vor dem Deploy)
 
 export async function GET(request: Request) {
   return adminRoute(request, {}, async ({ admin, setCookies }) => {

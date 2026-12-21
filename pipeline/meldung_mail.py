@@ -33,6 +33,7 @@ from email.utils import formatdate, make_msgid
 from typing import Any, Optional
 from urllib.parse import quote
 
+from pipeline.ganztaegig import ganztaegig_anzeigen
 from pipeline.geburtstag_mails import ABSENDER, ANTWORT_AN, BERLIN, SITE_URL, Versender
 
 logger = logging.getLogger(__name__)
@@ -82,15 +83,17 @@ def _tag(d: date, mit_jahr: bool = True) -> str:
     return f"{WOCHENTAGE[d.weekday()]}, {d.day}. {MONATE[d.month - 1]}" + (f" {d.year}" if mit_jahr else "")
 
 
-def termin_text(datum: Any, datum_bis: Any = None, uhrzeit: Any = None) -> str:
-    """„Sa., 5. Dezember 2026, 11:30 Uhr“ oder „Fr., 5. Dezember bis So., 7. Dezember 2026, ab 11:30 Uhr“."""
+def termin_text(datum: Any, datum_bis: Any = None, uhrzeit: Any = None, ganztaegig: bool = False) -> str:
+    """„Sa., 5. Dezember 2026, 11:30 Uhr“ oder „Fr., 5. Dezember bis So., 7. Dezember 2026, ab 11:30 Uhr“.
+    Ohne Uhrzeit und ganztägig (Plan Ausstellungen 4.7): „…, ganztägig“."""
     von, bis, uhr = _datum(datum), _datum(datum_bis), _uhrzeit(uhrzeit)
     if von is None:
         return ""
+    zusatz_ganz = ", ganztägig" if ganztaegig and not uhr else ""
     if bis and bis > von:
         text = f"{_tag(von, mit_jahr=von.year != bis.year)} bis {_tag(bis)}"
-        return text + (f", ab {uhr} Uhr" if uhr else "")
-    return _tag(von) + (f", {uhr} Uhr" if uhr else "")
+        return text + (f", ab {uhr} Uhr" if uhr else zusatz_ganz)
+    return _tag(von) + (f", {uhr} Uhr" if uhr else zusatz_ganz)
 
 
 def anrede(name: Optional[str]) -> str:
@@ -105,7 +108,8 @@ def mail_bauen(an: str, z: dict[str, Any], url: Optional[str] = None) -> EmailMe
     veranstalter = (z.get("kontakt_rolle") or "veranstalter") != "besucher"
     titel = " ".join(str(z.get("titel") or "").split())
     url = url or SITE_URL + event_pfad(z.get("kategorie"), z.get("slug"), str(z.get("event_id") or ""))
-    termin = termin_text(z.get("datum"), z.get("datum_bis"), z.get("uhrzeit"))
+    # Ganztägig automatisch aus Datum, Ende und Kategorie (die Zeile der RPC kennt die Redaktionswahl nicht, Plan 4.7)
+    termin = termin_text(z.get("datum"), z.get("datum_bis"), z.get("uhrzeit"), ganztaegig_anzeigen(z))
     ort = " ".join(str(z.get("ort") or "").split())
     zeile_termin = " · ".join(t for t in (termin, ort) if t)
     melden_url, konto_url = SITE_URL + MELDEN_PFAD, SITE_URL + KONTO_PFAD

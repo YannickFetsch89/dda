@@ -1,0 +1,44 @@
+"""„Ganztägig“ (Plan docs/plan-ausstellungen-2026-12-10.md, 4.7) – dieselbe Regel wie web/lib/datum.ts istGanztaegig.
+
+Ganztägig heißt: den ganzen Tag offen (Ausstellung), nicht „Uhrzeit unbekannt“. Eine Uhrzeit schlägt alles; sonst gilt
+die Wahl der Redaktion (events.ganztaegig ja/nein); sonst automatisch: Langläufer, also datum_bis mehr als 7 Tage nach
+datum und nicht nightlife/food (web/lib/datum.ts istLanglaeufer). Die Pipeline schreibt events.ganztaegig nie.
+"""
+from __future__ import annotations
+
+from datetime import date
+from typing import Any, Optional
+
+# Party und Food laufen an jedem Tag der Spanne – keine Langläufer (wie LAEUFT_JEDEN_TAG in web/lib/datum.ts)
+LAEUFT_JEDEN_TAG = {"nightlife", "food"}
+LANGLAEUFER_TAGE = 7
+
+
+def _tag(wert: Any) -> Optional[date]:
+    """ISO-Datum (auch mit Uhrzeit-Teil) → date; sonst None."""
+    if isinstance(wert, date):
+        return wert
+    try:
+        return date.fromisoformat(str(wert)[:10]) if wert else None
+    except ValueError:
+        return None
+
+
+def ist_langlaeufer(e: dict) -> bool:
+    """Wie istLanglaeufer: datum_bis mehr als 7 Tage nach datum, nicht nightlife/food."""
+    von, bis = _tag(e.get("datum")), _tag(e.get("datum_bis"))
+    return bool(von and bis) and (bis - von).days > LANGLAEUFER_TAGE and e.get("kategorie") not in LAEUFT_JEDEN_TAG
+
+
+def ist_ganztaegig(e: dict) -> bool:
+    """Wie istGanztaegig: Uhrzeit → nein; Redaktion ja/nein; sonst Langläufer ohne Uhrzeit."""
+    if e.get("uhrzeit"):
+        return False
+    if isinstance(e.get("ganztaegig"), bool):
+        return e["ganztaegig"]
+    return ist_langlaeufer(e)
+
+
+def ganztaegig_anzeigen(e: dict) -> bool:
+    """Wie ganztaegigAnzeigen: ein Zeitfenster (uhrzeit_hinweis) geht vor, dann kein Wort „ganztägig“."""
+    return not (e.get("uhrzeit_hinweis") or "").strip() and ist_ganztaegig(e)

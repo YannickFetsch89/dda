@@ -15,11 +15,14 @@ const ausstellung = ev({ id: "a1", titel: "Franz Marc", kategorie: "kultur", dat
 const offen = { ...ausstellung, id: "a2", datum_bis: "2026-12-28", ende_offen: true };
 
 describe("Meta-Zeile", () => {
+  // Seit Schritt 6 (4.7) steht bei ganztägigen Langläufern ohne Uhrzeit „ganztägig · “ davor
   it("echtes Ende: „läuft bis …“", () => {
-    expect(metaZeile(ausstellung, HEUTE)).toBe("läuft bis 24.01.");
+    expect(metaZeile(ausstellung, HEUTE)).toBe("ganztägig · läuft bis 24.01.");
+    expect(metaZeile({ ...ausstellung, ganztaegig: false }, HEUTE)).toBe("läuft bis 24.01.");
   });
   it("Ende offen: kein vorläufiges Datum", () => {
-    expect(metaZeile(offen, HEUTE)).toBe("Ende offen");
+    expect(metaZeile(offen, HEUTE)).toBe("ganztägig · Ende offen");
+    expect(metaZeile({ ...offen, uhrzeit: "10:00" }, HEUTE)).toBe("Ende offen");
   });
   it("Beginn in der Zukunft: Tag wie bisher, auch bei offenem Ende", () => {
     expect(metaZeile({ ...offen, datum: "2026-12-20" }, HEUTE)).not.toContain("28.12.");

@@ -3,7 +3,7 @@
 // wochenend_slot), werden hier heuristisch berechnet.
 import { KATEGORIEN } from "./kategorien";
 import { BEZIRKE, OHNE_ZUORDNUNG, bezirkVon } from "./stadtteile";
-import { findetStatt, heuteBerlin, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
+import { findetStatt, heuteBerlin, istGanztaegig, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
 import { basisTitel, norm } from "./termine";
 import { sucheTrifft } from "./suche";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
@@ -350,10 +350,16 @@ export function wochenendProgramm(pool: EventPool, vergangene: DddEvent[] = []) 
     ] as const
   ).map(([name, kurz, tag]) => {
     const quelle = tag < pool.heute ? frueher : aktiv;
-    const tagesEvents = filtern(quelle, { von: tag, bis: tag, mitLanglaeufern: true }).filter(
-      (e) => e.uhrzeit && (breite(e, k) ?? 0) >= 1 && amFokustag(e, tag),
-    );
+    const anTag = filtern(quelle, { von: tag, bis: tag, mitLanglaeufern: true });
+    const tagesEvents = anTag.filter((e) => e.uhrzeit && (breite(e, k) ?? 0) >= 1 && amFokustag(e, tag));
     const auswahl = vielfaeltig(tagesEvents, WOCHENEND_TIPPS[kurz], benutzt, vergleich).sort(nachZeit);
+    // Ganztägige Langläufer (Ausstellungen, Plan Ausstellungen 4.7, Nr. 16): erst die Termine mit Uhrzeit; ist danach
+    // ein Platz frei, höchstens einer ans Ende – ohne Fokustag, ohne Uhrzeit-Punkte. `benutzt` sperrt ihn für die
+    // übrigen Wochenendtage, volle Tage bleiben bei den Terminen.
+    if (auswahl.length < WOCHENEND_TIPPS[kurz]) {
+      const ganztaegig = anTag.filter((e) => istLanglaeufer(e) && istGanztaegig(e) && (breite(e, k) ?? 0) >= 1);
+      auswahl.push(...vielfaeltig(ganztaegig, 1, benutzt, vergleich));
+    }
     auswahl.forEach((e) => benutzt.add(e.id));
     return { name, kurz, tag, events: auswahl, vergangen: tag < pool.heute };
   });
@@ -892,7 +898,8 @@ export function wochenendZahlen(pool: EventPool, stichtag: string, sensibel: Rea
     .sort((a, b) => b.anzahl - a.anzahl || a.kategorie.localeCompare(b.kategorie));
   const beispiele = wochenendProgramm({ ...pool, heute: stichtag })
     .filter((t) => !t.vergangen)
-    .map((t) => t.events.find((e) => !e.abgesagt && !sensibel.has(e.id)))
+    // Nur Termine mit Uhrzeit: ganztägige Ausstellungen aus den Tipps nicht in „Wochenende in Zahlen“ (Plan Ausstellungen 4.7)
+    .map((t) => t.events.find((e) => e.uhrzeit && !e.abgesagt && !sensibel.has(e.id)))
     .filter((e): e is DddEvent => !!e)
     .slice(0, 3);
   return { von: z.von, bis: z.bis, alle, gesamt: alle.length, balken, beispiele };

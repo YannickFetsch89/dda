@@ -883,6 +883,77 @@ Code ändern. Belege mit Datei:Zeile, Befunde ab 39 mit Schwere und Vorschlag. M
 Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md und gib an: „pushfähig: ja/nein“.
 ```
 
+### Schritt 6 (21.12.2026, nicht gepusht)
+
+Umsetzung nach 4.5 und 4.7. SQL `database/ganztaegig_2026-12-21.sql` (Spalte `events.ganztaegig`, null = automatisch)
+**vor dem Deploy**. Abweichungen und Auslegungen:
+
+- **D19 Auswahl `/ausstellungen` (4.5):** „Ausstellung“ = `datum_bis` nach `datum` **und** (Unterkategorie
+  „Ausstellungen“ **oder** Kultur-Langläufer, der nicht als Theater, Oper & Tanz, Film oder Comedy einsortiert ist)
+  (`web/lib/landing-listen.ts`, `istAusstellung`). Grund (Bestand 21.12., anon gelesen): Die Unterkategorie trifft 303
+  Termine in 30 Tagen, davon 285 eintägige Führungen, Workshops und Öffnungstage mit Uhrzeit – sie haben kein
+  „läuft bis …“, das 4.5 je Karte verlangt, und bleiben in den Tageslisten. Unter den 15 Kultur-Langläufern ist die
+  Varieté-Show „Leise rieselt der Schmäh“ (Apollo, Unterkategorie Comedy). „Thomas Schütte“ und „Julia Phillips“ (K20/K21)
+  stehen fälschlich als „Lesungen“ – deshalb schließt die Regel nur Bühnen- und Film-Unterkategorien aus, nicht alle
+  anderen. Fenster: läuft heute oder beginnt in den nächsten 30 Tagen (`LANDING_TAGE`). Zwei Abschnitte „Läuft gerade“
+  (nach Ende, „Ende offen“ dahinter) und „Eröffnet bald“ (nach Beginn, Karte mit „läuft bis …“/„Ende offen“ als Zusatzzeile).
+  Indexierbar und in der Sitemap (Gruppe `seiten`, alte Sitemap ebenso) ab 5 Einträgen wie `/kostenlos`. Proxy: Matcher
+  und Bremse wie `/ausblick`. Links: Menü „Events“ (Desktop `EVENT_LINKS`, Mobil-Popover); nicht in der Chip-Leiste
+  `EventsUmschalter` (die Leiste ist nach Zeiträumen gebaut).
+- **D20 Zwei Fragen statt einer (4.7):** `istGanztaegig` (Regel: Uhrzeit → nein, Redaktion ja/nein, sonst Langläufer)
+  für die Wochenend-Tipps; `ganztaegigAnzeigen` (zusätzlich: kein `uhrzeit_hinweis`) für das Wort. Die Meta-Zeile zeigt
+  ohne Uhrzeit den Hinweis an der Stelle des Worts – „Mo–Fr 9–21 Uhr … · läuft bis 26.02.“ –, wie in Befund 26 angenommen;
+  das gilt für jedes Event mit Hinweis ohne Uhrzeit (Bestand: 4 Zeilen, 3 Bücherei-Ausstellungen und ein Markt „zwischen
+  09:00–23:00 Uhr“). Die Zeitspalte der Listen (44 px) zeigt nur „ganztägig“, nie den Hinweis.
+- **D21 Wochenend-Tipps:** Kandidat für den freien Platz: an dem Tag laufend, `istLanglaeufer` und `istGanztaegig`,
+  Stufe ≥ 1, nicht in `benutzt`; Auswahl über `vielfaeltig(…, 1)` (Bild zuerst, dann `nachEmpfehlung`). Eintägige Events,
+  die die Redaktion auf ganztägig setzt, sind keine Langläufer und bekommen keinen Tipp-Platz. Social und „Wochenende in
+  Zahlen“ filtern die Tipps auf `e.uhrzeit`.
+- **D22 Meldungs-Mail und Social-Folien:** `termin_text` bekommt „, ganztägig“ nach der Regel in `pipeline/ganztaegig.py`.
+  Die RPC `meldung_mail_beanspruchen` liefert weder `ganztaegig` noch `uhrzeit_hinweis`; die Mail nutzt deshalb nur die
+  Automatik (keine SQL-Änderung an der RPC). Social: `/api/intern/social-auswahl` liefert `ganztaegig`
+  (= `ganztaegigAnzeigen`), `pipeline/social.py` schreibt das Feld in Event-Folie und Stand **nur, wenn wahr** – ältere
+  Folien und die gemeinsamen Testfälle bleiben gleich. `wannText` schreibt „· ganztägig“ ohne Uhrzeit.
+- **D23 Admin und Datenbank:** Auswahl „automatisch / ja / nein“ (nur, wenn die Spalte geladen wurde), Feld in
+  `BEARBEITBAR`, `redaktion_felder` wie die anderen; zurück auf „automatisch“ (null) ist auch eine Änderung. Das
+  Protokoll-Rückgängig lädt `ganztaegig` ohne Rückfall (wie `ende_offen`) – deshalb die SQL vor dem Deploy. Der Event-Pool
+  hat eine Rückfall-Variante ohne die Spalte. Die Spalte steht nicht im Trigger `events_inhalt_geaendert`
+  (`database/sitemap_lastmod_2026-12-12.sql`) – wie `ende_offen` und `bild_fokus`; eine Redaktionswahl ändert also kein
+  `lastmod`.
+
+Tests: `web/tests/ganztaegig-ausstellungen.test.ts` (23: Regel inkl. 10 Tage, Handmade-Markt, 7 Tage, Food/Nightlife,
+Uhrzeit/Redaktion/Hinweis; Meta-Zeile, Zeitspalte, Folie, Pool; Admin; Tipps: voller Tag, freier Platz nur einmal, je Tag
+höchstens einer, Redaktion nein/Stamm/eintägig, Fokustag und Startplätze unverändert, Social und Zahlen ohne Ausstellung;
+`/ausstellungen` Auswahl und Sortierung; Proxy/Sitemap/Menü), `tests/test_ganztaegig.py` (6). Angepasst:
+`web/tests/ende-offen.test.ts` (Meta-Zeile jetzt mit „ganztägig · “), `web/tests/ausblick-highlights-regeln.test.ts`
+(die Attrappe meldet die fehlende Spalte, solange eine Variante sie enthält; mit der neuen ersten Variante ein Versuch mehr).
+
+Prüfauftrag für Cursor (Umsetzung Schritt 6):
+
+```
+Prüfe die Umsetzung von Schritt 6 des Plans docs/plan-ausstellungen-2026-12-10.md (Abschnitte 4.5, 4.7, Anhang D
+„Schritt 6“, D19–D23) auf dem Branch claude/fork-scraper-6874a2 (Diff gegen claude/setup-project-structure-5QNOf). Kein
+Code ändern. Belege mit Datei:Zeile, Befunde ab 41 mit Schwere und Vorschlag. Mindestens:
+1. database/ganztaegig_2026-12-21.sql: wiederholbar, Kontrollblock, Spalte nullable ohne Standard; reicht das für
+   Event-Pool (web/lib/daten.ts, Rückfall-Variante, spaltenFehlt), Admin-Route und Protokoll-Rückgängig?
+2. web/lib/datum.ts istGanztaegig/ganztaegigAnzeigen/metaZeile, web/lib/termine.ts zeitKurz/zeitLang, Eventseite
+   (app/event/[kategorie]/[slug]/page.tsx): Vorrang Uhrzeit > uhrzeit_hinweis > „ganztägig“; „Ende offen“ nie mit Datum;
+   Stellen, die metaZeile/zeitKurz nutzen und jetzt anders aussehen (Startseite, Zeitleiste, Merkliste, Highlights).
+3. web/lib/ableitungen.ts wochenendProgramm: volle Tage unverändert, höchstens ein ganztägiger Langläufer je Tag, nie
+   zweimal am Wochenende, vergangene Tage (Sonntag), abgesagte/nicht empfohlene; startPlaetze, beliebtAuswahl, Für dich,
+   tippGilt unverändert (Nr. 16). wochenendZahlen und web/lib/social/auswahl.ts wochenendKandidaten ohne die Ausstellung.
+4. /ausstellungen (app/ausstellungen/page.tsx, lib/landing-listen.ts, D19): Auswahl, Fenster, Sortierung, „Ende offen“,
+   noindex unter 5, Canonical, JSON-LD, Sitemap (lib/sitemap-gruppen.ts, lib/sitemap-alt.ts), proxy.ts Matcher/Bremse,
+   Menü-Links (components/client.tsx, components/rahmen.tsx).
+5. Admin (lib/admin/events.ts, app/admin/events/[id]/bearbeiten.tsx, app/api/admin/events/[id]/route.ts,
+   app/api/admin/protokoll/route.ts): ja/nein/automatisch, redaktion_felder, Formular ohne Spalte.
+6. Social und Mail: app/api/intern/social-auswahl/route.ts, pipeline/social.py event_folie/_stand, lib/social/folien.tsx
+   wannText; pipeline/ganztaegig.py gleich zur TS-Regel; pipeline/meldung_mail.py termin_text (D22).
+7. Abnahme Schritt 6 (Abschnitt 5): erfüllbar? Franz Marc bis 24.1.2027 auf /ausstellungen, Sitemap, Zeitspalte,
+   Wochenend-Tipps, Karussell, Admin-Schalter.
+Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md und gib an: „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -922,3 +993,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12
 - 18.12.2026: Schritt 5 gebaut (VisitDüsseldorf zusammengefasst, Rausgegangen-Kopien im Lauf und beim Speichern, SQL 4.6; Umsetzungsnotizen D14–D18). Nebenbefund D15: VisitDüsseldorf hat am 18.12. das Seitenformat geändert (Attribut ohne Termine) – behoben auf dem Branch. Nicht gepusht; Prüfauftrag für Cursor (Schritt 4+5) in Anhang D.
 - 18.12.2026: Cursor-Prüfung Schritt 4 + 5 „pushfähig: ja“, keine Befunde.
 - 18.12.2026: Schritt 4 + 5 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy erfolgreich). SQL 4.6 nach dem ersten Lauf.
+- 21.12.2026: Schritt 6 umgesetzt (Claude, nicht gepusht): `/ausstellungen`, „ganztägig“, Wochenend-Tipps, Social-Filter, Admin-Schalter; Umsetzungsnotizen D19–D23 in Anhang D, SQL `database/ganztaegig_2026-12-21.sql`.

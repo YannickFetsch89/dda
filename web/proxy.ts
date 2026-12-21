@@ -64,8 +64,9 @@ export async function proxy(request: NextRequest) {
 
   // Bremse gegen Massenabrufe der Guides (Ausfall 23.11.2026: ~3.000 Abrufe von /guides/restaurants-cafes durch einen
   // einzelnen Client, Speicherüberlauf alle ~40 s). Vor jeder Rechnung: zu viele Aufrufe derselben Adresse → 429.
-  // /ausblick rechnet mit dem Fernpool (Tag 61–365) – dieselbe Bremse (Plan Quellen-Ausbau 6.1, W2)
-  if (pfad === "/guides" || pfad.startsWith("/guides/") || pfad === "/ausblick") {
+  // /ausblick rechnet mit dem Fernpool (Tag 61–365) – dieselbe Bremse (Plan Quellen-Ausbau 6.1, W2);
+  // /ausstellungen wie /ausblick (Plan Ausstellungen 4.5)
+  if (pfad === "/guides" || pfad.startsWith("/guides/") || pfad === "/ausblick" || pfad === "/ausstellungen") {
     // Statische Dateien (Icons, Guide-Bilder) laufen ohne Bremse und Prüfung durch (27.11.2026)
     if (istDateiPfad(pfad)) return NextResponse.next();
     if (gebremst(bremsAdresse(request.headers))) {
@@ -166,6 +167,8 @@ export const config = {
     // Guides: alle Pfade (auch die Hub-Seiten selbst) – wegen der Bremse gegen Massenabrufe (23.11.2026)
     "/event/:path*", "/tag/:datum", "/reihe/:slug", "/guides", "/guides/:path*", "/kategorie/:slug",
     "/kategorie/:slug/:unter", "/stadtteil/:slug", "/entdecken", "/magazin/:path*", "/feed.xml", "/ausblick",
+    // Ausstellungen: nur die Bremse (Plan Ausstellungen 4.5)
+    "/ausstellungen",
     // Bildrouten der Magazin-Aufmacher: nur die Bremse (Cursor-Prüfung Magazin-Aufmacher 07.12.2026)
     "/magazin-bilder/:path*", "/magazin-bild/:path*",
     // Ortsseiten (Plan Locations 3.10): aktive Spielstätte 200, Guide-Slug 308 auf die kanonische Guide-URL,
