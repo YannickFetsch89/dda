@@ -973,7 +973,7 @@ Ergänze den Bericht docs/cursor-pruefung-ausstellungen-schritt-6-2026-12-21.md 
 „pushfähig: ja/nein“.
 ```
 
-### Schritt 7 (21.12.2026, SQL nicht ausgeführt)
+### Schritt 7 (21.12.2026, SQL ausgeführt vor der Cursor-Prüfung)
 
 `database/ausstellungen_aufraeumen_2026-12-21.sql` (4.6, Q5). Bestand 21.12. (anon gelesen, Simulation der Auswahl):
 4 Kunstsammlung-Ausstellungen mit Laufzeit, **104 vergangene Altzeilen** – 72 Laufdatum-Zeilen der Kunstsammlung (gleiche
@@ -1048,3 +1048,4 @@ Schreibe den Bericht nach docs/cursor-pruefung-ausstellungen-schritt-7-2026-12-2
 - 21.12.2026: Cursor-Nachprüfung Schritt 6 „pushfähig: ja“, keine neuen Befunde.
 - 21.12.2026: SQL `ganztaegig_2026-12-21.sql` und `ausstellungen_visit_tageszeilen_2026-12-18.sql` ausgeführt (Kontrolle ok; 3 Bücherei-Ausstellungen, 92 Tageszeilen mit 301); Schritt 6 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy 50776219719 ok). Live: `/ausstellungen` 200, Franz Marc „ganztägig · läuft bis 24.01.“, Sitemap-Eintrag, 301 der Tageszeilen. Offen: Schritt 7.
 - 21.12.2026: Schritt 7 gebaut: `database/ausstellungen_aufraeumen_2026-12-21.sql` (104 Altzeilen → 301, Unterkategorie Schütte/Phillips; D24, D25); Cursor-Prüfung und Ausführung stehen aus.
+- 21.12.2026: `ausstellungen_aufraeumen_2026-12-21.sql` vom Auftraggeber ausgeführt (Kontrolle 4× ok): 104 Weiterleitungen, Unterkategorie der vier Ausstellungen „ausstellungen“; live 301 geprüft (nach dem 10-Minuten-Zwischenspeicher). Cursor-Prüfung folgt nachträglich.
