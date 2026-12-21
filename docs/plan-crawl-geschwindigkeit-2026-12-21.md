@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 21.12.2026 · **Status:** Entwurf Runde 2 (Cursor-Befunde P1–P13 eingearbeitet), wartet auf F4/F5, Cursor-Nachprüfung
-(Anhang B) und Freigabe · **Bereich:** Website (`web/`), SEO
+**Stand:** 21.12.2026 · **Status:** Entwurf Runde 2 (Cursor-Befunde P1–P13 eingearbeitet, F4/F5 beantwortet), wartet auf
+Cursor-Nachprüfung (Anhang B) und Freigabe · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -47,7 +47,8 @@ Weitere Gründe für Dynamik je Route: `searchParams` oben (Startseite, `/entdec
 ## 3. Ziele
 
 - Detailseiten liefern im Normalfall eine **gespeicherte** Fassung: TTFB von außen ≤ 150 ms, **auch beim seltenen
-  Abruf** (Stunden oder Tage nach dem letzten Abruf derselben Adresse) und kurz nach einem Deploy.
+  Abruf** (Stunden oder Tage nach dem letzten Abruf derselben Adresse). Nach einem Deploy gilt das ab dem ersten Abruf
+  einer Adresse bzw. nach dem nächsten nächtlichen Vorwärmen (E11).
 - Der **erste** Abruf einer Adresse liefert immer die vollständige Seite (H1, Termine, Texte, JSON-LD), nie eine leere Hülle.
 - Inhalte so aktuell wie heute (Daten höchstens 10 Minuten alt, F2); eine Admin-Änderung erscheint auf der geänderten
   Event- bzw. Ortsseite sofort.
@@ -156,17 +157,31 @@ im Speicher. Schätzung: 3.300 Adressen × ≈ 200 KB (HTML + Datenpaket) ≈ 0,
 gleichzeitig auf dem Server (der vorige als Rückfall), also ≈ 1,4 GB bei 37 GB frei. `deploy.yml` löscht vor dem Build nur
 den alten Ordner `.next`; `next build` leert den Zielordner bis auf `cache` (Plan Deploy ohne Lücke, E9) – zur Laufzeit
 erzeugte Seiten des Zielordners verschwinden dabei. **Nach jedem Umschalten startet der neue Ordner ohne die zur
-Laufzeit erzeugten Seiten** (nur die Startmenge ist da). Bei bis zu 28 Deploys am Tag (18.12.) wäre der Speicher dann
-meist kalt → E11. Die Größe beider Ordner wird nach dem ersten Live-Deploy und nach einer Woche gemessen (Historie).
+Laufzeit erzeugten Seiten** (nur die Startmenge ist da); jede Adresse ist bis zu ihrem ersten Abruf oder bis zum
+nächsten nächtlichen Vorwärmen kalt → E11. Die Größe beider Ordner wird nach dem ersten Live-Deploy und nach einer Woche gemessen (Historie).
 
-**E11 – Vorwärmen nach jedem Deploy (F4).** Neues Skript `web/deploy/vorwaermen.sh`, vom Deploy nach erfolgreichem
-Umschalten im Hintergrund gestartet (`nohup`, Log `~/logs/vorwaermen.log`): liest die Teil-Sitemaps der umgestellten
-Gruppen von `http://127.0.0.1:3847` (mit `X-DDD-Bereich: web`, wie nginx), ruft jede Adresse **einzeln nacheinander**
-ab (eine Anfrage gleichzeitig, 1 s Pause, Zeitlimit 15 s), bricht ab, sobald `~/bin/next-ordner` sich ändert (neuer
-Deploy), mehr als 5 % Fehler auftreten oder der Schalter `~/bin/vorwaermen-aus` existiert. Reihenfolge: Event-Seiten der
-nächsten 14 Tage zuerst, dann Orte/Guides, dann der Rest. Dauer ≈ 3.300 × (0,5 + 1) s ≈ 80 min, Last ≈ ein halber
-Prozessorkern. Wirkt nur, wenn die Seite danach 14 Tage gespeichert bleibt (E4). Ohne F4 = ja entfällt E11; dann hilft
-der Umbau vor allem an Tagen ohne Deploy.
+**E11 – Vorwärmen einmal pro Nacht, nicht nach jedem Deploy (F4).** Nach jedem Deploy vorzuwärmen lohnt sich nicht:
+An Tagen mit vielen Deploys (18.12.: 28) würde der Lauf fast immer vom nächsten Deploy abgebrochen. Deploys gibt es
+nur an einzelnen Tagen (7.–19.12.: 6 von 13 Tagen) und meist tagsüber. Ein Lauf pro Nacht hält den Speicher deshalb an
+allen Tagen ohne Deploy und in jeder Nacht warm. An Deploy-Tagen ist eine Seite nach dem ersten Abruf gespeichert
+(langsam ist nur dieser erste Abruf, wie heute).
+- **Anstoß:** neuer Workflow `.github/workflows/vorwaermen.yml`, Zeitplan nachts (`cron: "37 1 * * *"`, 02:37 Uhr
+  deutscher Winterzeit, vor dem Scraper um 05:00 UTC) und von Hand startbar (`workflow_dispatch`). Er startet per SSH
+  (Zugang wie `deploy.yml`/`waechter.yml`) das Skript auf dem Server im Hintergrund und endet nach wenigen Sekunden
+  (kaum Actions-Minuten). Einen Server-Cron gibt es unter ISPConfig nicht (Plan Server-Ausfallsicherheit). Lässt GitHub
+  einen geplanten Lauf aus, fehlt nur das Vorwärmen dieser Nacht – kein Schaden, kein Anstoß über pg_cron nötig.
+- **Skript** `web/deploy/vorwaermen.sh` (`nohup`, Log `~/logs/vorwaermen.log`, höchstens ein Lauf gleichzeitig per
+  Sperrdatei): liest die Teil-Sitemaps der umgestellten Gruppen von `http://127.0.0.1:3847` (mit `X-DDD-Bereich: web`,
+  wie nginx), ruft jede Adresse **einzeln nacheinander** ab (eine Anfrage gleichzeitig, 1 s Pause, Zeitlimit 15 s).
+  Abbruch, sobald `~/bin/next-ordner` sich ändert (Deploy während des Laufs), mehr als 5 % Fehler auftreten oder der
+  Schalter `~/bin/vorwaermen-aus` existiert; zusätzlich GitHub-Variable `VORWAERMEN_AKTIV` (aus = Workflow tut nichts).
+  Reihenfolge: Event-Seiten der nächsten 14 Tage zuerst, dann Orte/Guides, dann der Rest. Dauer ≈ 3.300 × (0,5 + 1) s
+  ≈ 80 min, Last ≈ ein halber Prozessorkern, nachts.
+- Das Vorwärmen ruft auch Seiten ab, deren gespeicherte Fassung älter als 10 Minuten ist; sie werden dabei im
+  Hintergrund erneuert. Nach dem Scraper-Lauf frische Daten bekommt eine Seite beim nächsten Abruf (F2, F5).
+- Wirkt nur, wenn die Seite danach 14 Tage gespeichert bleibt (E4).
+- Später möglich, nicht Teil dieses Plans: Deploys bündeln (z. B. höchstens zweimal am Tag), dann ließe sich zusätzlich
+  nach jedem Deploy vorwärmen.
 
 **E12 – Startseite und `/entdecken` bleiben vorerst dynamisch** (Cursor P10). Sie lesen `searchParams` oben und wären
 mit `'navigation'` nicht baubar. Kandidat für später ist höchstens die Startseite ohne Parameter; nur wenn Schritt 0
@@ -190,11 +205,14 @@ Stadtteil-, Guide-Stadtteil- und Tagesseiten. Jede Gruppe ist ein eigener Commit
   **Antwort 21.12.: ja.**
 - **F4 (neu):** Nach jedem Deploy ruft der Server alle Detailseiten der Sitemap einmal selbst ab (E11), etwa 80 Minuten
   lang, eine Seite pro Sekunde. Das kostet etwa einen halben Prozessorkern, solange es läuft. Einverstanden?
+  **Antwort 21.12.:** Nach jedem Deploy ergibt bei mehreren Deploys am Tag wenig Sinn; stattdessen einmal am Tag nachts.
+  → E11 umgestellt auf einen nächtlichen Lauf.
 - **F5 (neu):** Zwei kleine Folgen für die Aktualität (E4, E5), einverstanden?
   (a) Wird eine Seite lange nicht aufgerufen, bekommt der erste Besucher danach die zuletzt gespeicherte Fassung (kann
   älter als 10 Minuten sein); ab dem nächsten Abruf ist sie aktuell.
   (b) Nach einer Admin-Änderung ist die geänderte Event- bzw. Ortsseite sofort aktuell; Listen (Startseite,
   Kategorien, Tage) zeigen die Änderung beim ersten Abruf danach noch alt, ab dem zweiten neu.
+  **Antwort 21.12.:** (a) ja, wird in Kauf genommen (in der Praxis selten, die Scraper laufen nachts); (b) ja, verkraftbar.
 
 ## 6. Schritte
 
@@ -226,8 +244,10 @@ Erst wenn 2, 3 und 5 erfüllt sind, gilt E2/E4 als bestätigt; sonst Rückfrage.
 den Browser; Suspense-Grenzen je Route in die Historie (Inhalt → gespeichert, Uhrzeit → Browser); Admin-Routen nach E5;
 Tests; eigener Commit je Gruppe.
 
-**Schritt 4 – Vorwärmen (E11, nur bei F4 = ja).** `web/deploy/vorwaermen.sh`, Aufruf in `deploy.yml` nach dem
-Umschalten, Schalter `~/bin/vorwaermen-aus`, Trockenlauf-Skript wie bei den anderen Deploy-Skripten.
+**Schritt 4 – Nächtliches Vorwärmen (E11).** `web/deploy/vorwaermen.sh` (mit Trockenlauf-Skript wie bei den anderen
+Deploy-Skripten), Workflow `.github/workflows/vorwaermen.yml` (Zeitplan nachts + von Hand), GitHub-Variable
+`VORWAERMEN_AKTIV`, Notaus `~/bin/vorwaermen-aus`. Erst nach Schritt 2/3 live, sonst wärmt es nichts. Erster Lauf von
+Hand, Log prüfen (Anzahl, Fehler, Dauer, Abbruchgrund).
 
 **Schritt 5 – Datenpakete und Größe (E7, nur wenn Schritt 0 es zeigt).** `/orte`, `/ausblick`, Startseite.
 
@@ -242,8 +262,11 @@ Je umgestellter Gruppe, live:
   enthält H1, Termine bzw. Inhaltsblöcke und JSON-LD; TTFB ≤ 700 ms.
 - **Zweiter Abruf:** `x-nextjs-cache: HIT` oder `STALE`, `s-maxage=600, stale-while-revalidate≈1209000`, TTFB ≤ 150 ms.
 - **Seltener Abruf:** dieselbe Adresse nach > 1 h ohne weiteren Abruf: `HIT`/`STALE`, TTFB ≤ 150 ms.
-- **Nach einem weiteren Deploy:** eine Adresse aus der Startmenge und eine nur zur Laufzeit erzeugte Adresse; mit E11
-  ist Letztere nach Ende des Vorwärmens wieder `HIT` (Log `vorwaermen.log`: Anzahl, Fehler, Dauer).
+- **Nach einem weiteren Deploy:** eine Adresse aus der Startmenge ist sofort `HIT`; eine nur zur Laufzeit erzeugte
+  Adresse liefert beim ersten Abruf die volle Seite und ist ab dem zweiten `HIT`.
+- **Vorwärmen:** Lauf von Hand über den Workflow; `vorwaermen.log` zeigt Anzahl, Fehler (< 5 %), Dauer; danach sind
+  Stichproben aus allen umgestellten Gruppen `HIT`. Abbruch bei Deploy während des Laufs und Notaus einmal ausprobiert.
+  Am Morgen nach dem ersten geplanten Lauf: Log vorhanden (Lauf hat stattgefunden).
 - **Datenpaket:** `?_rsc=` derselben Detailseite nach dem zweiten Abruf nicht langsamer als das HTML.
 - **Guide-Details:** Programm, Events in der Nähe und ähnliche Orte stehen im gespeicherten HTML (nicht nur H1/JSON-LD);
   „Heute: …“ bzw. „Noch geöffnet bis …“ stimmt zur Abrufzeit im Browser.
@@ -265,7 +288,8 @@ Je umgestellter Gruppe, live:
 - **Build bricht unter `'navigation'`:** gewollt (zeigt dynamische Reste mit Fundstelle); Fehler werden im Spike bzw.
   je Gruppe behoben, nie per `ensureStatic` abgeschwächt ohne Rückfrage.
 - **Datenbank beim Build nicht erreichbar:** `generateStaticParams` liefert den festen Ersatz-Satz (E2).
-- **Serverlast durch Vorwärmen:** eine Anfrage gleichzeitig, Abbruch bei Fehlern oder neuem Deploy, Schalter (E11).
+- **Serverlast durch Vorwärmen:** nachts, eine Anfrage gleichzeitig, Abbruch bei Fehlern oder Deploy, Schalter (E11).
+- **GitHub lässt geplante Läufe aus:** dann fehlt das Vorwärmen einer Nacht; die Seiten bleiben gespeichert (14 Tage).
 - **Speicher:** E10.
 - **Erfolg hängt auch von Google ab:** Google erhöht die Crawl-Rate nur langsam; Erfolgsmessung nach 2–3 Wochen.
 
@@ -295,7 +319,8 @@ Prüfe:
 5. E3: Öffnungszeiten und ?saal= in den Browser – vollständig? Gibt es weitere connection()/searchParams/cookies/
    headers in den Routen der Gruppen 1–4 (inkl. Layouts und generateMetadata)?
 6. E10/E11: Stimmt die Aussage zum Kaltstart nach jedem Deploy (deploy.yml, web/deploy/website.sh, Plan
-   docs/plan-deploy-ohne-luecke-2026-12-12.md)? Ist das Vorwärmen sicher (Last, Abbruch, Schalter, nginx-Kopf)?
+   docs/plan-deploy-ohne-luecke-2026-12-12.md)? Ist das nächtliche Vorwärmen per Workflow + SSH sicher (Last, Abbruch,
+   Sperrdatei, Schalter, nginx-Kopf, SSH-Jail mit web/deploy/jail-shim.cjs)? Ist nachts statt nach jedem Deploy richtig?
 7. Fehlen Schritte, Tests oder Abnahmepunkte? Ist der Spike (Schritt 2) so beschrieben, dass sein Ergebnis eindeutig ist?
 
 Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
@@ -326,3 +351,7 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-plan-2
     am Tag (18.12.) → nach fast jedem Deploy kalter Speicher → E11 Vorwärmen (F4).
   - P9 → E6/Abnahme Karte; P10 → E12; P11 → E3 (`?saal=`); P12 → E9; P13 → E1 (Proxy-Zeit).
   Neue Fragen F4/F5. Nächster Schritt: Antworten F4/F5, Cursor-Nachprüfung (Anhang B), dann Freigabe.
+- 21.12.2026: F4/F5 beantwortet. F4: Vorwärmen nicht nach jedem Deploy (bei mehreren Deploys am Tag wenig sinnvoll),
+  sondern einmal pro Nacht → E11 umgestellt (Workflow `vorwaermen.yml` nachts, SSH-Start des Skripts, Variable
+  `VORWAERMEN_AKTIV`), Ziele, E10, Schritt 4, Abnahme, Risiken und Anhang B angepasst. F5 (a) und (b): ja.
+  Nächster Schritt: Cursor-Nachprüfung (Anhang B), dann Freigabe.
