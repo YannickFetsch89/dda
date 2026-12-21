@@ -121,6 +121,15 @@ def _ortszeit(wert: Any) -> tuple[Optional[str], Optional[str]]:
     return treffer.group(1), (f"{treffer.group(2)}:{treffer.group(3)}" if treffer.group(2) else None)
 
 
+def iso_uhrzeit(wert: Any) -> Optional[str]:
+    """Uhrzeit „HH:MM“ aus einer ISO-Angabe („2026-12-19T19:30“, „…T18:30:00Z“ → Ortszeit), sonst None.
+
+    Für die Zeit-Parser der Häuser (Kunsthalle, Filmmuseum, Stadtbüchereien): deren Muster braucht eine Wortgrenze vor
+    der Stunde und fand im „T19:30“ der ISO-Angabe keine Uhrzeit (Plan Ausstellungen, Nebenbefund D12).
+    """
+    return _ortszeit(wert)[1]
+
+
 def _termin(obj: dict, eltern: Optional[dict], seiten_url: str) -> Optional[dict]:
     start, uhrzeit = _ortszeit(obj.get("startDate"))
     titel = _text(obj.get("name")) or (eltern and _text(eltern.get("name")))

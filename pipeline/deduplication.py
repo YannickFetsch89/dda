@@ -542,6 +542,10 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
             and rang_duplikat == HAUS and rang_basis > HAUS):
         merged["uhrzeit"] = duplikat["uhrzeit"]
 
+    # „ganztägig“ einer Quelle (Plan Ausstellungen D27) geht beim Zusammenführen nicht verloren
+    if duplikat.get("ganztaegig") is True and basis.get("ganztaegig") is not True:
+        merged["ganztaegig"] = True
+
     for feld in _ANREICHERBARE_FELDER:
         basis_wert = basis.get(feld)
         dupli_wert = duplikat.get(feld)

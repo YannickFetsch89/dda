@@ -24,6 +24,7 @@ from config import vorschau_ende
 from scraper.utils.laufzeit import json_ld_zeitfelder
 from scraper.utils.http_client import seite_abrufen
 from scraper.utils.datum import datum_entfernen  # noqa: E402
+from scraper.utils.jsonld_events import iso_uhrzeit  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +120,9 @@ def _uhrzeit_parsen(text: str) -> Optional[str]:
     """
     if not text:
         return None
+    iso = iso_uhrzeit(text)  # JSON-LD „2026-12-19T19:30“: vor der Stunde steht „T“, keine Wortgrenze
+    if iso:
+        return iso
     treffer = re.search(r"\b(\d{1,2})[:\.](\d{2})\s*(?:Uhr)?", datum_entfernen(text), re.IGNORECASE)
     if treffer:
         stunde, minute = int(treffer.group(1)), int(treffer.group(2))
