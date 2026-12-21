@@ -7,7 +7,8 @@
 --           nightlife/food; web/lib/datum.ts istGanztaegig)
 --   true  = die Redaktion sagt ganztägig (auch eintägig, z. B. Stadtführung zum Selbermachen)
 --   false = die Redaktion sagt nicht ganztägig (Uhrzeit nur unbekannt)
--- Die Pipeline schreibt die Spalte nie; nur der Admin-Bereich (Event bearbeiten, Feld landet in redaktion_felder).
+-- Geschrieben vom Admin-Bereich (Event bearbeiten, Feld landet in redaktion_felder). Seit Plan-Notiz D27 (21.12.) setzen
+-- Scraper true, wenn die Quelle „ganztägig“ sagt – nur bei null, nie false.
 -- Die Spalte steht im Event-Pool der Website. Fehlt sie, lädt die Website mit der nächsten Spaltenvariante (ohne
 -- „ganztägig“ aus der Redaktion); der Admin-Bereich (Protokoll-Rückgängig) braucht sie aber – deshalb vor dem Deploy.
 -- Bestehende Zeilen bleiben null (automatisch) – an ihnen ändert sich nichts.

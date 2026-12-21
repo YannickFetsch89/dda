@@ -121,6 +121,14 @@ def _ortszeit(wert: Any) -> tuple[Optional[str], Optional[str]]:
     return treffer.group(1), (f"{treffer.group(2)}:{treffer.group(3)}" if treffer.group(2) else None)
 
 
+def iso_tag(wert: Any) -> Optional[str]:
+    """Tag „YYYY-MM-DD“ einer ISO-Angabe in Ortszeit („2026-12-19T23:30:00Z“ → „2026-12-20“), sonst None.
+
+    Gehört zu iso_uhrzeit: mit Zeitzone können Tag und Uhrzeit nur zusammen umgerechnet werden (Cursor-Befund 47).
+    """
+    return _ortszeit(wert)[0]
+
+
 def iso_uhrzeit(wert: Any) -> Optional[str]:
     """Uhrzeit „HH:MM“ aus einer ISO-Angabe („2026-12-19T19:30“, „…T18:30:00Z“ → Ortszeit), sonst None.
 

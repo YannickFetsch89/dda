@@ -24,7 +24,7 @@ from config import vorschau_ende
 from scraper.utils.laufzeit import json_ld_zeitfelder
 from scraper.utils.http_client import seite_abrufen
 from scraper.utils.datum import datum_entfernen  # noqa: E402
-from scraper.utils.jsonld_events import iso_uhrzeit  # noqa: E402
+from scraper.utils.jsonld_events import iso_tag, iso_uhrzeit  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -184,9 +184,10 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
                 continue
 
             datum_roh = eintrag.get("startDate") or eintrag.get("startDateTime")
-            datum = _datum_parsen(str(datum_roh)) if datum_roh else None
+            # ISO-Angaben mit Zeitzone: Tag in Ortszeit, passend zur umgerechneten Uhrzeit (Cursor-Befund 47)
+            datum = iso_tag(datum_roh) or (_datum_parsen(str(datum_roh)) if datum_roh else None)
             ende_roh = eintrag.get("endDate")
-            datum_bis = _datum_parsen(str(ende_roh)) if ende_roh else None
+            datum_bis = iso_tag(ende_roh) or (_datum_parsen(str(ende_roh)) if ende_roh else None)
             # Beginn vor heute nur verwerfen, wenn kein Ende ab heute da ist (laufende Ausstellung, Plan Ausstellungen 4.1)
             zeit = json_ld_zeitfelder(datum, datum_bis, _uhrzeit_parsen(str(datum_roh)), heute)
             if zeit is None:

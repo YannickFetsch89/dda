@@ -1,8 +1,10 @@
 """„Ganztägig“ (Plan docs/plan-ausstellungen-2026-12-10.md, 4.7) – dieselbe Regel wie web/lib/datum.ts istGanztaegig.
 
 Ganztägig heißt: den ganzen Tag offen (Ausstellung), nicht „Uhrzeit unbekannt“. Eine Uhrzeit schlägt alles; sonst gilt
-die Wahl der Redaktion (events.ganztaegig ja/nein); sonst automatisch: Langläufer, also datum_bis mehr als 7 Tage nach
-datum und nicht nightlife/food (web/lib/datum.ts istLanglaeufer). Die Pipeline schreibt events.ganztaegig nie.
+die gespeicherte Wahl (events.ganztaegig ja/nein); sonst automatisch: Langläufer, also datum_bis mehr als 7 Tage nach
+datum und nicht nightlife/food (web/lib/datum.ts istLanglaeufer). „Nein“ setzt nur die Redaktion. „Ja“ setzt die
+Redaktion oder – seit D27 (21.12.2026) – ein Scraper, wenn die Quelle einen Termin ausdrücklich ganztägig nennt; dann
+nur in eine Zeile, die noch auf automatisch (null) steht (database/client.py _ganztaegig_update).
 """
 from __future__ import annotations
 

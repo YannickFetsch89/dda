@@ -282,7 +282,7 @@ der Hinweis ersetzt „Uhrzeit siehe Veranstalter“. Das Wort „ganztägig“ 
 
 Vorschlag (Runde 2):
 - **Datenbank:** neue Spalte `events.ganztaegig` (boolean, `null` = automatisch). SQL-Datei `ganztaegig_<datum>.sql`,
-  wiederholbar, mit Kontrollblock. Die Pipeline schreibt die Spalte nie. Der Admin nimmt sie in `BEARBEITBAR` auf
+  wiederholbar, mit Kontrollblock. Die Pipeline schreibt die Spalte nie. *(Geändert mit D27, 21.12.2026: Scraper setzen `true`, wenn die Quelle einen Termin ausdrücklich ganztägig nennt – nur bei `null`, nie `false`; Anhang D.)* Der Admin nimmt sie in `BEARBEITBAR` auf
   (`web/lib/admin/events.ts:9–14`); eine gesetzte Ja/Nein-Wahl landet in `redaktion_felder` wie die anderen Felder
   (`updateBauen`). Die Website liest sie im Event-Pool mit (`web/lib/daten.ts:21`, neben `uhrzeit_hinweis`).
 - **Automatisch ganztägig** (eine Funktion in `web/lib/datum.ts`, dieselbe Regel in Python für Tests): keine Uhrzeit
@@ -294,7 +294,7 @@ Vorschlag (Runde 2):
   `datum_bis` (`:217–233`) und werden deshalb nicht automatisch ganztägig. Ein Markt ohne Uhrzeit, der länger als sieben
   Tage läuft, bliebe ganztägig; in der CSV der kleinen Märkte ist keiner so. Eintägige Angebote ohne Uhrzeit (Stadtführung
   zum Selbermachen) bleiben „ohne Uhrzeit“, bis die Redaktion sie markiert. Scraper, die „ganztägig“ ausdrücklich lesen,
-  sind ein späterer Schritt.
+  sind ein späterer Schritt. *(Umgesetzt als D27, 21.12.2026, Anhang D.)*
 - **Vorrang:** Steht `uhrzeit_hinweis`, zeigen Eventseite und Meta-Zeile den Hinweis, nicht das Wort „ganztägig“.
   Eine Uhrzeit schlägt beides. Die Wochenend-Tipps (Langläufer ohne Uhrzeit) bleiben.
 - **Admin:** Schalter „ganztägig“ (automatisch / ja / nein) in `web/app/admin/events/[id]/bearbeiten.tsx`. `updateBauen`
@@ -992,6 +992,7 @@ Beginn: Schütte-Eröffnung 13.11.).
 | D26 | Umgesetzt am 21.12. (Auftrag des Auftraggebers): `pipeline/unterkategorien.py` nennt im Prompt die **Laufzeit** („Laufzeit: 14.11.2026–11.04.2027 (149 Tage)“) und gibt ab 7 Tagen den Hinweis, dass solche Events fast immer Ausstellungen/Dauerangebote sind und ein Personenname als Titel meist der Künstlername ist. `nachtragen` lädt dafür `datum`, `datum_bis` | Ursache von D25. Probe mit Haiku 21.12.: Schütte, Phillips → „ausstellungen“, eine echte Lesung → „lesungen“. Wirkt nur auf Events ohne Unterkategorie (bestehende Werte bleiben); Tests `tests/test_unterkategorien_laufzeit.py` |
 | D27 | **„Ganztägig“ aus den Scrapern** (Auftrag 21.12., ändert 4.7 „die Pipeline schreibt die Spalte nie“): Scraper setzen `ganztaegig = true`, wenn die Quelle einen Termin ausdrücklich ganztägig nennt – Tribe-Kalender `all_day` (Insel Hombroich), iCal mit reinem Datum (Oberschlesisches Landesmuseum), Wix `allDay` (The Craft Studio), „ganztägig“ im Zeittext (Robert Schumann Hochschule). Nie `false`. `database/client.py`: neue Zeilen nur mit `true`, bestehende nur von `null` auf `true` (eine Wahl der Redaktion und der Feldschutz bleiben), Spaltenprobe wie bei `ende_offen`; `_events_mergen` behält den Wert. Im Admin steht so ein Termin dann auf „ja“ statt „automatisch“ | Plan 4.7 nannte das „einen späteren Schritt“. EKŌ-Haus „0:00“ bleibt außen vor (dort heißt es „ganztägig oder keine Angabe“), ebenso eine Uhrzeit 00:00 bei Hombroich/OSLM. Tests `tests/test_ganztaegig_quellen.py` |
 | D28 | **Uhrzeit aus ISO-Angaben** (Nebenbefund zu D12): `_uhrzeit_parsen` in Kunsthalle, Filmmuseum, Stadtbüchereien liest „2026-12-19T19:30“ (auch mit Zone, umgerechnet in Ortszeit) über `iso_uhrzeit` aus `scraper/utils/jsonld_events.py` | Die Wortgrenze vor der Stunde fehlte nach dem „T“. Derzeit liefert keines der Häuser JSON-LD; die Regel greift, sobald eines es tut |
+| D27/D28 Cursor | Nachträgliche Cursor-Prüfung `docs/cursor-pruefung-ganztaegig-quellen-iso-uhrzeit-2026-12-21.md` „pushfähig: ja“, Befunde 47 und 48 (niedrig), beide behoben: **Nr. 47** – mit Zeitzone wurde nur die Uhrzeit umgerechnet, der Tag blieb der Rohtag („…T23:30:00Z“ → 19.12., 00:30); jetzt Tag und Uhrzeit zusammen über `iso_tag`/`iso_uhrzeit` (auch `endDate`). **Nr. 48** – Abschnitt 4.7, `pipeline/ganztaegig.py` und der Kopf von `database/ganztaegig_2026-12-21.sql` sagten noch „die Pipeline schreibt die Spalte nie“; mit Verweis auf D27 nachgezogen | Test „über Mitternacht“ für alle drei Häuser mit Gegenprobe |
 
 Cursor-Prüfauftrag (erste Runde):
 
@@ -1077,3 +1078,4 @@ Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“
 - 21.12.2026: Cursor-Nachprüfung Schritt 7 „pushfähig: ja“, Gesamtprüfung der Umsetzung (`docs/cursor-pruefung-ausstellungen-umsetzung-gesamt-2026-12-21.md`) „pushfähig: ja“; Nr. 45 (SQL-Hausregel) und Nr. 46 („läuft bis“ am Eröffnungstag) behoben, mit OK des Auftraggebers auf den Hauptbranch gepusht.
 - 21.12.2026: D26 – Laufzeit im Unterkategorie-Prompt (`pipeline/unterkategorien.py`), Tests grün, nicht gepusht.
 - 21.12.2026: D27 („ganztägig“ aus den Scrapern) und D28 (ISO-Uhrzeit) umgesetzt; mit D26 auf Auftrag des Auftraggebers auf den Hauptbranch gepusht.
+- 21.12.2026: Cursor-Prüfung D27/D28 „pushfähig: ja“, Befunde 47 (ISO-Tag mit Zeitzone) und 48 (Doku „schreibt nie“) behoben.

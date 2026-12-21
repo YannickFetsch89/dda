@@ -10,7 +10,9 @@ from database import client
 from pipeline.deduplication import _events_mergen
 from scraper.tier2 import filmmuseum, kunsthalle, stadtbuechereien
 from scraper.utils.ical import termine_aus_ics
-from scraper.utils.jsonld_events import iso_uhrzeit
+from bs4 import BeautifulSoup
+
+from scraper.utils.jsonld_events import iso_tag, iso_uhrzeit
 from scraper.utils.wp_tribe import termin_aus_tribe
 from tests.test_uhrzeit_verlegt_2026_12_10 import FakeDb, sichtbar, speichern
 
@@ -110,6 +112,17 @@ class IsoUhrzeitTest(unittest.TestCase):
             self.assertEqual(haus._uhrzeit_parsen("2026-12-19T19:30:00+01:00"), "19:30", haus.__name__)
             self.assertEqual(haus._uhrzeit_parsen("Mo., 09.11.2026, 19.30 Uhr"), "19:30", haus.__name__)
             self.assertIsNone(haus._uhrzeit_parsen("2026-12-19"), haus.__name__)
+
+    def test_tag_mit_zeitzone_ueber_mitternacht(self):
+        # Cursor-Befund 47: Tag und Uhrzeit werden zusammen umgerechnet
+        self.assertEqual((iso_tag("2026-12-19T23:30:00Z"), iso_uhrzeit("2026-12-19T23:30:00Z")), ("2026-12-20", "00:30"))
+        self.assertEqual(iso_tag("2026-12-19"), "2026-12-19")
+        self.assertIsNone(iso_tag("Sa., 19.12.2026"))
+        html = ('<script type="application/ld+json">{"@type": "Event", "name": "Nachtführung", '
+                '"startDate": "2026-12-19T23:30:00Z"}</script>')
+        for haus in (kunsthalle, filmmuseum, stadtbuechereien):
+            events = haus._events_aus_json_ld(BeautifulSoup(html, "html.parser"), date(2026, 12, 18))
+            self.assertEqual([(e["datum"], e["uhrzeit"]) for e in events], [("2026-12-20", "00:30")], haus.__name__)
 
 
 if __name__ == "__main__":
