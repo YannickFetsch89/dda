@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 21.12.2026 · **Status:** Entwurf Runde 3 (Cursor P1–P13 und N1–N10 eingearbeitet, F1–F5 beantwortet), wartet auf
-Cursor-Nachprüfung Runde 3 (Anhang C) und Freigabe · **Bereich:** Website (`web/`), SEO
+**Stand:** 21.12.2026 · **Status:** Entwurf Runde 4 (Cursor P1–P13, N1–N10, R1–R9 eingearbeitet, F1–F6 beantwortet), wartet auf
+Cursor-Nachprüfung Runde 4 (Anhang D) und Freigabe · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -51,7 +51,8 @@ Weitere Gründe für Dynamik je Route: `searchParams` oben (Startseite, `/entdec
   einer Adresse bzw. nach dem nächsten nächtlichen Vorwärmen (E11).
 - Der **erste** Abruf einer Adresse liefert immer die vollständige Seite (H1, Termine, Texte, JSON-LD), nie eine leere Hülle.
 - Inhalte so aktuell wie heute (Daten höchstens 10 Minuten alt, F2); eine Admin-Änderung erscheint auf der geänderten
-  Event- bzw. Ortsseite beim nächsten Abruf, auf allen anderen Seiten spätestens nach etwa 10 Minuten (E5, F5).
+  Event- bzw. Ortsseite beim nächsten Abruf; auf allen anderen Seiten ist sie spätestens etwa 10 Minuten nach dem
+  ersten Abruf, der die Erneuerung anstößt, sichtbar (E5, F5 b).
 - Google lädt keine Dateien mehr, die für die Suche nichts bringen (50-MB-Kartendatei).
 - Erfolgsmessung (kein Abnahmekriterium): Antwortzeit in der Crawling-Statistik nach 2–3 Wochen < 400 ms, mehr Abrufe
   je Tag, Restaurant-/Orts-Seiten werden häufiger als alle zwei Wochen gecrawlt.
@@ -125,7 +126,21 @@ Eine Grenze mit ausdrücklichem `cacheLife` meldet ihre eigenen Werte, nicht die
   `"use cache"`, `cacheLife("seite")` (neues Profil in `next.config.ts`: `stale 300, revalidate 600, expire 1209600`)
   und den Tags aus E5. Sie liefert alle Daten, die Seite **und** `generateMetadata` brauchen.
 - Seite und `generateMetadata` rufen **keinen** Lader direkt auf – sonst meldet dieser seine 1 h und drückt den
-  Seiteneintrag wieder auf 1 h. Ein Test sucht in den umgestellten Routen nach direkten Lader-Aufrufen.
+  Seiteneintrag wieder auf 1 h.
+- **Rahmen im Root-Layout** (Cursor R1): `app/layout.tsx` rendert auf jeder Seite `DatenHinweis`, `Kopf`,
+  `KategorieLeiste` und `Fuss` (`components/rahmen.tsx`). Diese rufen heute `eventPoolLaden()` (Z. 30, 199, 212) und
+  `guideZahlenLaden()` (Z. 136) direkt auf, beide mit `expire` 3600 – das allein hielte jeden Seiteneintrag bei 1 h.
+  Neu: **eine** äußere Funktion `rahmenDaten()` mit `"use cache"` und `cacheLife("seite")` liefert nur das kleine
+  Ergebnis-Objekt (Wochenzähler je Kategorie, Top-Stadtteile, Guide-Zahlen, „Beispieldaten“-Kennzeichen); die vier
+  Bausteine lesen nur noch daraus. Sie wirft **nicht** (der Rahmen steht auch auf allen dynamischen Seiten; bei einem
+  Datenbankfehler zeigt er wie heute die Leiste ohne Zahlen bzw. den Beispieldaten-Hinweis). Folge: Nach einem
+  Datenbankausfall kann die Leiste noch bis zur nächsten Erneuerung (≈ 10 Minuten nach dem nächsten Abruf) ohne Zahlen
+  erscheinen; die Zahlen selbst sind wie heute höchstens etwa 10 Minuten alt.
+- Weitere Layouts der Gruppen 1–4: `app/guides/layout.tsx` lädt keine Daten (geprüft 21.12.); Schritt 3 prüft je Gruppe
+  alle Layouts auf dem Weg zur Route.
+- **Test gegen direkte Lader-Aufrufe:** durchsucht die umgestellten Routen (Seite, `generateMetadata`), ihre Layouts,
+  `app/layout.tsx` und `components/rahmen.tsx`; erlaubt sind dort nur die äußeren Funktionen (`…SeiteDaten`,
+  `rahmenDaten`).
 - Der Speicher der äußeren Funktion selbst liegt im Arbeitsspeicher und darf verdrängt werden; die Seite kommt aus dem
   Seiteneintrag auf der Platte (`<distDir>/server/app`). Fehlt der Arbeitsspeicher-Eintrag beim Erneuern, laden die
   inneren Lader neu – das kostet nur Zeit im Hintergrund.
@@ -135,42 +150,76 @@ Antwort-Kopf genau `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`
 `revalidate`, live 3600 − 600 = 3000). Zeigt der Kopf einen anderen Wert oder fällt die Seite nach einem Neustart oder
 nach über einer Stunde Pause auf den langsamen Weg zurück: Rückfrage vor Gruppe 1, gemessener Kopf in die Historie.
 
-*Fehler beim Laden* (Cursor N4): Meldet ein Lader innerhalb der äußeren Funktion einen Fehler (Varianten `…MitStatus`,
-fehlender Client), **wirft** die äußere Funktion, statt eine Fehler- oder Leerseite zu liefern. Damit wird nie eine
+*Fehler beim Laden* (Cursor N4/R3): Die Einzel-Lader der Detailseiten (E5) unterscheiden **„nicht gefunden“**
+(Rückgabe `null` → Seite ruft `notFound()`) von **„nicht ladbar“** (fehlender Client, Abfragefehler, Ausnahme → sie
+**werfen**). Das heutige Verhalten von `ortLaden`/`eventLaden` (bei Fehler `cacheLife(KURZ)` und `null`) übernehmen sie
+nicht – sonst entstünde bei einem Datenbankfehler eine gespeicherte 404-Seite. Meldet ein Listen-Lader innerhalb der
+äußeren Funktion einen Fehler (Varianten `…MitStatus`, `fehler: true`), **wirft** die äußere Funktion ebenfalls, statt
+eine Fehler- oder Leerseite zu liefern. Damit wird nie eine
 Fehlerfassung 10 Minuten oder länger gespeichert, und der kurze Fehler-Takt der Lader (`KURZ`, `expire` 120) kommt nie
 in eine gespeicherte Seite. Beim Build scheitert der Build (der Deploy schaltet nicht um); zur Laufzeit scheitert nur die
-Erneuerung und der vorhandene Seiteneintrag bleibt (Spike Punkt 9). Lokal ohne Datenbank (Beispieldaten) gibt es auf
+Erneuerung und der vorhandene Seiteneintrag bleibt (Spike Punkt 9). Laut Quelltext (`server/response-cache/index.js`,
+`retainPreviousCacheEntry`) behält Next nach einer gescheiterten Erneuerung den Inhalt und versucht es nach 3–30
+Sekunden erneut (verkürztes `revalidate`) – das ist erwartet, kein Fehler (Cursor R6). Beim ersten Abruf einer noch nie
+erzeugten Adresse endet ein Wurf mit Fehlerstatus, ein Seiteneintrag entsteht nicht. Lokal ohne Datenbank (Beispieldaten) gibt es auf
 den umgestellten Detailseiten keine Beispieldaten mehr, sondern einen Fehler.
 
 Folge für die Aktualität: Ein Abruf nach mehr als 10 Minuten bekommt sofort die gespeicherte Fassung, die Seite wird im
 Hintergrund neu erzeugt. Nach langer Pause kann diese erste Fassung älter als 10 Minuten sein; der nächste Abruf ist
 aktuell (F5 a). Die Daten-Lader behalten ihre Werte (Listen und Startseite halten den Pool warm).
 
-**E5 – Admin-Änderungen** (Cursor P3/N1, eigener Befund). Weil Tags nach außen weitergegeben werden (E4), trägt jede
-gespeicherte Event-Seite den Sammel-Tag `events`, jede Orts- bzw. Guide-Seite `orte`. Die Admin-Routen rufen heute
+**E5 – Admin-Änderungen** (Cursor P3/N1/R2/R4, eigener Befund). Weil Tags nach außen weitergegeben werden (E4), trägt
+jede gespeicherte Event-Seite den Sammel-Tag `events`, jede Orts- bzw. Guide-Seite `orte`. Die Admin-Routen rufen heute
 `revalidateTag(<Sammel-Tag>, { expire: 0 })` – an gespeicherten Seiten würde **jede** Admin-Änderung alle Seiten auf
-einmal kalt machen. Ein bloßes `'max'` reicht aber nicht für die geänderte Seite: `eventLaden` liest das Event aus dem
-Pool, und der würde beim Erneuern noch die alte Fassung liefern (Cursor N1). Deshalb:
-- **Eigener Daten-Lader je Eintrag:** Die Event-Seite liest ihr Event nicht mehr aus dem Pool, sondern mit eigenem Lader
-  `eventEinzelnLaden(slug)` direkt aus Supabase (eine Zeile, gleiche Spalten und Aufbereitung wie heute der Rückfall in
-  `eventLaden` für Events außerhalb des Pools), Tags `event-<id>` und `event-slug-<slug>`. `ortLaden(slug)` liest schon
-  eine einzelne Zeile; er bekommt zusätzlich den Tag `ort-<slug>`. Nachbarn, ähnliche Events und Programm kommen weiter
-  aus dem Pool (dürfen bis zu 10 Minuten alt sein).
-- **Seiten-Tag** an der äußeren Funktion: `event-seite-<id>`, `ort-seite-<slug>`, `guide-seite-<slug>` (≤ 256 Zeichen).
-- **Admin-Routen** – alle, die heute einen Sammel-Tag leeren: `app/api/admin/events/[id]`, `orte/[id]`, `meldungen`,
-  `protokoll`, `vorschlaege/[id]`, `vorschlaege/sammel`, `empfehlungen`:
-  - für jedes geänderte Event bzw. jeden geänderten Ort: Daten-Tag und Seiten-Tag mit `{ expire: 0 }` (der nächste
-    Abruf dieser Seite wartet auf die neue Fassung);
-  - Sammel-Aktionen (`vorschlaege/sammel`, Mehrfach-Änderungen in `meldungen`/`protokoll`): dasselbe für **jede**
-    betroffene ID; die Routen kennen die IDs bereits;
-  - Sammel-Tags `events`/`orte` künftig mit `'max'`: alle anderen Seiten liefern noch die gespeicherte Fassung und werden
-    im Hintergrund erneuert. Weil dabei auch der Pool erst im Hintergrund neu lädt, zeigen Listen und andere Seiten die
-    Änderung **spätestens nach etwa 10 Minuten** (nächste Erneuerung), wie bei Scraper-Änderungen (F2, F5 b).
+einmal kalt machen. Ein bloßes `'max'` reicht aber nicht für die geänderte Seite: Liest sie ihren Eintrag aus einer
+Liste (Pool, Ortsliste), liefert diese beim Erneuern noch die alte Fassung, und die Seite speichert sie erneut. Laut
+Quelltext (`incremental-cache`, `areTagsExpired`) wartet ein Abruf auf die neue Fassung, sobald **irgendein** Tag des
+Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'max'` ist. Deshalb:
+- **Einzel-Lader je Detailseite, der genau eine Zeile liest** (kein Filtern aus einer Liste), mit Tags nach **ID**
+  (die Admin-Routen kennen IDs, nicht immer Slugs):
+
+  | Route | heute | neu |
+  |---|---|---|
+  | `/event/[kategorie]/[slug]` | `eventLaden` (aus dem Pool) | `eventEinzelnLaden(slug)`, Tag `event-<id>` |
+  | `/orte/[slug]` | `spielstaetteLaden` (eine Zeile, nur Tag `orte`) | dieselbe Abfrage, + Tag `ort-<id>`, wirft bei Fehler |
+  | Restaurants, Kneipen `[slug]` | `ortLaden` (eine Zeile, Fehler → `null`) | + Tag `ort-<id>`, wirft bei Fehler |
+  | Clubs `[slug]` | `clubLaden` (aus `clubOrteLaden`) | `ortEinzelnLaden(slug, "club")`, Tag `ort-<id>` |
+  | Spielplätze `[slug]` | `spielplatzLaden` (aus `spielplaetzeLaden`) | `ortEinzelnLaden(slug, "spielplatz")`, Tag `ort-<id>` |
+  | Weihnachtsmärkte `[slug]` | `weihnachtsmarktLaden` (aus der Liste) | `ortEinzelnLaden(slug, "weihnachtsmarkt")`, Tag `ort-<id>` |
+
+  `ortEinzelnLaden` übernimmt Filter und Sichtbarkeitsregeln der jeweiligen Liste (z. B. `istSichtbarerClub`,
+  Qualitäts-Score bei Restaurants), damit eine Detailseite genau dann existiert, wenn sie heute existiert; ein Test
+  vergleicht je Typ Liste und Einzel-Lader an Beispielzeilen. Gruppe 3/4 (Reihen, Kategorie-, Stadtteil-, Tagesseiten)
+  sind Listenseiten ohne eigenen Datensatz; sie hängen nur an den Sammel-Tags (andere Seiten, ≈ 10 Minuten).
+  Nachbarn, ähnliche Events, Programm und „in der Nähe“ kommen weiter aus den Listen.
+- **Seiten-Tag** an der äußeren Funktion, ebenfalls nach ID: `event-seite-<id>`, `ort-seite-<id>` (gesetzt, sobald der
+  Einzel-Lader die ID kennt). Ändert sich der Slug, trägt der alte Eintrag dieselbe ID und wird mit verworfen.
+- **Admin-Routen** – alle sieben, die heute einen Sammel-Tag leeren. Für jede **geänderte** ID werden Daten-Tag und
+  Seiten-Tag mit `{ expire: 0 }` verworfen; die Sammel-Tags `events`/`orte` künftig mit `'max'`. Herkunft der IDs:
+
+  | Route | betroffene IDs | Quelle |
+  |---|---|---|
+  | `events/[id]` | das Event | Pfad |
+  | `orte/[id]` (bearbeiten, Bild) | der Ort | Pfad |
+  | `orte/[id]` (`zuordnung_loesen`, `schliessen`, `zusammenlegen`) | der Ort, ggf. zweiter Ort, Events | Body (zweite Orts-ID, Event-ID); bei `schliessen`/`zusammenlegen` liest die Route **vor** der Änderung die IDs der umgehängten Events (`select id … where ort_id = …`) |
+  | `meldungen` | das gemeldete Event (`ziel.id`) | vorhandene Zeile |
+  | `protokoll` | `ziel_id` (Event oder Ort je `art`) | vorhandene Zeile |
+  | `vorschlaege/[id]` | Event(s) bzw. Ort(e) des Vorschlags, bei Dubletten beide (`behalten` und entfernte ID) | liest vor der Änderung `art, vorschlag` und daraus die IDs |
+  | `vorschlaege/sammel` | wie `vorschlaege/[id]`, je Vorschlag | liest zusätzlich die Spalte `vorschlag` der gewählten Zeilen |
+  | `empfehlungen` | die Events, deren Kennzeichen sich ändern (Tipp, Highlight, Top) | Body bzw. vorhandene Zeilen (alter und neuer Träger) |
+
+  Sind es mehr als 200 IDs in einem Aufruf, leert die Route stattdessen den Sammel-Tag mit `{ expire: 0 }` (dann sind
+  einmalig alle Seiten kalt, das nächtliche Vorwärmen holt sie zurück) und schreibt das ins Log. Schritt 3 prüft die
+  Tabelle gegen den Code jeder Route und ergänzt Fälle, die dabei auffallen (Historie); Tests prüfen je Route die
+  gesetzten Tags.
   - Bild-Tags `event-bild-<id>`, `ort-foto:<slug>` bleiben `{ expire: 0 }`; ändert sich `bild_url` oder der
-    Bildausschnitt, gehört das Event zu den geänderten (Daten- und Seiten-Tag).
+    Bildausschnitt, gehört das Event bzw. der Ort zu den geänderten IDs.
   - `stadtereignisse` und Magazin-Tags betreffen die Gruppen 1–4 nicht und bleiben unverändert.
-- Spike Punkt 7 prüft: nach einer Admin-Änderung zeigt der nächste Abruf der geänderten Event-Seite die neue Fassung,
-  eine andere Event-Seite bleibt `HIT`/`STALE` und schnell.
+- **Andere Seiten:** Nach `'max'` liefert der nächste Abruf einer anderen gespeicherten Seite die alte Fassung und
+  stößt die Erneuerung an. Weil auch der Pool dabei erst im Hintergrund neu lädt, kann diese Erneuerung noch alte
+  Nachbardaten speichern; spätestens die nächste Erneuerung (≈ 10 Minuten später, `revalidate` 600) ist aktuell. Für eine
+  Seite, die niemand abruft, beginnt die Frist erst mit dem nächsten Abruf (F5 a, Cursor R8).
+- Spike Punkt 7 prüft das Cache-Verhalten, die Live-Abnahme den Inhalt.
 - Der Scraper (Python) leert keinen Cache; es gilt F2.
 
 **E6 – Kartendatei für Google sperren.** `Disallow: /karte/` in `ROBOTS_GESPERRT` (`web/lib/seo.ts`). Die Karte lädt nur
@@ -208,7 +257,9 @@ Abruf gespeichert (langsam ist nur dieser erste Abruf, wie heute).
   **02:30 Uhr deutscher Zeit** ist, stehen zwei Zeitpläne drin (`cron: "30 0 * * *"` = 02:30 Sommerzeit,
   `cron: "30 1 * * *"` = 02:30 Winterzeit). Der Workflow prüft per `TZ=Europe/Berlin date`, dass es in Deutschland
   zwischen 02:00 und 03:59 Uhr ist (GitHub startet geplante Läufe oft verspätet), und übergibt das deutsche Datum.
-  Von Hand (`workflow_dispatch`) läuft er immer (Option „erzwingen“). Er startet per SSH (Zugang wie `deploy.yml`)
+  Von Hand (`workflow_dispatch`) läuft er immer (Option „erzwingen“). In der Nacht der Umstellung auf Sommerzeit
+  (z. B. 28.03.2027) gibt es 02:30 Uhr nicht; der Lauf startet dann um 03:30 Uhr (Cursor R7). In der Nacht der
+  Rückstellung (z. B. 31.10.2027) verhindert die Tagesmarke einen zweiten Lauf. Er startet per SSH (Zugang wie `deploy.yml`)
   das Skript auf dem Server im Hintergrund und endet nach wenigen Sekunden. Einen Server-Cron gibt es unter ISPConfig
   nicht (Plan Server-Ausfallsicherheit). Lässt GitHub einen Lauf aus, fehlt nur das Vorwärmen dieser Nacht.
 - **Skript** `web/deploy/vorwaermen.sh`, Log und Hilfsdateien im selben Verzeichnis wie `website.sh`
@@ -263,9 +314,9 @@ Stadtteil-, Guide-Stadtteil- und Tagesseiten. Jede Gruppe ist ein eigener Commit
   (b) Nach einer Admin-Änderung ist die geänderte Event- bzw. Ortsseite sofort aktuell; Listen (Startseite,
   Kategorien, Tage) zeigen die Änderung beim ersten Abruf danach noch alt, ab dem zweiten neu.
   **Antwort 21.12.:** (a) ja, wird in Kauf genommen (in der Praxis selten, die Scraper laufen nachts); (b) ja, verkraftbar.
-  **Präzisierung Runde 3 (Cursor N1):** Die geänderte Seite ist beim nächsten Abruf aktuell; Listen und andere Seiten
-  zeigen eine Admin-Änderung nicht erst beim zweiten Abruf, sondern spätestens nach etwa 10 Minuten (wie bei
-  Scraper-Änderungen, F2). Wird dem Auftraggeber mit Runde 3 mitgeteilt.
+  **Präzisierung Runde 3/4 (Cursor N1/R8):** Die geänderte Seite ist beim nächsten Abruf aktuell; Listen und andere
+  Seiten zeigen eine Admin-Änderung spätestens etwa 10 Minuten nach dem ersten Abruf, der die Erneuerung anstößt (wie
+  bei Scraper-Änderungen, F2). Dem Auftraggeber am 21.12. im Chat mitgeteilt; Bestätigung mit der Freigabe.
 - **F6 (erledigt):** Uhrzeit des Vorwärmens. **Antwort 21.12.:** glatt 02:30 Uhr (E11).
 
 ## 6. Schritte
@@ -283,10 +334,12 @@ Lokal mit Produktions-Build messen und protokollieren:
 1. Build grün mit `'navigation'` (sonst Fundstellen in die Historie, beheben).
 2. Erster Abruf eines Slugs **außerhalb** der Startmenge: HTTP 200, HTML enthält H1, Termin und JSON-LD
    (`application/ld+json`), Antwort-Kopf, TTFB. Derselbe erste Abruf eines **anderen** Slugs mit Kopf `RSC: 1`:
-   Datenpaket enthält Titel und Termin (Cursor N7).
+   Datenpaket enthält Titel und Termin (Cursor N7). Der Spike baut dafür schon `rahmenDaten()` (E4) ein – ohne ihn
+   kann Punkt 3 nicht stimmen.
 3. Zweiter Abruf: `x-nextjs-cache: HIT`, Kopf **genau** `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`,
    TTFB.
-4. Ablagepfad der erzeugten Seite im Build-Ordner (erwartet `<distDir>/server/app/event/…`) und Größe je Seite.
+4. Ablagepfad der erzeugten Seite im Build-Ordner (erwartet `<distDir>/server/app/event/…`, möglich auch
+   `<distDir>/server/route-cache/…`; der gemessene Pfad kommt in die Historie, Cursor R9) und Größe je Seite.
 5. Abruf nach > 1 h ohne weiteren Abruf (echtes Warten, Server läuft weiter): `HIT` oder `STALE`, TTFB wie Punkt 3.
 6. **Neustart** von `next start`, dann dieselbe Adresse: `HIT`/`STALE`, TTFB wie Punkt 3 (Platte, nicht Arbeitsspeicher).
 7. **Admin-Probe** über eine lokale Test-Route (nur im Spike, nicht committet), je Fall danach abrufen:
@@ -301,16 +354,22 @@ Lokal mit Produktions-Build messen und protokollieren:
    Dass die geänderte Seite den neuen **Inhalt** zeigt, prüft die Live-Abnahme mit einer echten Admin-Änderung.
 8. **Verdrängung:** 300 verschiedene Event-Seiten außerhalb der Startmenge erzeugen (mehr als 50 MB), dann die erste
    erneut abrufen: weiter `HIT` und schnell (Cursor N7).
-9. **Fehler beim Erneuern:** Server mit ungültigem `SUPABASE_URL` neu starten (gleicher Build), eine schon gespeicherte
-   Seite nach > 10 Minuten abrufen: Antwort ist die gespeicherte Fassung (200, Inhalt da), keine Fehlerseite gespeichert;
-   eine noch nie erzeugte Adresse liefert einen Fehler (kein leerer Inhalt mit 200).
-10. Unbekannter Slug → 404 (proxy.ts); abgelaufenes Event → Hinweis; Event älter als 30 Tage → noindex.
-**E2/E4 gelten als bestätigt erst, wenn 2, 3, 5, 6, 7 und 8 erfüllt sind**; sonst Rückfrage mit den Messwerten. Danach
+9. **Fehler beim Erneuern** (nur der **lokale** `next start`, nie der Server): lokalen Server mit ungültigem
+   `SUPABASE_URL` neu starten (gleicher Build). (a) Eine schon gespeicherte Seite nach > 10 Minuten zweimal abrufen:
+   HTTP 200, Inhalt identisch mit dem vor dem Neustart; ein verkürzter Erneuerungstakt (3–30 s) ist erwartet. (b) Eine
+   bekannte, noch nie erzeugte Event-Adresse: Fehlerstatus (5xx), danach liegt für sie **keine** Datei im Ablagepfad aus
+   Punkt 4 (kein gespeicherter 404- oder Leer-Eintrag). (c) Danach mit gültigem Schlüssel neu starten: dieselbe Adresse
+   wird normal erzeugt.
+**E2/E4 gelten als bestätigt erst, wenn 2, 3, 5, 6, 7, 8 und 9 erfüllt sind** (Cursor R5); sonst Rückfrage mit den
+Messwerten. Unbekannter Slug (404 über proxy.ts), abgelaufenes Event (Hinweis) und noindex nach 30 Tagen prüft die
+Abnahme der Gruppe. Danach
 sauber umsetzen mit Tests (u. a. Test gegen direkte Lader-Aufrufe in Seite und `generateMetadata`, E4).
 
 **Schritt 3 – Übertragen (E13, Gruppen 2–4).** Je Gruppe gleiche Umsetzung; Öffnungszeiten nach E3 in den Browser
-(mit Test fester Uhr), Saal-Chips als Knöpfe; Suspense-Grenzen je Route in die Historie (Inhalt → gespeichert,
-Uhrzeit → Browser); Admin-Routen nach E5 (alle sieben, mit Tests für die gesetzten Tags); eigener Commit je Gruppe.
+(mit Test fester Uhr), Saal-Chips als Knöpfe; Einzel-Lader nach E5 (mit Vergleichstest Liste ↔ Einzel-Lader);
+Layouts auf dem Weg zur Route geprüft (E4); Suspense-Grenzen je Route in die Historie (Inhalt → gespeichert,
+Uhrzeit → Browser); Admin-Routen nach E5 (alle sieben, ID-Herkunft je Route gegen den Code geprüft, Tests für die
+gesetzten Tags); eigener Commit je Gruppe.
 
 **Schritt 4 – Nächtliches Vorwärmen (E11).** `web/deploy/vorwaermen.sh` mit Trockenlauf-Skript
 `web/deploy/vorwaermen-trockenlauf.sh` (Sperre mit lebendem/totem Prozess, Tagesmarke, Notaus, Ordnerwechsel,
@@ -349,8 +408,11 @@ Je umgestellter Gruppe, live:
 - **Inhalt unverändert:** Stichprobe je Gruppe (H1, Termine, JSON-LD, Canonical, robots-Meta, Brotkrumen) wie vorher.
 - **Admin:** echte Änderung eines Events im Admin (z. B. Bildausschnitt oder Absage eines Test-Events nach Absprache) →
   die Event-Seite zeigt sie beim nächsten Abruf; eine andere Event-Seite bleibt schnell (`HIT`/`STALE`); Listen zeigen
-  die Änderung spätestens nach etwa 10 Minuten. Dasselbe einmal für einen Ort.
-- Unbekannte Slugs liefern weiter 404, abgelaufene Events den Hinweis, nach 30 Tagen noindex.
+  die Änderung spätestens etwa 10 Minuten nach dem ersten Abruf danach. Dasselbe je einmal für eine Orts-Seite, ein
+  Restaurant und einen Club (Einzel-Lader, E5).
+- **Rahmen:** Kopf-Leiste mit Zahlen und Fußzeile erscheinen auf gespeicherten Seiten wie vorher; der Antwort-Kopf
+  zeigt trotz Rahmen `stale-while-revalidate=1209000` (E4).
+- Unbekannte Slugs liefern weiter 404 (proxy.ts), abgelaufene Events den Hinweis, nach 30 Tagen noindex.
 - **Karte:** robots.txt enthält `Disallow: /karte/`; `/karte/region.pmtiles` ohne Googlebot-Kennung weiter HTTP 200
   mit `max-age=86400`; URL-Prüfung „Live-Test“ einer Guide-Seite: Seite abrufbar, Text und Canonical da (gesperrte
   `/karte/`-Dateien als blockierte Ressource sind erwartet, Cursor P9).
@@ -442,6 +504,38 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung3-crawl-geschwindigkeit-plan-
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang D – Nachprüfung für Cursor (Plan, Runde 4)
+
+Runde 3: Prompt wie Anhang C, Ergebnis `docs/cursor-nachpruefung3-crawl-geschwindigkeit-plan-2026-12-21.md` (R1–R9,
+„umsetzungsreif: nein“), eingearbeitet in Runde 4.
+
+```
+Du prüfst die vierte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4.6 mit
+cacheComponents und partialPrefetching unter web/). Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md,
+docs/plan-crawl-geschwindigkeit-2026-12-21.md und deinen letzten Bericht
+docs/cursor-nachpruefung3-crawl-geschwindigkeit-plan-2026-12-21.md. Nutze die Next-Doku unter
+web/node_modules/next/dist/docs/ und den Quelltext unter web/node_modules/next/dist/server/.
+
+Prüfe:
+1. Sind R1–R9 vollständig und richtig eingearbeitet? Je Befund „erledigt“ oder was fehlt.
+2. E4 Rahmen: Reicht eine äußere Funktion rahmenDaten() mit cacheLife("seite") im Root-Layout, damit der Seiteneintrag
+   expire 14 Tage bekommt? Gibt es weitere direkte "use cache"-Grenzen unter den Seiten der Gruppen 1–4 (Layouts,
+   Bausteine aus app/layout.tsx wie konto, push, app-bruecke, generateMetadata, generateViewport), die ein kleineres
+   expire melden? Ist „rahmenDaten wirft nicht“ mit 'navigation' vereinbar?
+3. E5: Stimmt die Tabelle der Einzel-Lader (Fundstellen in web/lib, web/app)? Fehlen Detailrouten? Stimmt die Tabelle
+   der ID-Herkunft je Admin-Route gegen den Code unter web/app/api/admin? Ist die Grenze „mehr als 200 IDs →
+   Sammel-Tag mit { expire: 0 }“ sinnvoll?
+4. E4/E5 Fehler: Unterscheiden die geplanten Einzel-Lader „nicht gefunden“ und „nicht ladbar“ so, dass nie ein
+   gespeicherter 404 durch einen Datenbankfehler entsteht?
+5. Ist der Spike (Schritt 2) mit Punkt 9 eindeutig und lokal sicher?
+6. Fehlen Schritte, Tests oder Abnahmepunkte?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung4-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(S1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -483,3 +577,17 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung3-crawl-geschwindigkeit-plan-
     N9 → `InDerNaehe` in E3 und Abnahme; N10 → Zeitplan.
   - Auftraggeber 21.12.: Vorwärmen glatt um 02:30 Uhr (F6) → zwei UTC-Zeitpläne + Zeitfenster-Prüfung + Tagesmarke.
   Nächster Schritt: Cursor-Nachprüfung Runde 3 (Anhang C), dann Freigabe.
+- 21.12.2026: Cursor-Nachprüfung Runde 3 (`docs/cursor-nachpruefung3-crawl-geschwindigkeit-plan-2026-12-21.md`,
+  „umsetzungsreif: nein“, R1–R2 hoch, R3–R5 mittel, R6–R9 niedrig; Lesart des Quelltexts zu E4 und zu `{ expire: 0 }`
+  trotz `'max'` bestätigt). Runde 4 eingearbeitet:
+  - R1 → E4: Rahmen im Root-Layout über eine äußere Funktion `rahmenDaten()` mit Profil `seite` (wirft nicht); Test
+    gegen direkte Lader-Aufrufe auch für Layout und Rahmen; Spike baut `rahmenDaten()` mit ein; Abnahme „Rahmen“.
+  - R2 → E5: Tabelle der Einzel-Lader je Detailroute (Event, Orts-Seite, Restaurant/Kneipe, Club, Spielplatz,
+    Weihnachtsmarkt), Tags nach ID (`event-<id>`, `ort-<id>`, Seiten-Tags `…-seite-<id>`), Vergleichstest Liste ↔
+    Einzel-Lader.
+  - R3 → E4: „nicht gefunden“ (`null`) vs. „nicht ladbar“ (werfen) in allen Einzel-Ladern.
+  - R4 → E5: Tabelle der ID-Herkunft je Admin-Route, Lesen vor der Änderung, Grenze 200 IDs.
+  - R5 → Spike Punkt 9 gehört zur Bestätigung, nur lokal, Prüfung der Ablage; Punkt 10 in die Abnahme.
+  - R6 → E4 (verkürzter Takt nach gescheiterter Erneuerung erwartet); R7 → E11 (Frühjahrsnacht 03:30 Uhr);
+    R8 → Frist „≈ 10 Minuten nach dem anstoßenden Abruf“, F5 (b) dem Auftraggeber mitgeteilt; R9 → Spike Punkt 4.
+  Nächster Schritt: Cursor-Nachprüfung Runde 4 (Anhang D), dann Freigabe.
