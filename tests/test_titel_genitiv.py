@@ -28,6 +28,17 @@ class GenitivTest(unittest.TestCase):
         self.assertFalse(_titel_passt(ev("Dialoge zu Gregor Schneiders Haus"), ev("Dialoge zu Thomas Schütte Haus")))
         self.assertFalse(_titel_passt(ev("Konzert des Chors Bilk"), ev("Konzert des Orchesters Benrath")))
 
+    def test_teilmenge_mit_genitiv(self):
+        # Cursor-Befund 2: ein Titel enthält den anderen, nur mit Genitiv-s
+        self.assertTrue(_titel_passt(ev("Gregor Schneider Haus"), ev("Führung durch Gregor Schneiders Haus u r")))
+
+    def test_titelteile_mit_genitiv(self):
+        self.assertTrue(_titel_passt(ev("Gregor Schneiders Haus | Kunsthalle"), ev("Gregor Schneider Haus (Führung)")))
+
+    def test_plural_bewusst_gleich(self):
+        # Cursor-Befund 1: Plural-s wird ebenfalls angeglichen – Dubletten verlangen zusätzlich Tag, Ort, Uhrzeit
+        self.assertTrue(_titel_passt(ev("Open Air Talks Rheinufer"), ev("Open Air Talk Rheinufer")))
+
     def test_kurze_woerter_nicht(self):
         # „Bus“/„Bu“, „Mars“/„Mar“ – unter 5 Buchstaben kein Angleichen
         self.assertFalse(_titel_passt(ev("Mars Abend Kino"), ev("Mar Abend Theater")))

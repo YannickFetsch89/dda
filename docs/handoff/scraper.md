@@ -129,7 +129,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    in den Laufzeiten auftauchen.
    **22.12. Titelvergleich Genitiv-s** (`_genitiv_angleichen`): „Gregor Schneiders Haus“ (Kunsthalle) und „Gregor
    Schneider. Haus“ (Rausgegangen) blieben jeden Samstag doppelt (Jaccard 5/7). Bestand ab 01.12.: nur diese Paare
-   ändern sich. Dubletten-SQL `database/dubletten_2026-12-22.sql` (26.12.). Nicht gepusht; Cursor-Prüfung offen. Titanic bleibt Tageszeilen (Zeitfenster). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
+   ändern sich. Dubletten-SQL `database/dubletten_2026-12-22.sql` (26.12.). Cursor `docs/cursor-pruefung-titel-genitiv-
+   2026-12-22.md` „pushfähig: ja“; Befund 2 (Angleichen auch bei Teilmenge/Titelteilen) umgesetzt, Befund 1 (Plural-s)
+   bewusst so, per Test dokumentiert. Live seit 22.12. Titanic bleibt Tageszeilen (Zeitfenster). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests
