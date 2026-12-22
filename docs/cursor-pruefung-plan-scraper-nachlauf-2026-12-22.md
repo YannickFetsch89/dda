@@ -146,3 +146,35 @@ Vorschlag: Beim Speichern der Spielzeit den Regel-Hinweis mit `vorstellungen_hin
 Der zweite Durchgang sieht die Spielzeit desselben Laufs, auch wenn Visit und PRINZ vorher kommen. Die gemeinsame Funktion und die SQL decken Rückfall und Altbestand ab. F1 und E1 nennen denselben Hinweis. Der Hinweis der Folge-Läufe kommt erst an, wenn das Speichern der Spielzeit den Regel-Hinweis fortschreibt.
 
 **baufertig: nein**
+
+## Nachprüfung 3
+
+Nachgeprüft am 22.12.2026 auf `claude/fork-scraper-6874a2`, Commit `ff18ed6`, gegen Befund 7 oben und den Plan `docs/plan-scraper-nachlauf-2026-12-22.md`. Kein Code geändert, keine Datenbank abgefragt. Seit `1f1d2a4` ändert der Plan nur Schritt 6.
+
+**Ergebnis:** Befund 7 ist behoben. Ein neuer Befund, niedrig. Schritte 1–5 und Schritt 6 sind baufertig.
+
+### Befund 7
+
+Der zweite Durchgang nimmt jede gemischte Vorstellung aus der Rückgabe von `deduplizieren` (`docs/plan-scraper-nachlauf-2026-12-22.md:83–84`). Die Rückgabe ist heute `[index[s] for s in reihenfolge]` (`pipeline/deduplication.py:728`); was dort fehlt, wird nicht gespeichert. Die Spielzeit übernimmt die schon vereinigte Quellenliste der Vorstellung über `quellen_vereinigen` und `QUELLEN_FELD`, einschließlich Quellen, die der Hauptdurchgang schon in die Vorstellung gemischt hatte (`docs/plan-scraper-nachlauf-2026-12-22.md:84–86`, `pipeline/quellen_rang.py:204`, `pipeline/deduplication.py:559–560`). Beim Speichern vereinigt der Abgleich diese Liste mit der gespeicherten (`database/client.py:350–353`, `:697`). Die Spielzeit übernimmt außerdem den Hinweis aus `vorstellungen_hinweis` (`docs/plan-scraper-nachlauf-2026-12-22.md:86`).
+
+`spannen_treffer` bleibt unverändert und wird für die Spielzeit nicht gebraucht (`:86–87`). Die Live-Titel von Visit und PRINZ haben einen anderen `titel_norm` als die Hauszeile (`pipeline/deduplication.py:409`).
+
+Beim Speichern einer bestehenden Spielzeit aus `SPIELZEIT_HAEUSER` wird ein Regel-Hinweis mit Anfang „Vorstellungen“ mit dem neuen Hinweis vereinigt und geschrieben, wenn sich etwas ändert (`docs/plan-scraper-nachlauf-2026-12-22.md:88–91`). Ein anderer Hinweis bleibt. Das schließt die Lücke, dass `_anreicherungs_update_bauen` `uhrzeit_hinweis` nur in ein leeres Feld schreibt (`database/client.py:49`, `:315–316`). Der Test verlangt einen zweiten Lauf mit neuer Zeit, einen stehenbleibenden Redaktions-Hinweis und den Vorrang von `redaktion_felder` (`docs/plan-scraper-nachlauf-2026-12-22.md:91–93`). Der Feldschutz streicht geschützte Felder am Ende des Updates (`database/client.py:362–364`). Die Apollo-Quelle heißt „Roncalli's Apollo Varieté“ (`scraper/tier2/apollo_variete.py:39`), derselbe Name kann in `SPIELZEIT_HAEUSER` stehen.
+
+Befund 7 ist behoben.
+
+### Neue Lücke
+
+**Nr. 8, niedrig, beim Speichern liegt der neue Hinweis als Text vor, `vorstellungen_hinweis` erwartet Zeiten.** Die Funktion ist als `vorstellungen_hinweis(alt, zeiten)` festgelegt (`docs/plan-scraper-nachlauf-2026-12-22.md:77`). Nach dem zweiten Durchgang trägt die Spielzeit den Hinweis als `uhrzeit_hinweis`. `events_speichern` entfernt interne Felder mit führendem `_` (`database/client.py:691–693`). Der Speicher-Rückfall hat die eine Uhrzeit der Vorstellung. Das Fortschreiben der bestehenden Spielzeit hat den neuen Hinweistext (`docs/plan-scraper-nachlauf-2026-12-22.md:89–91`). Die Form „Vorstellungen u. a. 14, 18 und 19.30 Uhr“ ist festgelegt (`:70–71`), die Zeiten lassen sich daraus lesen. Vorschlag: Schritt 6 sagen, dass das Speichern die Zeiten aus dem Regel-Hinweis liest und dann `vorstellungen_hinweis` aufruft.
+
+### Schritte 1–5
+
+Schritte 1–5 hängen nicht an Schritt 6. E2 erkennt die Laufzeit derselben Seite wieder und nimmt bei mehreren Treffern den frühesten Beginn (`docs/plan-scraper-nachlauf-2026-12-22.md:34`). E3 gilt nur in der Dubletten-Prüfung (`:35`). E4, E5 und E6 sind unverändert. Der Push-Absatz nimmt Schritte 1–4 vor den Lauf am 25.12. (`:109`). Schritt 5 folgt danach (`:109`). Die SQL führt der Auftraggeber nach dem jeweiligen Push aus (`:110`).
+
+### Was trägt
+
+Der zweite Durchgang, die Quellenliste, der Hinweis und das Fortschreiben eines Regel-Hinweises sind so beschrieben, dass Schritt 6 gebaut werden kann. Schritte 1–5 waren nach den Befunden 1, 2, 4 und 5 schon der richtige Schnitt und sind in diesem Commit unverändert.
+
+**baufertig Schritte 1–5: ja**
+
+**baufertig Schritt 6: ja**

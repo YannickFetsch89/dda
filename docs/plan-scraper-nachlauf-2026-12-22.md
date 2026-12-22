@@ -1,6 +1,6 @@
 # Plan: Scraper-Nachlauf nach dem Ausstellungs-Vorhaben (22.12.2026)
 
-**Stand:** Vorschläge F1–F3 vom Auftraggeber angenommen (22.12.2026: „alle punkte wie vorgeschlagen angenommen“).
+**Stand:** Cursor 22.12.2026 (Nachprüfung 3): „baufertig Schritte 1–5: ja“, „baufertig Schritt 6: ja“. Vorschläge F1–F3 vom Auftraggeber angenommen (22.12.2026: „alle punkte wie vorgeschlagen angenommen“).
 Ausgearbeitet am 22.12.2026; F4 entschieden (22.12.: „A: eine Spielzeit-Zeile“). Gebaut wird nach Freigabe dieses Plans Schritt für Schritt, je Schritt
 Tests mit Gegenprobe, Cursor-Prüfung, Push nur nach Rückfrage (Push = Deploy).
 
@@ -88,7 +88,8 @@ Reihenfolge nach Wirkung und Eile (der nächste reguläre Lauf ist am **25.12.**
    - **Speichern einer bestehenden Spielzeit** (Cursor-Befund 7): `uhrzeit_hinweis` steht in `_ANREICHERBARE_FELDER`
      („nur wenn leer“, `database/client.py:49`). Für Spielzeiten aus `SPIELZEIT_HAEUSER` gilt zusätzlich: Ist der
      gespeicherte Hinweis ein Regel-Hinweis (Anfang „Vorstellungen“), wird er mit dem neuen per
-     `vorstellungen_hinweis` vereinigt und geschrieben, wenn sich etwas ändert; ein anderer Hinweis bleibt. Test: zweiter
+     `vorstellungen_hinweis` vereinigt und geschrieben, wenn sich etwas ändert; ein anderer Hinweis bleibt. Die Zeiten des
+     neuen Hinweises liest `vorstellungen_zeiten(hinweis)` aus der festen Form zurück (Cursor-Befund 8). Test: zweiter
      Lauf mit neuer Vorstellungszeit ergänzt den gespeicherten Hinweis; Redaktions-Hinweis bleibt; Feldschutz
      (`redaktion_felder`) bleibt vorrangig.
    - **Tests:** Live-Titel aus VisitDüsseldorf und PRINZ, Uhrzeit bleibt None, Hinweis entsteht; Gegenfälle: Theater
@@ -150,6 +151,7 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 | P1 | Cursor | 5 | niedrig | E1 | Beginn nicht aus `firstDate`/Cache; PRINZ-Tageszeilen außerhalb der Visit-SQL | behoben: E1 Beginn, Schritt 7 eigene SQL inkl. PRINZ |
 | P2 | Cursor | 6 | mittel | Schritt 6, F1 | Spielzeit desselben Laufs kommt nach den Vorstellungen (Quellenreihenfolge); Hinweis nur im Lauf, nicht im Speicher-Rückfall/SQL; F1 nennt noch „ab 10 Uhr“ | behoben: zweiter Durchgang nach dem Hauptdurchgang, gemeinsame Hinweis-Funktion für Lauf, Rückfall und SQL; F1 angeglichen |
 | P3 | Cursor | 7 | mittel | Schritt 6 | Hinweis bestehender Spielzeiten wird nie ergänzt (`uhrzeit_hinweis` nur wenn leer); gemischte Vorstellungen und vereinigte Quellen im zweiten Durchgang nicht festgelegt; `spannen_treffer` trifft die Titel nicht | behoben: Ergebnis des zweiten Durchgangs festgelegt (Vorstellung fällt weg, vereinigte Quellen, Hinweis), Regel-Hinweis wird beim Speichern vereinigt; `spannen_treffer` bleibt unbeteiligt |
+| P4 | Cursor | 8 | niedrig | Schritt 6 | Beim Speichern liegt der neue Hinweis als Text vor, `vorstellungen_hinweis` erwartet Zeiten | behoben: `vorstellungen_zeiten(hinweis)` liest die Zeiten aus der festen Form |
 
 ## Historie
 - 22.12.2026: Entwurf nach dem Handstart des Scrapers; F1–F3 angenommen; ausgearbeitet (Befunde N2b/N2c neu, E1–E8,
@@ -158,3 +160,4 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 - 22.12.2026: Cursor-Prüfung „baufertig: nein“ (3 mittel, 2 niedrig, `docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md`); alle eingearbeitet (Anhang B).
 - 22.12.2026: Nachprüfung „baufertig: nein“ (Befund 6 neu, mittel); eingearbeitet.
 - 22.12.2026: Nachprüfung 2 „baufertig: nein“ (Befund 7 neu, mittel); eingearbeitet.
+- 22.12.2026: Nachprüfung 3: baufertig (Schritte 1–5 und 6); Befund 8 (niedrig) eingearbeitet. Bau beginnt mit Schritten 1–4.
