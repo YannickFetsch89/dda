@@ -329,6 +329,7 @@ Seitengröße weiter ≤ 150 kB gzip. Vor dem Push Cursor-Prüfung der Umsetzung
   Metadaten und Seite dieselbe Bedingung (`mitHighlights`: Schalter, Einträge, Sensibel-Menge lesbar), Test ergänzt.
   Befund 2 (niedrig) Monats-h3 am Desktop wieder 34 px, Abschnittsüberschrift 40 px. Kommentar in `schalter.ts`
   angepasst. Tests 1.296 grün, Build ok, 130,4 kB gzip. Nachprüfung Anhang A10.
+- 22.12.2026: Nachprüfung A10 „pushfähig: ja“; mit Freigabe des Auftraggebers live gepusht.
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
