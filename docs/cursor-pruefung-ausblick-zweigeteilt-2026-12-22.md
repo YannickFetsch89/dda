@@ -50,3 +50,43 @@ Die Grundregel setzt Monatsüberschriften als `h2` und `h3` auf 26 px. Ab 1200 p
 Aufbau, Sprungleiste, Bühne, Filter, Anker, klebende Leisten, Dunkelmodus, Kontrast und Seitengröße entsprechen 7b. Offen ist der Seitentitel, wenn der Schalter an ist und die Highlights nicht erscheinen.
 
 pushfähig: nein
+
+## Nachprüfung
+
+Grundlage: lokaler Branch `claude/highlights`, Commit `6694c92`, `git diff 0be3239..claude/highlights`. Geprüft nur, ob die Befunde 1 und 2 eingearbeitet sind und nichts Neues kaputt geht. Nichts geändert außer diesem Abschnitt. Nicht gepusht.
+
+Der Diff enthält den Seiten- und Metadatenweg in `web/app/ausblick/page.tsx`, die Tests in `web/tests/ausblick-filter.test.tsx`, die Schriftgrößen in `web/app/globals.css`, den Kommentar in `web/lib/schalter.ts`, die Plan-Historie und diesen Bericht.
+
+### Tests
+
+| Lauf | Ergebnis |
+|---|---|
+| `cd web; npx vitest run` | 103 Dateien, 1296 Tests, grün |
+| `npx tsc --noEmit` | grün |
+| `npm run build` | grün, `/ausblick` weiter `○` statisch vorgerendert (10m / 1h) |
+
+### Befund 1 · eingearbeitet
+
+`mitHighlights()` (`web/app/ausblick/page.tsx` Z. 47–49) ist wahr nur bei Schalter an, vorhandenen Einträgen und lesbarer Sensibel-Menge. `generateMetadata` setzt den Titel damit (Z. 55). Die Seite ruft `highlightsDaten` nur bei derselben Bedingung (Z. 82) und bildet `h1` und JSON-LD-Name aus `!!highlights` (Z. 83). `highlightsDaten` liefert `null` nur, wenn die Sensibel-Menge `null` ist (Z. 65). Damit zeigen Metadaten und Seite denselben Titel: mit Highlights „Ausblick & Highlights: …“, sonst der alte Titel „Ausblick: …“. Leere Eintragsliste bleibt `noindex` (Z. 58) und bekommt den alten Titel.
+
+`sensibleIdsLaden` steht unter `"use cache"` (`web/lib/highlights-sensibel.ts` Z. 14–15). `ausblickLaden` liest die gecachten Pools. `generateMetadata` und die Seite lesen weder `searchParams` noch Cookies noch Header. Der Bau hat `/ausblick` vorgerendert, ohne Laufzeitfehler.
+
+Im vorgerenderten HTML und am Produktionsbau (`next start`, lokaler Datenstand) waren `<title>`, `og:title`, `h1` und JSON-LD-Name gleich: „Ausblick & Highlights: Große Events in Düsseldorf bis Dezember 2027“.
+
+Tests: Sensibel-Menge `null` prüft jetzt die alte `h1`, das Fehlen der Sprungleiste und den Metadaten-Titel ohne „Highlights“ (`web/tests/ausblick-filter.test.tsx` Z. 140–144). Der neue Fall prüft den Metadaten-Titel bei Schalter aus und bei Schalter an mit lesbarer Menge (Z. 162–170). Der Fall Schalter aus prüft weiter den alten Seitentitel und die Monate als `h2`.
+
+### Befund 2 · eingearbeitet
+
+Ab 1200 px gilt `.sektionskopf h2, .sektionskopf h3 { font-size: 34px; }` (`web/app/globals.css` Z. 120). Die Abschnittsüberschrift `.ab-teilkopf h2` steht ab 1200 px bei 40 px (Z. 3207), darüber der Monats-`h3`. Unter 1200 px bleiben die Monatsüberschriften bei 26 px (Z. 111). Andere `sektionskopf`-Blöcke im Website-Code nutzen `h2`, die neue `h3`-Regel trifft dort keine weitere Überschrift. Die Regel steht so im gebauten CSS.
+
+Gemessen am Produktionsbau, Seite mit Highlights: Desktop 1920 px Monats-`h3` „Dezember 2026“ 34 px, „Alle großen Events, Monat für Monat“ 40 px. Handy 390 px Monats-`h3` 26 px, Abschnittsüberschrift 28 px.
+
+### Nichts Neues kaputt
+
+Zweigeteilter Aufbau, Sprungleiste und Highlights-Abschnitt sind im Produktions-HTML weiter vorhanden. Schalter aus und unlesbare Sensibel-Menge sind über die Tests abgedeckt. Der Kommentar in `schalter.ts` nennt die zweigeteilte Seite statt des entfallenen Chips.
+
+### Gesamturteil der Nachprüfung
+
+Befunde 1 und 2 sind eingearbeitet. Die Nachprüfung zeigt keinen neuen mittleren oder hohen Fehler.
+
+pushfähig: ja
