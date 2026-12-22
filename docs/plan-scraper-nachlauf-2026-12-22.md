@@ -11,7 +11,7 @@ Punkte außerhalb des Plans. Bei der Ausarbeitung kamen zwei größere Ursachen 
 
 | Nr. | Punkt | Befund |
 |---|---|---|
-| N1 | **Titanic: Eine Immersive Reise** (Story Hall, VisitDüsseldorf) | Toubiz-Kategorie „ausstellung“, aber keine Öffnungsregeln, nur Zeitfenster-Termine (täglich 10:00) → nach Regel Nr. 24 Tageszeilen (91 Tage sichtbar). Zwei Titelfassungen auf derselben Seite. Toubiz setzt `firstDate` auf den **nächsten** Termin (am 22.12.: 22.12.), der Beginn wandert also mit jedem Laden der Seite. Unter allen VisitDüsseldorf-Seiten mit ≥ 20 Terminen über ≥ 30 Tage ist Titanic die einzige mit Kategorie „ausstellung“ (die übrigen: 7 Stadtführungen, die Apollo-Show „Camden Chaos“). |
+| N1 | **Titanic: Eine Immersive Reise** (Story Hall, VisitDüsseldorf) | Toubiz-Kategorie „ausstellung“, aber keine Öffnungsregeln, nur Zeitfenster-Termine → nach Regel Nr. 24 Tageszeilen (91 Tage sichtbar; gespeichert mit 10:00, die Seite nennt am 22.12. „ab 16:00“ – die Zeiten wechseln, Cursor-Befund 4). Dazu PRINZ-Tageszeilen derselben Ausstellung. Zwei Titelfassungen auf derselben Seite. Toubiz setzt `firstDate` auf den **nächsten** Termin (am 22.12.: 22.12.), der Beginn wandert also mit jedem Laden der Seite. Unter allen VisitDüsseldorf-Seiten mit ≥ 20 Terminen über ≥ 30 Tage ist Titanic die einzige mit Kategorie „ausstellung“ (die übrigen: 7 Stadtführungen, die Apollo-Show „Camden Chaos“). |
 | N2a | **Dubletten durch Ortsnamen im Titel** | PRINZ schreibt „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“, VisitDüsseldorf „Leise rieselt der Schmäh - Wiener Kaffeehaus …“ – gleicher Tag, gleiche Zeit, bleiben getrennt (Wortvergleich < 75 %). Probe im Bestand ab 01.12. (7.980 Zeilen): Werden die Wörter des **Ortsnamens** beider Zeilen aus dem Titelkern gestrichen (wenn je ≥ 2 Wörter bleiben), passen **37 Paare** zusätzlich – 31 Apollo (VisitDüsseldorf/PRINZ/Apollo), dazu „Comedy Open Mic Düsseldorf“/„Comedyflash – Open Mic“ (Comedy Club, 17:00), „Offene Medienwerkstatt“ (K21, 15:00), Silvester Schleuse Zwei, Silvestermenü Zweigleisig, London Symphony Orchestra (Tonhalle, 20:00). Kein Fehltreffer gefunden. |
 | N2b | **Tonhalle: jeder Termin einer Reihe wird zur Laufzeit** | `scraper/tier2/tonhalle.py:199–202, 268`: Bei Reihen („15.01. – 18.01.“) bekommt **jeder** Termin `datum_bis` = letzter Termin. „Brahms“ steht so als 15.–18.01. **und** als 18.–18.01. da und läuft scheinbar auch am 16./17. 20 Reihen betroffen (u. a. Von Sternen zu Stars, To The Stars, #IGNITION, Na hör’n Sie mal, Frau Luna, Le sacre, Helge Schneider). Ursprung: Commit 6c7c76f (24.02.2026). |
 | N2c | **Apollo: jede Spielzeit wird je Lauf neu angelegt** | `scraper/tier2/apollo_variete.py:187`: `datum = max(start, heute)` → jeder Lauf liefert einen neuen Beginn, die Zeile wird nicht wiedererkannt (Abgleich über Titel + **Tag** + Ort). „Leise rieselt der Schmäh“ steht dreimal da (Beginn 30.11., 20.12., 22.12., je bis 10.01.). Dasselbe Muster hatte die Kunstsammlung (Plan Ausstellungen 4.6). Sonst nutzt kein Scraper `max(…, heute)` für den Beginn. |
@@ -19,7 +19,7 @@ Punkte außerhalb des Plans. Bei der Ausarbeitung kamen zwei größere Ursachen 
 | N4 | **Q1: zweiter Häuser-Schritt** | Ausgelassen (Plan Ausstellungen 1.2): Goethe-Museum (überspringt `date-display-range`, `goethe_museum.py:14`), Oberschlesisches Landesmuseum (iCal-Kategorie Ausstellung entfällt, `:17`), Insel Hombroich (Tribe, `_nur_ausstellung`, `:72`), Gerhart-Hauptmann-Haus (`_NICHT_TERMIN`, `:52`), LVR Cromford (`_KEIN_TERMIN`, `:54`), Bilker Bunker (nur Fließtext, `:12`), Stadt Ratingen (> 10 Öffnungstage = Dauerausstellung, `:54`). Einige kommen schon über VisitDüsseldorf (Ruth Weber, Goethe-Museum). |
 | N5a | **FFT Düsseldorf: 0 Events** | Der Scraper liest den neuen Aufbau (`_events_aus_tagesbloecken`, `fft_duesseldorf.py:387`) richtig, lädt aber nur `/spielplan` = **laufender Monat**. Dezember endet am 18.12. (Winterpause) → 0 kommende Termine. Januar steht unter `/spielplan/?date=2027-01-01&kategorie=` (23 Spieltage ab 06.01.). Keine robots.txt (Seite liefert HTML statt Datei). |
 | N5b | **Tor 3: seit 3 Läufen 0** | Seite erreichbar, nennt nur 08./09.10.2026 – keine kommenden Termine veröffentlicht. |
-| N5c | **Sammlung Philara: seit 3 Läufen 0** | Seite erreichbar, 99 Einträge, jüngstes Datum März 2026 – kein kommendes Programm. |
+| N5c | **Sammlung Philara: seit 3 Läufen 0** | Seite erreichbar, 99 Einträge, letzte Termine bis 13.12.2026 (Cursor-Befund 4), kein kommendes Programm. |
 | N5d | **Kleine Weihnachtsmärkte leer** | Saisonende. |
 
 ## 2. Entscheidungen
@@ -30,9 +30,9 @@ Punkte außerhalb des Plans. Bei der Ausarbeitung kamen zwei größere Ursachen 
 | F2 | VisitDüsseldorf 400 Seiten je Lauf? | **Ja** (angenommen 22.12.). |
 | F3 | Leere Quellen ohne Fehler nur beobachten? | **Ja** (angenommen 22.12.): Tor 3, Philara, Kleine Weihnachtsmärkte. |
 | F4 | **Apollo-Shows: Spielzeit-Zeile oder einzelne Vorstellungen?** Das Apollo nennt nur die Spielzeit (Ticketshop gesperrt per robots), VisitDüsseldorf und PRINZ nennen die Vorstellungen mit Uhrzeit. Heute stehen beide nebeneinander in den Tageslisten. | **A** (entschieden 22.12.2026). Vorschlag war **A:** Spielzeit-Zeile des Hauses bleibt die eine Zeile (wie Ausstellungen); Vorstellungen der Portale/Sammelquellen derselben Show am Apollo werden in sie gemischt (Regel 4.4 auf Varieté-Spielzeiten erweitert), ihre Uhrzeiten stehen als `uhrzeit_hinweis` („Vorstellungen u. a. 14, 18, 19.30 Uhr“). B: Vorstellungen bleiben einzeln, die Spielzeit-Zeile wird ausgeblendet, sobald Vorstellungen mit Uhrzeit da sind. C: beides wie heute (nur N2a/N2c). |
-| E1 | Titanic-Regel | VisitDüsseldorf: Kategorie „ausstellung“, **keine** Öffnungsregeln, **≥ 20 Termine über ≥ 30 Tage**, alle Termine ohne Ende-Uhrzeit → eine Zeile erster bis letzter Termin, `uhrzeit_hinweis` „Zeitfenster-Tickets, ab <frühester Beginn> Uhr“, ohne Uhrzeit. Nur für diese Kategorie (Führungen/Shows bleiben Termine). |
-| E2 | Laufzeit derselben Quellseite wiedererkennen (für N1 und N2c) | `database/client.py`: Liefert eine Quelle eine Laufzeit (ohne Uhrzeit), und es gibt eine sichtbare gespeicherte Laufzeit **derselben Quelle und derselben `quelle_url`**, deren Zeitraum sich mit der neuen überschneidet, wird **diese** Zeile aktualisiert (Ende nach den Regeln von `_laufzeit_update`) statt eine neue anzulegen. Der Beginn wandert **nie nach hinten** (der frühere bleibt). |
-| E3 | Ortsname im Titelvergleich (N2a) | `pipeline/deduplication.py _titel_passt`: zusätzlich ein Vergleich ohne die Wörter (> 2 Buchstaben) der Ortsnamen **beider** Zeilen, wenn danach jeder Titel ≥ 2 Kernwörter behält. Wirkt nur, wo `_titel_passt` gebraucht wird (gleicher Tag, Ort- und Uhrzeitregeln bleiben). Bestandsprobe wie oben als Test-Beleg. |
+| E1 | Titanic-Regel | VisitDüsseldorf: Kategorie „ausstellung“, **keine** Öffnungsregeln, **≥ 20 Termine über ≥ 30 Tage**, alle Termine ohne Ende-Uhrzeit → eine Zeile bis zum letzten Termin, `uhrzeit_hinweis` „Zeitfenster-Tickets“ (ohne Uhrzeit, weil die Zeiten wechseln), ohne Uhrzeit. Nur für diese Kategorie (Führungen/Shows bleiben Termine). **Beginn** (Cursor-Befund 5): `firstDate` und der erste Cache-Tag sind nur der nächste Termin; bei neuer Zeile gilt er vorläufig, E2 schiebt ihn nie nach hinten, und die Aufräum-SQL (Schritt 7) setzt ihn auf den frühesten bekannten Tag aller Kopien (VisitDüsseldorf und PRINZ). |
+| E2 | Laufzeit derselben Quellseite wiedererkennen (für N1 und N2c) | `database/client.py`: Liefert eine Quelle eine Laufzeit (ohne Uhrzeit), und es gibt eine sichtbare gespeicherte Laufzeit **derselben Quelle und derselben `quelle_url`**, deren Zeitraum sich mit der neuen überschneidet, wird **diese** Zeile aktualisiert (Ende nach den Regeln von `_laufzeit_update`) statt eine neue anzulegen. Der Beginn wandert **nie nach hinten** (der frühere bleibt). **Mehrere Treffer** (Cursor-Befund 2; live drei Apollo-Spannen 30.11., 20.12., 22.12.): es gilt die Zeile mit dem frühesten Beginn, bei Gleichstand die ältere (`erstellt_am`); die übrigen bleiben beim Speichern unberührt und werden per SQL (Schritt 3) ausgeblendet + 301. Gilt im Speicherpfad (Abgleich bestehender Zeilen) und für den Lauf-Index nicht (dort nur Einträge desselben Laufs). |
+| E3 | Ortsname im Titelvergleich (N2a) | Präzisiert (Cursor-Befund 1): neue Funktion `_titel_ohne_ort_passt(a, b)` in `pipeline/deduplication.py`. Gestrichen werden `ort_kern` beider Ortsnamen **und** `_ORTS_WOERTER` (Städte/Stadtteile, damit „Düsseldorf“ fällt). Danach muss jeder Titel ≥ 2 Kernwörter behalten, und es gilt **nur** Gleichheit oder Teilmenge (der kleinere Kern ganz im größeren) – kein Jaccard, keine Titelteile. Aufgerufen **nur** in der Dubletten-Prüfung (`deduplication.py:275`, `_titel_passt(a, b) or _titel_ohne_ort_passt(a, b) or …`), also mit gleichem Tag, passendem Ort und den Uhrzeitregeln – **nicht** in `_titel_passt` und damit nicht in der Adress-Ergänzung (`adressen_ergaenzen.py:197`, ohne Ortsprüfung). Bestandsprobe 22.12. mit genau dieser Regel: 41 Paare, 31 Apollo, dazu u. a. Rea Garvey (Mitsubishi Electric Halle), Swiss & Die Andern (Stahlwerk), Tim Peters und Die Unfassbaren (Capitol), Comedy Open Mic, London Symphony Orchestra – kein Fehltreffer. |
 | E4 | Tonhalle-Reihen (N2b) | Jeder Termin einer Reihe ist ein **Einzeltermin** (`datum_bis` None); `ist_wiederkehrend` bleibt. Aufräumen per SQL: `datum_bis = NULL` für sichtbare Tonhalle-Zeilen mit `datum_bis`. |
 | E5 | Apollo-Spielzeit (N2c) | Beginn = echter Start (nicht `max(start, heute)`); laufende Laufzeiten nehmen die Pipeline-Filter seit Plan Ausstellungen 4.2 mit. Aufräumen per SQL: je Show-Seite bleibt die Zeile mit dem frühesten Beginn, die übrigen werden ausgeblendet + 301. |
 | E6 | FFT (N5a) | `/spielplan` plus Folgemonate `?date=YYYY-MM-01&kategorie=` bis zum Ende des Fensters (120 Tage, `vorschau_ende`), ≥ 2 s Abstand, Dubletten über Termin-URL + Datum + Uhrzeit entfernen. |
@@ -55,12 +55,34 @@ Reihenfolge nach Wirkung und Eile (der nächste reguläre Lauf ist am **25.12.**
 5. **Ortsname im Titelvergleich (E3).** Tests (Apollo, Comedy Open Mic, LSO; Gegenfälle: verschiedene Events am selben
    Ort mit nur Ortswörtern gemeinsam, z. B. „Kunsthalle Nacht“/„Kunsthalle Tag“). Bestandsprobe als Beleg. Danach
    `python -m pipeline.dubletten_sql` für die vorhandenen Paare ab heute.
-6. **Apollo-Shows nach F4 = A.** Erweiterung von `spannen_treffer` auf Spielzeiten des
-   Hauses mit Unterkategorie Varieté/Theater am selben Ort, Uhrzeiten in den Hinweis; Tests; Aufräum-SQL.
+6. **Apollo-Shows nach F4 = A** (präzisiert, Cursor-Befund 3). `spannen_treffer` bleibt für Ausstellungen
+   unverändert. Neu `spielzeit_treffer(bestand, event)` in `pipeline/deduplication.py`:
+   - **Spielzeit:** sichtbare Laufzeit (`datum_bis > datum`) einer Quelle aus der festen Liste `SPIELZEIT_HAEUSER`
+     (zunächst nur „Roncalli's Apollo Varieté“ – keine Unterkategorie-Regel, Theater mit Spielzeit-Zeilen bleiben
+     außen vor). Die Uhrzeit der Spielzeit zählt nicht (die Zeile vom 20.12. trägt live 14:00 – fällt per SQL weg).
+   - **Vorstellung:** Eintrag mit Uhrzeit, ohne Laufzeit, aus Rang Portal oder schlechter (VisitDüsseldorf, PRINZ,
+     AllEvents, Rausgegangen), Tag in der Spanne, `_ort_passt`, Titel passt per `_titel_passt` **oder**
+     `_titel_ohne_ort_passt` **oder** Kern der Spielzeit ganz im Kern der Vorstellung (die Live-Titel: „Leise rieselt
+     der Schmäh“ ⊂ „Leise rieselt der Schmäh - Wiener Kaffeehaus …“ / „… 2026 – Roncalli’s Apollo Varieté“). Genau
+     eine Spielzeit, sonst nichts.
+   - **Wirkung:** Die Vorstellung fällt weg (im Lauf: nicht gespeichert, ihre Quelle kommt in `quellen` der Spielzeit;
+     beim Speichern als Rückfall wie `database/client.py` Schritt 4, mit eigenem Bestand der Spielzeiten). Ihre
+     Uhrzeit kommt **nie** in `uhrzeit`; der Lauf sammelt die Uhrzeiten je Spielzeit und schreibt `uhrzeit_hinweis`
+     „Vorstellungen u. a. 14, 18 und 19.30 Uhr“ (höchstens vier Zeiten, sortiert), nur wenn der Hinweis leer ist oder
+     von dieser Regel stammt.
+   - **Aufrufer:** `deduplizieren` (nach `spannen_treffer`) und `database/client.py` Schritt 4 (eigener Zweig, nicht
+     an Rausgegangen gebunden).
+   - **Tests:** Live-Titel aus VisitDüsseldorf und PRINZ, Uhrzeit bleibt None, Hinweis entsteht; Gegenfälle: Theater
+     an der Kö (nicht in der Liste), Vorstellung außerhalb der Spanne, zwei Spielzeiten, anderer Ort.
+   - **Aufräum-SQL** `database/apollo_vorstellungen_<datum>.sql` für vorhandene Vorstellungs-Zeilen (sichtbar, Tag in
+     der Spanne, Titelkern der Spielzeit enthalten, Ort Apollo, Quelle VisitDüsseldorf/PRINZ/AllEvents/Rausgegangen)
+     → ausblenden + 301, Spielzeit-Uhrzeit auf NULL. Erst nach Schritt 3 (eine Spielzeit je Show).
 7. **Titanic (E1).** `scraper/tier1/visitduesseldorf.py`: zweite Regel neben `ist_ausstellung_mit_laufzeit`;
-   Tests mit der echten Seite (gekürzt). Wirkt mit E2 (wanderndes `firstDate`). Nach dem nächsten Lauf:
-   `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` erneut (greift über „ab 10 Uhr“), dazu SQL für den
-   Beginn = frühester bekannter Tag der Tageszeilen (02.12.) und die Unterkategorie „ausstellungen“.
+   Tests mit der echten Seite (gekürzt). Wirkt mit E2 (wanderndes `firstDate`). Nach dem nächsten Lauf eine eigene
+   SQL `database/titanic_<datum>.sql` (Cursor-Befund 4/5): die Tageszeilen-SQL greift nicht (Hinweis ohne Uhrzeit,
+   wechselnde Zeiten), deshalb hier **alle** sichtbaren Tageszeilen derselben VisitDüsseldorf-Seite in der Spanne
+   **und** die PRINZ-Tageszeilen mit gleichem Titelkern am selben Ort ausblenden + 301; Beginn der Laufzeit = frühester
+   Tag dieser Zeilen (auch vergangene); Unterkategorie „ausstellungen“. Kontrollblock wie gewohnt.
 8. **Q1 Schritt 0 (E7).** Je Haus eine Abfrage (Crawl-delay beachten, Goethe-Museum 10 s), Ergebnis als Tabelle im
    neuen Plan; danach Freigabe durch den Auftraggeber, dann Bau nach jenem Plan.
 9. **Beobachten (E8).** Vermerk im Handoff; Termin Ende Januar.
@@ -98,7 +120,18 @@ Rang, Uhrzeitschutz, Speicher-Rückfall wie database/client.py Schritt 4)?
 Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde mit Schwere, am Ende „baufertig: ja/nein“.
 ```
 
+## Anhang B: Prüfrunden
+
+| Runde | Wer | Nr. | Schwere | Stelle | Befund | Stand |
+|---|---|---|---|---|---|---|
+| P1 | Cursor | 1 | mittel | E3 | Vergleich nach dem Streichen unklar (Jaccard bleibt < 0,75), `ort_kern` streicht „Düsseldorf“ nicht, Adress-Ergänzung ohne Ortsprüfung | behoben: E3 präzisiert (eigene Funktion, nur Teilmenge/Gleichheit, `_ORTS_WOERTER`, nur Dubletten-Prüfung); Probe 41 Paare |
+| P1 | Cursor | 2 | mittel | E2 | Welche Zeile bei mehreren überlappenden Spannen derselben Seite? | behoben: frühester Beginn, dann ältere; Rest per SQL |
+| P1 | Cursor | 3 | mittel | Schritt 6 | F4 = A nicht umsetzbar beschrieben (Titel weichen ab, keine Unterkategorie Varieté, Spanne trägt 14:00, Aufrufer nur Rausgegangen) | behoben: `spielzeit_treffer` mit fester Hausliste, Titelregel, Uhrzeiten nur als Hinweis, eigene Aufrufer und SQL |
+| P1 | Cursor | 4 | niedrig | N1, N5c | Live-Daten ungenau (Titanic „ab 16:00“, Philara bis 13.12.) | behoben |
+| P1 | Cursor | 5 | niedrig | E1 | Beginn nicht aus `firstDate`/Cache; PRINZ-Tageszeilen außerhalb der Visit-SQL | behoben: E1 Beginn, Schritt 7 eigene SQL inkl. PRINZ |
+
 ## Historie
 - 22.12.2026: Entwurf nach dem Handstart des Scrapers; F1–F3 angenommen; ausgearbeitet (Befunde N2b/N2c neu, E1–E8,
   Schritte, Abnahme, Cursor-Auftrag); F4 offen.
 - 22.12.2026: F4 = A (Auftraggeber).
+- 22.12.2026: Cursor-Prüfung „baufertig: nein“ (3 mittel, 2 niedrig, `docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md`); alle eingearbeitet (Anhang B).
