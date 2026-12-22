@@ -64,6 +64,14 @@ function cacheLeeren(ortIds: (string | null)[], ortSlugs: (string | null)[], eve
   else if (eventIds) eventsVerwerfen(eventIds);
 }
 
+/** Slug eines zweiten Ortes (Ziel beim Schließen/Zusammenlegen) für den Slug-Tag (Cursor CA5); Lesefehler → null. */
+async function ortSlug(db: SupabaseClient, ortId: string | null): Promise<string | null> {
+  if (!ortId) return null;
+  const { data, error } = await db.from("orte").select("slug").eq("id", ortId).maybeSingle();
+  if (error) console.warn(`Slug des Ortes ${ortId} nicht lesbar: ${error.message}`);
+  return typeof data?.slug === "string" ? data.slug : null;
+}
+
 /**
  * IDs aller Events eines Ortes (vor Schließen/Zusammenlegen, E5-Tabelle). Ohne Obergrenze, seitenweise wie die
  * Event-Lader (1.000 je Abfrage). Lesefehler → null (dann Notfall).
@@ -180,7 +188,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       const eventIds = await ortEventIds(db, id);
       const { data, error } = await db.rpc("admin_ort_schliessen", { p_id: id, p_ziel: ziel, p_grund: grund, p_loeschen: loeschen });
       if (error) return fehler(error);
-      cacheLeeren([id, ziel], [bisher.slug], eventIds);
+      cacheLeeren([id, ziel], [bisher.slug, await ortSlug(db, ziel)], eventIds);
       return adminAntwort(200, { ok: true, ergebnis: data, weiter: loeschen ? "/admin/orte" : null }, setCookies);
     }
 
@@ -192,7 +200,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       const eventIds = await ortEventIds(db, id);
       const { data, error } = await db.rpc("admin_ort_zusammenlegen", { p_von: id, p_nach: nach, p_grund: grund });
       if (error) return fehler(error);
-      cacheLeeren([id, nach], [bisher.slug], eventIds);
+      cacheLeeren([id, nach], [bisher.slug, await ortSlug(db, nach)], eventIds);
       return adminAntwort(200, { ok: true, ergebnis: data, weiter: `/admin/orte/${nach}` }, setCookies);
     }
 

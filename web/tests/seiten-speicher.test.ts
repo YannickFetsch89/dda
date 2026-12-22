@@ -209,6 +209,22 @@ describe("Startmenge (E2)", () => {
     expect(seite).toMatch(/generateStaticParams[\s\S]*eventStartmenge\(\)/);
     expect(seite).toContain('export const ensureStatic = "navigation"');
   });
+
+  it("Event-Seite und Metadaten: Pool nur über poolPflicht, Slug-Tag zuerst, Profil „seite“ (CA3)", () => {
+    const seite = lies("app/event/[kategorie]/[slug]/page.tsx");
+    for (const name of ["eventMetaDaten", "EventSeiteGespeichert"]) {
+      const start = seite.indexOf(`async function ${name}(`);
+      expect(start, name).toBeGreaterThan(-1);
+      const rumpf = seite.slice(start, start + 2500);
+      expect(rumpf, name).toMatch(/"use cache";\s*(\/\/[^\n]*\n\s*)*cacheTag\(slugTag\("event", slug\)\);\s*(\/\/[^\n]*\n\s*)*cacheLife\("seite"\)/);
+      expect(rumpf, name).toMatch(/poolPflicht\(await eventPoolLaden\(\)/);
+    }
+    // Kein Pool ohne Pool-Regel: jeder Aufruf von eventPoolLaden/fernPoolLaden steht in poolPflicht oder echteEvents
+    const aufrufe = [...seite.matchAll(/(\w+)\(await (eventPoolLaden|fernPoolLaden)\(\)/g)].map((m) => m[1]);
+    const nackt = [...seite.matchAll(/await (eventPoolLaden|fernPoolLaden)\(\)/g)].length;
+    expect(aufrufe.length).toBe(nackt);
+    expect(aufrufe.every((f) => f === "poolPflicht" || f === "echteEvents")).toBe(true);
+  });
 });
 
 describe("Proxy-Merker für Events (V1)", () => {

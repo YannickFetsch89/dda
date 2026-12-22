@@ -53,6 +53,11 @@ describe("Annahmen über Next (file-system-cache.js)", () => {
     expect(fsc).toContain("async revalidateTag(tags, durations) {");
   });
 
+  it("'max' setzt ein endliches Ablaufdatum (JSON-fähig für die Tag-Datei)", () => {
+    const konfig = fs.readFileSync(path.join(NEXT, "dist/server/config-shared.js"), "utf8");
+    expect(konfig).toMatch(/max: \{\s*stale: 60 \* 5,\s*revalidate: 60 \* 60 \* 24 \* 30,\s*expire: 60 \* 60 \* 24 \* 365\s*\}/);
+  });
+
   it("Tag-Liste ist eine Map im Modul tags-manifest.external", () => {
     expect(quelle("tags-manifest.external.js")).toContain("const tagsManifest = new Map();");
   });
@@ -143,6 +148,41 @@ describe("DddCacheSpeicher", () => {
     delete require.cache[require.resolve("../cache-speicher.cjs")];
     Klasse = require("../cache-speicher.cjs");
     expect(await neu().get(KEY, PPR_CTX)).toBeNull();
+  });
+
+  it("Erneuerung: .rsc wird ersetzt, ganz neu gelesen, keine temporären Dateien bleiben (CA1)", async () => {
+    const ctx = { ...PPR_CTX, cacheControl: { revalidate: 600, expire: 1209600 } };
+    await neu().set(KEY, seite("ALT"), ctx);
+    await neu().set(KEY, seite("NEU-UND-LAENGER"), ctx);
+    const gelesen = await neu().get(KEY, PPR_CTX);
+    expect(String(gelesen!.value.rscData)).toBe("NEU-UND-LAENGER");
+    const dateien = fs.readdirSync(ordner, { recursive: true }).map(String);
+    expect(dateien.filter((d) => d.endsWith(".tmp"))).toEqual([]);
+    expect(dateien.filter((d) => d.endsWith("test-seite.rsc"))).toHaveLength(1);
+  });
+
+  it("atomarSchreiben: bei Fehler bleibt die alte Datei ganz, keine Reste", async () => {
+    const ziel = path.join(ordner, "x.rsc");
+    const { atomarSchreiben } = require("../cache-speicher.cjs") as { atomarSchreiben: (z: string, i: unknown) => Promise<void> };
+    await atomarSchreiben(ziel, Buffer.from("ALT"));
+    await expect(atomarSchreiben(ziel, 42 as unknown)).rejects.toThrow();
+    expect(fs.readFileSync(ziel, "utf8")).toBe("ALT");
+    expect(fs.readdirSync(ordner).filter((d) => d.endsWith(".tmp"))).toEqual([]);
+  });
+
+  it("'max' vor dem Neustart: Eintrag danach veraltet (stale), nicht abgelaufen", async () => {
+    await neu().set(KEY, seite(), { ...PPR_CTX, cacheControl: { revalidate: 600, expire: 1209600 } });
+    await new Promise((r) => setTimeout(r, 5));
+    // 'max' kommt bei Next als durations mit der Lebensdauer des Profils „max“ an (revalidation-utils.js, 1 Jahr)
+    await neu().revalidateTag("events", { expire: 60 * 60 * 24 * 365 });
+    const vorher = tagsManifest.get("events");
+    expect(vorher?.stale).toBeTypeOf("number");
+    expect(vorher!.expired!).toBeGreaterThan(Date.now());
+    tagsManifest.clear();
+    delete require.cache[require.resolve("../cache-speicher.cjs")];
+    Klasse = require("../cache-speicher.cjs");
+    expect(await neu().get(KEY, PPR_CTX)).not.toBeNull(); // Seite bleibt lesbar (alte Fassung, Erneuerung im Hintergrund)
+    expect(tagsManifest.get("events")?.stale).toBe(vorher?.stale);
   });
 
   it("behalten: nur gesetzte Zeitpunkte innerhalb von 15 Tagen", () => {

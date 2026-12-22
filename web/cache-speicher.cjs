@@ -7,7 +7,9 @@
 //
 // Diese Klasse ist der eingebaute Datei-Speicher von Next mit genau zwei Ergänzungen:
 //  1. set(): schreibt die fehlende `.rsc`-Datei – unter genau der Bedingung, unter der get() sie liest – und zwar VOR
-//     den übrigen Dateien (get() liest zuerst `.html`; so ist ein Eintrag mit `.html` immer vollständig).
+//     den übrigen Dateien (get() liest zuerst `.html`; so ist ein Eintrag mit `.html` immer vollständig). Geschrieben
+//     wird in eine temporäre Datei, die dann in einem Schritt umbenannt wird: Bei einer Erneuerung liest ein Abruf so
+//     nie eine halb geschriebene `.rsc` (Cursor CA1), sondern die alte oder die neue ganz.
 //  2. revalidateTag(): hält die Liste verworfener Tags zusätzlich in <distDir>/cache/ddd-verworfene-tags.json fest und
 //     lädt sie beim Start. Sonst vergäße ein Neustart zwischen Admin-Änderung und Abruf die gezielte Verwerfung (G2).
 // Alles andere (Arbeitsspeicher, Lebensdauer, Tag-Prüfung, Pfade) bleibt Next überlassen.
@@ -25,6 +27,21 @@ const RSC_SUFFIX = ".rsc";
 /** Verworfene Tags länger als die Lebensdauer einer Seite (14 Tage) zu merken, bringt nichts. */
 const TAG_AUFBEWAHRUNG_MS = 15 * 24 * 60 * 60 * 1000;
 const TAG_DATEI = "ddd-verworfene-tags.json";
+/** Zähler für eindeutige Namen temporärer Dateien (gleichzeitige Erneuerungen derselben Seite). */
+let tmpZaehler = 0;
+
+/** Datei atomar ersetzen: temporäre Datei daneben, dann umbenennen (ersetzt eine vorhandene Datei in einem Schritt). */
+async function atomarSchreiben(ziel, inhalt) {
+  await fs.promises.mkdir(/*turbopackIgnore: true*/ path.dirname(ziel), { recursive: true });
+  const tmp = `${ziel}.${process.pid}.${++tmpZaehler}.tmp`;
+  try {
+    await fs.promises.writeFile(/*turbopackIgnore: true*/ tmp, inhalt);
+    await fs.promises.rename(/*turbopackIgnore: true*/ tmp, ziel);
+  } catch (e) {
+    await fs.promises.rm(/*turbopackIgnore: true*/ tmp, { force: true }).catch(() => {});
+    throw e;
+  }
+}
 
 /** Muss `.rsc` geschrieben werden? Spiegel der Lesebedingung in FileSystemCache.get() (Next 16.4.6). */
 function rscNoetig(data, ctx) {
@@ -93,9 +110,7 @@ class DddCacheSpeicher extends FileSystemCache {
   async set(key, data, ctx) {
     if (this.flushToDisk && rscNoetig(data, ctx)) {
       try {
-        const ziel = this.getFilePath(`${key}${RSC_SUFFIX}`, APP_PAGE);
-        await fs.promises.mkdir(/*turbopackIgnore: true*/ path.dirname(ziel), { recursive: true });
-        await fs.promises.writeFile(/*turbopackIgnore: true*/ ziel, data.rscData);
+        await atomarSchreiben(this.getFilePath(`${key}${RSC_SUFFIX}`, APP_PAGE), data.rscData);
       } catch (e) {
         // Ohne `.rsc` verhält sich der Eintrag wie bisher (neu rendern nach Neustart/Verdrängung)
         console.warn(`Seiten-Speicher: .rsc für ${key} nicht geschrieben (${e.message})`);
@@ -114,3 +129,4 @@ module.exports = DddCacheSpeicher;
 module.exports.default = DddCacheSpeicher;
 module.exports.rscNoetig = rscNoetig;
 module.exports.behalten = behalten;
+module.exports.atomarSchreiben = atomarSchreiben;

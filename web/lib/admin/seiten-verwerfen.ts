@@ -78,21 +78,35 @@ function uuid(w: unknown): string | null {
   return typeof w === "string" && UUID.test(w) ? w.toLowerCase() : null;
 }
 
-/** Betroffene IDs eines Vorschlags; unbekannte Art → null (dann Notfall). */
+/**
+ * Betroffene IDs eines Vorschlags. `null` (dann Notfall): unbekannte Art ODER bekannte Art ohne die Pflicht-IDs, die
+ * pipeline/vorschlaege.py immer schreibt (Cursor CA4) – sonst bliebe die geänderte Seite ohne Einzel-Tag alt.
+ */
 export function vorschlagFolgen(art: unknown, vorschlag: unknown): VorschlagFolgen | null {
   const v = (vorschlag && typeof vorschlag === "object" ? vorschlag : {}) as Record<string, unknown>;
   const ids = (...w: unknown[]) => w.map(uuid).filter((x): x is string => !!x);
   switch (art) {
-    case "dublette":
-      return { events: ids(v.behalten, v.dublette), orte: [], orteListe: false, bild: uuid(v.behalten) };
+    case "dublette": {
+      const [behalten, dublette] = [uuid(v.behalten), uuid(v.dublette)];
+      if (!behalten || !dublette) return null;
+      return { events: [behalten, dublette], orte: [], orteListe: false, bild: behalten };
+    }
     case "gebiet":
-    case "adresse":
-      return { events: ids(v.event), orte: [], orteListe: false, bild: null };
-    case "ort_id":
-      // neuer und bisheriger Ort: sonst zeigt das Programm des bisherigen Ortes den Termin weiter
-      return { events: ids(v.event), orte: ids(v.ort_id, v.bisher), orteListe: true, bild: null };
-    case "ortsname":
-      return { events: ids(...(Array.isArray(v.events) ? v.events : [])), orte: [], orteListe: true, bild: null };
+    case "adresse": {
+      const event = uuid(v.event);
+      return event ? { events: [event], orte: [], orteListe: false, bild: null } : null;
+    }
+    case "ort_id": {
+      // neuer und bisheriger Ort: sonst zeigt das Programm des bisherigen Ortes den Termin weiter (bisher darf leer sein)
+      const [event, ort] = [uuid(v.event), uuid(v.ort_id)];
+      if (!event || !ort) return null;
+      return { events: [event], orte: ids(ort, v.bisher), orteListe: true, bild: null };
+    }
+    case "ortsname": {
+      if (!Array.isArray(v.events) || !v.events.length) return null;
+      const events = ids(...v.events);
+      return events.length === v.events.length ? { events, orte: [], orteListe: true, bild: null } : null;
+    }
     default:
       return null;
   }

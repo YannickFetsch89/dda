@@ -107,8 +107,16 @@ describe("Bausteine", () => {
     expect(vorschlagFolgen("adresse", { event: E1 })?.events).toEqual([E1]);
     expect(vorschlagFolgen("ort_id", { event: E1, ort_id: O2, bisher: O1 })).toEqual({ events: [E1], orte: [O2, O1], orteListe: true, bild: null });
     expect(vorschlagFolgen("ort_id", { event: E1, ort_id: O2, bisher: null })?.orte).toEqual([O2]);
-    expect(vorschlagFolgen("ortsname", { events: [E1, E2, "kaputt"] })).toEqual({ events: [E1, E2], orte: [], orteListe: true, bild: null });
+    expect(vorschlagFolgen("ortsname", { events: [E1, E2] })).toEqual({ events: [E1, E2], orte: [], orteListe: true, bild: null });
     expect(vorschlagFolgen("neu", {})).toBeNull();
+    // bekannte Art ohne Pflicht-IDs → Notfall (CA4)
+    expect(vorschlagFolgen("dublette", { behalten: E1 })).toBeNull();
+    expect(vorschlagFolgen("gebiet", {})).toBeNull();
+    expect(vorschlagFolgen("adresse", { event: "kaputt" })).toBeNull();
+    expect(vorschlagFolgen("ort_id", { event: E1 })).toBeNull();
+    expect(vorschlagFolgen("ortsname", { events: [] })).toBeNull();
+    expect(vorschlagFolgen("ortsname", { events: [E1, "kaputt"] })).toBeNull();
+    expect(vorschlagFolgen("ort_id", null)).toBeNull();
   });
 });
 
@@ -188,14 +196,15 @@ describe("orte/[id]", () => {
     expect(max()).toEqual(["orte"]);
   });
 
-  it("zusammenlegen: beide Orte und alle vorher gelesenen Events", async () => {
-    z.antworten.orte = () => ({ data: ortZeile, error: null });
+  it("zusammenlegen: beide Orte (mit beiden Slugs, CA5) und alle vorher gelesenen Events", async () => {
+    z.antworten.orte = (a) =>
+      a.some(([m, args]) => m === "eq" && args[1] === O2) ? { data: { slug: "ziel-ort" }, error: null } : { data: ortZeile, error: null };
     z.antworten.events = () => ({ data: [{ id: E1 }, { id: E2 }], error: null });
     z.body = { aktion: "zusammenlegen", nach: O2, grund: "doppelt" };
     const { POST } = await import("@/app/api/admin/orte/[id]/route");
     expect((await POST(anfrage(), ctx(O1))).status).toBe(200);
     expect(sofort()).toEqual(
-      [`ort-${O1}`, `ort-seite-${O1}`, `ort-${O2}`, `ort-seite-${O2}`, "ort-slug-zakk", `event-${E1}`, `event-seite-${E1}`, `event-${E2}`, `event-seite-${E2}`].sort(),
+      [`ort-${O1}`, `ort-seite-${O1}`, `ort-${O2}`, `ort-seite-${O2}`, "ort-slug-zakk", "ort-slug-ziel-ort", `event-${E1}`, `event-seite-${E1}`, `event-${E2}`, `event-seite-${E2}`].sort(),
     );
     expect(max()).toEqual(["events", "orte"]);
   });
@@ -221,6 +230,49 @@ describe("orte/[id]", () => {
     const { POST } = await import("@/app/api/admin/orte/[id]/route");
     await POST(anfrage(), ctx(O1));
     expect(sofort().filter((t) => t.startsWith("event-seite-")).length).toBe(1005);
+  });
+
+  it("schliessen mit Ziel: Ziel-Ort mit Slug (CA5)", async () => {
+    z.antworten.orte = (a) =>
+      a.some(([m, args]) => m === "eq" && args[1] === O2) ? { data: { slug: "ziel-ort" }, error: null } : { data: ortZeile, error: null };
+    z.antworten.events = () => ({ data: [], error: null });
+    z.body = { aktion: "schliessen", ziel: O2, grund: "geschlossen" };
+    const { POST } = await import("@/app/api/admin/orte/[id]/route");
+    expect((await POST(anfrage(), ctx(O1))).status).toBe(200);
+    expect(sofort()).toEqual([`ort-${O1}`, `ort-seite-${O1}`, `ort-${O2}`, `ort-seite-${O2}`, "ort-slug-zakk", "ort-slug-ziel-ort"].sort());
+  });
+
+  // Alle übrigen Aktionen: genau dieser Ort (Einzel-, Seiten-, Slug-Tag), `orte` 'max', keine Events (CA3)
+  const ORT_TAGS = [`ort-${O1}`, `ort-seite-${O1}`, "ort-slug-zakk"].sort();
+  const faelle: [string, Record<string, unknown>, string[]][] = [
+    ["Stammdaten", { felder: { untertitel: "Neu" } }, ORT_TAGS],
+    ["Text freigegeben", { aktion: "text", text: "x".repeat(250), quellen: ["https://zakk.de"], freigeben: true }, ORT_TAGS],
+    ["Bild", { aktion: "bild", bild: { art: "keins" } }, [...ORT_TAGS, "ort-foto:zakk"].sort()],
+    ["Bildausschnitt", { aktion: "bild_fokus", fokus: "oben" }, ORT_TAGS],
+    ["Instagram übernehmen", { aktion: "instagram", instagram: "uebernehmen", handle: "zakk_duesseldorf" }, ORT_TAGS],
+    ["Club", { aktion: "club", club: "freigeben" }, ORT_TAGS],
+    ["Weihnachtsmarkt", { aktion: "wm", wm: "rang", wert: 3 }, ORT_TAGS],
+    ["Spielplatz", { aktion: "spielplatz", spielplatz: "bestaetigen" }, ORT_TAGS],
+  ];
+  for (const [name, body, erwartet] of faelle) {
+    it(`${name}: dieser Ort`, async () => {
+      z.antworten.orte = (a) => (a.some(([m]) => m === "update") ? { data: [{ id: O1 }], error: null } : { data: { ...ortZeile, untertitel: "Alt" }, error: null });
+      z.body = body;
+      const { POST } = await import("@/app/api/admin/orte/[id]/route");
+      expect((await POST(anfrage(), ctx(O1))).status).toBe(200);
+      expect(sofort()).toEqual(erwartet);
+      expect(max()).toEqual(["orte"]);
+    });
+  }
+
+  it("Text nur als Entwurf / Instagram verwerfen: nichts verworfen", async () => {
+    z.antworten.orte = () => ({ data: ortZeile, error: null });
+    const { POST } = await import("@/app/api/admin/orte/[id]/route");
+    z.body = { aktion: "text", text: "x".repeat(250), quellen: [], freigeben: false };
+    expect((await POST(anfrage(), ctx(O1))).status).toBe(200);
+    z.body = { aktion: "instagram", instagram: "verwerfen", handle: "zakk_duesseldorf" };
+    expect((await POST(anfrage(), ctx(O1))).status).toBe(200);
+    expect(z.tags).toEqual([]);
   });
 
   it("zuordnung_loesen: Ort und gelöstes Event", async () => {
@@ -282,6 +334,14 @@ describe("vorschlaege", () => {
 
   it("Vorschlag nicht lesbar: Notfall auf beide Sammel-Tags", async () => {
     z.antworten.admin_vorschlaege = () => ({ data: null, error: { message: "kaputt" } });
+    z.body = { aktion: "annehmen" };
+    const { POST } = await import("@/app/api/admin/vorschlaege/[id]/route");
+    await POST(anfrage(), ctx(V1));
+    expect(sofort()).toEqual(["events", "orte"]);
+  });
+
+  it("bekannte Art ohne Event-ID: Notfall statt stiller Lücke (CA4)", async () => {
+    z.antworten.admin_vorschlaege = () => ({ data: { art: "gebiet", vorschlag: {} }, error: null });
     z.body = { aktion: "annehmen" };
     const { POST } = await import("@/app/api/admin/vorschlaege/[id]/route");
     await POST(anfrage(), ctx(V1));
