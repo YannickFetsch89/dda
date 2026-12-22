@@ -1507,3 +1507,19 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   leeren), E14 (Livegang in Etappen A/B/C) und der Präzisierung F5 (geänderte Seite beim nächsten Abruf aktuell, andere
   Seiten ≈ 10 Minuten nach dem ersten Abruf). Vorher Hauptbranch gemergt (0650290), Tests grün (Web 1.329,
   Python 1.450). Beginn Schritt 0.
+- 22.12.2026: **Schritt 0, Live-Teil** (`docs/messung-crawl-geschwindigkeit-2026-12-22.md`, 14 Routen-Typen × bis zu 10
+  Adressen, je zwei Abrufe): alle Detailseiten `postponed`/`no-store`; 1. Abruf Median 144–624 ms (Event nah 498, fern
+  624, Max 2,7 s; Guide-Stadtteil Max 3,1 s), 2. Abruf 135–346 ms. Gespeicherte Seiten 18–33 ms. **Proxy-Zeit** (unbekannte
+  Adresse, 404 aus `proxy.ts`): Event Median 52 ms, Ort 111 ms → kalte Proxy-Prüfung ≈ 30 bzw. ≈ 80–90 ms; das Ziel
+  ≤ 150 ms beim seltenen Abruf ist erreichbar (G5 erledigt, keine Anpassung). **Beleg für E4:** `/morgen`,
+  `/ausstellungen`, `/impressum` (heute `expire` 3600) kamen nach über einer Stunde ohne Abruf `REVALIDATED` mit
+  1,4–2,5 s. `/ausstellungen` ist vorgerendert (wie `/heute`), bleibt außerhalb. Empfehlung: E13 bleibt unverändert.
+  **Lokaler Teil blockiert:** `npm run build` scheitert lokal an `/wochenende` (vom Hauptbranch): `sensibelIdsLaden()`
+  braucht `SUPABASE_SERVICE_KEY` (`dienstClient`), ohne ihn antwortet sie mit kurzem `cacheLife` (expire 120) → Next
+  wertet das beim Vorrendern als ungespeicherte Daten außerhalb von Suspense. Auf dem Server ist der Schlüssel gesetzt.
+  Rückfrage an den Auftraggeber (F1 sah vor, den Dienst-Schlüssel lokal nicht zu setzen).
+- 22.12.2026: **Schritt 1 umgesetzt** (Commit 5128ad7, nicht gepusht): `/karte/` in `ROBOTS_GESPERRT`, Test „sperrt
+  /karte/ für alle Crawler“. **Abweichung von E6:** `Cache-Control: public, max-age=86400` nur für
+  `/karte/region.pmtiles`, `/karte/fonts/*`, `/karte/sprites/*`, **nicht** für `/karte/maplibre-gl-worker.mjs` – der Worker
+  wird bei jedem Build aus `node_modules` kopiert (`scripts/karte-worker.mjs`), heißt immer gleich und muss zur
+  MapLibre-Version im Bundle passen; ein Tag Browser-Cache könnte nach einem Update die Karte einen Tag lang brechen.
