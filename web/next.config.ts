@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   cacheLife: {
     seite: { stale: 300, revalidate: 600, expire: 1209600 },
   },
+  // Eigener Seiten-Speicher (E15): der Datei-Speicher von Next plus fehlende .rsc-Datei und gespeicherte Tag-Liste –
+  // sonst rendert Next 16.4.6 gespeicherte Seiten nach Neustart oder Verdrängung neu (Begründung in cache-speicher.cjs).
+  cacheHandler: require.resolve("./cache-speicher.cjs"),
   // HSTS (SEO-/GEO-Plan, Maßnahme 10): Browser rufen die Domain ein Jahr lang nur noch per HTTPS auf.
   // Hier statt in nginx, weil der verwaltete Server keinen Zugriff auf die nginx-Konfiguration erlaubt.
   // includeSubDomains: alle Subdomains (www, admin) sprechen HTTPS – neue Subdomains brauchen ein Zertifikat.

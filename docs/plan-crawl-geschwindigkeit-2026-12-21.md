@@ -582,6 +582,28 @@ machte alle ≈ 2.000 Event-Seiten auf einmal kalt. Festlegung:
 - Schritt 1 (Kartendatei) ist unabhängig und kann jederzeit vorher live gehen.
 - Vor jeder Etappe wird der Hauptbranch in diesen Branch gemergt (H1, Schritt 2).
 
+**E15 – Eigener Seiten-Speicher** (Spike Schritt 2, 22.12.2026; Entscheidung des Auftraggebers „Eigener
+Cache-Speicher“). Der Spike zeigte: Next 16.4.6 legt zur Laufzeit erzeugte Seiten unter
+`<distDir>/server/route-cache/APP_PAGE/<Build-Kennung>/$/…` ab, **schreibt dabei unter Cache Components (PPR) aber die
+Datei `.rsc` nicht** (`file-system-cache.js` `set()`, Z. 426), **verlangt sie beim Lesen jedoch** (`get()`, Z. 225–226).
+Nach einem Neustart oder sobald eine Seite aus dem Arbeitsspeicher (50 MB ≈ 220 Event-Seiten) verdrängt ist, rendert
+Next sie neu (Spike-Punkte 6 und 8 nicht erfüllt). Damit trugen E4/E10 („ausgeliefert aus der Platte“) nicht. Festlegung:
+- `web/cache-speicher.cjs` (über `cacheHandler` in `next.config.ts`) **erbt den Datei-Speicher von Next** und ergänzt
+  nur zwei Dinge: (1) `set()` schreibt `.rsc` unter genau der Bedingung, unter der `get()` sie liest, und **vor** den
+  übrigen Dateien (`get()` liest zuerst `.html`, ein Eintrag mit `.html` ist so immer vollständig); Schreibfehler →
+  Warnung, der Eintrag verhält sich wie ohne Speicher. (2) `revalidateTag()` hält die verworfenen Tags zusätzlich in
+  `<distDir>/cache/ddd-verworfene-tags.json` fest (15 Tage, atomar geschrieben) und lädt sie beim Start – ein Neustart
+  zwischen Admin-Änderung und Abruf vergisst die Verwerfung sonst (G2). Lebensdauer, Tag-Prüfung, Arbeitsspeicher und
+  Pfade bleiben Next.
+- Der Speicher hängt an internen Modulen von Next. `tests/cache-speicher.test.ts` prüft die Annahmen gegen den
+  installierten Quelltext (Version 16.4.6, beide Bedingungen, Tag-Liste) und mit dem echten Datei-Speicher in einem
+  Temp-Ordner (Seite übersteht Neustart; Gegenprobe ohne Speicher: nicht lesbar; Tags überstehen Neustart; vor dem
+  Neustart verworfene Seite gilt danach als abgelaufen). **Nach jedem Next-Update** schlägt der Versionstest fehl: dann
+  prüfen, ob die Lücke behoben ist (Speicher entfernen) oder die Annahmen anpassen, und Spike-Punkte 6/8 wiederholen.
+- Platz (Spike): ≈ 236 KB je Event-Seite, davon 46 KB `.rsc` – entspricht der Schätzung in E10 (≈ 200 KB inkl.
+  Datenpaket); E10 bleibt sonst unverändert (Deploy leert den Zielordner; das Vorwärmen füllt ihn).
+- Rückweg: Zeile `cacheHandler` entfernen und deployen (dann gilt wieder das Verhalten aus dem Spike: nur Arbeitsspeicher).
+
 ## 5. Fragen an den Auftraggeber
 
 - **F1:** Für die lokale Messung (Schritt 0) braucht es einen gültigen öffentlichen Supabase-Schlüssel.
@@ -790,6 +812,8 @@ Je umgestellter Gruppe, live:
 - **Serverlast durch Vorwärmen:** nachts, eine Anfrage gleichzeitig, Abbruch bei Fehlern oder Deploy, Schalter (E11).
 - **GitHub lässt geplante Läufe aus:** dann fehlt das Vorwärmen einer Nacht; die Seiten bleiben gespeichert (14 Tage).
 - **Speicher:** E10.
+- **Eigener Seiten-Speicher (E15)** hängt an internen Modulen von Next: Versions- und Quelltext-Test schlagen bei jedem
+  Next-Update an; Rückweg eine Zeile in `next.config.ts`.
 - **Erfolg hängt auch von Google ab:** Google erhöht die Crawl-Rate nur langsam; Erfolgsmessung nach 2–3 Wochen.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan, Runde 1)
@@ -1563,3 +1587,18 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   `eventPoolLaden` speichert dann Beispieldaten mit normalem Takt (bis 10 min); die Pool-Regel wirft richtig (500 statt
   gespeicherter Beispielseite), aber jede neue Event-Seite liefert so lange 500. Heute zeigt die Website im selben Fall
   10 Minuten Beispieldaten. Vorschlag: kurzer Takt bei Fehler im Pool (Rückfrage).
+- 22.12.2026: **E15 Eigener Seiten-Speicher** (Entscheidung des Auftraggebers nach der Rückfrage zu Spike-Punkt 6/8).
+  `web/cache-speicher.cjs` + `cacheHandler` in `next.config.ts`, Tests `tests/cache-speicher.test.ts` (10, grün).
+  Spike mit Speicher (lokaler Produktions-Build, Live-Daten nur lesend):
+  | Punkt | Ergebnis |
+  |---|---|
+  | 1 Build | grün, 58 s, keine Warnung (Dateizugriffe mit `turbopackIgnore`, sonst verfolgt Turbopack das ganze Projekt) |
+  | 8 Verdrängung | erfüllt: 300 Laufzeit-Seiten erzeugt (132 s, alle 200), danach Nr. 0, 1, 2, 50, 299 `HIT` in 5–11 ms |
+  | 6 Neustart | erfüllt: nach Neustart Nr. 0, 1, 50, 150, 299 `HIT` (45–273 ms, erster Abruf liest von der Platte), Datenpaket (`RSC: 1`) `HIT` |
+  | 7 e | erfüllt: `event-slug-…` vor dem Neustart verworfen → nach Neustart `MISS` (neu gerendert), dann `HIT`; Log „1 verworfene Tags … übernommen“ |
+  | 9 Datenbank weg | erfüllt: Neustart mit unerreichbarer Datenbank – gespeicherte Seite `HIT`; nie erzeugte Seite 500, keine Datei angelegt |
+  | Platz | 301 Seiten = 71 MB (≈ 236 KB je Seite, `.rsc` 46 KB) |
+  Offen aus Schritt 2: Punkt 5 (> 1 h) und Punkt 10 (Guide-Zahlen-Fehler) – folgen mit der Umsetzung von Etappe A.
+  Lint: neue Dateien sauber (`*.cjs` dürfen `require()`, Regel in `eslint.config.mjs`); der verbleibende Lint-Fehler
+  in `components/cookie-banner.tsx` stammt unverändert vom Hauptbranch. Weiter offen: Befund Pool-Zeitüberschreitung
+  (Rückfrage).
