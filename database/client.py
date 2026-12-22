@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from supabase import create_client, Client
 
 from pipeline.deduplication import (
+    _titel_passt,
     KATEGORIE_FEST_FELD,
     TITEL_STATUS_FELD,
     bester_treffer,
@@ -395,32 +396,85 @@ def _abgleich_redaktion(db: Client, titel: str, datum: str, ort: str, uhrzeit: O
     return None
 
 
-def _spannenbestand(db: Client, cache: dict) -> list[dict]:
+def _laufzeitbestand(db: Client, cache: dict) -> list[dict]:
     """
-    Laufende Ausstellungen in der Datenbank (sichtbar, Laufzeit ab heute, ohne Uhrzeit) – einmal je Lauf geladen, mit
-    Ortszuordnung wie _tagesbestand. Rückfall für Rausgegangen-Tageskopien, wenn die Hausquelle im Lauf nichts geliefert
-    hat und die Ausstellung nur in der Datenbank steht (Plan Ausstellungen 4.4, Teil 2). Nur mit Spalte ende_offen
-    (sonst lädt _abgleich_spalten kein datum_bis).
+    Sichtbare Laufzeiten in der Datenbank (datum_bis ab heute und nach dem Beginn, mit oder ohne Uhrzeit) – einmal je
+    Lauf geladen, mit Ortszuordnung wie _tagesbestand. Grundlage für _spannenbestand und laufzeit_derselben_seite. Nur mit
+    Spalte ende_offen (sonst lädt _abgleich_spalten kein datum_bis).
     """
-    if "spannen" not in cache:
-        cache["spannen"] = []
+    if "laufzeiten" not in cache:
+        cache["laufzeiten"] = []
         if _ENDE_SPALTE["da"]:
             from datetime import date as _date
             try:
                 antwort = (
                     db.table("events")
-                    .select("id,titel,ort,datum,slug,abgelehnt," + _abgleich_spalten())
+                    .select("id,titel,ort,datum,slug,abgelehnt,erstellt_am," + _abgleich_spalten())
                     .gte("datum_bis", _date.today().isoformat())
                     .execute()
                 )
                 from pipeline.ort_zuordnung import annotieren
-                cache["spannen"] = [
-                    annotieren(z) for z in (antwort.data or [])
-                    if not z.get("abgelehnt") and _ist_laufzeit(z) and not z.get("uhrzeit")
+                cache["laufzeiten"] = [
+                    annotieren(z) for z in (antwort.data or []) if not z.get("abgelehnt") and _ist_laufzeit(z)
                 ]
             except Exception as e:
-                logger.warning("Spannen-Bestand nicht ladbar: %s", str(e))
+                logger.warning("Laufzeit-Bestand nicht ladbar: %s", str(e))
+    return cache["laufzeiten"]
+
+
+def _spannenbestand(db: Client, cache: dict) -> list[dict]:
+    """
+    Laufende Ausstellungen in der Datenbank (sichtbar, Laufzeit ab heute, ohne Uhrzeit). Rückfall für
+    Rausgegangen-Tageskopien, wenn die Hausquelle im Lauf nichts geliefert hat und die Ausstellung nur in der Datenbank
+    steht (Plan Ausstellungen 4.4, Teil 2).
+    """
+    if "spannen" not in cache:
+        cache["spannen"] = [z for z in _laufzeitbestand(db, cache) if not z.get("uhrzeit")]
     return cache["spannen"]
+
+
+def laufzeit_derselben_seite(bestand: list[dict], neu: dict) -> Optional[dict]:
+    """
+    Plan Scraper-Nachlauf 2026-12-22, E2: Dieselbe Quelle liefert für dieselbe Seite eine Laufzeit mit anderem Beginn –
+    das Apollo setzte den Beginn laufender Shows auf „heute“, VisitDüsseldorf setzt firstDate auf den nächsten Termin.
+    Abgeglichen wird über Titel + Tag + Ort; ein neuer Beginn fand die Zeile nicht, jeder Lauf legte eine weitere an.
+    Treffer: sichtbare gespeicherte Laufzeit derselben Quelle und derselben quelle_url, deren Zeitraum den neuen
+    überschneidet, und mit passendem Titel (manche Scraper nennen die Programmseite als Rückfall-Adresse – dort stünden
+    sonst verschiedene Shows unter einer URL). Nur für eine neue Laufzeit ohne Uhrzeit. Mehrere Treffer: frühester Beginn, dann die ältere Zeile
+    (Cursor-Befund 2); die übrigen räumt die SQL auf.
+    """
+    if not _ist_laufzeit(neu) or _uhrzeit_hhmm(neu.get("uhrzeit")) is not None:
+        return None
+    name, url = (neu.get("quelle_name") or "").strip(), (neu.get("quelle_url") or "").strip()
+    if not name or not url:
+        return None
+    von, bis = str(neu["datum"])[:10], str(neu["datum_bis"])[:10]
+    treffer = [
+        z for z in bestand
+        if (z.get("quelle_name") or "").strip() == name and (z.get("quelle_url") or "").strip() == url
+        and str(z.get("datum"))[:10] <= bis and str(z.get("datum_bis"))[:10] >= von
+        and (z.get("titel") == neu.get("titel") or _titel_passt(z, neu))
+    ]
+    if not treffer:
+        return None
+    return min(treffer, key=lambda z: (str(z.get("datum"))[:10], str(z.get("erstellt_am") or "")))
+
+
+def _laufzeit_seite_update(bestehendes: dict, neu: dict) -> dict:
+    """
+    E2: Beginn und Ende der wiedererkannten Laufzeit. Der Beginn wandert nie nach hinten (nur ein früherer wird
+    übernommen); ein echtes Ende der eigenen Quelle gilt, auch wenn es früher liegt. Ein vorläufiges Ende (ende_offen)
+    regelt _laufzeit_update. Felder der Redaktion bleiben.
+    """
+    geschuetzt = set(bestehendes.get("redaktion_felder") or [])
+    update: dict = {}
+    if "datum" not in geschuetzt and str(neu["datum"])[:10] < str(bestehendes.get("datum"))[:10]:
+        update["datum"] = neu["datum"]
+    neu_bis, alt_bis = str(neu.get("datum_bis") or "")[:10], str(bestehendes.get("datum_bis") or "")[:10]
+    if ("datum_bis" not in geschuetzt and not neu.get("ende_offen") and not bestehendes.get("ende_offen")
+            and neu_bis and neu_bis != alt_bis):
+        update["datum_bis"] = neu["datum_bis"]
+    return update
 
 
 def _tagesbestand(db: Client, datum: str, cache: dict[str, list[dict]]) -> list[dict]:
@@ -791,6 +845,15 @@ def events_speichern(events: list[dict]) -> dict:
                         kopien += 1
                         logger.info("Rausgegangen-Tageskopie in Ausstellung gemischt: '%s' (%s)", titel[:40], datum)
 
+                # Schritt 4b (Plan Scraper-Nachlauf E2): dieselbe Seite derselben Quelle als Laufzeit mit anderem Beginn
+                aus_seite = False
+                if bestehendes is None:
+                    bestehendes = laufzeit_derselben_seite(_laufzeitbestand(db, spannen_cache), datensatz)
+                    aus_seite = bestehendes is not None
+                    if aus_seite:
+                        logger.info("Laufzeit derselben Seite wiedererkannt: '%s' (%s statt %s)", titel[:40],
+                                    str(bestehendes.get("datum"))[:10], datum)
+
                 if bestehendes is None:
                     # Neues Event: direkt einfügen
                     antwort = db.table("events").insert(datensatz).execute()
@@ -816,6 +879,8 @@ def events_speichern(events: list[dict]) -> dict:
                         update["uhrzeit"] = event["uhrzeit"]
                     if aus_spanne:
                         update.pop("uhrzeit", None)  # Öffnungszeit der Kopie (Nr. 30) gehört nicht an die Ausstellung
+                    if aus_seite:
+                        update.update(_laufzeit_seite_update(bestehendes, datensatz))
 
                     if update:
                         db.table("events").update(update).eq("id", bestehendes["id"]).execute()

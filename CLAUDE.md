@@ -74,7 +74,7 @@ Ausschließlich Deutsch. Alle generierten Texte, Captions, Beschreibungen und Lo
 | Name | URL | Methode |
 |---|---|---|
 | Rausgegangen | rausgegangen.de/duesseldorf | Playwright Scraper |
-| visitduesseldorf.de | Eventseiten aus sitemap.xml (Toubiz-JSON, alle Kategorien außer Führungen/Schifffahrt) | httpx, gemeinsamer Zwischenspeicher mit dem Führungs-Scraper, höchstens 200 neue Seiten je Lauf |
+| visitduesseldorf.de | Eventseiten aus sitemap.xml (Toubiz-JSON, alle Kategorien außer Führungen/Schifffahrt) | httpx, gemeinsamer Zwischenspeicher mit dem Führungs-Scraper, höchstens 400 neue Seiten je Lauf |
 | visitduesseldorf.de – Führungen | Event-Seiten aus sitemap.xml (JSON im Attribut data-tb-detail-event), Kategorie stadtfuehrung | httpx, Zwischenspeicher data/visitduesseldorf/ |
 | Kulturportal Düsseldorf | kulturportal-duesseldorf.de | Playwright Scraper |
 | ~~meinestadt.de~~ | veranstaltungen.meinestadt.de/duesseldorf | **Deaktiviert** – Akamai-WAF blockiert (HTTP 403) |

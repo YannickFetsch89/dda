@@ -368,7 +368,9 @@ def _kandidaten(sitemap: str, alle: bool = True) -> dict[str, str]:
 
 # Höchstens so viele Seiten je Lauf neu laden (je ≈ 1,5 MB, 2 s Pause): Beim ersten Lauf mit allen ≈ 780 Eventseiten
 # verteilt sich das Nachladen auf zwei, drei Läufe statt den Lauf um 40 Minuten zu verlängern (Plan Quellen-Ausbau 5.3)
-MAX_NEU_JE_LAUF = 200
+# 400 seit 22.12.2026 (Plan Scraper-Nachlauf F2): Mit 200 warteten nach dem Lauf 183 geänderte Seiten; ≈ 3,3 s je Seite
+# kosten den Lauf damit höchstens ≈ 11 Minuten mehr
+MAX_NEU_JE_LAUF = 400
 # Davon fest vorweg für das einmalige Nachladen (Ausstellungen ohne Laufzeit, Seiten ohne Termine): Im Rest des
 # Kontingents kamen sie nie dran, weil jeder Lauf über 200 geänderte Seiten hat (20.12.: „0 von 19 nachgeladen“)
 NACHLADEN_VORRANG = 30

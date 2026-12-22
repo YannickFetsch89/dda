@@ -153,6 +153,15 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 | P3 | Cursor | 7 | mittel | Schritt 6 | Hinweis bestehender Spielzeiten wird nie ergänzt (`uhrzeit_hinweis` nur wenn leer); gemischte Vorstellungen und vereinigte Quellen im zweiten Durchgang nicht festgelegt; `spannen_treffer` trifft die Titel nicht | behoben: Ergebnis des zweiten Durchgangs festgelegt (Vorstellung fällt weg, vereinigte Quellen, Hinweis), Regel-Hinweis wird beim Speichern vereinigt; `spannen_treffer` bleibt unbeteiligt |
 | P4 | Cursor | 8 | niedrig | Schritt 6 | Beim Speichern liegt der neue Hinweis als Text vor, `vorstellungen_hinweis` erwartet Zeiten | behoben: `vorstellungen_zeiten(hinweis)` liest die Zeiten aus der festen Form |
 
+## Anhang D: Umsetzungsnotizen
+
+| Nr. | Schritt | Abweichung oder Ergänzung zum Plan | Grund |
+|---|---|---|---|
+| D1 | 1 | Das Datum eines Tagesblocks kommt bevorzugt aus der Anker-ID (`div.daydef id="d_2027-01-06"`), sonst wie bisher aus „Mi 06.01.“; Folgemonate ohne Doppelte (Seite, Tag, Uhrzeit) | Die ID trägt das Jahr – über den Jahreswechsel ohne Rateregel. Probe 22.12. gegen die Website: 58 Termine (Jan 34, Feb 19, Mär 3, Apr 2) statt 0 |
+| D2 | 3 | `laufzeit_derselben_seite` verlangt zusätzlich einen passenden Titel (gleich oder `_titel_passt`) | Manche Scraper nennen die Programmseite als Rückfall-Adresse; dort stünden verschiedene Shows unter einer URL |
+| D3 | 3 | Aufräum-SQL `apollo_spielzeiten_2026-12-22.sql` gruppiert je Quelle, Seite **und Titel** und blendet nur Zeilen aus, die sich mit der bleibenden **überschneiden**; Tonhalle ausgenommen (eigene SQL) | Probe 22.12. (anon, nur lesen): ohne Überschneidung wäre „Wein am Rhein“ (Event-Meldung, 18.–20.06. und 06.–08.08.2027, gleiche Adresse) zusammengelegt worden. Mit der Regel: genau die 2 Apollo-Zeilen (20.12. und 22.12.) |
+| D4 | 4 | CLAUDE.md (Tabelle Datenquellen) auf 400 angepasst | – |
+
 ## Historie
 - 22.12.2026: Entwurf nach dem Handstart des Scrapers; F1–F3 angenommen; ausgearbeitet (Befunde N2b/N2c neu, E1–E8,
   Schritte, Abnahme, Cursor-Auftrag); F4 offen.
@@ -161,3 +170,4 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 - 22.12.2026: Nachprüfung „baufertig: nein“ (Befund 6 neu, mittel); eingearbeitet.
 - 22.12.2026: Nachprüfung 2 „baufertig: nein“ (Befund 7 neu, mittel); eingearbeitet.
 - 22.12.2026: Nachprüfung 3: baufertig (Schritte 1–5 und 6); Befund 8 (niedrig) eingearbeitet. Bau beginnt mit Schritten 1–4.
+- 22.12.2026: Schritte 1–4 gebaut (Anhang D, D1–D4); Python 1.474 grün, Gegenprobe je Fix rot. Cursor-Prüfung der Umsetzung vor dem Push.
