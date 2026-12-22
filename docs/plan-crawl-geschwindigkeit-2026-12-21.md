@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 18 – vierte eigene Gesamtprüfung (H1–H4, Vorschlag V1) eingearbeitet, Cursor-Bestätigung (Anhang O)
-ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** Runde 19 – Cursor Runde 17 (AD1 mittel, AD2–AD7 niedrig) zusätzlich zu Runde 18 eingearbeitet,
+Cursor-Prüfung der Runden 18 und 19 (Anhang P) ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -166,8 +166,8 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   Gruppe die Layouts auf dem Weg zur Route.
 - **Test** (`tests/seiten-speicher.test.ts`): Für jede umgestellte Route prüft er im Quelltext, dass der Default-Export
   außer `params` nur die gespeicherte Komponente rendert, dass diese `"use cache"` und `cacheLife("seite")` enthält,
-  dass `generateMetadata` nur `…MetaDaten` aufruft und dass Seitenkomponente, `…MetaDaten` und Einzel-Lader direkt nach
-  `"use cache"` `slugTag(…)` setzen; außerdem für **jede** `"use cache"`-Funktion unter `web/lib` mit einem Parameter
+  dass `generateMetadata` nur `…MetaDaten` aufruft und – **nur für die Gruppen 1–3**, die einen Einzel-Datensatz haben
+  (Cursor AD2) – dass Seitenkomponente, `…MetaDaten` und Einzel-Lader direkt nach `"use cache"` `slugTag(…)` setzen; außerdem für **jede** `"use cache"`-Funktion unter `web/lib` mit einem Parameter
   `id`, `ids`, `eventId`, `ortId`, `slug`, `slugs` oder `kennung`, dass sie direkt nach `"use cache"` den Einzel-Tag setzt
   (Einzel-Tag-Regel, E5) – so fallen künftige Lader ohne Tag automatisch auf. **Ausnahmeliste im Test**, je mit Grund
   (Cursor AA2): die Magazin-Lader (`beitragLaden(slug)`, `eventsFuerIds(ids)`, `orteFuerSlugs(slugs)`; nur Magazin-Seiten,
@@ -230,10 +230,28 @@ Gruppe 1, gemessener Kopf in die Historie.
   | `/reihe/[slug]` | `reiheLaden` inkl. Termin-Abfrage (deren `error` wird neu ausgewertet) | – |
   | `/kategorie/[slug]`, `/kategorie/[slug]/[unter]` | Pool (`eventPoolLaden`, nicht ladbar → werfen) | – (Guide-Links sind feste Adressen) |
   | `/stadtteil/[slug]` | Pool (`eventPoolLaden`, nicht ladbar → werfen) | Guide-Links (`hubOrte`, `spielstaettenLaden`; bei Fehler leere Linkzeile) |
-  | `/tag/[datum]` | Pool bzw. hinter Tag 60 `fernPoolLaden` (Fehler → werfen, nicht leere Liste) | – |
+  | `/tag/[datum]` | Pool bzw. hinter Tag 60 `fernPoolLaden` (Fehler → werfen, nicht leere Liste); der Wurf sitzt in der **Route** bzw. ihrer gespeicherten Komponente, nicht im gemeinsamen `Tagesplaner` (der rendert auch `/heute`, `/morgen` und die Startseite; die behalten den heutigen weichen Pfad, Cursor AD6) | – |
   | Guide-Stadtteilseiten (`/guides/{restaurants-cafes,kneipen-bars,clubs,spielplaetze}/stadtteil/[slug]`) | `hubOrteMitStatus` (`fehler: true` → werfen) | – (lädt keine Events) |
 
   Schritt 3 prüft die Tabelle je Route gegen den Code und trägt Abweichungen in die Historie ein.
+- **Metadaten folgen derselben Wurf-Regel wie ihre Seite** (Cursor AD1). Jedes `…MetaDaten` ist ein eigener
+  gespeicherter Eintrag und liest heute denselben Hauptdatensatz, um `noindex`, Trefferzahlen oder die Beschreibung zu
+  bilden. Ist der Hauptdatensatz nicht ladbar (Tabelle oben, Pool-Regel), **wirft** die Funktion – sie speichert weder
+  „nicht gefunden“ noch `noindex` noch eine Beispiel- oder Null-Zahl. Bei einer Erneuerung bleibt dann der alte Eintrag
+  (wie bei der Seite); beim ersten Abruf endet der Wurf mit Fehlerstatus. Betroffen, je mit heutiger Fundstelle:
+
+  | `…MetaDaten` | liest heute | heute bei Ausfall | neu |
+  |---|---|---|---|
+  | `eventMetaDaten` | Einzel-Lader, Pool (`heute`) | – | wirft (schon festgelegt) |
+  | Orts-/Guide-Details | Einzel-Lader; `/orte/[slug]` zusätzlich Programm | `/orte/[slug]`: `programm.fehler`/`listeFehler` → `noindex` (`page.tsx` Z. 90–91) | wirft bei Fehler von Einzel-Lader oder Programm |
+  | `/kategorie/[slug]` | Pool | Beispielzahl, `noindex` nach Zählung (`page.tsx` Z. 51–58) | wirft bei nicht ladbarem Pool |
+  | `/kategorie/[slug]/[unter]` | Pool | `unterkategorieIndexierbar` → `noindex`, Beschreibung mit Beispielzahl | wirft |
+  | `/stadtteil/[slug]` | Pool | wie Kategorie (`page.tsx` Z. 38–45) | wirft |
+  | `/tag/[datum]` | Pool (`heute`), Fernpool | Fernpool-Fehler → leere Liste → `fernOhneTermine` → `noindex` (`page.tsx` Z. 14–21) | wirft bei nicht ladbarem Pool oder Fernpool (`fehler`) |
+  | Guide-Stadtteilseiten | `hubOrte` (verwirft `fehler`, `lib/guide-stadtteile.ts` Z. 12–13) | leere Liste → `noindex` | über `hubOrteMitStatus`, wirft bei `fehler` |
+  | `/reihe/[slug]` | `reiheLaden` | `null` → „nicht gefunden“ | wirft bei Lesefehler (wie die Seite) |
+
+  Test: je `…MetaDaten` mit Beispiel-Pool bzw. `fehler` → wirft; mit echten Daten dieselben Metadaten wie heute.
 - **Pool-Regel** (Cursor U1, Gesamturteil 22.12.): `eventPoolLaden` liefert bei einem Datenbankfehler Beispieldaten
   (`quelle: "beispiel"`) mit normalem Takt; `fernPoolLaden` liefert eine **leere** Liste mit `quelle: "supabase"` und
   gesetztem `fehler` (`daten.ts` Z. 304–307). Ein Pool gilt deshalb als **nicht ladbar**, wenn `quelle !== "supabase"`
@@ -250,7 +268,9 @@ Gruppe 1, gemessener Kopf in die Historie.
   speichern kann. Der Club-Detail-Block lässt Beispieldaten schon heute weg (`naechsteEvents` in `clubs-daten.ts`).
   Umsetzung über einen gemeinsamen Helfer (z. B. `poolLadbar(pool)` und `echteEvents(pool)` → leere Liste bei nicht
   ladbarem Pool), Test mit Beispiel-Pool **und** mit leerem Fernpool samt `fehler` je Block; Schritt 3
-  prüft Restaurant, Kneipe, Spielplatz und die Event-Seite (nah und fern) darauf.
+  prüft Restaurant, Kneipe, Spielplatz, **Club** und die Event-Seite (nah und fern) darauf. Club-Detail: `AehnlicheClubs`
+  lädt den Pool (`clubs/[slug]/page.tsx` Z. 70/91); `naechsteEvents` (`lib/clubs-daten.ts` Z. 17) lässt heute nur
+  `quelle === "beispiel"` weg und prüft `fehler` nicht – neu über `poolLadbar` (Cursor AD3).
 - **`rahmenDaten()`** ist die einzige Ausnahme: Es wirft nicht, behält einen weichen Pfad und setzt auch auf dem
   Fehlerpfad ausdrücklich `cacheLife("seite")` (Cursor Runde 5, Prüffrage 3). **Aber keine Beispieldaten im
   gespeicherten Rahmen** (eigene Gesamtprüfung G1): Heute rechnen `Kopf`, `KategorieLeiste` und `Fuss` ihre Zahlen aus
@@ -352,7 +372,10 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
     **jeder Event-Seite, deren Event eine `ort_id` hat** – `eventOrtLink(e.id)` (`page.tsx` Z. 127, auf jeder
     Event-Seite) liest die Ortszeile über `ortZeileAbfragen` (`spielstaetten-daten.ts` Z. 238–244); zusätzlich
     `ortZeileLaden(e.ort_id)` bei Rausgegangen-Events (Z. 137). (Eigene Gesamtprüfung G3, korrigiert nach Cursor AB2.)
-    Eine Admin-Änderung an einem Ort macht dessen Event- und Saalseiten beim nächsten Abruf je einmal langsam (neu
+    Außerdem an **Club-, Restaurant- und Kneipen-Details mit Programm**: `OrtProgramm` ruft `programmLaden([ort.id, …])`
+    (`components/ort-programm.tsx` Z. 18), das nach der Einzel-Tag-Regel `ort-<id>` setzt (Cursor AD4). Dort ist das
+    gewollt: Es ist der eigene Ort der Seite.
+    Eine Admin-Änderung an einem Ort macht dessen Event-, Saal- und Guide-Seiten beim nächsten Abruf je einmal langsam (neu
     erzeugt statt alte Fassung, Inhalt danach richtig); das Vorwärmen holt sie nachts zurück. Bei einem Haus mit vielen
     Terminen (z. B. zakk, Tonhalle) können das einige Dutzend Seiten sein; Orts-Änderungen im Admin sind selten.
   - **K4:** Strukturänderungen Haus/Saal (`parent_id`, z. B. Zusammenlegen) liest die neu gebaute Ortsseite aus der
@@ -663,7 +686,8 @@ Lokal mit Produktions-Build messen und protokollieren:
 12. **Build-Dauer** auf dem lokalen Rechner vorher/nachher (Startmenge ≤ 50 je Route wird beim Build erzeugt); in
     Schritt 3 je Gruppe erneut, auf dem Server beim ersten Deploy (Deploy-Log). Wächst sie um mehr als 2 Minuten,
     Startmenge der Gruppe verkleinern.
-**E2/E4 gelten als bestätigt erst, wenn 2, 3, 5, 6, 7, 8, 9, 10 und 11 erfüllt bzw. entschieden sind** (Cursor R5); sonst Rückfrage mit den
+**Voraussetzung ist Punkt 1 (Build grün). E2/E4 gelten als bestätigt erst, wenn 2, 3, 4, 5, 6, 7, 8, 9, 10 und 11
+erfüllt bzw. entschieden sind** (Cursor R5, AD5; Punkt 12 entscheidet nur über die Größe der Startmenge); sonst Rückfrage mit den
 Messwerten. Unbekannter Slug (404 über proxy.ts), abgelaufenes Event (Hinweis) und noindex nach 30 Tagen prüft die
 Abnahme der Gruppe. Danach
 sauber umsetzen mit Tests (u. a. `tests/seiten-speicher.test.ts` für Seite, `generateMetadata` und Rahmen, E4),
@@ -1257,6 +1281,56 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung15-crawl-geschwindigkeit-plan
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang P – Prüfung für Cursor (Plan, Runden 18 und 19)
+
+Cursor hat Runde 17 geprüft, während die eigene vierte Gesamtprüfung lief (Runde 18, Anhang O). Cursors Befunde AD1–AD7
+(`docs/cursor-nachpruefung15-crawl-geschwindigkeit-plan-2026-12-21.md`) sind in Runde 19 **zusätzlich** eingearbeitet.
+Cursor kennt Runde 18 noch nicht; der Prompt deckt deshalb beide Runden ab.
+
+| Befund | Schwere | Lösung im Plan | Fundstelle |
+|---|---|---|---|
+| **Runde 18 (eigene Gesamtprüfung)** | | | |
+| H1 Branch 20 Commits hinter dem Hauptbranch (Plan Ausstellungen ändert Event-Seite, `daten.ts`, Admin-Routen, Proxy, Rahmen, Sitemap; neue Seite `/ausstellungen`) | mittel | Merge des Hauptbranchs vor Schritt 2 und vor jeder Etappe, Zeilenangaben neu bestätigen, parallele Änderungen abstimmen; `/ausstellungen` in E13/Schritt 0; Vergleichstest laufendes mehrtägiges Event | Schritt 2, E13, E5 |
+| H2 Livegang-Reihenfolge offen, Admin-Routen erst in Schritt 3 | mittel | E14 Etappen A (Gruppe 1 + alle gemeinsamen Bausteine inkl. aller Admin-Routen) / B (Gruppen 2–4) / C (Vorwärmen) | E14, Schritte 2, 3, 6 |
+| H3 Startmenge in falscher Schreibweise möglich | niedrig | aus denselben Funktionen wie die Sitemap, Test | E2 |
+| H4 Platz für Seiten vergangener Events unterschätzt | niedrig | ≈ 50–70 MB/Woche, Größe im Vorwärmen-Log, Warnung > 3 GB | E10 |
+| V1 Proxy-Merker für Events wird nie geleert | Verbesserung | `eventsZwischenspeicherVerwerfen()` wie für Orte in jeder Route, die `event-<id>` verwirft | E5, Abschnitte 3 und 7 |
+| **Runde 19 (Cursor AD1–AD7)** | | | |
+| AD1 `…MetaDaten` außer Event ohne Wurf-Regel | mittel | Tabelle aller `…MetaDaten` mit heutigem Ausfallverhalten; alle werfen bei nicht ladbarem Hauptdatensatz; Guide-Stadtteil über `hubOrteMitStatus`; Test | E4 „Fehler beim Laden“ |
+| AD2 Slug-Tag-Test auch für Gruppe 4 | niedrig | auf Gruppen 1–3 begrenzt | E4 Test |
+| AD3 Club-Detail fehlt in der Pool-Prüfung | niedrig | Club in Prüfliste und Test, `naechsteEvents` über `poolLadbar` | E4 Pool-Regel |
+| AD4 K3 ohne Guide-Details mit Programm | niedrig | ergänzt | E5 K3 |
+| AD5 Bestätigung E2/E4 ohne Punkt 4 und 1 | niedrig | Punkt 1 Voraussetzung, Punkt 4 dazu | Schritt 2 |
+| AD6 Wurf im gemeinsamen `Tagesplaner` träfe `/heute`, `/morgen` | niedrig | Wurf sitzt in der Route `/tag/[datum]` | E4 Tabelle |
+| AD7 Kategorie-Wechsel: neue Adresse bis 10 Minuten auf die alte | niedrig | durch V1 (Runde 18) gelöst; Ziel nennt es, Abnahme prüft es | E5 V1, Abschnitte 3 und 7 |
+
+```
+Du prüfst die neunzehnte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4.6
+mit cacheComponents und partialPrefetching unter web/). Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md, den kompletten Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md (besonders Anhang O und P, E2, E4 „Fehler beim Laden“ mit der neuen
+Metadaten-Tabelle, E5 „V1“ und K3, E10, E13, E14, Schritte 2/3/6, Abschnitte 3 und 7) und deinen letzten Bericht
+docs/cursor-nachpruefung15-crawl-geschwindigkeit-plan-2026-12-21.md. Du kennst Runde 18 noch nicht; sie entstand
+parallel zu deiner letzten Prüfung. Prüfe Fundstellen gegen den Code, für H1 auch gegen den Hauptbranch
+(git fetch; git diff $(git merge-base HEAD origin/claude/setup-project-structure-5QNOf)
+origin/claude/setup-project-structure-5QNOf -- web/).
+
+Prüfe:
+1. Sind H1–H4, V1 und AD1–AD7 richtig eingearbeitet (Tabelle in Anhang P)? Ändert der Hauptbranch etwas an den
+   Annahmen des Plans, das H1 nicht nennt?
+2. AD1: Deckt die Metadaten-Tabelle jedes generateMetadata der Gruppen 1–4 ab (auch Restaurant, Kneipe, Club, Spielplatz,
+   Weihnachtsmarkt, Reihe)? Gibt es Metadaten, die heute aus einem Nebenblock noindex oder Zahlen bilden?
+3. V1: Ist eventsZwischenspeicherVerwerfen() nach dem Muster von orteZwischenspeicherVerwerfen() (lib/pfad-pruefung.ts)
+   machbar und vollständig (alle Merker-Schlüssel, die eine Event-Adresse entscheiden, auch Reihen)?
+4. E14: Kann Gruppe 1 mit Etappe A allein live gehen, ohne dass eine Admin-Änderung alle Seiten kalt macht oder eine
+   geänderte Seite alt bleibt?
+5. Neue Widersprüche? Bleiben Befunde hoch oder mittel aus allen Runden offen?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(AE1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1420,3 +1494,8 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung15-crawl-geschwindigkeit-plan
   Hauptbranch: H1 mittel (Branch 20 Commits zurück, Plan Ausstellungen ändert betroffene Dateien), H2 mittel
   (Livegang-Etappen, Admin-Routen schon für Gruppe 1), H3–H4 niedrig, Verbesserung V1 (Proxy-Merker für Events leeren).
   Runde 18 eingearbeitet (E14 neu, Anhang O). V1 und E14 bestätigt der Auftraggeber mit der Freigabe.
+- 22.12.2026: Cursor-Nachprüfung Runde 17 (parallel zu Runde 18, vom Auftraggeber im Chat übergeben, abgelegt als
+  `docs/cursor-nachpruefung15-crawl-geschwindigkeit-plan-2026-12-21.md`): AD1 mittel (Metadaten ohne Wurf-Regel),
+  AD2–AD7 niedrig, alle am Code bestätigt. Runde 19 eingearbeitet (Anhang P): Metadaten-Tabelle, Slug-Tag-Test nur
+  Gruppen 1–3, Club in der Pool-Regel, K3 um Guide-Details, Bestätigungsliste Spike, Wurf für `/tag` in der Route; AD7
+  war durch V1 schon gelöst. Prompt in Anhang P deckt Runden 18 und 19 ab.
