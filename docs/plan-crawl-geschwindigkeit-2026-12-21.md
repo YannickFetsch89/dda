@@ -1364,6 +1364,50 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang Q – Code-Prüfung für Cursor (Etappe A, 22.12.2026)
+
+Umgesetzt (Branch `claude/sitemap-indexierung-5db25a`, nicht gepusht; Hauptbranch eingemergt, er ändert `web/` nicht):
+Schritt 1 (`5128ad7`), Code-Fix `sensibelIdsLaden` (`13a6be8`), Spike-Stand Event-Seite (`c2445a2`), E15 eigener
+Seiten-Speicher (`1282e81`), E16 Pool-Fehlertakt (`e449f22`), Etappe A Admin-Routen/V1/Tests (`ca2bd95`).
+Abweichungen bzw. Ergänzungen gegenüber dem Plan (Schritt 3 „ergänzt Fälle, die dabei auffallen“):
+- `events/[id]` und `protokoll` (Rückgängig): Ändert sich `ort_id`, werden zusätzlich alter und neuer Ort verworfen
+  (`programmLaden` trägt `ort-<id>`, K2). Die E5-Tabelle nannte für diese Routen nur das Event.
+- `meldungen` `freigeben`: `eventsVerwerfen([neue ID])` statt nur Sammel-Tag – schadet nicht (kein Eintrag) und leert den
+  Proxy-Merker (V1), sonst bis zu 2 Minuten 404 für das neue Event.
+- `vorschlaege` Ortsname: `orte` 'max' (wie bisher geleert, jetzt ohne `expire: 0`), keine Orts-IDs.
+- `reiheLaden` trägt schon in Etappe A `cacheTag("events")` (W6, Gruppe 3); Fehlerunterscheidung der Reihe folgt in Etappe B.
+- G2 (Neustart vergisst Tag-Verwerfung) ist durch E15 geschlossen (Tag-Datei), nicht mehr „in Kauf genommen“.
+- Spike-Punkt 10 nicht gemessen; laut Quelltext (`use-cache-wrapper.js` Z. 801–802) zählt bei einer äußeren Funktion
+  mit eigenem `cacheLife` nur deren Wert – kurze innere Takte (Guide-Zahlen, E16) verkürzen `rahmenDaten()` und die
+  Event-Seite nicht. Punkt 5 (> 1 h) nicht gemessen.
+
+```
+Du prüfst die Umsetzung von Etappe A eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js
+16.4.6 unter web/). Arbeite im Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies CLAUDE.md und den Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md (E2, E4, E5 mit V1 und K1–K4, E10,
+E14, E15, E16, Schritt 2, Abschnitt 7, Historie ab 22.12.2026 und Anhang Q). Prüfe den Code:
+git diff ccf7a97 HEAD -- web/ (ohne Merge-Commits des Hauptbranchs).
+
+Schwerpunkte:
+1. web/cache-speicher.cjs (E15): Stimmt die Bedingung für .rsc exakt mit der Lesebedingung in
+   node_modules/next/dist/server/lib/incremental-cache/file-system-cache.js überein? Kann ein halb geschriebener
+   Eintrag gelesen werden? Ist die Tag-Datei (Laden, Speichern, Aufbewahrung, mehrere Prozesse, Deploy-Ordner
+   .next-a/.next-b) korrekt? Hängen Annahmen an internem Code, den tests/cache-speicher.test.ts nicht absichert?
+2. Event-Seite app/event/[kategorie]/[slug]/page.tsx: Pool-Regel, Slug-Tag als erste Anweisung, gespeicherte 404,
+   Metadaten, Startmenge, ensureStatic. Kann eine Seite mit Beispiel- oder Fehlerdaten gespeichert werden?
+3. Admin-Routen (lib/admin/seiten-verwerfen.ts und die sieben Routen): Vollständig gegen die E5-Tabelle? Fehlt eine
+   geänderte ID (auch Slugs, Bild-Tags, Proxy-Merker V1)? Ist sammelTagNotfall an allen Stellen, an denen IDs
+   nicht ermittelbar sind? Verwirft irgendeine Stelle `events`/`orte` noch mit `{ expire: 0 }`?
+4. E16 (lib/daten.ts): Richtiger Takt je Pfad, Folgen für Build und für Seiten ohne äußeres cacheLife.
+5. Einzel-Tag-Regel in web/lib: alle Lader mit ID-/Slug-Eingabe; Ausnahmen begründet?
+6. Tests: Decken sie die Abnahme von Etappe A ab? Prüfen sie das, was sie zu prüfen vorgeben?
+7. Ist Etappe A vollständig für den Livegang von Gruppe 1 (E14)? Was fehlt vor dem Push?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a-2026-12-22.md: Befunde nummeriert
+(CA1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle (Datei:Zeile), Begründung, Vorschlag. Am Ende genau eine Zeile
+„pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1616,3 +1660,14 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   `tests/pool-fehler-takt.test.ts` (6). Build grün (Event-Route weiter „10m / 2w“, `/heute` „10m / 1h“), 1.349 Tests
   grün (ein vorheriger Gesamtlauf hatte 3 Ausreißer in `ausblick-filter`/`social-jetzt-posten`, einzeln und im
   zweiten Gesamtlauf grün), TypeScript sauber.
+- 22.12.2026: **Etappe A umgesetzt** (`ca2bd95`, nicht gepusht). `lib/admin/seiten-verwerfen.ts` (`eventsVerwerfen`,
+  `orteVerwerfen`, `sammelTagNotfall`, `vorschlagFolgen`, `vorschlaegeVerwerfen`); alle sieben Admin-Routen nach der
+  E5-Tabelle (Orts-Route liest vor Schließen/Zusammenlegen die Event-IDs seitenweise ohne Obergrenze, Lesefehler →
+  Notfall); V1 `eventsZwischenspeicherVerwerfen()` in `lib/pfad-pruefung.ts`; `protokoll` liest für Orte `slug`;
+  `reiheLaden` mit `events` (W6). Ergänzungen gegenüber der E5-Tabelle in Anhang Q. Tests:
+  `tests/admin-seiten-verwerfen.test.ts` (26: Bausteine, jede Route und Aktion, Tag-Regel über `app/` und `lib/`,
+  Magazin-Routen), `tests/seiten-speicher.test.ts` (18: Pool-Regel, Tag-Helfer, Einzel-Tag-Regel aus dem Quelltext,
+  Rahmen, Vergleich `eventEinzelnLaden`/`eventLaden` mit Pool-, vergangenem, laufendem, fernem, abgelehntem, unbekanntem
+  Event und Lesefehler, Startmenge, V1). Alle 1.393 Tests, TypeScript und Build grün; Laufzeitprobe: Event-Seite
+  `MISS` → `HIT` (16 ms), Kopf 600/1209000, `/impressum` 600/1209000, `/heute` 600/3000. Hauptbranch eingemergt
+  (ändert `web/` nicht). Cursor-Code-Prüfung: Anhang Q.
