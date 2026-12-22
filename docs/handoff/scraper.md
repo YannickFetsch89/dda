@@ -25,6 +25,13 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Firmenadresse (Uniflucht über AllEvents.in) aussortieren – Stufe 1 Regel 6 „Reiseangebot“ in `pipeline/gebiet.py`
   (nur Sammelquellen), Stufe 2 Frage „REISE“ in `pipeline/categorizer.py` (blendet aus, Warnzeile im Log). Notaus
   `REISE_FILTER_AUS` / `REISE_KI_AUS`. 19 Reisen im Bestand von Hand ausgeblendet. Neue Reiseanbieter → `REISE_ANBIETER`.
+- **Titelvergleich ohne reine Ortsteile** (22.12., Anlass: 8 Adress-Vorschläge „Rather Kreuzweg 106“ für Schatzsuchen,
+  Lesung, KD-Anleger – vom Auftraggeber abgelehnt): VisitDüsseldorf-Titel „Titanic: … | Düsseldorf | …“ (Story Hall)
+  hatten den Teil „Düsseldorf“, der als einzelnes langes Wort zu jedem Titel mit „Düsseldorf“ passte
+  (`_teile_passen`). Jetzt fallen Titelteile nur aus Stadt-/Stadtteilnamen weg (`_ORTS_WOERTER` in
+  `pipeline/deduplication.py`); ob Teile verglichen werden, zählt weiter vor dem Wegfall. Bestand ab 01.12.: 825
+  Titelpaare passen nicht mehr (alle falsch, Stichprobe der 10 mit gemeinsamen Wörtern: verschiedene Events), keine neuen.
+  Wirkt auf Adress-Ergänzung und Dubletten. Tests `tests/test_titel_ortsangabe.py`.
 
 ## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
 - **Kunstpalast und Meetup:** am 10.12. vom Auftraggeber im Admin abgeschaltet (stehen weiter in `QUELLEN`, laufen als

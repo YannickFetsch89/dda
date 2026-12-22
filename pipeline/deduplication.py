@@ -18,6 +18,7 @@ import re
 from typing import Optional
 
 from pipeline.ortsnamen import einheitlicher_name, ortsname_vereinheitlichen
+from pipeline.stadtteil_mapper import PLZ_STADTTEIL
 from pipeline.quellen_rang import HAUS, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
 
 logger = logging.getLogger(__name__)
@@ -123,10 +124,18 @@ def titel_kern(titel: str) -> set[str]:
 _TITEL_TRENNER = re.compile(r"\s+[|·]\s+")
 
 
-def _titel_teile(titel: str) -> list[set[str]]:
-    """Kernwörter der einzelnen Titelteile (nur wenn der Titel Trenner enthält)."""
+# Städte und Stadtteile: ein Titelteil nur aus diesen Wörtern ist eine Ortsangabe, kein Titel. VisitDüsseldorf schreibt
+# „Titanic: Eine Immersive Reise | Düsseldorf | …“ – der Teil „Düsseldorf“ passte als einzelnes langes Wort zu jedem
+# Titel mit „Düsseldorf“ (Adress-Vorschläge „Rather Kreuzweg 106“ für Schatzsuchen und Lesungen, 22.12.2026)
+_ORTS_WOERTER: set[str] = {"duesseldorf", "dusseldorf", "neuss", "ratingen", "nrw"} | {
+    w for name in PLZ_STADTTEIL.values() for w in _woerter(name) if len(w) > 2}
+
+
+def _titel_teile(titel: str, mit_ort: bool = False) -> list[set[str]]:
+    """Kernwörter der einzelnen Titelteile (nur wenn der Titel Trenner enthält); reine Ortsangaben fallen weg
+    (mit_ort=True: bleiben, nur zum Zählen)."""
     teile = [titel_kern(t) for t in _TITEL_TRENNER.split(titel or "")]
-    return [t for t in teile if t] if len(teile) > 1 else []
+    return [t for t in teile if t and (mit_ort or not t <= _ORTS_WOERTER)] if len(teile) > 1 else []
 
 
 def _teile_passen(a: set[str], b: set[str]) -> bool:
@@ -190,7 +199,10 @@ def _titel_passt(a: dict, b: dict) -> bool:
     # Titel mit Zusatz bzw. Original-/deutschem Titel: Teile einzeln vergleichen
     teile_a = _titel_teile(a.get("titel") or "") or [titel_a]
     teile_b = _titel_teile(b.get("titel") or "") or [titel_b]
-    if (len(teile_a) > 1 or len(teile_b) > 1) and any(_teile_passen(x, y) for x in teile_a for y in teile_b):
+    # Teile vergleichen, sobald ein Titel mehrere Teile hat – gezählt vor dem Wegfall reiner Ortsangaben, damit
+    # „BACKROOMS | Düsseldorf“ weiter zu „BACKROOMS (Extended Cut)“ passt
+    getrennt = any(len(_titel_teile(t.get("titel") or "", mit_ort=True)) > 1 for t in (a, b))
+    if getrennt and any(_teile_passen(x, y) for x in teile_a for y in teile_b):
         return True
     klein, gross = sorted((titel_a, titel_b), key=len)
     # Ein Titel enthält den anderen ganz („Sibel Schick“ ⊂ „Sibel Schick im Gespräch“) – mindestens 2 Wörter
