@@ -31,7 +31,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   (`_teile_passen`). Jetzt fallen Titelteile nur aus Stadt-/Stadtteilnamen weg (`_ORTS_WOERTER` in
   `pipeline/deduplication.py`); ob Teile verglichen werden, zählt weiter vor dem Wegfall. Bestand ab 01.12.: 825
   Titelpaare passen nicht mehr (alle falsch, Stichprobe der 10 mit gemeinsamen Wörtern: verschiedene Events), keine neuen.
-  Wirkt auf Adress-Ergänzung und Dubletten. Tests `tests/test_titel_ortsangabe.py`.
+  Wirkt auf Adress-Ergänzung und Dubletten. Tests `tests/test_titel_ortsangabe.py`. Cursor
+  (`docs/cursor-pruefung-titelvergleich-ortsangabe-2026-12-22.md`) „pushfähig: ja“, Befund 1 (Stockum, Niederkassel,
+  Reisholz fehlten in `PLZ_STADTTEIL`) behoben: vollständige Liste `ALLE_STADTTEILE` in `stadtteil_mapper.py`, Test
+  gleicht sie mit `web/lib/stadtteile.ts` ab. Nicht gepusht.
 
 ## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
 - **Kunstpalast und Meetup:** am 10.12. vom Auftraggeber im Admin abgeschaltet (stehen weiter in `QUELLEN`, laufen als

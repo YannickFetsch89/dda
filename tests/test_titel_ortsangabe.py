@@ -1,10 +1,13 @@
 """Titelteil nur aus Orts-/Stadtteilnamen ist kein Titel (Adress-Vorschläge „Rather Kreuzweg 106“, 22.12.2026).
 python -m unittest tests.test_titel_ortsangabe"""
+import re
 import unittest
 from collections import defaultdict
+from pathlib import Path
 
 from pipeline.adressen_ergaenzen import adresse_finden
 from pipeline.deduplication import _titel_passt
+from pipeline.stadtteil_mapper import ALLE_STADTTEILE
 
 TITANIC = "Titanic: Eine Immersive Reise | Düsseldorf | Zeitfenstertickets: Titanic: Eine Immersive Reise | Zeitfenstertickets"
 ANDERE = [
@@ -27,6 +30,17 @@ class TitelTest(unittest.TestCase):
 
     def test_stadtteil_als_teil(self):
         self.assertFalse(_titel_passt(ev("Lichterzauber · Altstadt"), ev("Adventsschatzsuche Düsseldorf – Altstadt")))
+
+    def test_stadtteil_ohne_plz_eintrag(self):
+        # Cursor-Befund: Stockum, Niederkassel, Reisholz fehlten in PLZ_STADTTEIL
+        for ort in ("Stockum", "Niederkassel", "Reisholz"):
+            self.assertFalse(_titel_passt(ev(f"Titanic | {ort}"), ev(f"Adventsbrunch {ort}")), ort)
+
+    def test_alle_stadtteile_der_website_sind_ortswoerter(self):
+        ts = (Path(__file__).parent.parent / "web" / "lib" / "stadtteile.ts").read_text(encoding="utf-8")
+        namen = {n for liste in re.findall(r"stadtteile: \[([^\]]*)\]", ts) for n in re.findall(r'"([^"]+)"', liste)}
+        self.assertGreaterEqual(len(namen), 50)
+        self.assertEqual(namen - set(ALLE_STADTTEILE), set())
 
     def test_einziger_teil_ohne_ort_wird_nicht_lockerer(self):
         # „Weihnachtsmarkt | 2026“ hat nur einen nicht leeren Teil – wie bisher kein Teilvergleich

@@ -18,7 +18,7 @@ import re
 from typing import Optional
 
 from pipeline.ortsnamen import einheitlicher_name, ortsname_vereinheitlichen
-from pipeline.stadtteil_mapper import PLZ_STADTTEIL
+from pipeline.stadtteil_mapper import ALLE_STADTTEILE, PLZ_STADTTEIL
 from pipeline.quellen_rang import HAUS, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
 
 logger = logging.getLogger(__name__)
@@ -127,8 +127,9 @@ _TITEL_TRENNER = re.compile(r"\s+[|·]\s+")
 # Städte und Stadtteile: ein Titelteil nur aus diesen Wörtern ist eine Ortsangabe, kein Titel. VisitDüsseldorf schreibt
 # „Titanic: Eine Immersive Reise | Düsseldorf | …“ – der Teil „Düsseldorf“ passte als einzelnes langes Wort zu jedem
 # Titel mit „Düsseldorf“ (Adress-Vorschläge „Rather Kreuzweg 106“ für Schatzsuchen und Lesungen, 22.12.2026)
+# Stadtteile aus der vollständigen Liste (Cursor-Befund: Stockum, Niederkassel, Reisholz fehlten in PLZ_STADTTEIL)
 _ORTS_WOERTER: set[str] = {"duesseldorf", "dusseldorf", "neuss", "ratingen", "nrw"} | {
-    w for name in PLZ_STADTTEIL.values() for w in _woerter(name) if len(w) > 2}
+    w for name in (*ALLE_STADTTEILE, *PLZ_STADTTEIL.values()) for w in _woerter(name) if len(w) > 2}
 
 
 def _titel_teile(titel: str, mit_ort: bool = False) -> list[set[str]]:
