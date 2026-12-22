@@ -29,8 +29,8 @@ import { bandJeMonat, stadtereignisseLaden } from "@/lib/stadtereignisse";
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
 const PFAD = "/ausblick";
 
-// Seit dem Umbau 22.12. (Plan Ausblick-Highlights 7b, U7) mit Highlights im Namen, solange der Schalter an ist
-function seitenTitel(letzter: string | null, mitHighlights = HIGHLIGHTS_AKTIV): string {
+// Seit dem Umbau 22.12. (Plan Ausblick-Highlights 7b, U7) mit Highlights im Namen, wenn die Seite sie zeigt
+function seitenTitel(letzter: string | null, mitHighlights: boolean): string {
   const vorne = mitHighlights ? "Ausblick & Highlights" : "Ausblick";
   return letzter ? `${vorne}: Große Events in Düsseldorf bis ${monatName(letzter)}` : `${vorne}: Große Events in Düsseldorf`;
 }
@@ -40,11 +40,19 @@ const SPRUNG_ZIELE = [
   { id: "alle-events", text: "Alle Events nach Monat" },
 ];
 
+/**
+ * Zeigt die Seite Highlights? Dieselbe Bedingung wie in Ausblick() (Schalter, Einträge, Sensibel-Menge lesbar), damit
+ * <title>/og:title und h1/JSON-LD nie auseinanderlaufen (Cursor-Prüfung Umbau, Befund 1). Alles gecacht.
+ */
+async function mitHighlights(eintraegeDa: boolean): Promise<boolean> {
+  return HIGHLIGHTS_AKTIV && eintraegeDa && (await sensibleIdsLaden()) !== null;
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const { letzter, eintraege } = await ausblickLaden();
   return seitenMetadaten({
     pfad: PFAD,
-    titel: seitenTitel(letzter),
+    titel: seitenTitel(letzter, await mitHighlights(eintraege.length > 0)),
     beschreibung: "Konzerte, Shows, Theater und Sport in Düsseldorf, Neuss und Ratingen in den nächsten Monaten – zum Vormerken, nach Monat sortiert.",
     // Eine leere Seite nicht indexieren (Filter-Adressen: robots.txt und Canonical)
     noindex: eintraege.length === 0,
@@ -71,7 +79,7 @@ export default async function Ausblick() {
   const nachEvent = new Map(eintraege.map((x) => [x.e.id, x]));
   // Highlights (Plan Ausblick-Highlights, E16): Stadt-Highlights rendert der Server, das Persönliche lädt der Browser.
   // Seit 22.12. (7b) ist die Seite zweigeteilt: oben die Highlights auf der dunklen Bühne, unten die Liste mit Filter.
-  const highlights = HIGHLIGHTS_AKTIV && eintraege.length ? await highlightsDaten(heute, eintraege) : null;
+  const highlights = (await mitHighlights(eintraege.length > 0)) ? await highlightsDaten(heute, eintraege) : null;
   const titel = seitenTitel(letzter, !!highlights);
   const jsonLd = eventListeJsonLd(SITE_URL, titel, [{ name: "Start", pfad: "/" }, { name: "Ausblick", pfad: PFAD }], eintraege.map((x) => x.e));
 

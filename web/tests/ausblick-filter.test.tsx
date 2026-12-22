@@ -137,6 +137,11 @@ describe("Seite /ausblick", () => {
       const html = renderToStaticMarkup(await Ausblick());
       expect(html).not.toContain('id="highlights"');
       expect(html.match(/<article/g)).toHaveLength(3);
+      // Titel in Seite und Metadaten gleich (Cursor-Prüfung Umbau, Befund 1): beide ohne „& Highlights“
+      expect(html).toContain("Ausblick: Große Events in Düsseldorf bis April 2027");
+      expect(html).not.toContain("ab-sprung");
+      const { generateMetadata } = await import("@/app/ausblick/page");
+      expect(String((await generateMetadata()).title)).not.toContain("Highlights");
     } finally {
       schalter.highlights = false;
       sensibel.menge = new Set();
@@ -152,6 +157,17 @@ describe("Seite /ausblick", () => {
     expect(html).not.toContain("ab-sprung");
     expect(html).not.toContain("Alle großen Events, Monat für Monat");
     expect(html).toMatch(/<h2 class="d" id="ab-2027-03">/);
+  });
+
+  it("Metadaten-Titel folgt der Seite: mit Highlights „Ausblick & Highlights“, Schalter aus „Ausblick“ (7b U7/U8)", async () => {
+    const { generateMetadata } = await import("@/app/ausblick/page");
+    expect(String((await generateMetadata()).title)).toMatch(/^Ausblick: Große Events in Düsseldorf bis April 2027/);
+    schalter.highlights = true;
+    try {
+      expect(String((await generateMetadata()).title)).toMatch(/^Ausblick & Highlights: Große Events in Düsseldorf bis April 2027/);
+    } finally {
+      schalter.highlights = false;
+    }
   });
 
   it("Metadaten ohne searchParams: Canonical /ausblick, indexierbar", async () => {

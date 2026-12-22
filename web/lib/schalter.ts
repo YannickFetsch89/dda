@@ -62,7 +62,7 @@ export const APP_RUNDGANG = true;
 
 export const SITEMAP_AUFGETEILT = true; // an seit 13.12.2026 (Auftraggeber: „Ja, Schalter an“)
 
-// Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E16): Chip „★ Highlights“, Abschnitt und
-// Leiste auf /ausblick, Startseiten-Box aus den Stadt-Highlights (E17). Aus: Ausblick wie bisher (ab heute, E2).
+// Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E16, 7b): zweigeteilte Seite /ausblick
+// (Sprungleiste, Highlights auf dunkler Bühne, Liste), Startseiten-Box aus den Stadt-Highlights (E17). Aus: Ausblick wie bisher (ab heute, E2).
 // Deploy mit Schalter aus, an nach der Abnahme (Plan Schritt 8): angeschaltet 19.12.2026 (Auftraggeber).
 export const HIGHLIGHTS_AKTIV = true;

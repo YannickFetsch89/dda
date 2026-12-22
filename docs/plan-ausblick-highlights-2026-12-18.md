@@ -324,6 +324,11 @@ Seitengröße weiter ≤ 150 kB gzip. Vor dem Push Cursor-Prüfung der Umsetzung
 - 22.12.2026: Umbau „Ausblick zweigeteilt“ (Abschnitt 7b, U1–U8) nach Mockup gebaut, Variante „Dunkle Bühne“ mit
   Sprungleiste. Chip „★ Highlights“ (E1) und Einklappen entfallen. Tests grün (Web 1.295), Build ok, `/ausblick`
   130,4 kB gzip. Lokal auf `claude/highlights`, Cursor-Prüfung Anhang A9 vor dem Push.
+- 22.12.2026: Cursor-Prüfung A9 „pushfähig: nein“ (`docs/cursor-pruefung-ausblick-zweigeteilt-2026-12-22.md`):
+  Befund 1 (mittel) `<title>`/`og:title` folgten nur dem Schalter, h1/JSON-LD den geladenen Highlights – jetzt prüfen
+  Metadaten und Seite dieselbe Bedingung (`mitHighlights`: Schalter, Einträge, Sensibel-Menge lesbar), Test ergänzt.
+  Befund 2 (niedrig) Monats-h3 am Desktop wieder 34 px, Abschnittsüberschrift 40 px. Kommentar in `schalter.ts`
+  angepasst. Tests 1.296 grün, Build ok, 130,4 kB gzip. Nachprüfung Anhang A10.
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -561,6 +566,19 @@ Nichts ändern außer deinem Bericht, nicht pushen. Prüfe mindestens:
 5. Seitengröße /ausblick ≤ 150 kB gzip (gemessen 130,4 kB), Tests web/tests/ausblick-filter.test.tsx.
 Tests: cd web; npx vitest run; npx tsc --noEmit; npm run build
 Bericht: docs/cursor-pruefung-ausblick-zweigeteilt-2026-12-22.md, am Ende „pushfähig: ja/nein“.
+```
+
+## Anhang A10 – Nachprüfung Befunde 1–2 zum Umbau (22.12.)
+
+```text
+Prüfe im Projekt DiesDasDüsseldorf (C:\Claude_DDD) auf dem lokalen Branch claude/highlights nur, ob die Befunde 1 und 2
+aus docs/cursor-pruefung-ausblick-zweigeteilt-2026-12-22.md richtig eingearbeitet sind (Diff: git diff 0be3239..claude/highlights)
+und nichts Neues kaputt geht: mitHighlights() in web/app/ausblick/page.tsx (gleiche Bedingung für Metadaten und Seite,
+gecacht, kein Laufzeitzugriff beim Vorrendern), Tests in web/tests/ausblick-filter.test.tsx, Schriftgrößen in
+web/app/globals.css (Monats-h3 34 px ab 1200 px, Abschnittsüberschrift darüber). Nichts ändern außer dem Bericht,
+nicht pushen. Tests: cd web; npx vitest run; npx tsc --noEmit; npm run build
+Bericht als Abschnitt „Nachprüfung“ an docs/cursor-pruefung-ausblick-zweigeteilt-2026-12-22.md anhängen, am Ende
+„pushfähig: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)

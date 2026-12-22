@@ -117,7 +117,7 @@ main { min-height: 60vh; padding-bottom: calc(var(--leiste-platz) + 24px); } /* 
 .link { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
 @media (min-width: 1200px) {
   .sektionskopf { margin-bottom: 18px; }
-  .sektionskopf h2 { font-size: 34px; }
+  .sektionskopf h2, .sektionskopf h3 { font-size: 34px; }
   .sektionskopf a { font-size: 14px; }
 }
 .overline { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ddd-link); }
@@ -3204,6 +3204,7 @@ p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
 .ab-teilkopf h2 { font-size: 28px; line-height: 1.05; }
 .ab-teilkopf p { margin-top: 6px; color: var(--ddd-text-muted); font-size: 14.5px; }
 @media (min-width: 768px) { .ab-teilkopf h2 { font-size: 34px; } }
+@media (min-width: 1200px) { .ab-teilkopf h2 { font-size: 40px; } } /* über den Monats-h3 (34 px) */
 .ab-seite .ausblick-filter { margin-top: 16px; }
 .hl-hinweis { font-size: 13.5px; color: var(--ddd-on-navy-muted); margin: 0 0 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .hl-hinweis a { color: var(--ddd-gold); font-weight: 600; text-decoration: underline; }
