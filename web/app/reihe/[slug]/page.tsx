@@ -47,7 +47,8 @@ async function ReiheInhalt({ params }: Props) {
 
   return (
     <div className="container sektion reihe-seite">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
+      {/* Ohne kommende Termine keine EventSeries (Google verlangt Datum und Ort) */}
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />}
       <nav className="gd-krumen" aria-label="Brotkrumen">
         <Link href="/">Start</Link>
         <span>/</span>

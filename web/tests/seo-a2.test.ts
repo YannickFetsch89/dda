@@ -1,5 +1,6 @@
 // SEO-/GEO-Plan Nov. 2026, Phase A2: Sätze aus echten Daten, Stand-Zeile, ItemList/BreadcrumbList, EventSeries
 import { describe, expect, it } from "vitest";
+import { eventJsonLd } from "@/lib/json-ld";
 import { eventListeJsonLd, MAX_LISTE, reiheJsonLd } from "@/lib/listen-json-ld";
 import { aufzaehlung, datumText, standText, tagesSatz, topKategorien, wochenendSatz } from "@/lib/tagestext";
 import type { DddEvent, KategorieSlug } from "@/lib/typen";
@@ -71,9 +72,50 @@ describe("Listen-JSON-LD", () => {
   });
 
   it("EventSeries mit Verweisen per @id", () => {
-    const d = reiheJsonLd("https://diesdas.events", { slug: "comedy-zakk", titel: "Comedy im zakk", ort: "zakk" }, [ev(1)]);
+    const d = reiheJsonLd("https://diesdas.events", { slug: "comedy-zakk", titel: "Comedy im zakk", ort: "zakk" }, [ev(1)])!;
     expect(d).toMatchObject({ "@type": "EventSeries", url: "https://diesdas.events/reihe/comedy-zakk" });
     expect(d.subEvent).toEqual([{ "@id": "https://diesdas.events/event/musik/event-1", url: "https://diesdas.events/event/musik/event-1", name: "Event 1" }]);
-    expect(reiheJsonLd("https://x", { slug: "a", titel: "A", ort: "o" }, []).subEvent).toBeUndefined();
+  });
+
+  // Search Console 21.12.2026: „location“ und „startDate“ fehlten auf 369 Reihen-Seiten
+  const termin = (i: number, extra: Partial<DddEvent>) => ({ ...ev(i), ort: "zakk", adresse: "Fichtenstr. 40", ...extra }) as DddEvent;
+  const REIHE = { slug: "comedy-zakk", titel: "Comedy im zakk", ort: "zakk" };
+
+  it("EventSeries mit Beginn, Ende und Ort aus den kommenden Terminen", () => {
+    const d = reiheJsonLd("https://x", REIHE, [
+      termin(1, { datum: "2027-01-14", uhrzeit: "20:00" }),
+      termin(2, { datum: "2027-03-05", datum_bis: "2027-03-07" }),
+      termin(3, { datum: "2027-02-01" }),
+    ])!;
+    expect(d.startDate).toBe("2027-01-14T20:00:00+01:00");
+    expect(d.endDate).toBe("2027-03-07");
+    expect(d.location).toEqual({
+      "@type": "Place",
+      name: "zakk",
+      address: { "@type": "PostalAddress", streetAddress: "Fichtenstr. 40", addressLocality: "Düsseldorf", addressCountry: "DE" },
+    });
+  });
+
+  it("Ort gleich wie auf der Eventseite (gemeinsame Funktion)", () => {
+    const e = termin(1, { datum: "2027-01-14", quelle_url: "https://zakk.de/x" });
+    expect(reiheJsonLd("https://x", REIHE, [e])!.location).toEqual(eventJsonLd(e, "https://x/e", "https://x").location);
+  });
+
+  it("Ende offen → kein endDate", () => {
+    const d = reiheJsonLd("https://x", REIHE, [termin(1, { datum: "2027-01-14" }), termin(2, { datum: "2027-02-01", ende_offen: true })])!;
+    expect(d.startDate).toBe("2027-01-14");
+    expect(d).not.toHaveProperty("endDate");
+  });
+
+  it("ohne kommende Termine keine EventSeries", () => {
+    expect(reiheJsonLd("https://x", REIHE, [])).toBeNull();
+  });
+
+  it("subEvent höchstens MAX_LISTE, endDate aus allen Terminen", () => {
+    const termine = Array.from({ length: 40 }, (_, i) => termin(i, { datum: `2027-01-${String(i % 28 + 1).padStart(2, "0")}` }));
+    termine.push(termin(99, { datum: "2027-06-30" }));
+    const d = reiheJsonLd("https://x", REIHE, termine)!;
+    expect(d.subEvent).toHaveLength(MAX_LISTE);
+    expect(d.endDate).toBe("2027-06-30");
   });
 });

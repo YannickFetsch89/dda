@@ -71,6 +71,30 @@ function absolut(pfad: string, siteUrl: string): string {
   return /^https?:\/\//i.test(pfad) ? pfad : `${siteUrl}${pfad.startsWith("/") ? "" : "/"}${pfad}`;
 }
 
+/**
+ * schema.org-Ort eines Events: online → VirtualLocation (mit Quell-URL), sonst Place mit Adresse in Düsseldorf.
+ * Gemeinsam für Eventseite und Reihe (EventSeries braucht für Google ebenfalls `location`, Search Console 21.12.2026).
+ */
+export function ortJsonLd(e: DddEvent): Record<string, unknown> {
+  return istOnline(e)
+    ? { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) }
+    : {
+        "@type": "Place",
+        name: e.ort,
+        address: {
+          "@type": "PostalAddress",
+          ...(e.adresse ? { streetAddress: e.adresse } : {}),
+          addressLocality: "Düsseldorf",
+          addressCountry: "DE",
+        },
+      };
+}
+
+/** Letzter Tag eines Termins: datum_bis bei mehrtägigen Events, sonst der Starttag. */
+export function endTag(e: Pick<DddEvent, "datum" | "datum_bis">): string {
+  return e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
+}
+
 export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Record<string, unknown> {
   const online = istOnline(e);
   const bild = eventBildUrl(e) ?? symbolbild(e);
@@ -86,22 +110,11 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
     eventAttendanceMode: online
       ? "https://schema.org/OnlineEventAttendanceMode"
       : "https://schema.org/OfflineEventAttendanceMode",
-    location: online
-      ? { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) }
-      : {
-          "@type": "Place",
-          name: e.ort,
-          address: {
-            "@type": "PostalAddress",
-            ...(e.adresse ? { streetAddress: e.adresse } : {}),
-            addressLocality: "Düsseldorf",
-            addressCountry: "DE",
-          },
-        },
+    location: ortJsonLd(e),
   };
   // Ende: letzter Tag; bei eintägigen Events der Starttag (Uhrzeit des Endes kennen wir nicht; Search Console 19.11.2026)
   // Ende offen (Plan Ausstellungen 4.8): kein endDate statt des vorläufigen Endes
-  if (!e.ende_offen) daten.endDate = e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
+  if (!e.ende_offen) daten.endDate = endTag(e);
   if (e.reihe) {
     daten.superEvent = { "@type": "EventSeries", name: e.reihe.titel, url: `${siteUrl}/reihe/${encodeURIComponent(e.reihe.slug)}` };
   }
