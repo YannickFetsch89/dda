@@ -264,20 +264,36 @@ function beispielEvents(heute: string, jetzt: Date): DddEvent[] {
   });
 }
 
+/** Takt eines Pools nach einem Lesefehler (Plan Crawl-Geschwindigkeit, E16): nur kurz speichern. */
+export const POOL_FEHLER_TAKT = { stale: 30, revalidate: 60, expire: 120 } as const;
+
+/**
+ * Takt nach einem Pool-Fehler: kurz, wenn die Datenbank eingerichtet ist (vorübergehender Fehler, z. B. die
+ * Zeitgrenze von Supabase beim kalten Start); normal ohne Zugangsdaten (lokal ist das eine Einstellung – mit dem
+ * kurzen Takt bräche `next build` ab, vgl. sensibelIdsLaden).
+ */
+function poolFehlerTakt(normal: { stale: number; revalidate: number; expire: number }): void {
+  cacheLife(supabaseClient() ? POOL_FEHLER_TAKT : normal);
+}
+
 export async function eventPoolLaden(): Promise<EventPool> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   // Admin-Bereich leert diesen Tag nach jeder Event-Änderung (Plan Admin-Dashboard 4.4, revalidateTag mit expire: 0)
   cacheTag(EVENTS_CACHE_TAG);
+  const normal = { stale: 300, revalidate: 600, expire: 3600 };
 
   const jetzt = new Date();
   const heute = heuteBerlin(jetzt);
   try {
     const alle = await ausSupabaseLaden(heute);
+    cacheLife(normal);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "supabase", fehler: null };
   } catch (err) {
     const fehler = err instanceof Error ? err.message : String(err);
     console.warn(`Events konnten nicht geladen werden, nutze Beispieldaten: ${fehler}`);
+    // Beispieldaten nur kurz speichern (E16): sonst lieferten neue Event-Seiten bis zu 10 Minuten 500 (Pool-Regel)
+    // und die übrigen Seiten zeigten so lange Beispieldaten
+    poolFehlerTakt(normal);
     const alle = beispielEvents(heute, jetzt);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "beispiel", fehler };
   }
@@ -300,17 +316,19 @@ export function istFern(datum: string, heute: string): boolean {
  */
 export async function fernPoolLaden(): Promise<EventPool> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
   cacheTag(EVENTS_CACHE_TAG);
+  const normal = { stale: 300, revalidate: 900, expire: 3600 };
 
   const jetzt = new Date();
   const heute = heuteBerlin(jetzt);
   try {
     const alle = await ausSupabaseLaden(plusTage(heute, FERN_AB_TAG), plusTage(heute, FERN_BIS_TAG), true);
+    cacheLife(normal);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "supabase", fehler: null };
   } catch (err) {
     const fehler = err instanceof Error ? err.message : String(err);
     console.warn(`Fernpool konnte nicht geladen werden (leer): ${fehler}`);
+    poolFehlerTakt(normal); // E16, wie eventPoolLaden
     return { heute, jetzt: jetzt.toISOString(), events: [], alle: [], quelle: "supabase", fehler };
   }
 }

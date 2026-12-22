@@ -604,6 +604,15 @@ Next sie neu (Spike-Punkte 6 und 8 nicht erfüllt). Damit trugen E4/E10 („ausg
   Datenpaket); E10 bleibt sonst unverändert (Deploy leert den Zielordner; das Vorwärmen füllt ihn).
 - Rückweg: Zeile `cacheHandler` entfernen und deployen (dann gilt wieder das Verhalten aus dem Spike: nur Arbeitsspeicher).
 
+**E16 – Pool nach Lesefehler nur kurz speichern** (Spike Schritt 2, Befund Pool-Zeitüberschreitung; Entscheidung des
+Auftraggebers 22.12.2026). Beim kalten Start lief die Pool-Abfrage zweimal in die Zeitgrenze von Supabase (anon 3 s).
+`eventPoolLaden` speicherte die Beispieldaten dann mit normalem Takt (bis 10 min): Neue Event-Seiten lieferten so lange
+500 (Pool-Regel), die übrigen Seiten zeigten Beispieldaten. Festlegung: `eventPoolLaden` und `fernPoolLaden` speichern
+nach einem Lesefehler nur `POOL_FEHLER_TAKT` (30/60/120 s), sonst ihren bisherigen Takt. Ohne Zugangsdaten (lokal) bleibt
+es beim normalen Takt (Einstellung, kein Fehler – wie `sensibelIdsLaden`). Folge im Build: Ein Pool-Fehler während
+`next build` lässt den Build scheitern statt Beispieldaten auszuliefern; der Deploy schaltet dann nicht um (wie E2).
+Tests: `tests/pool-fehler-takt.test.ts`.
+
 ## 5. Fragen an den Auftraggeber
 
 - **F1:** Für die lokale Messung (Schritt 0) braucht es einen gültigen öffentlichen Supabase-Schlüssel.
@@ -1602,3 +1611,8 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   Lint: neue Dateien sauber (`*.cjs` dürfen `require()`, Regel in `eslint.config.mjs`); der verbleibende Lint-Fehler
   in `components/cookie-banner.tsx` stammt unverändert vom Hauptbranch. Weiter offen: Befund Pool-Zeitüberschreitung
   (Rückfrage).
+- 22.12.2026: **E16 Pool nach Lesefehler nur kurz speichern** (Entscheidung des Auftraggebers „Ja, kurz speichern“).
+  `daten.ts`: `POOL_FEHLER_TAKT`, `poolFehlerTakt()`, Takt je Pfad in `eventPoolLaden`/`fernPoolLaden`; Tests
+  `tests/pool-fehler-takt.test.ts` (6). Build grün (Event-Route weiter „10m / 2w“, `/heute` „10m / 1h“), 1.349 Tests
+  grün (ein vorheriger Gesamtlauf hatte 3 Ausreißer in `ausblick-filter`/`social-jetzt-posten`, einzeln und im
+  zweiten Gesamtlauf grün), TypeScript sauber.
