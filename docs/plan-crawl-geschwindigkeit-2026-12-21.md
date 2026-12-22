@@ -1,7 +1,6 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 16 – Cursor Runde 15 (AB1 mittel, AB2–AB3 niedrig) eingearbeitet, Cursor-Bestätigung (Anhang N)
-ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** Runde 17 – Cursor Runde 16 „umsetzungsreif: ja“, AC1 (niedrig) eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -149,10 +148,10 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   Eintrag trägt den Slug-Tag und wird beim Wiederherstellen mit verworfen.
 - **Rahmen im Root-Layout** (Cursor R1): `DatenHinweis`, `Kopf`, `KategorieLeiste`, `Fuss` (`components/rahmen.tsx`)
   lesen nur noch aus **einer** Funktion `rahmenDaten()` mit `"use cache"` und `cacheLife("seite")`, die das kleine
-  Ergebnis-Objekt liefert (Wochenzähler je Kategorie, Top-Stadtteile, Guide-Zahlen, Hinweis-Kennzeichen; Regel zu
-  Beispieldaten unter „Fehler beim Laden“).
-  `rahmenDaten()` wirft nicht (der Rahmen steht auch auf den dynamischen Seiten; bei einem Fehler zeigt er wie heute
-  die Leiste ohne Zahlen). **Zu Cursor S2:** Der kurze Fehler-Takt von `guideZahlenLaden` (`expire` 120) erreicht den
+  Ergebnis-Objekt liefert (Wochenzähler je Kategorie, Kostenlos-Zähler, Top-Stadtteile, Guide-Zahlen,
+  Hinweis-Kennzeichen).
+  `rahmenDaten()` wirft nicht (der Rahmen steht auch auf den dynamischen Seiten). Was es bei einem Fehler liefert,
+  regelt allein die Rahmen-Tabelle unter „Fehler beim Laden“ (Cursor AC1). **Zu Cursor S2:** Der kurze Fehler-Takt von `guideZahlenLaden` (`expire` 120) erreicht den
   Seiten-Render nicht, weil der Lader **innerhalb** von `rahmenDaten()` läuft: Die Prüfung „kurzes `expire` → aus dem
   statischen Teil nehmen“ (`use-cache-wrapper.js` ab Z. 1741, `case 'prerender'`) gilt nur für die äußerste Grenze und
   wertet deren eigenen Eintrag aus; `rahmenDaten()` meldet ausdrücklich 14 Tage. Innere Lader laufen im Speicher-Kontext
@@ -1328,3 +1327,6 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung14-crawl-geschwindigkeit-plan
   „umsetzungsreif: nein“, AB1 mittel (Rahmen-Regel G1 ließ Wochenzähler, Kostenlos-Zähler und Top-Stadtteile offen),
   AB2–AB3 niedrig. Runde 16 eingearbeitet (Anhang N): Tabelle aller Pool-Werte des Rahmens, K3 um `eventOrtLink`
   erweitert, G2 in Ziel und Abnahme.
+- 22.12.2026: Cursor-Nachprüfung Runde 16 (`docs/cursor-nachpruefung14-crawl-geschwindigkeit-plan-2026-12-21.md`):
+  **„umsetzungsreif: ja“**, kein Befund hoch oder mittel offen; AC1 niedrig (Rahmen-Absatz nennt Kostenlos-Zähler,
+  verweist für den Fehlerfall auf die Tabelle) eingearbeitet. Plan wartet auf Freigabe.
