@@ -74,6 +74,8 @@ treffer AS (
    AND k.quelle_name IN ('Kulturportal Düsseldorf', 'Rausgegangen')
   JOIN public.events s ON s.id = p.spanne_id AND s.abgelehnt = false AND s.datum_bis > s.datum
    AND k.datum BETWEEN s.datum AND s.datum_bis
+   -- Wächter (Cursor-Befund 1): gleicher Titel ohne Satzzeichen, wie bei der Auswahl am 22.12.
+   AND regexp_replace(lower(k.titel), '[^a-z0-9äöüß]', '', 'g') = regexp_replace(lower(s.titel), '[^a-z0-9äöüß]', '', 'g')
 ),
 ausgeblendet AS (
   UPDATE public.events e SET abgelehnt = true FROM treffer t WHERE e.id = t.kopie_id RETURNING e.id
