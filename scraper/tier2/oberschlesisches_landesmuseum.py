@@ -145,6 +145,8 @@ def _termine_aus_ics(text: str, heute: date, enddatum: date) -> list[dict]:
         }
         if roh.get("ende") and roh["ende"] > roh["start"]:
             event["datum_bis"] = roh["ende"]
+        if roh.get("ganztaegig") and uhrzeit is None:
+            event["ganztaegig"] = True  # ganztägiger Kalendereintrag (Plan Ausstellungen D27)
         events.append(event)
     return events
 

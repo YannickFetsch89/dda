@@ -44,20 +44,57 @@ def kategorie_web(wert: str | None) -> str:
     return "familie" if w == "family" else w
 
 
+LANGLAEUFER_TAGE = 7  # ab so vielen Tagen Laufzeit gibt der Prompt den Hinweis auf Ausstellungen/Dauerangebote
+
+
+def _datum_kurz(iso: str) -> str:
+    """„2027-01-24“ → „24.01.2027“ (unlesbare Werte bleiben, wie sie sind)."""
+    try:
+        return date.fromisoformat(iso[:10]).strftime("%d.%m.%Y")
+    except (TypeError, ValueError):
+        return iso or ""
+
+
+def laufzeit_tage(e: dict) -> int:
+    """Tage zwischen Beginn und Ende (0 = eintägig oder unbekannt)."""
+    try:
+        return max(0, (date.fromisoformat(e["datum_bis"][:10]) - date.fromisoformat(e["datum"][:10])).days)
+    except (KeyError, TypeError, ValueError):
+        return 0
+
+
+def laufzeit_text(e: dict) -> str:
+    """Laufzeit für die Prompt-Zeile, z.B. „ | Laufzeit: 14.11.2026–11.04.2027 (148 Tage)“; eintägig: leer.
+
+    Ohne Laufzeit sah die KI nur „Thomas Schütte · K21“ und riet „Lesung“ (Plan Ausstellungen, D25/D26).
+    """
+    tage = laufzeit_tage(e)
+    if not tage:
+        return ""
+    return f" | Laufzeit: {_datum_kurz(e['datum'])}–{_datum_kurz(e['datum_bis'])} ({tage + 1} Tage)"
+
+
 def prompt_bauen(kategorie: str, optionen: list[dict], events: list[dict]) -> str:
     """Eine Anfrage für bis zu BUENDEL Events derselben Kategorie."""
     liste = "\n".join(f"- {o['slug']}: {o['name']} ({o['hinweis']})" for o in optionen)
     zeilen = []
     for nr, e in enumerate(events, 1):
         beschreibung = re.sub(r"\s+", " ", e.get("beschreibung") or "")[:220]
-        zeilen.append(f"{nr}. {e.get('titel') or ''} | Ort: {e.get('ort') or '-'} | {beschreibung}")
+        zeilen.append(f"{nr}. {e.get('titel') or ''} | Ort: {e.get('ort') or '-'}{laufzeit_text(e)} | {beschreibung}")
+    hinweis = ""
+    # Nur bei Kultur (dort gibt es „ausstellungen“): bei Musik sind lange Laufzeiten Konzertreihen der Tonhalle, die
+    # der Hinweis („kein Konzert“) zu „keine“ triebe (Prüfung 21.12.)
+    if kategorie == "kultur" and any(laufzeit_tage(e) >= LANGLAEUFER_TAGE for e in events):
+        hinweis = ("\nLäuft ein Event über eine Woche oder länger (Laufzeit), ist es fast immer eine Ausstellung, Schau "
+                   "oder ein Dauerangebot – kein einzelner Auftritt, keine Lesung, kein Vortrag, kein Konzert. Ein "
+                   "Personenname als Titel ist dann meist der Name der ausstellenden Künstlerin oder des Künstlers.\n")
     return f"""Ordne Düsseldorfer Events der Kategorie „{kategorie}“ jeweils genau EINER Unterkategorie zu.
 
 Unterkategorien (Slug: Name (Beispiele)):
 {liste}
 
 Wähle die am besten passende. „{KEINE}“ nur, wenn das Event erkennbar zu keiner davon gehört (z.B. weil es gar nicht in diese Kategorie passt).
-
+{hinweis}
 Events:
 {chr(10).join(zeilen)}
 
@@ -125,7 +162,7 @@ def nachtragen(limit: int | None = 600, dry_run: bool = False) -> int:
         try:
             antwort = (
                 db.table("events")
-                .select("id,titel,ort,beschreibung,kategorie")
+                .select("id,titel,ort,beschreibung,kategorie,datum,datum_bis")  # Laufzeit für den Prompt (D26)
                 .is_("unterkategorie", "null")
                 # Feldschutz (Plan Admin-Dashboard 4.4 Teil A): von der Redaktion geleerte Unterkategorie nicht wieder füllen
                 .not_.contains("redaktion_felder", ["unterkategorie"])

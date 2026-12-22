@@ -121,6 +121,8 @@ def _termine_aus_daten(slot_antworten: list[dict], dienst_antworten: list[dict],
                     "bild_generiert": False,
                     "status": "neu",
                 })
+                if slot.get("allDay"):
+                    events[-1]["ganztaegig"] = True  # Wix-Termin „allDay“ (Plan Ausstellungen D27)
             except Exception as fehler:
                 logger.error("%s: Termin nicht lesbar: %s", QUELLE_NAME, fehler)
     return sorted(events, key=lambda e: (e["datum"], e["uhrzeit"] or ""))

@@ -101,6 +101,7 @@ export async function Kopf() {
               <Link href="/heute">Heute</Link>
               <Link href="/wochenende">Wochenende</Link>
               <Link href="/ausblick">Ausblick</Link>
+              <Link href="/ausstellungen">Ausstellungen</Link>
               <Link href="/kostenlos">Kostenlos</Link>
               <Link href="/orte">Veranstaltungsorte</Link>
               <Link href="/stadtteile">Stadtteile &amp; Karte</Link>

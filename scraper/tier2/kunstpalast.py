@@ -23,6 +23,8 @@ from bs4 import BeautifulSoup
 from config import vorschau_ende
 from scraper.utils.http_client import seite_abrufen
 from scraper.utils.datum import datum_entfernen  # noqa: E402
+from scraper.utils.jsonld_events import iso_tag, iso_uhrzeit  # noqa: E402
+from scraper.utils.laufzeit import json_ld_zeitfelder  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +110,9 @@ def _uhrzeit_parsen(text: str) -> Optional[str]:
     """
     if not text:
         return None
+    iso = iso_uhrzeit(text)  # JSON-LD „2026-12-19T19:30“: vor der Stunde steht „T“, keine Wortgrenze (D28)
+    if iso:
+        return iso
     treffer = re.search(r"\b(\d{1,2})[:\.](\d{2})\s*(?:Uhr)?", datum_entfernen(text), re.IGNORECASE)
     if treffer:
         stunde, minute = int(treffer.group(1)), int(treffer.group(2))
@@ -147,16 +152,17 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
             if not titel:
                 continue
 
+            # Wie Kunsthalle/Filmmuseum/Stadtbüchereien (Plan Ausstellungen 4.1, D28, Cursor-Befund 47): ISO-Angaben mit
+            # Zeitzone in Ortszeit, laufende Ausstellung (Beginn vor heute, Ende ab heute) bleibt – jetzt schon, damit das
+            # Wiedereinschalten im Admin genügt (Prüfung 21.12.)
             datum_roh = eintrag.get("startDate") or eintrag.get("startDateTime")
-            datum = _datum_parsen(str(datum_roh)) if datum_roh else None
-            if not datum or date.fromisoformat(datum) < heute:
-                continue
-
-            # Enddatum für Ausstellungen
+            datum = iso_tag(datum_roh) or (_datum_parsen(str(datum_roh)) if datum_roh else None)
             ende_roh = eintrag.get("endDate") or eintrag.get("endDateTime")
-            datum_bis = _datum_parsen(str(ende_roh)) if ende_roh else None
-
-            uhrzeit = _uhrzeit_parsen(str(datum_roh))
+            datum_bis = iso_tag(ende_roh) or (_datum_parsen(str(ende_roh)) if ende_roh else None)
+            zeit = json_ld_zeitfelder(datum, datum_bis, _uhrzeit_parsen(str(datum_roh)), heute)
+            if zeit is None:
+                continue
+            uhrzeit = zeit["uhrzeit"]
 
             url_roh = eintrag.get("url")
             quelle_url = str(url_roh) if url_roh else PROGRAMM_URL
@@ -195,6 +201,7 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
                 "bild_url": bild_url,
                 "instagram_caption": None,
                 "datum_bis": datum_bis,
+                **({"ende_offen": zeit["ende_offen"]} if "ende_offen" in zeit else {}),
                 "ist_wiederkehrend": False,
                 "status": "neu",
             })

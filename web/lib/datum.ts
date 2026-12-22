@@ -85,13 +85,56 @@ export function istLanglaeufer(e: DddEvent): boolean {
   return !!e.datum_bis && tageZwischen(e.datum, e.datum_bis) > 7 && !LAEUFT_JEDEN_TAG.has(e.kategorie);
 }
 
-/** Meta-Zeile der Cards, z.B. "Fr 30.10. · 20:00" oder "bis 12.01." bei laufenden Events. */
+/** Unterkategorien für Spielzeiten (Bühne, Film): ein Kultur-Langläufer damit ist keine Ausstellung (Varieté-Show). */
+export const BUEHNE_UNTERKATEGORIEN = new Set(["theater", "oper-tanz", "film", "comedy"]);
+
+/**
+ * Automatisch ganztägig: Langläufer, aber keine Konzertreihe (Musik) und keine Spielzeit (Kultur mit Bühnen-/Film-
+ * Unterkategorie). Tonhalle-Reihen und Varieté-Shows ohne Uhrzeit hießen sonst „ganztägig“ (Prüfung 21.12., D29).
+ */
+export function ganztaegigAutomatisch(e: Pick<DddEvent, "datum" | "datum_bis" | "kategorie"> & Partial<Pick<DddEvent, "unterkategorie">>): boolean {
+  if (e.kategorie === "musik") return false;
+  if (e.kategorie === "kultur" && BUEHNE_UNTERKATEGORIEN.has(e.unterkategorie ?? "")) return false;
+  return istLanglaeufer(e as DddEvent);
+}
+
+/**
+ * Ganztägig (Plan Ausstellungen 4.7): den ganzen Tag offen, nicht „Uhrzeit unbekannt“. Eine Uhrzeit schlägt alles;
+ * sonst gilt die gespeicherte Wahl (events.ganztaegig ja/nein: Redaktion, „ja“ auch aus der Quelle, D27), sonst
+ * automatisch (ganztaegigAutomatisch: Langläufer > 7 Tage, nicht nightlife/food/musik, keine Spielzeit). Kurze Märkte
+ * ohne Uhrzeit und Messen ohne datum_bis bleiben „ohne Uhrzeit“. Dieselbe Regel in Python: pipeline/ganztaegig.py.
+ */
+export function istGanztaegig(e: Pick<DddEvent, "datum" | "datum_bis" | "kategorie" | "uhrzeit"> & Partial<Pick<DddEvent, "ganztaegig" | "uhrzeiten" | "unterkategorie">>): boolean {
+  if (e.uhrzeit || e.uhrzeiten) return false;
+  if (typeof e.ganztaegig === "boolean") return e.ganztaegig;
+  return ganztaegigAutomatisch(e);
+}
+
+/**
+ * Das Wort „ganztägig“ anzeigen? Wie istGanztaegig, aber ein Zeitfenster (uhrzeit_hinweis) geht vor: dann zeigt die
+ * Eventseite den Hinweis und Karten/Zeitspalte nennen kein Wort (Vorrang 4.7). Die Wochenend-Tipps fragen istGanztaegig.
+ */
+export function ganztaegigAnzeigen(e: Partial<DddEvent>): boolean {
+  if (!e.datum || !e.kategorie || e.uhrzeit_hinweis) return false;
+  return istGanztaegig({ datum: e.datum, datum_bis: e.datum_bis ?? null, kategorie: e.kategorie, uhrzeit: e.uhrzeit ?? null, ganztaegig: e.ganztaegig, uhrzeiten: e.uhrzeiten, unterkategorie: e.unterkategorie });
+}
+
+/**
+ * Meta-Zeile der Cards, z.B. "Fr 30.10. · 20:00", "Fr 30.10. · ganztägig" oder bei laufenden Events "läuft bis 12.01."
+ * bzw. "ganztägig · läuft bis 12.01." / "ganztägig · Ende offen" (Plan Ausstellungen 4.7, 4.8). Ohne Uhrzeit steht ein
+ * Zeitfenster (uhrzeit_hinweis, z. B. Öffnungszeiten) an der Stelle von „ganztägig“ (Vorrang 4.7, Befund 26).
+ */
 export function metaZeile(e: DddEvent, heute: string): string {
+  const zeit = e.uhrzeit || e.uhrzeiten ? null : e.uhrzeit_hinweis || (ganztaegigAnzeigen(e) ? "ganztägig" : null);
   // Ende offen: das gespeicherte Ende ist vorläufig und wird nicht gezeigt (Plan Ausstellungen 4.8)
-  if (e.datum_bis && e.datum < heute) return e.ende_offen ? "Ende offen" : `läuft bis ${kurzDatum(e.datum_bis)}`;
+  const ende = e.datum_bis && e.datum_bis > e.datum && e.datum <= heute
+    ? e.ende_offen ? "Ende offen" : `läuft bis ${kurzDatum(e.datum_bis)}`
+    : null;
+  if (ende && e.datum < heute) return zeit ? `${zeit} · ${ende}` : ende;
   const tag = e.datum === heute ? "Heute" : e.datum === plusTage(heute, 1) ? "Morgen" : tagKurz(e.datum);
-  if (e.uhrzeiten) return `${tag} · Diverse Uhrzeiten`;
-  return e.uhrzeit ? `${tag} · ${e.uhrzeit}` : tag;
+  const wann = e.uhrzeiten ? "Diverse Uhrzeiten" : e.uhrzeit || zeit;
+  // Eröffnungstag: das Ende gehört auch hier auf die Karte (Plan Ausstellungen 4.5, Cursor-Befund 46)
+  return [tag, wann, ende].filter(Boolean).join(" · ");
 }
 
 export function uhrzeitMinuten(e: DddEvent): number | null {

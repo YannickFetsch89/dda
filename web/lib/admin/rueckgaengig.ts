@@ -32,7 +32,8 @@ function gleich(feld: string, a: unknown, b: unknown): boolean {
 function alsEingabe(feld: string, w: unknown): unknown {
   if (feld === "kategorie" && typeof w === "string") return kategorieAusDb(w);
   if (feld === "uhrzeit" && typeof w === "string") return w.slice(0, 5);
-  if (w === null && !["abgesagt", "abgelehnt", "nicht_empfehlen", "aktiv"].includes(feld)) return "";
+  // ganztaegig: null heißt „automatisch“ und bleibt null (Plan Ausstellungen 4.7, Cursor-Befund 42)
+  if (w === null && !["abgesagt", "abgelehnt", "nicht_empfehlen", "aktiv", "ganztaegig"].includes(feld)) return "";
   return w;
 }
 

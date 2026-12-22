@@ -103,18 +103,34 @@ describe("Ausblick ab heute (E2, Schritt 2b)", () => {
 describe("Rückfall auf ältere Spalten, solange das Highlights-SQL fehlt (Plan Schritt 3, Cursor 22)", () => {
   it("fehlende Spalten ausblick_highlight, bekanntheit oder quellen → nächste Variante statt Beispieldaten", async () => {
     const { mitSpalten } = await import("@/lib/daten");
+    // Die DB meldet die fehlende Spalte, solange eine Variante sie enthält. Seit Plan Ausstellungen Schritt 6 steht
+    // eine neuere Variante (mit ganztaegig) davor, die die Highlights-Spalten auch enthält: dann ein Versuch mehr.
     for (const spalte of ["ausblick_highlight", "bekanntheit", "quellen"]) {
       const versuche: string[] = [];
       const r = await mitSpalten(async (spalten: string) => {
         versuche.push(spalten);
-        return versuche.length === 1
+        return spalten.includes(spalte)
           ? { data: null, error: { message: `column events.${spalte} does not exist` } }
           : { data: [] as unknown[], error: null };
       });
       expect(r.error).toBeNull();
-      expect(versuche).toHaveLength(2);
-      expect(versuche[1]).not.toContain("ausblick_highlight");
+      expect(versuche).toHaveLength(3);
+      expect(versuche[2]).not.toContain("ausblick_highlight");
+      expect(versuche[2]).toContain("ende_offen");
     }
+  });
+  it("fehlende Spalte ganztaegig (Plan Ausstellungen 4.7) → Variante mit den Highlights-Spalten", async () => {
+    const { mitSpalten } = await import("@/lib/daten");
+    const versuche: string[] = [];
+    await mitSpalten(async (spalten: string) => {
+      versuche.push(spalten);
+      return spalten.includes("ganztaegig")
+        ? { data: null, error: { message: "column events.ganztaegig does not exist" } }
+        : { data: [] as unknown[], error: null };
+    });
+    expect(versuche).toHaveLength(2);
+    expect(versuche[1]).toContain("ausblick_highlight");
+    expect(versuche[1]).not.toContain("ganztaegig");
   });
 });
 

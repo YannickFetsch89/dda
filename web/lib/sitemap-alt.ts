@@ -2,7 +2,14 @@
 // und alle aktuellen Events. Liefert /sitemap.xml, solange SITEMAP_AUFGETEILT aus ist (Plan Sitemap-Indexierung E10);
 // wird nach zwei Wochen ohne Befund mit dem Schalter entfernt (Schritt 7).
 // Nutzt denselben Event-Pool wie die Seiten (Cache 10 min).
-import { kostenlosEvents, kostenlosIndexierbar, unterkategorieEvents, unterkategorieIndexierbar } from "@/lib/landing-listen";
+import {
+  ausstellungenIndexierbar,
+  ausstellungenListe,
+  kostenlosEvents,
+  kostenlosIndexierbar,
+  unterkategorieEvents,
+  unterkategorieIndexierbar,
+} from "@/lib/landing-listen";
 import type { MetadataRoute } from "next";
 import { istAbgelaufen } from "@/lib/abgelaufen";
 import { eventPoolLaden, fernPoolLaden } from "@/lib/daten";
@@ -169,6 +176,10 @@ export async function alteSitemap(): Promise<MetadataRoute.Sitemap> {
   const kostenlos: MetadataRoute.Sitemap = kostenlosIndexierbar(pool)
     ? [{ url: `${SITE_URL}/kostenlos`, ...mit(juengstes(kostenlosEvents(pool))), changeFrequency: "daily" as const, priority: 0.7 }]
     : [];
+  // /ausstellungen (Plan Ausstellungen 4.5): wie /kostenlos
+  const ausstellungen: MetadataRoute.Sitemap = ausstellungenIndexierbar(pool)
+    ? [{ url: `${SITE_URL}/ausstellungen`, ...mit(juengstes(Object.values(ausstellungenListe(pool)).flat())), changeFrequency: "daily" as const, priority: 0.6 }]
+    : [];
   const hubs = Object.keys(GUIDE_HUBS) as GuideHub[];
   const hubListen = await Promise.all(hubs.map((h) => hubOrte(h)));
   const guideStadtteile: MetadataRoute.Sitemap = hubs.flatMap((h, i) =>
@@ -204,5 +215,5 @@ export async function alteSitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return [...feste, ...tage, ...kategorien, ...unterkategorien, ...kostenlos, ...stadtteile, ...events, ...reihen, ...guides, ...guideStadtteile, ...ortsseiten, ...magazin];
+  return [...feste, ...tage, ...kategorien, ...unterkategorien, ...kostenlos, ...ausstellungen, ...stadtteile, ...events, ...reihen, ...guides, ...guideStadtteile, ...ortsseiten, ...magazin];
 }

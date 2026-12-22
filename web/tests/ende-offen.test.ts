@@ -15,11 +15,14 @@ const ausstellung = ev({ id: "a1", titel: "Franz Marc", kategorie: "kultur", dat
 const offen = { ...ausstellung, id: "a2", datum_bis: "2026-12-28", ende_offen: true };
 
 describe("Meta-Zeile", () => {
+  // Seit Schritt 6 (4.7) steht bei ganztägigen Langläufern ohne Uhrzeit „ganztägig · “ davor
   it("echtes Ende: „läuft bis …“", () => {
-    expect(metaZeile(ausstellung, HEUTE)).toBe("läuft bis 24.01.");
+    expect(metaZeile(ausstellung, HEUTE)).toBe("ganztägig · läuft bis 24.01.");
+    expect(metaZeile({ ...ausstellung, ganztaegig: false }, HEUTE)).toBe("läuft bis 24.01.");
   });
   it("Ende offen: kein vorläufiges Datum", () => {
-    expect(metaZeile(offen, HEUTE)).toBe("Ende offen");
+    expect(metaZeile(offen, HEUTE)).toBe("ganztägig · Ende offen");
+    expect(metaZeile({ ...offen, uhrzeit: "10:00" }, HEUTE)).toBe("Ende offen");
   });
   it("Beginn in der Zukunft: Tag wie bisher, auch bei offenem Ende", () => {
     expect(metaZeile({ ...offen, datum: "2026-12-20" }, HEUTE)).not.toContain("28.12.");
@@ -75,5 +78,23 @@ describe("Admin: Ende offen", () => {
   it("ohne offenes Ende ändert ein neues Datum nur datum_bis; Ende leeren schaltet nichts", () => {
     expect(updateBauen({ ...bisher, ende_offen: false }, { datum_bis: "2027-01-24" }).geaendert).toEqual(["datum_bis"]);
     expect(updateBauen(bisher, { datum_bis: null }).geaendert).toEqual(["datum_bis"]);
+  });
+});
+
+describe("Eröffnungstag einer Ausstellung (Cursor-Befund 46)", () => {
+  const HEUTE_46 = "2026-12-21";
+  const basis = { id: "x46", titel: "Neue Ausstellung", datum: HEUTE_46, datum_bis: "2027-01-24", uhrzeit: null,
+    ort: "K20", kategorie: "kultur" } as unknown as Parameters<typeof metaZeile>[0];
+
+  it("zeigt am Eröffnungstag „Heute“ und das Ende", () => {
+    expect(metaZeile(basis, HEUTE_46)).toBe("Heute · ganztägig · läuft bis 24.01.");
+    expect(metaZeile({ ...basis, ende_offen: true }, HEUTE_46)).toBe("Heute · ganztägig · Ende offen");
+    expect(metaZeile({ ...basis, uhrzeit: "18:00" }, HEUTE_46)).toBe("Heute · 18:00 · läuft bis 24.01.");
+  });
+
+  it("ändert nichts an kommenden Terminen und eintägigen Events", () => {
+    expect(metaZeile({ ...basis, datum: "2026-12-22" }, HEUTE_46)).toBe("Morgen · ganztägig");
+    expect(metaZeile({ ...basis, datum_bis: null, uhrzeit: "20:00" }, HEUTE_46)).toBe("Heute · 20:00");
+    expect(metaZeile({ ...basis, datum_bis: HEUTE_46, uhrzeit: "20:00" }, HEUTE_46)).toBe("Heute · 20:00");
   });
 });

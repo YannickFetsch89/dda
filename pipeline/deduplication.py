@@ -18,7 +18,8 @@ import re
 from typing import Optional
 
 from pipeline.ortsnamen import einheitlicher_name, ortsname_vereinheitlichen
-from pipeline.quellen_rang import HAUS, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
+from pipeline.stadtteil_mapper import ALLE_STADTTEILE, PLZ_STADTTEIL
+from pipeline.quellen_rang import HAUS, PORTAL, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
 
 logger = logging.getLogger(__name__)
 
@@ -123,10 +124,19 @@ def titel_kern(titel: str) -> set[str]:
 _TITEL_TRENNER = re.compile(r"\s+[|·]\s+")
 
 
-def _titel_teile(titel: str) -> list[set[str]]:
-    """Kernwörter der einzelnen Titelteile (nur wenn der Titel Trenner enthält)."""
+# Städte und Stadtteile: ein Titelteil nur aus diesen Wörtern ist eine Ortsangabe, kein Titel. VisitDüsseldorf schreibt
+# „Titanic: Eine Immersive Reise | Düsseldorf | …“ – der Teil „Düsseldorf“ passte als einzelnes langes Wort zu jedem
+# Titel mit „Düsseldorf“ (Adress-Vorschläge „Rather Kreuzweg 106“ für Schatzsuchen und Lesungen, 22.12.2026)
+# Stadtteile aus der vollständigen Liste (Cursor-Befund: Stockum, Niederkassel, Reisholz fehlten in PLZ_STADTTEIL)
+_ORTS_WOERTER: set[str] = {"duesseldorf", "dusseldorf", "neuss", "ratingen", "nrw"} | {
+    w for name in (*ALLE_STADTTEILE, *PLZ_STADTTEIL.values()) for w in _woerter(name) if len(w) > 2}
+
+
+def _titel_teile(titel: str, mit_ort: bool = False) -> list[set[str]]:
+    """Kernwörter der einzelnen Titelteile (nur wenn der Titel Trenner enthält); reine Ortsangaben fallen weg
+    (mit_ort=True: bleiben, nur zum Zählen)."""
     teile = [titel_kern(t) for t in _TITEL_TRENNER.split(titel or "")]
-    return [t for t in teile if t] if len(teile) > 1 else []
+    return [t for t in teile if t and (mit_ort or not t <= _ORTS_WOERTER)] if len(teile) > 1 else []
 
 
 def _teile_passen(a: set[str], b: set[str]) -> bool:
@@ -190,7 +200,10 @@ def _titel_passt(a: dict, b: dict) -> bool:
     # Titel mit Zusatz bzw. Original-/deutschem Titel: Teile einzeln vergleichen
     teile_a = _titel_teile(a.get("titel") or "") or [titel_a]
     teile_b = _titel_teile(b.get("titel") or "") or [titel_b]
-    if (len(teile_a) > 1 or len(teile_b) > 1) and any(_teile_passen(x, y) for x in teile_a for y in teile_b):
+    # Teile vergleichen, sobald ein Titel mehrere Teile hat – gezählt vor dem Wegfall reiner Ortsangaben, damit
+    # „BACKROOMS | Düsseldorf“ weiter zu „BACKROOMS (Extended Cut)“ passt
+    getrennt = any(len(_titel_teile(t.get("titel") or "", mit_ort=True)) > 1 for t in (a, b))
+    if getrennt and any(_teile_passen(x, y) for x in teile_a for y in teile_b):
         return True
     klein, gross = sorted((titel_a, titel_b), key=len)
     # Ein Titel enthält den anderen ganz („Sibel Schick“ ⊂ „Sibel Schick im Gespräch“) – mindestens 2 Wörter
@@ -363,7 +376,8 @@ def titel_norm(titel: str) -> str:
 def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Optional[dict]:
     """
     Rausgegangen-Tageskopie einer Ausstellung (Plan Ausstellungen 4.4): die eine Ausstellung des Hauses, in deren
-    Spanne der Tag liegt – Rang Haus, Laufzeit ohne Uhrzeit, Titel normalisiert gleich (nicht _titel_passt: das träfe
+    Spanne der Tag liegt – Rang Haus bis Portal (D33: auch VisitDüsseldorf, das Ausstellungen ohne Hausquelle als
+    Laufzeit liefert; Sammelquellen wie PRINZ und Rausgegangen selbst nicht), Laufzeit ohne Uhrzeit, Titel normalisiert gleich (nicht _titel_passt: das träfe
     auch „K21 Ausstellungseröffnung: Thomas Schütte“), dasselbe Haus (_haus_id, ohne Zuordnung _ort_passt).
     Uhrzeit der Kopie egal (Nr. 30: sie trägt die Öffnungszeit). Mehrere passende Spannen → None (nicht mischen).
     rang: Rang einer Zeile – im Lauf quellen_rang, für gespeicherte Zeilen rang_gespeichert über quelle_name.
@@ -373,7 +387,7 @@ def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Opti
         return None
     passend = []
     for k in bestand:
-        if k is event or not ist_laufzeit(k) or _uhrzeit(k) or rang(k) != HAUS:
+        if k is event or not ist_laufzeit(k) or _uhrzeit(k) or rang(k) > PORTAL:
             continue
         if not (str(k["datum"])[:10] <= tag <= str(k["datum_bis"])[:10]) or titel_norm(k.get("titel") or "") != titel:
             continue
@@ -542,6 +556,10 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
             and rang_duplikat == HAUS and rang_basis > HAUS):
         merged["uhrzeit"] = duplikat["uhrzeit"]
 
+    # „ganztägig“ einer Quelle (Plan Ausstellungen D27) geht beim Zusammenführen nicht verloren
+    if duplikat.get("ganztaegig") is True and basis.get("ganztaegig") is not True:
+        merged["ganztaegig"] = True
+
     for feld in _ANREICHERBARE_FELDER:
         basis_wert = basis.get(feld)
         dupli_wert = duplikat.get(feld)
@@ -697,5 +715,5 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         len(events), len(ergebnis), duplikat_anzahl, angereichert_anzahl,
     )
     if kopien_anzahl:
-        logger.info("Deduplizierung: %d Rausgegangen-Tageskopien in Ausstellungen der Häuser gemischt", kopien_anzahl)
+        logger.info("Deduplizierung: %d Rausgegangen-Tageskopien in laufende Ausstellungen gemischt", kopien_anzahl)
     return ergebnis

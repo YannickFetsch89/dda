@@ -330,13 +330,16 @@ def auswahl_holen(slot: str, tag: date, schluessel: str | None, beitrag_id: str 
 # ── Folien (Typen wie web/lib/social/folien.tsx) ───────────────────────────────────────────────────
 
 def event_folie(e: dict, kicker: str | None = None, layout: str | None = None) -> dict:
-    """Event-Folie; datum und ort sind zugleich der Stand für die Vorab-Prüfung (E7). url/ort_instagram nur für den Job."""
+    """Event-Folie; datum und ort sind zugleich der Stand für die Vorab-Prüfung (E7). url/ort_instagram nur für den Job.
+    ganztaegig (nur wenn wahr): die Folie schreibt „ganztägig“ statt einer Uhrzeit (Plan Ausstellungen 4.7)."""
     f = {
         "art": "event", "event_id": e["id"], "kicker": kicker, "kategorie": e.get("kategorie") or "sonstiges",
         "titel": e["titel"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
         "ort": e["ort"], "warum": None, "gratis": bool(e.get("gratis")), "preis": e.get("preis"), "bild": e["bild"],
         "url": e.get("url"), "ort_instagram": e.get("ort_instagram"),
     }
+    if e.get("ganztaegig") is True:
+        f["ganztaegig"] = True
     if layout:
         f["layout"] = layout
         f["aufhaenger"] = None
@@ -344,9 +347,12 @@ def event_folie(e: dict, kicker: str | None = None, layout: str | None = None) -
 
 
 def _stand(e: dict) -> dict:
-    """Stand-Daten eines eingebetteten Events (F1a)"""
-    return {"event_id": e["id"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
-            "ort": e["ort"]}
+    """Stand-Daten eines eingebetteten Events (F1a); ganztaegig nur, wenn wahr (Plan Ausstellungen 4.7)"""
+    stand = {"event_id": e["id"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
+             "ort": e["ort"]}
+    if e.get("ganztaegig") is True:
+        stand["ganztaegig"] = True
+    return stand
 
 
 def _freitag(tag: date) -> date:
