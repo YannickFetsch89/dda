@@ -36,13 +36,16 @@ export function eventListeJsonLd(siteUrl: string, name: string, krumen: Krume[],
 /**
  * EventSeries einer Reihe: Name, URL, Zeitraum und Ort plus die kommenden Termine als Verweise (keine Kopie der
  * Event-Daten). Google wertet EventSeries als Event und verlangt `startDate` und `location` (Search Console 21.12.2026:
- * 369 Reihen-Seiten ungültig). Daher: Beginn = erster kommender Termin, Ende = letzter Tag des spätesten kommenden
- * Termins (entfällt, wenn ein Termin „Ende offen“ hat), Ort = Ort des nächsten Termins.
- * Ohne kommende Termine null – eine EventSeries ohne Datum und Ort wäre wieder ungültig.
- * `kommende` muss nach Datum aufsteigend sortiert sein (reiheLaden).
+ * 369 Reihen-Seiten ungültig). Daher, jeweils nur aus nicht abgesagten Terminen (Cursor-Prüfung Befund 1):
+ * Beginn und Ort = nächster stattfindender Termin; Ende = spätester letzter Tag der Termine mit bekanntem Ende
+ * (Termine mit „Ende offen“ zählen nicht mit, Befund 6); ohne bekanntes Ende kein endDate.
+ * Ohne stattfindenden kommenden Termin null – eine EventSeries ohne Datum und Ort wäre ungültig, eine nur aus
+ * Absagen wäre falsch. `subEvent` verweist weiter auf alle kommenden Termine, auch abgesagte (deren Eventseite
+ * trägt EventCancelled). `kommende` muss nach Datum aufsteigend sortiert sein (reiheLaden).
  */
 export function reiheJsonLd(siteUrl: string, reihe: { slug: string; titel: string; ort: string }, kommende: DddEvent[]): Record<string, unknown> | null {
-  const naechster = kommende[0];
+  const stattfindend = kommende.filter((e) => !e.abgesagt);
+  const naechster = stattfindend[0];
   if (!naechster) return null;
   const daten: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -50,11 +53,10 @@ export function reiheJsonLd(siteUrl: string, reihe: { slug: string; titel: strin
     name: reihe.titel,
     url: `${siteUrl}/reihe/${encodeURIComponent(reihe.slug)}`,
     startDate: startDatum(naechster),
-    location: ortJsonLd(naechster),
+    location: ortJsonLd(naechster, true),
   };
-  if (!kommende.some((e) => e.ende_offen)) {
-    daten.endDate = kommende.map(endTag).reduce((a, b) => (b > a ? b : a));
-  }
+  const enden = stattfindend.filter((e) => !e.ende_offen).map(endTag);
+  if (enden.length) daten.endDate = enden.reduce((a, b) => (b > a ? b : a));
   // Nur Verweise per @id (= URL der Eventseite) – Teil-Objekte mit @type Event ohne Ort würde der
   // Rich-Results-Test als unvollständige Events melden
   daten.subEvent = kommende

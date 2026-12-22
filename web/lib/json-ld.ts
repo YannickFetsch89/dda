@@ -1,6 +1,6 @@
 // Strukturierte Daten (schema.org/Event) für Eventseiten. Gibt immer die echten Daten aus –
 // auch bei abgelaufenen Events wird kein Datum angepasst.
-import { istKostenlos, istOnline } from "./ableitungen";
+import { istKostenlos, istOnline, ortIstOnline } from "./ableitungen";
 import { eventBildUrl } from "./bilder";
 import { symbolbild } from "./symbolbild";
 import { anzeigeTitel } from "./termine";
@@ -71,23 +71,48 @@ function absolut(pfad: string, siteUrl: string): string {
   return /^https?:\/\//i.test(pfad) ? pfad : `${siteUrl}${pfad.startsWith("/") ? "" : "/"}${pfad}`;
 }
 
+/** Nachbarstädte, die Adressen oder Ortsnamen ohne Postleitzahl nennen (Guides decken Neuss und Ratingen ab). */
+const NACHBARSTAEDTE = ["Neuss", "Ratingen", "Meerbusch", "Hilden", "Erkrath", "Mettmann", "Langenfeld", "Monheim", "Kaarst"];
+
 /**
- * schema.org-Ort eines Events: online → VirtualLocation (mit Quell-URL), sonst Place mit Adresse in Düsseldorf.
- * Gemeinsam für Eventseite und Reihe (EventSeries braucht für Google ebenfalls `location`, Search Console 21.12.2026).
+ * Ortschaft für PostalAddress.addressLocality: „40210 Düsseldorf“ → Düsseldorf, „…, 41460 Neuss“ → Neuss; ohne
+ * Postleitzahl eine genannte Nachbarstadt aus Adresse oder Ortsname, sonst Düsseldorf (Cursor-Prüfung
+ * Reihen-JSON-LD, Befund 5: bisher stand auch bei Neuss/Ratingen immer Düsseldorf).
  */
-export function ortJsonLd(e: DddEvent): Record<string, unknown> {
-  return istOnline(e)
-    ? { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) }
-    : {
-        "@type": "Place",
-        name: e.ort,
-        address: {
-          "@type": "PostalAddress",
-          ...(e.adresse ? { streetAddress: e.adresse } : {}),
-          addressLocality: "Düsseldorf",
-          addressCountry: "DE",
-        },
-      };
+export function ortschaft(e: Pick<DddEvent, "ort" | "adresse">): string {
+  const plz = e.adresse?.match(/\b\d{5}\s+([A-ZÄÖÜ][\p{L}.-]*(?:\s+(?:am|an der|im)\s+[\p{L}.-]+)?)/u);
+  if (plz) {
+    // „Düsseldorf-Bilk“, „Neuss-Holzheim“ → nur die Stadt
+    const [stadt] = plz[1].split("-");
+    return stadt === "Düsseldorf" || NACHBARSTAEDTE.includes(stadt) ? stadt : plz[1];
+  }
+  const text = `${e.adresse ?? ""} ${e.ort}`;
+  return NACHBARSTAEDTE.find((stadt) => new RegExp(`\\b${stadt}\\b`).test(text)) ?? "Düsseldorf";
+}
+
+function platzJsonLd(e: DddEvent): Record<string, unknown> {
+  return {
+    "@type": "Place",
+    name: e.ort,
+    address: {
+      "@type": "PostalAddress",
+      ...(e.adresse ? { streetAddress: e.adresse } : {}),
+      addressLocality: ortschaft(e),
+      addressCountry: "DE",
+    },
+  };
+}
+
+/**
+ * schema.org-Ort eines Events: online → VirtualLocation (mit Quell-URL), sonst Place mit Adresse.
+ * Gemeinsam für Eventseite und Reihe (EventSeries braucht für Google ebenfalls `location`, Search Console 21.12.2026).
+ * `saalVorTitel` (Reihe, Cursor-Prüfung Befund 2): schlägt istOnline nur wegen des Titels an („Digital – nicht egal“
+ * in der Zentralbibliothek) und der Termin hat eine Adresse, gilt der Saal – Google verlangt für das Event-Ergebnis
+ * einen Place. Nennt der Ortsname selbst „Online“, bleibt es VirtualLocation.
+ */
+export function ortJsonLd(e: DddEvent, saalVorTitel = false): Record<string, unknown> {
+  if (!istOnline(e) || (saalVorTitel && e.adresse && !ortIstOnline(e.ort))) return platzJsonLd(e);
+  return { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) };
 }
 
 /** Letzter Tag eines Termins: datum_bis bei mehrtägigen Events, sonst der Starttag. */

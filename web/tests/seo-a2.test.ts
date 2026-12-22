@@ -101,21 +101,59 @@ describe("Listen-JSON-LD", () => {
     expect(reiheJsonLd("https://x", REIHE, [e])!.location).toEqual(eventJsonLd(e, "https://x/e", "https://x").location);
   });
 
-  it("Ende offen → kein endDate", () => {
+  it("Ende offen zählt nicht mit: endDate aus den übrigen Terminen, ohne bekanntes Ende keins", () => {
     const d = reiheJsonLd("https://x", REIHE, [termin(1, { datum: "2027-01-14" }), termin(2, { datum: "2027-02-01", ende_offen: true })])!;
     expect(d.startDate).toBe("2027-01-14");
-    expect(d).not.toHaveProperty("endDate");
+    expect(d.endDate).toBe("2027-01-14");
+    const offen = reiheJsonLd("https://x", REIHE, [termin(1, { datum: "2026-12-01", datum_bis: "2027-03-01", ende_offen: true })])!;
+    expect(offen).not.toHaveProperty("endDate");
   });
 
-  it("ohne kommende Termine keine EventSeries", () => {
-    expect(reiheJsonLd("https://x", REIHE, [])).toBeNull();
+  // Cursor-Prüfung Reihen-JSON-LD, Befund 1: abgesagter erster Termin darf nicht der Serienbeginn sein
+  it("abgesagte Termine zählen nicht für Beginn, Ort und Ende, bleiben aber in subEvent", () => {
+    const d = reiheJsonLd("https://x", REIHE, [
+      termin(1, { datum: "2026-12-22", abgesagt: true, ort: "Anderswo", datum_bis: "2027-12-31" }),
+      termin(2, { datum: "2027-01-12", uhrzeit: "18:00" }),
+      termin(3, { datum: "2027-02-09" }),
+    ])!;
+    expect(d.startDate).toBe("2027-01-12T18:00:00+01:00");
+    expect(d.endDate).toBe("2027-02-09");
+    expect((d.location as { name: string }).name).toBe("zakk");
+    expect(d.subEvent).toHaveLength(3);
+  });
+
+  it("nur abgesagte kommende Termine → keine EventSeries", () => {
+    expect(reiheJsonLd("https://x", REIHE, [termin(1, { datum: "2026-12-22", abgesagt: true })])).toBeNull();
+  });
+
+  it("ohne Uhrzeit nur das Datum; laufender Termin: Beginn in der Vergangenheit, Ende in der Zukunft", () => {
+    const d = reiheJsonLd("https://x", REIHE, [termin(1, { datum: "2026-10-01", datum_bis: "2027-04-30", uhrzeit: null })])!;
+    expect(d.startDate).toBe("2026-10-01");
+    expect(d.endDate).toBe("2027-04-30");
+  });
+
+  // Befund 2: Ort „Online …“ bleibt VirtualLocation; nur der Titel klingt online, Saal mit Adresse → Place
+  it("Online-Ort → VirtualLocation, Online-Titel mit Saal und Adresse → Place", () => {
+    const online = termin(1, { datum: "2027-01-11", ort: "Online (IHK Düsseldorf)", adresse: null, titel: "KI-Manager/in" });
+    expect(reiheJsonLd("https://x", REIHE, [online])!.location).toMatchObject({ "@type": "VirtualLocation" });
+    const saal = termin(2, { datum: "2027-01-11", ort: "Zentralbibliothek KAP1", adresse: "Konrad-Adenauer-Platz 1, 40210 Düsseldorf", titel: "Digital – nicht egal" });
+    expect(reiheJsonLd("https://x", REIHE, [saal])!.location).toMatchObject({ "@type": "Place", name: "Zentralbibliothek KAP1" });
+    // Eventseite unverändert: dort entscheidet weiter istOnline (Titel eingeschlossen)
+    expect(eventJsonLd(saal, "https://x/e", "https://x").location).toMatchObject({ "@type": "VirtualLocation" });
+  });
+
+  it("Termin ohne Adresse: Place mit Name, Ortschaft und Land", () => {
+    const d = reiheJsonLd("https://x", REIHE, [termin(1, { datum: "2027-01-11", adresse: null })])!;
+    expect(d.location).toEqual({ "@type": "Place", name: "zakk", address: { "@type": "PostalAddress", addressLocality: "Düsseldorf", addressCountry: "DE" } });
   });
 
   it("subEvent höchstens MAX_LISTE, endDate aus allen Terminen", () => {
-    const termine = Array.from({ length: 40 }, (_, i) => termin(i, { datum: `2027-01-${String(i % 28 + 1).padStart(2, "0")}` }));
+    // Sortiert wie aus reiheLaden (Datum aufsteigend); das späteste Ende liegt hinter der 30er-Kappe von subEvent
+    const termine = Array.from({ length: 40 }, (_, i) => termin(i, { datum: `2027-0${Math.floor(i / 28) + 1}-${String((i % 28) + 1).padStart(2, "0")}` }));
     termine.push(termin(99, { datum: "2027-06-30" }));
     const d = reiheJsonLd("https://x", REIHE, termine)!;
     expect(d.subEvent).toHaveLength(MAX_LISTE);
+    expect(d.startDate).toBe("2027-01-01");
     expect(d.endDate).toBe("2027-06-30");
   });
 });

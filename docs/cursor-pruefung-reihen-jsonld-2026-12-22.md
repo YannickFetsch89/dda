@@ -1,0 +1,128 @@
+# Cursor-Prüfung: Reihen-JSON-LD (`EventSeries` mit `startDate` und `location`)
+
+Geprüft am 22.12.2026, nur gelesen. Commit `5b098e7` („Reihen-Seiten: EventSeries mit startDate, endDate und location“) auf `claude/reihen-jsonld`. Elterncommit `fe602a4`. Aktueller Hauptbranch `claude/setup-project-structure-5QNOf` steht auf `47f0fa1` (`origin` und der Checkout `claude/highlights`); der lokale Ref dieses Branchnamens zeigt noch auf `8366b8a` und ist damit veraltet. Merge-Basis von `47f0fa1` und `5b098e7` ist `fe602a4`. Der Commit liegt einen Schritt vor und sechs Commits hinter dem aktuellen Hauptbranch. Die sechs späteren Hauptbranch-Commits betreffen Ausblick, Doku und CSS; `web/lib/json-ld.ts`, `web/lib/listen-json-ld.ts`, `web/app/reihe/[slug]/page.tsx`, `web/lib/reihen.ts`, `web/lib/termine.ts` und `web/lib/ableitungen.ts` sind dort unverändert. Diff `47f0fa1..5b098e7` auf den vier Commit-Dateien: 94 Einfügungen, 24 Löschungen, dieselben vier Dateien wie `5b098e7^..5b098e7`. Diese Prüfung gilt nur für `5b098e7`. Den Branch als Ganzes auf den Hauptbranch zu bringen, wäre kein Fast-Forward.
+
+Kein Code geändert, nichts committet, nichts gepusht. Arbeitskopie der Prüfung: Worktree auf `5b098e7`.
+
+Anlass: Search Console, Verbesserungen, Ereignisse, 369 ungültige Elemente („Feld location fehlt“, „Feld startDate fehlt“). Live liefert `/reihe/<slug>` weiter `EventSeries` nur mit `name`, `url` und `subEvent`. Stichproben vom 22.12.2026: `/reihe/1984-dystopie-2-0-central-1`, `/reihe/musikstudio-erste-schritte-mit-logic-pro-stadtbuechereien-duesseldorf`, `/reihe/egal-das-rheinische-landestheater-neuss-das-rheinische-landestheater-g`, `/reihe/ki-manager-in-ihk-live-online-zertifikatslehrgang-online-ihk-duesseldorf`. Google wertet `EventSeries` als `Event`.
+
+Maßstab: „pushfähig: ja“ nur ohne offene Befunde hoch oder mittel.
+
+Live-Datenbank am 22.12.2026, nur gelesen, Filter wie `reiheLaden` (`abgelehnt = false`, `datum >= heute` oder `datum_bis >= heute`): 1.408 Reihen, 778 mit kommenden oder laufenden Terminen, 630 ohne, 3.663 Termine vor `buendeln()`. Längste Reihe 171 Termine, keine Reihe am Abfragelimit 500. Teil-Sitemap `/sitemaps/reihen.xml`: 297 Reihen-URLs (`REIHE_MIN_TERMINE` = 3). Die 369 Meldungen liegen über der Sitemap-Zahl und unter den 778 Reihen mit Terminen; sie passen zu gecrawlten Reihenseiten. Eventseiten mit verschachteltem `superEvent` würden die Zahl deutlich höher treiben.
+
+## Tests
+
+| Lauf | Ergebnis |
+|---|---|
+| `cd web; npm ci` im Worktree auf `5b098e7` | 425 Pakete, ohne Abbruch |
+| `npx vitest run tests/seo-a2.test.ts tests/json-ld.test.ts tests/ende-offen.test.ts` | 3 Dateien, 39 Tests, grün |
+| `npx eslint lib/json-ld.ts lib/listen-json-ld.ts "app/reihe/[slug]/page.tsx" tests/seo-a2.test.ts` | ohne Befund |
+| `npm run lint` | Exit 1, 3 Errors und 1.131 Warnings. Die Errors liegen in `components/cookie-banner.tsx` und `deploy/jail-shim.cjs`, außerhalb dieses Commits. Die vier geänderten Dateien sind sauber. |
+
+`npm run build` war nicht verlangt und wurde nicht ausgeführt.
+
+## Befunde
+
+### 1. Abgesagter erster Termin wird Serienbeginn ohne `eventStatus` — mittel
+
+`reiheJsonLd` nimmt `startDate` und `location` aus `kommende[0]` (`web/lib/listen-json-ld.ts:45–53`). `reiheLaden` lädt auch abgesagte Termine; die Abfrage filtert nur `abgelehnt` (`web/lib/reihen.ts:41–46`). `buendeln()` setzt `abgesagt` erst, wenn jede Uhrzeit des Tages abgesagt ist (`web/lib/termine.ts:121`). Das JSON-LD der Reihe setzt kein `eventStatus`. Google liest ein fehlendes `eventStatus` als `EventScheduled` und verlangt bei einer Absage, `startDate` stehen zu lassen und den Status auf `EventCancelled` zu setzen.
+
+Live am 22.12.2026:
+
+- `/reihe/musikstudio-erste-schritte-mit-logic-pro-stadtbuechereien-duesseldorf` steht in der Sitemap. Der erste kommende Termin ist heute, 22.12.2026, abgesagt; sechs spätere Termine ab 12.01.2027 sind nicht abgesagt. Nach dem Commit wäre `startDate` der abgesagte Tag, ohne Absagestatus. Die Seite zeigt denselben Termin bereits als „Nächster Termin“; die Eventseite selbst setzt `EventCancelled`.
+- `/reihe/egal-das-rheinische-landestheater-neuss-das-rheinische-landestheater-g` hat nur den heutigen Termin, abgesagt, 19:29, Adresse in Neuss. Die Reihe steht nicht in der Sitemap (nur ein Termin, dazu abgesagt), die Seite antwortet aber mit HTTP 200 und gäbe nach dem Commit diesen Termin als geplanten Serienbeginn aus.
+
+Vorschlag: `startDate` und `location` vom ersten nicht abgesagten kommenden Termin nehmen. Sind alle kommenden Termine abgesagt, entweder keine `EventSeries` ausgeben oder denselben Termin mit `eventStatus: EventCancelled` behalten. `subEvent` darf die abgesagten Verweise weiter enthalten; das ist der bisherige Stand und nicht der neue Fehler.
+
+### 2. Online-Ort ist `VirtualLocation`, Google verlangt `Place` — niedrig
+
+`ortJsonLd` gibt bei `istOnline` `{ "@type": "VirtualLocation", url }` aus (`web/lib/json-ld.ts:78–80`). Die Google-Doku zu Event verlangt `location` als `Place` mit `address` und nennt rein virtuelle Erlebnisse als nicht unterstützt. Die Eventseite macht das schon so; der Commit übernimmt dieselbe Funktion, und der Test „Ort gleich wie auf der Eventseite“ hält das fest.
+
+Live trifft das eine echte Online-Reihe: „KI-Manager/in (IHK) – Live-Online-Zertifikatslehrgang“, Ort „Online (IHK Düsseldorf)“, ein Termin am 11.01.2027. Nach dem Commit ist `location` gesetzt, aber kein `Place`. Ob die Search Console das weiter als ungültig zählt, ist ohne den Bericht selbst nicht entschieden. Für die gemeldeten 369 fehlenden Felder ist es kein neuer Auslöser auf den übrigen Reihen.
+
+Dazu ein Fehlalarm derselben Heuristik: `istOnline` prüft Titel und Ort auf `digital` (`web/lib/ableitungen.ts:19–22`). „Digital – nicht egal“ findet in der Zentralbibliothek KAP1 statt, mit Adresse Konrad-Adenauer-Platz 1, und steht in der Sitemap. Die Reihenseite bekäme `VirtualLocation` statt des physischen Orts. Das liegt an `istOnline`, nicht an einer neuen Regel in diesem Commit; für diese Seite kann die Korrektur der Pflichtfelder trotzdem danebengehen.
+
+Vorschlag für die Reihe: bei erkanntem Online-Termin trotzdem einen `Place` ausgeben, wenn ein physischer Ort und eine Adresse da sind; echte Online-Reihen ohne Saal bleiben für das Event-Rich-Result ungeeignet.
+
+### 3. Empfohlene Felder fehlen — niedrig
+
+Pflicht für das Event-Ergebnis sind `name`, `startDate` und `location`. Die Reihe liefert `name` schon, der Commit ergänzt `startDate` und `location`. Empfohlen, seit Mai 2021 in der Search Console als Warnung und nicht als Fehler: `description`, `endDate`, `eventStatus`, `image`, `location.name`, `offers`, `organizer`, `performer`.
+
+`endDate` setzt der Commit, solange kein kommender Termin `ende_offen` hat. `location.name` kommt bei physischen Orten aus `e.ort`. `eventStatus` fehlt; ohne Absage ist das der Google-Standard `EventScheduled`, mit Absage ist es Befund 1. `description`, `image`, `offers`, `organizer` und `performer` fehlen auf der Reihe. Das kann neue Warnungen erzeugen. Die 369 gemeldeten Fehler zu fehlendem `location` und `startDate` räumt es nicht wieder ein. Die Eventseiten tragen diese Felder bereits, soweit die Daten da sind.
+
+### 4. Verschachteltes `superEvent` ohne Datum und Ort — niedrig
+
+Unverändert in diesem Commit: die Eventseite setzt `superEvent` auf `{ "@type": "EventSeries", name, url }` (`web/lib/json-ld.ts:118–119`). Live bestätigt an `/event/kultur/1984-dystopie-2-0-central-1-2027-01-14`. Seit dem 10.05.2021 erkennt die Search Console Event-Entitäten auf allen Ebenen, nicht nur an der Wurzel.
+
+Die heutigen 369 Meldungen passen zu den Reihenseiten, nicht zu den vielen Eventseiten mit `superEvent`. Google zählt dieses verschachtelte Objekt derzeit offenbar nicht als eigenes ungültiges Element. Sicher ist das nur für den aktuellen Bericht. Sobald die Auswertung das Objekt als `Event` ohne `startDate` und `location` liest, wären die Eventseiten betroffen, nicht nur die 297 Sitemap-Reihen.
+
+Vorschlag: `superEvent` nur als Verweis ohne eigenen Typ, etwa `{ "@id": "https://diesdas.events/reihe/<slug>" }`, oder das verschachtelte Objekt um `startDate` und `location` der Reihe ergänzen. Der reine `@id`-Verweis erzeugt keine zweite `EventSeries`. Das gehört in einen eigenen Schritt; dieser Commit ändert die Eventseite an dieser Stelle zu Recht nicht.
+
+### 5. `addressLocality` bleibt immer Düsseldorf — niedrig
+
+`ortJsonLd` setzt `addressLocality: "Düsseldorf"` fest (`web/lib/json-ld.ts:87`), auch wenn die Adresse Neuss oder Ratingen nennt. Live haben 57 Reihen mit kommenden Terminen „Neuss“ oder „Ratingen“ in Adresse oder Ort des ersten Termins, darunter die abgesagte Reihe „Egal“ mit Adresse „Das Rheinische Landestheater – Kleine Bühne, Neuss“. Dieselbe Regel gilt schon auf der Eventseite und ist dort kein Teil der 369 Meldungen. Für die Reihenseite wird der falsche Ort jetzt erstmals als Serienort ausgegeben.
+
+Vorschlag: die Ortschaft aus der Adresse lesen, sonst Düsseldorf. Das sollte Eventseite und Reihe gemeinsam tun, weil beide `ortJsonLd` nutzen.
+
+### 6. Ein Termin mit offenem Ende streicht das Serienende — niedrig
+
+`endDate` entfällt, sobald irgendein kommender Termin `ende_offen` hat (`web/lib/listen-json-ld.ts:55–57`). Die Regel der Eventseite gilt dort nur für dieses eine Event. Auf der Reihe kann ein einzelnes offenes Ende das Ende aller übrigen Termine mitlöschen. Live hat heute keine Reihe mit kommenden Terminen ein `ende_offen`. 24 Reihen beginnen vor heute und laufen noch; alle 24 haben ein `datum_bis` in der Zukunft, keine ohne Ende. Für diese 24 ist ein vergangenes `startDate` zusammen mit künftigem `endDate` die richtige Auszeichnung eines laufenden mehrtägigen Termins.
+
+Vorschlag: `endDate` aus den Terminen bilden, die ein Ende haben, und nur weglassen, wenn gar kein Ende feststeht. Solange kein offenes Ende in den kommenden Reihenterminen vorkommt, ändert das die Live-Ausgabe nicht.
+
+### 7. Tests lassen die Randfälle aus — niedrig
+
+Die neuen Tests in `web/tests/seo-a2.test.ts` prüfen Beginn, Ende, gleichen Ort wie die Eventseite, offenes Ende, leere Liste und die Kappung von `subEvent` auf 30 bei einem `endDate` hinter dieser Kappe. Nicht geprüft: abgesagter erster Termin, alle Termine abgesagt, Online-Ort, fehlende Adresse, `uhrzeit` null, laufender Termin mit vergangenem Start, Sortierung. Die 40er-Liste im letzten Test ist nicht nach Datum sortiert und prüft `startDate` nicht. `reiheJsonLd` verlässt sich auf die Reihenfolge von außen (`web/lib/listen-json-ld.ts:42`); der Test hält diese Annahme nicht fest.
+
+## Antworten auf die Prüffragen
+
+### 1. Eventseiten-Ausgabe
+
+`eventJsonLd` bleibt in der Ausgabe gleich. Der bisherige Ortsblock ist unverändert nach `ortJsonLd` gewandert: online `VirtualLocation` mit optionaler `url`, sonst `Place` mit `name`, optionaler `streetAddress`, `addressLocality: "Düsseldorf"`, `addressCountry: "DE"`. `eventJsonLd` berechnet `online` weiter für `eventAttendanceMode` und ruft für den Ort `ortJsonLd` auf, das `istOnline` erneut auswertet; das Ergebnis ist dasselbe. Die Endregel steht in `endTag`: `datum_bis` nur, wenn es nach `datum` liegt, sonst `datum`. Bei `ende_offen` fehlt `endDate` weiterhin. `tests/json-ld.test.ts` und `tests/ende-offen.test.ts` decken Ort, Absage, Mehrtägig, Online und offenes Ende ab und sind grün. `superEvent` ist unverändert (Befund 4).
+
+### 2. Sortierung und vergangenes `startDate`
+
+`reiheLaden` sortiert `datum` aufsteigend, dann `uhrzeit` aufsteigend, Limit 500, und gibt das Ergebnis durch `buendeln()` (`web/lib/reihen.ts:41–49`). Laufende mehrtägige Termine bleiben drin, weil die Abfrage `datum_bis >= heute` zulässt. `buendeln()` gruppiert über `Map` in Ladereihenfolge und sortiert das Ergebnis nach dem Index in der geladenen Liste (`web/lib/termine.ts:131–133`). Wird in einer Gruppe ein späterer, nicht abgesagter Slot zum Vertreter, liegt dessen Index weiter vor dem nächsten Tag. Die Datumsreihenfolge bleibt. In den Live-Daten vom 22.12.2026 war kein Paar der 3.663 Termine nach `datum` absteigend. `normalisieren` kürzt `uhrzeit` auf `HH:MM` (`web/lib/daten.ts:80`); `startDatum` baut daraus Datum plus Berliner Versatz, ohne Uhrzeit nur das Datum.
+
+`kommende[0]` ist damit der früheste geladene Termin, auch wenn dessen Start vor heute liegt. 24 Reihen sind so laufende Ausstellungen oder Langläufer, alle mit Ende in der Zukunft. Ein vergangenes `startDate` mit künftigem `endDate` ist für Google die übliche mehrtägige Angabe und kein Fehler. Problematisch wäre ein vergangenes `startDate` ohne `endDate`; das entstünde bei `ende_offen` (Befund 6), live heute nicht.
+
+### 3. Einzelfälle
+
+- Alle kommenden Termine abgesagt: eine Reihe, „Egal“, nur heute. `reiheJsonLd` gäbe trotzdem `startDate` und `location` aus, ohne `EventCancelled` (Befund 1).
+- Online: eine echte Reihe, IHK, `VirtualLocation` (Befund 2). Keine Reihe mischt Online- und Saaltermine; der Ort des ersten Termins reicht für die übrigen 777 Reihen mit Terminen als einheitlicher Ort.
+- Verschiedene Orte: zwei Reihen, jeweils dasselbe Haus mit zwei Schreibweisen („Tonhalle Düsseldorf – Rotunde“ / „Tonhalle Düsseldorf“, „Kom(m)ödchen“ / „Kom(m)ödchen Düsseldorf“). Der Ort des ersten Termins ist dafür ausreichend.
+- Ohne Adresse: 48 Reihen, deren erster Termin keine Adresse hat und nicht online ist. `location` und `address` sind trotzdem gesetzt, mit Name, Ortschaft und Land. Google verlangt `location.address`; die Straßenangabe ist die empfohlene Form. Die Eventseiten lassen `streetAddress` bei fehlender Adresse schon weg. Ein neues Fehlen von `location` entsteht dadurch nicht; eine Warnung zur unvollständigen Adresse bleibt möglich.
+- `uhrzeit` null: 117 Reihen, erster Termin ohne Uhrzeit. `startDate` ist dann nur das Datum. Die Google-Doku erlaubt das, wenn die Stunde unbekannt ist.
+- Viele Termine: 13 Reihen haben mehr als 30 Termine, längste 171. `subEvent` bleibt bei 30 Verweisen, `endDate` kommt aus allen geladenen Terminen. Das Limit 500 greift bei keiner Reihe. Läge eine Reihe darüber, könnte `endDate` zu früh sein; das ist heute nicht der Fall. Die Abfrage selbst filtert abgesagte Termine nicht, das Limit zählt sie mit.
+
+Ohne kommende Termine liefert `reiheJsonLd` null, und die Seite setzt kein Script (`web/app/reihe/[slug]/page.tsx:46–51`). 630 Reihen fallen darunter. Die Seite bleibt HTTP 200. Kein Markup ist für die Search Console besser als eine `EventSeries` ohne Datum und Ort.
+
+### 4. Pflichtfelder und neue Warnungen
+
+`name`, `startDate` und `location` sind nach dem Commit auf jeder Reihe mit kommendem Termin gesetzt. Das schließt die beiden gemeldeten Fehler „Feld location fehlt“ und „Feld startDate fehlt“, mit den Einschränkungen aus Befund 1 (falscher, abgesagter Beginn) und Befund 2 (`VirtualLocation` statt `Place`). Empfohlene Felder fehlen teilweise und können Warnungen erzeugen (Befund 3). Warnungen machen ein Element in der Search Console nicht ungültig. `subEvent` bleibt ein Verweis per `@id` ohne `@type: Event`; der bisherige Kommentar, unvollständige Event-Objekte zu vermeiden, gilt weiter.
+
+### 5. Verschachteltes `superEvent`
+
+Ja, Google kann verschachtelte Event-Entitäten seit Mai 2021 melden. Der aktuelle Stand der 369 Meldungen und die Live-Eventseite mit `superEvent` ohne Datum und Ort sprechen dafür, dass das verschachtelte Objekt derzeit nicht als eigenes ungültiges Element gezählt wird. Das kann sich ändern. Vorschlag in Befund 4: `@id`-Verweis ohne `@type`, oder Datum und Ort am verschachtelten Objekt ergänzen.
+
+### 6. Import und Bundle
+
+`web/lib/listen-json-ld.ts` importiert `endTag`, `ortJsonLd` und `startDatum` aus `./json-ld`. `web/lib/json-ld.ts` importiert `listen-json-ld` nicht; seine Importe sind `ableitungen`, `bilder`, `symbolbild`, `termine`, `typen` und `beschreibung`. Kein Zyklus. Die Reihenseite importierte `json-ld` schon vorher wegen `jsonLdText`. `components/tagesplaner.tsx` hat kein `"use client"` und importierte `json-ld` ebenfalls schon. Die übrigen Nutzer von `listen-json-ld` sind Server-Seiten. Neu zieht `listen-json-ld` die Abhängigkeiten von `json-ld` mit, darunter Bild- und Symbolbild-Hilfen. Das bleibt serverseitig. Ein Bundle-Bruch ist aus den Importen nicht erkennbar; ein Produktionsbuild wurde dafür nicht gelaufen.
+
+## Fazit
+
+Der Commit setzt die fehlenden Pflichtfelder und lässt die Eventseiten-Ausgabe gleich. Die Annahme zur Sortierung von `kommende` stimmt, auch nach `buendeln()` und bei laufenden mehrtägigen Terminen. Ein vergangenes `startDate` mit künftigem Ende ist für diese laufenden Termine in Ordnung. Offen bleibt ein mittlerer Fehler: der erste kommende Termin kann abgesagt sein, und die Reihe gibt ihn dann als geplanten Beginn aus. Eine der beiden Live-Reihen steht in der Sitemap.
+
+pushfähig: nein
+
+## Umsetzung der Befunde (Claude, 22.12.2026)
+
+| Befund | Umsetzung |
+|---|---|
+| 1 mittel – abgesagter erster Termin | Beginn, Ort und Ende nur aus nicht abgesagten Terminen; nur Absagen → keine EventSeries. `subEvent` verweist weiter auf alle kommenden Termine. Live geprüft: „Musikstudio – Logic Pro“ beginnt am 12.01.2027, „Egal“ ohne EventSeries |
+| 2 niedrig – VirtualLocation | Reihe: schlägt `istOnline` nur wegen des Titels an und gibt es eine Adresse, gilt der Saal (`Place`); Ortsname „Online …“ bleibt `VirtualLocation` (Google lässt `VirtualLocation` für Online-Events zu). Neue Hilfe `ortIstOnline`. „Digital – nicht egal“ → Place KAP1. Eventseiten unverändert (eigener Schritt, siehe unten) |
+| 3 niedrig – empfohlene Felder | nicht umgesetzt: nur Warnungen, kein Teil der 369 Fehler |
+| 4 niedrig – `superEvent` ohne Datum/Ort | nicht umgesetzt: eigener Schritt (Eventseiten), Vorschlag `@id`-Verweis |
+| 5 niedrig – Ortschaft immer Düsseldorf | `ortschaft()`: PLZ + Ort aus der Adresse (Stadtteil-Zusatz fällt weg), sonst genannte Nachbarstadt, sonst Düsseldorf. Wirkt auf Eventseite und Reihe |
+| 6 niedrig – offenes Ende streicht Serienende | `endDate` aus den Terminen mit bekanntem Ende; fehlt nur, wenn keiner eins hat |
+| 7 niedrig – Randfälle ungetestet | Tests: Absage am Anfang, nur Absagen, Online-Ort, Online-Titel mit Saal, ohne Adresse, ohne Uhrzeit, laufender Termin, sortierte 40er-Liste mit startDate, Ortschaft (PLZ, Stadtteil, Nachbarstadt, Rückfall) |
