@@ -676,7 +676,7 @@ function LeisteEinklappen() {
 }
 
 // ---------- Dropdowns (<details>) schließen nach Auswahl oder Klick daneben ----------
-// Ausgenommen: Klappen mit data-bleibt-offen (Abschnitte wie die Highlights im Ausblick, keine Dropdowns)
+// Ausgenommen: Klappen mit data-bleibt-offen (aufklappbare Abschnitte, keine Dropdowns)
 const OFFENE_DROPDOWNS = "details[open]:not([data-bleibt-offen])";
 
 export function DetailsVerhalten() {

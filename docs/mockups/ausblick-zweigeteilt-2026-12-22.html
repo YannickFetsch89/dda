@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Ausblick zweigeteilt – drei Varianten (22.12.2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Grobes Mockup (Plan Ausblick-Highlights, Umbau 22.12.): nur Aufbau und Abgrenzung, Inhalte sind Beispiele.
+   Farben aus web/app/globals.css. */
+:root {
+  --navy: #1b2540; --navy-tint: #e4e7ef; --gold: #c9a84c; --gold-hover: #b8963a; --gold-tint: #f5eedb;
+  --bg: #f7f8fa; --surface: #fff; --subtle: #f5f0e8; --border: #e2e8f0; --text: #1b2540; --body: #2d3748;
+  --muted: #718096; --link: #457b9d; --on-navy: #f7f8fa; --on-navy-muted: #a0aec0;
+  --r-card: 20px; --r-pill: 999px; --sh-s: 0 2px 6px -2px rgba(27,37,64,.10); --sh-m: 0 6px 16px -4px rgba(27,37,64,.12);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--body); font-size: 15px; }
+.d { font-family: "DM Serif Display", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; color: var(--text); }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+a { color: var(--link); }
+
+/* Umschalter der Varianten (gehört nicht zur Seite) */
+.mock-leiste { position: sticky; top: 0; z-index: 50; background: #111; color: #eee; padding: 10px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.mock-leiste b { margin-right: 6px; }
+.mock-leiste button { background: #333; color: #eee; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; font: inherit; }
+.mock-leiste button[aria-pressed="true"] { background: var(--gold); color: var(--navy); font-weight: 600; }
+.mock-leiste .breite { margin-left: auto; }
+.mock-notiz { max-width: 1180px; margin: 14px auto 0; padding: 12px 20px; font-size: 13px; color: var(--muted); }
+.mock-notiz strong { color: var(--text); }
+.schmal { max-width: 400px; margin: 0 auto; box-shadow: 0 0 0 1px var(--border); background: var(--bg); }
+.schmal .container { padding: 0 14px; }
+
+/* Kopf der Website (vereinfacht) */
+.kopf { background: var(--surface); border-bottom: 1px solid var(--border); }
+.kopf .container { display: flex; align-items: center; height: 60px; gap: 20px; }
+.wortmarke { font-family: "DM Serif Display", serif; font-style: italic; font-size: 21px; color: var(--text); }
+.wortmarke i { color: var(--gold); font-style: normal; }
+.umschalter { display: flex; gap: 6px; padding: 14px 0 0; }
+.umschalter span { padding: 7px 14px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--border); font-size: 13px; font-weight: 500; }
+.umschalter span.an { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+
+/* Seiten-Hero */
+.hero { padding: 26px 0 22px; }
+.overline { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--gold-hover); }
+.hero h1 { font-size: 40px; line-height: 1.05; margin: 6px 0 10px; }
+.hero h1 em { color: var(--gold); font-style: italic; }
+.hero p { margin: 0; max-width: 680px; color: var(--muted); line-height: 1.5; }
+.schmal .hero h1 { font-size: 30px; }
+
+/* Gemeinsame Bausteine der Highlights */
+.hl-kopf { display: flex; align-items: center; gap: 14px; }
+.stern { width: 46px; height: 46px; border-radius: 50%; background: var(--gold); color: var(--navy); display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+.hl-kopf h2 { margin: 0; font-size: 30px; line-height: 1.05; }
+.hl-kopf p { margin: 3px 0 0; font-size: 14px; color: var(--muted); }
+.steuer { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 18px 0 14px; }
+.segment { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); padding: 3px; }
+.segment span { padding: 7px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; color: var(--text); }
+.segment span.an { background: var(--navy); color: var(--on-navy); }
+.monate { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.monate span { padding: 7px 13px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--border); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.monate span.an { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+.planer { display: grid; grid-auto-flow: column; grid-auto-columns: 220px; gap: 12px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.schmal .planer { grid-auto-columns: 82%; }
+.sp { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
+.sp h3 { margin: 0 0 10px; display: flex; justify-content: space-between; font: 600 15px Inter, sans-serif; color: var(--text); border-bottom: 2px solid var(--gold); padding-bottom: 6px; }
+.sp h3 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.band { background: linear-gradient(90deg, var(--gold-tint), #fff); border-left: 4px solid var(--gold); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.band b { display: block; font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 16px; color: var(--text); line-height: 1.15; }
+.band small, .pk small { font-size: 12px; color: var(--muted); }
+.pk { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.pk i { width: 34px; height: 34px; border-radius: 6px; background: linear-gradient(135deg, #c7ccd8, #8a93a8); flex-shrink: 0; }
+.pk div { min-width: 0; }
+.pk em { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: #a3202b; letter-spacing: .02em; }
+.pk span { display: block; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Gemeinsame Bausteine des Ausblicks */
+.ab-kopf h2 { margin: 0; font-size: 30px; line-height: 1.05; }
+.ab-kopf p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; background: var(--surface); border-radius: var(--r-card); padding: 16px; margin: 16px 0 6px; box-shadow: var(--sh-s); }
+.filter span { padding: 7px 13px; border-radius: var(--r-pill); border: 1px solid var(--border); font-size: 13px; font-weight: 500; }
+.filter span b { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.filter span.an { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+.filter span.an b { color: var(--on-navy-muted); }
+.monat h3 { font-size: 26px; margin: 26px 0 12px; }
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.karte { background: var(--surface); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--sh-m); }
+.karte i { display: block; aspect-ratio: 16/10; background: linear-gradient(135deg, #d5d9e3, #9aa2b5); }
+.karte div { padding: 12px 14px 14px; }
+.karte small { font-size: 12px; color: var(--muted); }
+.karte b { display: block; font-family: "DM Serif Display", serif; font-style: italic; font-weight: 400; font-size: 18px; color: var(--text); margin-top: 3px; line-height: 1.15; }
+
+/* ===== Variante A: goldene Fläche oben ===== */
+.vA .hl-bereich { background: var(--gold-tint); border-top: 3px solid var(--gold); border-bottom: 3px solid var(--gold); padding: 30px 0 28px; }
+.vA .hl-bereich .stern { background: var(--navy); color: var(--gold); }
+.vA .ab-bereich { padding: 34px 0 40px; }
+
+/* ===== Variante B: dunkle Bühne oben ===== */
+.vB .hl-bereich { background: var(--navy); padding: 30px 0 30px; color: var(--on-navy); }
+.vB .hl-bereich h2 { color: var(--on-navy); }
+.vB .hl-bereich .hl-kopf p { color: var(--on-navy-muted); }
+.vB .hl-bereich .hl-kopf a { color: var(--gold); }
+.vB .hl-bereich .segment, .vB .hl-bereich .monate span { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.18); }
+.vB .hl-bereich .segment span, .vB .hl-bereich .monate span { color: var(--on-navy); }
+.vB .hl-bereich .segment span.an, .vB .hl-bereich .monate span.an { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+.vB .hl-bereich .sp { border: 0; }
+.vB .uebergang { height: 26px; background: linear-gradient(var(--navy), var(--navy)) top/100% 0 no-repeat; position: relative; }
+.vB .uebergang::before { content: ""; position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); width: 54px; height: 6px; border-radius: 3px; background: var(--gold); }
+.vB .ab-bereich { padding: 12px 0 40px; }
+
+/* ===== Variante C: zwei Kapitel mit Sprungleiste ===== */
+.vC .sprung { position: sticky; top: 42px; z-index: 5; background: rgba(247,248,250,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border); }
+.vC .sprung .container { display: flex; gap: 6px; padding-top: 8px; padding-bottom: 8px; }
+.vC .sprung span { padding: 8px 14px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; color: var(--text); }
+.vC .sprung span.an { background: var(--gold); color: var(--navy); }
+.vC .kapitel { display: flex; align-items: baseline; gap: 14px; margin: 30px 0 14px; }
+.vC .kapitel .nr { font-family: "DM Serif Display", serif; font-style: italic; font-size: 54px; line-height: .8; color: var(--gold); }
+.vC .kapitel .ueber { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--gold-hover); }
+.vC .kapitel h2 { margin: 2px 0 0; font-size: 30px; line-height: 1.05; }
+.vC .kapitel p { margin: 3px 0 0; font-size: 14px; color: var(--muted); }
+.vC .hl-rahmen { background: var(--surface); border-radius: 24px; box-shadow: var(--sh-m); border: 2px solid var(--gold); padding: 6px 20px 20px; }
+.vC .trenner { display: flex; align-items: center; gap: 14px; margin: 40px 0 0; color: var(--gold); }
+.vC .trenner::before, .vC .trenner::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.vC .ab-bereich { padding-bottom: 40px; }
+</style>
+</head>
+<body>
+<div class="mock-leiste">
+  <b>Mockup Ausblick zweigeteilt</b>
+  <button type="button" data-v="A" aria-pressed="true">A · Goldfläche</button>
+  <button type="button" data-v="B" aria-pressed="false">B · Dunkle Bühne</button>
+  <button type="button" data-v="C" aria-pressed="false">C · Zwei Kapitel</button>
+  <button type="button" class="breite" data-breite aria-pressed="false">Handy-Breite</button>
+</div>
+<div class="mock-notiz" id="notiz"></div>
+<div id="seite"></div>
+
+<script>
+// Beispieldaten (nur Mockup)
+const MONATE = ["Dez","Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov"];
+const SPALTEN = [
+  { m: "Dez", j: 2026, band: [["Düsseldorfer Weihnachtsmarkt", "19.11.–30.12. · Altstadt"], ["Silvester in der Altstadt", "31.12. · Altstadt, Rheinufer"]], ev: [["SA 27.12.", "Nussknacker · Oper"], ["DI 30.12.", "Fortuna – Hertha BSC"]] },
+  { m: "Jan", j: 2027, band: [["boot Düsseldorf", "23.–31.01. · Messe"]], ev: [["SA 09.01.", "Feuerwerk der Turmmusik"], ["FR 22.01.", "Friends of Floyd · Capitol"], ["SO 31.01.", "Holiday on Ice · PSD Bank Dome"]] },
+  { m: "Feb", j: 2027, band: [["Altweiberfastnacht", "Do 04.02. · Altstadt"], ["Rosenmontagszug", "Mo 08.02. · Innenstadt"]], ev: [["DI 02.03.", "Schwanensee · Capitol"]] },
+  { m: "Mär", j: 2027, band: [["düsseldorf photo+", "16.02.–29.03. · stadtweit"]], ev: [["SA 13.03.", "Cyclingworld Europe"], ["FR 19.03.", "Konzert · Mitsubishi Electric Halle"]] },
+  { m: "Apr", j: 2027, band: [["Art Düsseldorf", "09.–11.04. · Areal Böhler"], ["Marathon", "So 18.04. · Innenstadt"]], ev: [["MI 21.04.", "Comedy · PSD Bank Dome"]] },
+  { m: "Mai", j: 2027, band: [["Japan-Tag", "Sa 22.05. · Rheinufer"]], ev: [["SA 08.05.", "Eishockey-WM · PSD Bank Dome"], ["FR 28.05.", "Konzert · Merkur Spiel-Arena"]] },
+];
+const ABMONATE = [
+  { m: "Dezember 2026", k: [["Musik", "SA 27.12. · Mitsubishi Electric Halle", "Konzertabend zwischen den Jahren"], ["Sport", "DI 30.12. · Merkur Spiel-Arena", "Fortuna Düsseldorf – Hertha BSC"], ["Kultur", "SO 28.12. · Oper", "Der Nussknacker"], ["Kultur", "MI 31.12. · Schauspielhaus", "Silvestervorstellung"]] },
+  { m: "Januar 2027", k: [["Musik", "FR 22.01. · Capitol Theater", "Friends of Floyd"], ["Sonstiges", "23.–31.01. · Messe", "boot Düsseldorf"], ["Kultur", "SA 30.01. · Tonhalle", "Sinfoniekonzert"], ["Musik", "SO 31.01. · PSD Bank Dome", "Arena-Konzert"]] },
+];
+
+const kopf = () => `
+  <header class="kopf"><div class="container"><span class="wortmarke">dies<i>.</i>das<i>.</i>düsseldorf</span></div></header>
+  <div class="container"><div class="umschalter"><span>Entdecken</span><span class="an">Ausblick</span></div></div>
+  <section class="hero"><div class="container">
+    <span class="overline">Zum Vormerken</span>
+    <h1 class="d">Ausblick &amp; Highlights: <em>Große Events</em> in Düsseldorf bis Dezember 2027</h1>
+    <p>Oben die Highlights jedes Monats auf einen Blick, darunter alle großen Konzerte, Shows, Theater und Sport Monat für Monat.</p>
+  </div></section>`;
+
+const steuer = () => `
+  <div class="steuer">
+    <div class="segment"><span class="an">▦ Übersicht</span><span>▤ Galerie</span></div>
+    <div class="monate">${MONATE.map((m, i) => `<span class="${i === 0 ? "an" : ""}">${m}</span>`).join("")}</div>
+  </div>
+  <div class="planer">${SPALTEN.map((s) => `
+    <section class="sp"><h3>${s.m} <small>${s.j}</small></h3>
+      ${s.band.map(([t, w]) => `<div class="band"><b>${t}</b><small>${w}</small></div>`).join("")}
+      ${s.ev.map(([d, t]) => `<div class="pk"><i></i><div><em>${d}</em><span>${t}</span></div></div>`).join("")}
+    </section>`).join("")}</div>`;
+
+const hlKopf = (titel = "Highlight-Events in Düsseldorf") => `
+  <div class="hl-kopf"><span class="stern">★</span><div>
+    <h2 class="d">${titel}</h2>
+    <p>Die größten Events jedes Monats. <a href="#">Mit Konto</a> passend zu deinen Interessen.</p>
+  </div></div>`;
+
+const filter = () => `
+  <div class="filter">
+    <span class="an">Alle<b>409</b></span><span>Musik<b>148</b></span><span>Kultur<b>146</b></span><span>Sport<b>38</b></span>
+    <span>Nightlife<b>21</b></span><span>Familie<b>19</b></span><span>Food<b>9</b></span><span>Sonstiges<b>28</b></span>
+  </div>`;
+
+const liste = () => ABMONATE.map((g) => `
+  <section class="monat"><h3 class="d">${g.m}</h3><div class="raster">
+    ${g.k.map(([kat, meta, t]) => `<article class="karte"><i></i><div><small>${kat} · ${meta}</small><b>${t}</b></div></article>`).join("")}
+  </div></section>`).join("");
+
+const abKopf = () => `
+  <div class="ab-kopf"><h2 class="d">Alle großen Events, Monat für Monat</h2>
+  <p>Die vollständige Liste: jedes Konzert, jede Show, jedes Spiel – nach Kategorie filterbar.</p></div>`;
+
+const VARIANTEN = {
+  A: {
+    notiz: "<strong>A · Goldfläche:</strong> Der Highlights-Bereich liegt über die volle Breite auf hellem Gold mit goldenen Linien oben und unten, der Stern wird dunkelblau. Darunter der Ausblick auf dem normalen Hintergrund. Warm, nah am Wunsch, ruhige Trennung.",
+    html: () => `${kopf()}
+      <section class="hl-bereich"><div class="container">${hlKopf()}${steuer()}</div></section>
+      <section class="ab-bereich"><div class="container">${abKopf()}${filter()}${liste()}</div></section>`,
+  },
+  B: {
+    notiz: "<strong>B · Dunkle Bühne:</strong> Der Highlights-Bereich wird zur dunkelblauen Bühne über die volle Breite (wie der Kopf der heutigen Highlights-Box, nur offen und breit), Auswahl in Gold. Danach ein goldener Strich als Übergang und der helle Ausblick. Stärkster Kontrast, wirkt am meisten wie „das Wichtigste zuerst“.",
+    html: () => `${kopf()}
+      <section class="hl-bereich"><div class="container">${hlKopf()}${steuer()}</div></section>
+      <div class="uebergang"></div>
+      <section class="ab-bereich"><div class="container">${abKopf()}${filter()}${liste()}</div></section>`,
+  },
+  C: {
+    notiz: "<strong>C · Zwei Kapitel:</strong> Beide Teile auf hellem Grund, aber als nummerierte Kapitel mit großer goldener Ziffer; die Highlights stecken in einem weißen Rahmen mit Goldkante. Unter dem Seitenkopf eine klebende Sprungleiste „Highlights · Alle Events“. Am leichtesten, betont die Gliederung statt der Fläche.",
+    html: () => `${kopf()}
+      <nav class="sprung"><div class="container"><span class="an">★ Highlights</span><span>Alle Events nach Monat</span></div></nav>
+      <div class="container">
+        <div class="kapitel"><span class="nr">1</span><div><span class="ueber">Highlights</span><h2 class="d">Highlight-Events in Düsseldorf</h2><p>Die größten Events jedes Monats auf einen Blick.</p></div></div>
+        <div class="hl-rahmen">${steuer()}</div>
+        <div class="trenner">★</div>
+      </div>
+      <section class="ab-bereich"><div class="container">
+        <div class="kapitel"><span class="nr">2</span><div><span class="ueber">Ausblick</span><h2 class="d">Alle großen Events, Monat für Monat</h2><p>Jedes Konzert, jede Show, jedes Spiel – nach Kategorie filterbar.</p></div></div>
+        ${filter()}${liste()}
+      </div></section>`,
+  },
+};
+
+let aktiv = "A";
+let schmal = false;
+function zeigen() {
+  const seite = document.getElementById("seite");
+  seite.className = `v${aktiv}${schmal ? " schmal" : ""}`;
+  seite.innerHTML = VARIANTEN[aktiv].html();
+  document.getElementById("notiz").innerHTML = VARIANTEN[aktiv].notiz;
+  document.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === aktiv)));
+  document.querySelector("[data-breite]").setAttribute("aria-pressed", String(schmal));
+}
+document.querySelectorAll("[data-v]").forEach((b) => b.addEventListener("click", () => { aktiv = b.dataset.v; zeigen(); }));
+document.querySelector("[data-breite]").addEventListener("click", () => { schmal = !schmal; zeigen(); });
+zeigen();
+</script>
+</body>
+</html>

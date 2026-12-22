@@ -86,19 +86,28 @@ describe("Seite /ausblick", () => {
     expect(html).toMatch(/<a href="\/ausblick" class="chip" aria-current="true">Alle/);
   });
 
-  it("mit HIGHLIGHTS_AKTIV: Chip vorne, eingeklappter Abschnitt mit 12 Monaten und Band, Liste unverändert", async () => {
+  it("mit HIGHLIGHTS_AKTIV: zweigeteilt – Sprungleiste, offene Highlights oben, Liste mit Filter unten (7b)", async () => {
     schalter.highlights = true;
     try {
       const { default: Ausblick } = await import("@/app/ausblick/page");
       const html = renderToStaticMarkup(await Ausblick());
-      expect(html).toMatch(/<nav class="chip-wolke ausblick-filter"[^>]*><a href="#highlights" class="chip chip--hl"/);
-      expect(html).toMatch(/<details class="hl" id="highlights" data-bleibt-offen="">/); // ohne open: eingeklappt
+      // Seitenüberschrift (U7) und Sprungleiste (U4) statt Chip in der Filterreihe
+      expect(html).toContain("Ausblick &amp; Highlights: Große Events in Düsseldorf bis April 2027");
+      expect(html).toMatch(/<nav class="ab-sprung"[^>]*>.*href="#highlights".*href="#alle-events"/);
+      expect(html).not.toContain("chip--hl");
+      // Highlights immer offen (U2): Abschnitt statt Klappe, 12 Monate, Band
+      expect(html).not.toContain("<details");
+      expect(html).toMatch(/<section class="hl" id="highlights" aria-labelledby="hl-titel">/);
+      expect(html).toContain("Highlight-Events in Düsseldorf");
       expect(html.match(/class="hl-sp"/g)).toHaveLength(12);
-      expect(html).toContain("Highlights in Düsseldorf");
       expect(html).toContain("Japan-Tag");
-      // Die Liste darunter bleibt: jede Karte genau einmal als <article>, die Highlights sind Zeilen
+      // Reihenfolge: Sprungleiste, Bühne, Kopf der Liste, Filter, Liste (U1, U5, U6)
+      const stellen = ['class="ab-sprung"', 'class="hl-buehne"', 'id="alle-events"', "Alle großen Events, Monat für Monat", 'class="chip-wolke ausblick-filter"', 'class="ausblick-liste"'].map((t) => html.indexOf(t));
+      expect(stellen.every((x) => x >= 0)).toBe(true);
+      expect([...stellen].sort((a, b) => a - b)).toEqual(stellen);
+      // Monate der Liste sind h3 unter der Abschnittsüberschrift; jede Karte genau einmal als <article>
+      expect(html).toMatch(/<h3 class="d" id="ab-2027-03">/);
       expect(html.match(/<article/g)).toHaveLength(3);
-      expect(html.indexOf('id="highlights"')).toBeLessThan(html.indexOf('class="ausblick-liste"'));
     } finally {
       schalter.highlights = false;
     }
@@ -128,6 +137,11 @@ describe("Seite /ausblick", () => {
       const html = renderToStaticMarkup(await Ausblick());
       expect(html).not.toContain('id="highlights"');
       expect(html.match(/<article/g)).toHaveLength(3);
+      // Titel in Seite und Metadaten gleich (Cursor-Prüfung Umbau, Befund 1): beide ohne „& Highlights“
+      expect(html).toContain("Ausblick: Große Events in Düsseldorf bis April 2027");
+      expect(html).not.toContain("ab-sprung");
+      const { generateMetadata } = await import("@/app/ausblick/page");
+      expect(String((await generateMetadata()).title)).not.toContain("Highlights");
     } finally {
       schalter.highlights = false;
       sensibel.menge = new Set();
@@ -137,8 +151,23 @@ describe("Seite /ausblick", () => {
   it("ohne HIGHLIGHTS_AKTIV: kein Chip, kein Abschnitt (E16, Abnahme 14)", async () => {
     const { default: Ausblick } = await import("@/app/ausblick/page");
     const html = renderToStaticMarkup(await Ausblick());
-    expect(html).not.toContain("chip--hl");
     expect(html).not.toContain('id="highlights"');
+    // wie vor den Highlights (U8): alter Titel, keine Sprungleiste, Monate h2
+    expect(html).toContain("Ausblick: Große Events in Düsseldorf bis April 2027");
+    expect(html).not.toContain("ab-sprung");
+    expect(html).not.toContain("Alle großen Events, Monat für Monat");
+    expect(html).toMatch(/<h2 class="d" id="ab-2027-03">/);
+  });
+
+  it("Metadaten-Titel folgt der Seite: mit Highlights „Ausblick & Highlights“, Schalter aus „Ausblick“ (7b U7/U8)", async () => {
+    const { generateMetadata } = await import("@/app/ausblick/page");
+    expect(String((await generateMetadata()).title)).toMatch(/^Ausblick: Große Events in Düsseldorf bis April 2027/);
+    schalter.highlights = true;
+    try {
+      expect(String((await generateMetadata()).title)).toMatch(/^Ausblick & Highlights: Große Events in Düsseldorf bis April 2027/);
+    } finally {
+      schalter.highlights = false;
+    }
   });
 
   it("Metadaten ohne searchParams: Canonical /ausblick, indexierbar", async () => {

@@ -22,6 +22,11 @@ export function istOnline(e: DddEvent): boolean {
   return ONLINE.test(e.ort) || ONLINE.test(e.titel);
 }
 
+/** Nennt der Ortsname selbst „online“ o. Ä.? (Ohne Titel – „Digital – nicht egal“ in der Zentralbibliothek ist ein Saal.) */
+export function ortIstOnline(ort: string): boolean {
+  return ONLINE.test(ort);
+}
+
 function hash(text: string): number {
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
