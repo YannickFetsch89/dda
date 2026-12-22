@@ -3,14 +3,14 @@
 // nach Monaten, Filter Kategorie. Nur Quellen mit Rang 1–2, Orte mit Ortsseite und große Events; gleiche Titel am
 // gleichen Ort gebündelt (lib/ausblick.ts).
 // Seit Plan Sitemap-Indexierung 6a (E12): Die Liste wird nur einmal gerendert (vorher Standardansicht als
-// Suspense-Fallback plus Filter-Variante, 2,6 MB). Der Kategorie-Filter läuft im Browser (components/ausblick-filter.tsx);
-// die Seite liest keine searchParams, /ausblick? steht in ROBOTS_GESPERRT, das Canonical zeigt auf /ausblick.
+// Suspense-Fallback plus Filter-Variante, 2,6 MB). Der Filter (Kategorien und Monate, Mehrfachauswahl, Plan
+// Ausblick-Highlights 7b U10) läuft im Browser (components/ausblick-filter.tsx); die Seite liest keine searchParams,
+// /ausblick? steht in ROBOTS_GESPERRT, das Canonical zeigt auf /ausblick.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AusblickFilter } from "@/components/ausblick-filter";
 import { EventKarte, Icon, Leer } from "@/components/karten";
 import { ausblickKategorien, ausblickLaden, ausblickMonate, termineHinweis } from "@/lib/ausblick";
-import { filterRegeln } from "@/lib/ausblick-filter";
 import { monatName } from "@/lib/datum";
 import { jsonLdText } from "@/lib/json-ld";
 import { kategorie as kategorieInfo } from "@/lib/kategorien";
@@ -33,6 +33,13 @@ const PFAD = "/ausblick";
 function seitenTitel(letzter: string | null, mitHighlights: boolean): string {
   const vorne = mitHighlights ? "Ausblick & Highlights" : "Ausblick";
   return letzter ? `${vorne}: Große Events in Düsseldorf bis ${monatName(letzter)}` : `${vorne}: Große Events in Düsseldorf`;
+}
+
+/** Karten je Kategorie in einem Monat (Monats- und Kategorie-Chips des Filters, 7b U10) */
+function zaehlen(termine: { kategorie: string }[]): Record<string, number> {
+  const z: Record<string, number> = {};
+  for (const e of termine) z[e.kategorie] = (z[e.kategorie] ?? 0) + 1;
+  return z;
 }
 
 const SPRUNG_ZIELE = [
@@ -81,14 +88,14 @@ export default async function Ausblick() {
   // Seit 22.12. (7b) ist die Seite zweigeteilt: oben die Highlights auf der dunklen Bühne, unten die Liste mit Filter.
   const highlights = (await mitHighlights(eintraege.length > 0)) ? await highlightsDaten(heute, eintraege) : null;
   const titel = seitenTitel(letzter, !!highlights);
+  const monate = ausblickMonate(eintraege.map((x) => x.e), heute);
   const jsonLd = eventListeJsonLd(SITE_URL, titel, [{ name: "Start", pfad: "/" }, { name: "Ausblick", pfad: PFAD }], eintraege.map((x) => x.e));
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(jsonLd) }} />
-      <style dangerouslySetInnerHTML={{ __html: filterRegeln(kategorien.map((k) => k.slug)) }} />
       <EventsUmschalter aktiv="ausblick" />
-      <section className="wk-hero">
+      <section className={highlights ? "wk-hero ab-hero" : "wk-hero"}>
         <div className="container">
           <span className="overline overline--gold">Zum Vormerken</span>
           <h1 className="d">{titel}</h1>
@@ -117,12 +124,16 @@ export default async function Ausblick() {
           {highlights && eintraege.length > 0 && (
             <div className="ab-teilkopf">
               <h2 className="d">Alle großen Events, Monat für Monat</h2>
-              <p>Jedes Konzert, jede Show, jedes Spiel in den nächsten Monaten – nach Kategorie filterbar.</p>
+              <p>Jedes Konzert, jede Show, jedes Spiel in den nächsten Monaten – nach Kategorie und Monat filterbar.</p>
             </div>
           )}
           {eintraege.length ? (
-            <AusblickFilter pfad={PFAD} gesamt={eintraege.length} kategorien={kategorien.map((k) => ({ ...k, name: kategorieInfo(k.slug).name }))}>
-              {ausblickMonate(eintraege.map((x) => x.e), heute).map((g) => {
+            <AusblickFilter
+              pfad={PFAD}
+              kategorien={kategorien.map((k) => ({ slug: k.slug, name: kategorieInfo(k.slug).name }))}
+              monate={monate.map((g) => ({ schluessel: g.schluessel, kategorien: zaehlen(g.termine) }))}
+            >
+              {monate.map((g) => {
                 // Mit Abschnittsüberschrift darüber sind die Monate h3 (7b U6)
                 const Ueberschrift = highlights ? "h3" : "h2";
                 return (
@@ -130,7 +141,7 @@ export default async function Ausblick() {
                     key={g.schluessel}
                     className="sektion"
                     aria-labelledby={`ab-${g.schluessel}`}
-                    data-kategorien={[...new Set(g.termine.map((e) => e.kategorie))].join(" ")}
+                    data-monat={g.schluessel}
                   >
                     <div className="sektionskopf">
                       <Ueberschrift className="d" id={`ab-${g.schluessel}`}>{g.monat}</Ueberschrift>

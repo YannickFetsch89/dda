@@ -3206,6 +3206,16 @@ p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
 @media (min-width: 768px) { .ab-teilkopf h2 { font-size: 34px; } }
 @media (min-width: 1200px) { .ab-teilkopf h2 { font-size: 40px; } } /* über den Monats-h3 (34 px) */
 .ab-seite .ausblick-filter { margin-top: 16px; }
+/* Seitenkopf hellgrau (U9): die dunkle Bühne bleibt die einzige dunkle Fläche */
+.ab-hero { background: var(--ddd-disabled-bg); color: var(--ddd-text); border-bottom: 1px solid var(--ddd-border); }
+.ab-hero p { color: var(--ddd-text-muted); }
+.ab-hero p a { color: var(--ddd-link); font-weight: 600; }
+.ab-hero .overline--gold { color: #8a6d1f; }
+:root[data-theme="dark"] .ab-hero .overline--gold { color: var(--ddd-gold); }
+/* Filter der Liste: zwei Zeilen, Kategorien und Monate, Mehrfachauswahl (U10) */
+.ausblick-filter { flex-direction: column; align-items: stretch; gap: 12px; }
+.ausblick-filter__zeile { display: flex; flex-wrap: wrap; gap: 8px; }
+.ausblick-filter__zeile + .ausblick-filter__zeile { padding-top: 12px; border-top: 1px solid var(--ddd-border); }
 .hl-hinweis { font-size: 13.5px; color: var(--ddd-on-navy-muted); margin: 0 0 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .hl-hinweis a { color: var(--ddd-gold); font-weight: 600; text-decoration: underline; }
 .hl-grund { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: var(--r-xs); padding: 2px 7px; }
