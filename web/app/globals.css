@@ -3208,9 +3208,10 @@ p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
 .ab-seite .ausblick-filter { margin-top: 16px; }
 /* Seitenkopf hellgrau (U9): die dunkle Bühne bleibt die einzige dunkle Fläche */
 .ab-hero { background: var(--ddd-disabled-bg); color: var(--ddd-text); border-bottom: 1px solid var(--ddd-border); }
-.ab-hero p { color: var(--ddd-text-muted); }
-.ab-hero p a { color: var(--ddd-link); font-weight: 600; }
-.ab-hero .overline--gold { color: #8a6d1f; }
+/* Kontrast ≥ 4,5:1 auf #edf0f4 (Cursor-Prüfung Feinschliff, Befund 1): Text 10,5:1, Link 6,9:1, Goldzeile 6,0:1 */
+.ab-hero p { color: var(--ddd-text-body); }
+.ab-hero p a { color: var(--ddd-filter-fg); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.ab-hero .overline--gold { color: #6f5718; }
 :root[data-theme="dark"] .ab-hero .overline--gold { color: var(--ddd-gold); }
 /* Filter der Liste: zwei Zeilen, Kategorien und Monate, Mehrfachauswahl (U10) */
 .ausblick-filter { flex-direction: column; align-items: stretch; gap: 12px; }

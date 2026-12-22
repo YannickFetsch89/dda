@@ -4,7 +4,7 @@
 // mit JavaScript schreibt ein Klick die Auswahl per history.replaceState in die Adresse, und die Komponente blendet
 // Karten (data-kategorie) und Monate (data-monat) der vom Server gelieferten Liste aus. Die Liste kommt als children
 // und wird nur einmal ausgeliefert.
-import { Fragment, useEffect, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import {
   AUSBLICK_FILTER_EREIGNIS,
   auswahlAusSuche,
@@ -48,8 +48,16 @@ export function AusblickFilter({ pfad, kategorien, monate, children }: {
   const mZahlen = monatZahlen(monate, auswahl.kategorien);
   const auswahlText = `${auswahl.kategorien.join(",")}|${auswahl.monate.join(",")}`;
 
-  // Karten und Monate der Liste aus- und einblenden (nur im Browser; ohne Auswahl alles sichtbar)
+  // Adresse an die bereinigte Auswahl angleichen, wenn eine geladene Adresse unbekannte oder unverträgliche Werte
+  // enthält (Cursor-Prüfung Feinschliff, Befund 2); ohne Ereignis, die Auswahl selbst ändert sich dadurch nicht
+  const soll = auswahlHref(pfad, auswahl);
   useEffect(() => {
+    if (suche && `${pfad}${suche}` !== soll) window.history.replaceState(window.history.state, "", soll + window.location.hash);
+  }, [suche, pfad, soll]);
+
+  // Karten und Monate der Liste aus- und einblenden (nur im Browser; ohne Auswahl alles sichtbar). Layout-Effekt:
+  // ausgeblendet vor dem Zeichnen, damit die volle Liste nach der Hydration nicht kurz aufblitzt (Cursor-Hinweis)
+  useLayoutEffect(() => {
     const liste = listeRef.current;
     if (!liste) return;
     const [k, m] = auswahlText.split("|");

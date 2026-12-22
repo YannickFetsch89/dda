@@ -336,6 +336,11 @@ Seitengröße weiter ≤ 150 kB gzip. Vor dem Push Cursor-Prüfung der Umsetzung
   mit Mehrfachauswahl für Kategorien und Monate (`lib/ausblick-filter.ts` neu geschrieben, Ausblenden per Skript statt
   CSS-Regeln, `data-monat` an den Monaten statt `data-kategorien`). Tests 1.333 grün, Build ok, 130,3 kB gzip
   (ein erster Build lief in einen Supabase-Timeout und rendert nur den Fernpool, der zweite war sauber). Prüfung A11.
+- 22.12.2026: Cursor A11 „pushfähig: nein“ (`docs/cursor-pruefung-ausblick-feinschliff-2026-12-22.md`): Befund 1 (mittel,
+  Kontrast im hellen Kopf) mit dem Ersatztext behoben (Text `--ddd-text-body`, Link `--ddd-filter-fg` unterstrichen,
+  Goldzeile `#6f5718`); Befund 2 (niedrig) behoben: eine geladene Adresse wird an die bereinigte Auswahl angeglichen
+  (replaceState, Anker bleibt). Hinweis „kurzes Aufblitzen“: Ausblenden jetzt im Layout-Effekt. Tests 1.333 grün,
+  Build ok, 130,3 kB gzip. Nachprüfung A12.
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -605,6 +610,18 @@ Abschnitt 7b von docs/plan-ausblick-highlights-2026-12-18.md (Diff: git diff 47f
 Nichts ändern außer dem Bericht, nicht pushen. Tests: cd web; npx vitest run; npx tsc --noEmit; npm run build
 Bericht nach docs/cursor-pruefung-ausblick-feinschliff-2026-12-22.md, Befunde mit Schwere, Datei:Zeile, Ersatztext, am
 Ende „pushfähig: ja/nein“.
+```
+
+## Anhang A12 – Nachprüfung Befunde 1–2 zum Feinschliff (22.12.)
+
+```text
+Prüfe im Projekt DiesDasDüsseldorf (C:\Claude_DDD) auf dem lokalen Branch claude/highlights nur, ob die Befunde 1 und 2
+aus docs/cursor-pruefung-ausblick-feinschliff-2026-12-22.md richtig eingearbeitet sind (Diff: git diff 02865f1..claude/highlights)
+und nichts Neues kaputt geht: Kontraste .ab-hero in web/app/globals.css (hell und dunkel), Angleichen der Adresse und
+Layout-Effekt in web/components/ausblick-filter.tsx (keine Schleife, Anker bleibt, ohne Parameter keine Änderung).
+Nichts ändern außer dem Bericht, nicht pushen. Tests: cd web; npx vitest run; npx tsc --noEmit; npm run build
+Bericht als Abschnitt „Nachprüfung“ an docs/cursor-pruefung-ausblick-feinschliff-2026-12-22.md anhängen, am Ende
+„pushfähig: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)
