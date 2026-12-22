@@ -1,7 +1,6 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 19 – Cursor Runde 17 (AD1 mittel, AD2–AD7 niedrig) zusätzlich zu Runde 18 eingearbeitet,
-Cursor-Prüfung der Runden 18 und 19 (Anhang P) ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** Runde 20 – Cursor Runden 18/19 „umsetzungsreif: ja“, AE1 (niedrig) eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -611,7 +610,8 @@ machte alle ≈ 2.000 Event-Seiten auf einmal kalt. Festlegung:
 
 ## 6. Schritte
 
-**Schritt 0 – Messen (nichts live).** Live-Baseline und lokale Messung je Routen-Typ nach E1 (inkl. Proxy-Zeit).
+**Schritt 0 – Messen (nichts live).** Live-Baseline und lokale Messung je Routen-Typ nach E1 (inkl. Proxy-Zeit),
+zusätzlich `/ausstellungen` (E13, Cursor AE1).
 Ergebnis als Tabelle in die Historie; danach Rückfrage, ob E13 so bleibt.
 
 **Schritt 1 – Kartendatei (E6).** `Disallow: /karte/` und Cache-Kopf. Tests in `tests/robots.test.ts`: neuer Fall
@@ -1499,3 +1499,7 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   AD2–AD7 niedrig, alle am Code bestätigt. Runde 19 eingearbeitet (Anhang P): Metadaten-Tabelle, Slug-Tag-Test nur
   Gruppen 1–3, Club in der Pool-Regel, K3 um Guide-Details, Bestätigungsliste Spike, Wurf für `/tag` in der Route; AD7
   war durch V1 schon gelöst. Prompt in Anhang P deckt Runden 18 und 19 ab.
+- 22.12.2026: Cursor-Nachprüfung Runden 18/19 (`docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan-2026-12-21.md`):
+  **„umsetzungsreif: ja“** – H1–H4, V1, AD1–AD7 eingearbeitet, Metadaten-Tabelle vollständig, V1 trifft `event:slug:` und
+  `event:id:`, Gruppe 1 kann mit Etappe A allein live gehen. AE1 niedrig (Schritt 0 ohne `/ausstellungen`) eingearbeitet.
+  Plan wartet auf Freigabe (inkl. V1 und E14).
