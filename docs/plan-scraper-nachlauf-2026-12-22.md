@@ -152,6 +152,8 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 | P2 | Cursor | 6 | mittel | Schritt 6, F1 | Spielzeit desselben Laufs kommt nach den Vorstellungen (Quellenreihenfolge); Hinweis nur im Lauf, nicht im Speicher-Rückfall/SQL; F1 nennt noch „ab 10 Uhr“ | behoben: zweiter Durchgang nach dem Hauptdurchgang, gemeinsame Hinweis-Funktion für Lauf, Rückfall und SQL; F1 angeglichen |
 | P3 | Cursor | 7 | mittel | Schritt 6 | Hinweis bestehender Spielzeiten wird nie ergänzt (`uhrzeit_hinweis` nur wenn leer); gemischte Vorstellungen und vereinigte Quellen im zweiten Durchgang nicht festgelegt; `spannen_treffer` trifft die Titel nicht | behoben: Ergebnis des zweiten Durchgangs festgelegt (Vorstellung fällt weg, vereinigte Quellen, Hinweis), Regel-Hinweis wird beim Speichern vereinigt; `spannen_treffer` bleibt unbeteiligt |
 | P4 | Cursor | 8 | niedrig | Schritt 6 | Beim Speichern liegt der neue Hinweis als Text vor, `vorstellungen_hinweis` erwartet Zeiten | behoben: `vorstellungen_zeiten(hinweis)` liest die Zeiten aus der festen Form |
+| U1 | Cursor (Umsetzung 1–4) | 1 | niedrig | Schritt 1 | Ist die FFT-Startseite nicht abrufbar, lädt der Scraper keine Folgemonate | behoben: Folgemonate werden trotzdem geladen, Warnzeile; Test |
+| U1 | Cursor (Umsetzung 1–4) | 2 | niedrig | Schritt 4 | Kein Test prüft die echte Grenze 400 | behoben: Test mit 405 geänderten Seiten lädt genau 400 |
 
 ## Anhang D: Umsetzungsnotizen
 
@@ -171,3 +173,4 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 - 22.12.2026: Nachprüfung 2 „baufertig: nein“ (Befund 7 neu, mittel); eingearbeitet.
 - 22.12.2026: Nachprüfung 3: baufertig (Schritte 1–5 und 6); Befund 8 (niedrig) eingearbeitet. Bau beginnt mit Schritten 1–4.
 - 22.12.2026: Schritte 1–4 gebaut (Anhang D, D1–D4); Python 1.474 grün, Gegenprobe je Fix rot. Cursor-Prüfung der Umsetzung vor dem Push.
+- 22.12.2026: Cursor-Prüfung der Umsetzung 1–4 „pushfähig: ja“ (`docs/cursor-pruefung-scraper-nachlauf-schritte-1-4-2026-12-22.md`), Befunde 1–2 (niedrig) behoben. Push wartet auf den Deploy der Sitzung „Sitemap aufteilen“.

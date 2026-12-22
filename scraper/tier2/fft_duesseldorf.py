@@ -625,24 +625,26 @@ def scrape() -> list[dict]:
     logger.info("Starte Scraper: %s", QUELLE_NAME)
 
     try:
+        events: list[dict] = []
         html = seite_abrufen(PROGRAMM_URL, logger)
         if html is None:
-            return []
+            # Folgemonate trotzdem laden (Cursor-Prüfung Schritte 1–4, Befund 1)
+            logger.warning("%s: Spielplan des laufenden Monats nicht abrufbar – lade nur Folgemonate", QUELLE_NAME)
+        else:
+            soup = BeautifulSoup(html, "html.parser")
 
-        soup = BeautifulSoup(html, "html.parser")
+            events = _events_aus_json_ld(soup, heute)
+            logger.info("JSON-LD: %d Events gefunden", len(events))
 
-        events = _events_aus_json_ld(soup, heute)
-        logger.info("JSON-LD: %d Events gefunden", len(events))
+            if not events:
+                logger.warning("JSON-LD leer – versuche __NEXT_DATA__")
+                events = _events_aus_next_data(soup, heute)
+                logger.info("Next.js: %d Events gefunden", len(events))
 
-        if not events:
-            logger.warning("JSON-LD leer – versuche __NEXT_DATA__")
-            events = _events_aus_next_data(soup, heute)
-            logger.info("Next.js: %d Events gefunden", len(events))
-
-        if not events:
-            logger.warning("Next.js leer – versuche HTML-Fallback")
-            events = _events_aus_html(soup, heute)
-            logger.info("HTML-Fallback: %d Events gefunden", len(events))
+            if not events:
+                logger.warning("Next.js leer – versuche HTML-Fallback")
+                events = _events_aus_html(soup, heute)
+                logger.info("HTML-Fallback: %d Events gefunden", len(events))
 
         # Folgemonate bis zum Fensterende (seite_abrufen wartet je Abruf 2 s)
         for erster in folgemonate(heute, enddatum):
