@@ -1,7 +1,8 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
 **Stand:** 22.12.2026 · **Status:** Runde 10 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2, Cursor-Gesamturteil und zwei
-eigene Gesamtprüfungen eingearbeitet, Cursor-Gesamtprüfung Runde 10 (Anhang H) ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+eigene Gesamtprüfungen und Cursor-Gesamtprüfung Runde 10 (W1–W6) eingearbeitet, Cursor-Nachprüfung Runde 11 (Anhang I)
+ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -42,7 +43,9 @@ Entscheidung „volles HTML“. Die Daten-Lader sind gecacht (`"use cache"`, Eve
 expire 3600`), die Rechenarbeit beim Rendern (Filtern über den Event-Pool, Nachbarn, Guide-Links, JSON-LD, ~150 KB
 HTML) fällt aber jedes Mal an. Googlebot ruft fast nur selten besuchte Detailseiten ab und trifft immer den langsamen Weg.
 Weitere Gründe für Dynamik je Route: `searchParams` oben (Startseite, `/entdecken`), `searchParams` in Suspense
-(`/orte/[slug]?saal=`), `connection()` für „heute geöffnet“ (Guide-Details, Weihnachtsmärkte).
+(`/orte/[slug]?saal=`), `connection()` für „heute geöffnet“ (Guide-Details über `Oeffnungszeiten` in
+`components/ort-detail.tsx`; die Weihnachtsmarkt-Details rechnen den Zustand schon im Browser, `wm-zustand.tsx`,
+`connection()` steht dort nur auf der Übersicht, die außerhalb dieses Plans bleibt, E13).
 
 ## 3. Ziele
 
@@ -165,7 +168,8 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   (`propagateCacheLifeAndTagsToRevalidateStore`, `collectResult`). Wird **irgendein** Tag eines Eintrags mit
   `{ expire: 0 }` verworfen, ist der nächste Abruf blockierend (`areTagsExpired`). Regel deshalb: **Ein Tag, der an
   einer gespeicherten Seite hängen kann, wird nur mit `'max'` verworfen – außer den Einzel-Tags je Datensatz (E5).**
-  Erlaubt mit `{ expire: 0 }` bleiben: `event-<id>`, `event-seite-<id>`, `ort-<id>`, `ort-seite-<id>`, `event-bild-<id>`,
+  Erlaubt mit `{ expire: 0 }` bleiben: `event-<id>`, `event-seite-<id>`, `ort-<id>`, `ort-seite-<id>`,
+  `event-slug-<slug>`, `ort-slug-<slug>` (Slug-Tag, siehe E5), `event-bild-<id>`,
   `ort-foto:<slug>` (nur in Bild-Routen genutzt), `magazin` (nach dem Umbau unten an keiner gespeicherten Seite mehr),
   `stadtereignisse` (lädt keine Seite der Gruppen 1–4). **Einzige Ausnahme für die Sammel-Tags `events`/`orte`:** der
   Notfall-Rückfall aus E5 (IDs nicht ermittelbar), gekapselt in **einer** Funktion `sammelTagNotfall(tag, grund)` in
@@ -278,13 +282,29 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   stehende Events dieselbe Seite bekommen wie heute. Vergleichstest: Event im Pool, vergangenes Event außerhalb des
   Pools, abgelehntes Event (→ `null`), unbekannter Slug (→ `null`), Lesefehler (→ wirft).
   **Reihen** (Gruppe 3, `/reihe/[slug]`, `reiheLaden`): Hauptdatensatz mit Fehlerunterscheidung nach E4 (Cursor S4);
-  die Reihe wird im Admin nicht direkt bearbeitet, ihr Inhalt kommt aus Events, daher kein eigener Admin-Tag – die Seite
-  trägt über die innere Grenze den Sammel-Tag `events` und gilt als „andere Seite“ (≈ 10 Minuten).
+  die Reihe wird im Admin nicht direkt bearbeitet, ihr Inhalt kommt aus Events, daher kein eigener Admin-Tag.
+  `reiheLaden` setzt heute kein `cacheTag` (`lib/reihen.ts` Z. 27–30) und bekommt ausdrücklich `cacheTag("events")`
+  (Cursor W6); damit gilt die Seite als „andere Seite“ (≈ 10 Minuten), unabhängig davon, was `rahmenDaten()` lädt.
   **Gruppe 4** (Kategorie-, Unterkategorie-, Stadtteil-, Guide-Stadtteil-, Tagesseiten) sind Listenseiten ohne eigenen
   Datensatz; sie hängen nur an den Sammel-Tags.
   Nachbarn, ähnliche Events, Programm und „in der Nähe“ kommen weiter aus den Listen.
 - **Seiten-Tag** an der gespeicherten Komponente (E4), ebenfalls nach ID: `event-seite-<id>`, `ort-seite-<id>` (gesetzt, sobald der
   Einzel-Lader die ID kennt). Ändert sich der Slug, trägt der alte Eintrag dieselbe ID und wird mit verworfen.
+- **Slug-Tag** (Cursor W1): Die gespeicherte Komponente setzt als **erste Anweisung**, vor jedem Laden und damit vor
+  einem möglichen `notFound()`, `cacheTag("event-slug-<slug>")` bzw. `cacheTag("ort-slug-<slug>")` aus dem URL-Slug
+  (auf 256 Zeichen gekürzt; bei Orten derselbe Tag auf `/orte/[slug]` und allen Guide-Details). So trägt auch ein
+  möglicher 404-Eintrag einen Tag, den eine Admin-Änderung treffen kann – **unabhängig** vom Ergebnis von Spike
+  Punkt 11 (der misst, ob ein solcher Eintrag überhaupt entsteht). Wann eine 404 entstehen kann: Der Proxy beantwortet
+  unbekannte Slugs vorher selbst mit 404 (Fehltreffer 2 Minuten gemerkt, `FEHLT_MS`); die Seite rendert eine 404 nur,
+  wenn der Proxy die Adresse kennt, der Einzel-Lader aber nicht (z. B. Event gerade abgelehnt, Proxy-Treffer noch
+  gemerkt, `TREFFER_MS`). Verworfen wird der Slug-Tag mit `{ expire: 0 }` (alter **und** neuer Slug, falls er sich
+  ändert) in:
+  - `events/[id]` bei jeder Aktion (die Route liest `slug` schon, Z. 16/52), u. a. Ablehnen und Wiederfreigeben;
+  - `orte/[id]` bei jeder Aktion (liest `bisher.slug`, Z. 118), u. a. Schließen, Sichtbarkeit, Club-/Typ-Wechsel;
+  - `protokoll` bei Rückgängig für Events (Abfrage `EVENT_SPALTEN` enthält `slug`) und für Orte (die Abfrage Z. 73 liest
+    heute kein `slug` – wird ergänzt).
+  Die übrigen Routen (Vorschläge, Meldungen, Empfehlungen) machen keine Seite wieder sichtbar und brauchen ihn nicht;
+  `meldungen` `freigeben` erzeugt ein neues Event, dessen Slug der Proxy bis dahin selbst mit 404 beantwortet hat.
 - **Admin-Routen** – alle sieben, die heute einen Sammel-Tag leeren. Für jede **geänderte** ID werden Daten-Tag und
   Seiten-Tag mit `{ expire: 0 }` verworfen; die Sammel-Tags `events`/`orte` künftig mit `'max'`. Herkunft der IDs
   (Cursor R4/S3):
@@ -340,8 +360,9 @@ Lücke). Abweichung von der Schalter-Regel in CLAUDE.md. Das Vorwärmen (E11) be
 
 **E10 – Speicher und Deploy** (Cursor P8, korrigiert). Next legt die erzeugten Seiten auf der Platte im aktiven
 Build-Ordner ab (`.next-a` oder `.next-b`; genauer Pfad wird im Spike ermittelt) und hält bis zu 50 MB davon zusätzlich
-im Speicher. Schätzung: 3.300 Adressen × ≈ 200 KB (HTML + Datenpaket) ≈ 0,7 GB je Ordner. Beide Ordner liegen
-gleichzeitig auf dem Server (der vorige als Rückfall), also ≈ 1,4 GB bei 37 GB frei. `deploy.yml` löscht vor dem Build nur
+im Speicher. Schätzung: ≈ 3.000 Detailseiten (wie E11; die Sitemap hat 3.350 Adressen inkl. Übersichten) × ≈ 200 KB
+(HTML + Datenpaket) ≈ 0,6 GB je Ordner. Beide Ordner liegen gleichzeitig auf dem Server (der vorige als Rückfall),
+also ≈ 1,2 GB bei 37 GB frei. Seiten vergangener Events bleiben bis zum nächsten Deploy liegen (wenige MB je Woche). `deploy.yml` löscht vor dem Build nur
 den alten Ordner `.next`; `next build` leert den Zielordner bis auf `cache` (Plan Deploy ohne Lücke, E9) – zur Laufzeit
 erzeugte Seiten des Zielordners verschwinden dabei. **Nach jedem Umschalten startet der neue Ordner ohne die zur
 Laufzeit erzeugten Seiten** (nur die Startmenge ist da); jede Adresse ist bis zu ihrem ersten Abruf oder bis zum
@@ -371,8 +392,16 @@ Abruf gespeichert (langsam ist nur dieser erste Abruf, wie heute).
   Die Sitemap-Gruppen (`web/lib/sitemap.ts`: `seiten`, `tage`, `stadtteile`, `guides`, `weihnachtsmaerkte`, `orte`,
   `magazin`, `reihen`, `events`, `ausblick`) heißen anders als die Gruppen 1–4 aus E13 und mischen umgestellte
   Detailseiten mit Hub-Adressen (Gesamturteil 22.12.). Deshalb: alle Teil-Sitemaps außer `magazin` lesen und nur
-  Adressen abrufen, deren Pfad zu einer **umgestellten Route aus E13** passt (feste Musterliste im Skript, nach jeder
-  Gruppe aus Schritt 2/3 erweitert; Test im Trockenlauf mit Beispieladressen je Muster und je Hub). **`events` und
+  Adressen abrufen, deren Pfad zu einer **umgestellten Route aus E13** passt. Feste Musterliste im Skript (`grep -E`,
+  ganze Pfade verankert; nur die Gruppen, die schon live sind):
+  - Gruppe 1: `^/event/[^/]+/[^/]+$`
+  - Gruppe 2: `^/orte/[^/]+$`, `^/guides/(restaurants-cafes|kneipen-bars|clubs|spielplaetze|weihnachtsmaerkte)/[^/]+$`
+  - Gruppe 3: `^/reihe/[^/]+$`
+  - Gruppe 4: `^/kategorie/[^/]+(/[^/]+)?$`, `^/stadtteil/[^/]+$`, `^/tag/[0-9]{4}-[0-9]{2}-[0-9]{2}$`,
+    `^/guides/(restaurants-cafes|kneipen-bars|clubs|spielplaetze)/stadtteil/[^/]+$`
+  Nicht getroffen (gewollt): `/orte`, `/guides`, die fünf Guide-Übersichten, `/stadtteile`, `/heute`, `/morgen`,
+  `/wochenende`, `/kostenlos`, `/entdecken`, `/ausblick`, Startseite, Magazin. Ein Guide-Detail mit zwei Abschnitten
+  (`…/stadtteil/<slug>`) trifft das Detail-Muster nicht, nur das Stadtteil-Muster. **`events` und
   `ausblick` gehören beide zu Gruppe 1.** Abruf: eine Anfrage gleichzeitig, 1 s Pause, Zeitlimit 15 s; ein kalter erster Abruf braucht
   heute 0,3–0,65 s. Kein eigener `X-DDD-Bereich`-Kopf nötig (ohne Kopf gilt eine Anfrage als Website,
   `web/lib/admin/bereich.ts`). Die Guide-Bremse im Proxy (`lib/bremse.ts`, 120 Abrufe je Minute und Absender; direkte
@@ -427,7 +456,7 @@ Erfolgsmessung (Schritt 6) vorliegt.
 - **F3:** Einverstanden, `/karte/` per robots.txt für Suchmaschinen zu sperren (die Karte selbst bleibt für Besucher)?
   **Antwort 21.12.: ja.**
 - **F4 (neu):** Nach jedem Deploy ruft der Server alle Detailseiten der Sitemap einmal selbst ab (E11), etwa 80 Minuten
-  lang, eine Seite pro Sekunde. Das kostet etwa einen halben Prozessorkern, solange es läuft. Einverstanden?
+  lang (später genauer: ≈ 75 Minuten für ≈ 3.000 Detailseiten, E11), eine Seite pro Sekunde. Das kostet etwa einen halben Prozessorkern, solange es läuft. Einverstanden?
   **Antwort 21.12.:** Nach jedem Deploy ergibt bei mehreren Deploys am Tag wenig Sinn; stattdessen einmal am Tag nachts.
   → E11 umgestellt auf einen nächtlichen Lauf.
 - **F5 (neu):** Zwei kleine Folgen für die Aktualität (E4, E5), einverstanden?
@@ -496,10 +525,11 @@ Lokal mit Produktions-Build messen und protokollieren:
 11. **Gespeicherte 404:** Was speichert Next, wenn die gespeicherte Komponente zur Laufzeit `notFound()` wirft (lokal
     über die Test-Route aus Punkt 7 mit einem Slug, den der Proxy durchlässt und der Einzel-Lader verneint)? Gemessen:
     Status, ob ein Eintrag in der Ablage entsteht, seine Lebensdauer und Tags. Hintergrund: Ein im Admin abgelehntes und
-    später wiederhergestelltes Event (Protokoll „Rückgängig“) darf nicht 14 Tage 404 bleiben. Entsteht ein Eintrag ohne
-    ID-Tag, bekommt die Seite zusätzlich einen Slug-Tag (`event-slug-<slug>` bzw. `ort-slug-<slug>`), den die
-    Admin-Routen beim Wiederherstellen mit `{ expire: 0 }` verwerfen (Liste in E4 entsprechend erweitert); Ergebnis und
-    Entscheidung in die Historie.
+    später wiederhergestelltes Event (Protokoll „Rückgängig“) darf nicht 14 Tage 404 bleiben. Der Slug-Tag (E5) ist
+    schon gesetzt, bevor `notFound()` greift; geprüft wird, dass ein entstehender 404-Eintrag ihn trägt und dass
+    `revalidateTag("event-slug-<slug>", { expire: 0 })` über die Test-Route den nächsten Abruf neu erzeugt. Ergebnis in
+    die Historie; entsteht gar kein Eintrag, bleibt der Slug-Tag trotzdem (kostet nichts, schützt bei künftigen
+    Next-Versionen).
 12. **Build-Dauer** auf dem lokalen Rechner vorher/nachher (Startmenge ≤ 50 je Route wird beim Build erzeugt); in
     Schritt 3 je Gruppe erneut, auf dem Server beim ersten Deploy (Deploy-Log). Wächst sie um mehr als 2 Minuten,
     Startmenge der Gruppe verkleinern.
@@ -511,7 +541,8 @@ sauber umsetzen mit Tests (u. a. `tests/seiten-speicher.test.ts` für Seite, `ge
 **Schritt 3 – Übertragen (E13, Gruppen 2–4).** Je Gruppe gleiche Umsetzung; Öffnungszeiten nach E3 in den Browser
 (mit Test fester Uhr), Saal-Chips als Knöpfe; ganze Seite in der gespeicherten Komponente (E4); Einzel-Lader bzw.
 `reiheLaden` mit Fehlerunterscheidung (E4/E5, Vergleichstest Liste ↔ Einzel-Lader inkl. `auch_club` und unsichtbarem
-Club);
+Club; der Event-Vergleichstest aus E5 entsteht schon mit Schritt 2); Slug-Tag je Route und in den drei Admin-Routen
+(E5, Tests);
 Layouts auf dem Weg zur Route geprüft (E4); Suspense-Grenzen je Route in die Historie (Inhalt → gespeichert,
 Uhrzeit → Browser); Admin-Routen nach E5 (alle sieben, ID-Herkunft je Route und Aktion gegen den Code geprüft, Tests
 für die gesetzten Tags inkl. `bild_fokus` und `bisher`); Magazin-Routen um `magazin-verweise` (`'max'`) ergänzt; Test
@@ -521,7 +552,9 @@ Commit je Gruppe.
 
 **Schritt 4 – Nächtliches Vorwärmen (E11).** `web/deploy/vorwaermen.sh` mit Trockenlauf-Skript
 `web/deploy/vorwaermen-trockenlauf.sh` (Sperre mit lebendem/totem Prozess, Tagesmarke, Notaus, Ordnerwechsel,
-Fehlerquote – ohne echte Abrufe), Workflow `.github/workflows/vorwaermen.yml` (zwei Zeitpläne + Zeitfenster-Prüfung,
+Fehlerquote – ohne echte Abrufe; **Muster-Test** (Cursor W2): je Muster aus E11 eine Detailadresse, die getroffen wird,
+und je Übersicht eine, die nicht getroffen wird – mindestens `/guides/clubs` gegen `/guides/clubs/<slug>`,
+`/guides/clubs/stadtteil/<slug>`, `/stadtteile` gegen `/stadtteil/<slug>`, `/orte` gegen `/orte/<slug>`), Workflow `.github/workflows/vorwaermen.yml` (zwei Zeitpläne + Zeitfenster-Prüfung,
 von Hand mit „erzwingen“), GitHub-Variable `VORWAERMEN_AKTIV`, Notaus `~/bin/vorwaermen-aus`. Erst nach Schritt 2/3 live,
 sonst wärmt es nichts. Erster Lauf von Hand: Log wächst nach Ende des Workflows weiter (Jail), Anzahl, Fehler, Dauer,
 Abbruchgrund.
@@ -565,6 +598,11 @@ Je umgestellter Gruppe, live:
   bleibt `stale-while-revalidate=1209000`. Nach einer echten Magazin-Korrektur im Admin bleibt eine andere Event-Seite
   schnell (`HIT`/`STALE`), der neue Verweis erscheint spätestens etwa 10 Minuten nach dem ersten Abruf.
 - **Reihen:** Ein Lesefehler speichert keine 404 (lokal wie Spike Punkt 9 an einer Reihe geprüft).
+- **Ferne Event-Seite** (Cursor W4): eine Event-Seite hinter Tag 60 aus der Sitemap `ausblick` – erster Abruf voll
+  (weitere Uhrzeiten bzw. ähnliche Events im HTML), zweiter `HIT` mit dem Kopf aus E4.
+- **Wiederherstellen** (Cursor W4): ein Test-Event nach Absprache im Admin ablehnen, Seite abrufen (404), im Protokoll
+  rückgängig machen → die Seite ist beim nächsten Abruf wieder da (Slug-Tag, E5). Die Event-Seite ist dabei gezielt
+  verworfen; andere Seiten bleiben schnell.
 - **Karte:** robots.txt enthält `Disallow: /karte/`; `/karte/region.pmtiles` ohne Googlebot-Kennung weiter HTTP 200
   mit `max-age=86400`; URL-Prüfung „Live-Test“ einer Guide-Seite: Seite abrufbar, Text und Canonical da (gesperrte
   `/karte/`-Dateien als blockierte Ressource sind erwartet, Cursor P9).
@@ -833,6 +871,41 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung8-crawl-geschwindigkeit-plan-
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang I – Nachprüfung für Cursor (Plan, Runde 11)
+
+Runde 10: Prompt Anhang H, Ergebnis `docs/cursor-nachpruefung8-crawl-geschwindigkeit-plan-2026-12-21.md` (W1 mittel,
+W2–W6 niedrig, „umsetzungsreif: nein“), eingearbeitet in Runde 11:
+
+| Befund | Lösung im Plan | Fundstelle |
+|---|---|---|
+| W1 Slug-Tag vor `notFound()`, Routen fürs Wiederherstellen | Slug-Tag als erste Anweisung der gespeicherten Komponente aus dem URL-Slug, unabhängig von Spike Punkt 11; verworfen in `events/[id]`, `orte/[id]` (jede Aktion) und `protokoll` (Rückgängig; Orts-Abfrage um `slug` ergänzt); Allowlist in E4 jetzt schon erweitert | E4, E5, Schritt 2 Punkt 11, Schritt 3 |
+| W2 Muster-Test im Trockenlauf | Muster ausgeschrieben, Muster-Test mit Detail gegen Übersicht | E11, Schritt 4 |
+| W3 Mengenangaben | einheitlich ≈ 3.000 Detailseiten, ≈ 75 min, ≈ 0,6 GB je Ordner | E10, E11, F4 |
+| W4 Tests und Abnahme | Event-Vergleich in Schritt 2/3 genannt; Abnahme mit ferner Event-Seite und Wiederherstellen | Schritt 3, Abschnitt 7 |
+| W5 `connection()` bei Weihnachtsmärkten | Abschnitt 2 auf Guide-Details beschränkt, WM-Übersicht als Grund genannt | Abschnitt 2 |
+| W6 Reihen-Tag | `reiheLaden` bekommt ausdrücklich `cacheTag("events")` | E5 |
+
+```
+Du prüfst die elfte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4.6 mit
+cacheComponents und partialPrefetching unter web/). Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md, den kompletten Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md und deinen letzten Bericht
+docs/cursor-nachpruefung8-crawl-geschwindigkeit-plan-2026-12-21.md. Prüfe Fundstellen gegen den Code.
+
+Prüfe:
+1. Sind W1–W6 vollständig und richtig eingearbeitet (Tabelle in Anhang I)? Je Befund „erledigt“ oder was fehlt.
+2. Slug-Tag (E5): Ist „erste Anweisung der gespeicherten Komponente“ mit "use cache" umsetzbar, und reichen die drei
+   Admin-Routen (web/app/api/admin/events/[id], orte/[id], protokoll)? Gibt es weitere Wege, auf denen eine Seite
+   wieder sichtbar wird (Scraper, SQL, andere Routen), und ist F2 („bis zu 10 Minuten“) dafür richtig oder falsch?
+3. Muster in E11: Treffen sie genau die umgestellten Routen und keine Übersicht (web/lib/sitemap.ts,
+   web/lib/sitemap-gruppen.ts)?
+4. Gibt es durch Runde 11 neue Widersprüche? Bleiben Befunde hoch oder mittel aus allen Runden offen?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung9-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(X1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -963,3 +1036,9 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung8-crawl-geschwindigkeit-plan-
     auf Spike Punkt 10; E7 verweist auf Schritt 5 (nicht 4); Risiko-Wiederholung nach Next-Update um 10 und 11 ergänzt.
 - 22.12.2026: Anhang H mit allen Änderungen seit Runde 7 (Befund → Lösung → Fundstelle) und Prompt für eine
   Cursor-Gesamtprüfung des kompletten Plans angelegt.
+- 22.12.2026: Cursor-Gesamtprüfung Runde 10 (`docs/cursor-nachpruefung8-crawl-geschwindigkeit-plan-2026-12-21.md`,
+  „umsetzungsreif: nein“, W1 mittel, W2–W6 niedrig; Next-Aussagen in E4/E5 gegen den Quelltext bestätigt). Runde 11
+  eingearbeitet (Übersicht in Anhang I): Slug-Tag als erste Anweisung und Verwerfen in drei Admin-Routen (W1, im Code
+  geprüft: `events/[id]` und `orte/[id]` lesen den Slug schon, `protokoll` für Orte noch nicht); Vorwärm-Muster
+  ausgeschrieben + Muster-Test (W2); Mengen einheitlich (W3); Schritt 3 und Abnahme ergänzt (W4); Abschnitt 2 (W5);
+  `reiheLaden` mit Tag `events` (W6).
