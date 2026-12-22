@@ -366,7 +366,12 @@ export async function sensibelIdsLaden(): Promise<string[] | null> {
     return null;
   };
   const db = dienstClient();
-  if (!db) return kurz();
+  // Ohne Dienst-Schlüssel (lokal) ist das eine Einstellung, kein vorübergehender Fehler: normal lang speichern. Mit dem
+  // kurzen Takt wertet `next build` /wochenende als ungespeicherte Daten und bricht ab (Plan Crawl-Geschwindigkeit, Schritt 0).
+  if (!db) {
+    cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+    return null;
+  }
   const ids: string[] = [];
   for (let von = 0; ; von += 1000) {
     const { data, error } = await db.from("event_sensibel").select("event_id").range(von, von + 999);
