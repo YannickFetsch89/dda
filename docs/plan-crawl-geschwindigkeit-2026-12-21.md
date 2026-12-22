@@ -1523,3 +1523,11 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   `/karte/region.pmtiles`, `/karte/fonts/*`, `/karte/sprites/*`, **nicht** für `/karte/maplibre-gl-worker.mjs` – der Worker
   wird bei jedem Build aus `node_modules` kopiert (`scripts/karte-worker.mjs`), heißt immer gleich und muss zur
   MapLibre-Version im Bundle passen; ein Tag Browser-Cache könnte nach einem Update die Karte einen Tag lang brechen.
+- 22.12.2026: **Entscheidung Auftraggeber:** Code-Fix statt Dienst-Schlüssel lokal. `sensibelIdsLaden()` speichert
+  ohne Dienst-Schlüssel normal lang (`cacheLife` 300/600/3600, Rückgabe weiter `null`), bei Lesefehler weiter kurz;
+  Test `tests/sensibel-ids.test.ts` (Commit 13a6be8). Auf dem Server ändert sich nichts (Schlüssel gesetzt). F1 bleibt:
+  lokal nur `SUPABASE_URL`/`SUPABASE_KEY`.
+- 22.12.2026: **Schritt 0, lokaler Teil abgeschlossen** (Tabelle in `docs/messung-crawl-geschwindigkeit-2026-12-22.md`):
+  Build 83 s; lokal rendern Detailseiten in 50–115 ms (1. Abruf Median), warm 46–67 ms; live warm 135–346 ms → der
+  Server rechnet ≈ 3× langsamer, das Rendern bei jedem Abruf ist die Ursache. Proxy-Prüfung lokal wie live ≈ 40/80 ms.
+  **Ergebnis Schritt 0: E13 bleibt unverändert; Proxy-Prüfung ist kein eigener Punkt (G5).** Weiter mit Schritt 2.

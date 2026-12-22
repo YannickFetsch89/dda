@@ -70,3 +70,34 @@ Merker etwa 30 ms (Event) bzw. etwa 80–90 ms (Ort: Ort, Weiterleitung, ggf. Zi
 - **stadtteil:** `/stadtteil/heerdt`, `/stadtteil/flingern`, `/stadtteil/grafenberg`, `/stadtteil/gerresheim`, `/stadtteil/friedrichstadt`, `/stadtteil/niederkassel`, `/stadtteil/bilk`, `/stadtteil/derendorf`, `/stadtteil/oberkassel`, `/stadtteil/rath`
 - **tag:** `/tag/2027-01-04`, `/tag/2026-12-27`, `/tag/2026-12-23`, `/tag/2026-12-25`, `/tag/2027-01-03`, `/tag/2026-12-26`, `/tag/2026-12-29`, `/tag/2026-12-31`, `/tag/2027-01-01`, `/tag/2026-12-24`
 - **guide_stadtteil:** `/guides/restaurants-cafes/stadtteil/gerresheim`, `/guides/spielplaetze/stadtteil/stockum`, `/guides/spielplaetze/stadtteil/unterbilk`, `/guides/restaurants-cafes/stadtteil/grafenberg`, `/guides/spielplaetze/stadtteil/duesseltal`, `/guides/spielplaetze/stadtteil/hellerhof`, `/guides/restaurants-cafes/stadtteil/golzheim`, `/guides/spielplaetze/stadtteil/moersenbroich`, `/guides/kneipen-bars/stadtteil/friedrichstadt`, `/guides/restaurants-cafes/stadtteil/unterbilk`
+
+## Lokale Messung (Produktions-Build gegen Live-Daten, nur lesend)
+
+Lokaler Rechner, `next start` auf 127.0.0.1, nur `SUPABASE_URL`/`SUPABASE_KEY` aus `C:\Claude_DDD\web\.env.local` in
+der Umgebung (F1). Dieselben Adressen wie oben, je zwei Abrufe, ohne Pause. Build 83 s (Commit 13a6be8, vorher scheiterte
+er an `/wochenende` ohne Dienst-Schlüssel).
+
+| Routen-Typ | 1. Abruf Median / Max (ms) | 2. Abruf Median / Max (ms) |
+|---|---:|---:|
+| event_nah | 114 / 428 | 67 / 99 |
+| event_fern | 96 / 107 | 50 / 72 |
+| orte | 100 / 222 | 61 / 85 |
+| restaurant | 96 / 206 | 58 / 109 |
+| kneipe | 94 / 146 | 51 / 75 |
+| club | 90 / 142 | 52 / 59 |
+| spielplatz | 88 / 163 | 58 / 81 |
+| weihnachtsmarkt | 92 / 152 | 58 / 66 |
+| reihe | 92 / 148 | 54 / 83 |
+| kategorie | 57 / 92 | 56 / 80 |
+| unterkategorie | 55 / 134 | 50 / 65 |
+| stadtteil | 50 / 92 | 46 / 65 |
+| tag | 60 / 95 | 58 / 68 |
+| guide_stadtteil | 56 / 146 | 49 / 75 |
+| Proxy event_unbekannt (404) | 40 / 82 | – |
+| Proxy ort_unbekannt (404) | 82 / 250 | – |
+
+**Einordnung:** Lokal rendert eine Detailseite in 50–115 ms, auf dem Server dauert derselbe warme Abruf 135–346 ms
+(abzüglich ≈ 20 ms Netz): Der Server rechnet etwa dreimal langsamer. Die Proxy-Prüfung kostet lokal wie live ≈ 40 ms
+(Event) bzw. ≈ 80 ms (Ort) bei kaltem Merker – sie hängt an Supabase, nicht am Server. Die Ursache der langen
+Antwortzeiten ist damit das Rendern bei jedem Abruf auf dem langsamen Server; gespeicherte Seiten (18–33 ms live)
+beseitigen genau diesen Teil. Keine Route der Gruppen 1–4 fällt aus dem Rahmen; E13 bleibt.
