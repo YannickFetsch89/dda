@@ -232,6 +232,27 @@ Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anha
   freigegeben, kann der Rest gebaut und der Export-Knopf hinter `KALENDER_EXPORT_AKTIV` nachgereicht werden.
 - **Rückweg:** Schalter `HIGHLIGHTS_AKTIV` aus. Die neuen Spalten stören nicht, wenn sie leer sind.
 
+## 7b. Umbau 22.12.2026: Ausblick zweigeteilt (Auftraggeber)
+
+Anlass: Der Highlights-Kalender hilft Nutzern mehr als die Liste darunter. Mockup
+`docs/mockups/ausblick-zweigeteilt-2026-12-22.html`, gewählt: **Variante B „Dunkle Bühne“ plus Sprungleiste aus C**
+(Auftraggeber 22.12.: „Gerne mit der Umsetzung starten“).
+
+| # | Entscheidung |
+|---|---|
+| U1 | Die Seite hat zwei Teile: oben die Highlights, unten der bisherige Ausblick (alle Monate). |
+| U2 | Die Highlights sind immer offen, nicht mehr einklappbar (`<section>` statt `<details>`); Überschrift „Highlight-Events in Düsseldorf“ (persönlich weiter „Deine persönlichen Highlights“). Standard: „Übersicht“ ab dem aktuellen Monat; die gewählte Ansicht bleibt gespeichert (E15 unverändert). |
+| U3 | Optik: Die Highlights liegen auf einer dunkelblauen Bühne über die volle Breite, Auswahl (Übersicht/Galerie, Monate) in Gold; ein goldener Strich führt zum hellen Ausblick. |
+| U4 | Sprungleiste unter dem Seitenkopf, klebt beim Scrollen: „★ Highlights“ · „Alle Events nach Monat“ (Anker `#highlights`, `#alle-events`), der Teil im Bild ist hervorgehoben. Ersetzt den Chip „★ Highlights“ in der Filterreihe (E1 entfällt). |
+| U5 | Der Kategorie-Filter steht nur noch über der Liste unten und wirkt nur dort (wie bisher). |
+| U6 | Der untere Teil bekommt die Überschrift „Alle großen Events, Monat für Monat“; die Monate darunter werden `h3`. |
+| U7 | Seitenüberschrift und Seitentitel: „Ausblick & Highlights: Große Events in Düsseldorf bis <Monat Jahr>“. |
+| U8 | Schalter `HIGHLIGHTS_AKTIV` aus (oder Highlights nicht ladbar): Seite wie vor den Highlights – ohne Bühne, Sprungleiste und Abschnittsüberschrift, alter Titel. |
+
+Abnahme: Desktop und Handy (hell/dunkel); Sprungleiste unter Kopf bzw. Kategorie-Leiste, ohne Überdeckung der
+klebenden Highlights-Leiste; `#highlights` aus der Anmeldung landet bei den Highlights; Filter wirkt nur auf die Liste;
+Seitengröße weiter ≤ 150 kB gzip. Vor dem Push Cursor-Prüfung der Umsetzung (Anhang A9).
+
 ## 8. Historie
 
 - 18.12.2026: Brainstorming, Mockups A/B/C mit echten Daten, Recherche zu Jahreskalender und Ortsgrößen. Entscheidung
@@ -300,6 +321,9 @@ Beim Bau so umgesetzt, abweichend vom Wortlaut oben; Cursor prüft das mit (Anha
 - 19.12.2026: Abnahme live, Befund 1: In der Übersicht hob die Monatsnavigation nach einem Klick den letzten sichtbaren
   Monat hervor statt des geklickten (der Beobachter meldet nur Spalten, deren Sichtbarkeit sich ändert). Behoben: sichtbare
   Monate werden gemerkt, der geklickte Monat bleibt hervorgehoben, bis man selbst scrollt (`ausblick-highlights.tsx`).
+- 22.12.2026: Umbau „Ausblick zweigeteilt“ (Abschnitt 7b, U1–U8) nach Mockup gebaut, Variante „Dunkle Bühne“ mit
+  Sprungleiste. Chip „★ Highlights“ (E1) und Einklappen entfallen. Tests grün (Web 1.295), Build ok, `/ausblick`
+  130,4 kB gzip. Lokal auf `claude/highlights`, Cursor-Prüfung Anhang A9 vor dem Push.
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
@@ -517,6 +541,26 @@ Antwort), ausblickBox mit heute auch bei Schalter aus, 404 der Route bei Schalte
 Tests: cd web; npx vitest run; npx tsc --noEmit · Python: .\.venv\Scripts\python.exe -m unittest discover -s tests
 Bericht als Abschnitt „Nachprüfung“ an docs/cursor-pruefung-ausblick-highlights-2026-12-19.md anhängen, am Ende
 „pushfähig: ja/nein“.
+```
+
+## Anhang A9 – Prüfung des Umbaus „Ausblick zweigeteilt“ (Abschnitt 7b, 22.12.)
+
+```text
+Prüfe im Projekt DiesDasDüsseldorf (C:\Claude_DDD) auf dem lokalen Branch claude/highlights den Umbau der Seite
+/ausblick nach docs/plan-ausblick-highlights-2026-12-18.md, Abschnitt 7b (U1–U8), Mockup
+docs/mockups/ausblick-zweigeteilt-2026-12-22.html (Variante B mit Sprungleiste aus C). Diff: git diff 8f62ed9..claude/highlights.
+Nichts ändern außer deinem Bericht, nicht pushen. Prüfe mindestens:
+1. web/app/ausblick/page.tsx: Aufbau U1–U8, Schalter aus bzw. Highlights nicht ladbar = Seite wie vorher (U8),
+   Titel/Metadaten/JSON-LD, Überschriften-Hierarchie (h1, h2, Monate h3), keine doppelte Liste.
+2. web/components/ausblick-sprung.tsx: Anker ohne JavaScript, Hervorhebung beim Scrollen, --hl-oben-Messung am
+   Eltern-Element, Aufräumen der Listener.
+3. web/components/ausblick-highlights.tsx: <section> statt <details>, entfernter Chip/Hash-Code ohne Restbezüge,
+   Ansicht-Speicherung (E15) und persönliche Highlights unverändert.
+4. web/components/ausblick-filter.tsx (Slots vorne/zwischen entfernt) und web/app/globals.css (Bühne, Sprungleiste,
+   klebende Leisten ohne Überdeckung, scroll-margin für #highlights/#alle-events, Dunkelmodus, Kontraste auf Navy).
+5. Seitengröße /ausblick ≤ 150 kB gzip (gemessen 130,4 kB), Tests web/tests/ausblick-filter.test.tsx.
+Tests: cd web; npx vitest run; npx tsc --noEmit; npm run build
+Bericht: docs/cursor-pruefung-ausblick-zweigeteilt-2026-12-22.md, am Ende „pushfähig: ja/nein“.
 ```
 
 ## Anhang A – Prüfauftrag für Cursor (Umsetzung, nach dem Bau)

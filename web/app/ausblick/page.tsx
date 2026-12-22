@@ -17,7 +17,8 @@ import { kategorie as kategorieInfo } from "@/lib/kategorien";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
 import { seitenMetadaten } from "@/lib/seo";
 import { EventsUmschalter } from "@/components/events-umschalter";
-import { AusblickHighlights, HighlightsChip } from "@/components/ausblick-highlights";
+import { AusblickHighlights } from "@/components/ausblick-highlights";
+import { AusblickSprung } from "@/components/ausblick-sprung";
 import { alsKarten, highlightsJeMonat, ohneSensible, zwoelfMonate } from "@/lib/highlights";
 import { sensibleIdsLaden } from "@/lib/highlights-sensibel";
 import { kontenAktiv } from "@/lib/konto/konfig";
@@ -28,9 +29,16 @@ import { bandJeMonat, stadtereignisseLaden } from "@/lib/stadtereignisse";
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
 const PFAD = "/ausblick";
 
-function seitenTitel(letzter: string | null): string {
-  return letzter ? `Ausblick: Große Events in Düsseldorf bis ${monatName(letzter)}` : "Ausblick: Große Events in Düsseldorf";
+// Seit dem Umbau 22.12. (Plan Ausblick-Highlights 7b, U7) mit Highlights im Namen, solange der Schalter an ist
+function seitenTitel(letzter: string | null, mitHighlights = HIGHLIGHTS_AKTIV): string {
+  const vorne = mitHighlights ? "Ausblick & Highlights" : "Ausblick";
+  return letzter ? `${vorne}: Große Events in Düsseldorf bis ${monatName(letzter)}` : `${vorne}: Große Events in Düsseldorf`;
 }
+
+const SPRUNG_ZIELE = [
+  { id: "highlights", text: "★ Highlights" },
+  { id: "alle-events", text: "Alle Events nach Monat" },
+];
 
 export async function generateMetadata(): Promise<Metadata> {
   const { letzter, eintraege } = await ausblickLaden();
@@ -61,9 +69,10 @@ export default async function Ausblick() {
   const { heute, eintraege, letzter } = await ausblickLaden();
   const kategorien = ausblickKategorien(eintraege);
   const nachEvent = new Map(eintraege.map((x) => [x.e.id, x]));
-  const titel = seitenTitel(letzter);
-  // Highlights (Plan Ausblick-Highlights, E16): Stadt-Highlights rendert der Server, das Persönliche lädt der Browser
+  // Highlights (Plan Ausblick-Highlights, E16): Stadt-Highlights rendert der Server, das Persönliche lädt der Browser.
+  // Seit 22.12. (7b) ist die Seite zweigeteilt: oben die Highlights auf der dunklen Bühne, unten die Liste mit Filter.
   const highlights = HIGHLIGHTS_AKTIV && eintraege.length ? await highlightsDaten(heute, eintraege) : null;
+  const titel = seitenTitel(letzter, !!highlights);
   const jsonLd = eventListeJsonLd(SITE_URL, titel, [{ name: "Start", pfad: "/" }, { name: "Ausblick", pfad: PFAD }], eintraege.map((x) => x.e));
 
   return (
@@ -76,48 +85,67 @@ export default async function Ausblick() {
           <span className="overline overline--gold">Zum Vormerken</span>
           <h1 className="d">{titel}</h1>
           <p>
-            Große Konzerte, Shows, Theater und Sport ab diesem Monat – direkt von den Häusern und Ticketanbietern. Alles für
-            die nächsten Tage findest du unter <Link href="/entdecken">Entdecken</Link>.
+            {highlights
+              ? "Oben die Highlights jedes Monats auf einen Blick, darunter alle großen Konzerte, Shows, Theater und Sport Monat für Monat – direkt von den Häusern und Ticketanbietern."
+              : "Große Konzerte, Shows, Theater und Sport ab diesem Monat – direkt von den Häusern und Ticketanbietern."}{" "}
+            Alles für die nächsten Tage findest du unter <Link href="/entdecken">Entdecken</Link>.
           </p>
         </div>
       </section>
 
-      <div className="container">
-        {eintraege.length ? (
-          <AusblickFilter
-            pfad={PFAD}
-            gesamt={eintraege.length}
-            kategorien={kategorien.map((k) => ({ ...k, name: kategorieInfo(k.slug).name }))}
-            vorne={highlights ? <HighlightsChip /> : undefined}
-            zwischen={highlights ? <AusblickHighlights {...highlights} /> : undefined}
-          >
-            {ausblickMonate(eintraege.map((x) => x.e), heute).map((g) => (
-              <section
-                key={g.schluessel}
-                className="sektion"
-                aria-labelledby={`ab-${g.schluessel}`}
-                data-kategorien={[...new Set(g.termine.map((e) => e.kategorie))].join(" ")}
-              >
-                <div className="sektionskopf">
-                  <h2 className="d" id={`ab-${g.schluessel}`}>{g.monat}</h2>
-                </div>
-                <div className="raster" role="list">
-                  {g.termine.map((e) => (
-                    <EventKarte key={e.id} e={e} heute={heute} variante="grid" mitKategorie grund={termineHinweis(nachEvent.get(e.id)!) ?? undefined} />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </AusblickFilter>
-        ) : (
-          <div className="sektion">
-            <Leer titel="Gerade stehen hier noch keine Termine.">
-              <Link href="/entdecken" className="link">
-                Alle Events der nächsten Wochen <Icon name="arrow_forward" />
-              </Link>
-            </Leer>
-          </div>
+      <div className={highlights ? "ab-seite" : undefined}>
+        {highlights && (
+          <>
+            <AusblickSprung ziele={SPRUNG_ZIELE} />
+            <div className="hl-buehne">
+              <div className="container">
+                <AusblickHighlights {...highlights} />
+              </div>
+            </div>
+          </>
         )}
+
+        <div className="container" id={highlights ? "alle-events" : undefined}>
+          {highlights && eintraege.length > 0 && (
+            <div className="ab-teilkopf">
+              <h2 className="d">Alle großen Events, Monat für Monat</h2>
+              <p>Jedes Konzert, jede Show, jedes Spiel in den nächsten Monaten – nach Kategorie filterbar.</p>
+            </div>
+          )}
+          {eintraege.length ? (
+            <AusblickFilter pfad={PFAD} gesamt={eintraege.length} kategorien={kategorien.map((k) => ({ ...k, name: kategorieInfo(k.slug).name }))}>
+              {ausblickMonate(eintraege.map((x) => x.e), heute).map((g) => {
+                // Mit Abschnittsüberschrift darüber sind die Monate h3 (7b U6)
+                const Ueberschrift = highlights ? "h3" : "h2";
+                return (
+                  <section
+                    key={g.schluessel}
+                    className="sektion"
+                    aria-labelledby={`ab-${g.schluessel}`}
+                    data-kategorien={[...new Set(g.termine.map((e) => e.kategorie))].join(" ")}
+                  >
+                    <div className="sektionskopf">
+                      <Ueberschrift className="d" id={`ab-${g.schluessel}`}>{g.monat}</Ueberschrift>
+                    </div>
+                    <div className="raster" role="list">
+                      {g.termine.map((e) => (
+                        <EventKarte key={e.id} e={e} heute={heute} variante="grid" mitKategorie grund={termineHinweis(nachEvent.get(e.id)!) ?? undefined} />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </AusblickFilter>
+          ) : (
+            <div className="sektion">
+              <Leer titel="Gerade stehen hier noch keine Termine.">
+                <Link href="/entdecken" className="link">
+                  Alle Events der nächsten Wochen <Icon name="arrow_forward" />
+                </Link>
+              </Leer>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );

@@ -108,7 +108,7 @@ main { min-height: 60vh; padding-bottom: calc(var(--leiste-platz) + 24px); } /* 
 @media (min-width: 768px) { main { padding-bottom: 0; } }
 
 .sektionskopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-.sektionskopf h2 { font-size: 26px; line-height: 1.05; }
+.sektionskopf h2, .sektionskopf h3 { font-size: 26px; line-height: 1.05; }
 /* Lange Überschrift: mobil steht der Link darunter statt daneben (sonst bricht sie auf drei Zeilen um) */
 @media (max-width: 767px) { .sektionskopf--stapeln { flex-direction: column; align-items: flex-start; gap: 6px; } }
 .sektionskopf a, .link { font-size: 13px; font-weight: 600; color: var(--ddd-link); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
@@ -3177,49 +3177,51 @@ p.push-kasten__titel { color: var(--ddd-on-navy); font-size: 20px; }
 .geplante-tage__tag { font-size: 14px; color: var(--ddd-text-muted); }
 .geplante-tage .konto-textknopf { min-height: 44px; }
 
-/* ---------- Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E1–E6, E12, E20) ---------- */
-.chip--hl { background: var(--ddd-gold-tint); color: #7a5f17; border-color: var(--ddd-gold); }
-.chip--hl:hover { background: var(--ddd-gold); color: var(--ddd-navy); }
-:root[data-theme="dark"] .chip--hl { background: rgba(201, 168, 76, 0.16); color: var(--ddd-gold); }
-/* overflow: clip statt hidden, sonst klebt die Leiste nicht (E20) */
-.hl { border-radius: var(--r-card); background: var(--ddd-navy); color: var(--ddd-on-navy); margin: 16px 0 28px; overflow: clip; box-shadow: var(--sh-m); }
-/* Sprung auf #highlights: html hält schon Abstand für den Kopf (scroll-padding-top); dazu die klebende Kategorie-Leiste,
-   wenn sie klebt (--hl-oben = ihr top + ihre Höhe, gemessen in useLeistenHoehe; sonst 0). Cursor-Prüfung Befund 7 */
-.hl { scroll-margin-top: calc(var(--hl-oben, var(--kleben-oben)) - var(--kleben-oben)); }
-.hl > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px 16px; }
-.hl > summary::-webkit-details-marker { display: none; }
-.hl > summary:focus-visible { outline: 3px solid var(--ddd-gold); outline-offset: -3px; border-radius: var(--r-card); }
+/* ---------- Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E2–E6, E12, E20) ---------- */
+/* Seit 22.12. zweigeteilt (Abschnitt 7b): Sprungleiste, dunkle Bühne mit den Highlights, darunter die Liste.
+   --hl-oben (gemessen in components/ausblick-sprung.tsx) = Unterkante der klebenden Kategorie-Leiste am Handy. */
+.ab-seite { --sprung-h: 52px; --ab-oben: var(--hl-oben, var(--kleben-oben)); }
+.ab-sprung { position: sticky; top: var(--ab-oben); z-index: 25; height: var(--sprung-h); background: color-mix(in srgb, var(--ddd-bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--ddd-border); }
+.ab-sprung .container { display: flex; align-items: center; gap: 6px; height: 100%; overflow-x: auto; scrollbar-width: none; }
+.ab-sprung a { flex-shrink: 0; padding: 8px 14px; border-radius: var(--r-pill); font: 600 14px var(--font-sans); color: var(--ddd-text); white-space: nowrap; }
+.ab-sprung a:hover { background: var(--ddd-subtle); }
+.ab-sprung a[aria-current="true"] { background: var(--ddd-gold); color: var(--ddd-navy); }
+/* Sprung auf #highlights / #alle-events: html hält Abstand für den Kopf (scroll-padding-top), dazu Kategorie-Leiste
+   (falls sie klebt) und Sprungleiste */
+.ab-seite #highlights, .ab-seite #alle-events { scroll-margin-top: calc(var(--ab-oben) - var(--kleben-oben) + var(--sprung-h)); }
+/* Dunkle Bühne über die volle Breite, goldener Strich als Übergang zur Liste */
+.hl-buehne { position: relative; background: var(--ddd-navy); color: var(--ddd-on-navy); padding: 26px 0 34px; margin-bottom: 8px; }
+.hl-buehne::after { content: ""; position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 50%); width: 64px; height: 6px; border-radius: 3px; background: var(--ddd-gold); }
+:root[data-theme="dark"] .hl-buehne { background: #141c31; border-top: 1px solid var(--ddd-border); border-bottom: 1px solid var(--ddd-border); }
+.hl__kopf { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
 .hl__stern { width: 44px; height: 44px; border-radius: 50%; background: var(--ddd-gold); color: var(--ddd-navy); display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
-.hl__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.hl__text .d { color: #fff; font-size: 21px; line-height: 1.1; }
-.hl__text > span:last-child { color: var(--ddd-on-navy-muted); font-size: 13.5px; }
-.hl__pfeil { font-size: 26px; color: var(--ddd-gold); transition: transform 0.2s; }
-.hl[open] .hl__pfeil { transform: rotate(180deg); }
-.hl__inhalt { background: var(--ddd-bg); color: var(--ddd-text-body); padding: 16px 12px 20px; border-top: 3px solid var(--ddd-gold); }
-@media (min-width: 768px) {
-  .hl > summary { padding: 18px 22px; gap: 16px; }
-  .hl__text .d { font-size: 25px; }
-  .hl__inhalt { padding: 20px 22px 24px; }
-}
-.hl-hinweis { font-size: 13.5px; color: var(--ddd-text-muted); margin: 0 0 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.hl-hinweis a { color: var(--ddd-link); font-weight: 600; text-decoration: underline; }
+.hl__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hl__text h2 { color: #fff; font-size: 26px; line-height: 1.05; margin: 0; }
+.hl__text > span { color: var(--ddd-on-navy-muted); font-size: 14px; }
+@media (min-width: 768px) { .hl__kopf { gap: 16px; } .hl__stern { width: 50px; height: 50px; } .hl__text h2 { font-size: 32px; } }
+/* Kopf des unteren Teils (U6) */
+.ab-teilkopf { padding-top: 30px; }
+.ab-teilkopf h2 { font-size: 28px; line-height: 1.05; }
+.ab-teilkopf p { margin-top: 6px; color: var(--ddd-text-muted); font-size: 14.5px; }
+@media (min-width: 768px) { .ab-teilkopf h2 { font-size: 34px; } }
+.ab-seite .ausblick-filter { margin-top: 16px; }
+.hl-hinweis { font-size: 13.5px; color: var(--ddd-on-navy-muted); margin: 0 0 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.hl-hinweis a { color: var(--ddd-gold); font-weight: 600; text-decoration: underline; }
 .hl-grund { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: var(--r-xs); padding: 2px 7px; }
 .hl-grund--du { background: var(--ddd-navy-tint); color: var(--ddd-navy); }
 .hl-grund--stadt { background: var(--ddd-gold-tint); color: #7a5f17; }
-/* Klebende Leiste (E20): unter dem Website-Kopf, am Handy unter der Kategorie-Leiste (--hl-oben, gemessen) */
-.hl-leiste { position: sticky; top: var(--hl-oben, var(--kleben-oben)); z-index: 20; background: var(--ddd-bg); margin: 0 -12px 12px; padding: 8px 12px; border-bottom: 1px solid var(--ddd-border); }
-@media (min-width: 768px) { .hl-leiste { margin: 0 -22px 12px; padding: 10px 22px; } }
+/* Klebende Leiste (E20): unter Kopf bzw. Kategorie-Leiste und Sprungleiste, auf der Bühne dunkel */
+.hl-leiste { position: sticky; top: calc(var(--ab-oben, var(--kleben-oben)) + var(--sprung-h, 0px)); z-index: 20; background: var(--ddd-navy); margin: 0 0 12px; padding: 8px 0 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+:root[data-theme="dark"] .hl-leiste { background: #141c31; }
 .hl-leiste__zeile { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.hl-ansicht { display: inline-flex; background: var(--ddd-surface); border: 1px solid var(--ddd-border); border-radius: var(--r-pill); padding: 3px; }
-.hl-ansicht button { border: 0; background: none; border-radius: var(--r-pill); padding: 6px 12px; font: 600 13px var(--font-sans); color: var(--ddd-text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.hl-ansicht { display: inline-flex; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: var(--r-pill); padding: 3px; }
+.hl-ansicht button { border: 0; background: none; border-radius: var(--r-pill); padding: 6px 12px; font: 600 13px var(--font-sans); color: var(--ddd-on-navy); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
 .hl-ansicht button .icon { font-size: 18px; }
-.hl-ansicht button[aria-pressed="true"] { background: var(--ddd-navy); color: var(--ddd-on-navy); }
-:root[data-theme="dark"] .hl-ansicht button[aria-pressed="true"] { background: var(--ddd-gold); color: var(--ddd-navy); }
+.hl-ansicht button[aria-pressed="true"] { background: var(--ddd-gold); color: var(--ddd-navy); }
 .hl-monatsnav { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; scrollbar-width: none; }
 .hl-monatsnav::-webkit-scrollbar { display: none; }
-.hl-monatsnav button { border: 1px solid var(--ddd-border); background: var(--ddd-surface); border-radius: var(--r-pill); padding: 5px 11px; font: 600 13px var(--font-sans); color: var(--ddd-text); cursor: pointer; flex-shrink: 0; min-height: 32px; }
-.hl-monatsnav button[aria-current="true"] { background: var(--ddd-navy); color: var(--ddd-on-navy); border-color: var(--ddd-navy); }
-:root[data-theme="dark"] .hl-monatsnav button[aria-current="true"] { background: var(--ddd-gold); color: var(--ddd-navy); border-color: var(--ddd-gold); }
+.hl-monatsnav button { border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); border-radius: var(--r-pill); padding: 5px 11px; font: 600 13px var(--font-sans); color: var(--ddd-on-navy); cursor: pointer; flex-shrink: 0; min-height: 32px; }
+.hl-monatsnav button[aria-current="true"] { background: var(--ddd-gold); color: var(--ddd-navy); border-color: var(--ddd-gold); }
 /* Band der Stadtereignisse (E12) */
 .hl-band { list-style: none; margin: 0 0 14px; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
 .hl-band__e { flex: 1 1 100%; min-width: 0; }
@@ -3240,9 +3242,8 @@ a.hl-band__e > *:hover, .hl-band__e a:hover b { text-decoration: underline; }
 .hl-mtabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 6px; scrollbar-width: thin; }
 .hl-mtab { background: var(--ddd-surface); border: 1px solid var(--ddd-border); border-radius: var(--r-tile); padding: 8px 12px; font: 600 14px var(--font-sans); color: var(--ddd-text); cursor: pointer; display: flex; flex-direction: column; align-items: center; min-width: 58px; flex-shrink: 0; }
 .hl-mtab small { font-weight: 500; color: var(--ddd-text-muted); font-size: 11px; }
-.hl-mtab[aria-selected="true"] { background: var(--ddd-navy); color: var(--ddd-on-navy); border-color: var(--ddd-navy); }
-.hl-mtab[aria-selected="true"] small { color: var(--ddd-gold); }
-:root[data-theme="dark"] .hl-mtab[aria-selected="true"] { border-color: var(--ddd-gold); }
+.hl-mtab[aria-selected="true"] { background: var(--ddd-gold); color: var(--ddd-navy); border-color: var(--ddd-gold); }
+.hl-mtab[aria-selected="true"] small { color: var(--ddd-navy); }
 @media (min-width: 1200px) { .hl-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 /* Übersicht (B): Monate als Spalten */
 .hl-planer { display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 10px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x proximity; }
@@ -3262,4 +3263,5 @@ a.hl-band__e > *:hover, .hl-band__e a:hover b { text-decoration: underline; }
 .hl-pk__grund { font-weight: 600; font-size: 11px; margin-top: 2px; color: #7a5f17; }
 .hl-pk[data-art="persoenlich"] .hl-pk__grund { color: var(--ddd-link); }
 :root[data-theme="dark"] .hl-pk__grund { color: var(--ddd-gold); }
-.hl-leer { color: var(--ddd-text-muted); font-size: 13.5px; margin: 6px 0; }
+.hl-leer { color: var(--ddd-on-navy-muted); font-size: 13.5px; margin: 6px 0; }
+.hl-sp .hl-leer { color: var(--ddd-text-muted); }
