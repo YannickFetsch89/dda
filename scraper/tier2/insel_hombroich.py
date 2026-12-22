@@ -167,6 +167,8 @@ def _termine_aus_api(events: list[dict], heute: date, enddatum: date) -> list[di
         }
         if datum_bis:
             event["datum_bis"] = datum_bis
+        if roh.get("ganztaegig") and uhrzeit is None:
+            event["ganztaegig"] = True  # „all_day“ im Kalender (Plan Ausstellungen D27)
         ergebnis.append(event)
     return ergebnis
 

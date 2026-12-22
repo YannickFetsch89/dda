@@ -180,7 +180,9 @@ function tagesRang(pool: EventPool, von: string, bis: string): DddEvent[] {
 /** Kandidatenliste des Donnerstags-Karussells: erst die Wochenend-Tipps, dann alle Events Fr–So nach Rang (F33) */
 export function wochenendKandidaten(pool: EventPool): DddEvent[] {
   const w = wochenende(pool.heute);
-  return eindeutig([...wochenendProgramm(pool).flatMap((t) => t.events), ...tagesRang(pool, w.fr, w.so)]);
+  // Nur Termine mit Uhrzeit: ganztägige Ausstellungen aus den Tipps nicht ins Karussell (Plan Ausstellungen 4.7)
+  const tipps = wochenendProgramm(pool).flatMap((t) => t.events.filter((e) => e.uhrzeit));
+  return eindeutig([...tipps, ...tagesRang(pool, w.fr, w.so)]);
 }
 
 /** Gratis oder höchstens 10 € (R4) */

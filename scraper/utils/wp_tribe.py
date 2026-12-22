@@ -44,6 +44,7 @@ def termin_aus_tribe(e: dict) -> Optional[dict]:
         "titel": _text(e.get("title")),
         "start": start[:10],
         "uhrzeit": None if e.get("all_day") else (start[11:16] or None),
+        "ganztaegig": bool(e.get("all_day")),  # die Quelle sagt ausdrücklich „ganztägig“ (Plan Ausstellungen D27)
         "ende": str(e.get("end_date") or "")[:10] or None,
         "ort": _text(venue.get("venue")),
         "adresse": adresse,

@@ -165,6 +165,17 @@ VENUE_STADTTEIL: dict[str, str] = {
 _VENUE_KEYS_SORTED = sorted(VENUE_STADTTEIL.keys(), key=len, reverse=True)
 
 # Priorität 2: PLZ → Stadtteil
+# Alle 50 Düsseldorfer Stadtteile (amtlich) und gebräuchliche Namen – wie BEZIRKE in web/lib/stadtteile.ts
+# (Test tests/test_titel_ortsangabe.py gleicht beide ab). Genutzt für Ortsangaben in Titeln (pipeline/deduplication.py).
+ALLE_STADTTEILE: tuple[str, ...] = (
+    "Altstadt", "Carlstadt", "Stadtmitte", "Pempelfort", "Derendorf", "Golzheim", "Flingern", "Flingern-Nord",
+    "Flingern-Süd", "Düsseltal", "Friedrichstadt", "Unterbilk", "Hafen", "Medienhafen", "Hamm", "Volmerswerth", "Bilk",
+    "Oberbilk", "Flehe", "Oberkassel", "Heerdt", "Lörick", "Niederkassel", "Stockum", "Lohausen", "Kaiserswerth",
+    "Wittlaer", "Angermund", "Kalkum", "Mörsenbroich", "Rath", "Unterrath", "Lichtenbroich", "Gerresheim",
+    "Grafenberg", "Ludenberg", "Hubbelrath", "Knittkuhl", "Lierenfeld", "Eller", "Vennhausen", "Unterbach", "Wersten",
+    "Holthausen", "Reisholz", "Benrath", "Urdenbach", "Itter", "Himmelgeist", "Hassels", "Garath", "Hellerhof",
+)
+
 PLZ_STADTTEIL: dict[str, str] = {
     "40210": "Stadtmitte",
     "40211": "Pempelfort",

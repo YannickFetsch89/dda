@@ -10,7 +10,7 @@ import { KURZ_MUSTER, WM_BASIS, eintragFuerEvent, wmPfad } from "@/lib/weihnacht
 import { weihnachtsmaerkteLaden } from "@/lib/weihnachtsmaerkte-daten";
 import { eventLaden, eventPoolLaden, fernPoolLaden, istFern } from "@/lib/daten";
 import { filtern, istKostenlos, istOnline, nachBeliebtheit } from "@/lib/ableitungen";
-import { kurzDatum, plusTage, tagLang } from "@/lib/datum";
+import { ganztaegigAnzeigen, kurzDatum, plusTage, tagLang } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
 import { symbolbild } from "@/lib/symbolbild";
 import { eventBildUrl } from "@/lib/bilder";
@@ -213,7 +213,7 @@ async function EventInhalt({ params }: { params: Promise<{ kategorie: string; sl
                         ? `${e.uhrzeit} Uhr · ${termine.length} Termine an diesem Tag`
                         : e.uhrzeit
                           ? `${e.uhrzeit} Uhr`
-                          : (e.uhrzeit_hinweis ?? "Uhrzeit siehe Veranstalter")}
+                          : (e.uhrzeit_hinweis ?? (ganztaegigAnzeigen(e) ? "ganztägig" : "Uhrzeit siehe Veranstalter"))}
                     </span>
                   </div>
                 </div>

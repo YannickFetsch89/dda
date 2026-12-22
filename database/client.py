@@ -81,6 +81,9 @@ _TICKET_SPALTE: dict[str, bool] = {"da": True}
 # _abgleich_spalten() nutzen (quellen_nachziehen, rausgegangen_nachziehen), nie an einer fehlenden Spalte. Ohne Spalte
 # wird ohne ende_offen gespeichert und kein Ende nachgezogen.
 _ENDE_SPALTE: dict[str, bool] = {"da": False}
+# events.ganztaegig (Plan Ausstellungen 4.7, database/ganztaegig_2026-12-21.sql): null = automatisch. Seit D27 setzen
+# Scraper true, wenn die Quelle einen Termin ausdrücklich „ganztägig“ nennt; nie false (das bleibt der Redaktion).
+_GANZTAEGIG_SPALTE: dict[str, bool] = {"da": False}
 
 
 def _abgleich_spalten() -> str:
@@ -89,7 +92,9 @@ def _abgleich_spalten() -> str:
     if _TICKET_SPALTE["da"]:
         spalten += ",ticket_url"
     # Ohne gespeichertes Ende sähe der nächste Lauf das vorläufige Ende nicht (Plan 4.8, Cursor Nr. 18)
-    return spalten + ",datum_bis,ende_offen" if _ENDE_SPALTE["da"] else spalten
+    if _ENDE_SPALTE["da"]:
+        spalten += ",datum_bis,ende_offen"
+    return spalten + ",ganztaegig" if _GANZTAEGIG_SPALTE["da"] else spalten
 
 
 def _spalte_pruefen(db, spalte: str, schalter: dict, sql_datei: str, ohne: str) -> bool:
@@ -125,6 +130,22 @@ def _ende_spalte_pruefen(db) -> bool:
     """Gibt es events.ende_offen? Ohne Spalte wird ohne sie gespeichert und kein vorläufiges Ende nachgezogen."""
     return _spalte_pruefen(db, "ende_offen", _ENDE_SPALTE, "database/ausstellungen_ende_offen_2026-12-18.sql",
                            "ende_offen (kein Nachziehen des vorläufigen Endes)")
+
+
+def _ganztaegig_spalte_pruefen(db) -> bool:
+    """Gibt es events.ganztaegig? Ohne Spalte wird die Angabe der Quelle nicht gespeichert."""
+    return _spalte_pruefen(db, "ganztaegig", _GANZTAEGIG_SPALTE, "database/ganztaegig_2026-12-21.sql",
+                           "„ganztägig“ aus der Quelle")
+
+
+def _ganztaegig_update(bestehendes: dict, neu: dict) -> dict:
+    """
+    „ganztägig“ der Quelle (Plan Ausstellungen D27) nur in eine Zeile, die noch auf „automatisch“ (null) steht – eine
+    Wahl der Redaktion (true/false) bleibt; dazu greift unten der Feldschutz. Ohne geladene Spalte: nichts.
+    """
+    if neu.get("ganztaegig") is True and "ganztaegig" in bestehendes and bestehendes["ganztaegig"] is None:
+        return {"ganztaegig": True}
+    return {}
 
 
 def _laufzeit_update(bestehendes: dict, neu: dict, rang_neu: int, rang_alt: int) -> dict:
@@ -333,6 +354,7 @@ def _anreicherungs_update_bauen(
 
     # Laufzeit: vorläufiges Ende nachziehen oder echtes Ende übernehmen (Plan Ausstellungen 4.8)
     update.update(_laufzeit_update(bestehendes, neu, rang_neu, rang_alt))
+    update.update(_ganztaegig_update(bestehendes, neu))
 
     # Feldschutz (Plan docs/plan-admin-dashboard-2026-11-23.md, 4.4 Teil A, E7): Felder, die die Redaktion im
     # Admin-Bereich geändert hat, schreibt die Pipeline nie – an keiner der vier Stellen oben (ort_id-Nachtrag,
@@ -650,6 +672,7 @@ def events_speichern(events: list[dict]) -> dict:
     _quellen_spalte_pruefen(db)
     _ticket_spalte_pruefen(db)
     _ende_spalte_pruefen(db)
+    _ganztaegig_spalte_pruefen(db)
     gespeichert = 0
     duplikate = 0
     angereichert = 0
@@ -678,6 +701,9 @@ def events_speichern(events: list[dict]) -> dict:
         # Laufzeit-Merker nur mit Spalte (Plan Ausstellungen 4.8); datum_bis wird wie bisher gespeichert
         if not _ENDE_SPALTE["da"]:
             datensatz.pop("ende_offen", None)
+        # „ganztägig“ nur als true und nur mit Spalte; sonst bleibt die Zeile auf „automatisch“ (Plan Ausstellungen D27)
+        if not _GANZTAEGIG_SPALTE["da"] or datensatz.get("ganztaegig") is not True:
+            datensatz.pop("ganztaegig", None)
         # Einheitliche Schreibweise für freien Eintritt („Eintritt frei“, „gratis“ … → „kostenlos“)
         if datensatz.get("preis"):
             datensatz["preis"] = preis_normalisieren(datensatz["preis"])

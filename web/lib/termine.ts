@@ -2,6 +2,7 @@
 // z.B. Führungen um 11 und 14 Uhr oder zwei Vorstellungen) erscheinen in allen Listen nur einmal
 // mit „Diverse Uhrzeiten“. Die Detailseite bietet die Uhrzeiten zur Auswahl an; jede Uhrzeit ist
 // ein eigenes Event mit eigener Seite und eigenem Ticket-/Quellen-Link.
+import { ganztaegigAnzeigen } from "./datum";
 import type { DddEvent } from "./typen";
 
 // Altdaten: Scraper hängten die Uhrzeit an den Titel („Japanviertel (14:00 Uhr)“)
@@ -140,12 +141,13 @@ export function termineAmTag(alle: DddEvent[], e: DddEvent): DddEvent[] {
 }
 
 /** Uhrzeit für schmale Spalten: „19:30“ oder „div. Zeiten“. */
-export function zeitKurz(e: Pick<DddEvent, "uhrzeit" | "uhrzeiten">): string | null {
-  return e.uhrzeiten ? "div. Zeiten" : e.uhrzeit;
+export function zeitKurz(e: Pick<DddEvent, "uhrzeit" | "uhrzeiten"> & Partial<DddEvent>): string | null {
+  if (e.uhrzeiten) return "div. Zeiten";
+  return e.uhrzeit ?? (ganztaegigAnzeigen(e) ? "ganztägig" : null);
 }
 
-/** Uhrzeit als Text: „19:30 Uhr“ oder „Diverse Uhrzeiten“ (null ohne Uhrzeit). */
-export function zeitLang(e: Pick<DddEvent, "uhrzeit" | "uhrzeiten">): string | null {
+/** Uhrzeit als Text: „19:30 Uhr“, „Diverse Uhrzeiten“ oder „ganztägig“ (Plan Ausstellungen 4.7); sonst null. */
+export function zeitLang(e: Pick<DddEvent, "uhrzeit" | "uhrzeiten"> & Partial<DddEvent>): string | null {
   if (e.uhrzeiten) return "Diverse Uhrzeiten";
-  return e.uhrzeit ? `${e.uhrzeit} Uhr` : null;
+  return e.uhrzeit ? `${e.uhrzeit} Uhr` : ganztaegigAnzeigen(e) ? "ganztägig" : null;
 }

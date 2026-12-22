@@ -28,6 +28,7 @@ export const BEARBEITBAR = [
   "abgelehnt",
   "nicht_empfehlen",
   "ausblick_highlight", // Redaktion „ja“/„nein“/leer für die Highlights im Ausblick (Plan Ausblick-Highlights E9)
+  "ganztaegig", // ja/nein/leer = automatisch (Plan Ausstellungen 4.7, database/ganztaegig_2026-12-21.sql)
 ] as const;
 export type Feld = (typeof BEARBEITBAR)[number];
 
@@ -111,6 +112,11 @@ export function eingabenPruefen(eingabe: Record<string, unknown>): { ok: true; f
         felder[feld] = w;
         break;
       }
+      case "ganztaegig":
+        // ja/nein von der Redaktion, null oder leerer Text = wieder automatisch (Plan Ausstellungen 4.7, Cursor-Befund 42)
+        if (wert !== null && wert !== "" && typeof wert !== "boolean") return { ok: false, fehler: "ganztaegig: ja, nein oder leer (automatisch)." };
+        felder[feld] = wert === "" ? null : wert;
+        break;
       case "ausblick_highlight": {
         const t = text(wert, 4, false);
         const w = t.ok && t.wert !== null ? t.wert.toLowerCase() : null;

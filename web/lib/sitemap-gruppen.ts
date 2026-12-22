@@ -11,7 +11,14 @@ import { findetStatt, plusTage, zeitraumAuflösen } from "@/lib/datum";
 import { hubOrteMitStatus, orteImStadtteil, stadtteileImHub } from "@/lib/guide-stadtteile";
 import { KATEGORIEN } from "@/lib/kategorien";
 import { GUIDE_HUBS, LANDING_TAGE, MIN_EINTRAEGE, guideStadtteilPfad, stadtteilPfad, unterkategoriePfad, type GuideHub } from "@/lib/landing";
-import { kostenlosEvents, kostenlosIndexierbar, unterkategorieEvents, unterkategorieIndexierbar } from "@/lib/landing-listen";
+import {
+  ausstellungenIndexierbar,
+  ausstellungenListe,
+  kostenlosEvents,
+  kostenlosIndexierbar,
+  unterkategorieEvents,
+  unterkategorieIndexierbar,
+} from "@/lib/landing-listen";
 import { autorenLadenMitStatus, beitraegeLadenMitStatus, magazinHeute } from "@/lib/magazin-daten";
 import { clubOrteLadenMitStatus, ortBildUrl, orteLadenMitStatus } from "@/lib/orte";
 import { MAGAZIN_VERLINKT } from "@/lib/schalter";
@@ -40,6 +47,9 @@ function pruefen(fehler: unknown, was: string): void {
 }
 
 const mit = (d: Date | undefined) => (d ? { lastmod: d } : {});
+
+/** Laufende und kommende Ausstellungen in einer Liste (für lastmod von /ausstellungen) */
+const alleAusstellungen = (pool: EventPool): DddEvent[] => Object.values(ausstellungenListe(pool)).flat();
 
 /** Event-Pool (Tag 0–60): Fehler oder Beispieldaten → 503. */
 async function poolLaden(): Promise<EventPool> {
@@ -108,6 +118,8 @@ async function seiten(): Promise<SitemapEintrag[]> {
         .map((u) => ({ url: `${SITE_URL}${unterkategoriePfad(k.slug, u.slug)}`, ...mit(juengstesInhalt(unterkategorieEvents(pool, k.slug, u.slug))) })),
     ),
     ...(kostenlosIndexierbar(pool) ? [{ url: `${SITE_URL}/kostenlos`, ...mit(juengstesInhalt(kostenlosEvents(pool))) }] : []),
+    // /ausstellungen (Plan Ausstellungen 4.5): nur indexierbar ab MIN_EINTRAEGE, lastModified aus dem Inhalt
+    ...(ausstellungenIndexierbar(pool) ? [{ url: `${SITE_URL}/ausstellungen`, ...mit(juengstesInhalt(alleAusstellungen(pool))) }] : []),
   ];
 }
 

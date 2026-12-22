@@ -24,8 +24,12 @@ const SPALTEN_FOKUS = `${SPALTEN_NEU}, bild_fokus`;
 const SPALTEN_ENDE = `${SPALTEN_FOKUS}, ende_offen`;
 // Mit Ausblick-Highlight (database/ausblick_highlights_2026-12-18.sql); fehlt die Spalte noch, ohne sie
 const SPALTEN_HL = `${SPALTEN_ENDE}, ausblick_highlight`;
+// Mit Ganztägig (database/ganztaegig_2026-12-21.sql); fehlt die Spalte noch, ohne sie
+const SPALTEN_GZ = `${SPALTEN_HL}, ganztaegig`;
 
 async function eventLaden(db: SupabaseClient, id: string) {
+  const gz = await db.from("events").select(SPALTEN_GZ).eq("id", id).maybeSingle();
+  if (!(gz.error && gz.error.message.includes("ganztaegig"))) return gz;
   const hl = await db.from("events").select(SPALTEN_HL).eq("id", id).maybeSingle();
   if (!(hl.error && hl.error.message.includes("ausblick_highlight"))) return hl;
   const ende = await db.from("events").select(SPALTEN_ENDE).eq("id", id).maybeSingle();
