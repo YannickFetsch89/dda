@@ -1531,3 +1531,35 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   Build 83 s; lokal rendern Detailseiten in 50–115 ms (1. Abruf Median), warm 46–67 ms; live warm 135–346 ms → der
   Server rechnet ≈ 3× langsamer, das Rendern bei jedem Abruf ist die Ursache. Proxy-Prüfung lokal wie live ≈ 40/80 ms.
   **Ergebnis Schritt 0: E13 bleibt unverändert; Proxy-Prüfung ist kein eigener Punkt (G5).** Weiter mit Schritt 2.
+- 22.12.2026: **Schritt 2 – Spike Event-Detail** (lokaler Produktions-Build gegen Live-Daten, nur lesend; Hauptbranch
+  war schon gemergt, keine neuen Commits). Zeilenangaben neu bestätigt, nur verschoben: `eventLaden` jetzt `daten.ts`
+  Z. 329–355 (Plan: 323–347), Tag Z. 333 (327), Fernpool-Fehlerpfad Z. 310–313 (304–307). Umgesetzt (Commit „Spike-Stand“,
+  nicht gepusht): Profil `seite`, `lib/seiten-speicher.ts` (Pool-Regel, Tag-Helfer), `eventEinzelnLaden`, `rahmenDaten()`
+  + Rahmen, `magazinVerweiseLaden` + Magazin-Routen, Einzel-Tag-Regel in `web/lib` (eventOrtLink, eventQuellenLaden,
+  ortZeileAbfragen, programmLaden in Blöcken, ortLaden, spielstaetteLaden, reiheLaden), Event-Seite mit Startmenge,
+  `ensureStatic = "navigation"`, `EventSeiteGespeichert`, `eventMetaDaten`. Messung (Test-Route und Log-Zeilen nur im
+  Spike, nicht committet):
+  | Punkt | Ergebnis |
+  |---|---|
+  | 1 Build | grün, 55–58 s; Event-Route „10m / 2w“, Startmenge 50 Seiten. Nebenwirkung: Seiten, deren einziger kurzer Lader der Rahmen war (`/impressum`, `/datenschutz`, `/event-melden`), tragen jetzt ebenfalls 2 Wochen |
+  | 2 erster Abruf | nah 200, 2,2 s (kalt) bzw. 0,5–0,9 s, H1/Termin/JSON-LD im HTML; fern (Holiday on Ice 02.04.2027) 1,6 s mit „Uhrzeit wählen“ und ähnlichen Events; Datenpaket (`RSC: 1`) 200, enthält Titel und Termin |
+  | 3 zweiter Abruf | `HIT`, 5–11 ms, Kopf genau `s-maxage=600, stale-while-revalidate=1209000` |
+  | 4 Ablage, Tags | **`<distDir>/server/route-cache/APP_PAGE/<Build-Kennung>/$/event/<kat>/<slug>.{html,meta,segments}`**, ≈ 180 KB je Seite (Startmenge: `server/app/event/…` mit `.rsc`). Tags genau `events`, `orte`, `magazin-verweise`, `event-slug-…`, `event-<id>`, `event-seite-<id>`, `ort-<id>` – kein `magazin`; `cacheControl` 600/1209600 |
+  | 5 > 1 h | nicht mehr gemessen (durch 6/8 überholt) |
+  | **6 Neustart** | **nicht erfüllt:** nach Neustart rendert Next jede zur Laufzeit erzeugte Seite neu (Debug-Log: Arbeitsspeicher leer, Platte nicht gelesen) |
+  | 7 a–d | erfüllt: a) nur die geänderte Seite `MISS` (359 ms), liest Event, Ortslink, Ticket-Quellen neu (K1), andere `HIT`; b) `events` 'max' → andere Seite `STALE` 15 ms, dann `HIT`; c) `events` expire 0 → alle kalt (0,4–1,2 s); d) Magazin-Verwerfen → mit/ohne Verweis `STALE`, schnell |
+  | 7 e | wegen 6 ohne Aussage (nach Neustart ohnehin neu gerendert) |
+  | **8 Verdrängung** | **nicht erfüllt:** nach 300 erzeugten Seiten kommen die ältesten `MISS` (neu gerendert), neuere `HIT` |
+  | 9, 10 | nicht gemessen (Rückfrage zuerst) |
+  | 11 gespeicherte 404 | Next **speichert** die 404 (Status 404, 14 Tage, Tags `events`, `orte`, `event-slug-…`); ohne Verwerfen bleibt sie 404; nach `event-slug-<slug>` expire 0 sofort 200 mit richtigem Titel (Seite, Metadaten, Einzel-Lader neu gelesen). Slug-Tag bestätigt nötig |
+  | 12 Build-Dauer | vorher 83 s (Schritt 0), nachher 55–58 s – keine Verlängerung messbar |
+  **Ursache 6/8 (Quelltext Next 16.4.6, `server/lib/incremental-cache/file-system-cache.js`):** `set()` schreibt die
+  Datei `.rsc` nicht, wenn die Route mit PPR läuft (Z. 426: `!ctx.isRoutePPREnabled`; mit `cacheComponents` immer),
+  `get()` liest sie aber für jede vollständig statische Seite ohne `postponed` (Z. 225–226); der Lesefehler landet im
+  `catch` → `null` → neu rendern. Ausgeliefert wird damit nur aus dem Arbeitsspeicher (`cacheMaxMemorySize`, Standard
+  50 MB ≈ 220 Event-Seiten). **E4/E10 („ausgeliefert aus der Platte“) tragen so nicht.** Rückfrage an den Auftraggeber.
+  **Zweiter Befund (Pool-Zeitüberschreitung):** Zweimal lief die Pool-Abfrage beim kalten Start in die
+  `statement_timeout` von Supabase (anon 3 s; direkt gemessen sonst 0,4–1 s je Seite, auch 9 Pools parallel fehlerfrei).
+  `eventPoolLaden` speichert dann Beispieldaten mit normalem Takt (bis 10 min); die Pool-Regel wirft richtig (500 statt
+  gespeicherter Beispielseite), aber jede neue Event-Seite liefert so lange 500. Heute zeigt die Website im selben Fall
+  10 Minuten Beispieldaten. Vorschlag: kurzer Takt bei Fehler im Pool (Rückfrage).

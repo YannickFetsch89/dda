@@ -1,11 +1,12 @@
 // Reihen (wiederkehrende Events): dauerhafte Seite /reihe/<slug> mit nächstem und allen kommenden Terminen.
 // Die Zuordnung Event → Reihe macht die Pipeline (pipeline/reihen_zuordnen.py).
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { heuteBerlin } from "./datum";
 import { mitSpalten, normalisieren, supabaseClient, type Zeile } from "./daten";
 import { buendeln } from "./termine";
 import type { DddEvent, KategorieSlug } from "./typen";
 import { kategorieAusDb } from "./kategorien";
+import { slugTag } from "./seiten-speicher";
 
 export interface Reihe {
   id: string;
@@ -26,6 +27,8 @@ export interface ReiheDaten {
 
 export async function reiheLaden(slug: string): Promise<ReiheDaten | null> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  cacheTag(slugTag("reihe", slug));
   cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
 
   const client = supabaseClient();

@@ -6,6 +6,7 @@ import beispiel from "./beispiel-events.json";
 import { kategorieAusDb } from "./kategorien";
 import { heuteBerlin, plusTage, tageZwischen, wochenende } from "./datum";
 import { buendeln } from "./termine";
+import { eventTag, slugTag } from "./seiten-speicher";
 import type { DddEvent, EventPool } from "./typen";
 
 /** Cache-Tag aller Event-Loader (Plan Admin-Dashboard 4.4) */
@@ -351,6 +352,35 @@ export async function eventLaden(kennung: string): Promise<DddEvent | null> {
     console.error(`Event ${kennung} konnte nicht geladen werden: ${err instanceof Error ? err.message : err}`);
     return null;
   }
+}
+
+/**
+ * Einzel-Lader der gespeicherten Event-Seite (Plan Crawl-Geschwindigkeit E5): genau die Einzelabfrage aus eventLaden
+ * (gleiche Spalten über mitSpalten, normalisieren, `abgelehnt = false`, Slug bzw. UUID für Altlinks), ohne den Umweg
+ * über den Pool. Unterscheidet „nicht gefunden“ (null) von „nicht ladbar“ (wirft: kein Client, Abfragefehler) – sonst
+ * entstünde bei einem Datenbankfehler eine gespeicherte 404-Seite (E4).
+ * Tags: Slug-Tag als erste Anweisung (auch ein gespeichertes null trägt ihn, Wiederherstellen im Admin), nach dem
+ * Laden `event-<id>` (Admin-Änderung an genau diesem Event).
+ */
+export async function eventEinzelnLaden(kennung: string): Promise<DddEvent | null> {
+  "use cache";
+  cacheTag(slugTag("event", kennung));
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  cacheTag(EVENTS_CACHE_TAG);
+
+  const client = supabaseClient();
+  if (!client) throw new Error("Event nicht ladbar: SUPABASE_URL / SUPABASE_KEY fehlen");
+  const istUuid = /^[0-9a-f-]{36}$/i.test(kennung);
+  const laden = (spalten: string) => {
+    const query = client.from("events").select(spalten).eq("abgelehnt", false);
+    return istUuid ? query.eq("id", kennung).maybeSingle() : query.eq("slug", kennung).maybeSingle();
+  };
+  const { data, error } = await mitSpalten(laden);
+  if (error) throw new Error(`Event ${kennung} nicht ladbar: ${error.message}`);
+  if (!data) return null;
+  const e = normalisieren(data as unknown as Zeile);
+  cacheTag(eventTag(e.id));
+  return e;
 }
 
 /**

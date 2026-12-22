@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   typescript: nextOrdner === ".next" ? {} : { tsconfigPath: `tsconfig${nextOrdner}.json` },
   cacheComponents: true,
   partialPrefetching: true,
+  // Gespeicherte Detailseiten (Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md, E4): nach 10 Minuten im Hintergrund
+  // neu, verworfen erst nach 14 Tagen – ein seltener Abruf (Google) bekommt die gespeicherte Fassung sofort.
+  // Antwort-Kopf: s-maxage=600, stale-while-revalidate=1209000.
+  cacheLife: {
+    seite: { stale: 300, revalidate: 600, expire: 1209600 },
+  },
   // HSTS (SEO-/GEO-Plan, Maßnahme 10): Browser rufen die Domain ein Jahr lang nur noch per HTTPS auf.
   // Hier statt in nginx, weil der verwaltete Server keinen Zugriff auf die nginx-Konfiguration erlaubt.
   // includeSubDomains: alle Subdomains (www, admin) sprechen HTTPS – neue Subdomains brauchen ein Zertifikat.

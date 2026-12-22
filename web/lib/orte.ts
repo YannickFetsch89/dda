@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { leseClient } from "./supabase-server";
 import { lokalesBild } from "./bilder";
 import type { DddOrt, OrtTyp } from "./typen";
+import { slugTag } from "./seiten-speicher";
 
 export { lokalesBild };
 
@@ -381,6 +382,8 @@ export async function naheCafesLaden(): Promise<NaheCafe[] | null> {
 /** Einzelnen Ort per Slug laden (nur aktiv und Score ≥ MIN_QUALITAETS_SCORE). */
 export async function ortLaden(slug: string): Promise<DddOrt | null> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  cacheTag(slugTag("ort", slug));
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const client = supabaseClient();
   if (!client) {

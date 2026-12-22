@@ -10,7 +10,7 @@ import { magazinEingabe } from "@/lib/admin/magazin";
 import { eingebetteteEvents, magazinPruefen, type PruefEingabe } from "@/lib/admin/magazin-pruefung";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { jobAnstossen } from "@/lib/job-anstoss";
-import { MAGAZIN_CACHE_TAG } from "@/lib/magazin-daten";
+import { MAGAZIN_CACHE_TAG, MAGAZIN_VERWEISE_TAG } from "@/lib/magazin-daten";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -85,6 +85,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/magaz
       const { data, error } = await db.rpc(body.aktion === "veroeffentlichen" ? "admin_magazin_veroeffentlichen" : "admin_magazin_zurueckziehen", { p_id: id });
       if (error) return fehler(error);
       revalidateTag(MAGAZIN_CACHE_TAG, { expire: 0 });
+      // Verweise auf gespeicherten Event-Seiten: nur 'max' (Plan Crawl-Geschwindigkeit E4)
+      revalidateTag(MAGAZIN_VERWEISE_TAG, "max");
       // Social (Plan docs/plan-social-2026-11-25.md, E7, Cursor-Prüfung 4 Befund 4): Nach dem Veröffentlichen einer
       // Wochenvorschau oder der Monats-Tipps den Social-Job anstoßen; der tägliche Lauf fängt verworfene Anstöße auf.
       if (body.aktion === "veroeffentlichen") {
@@ -105,6 +107,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/magaz
       const { data, error } = await db.rpc("admin_magazin_korrektur", { p_id: id, p_hinweis: hinweis, p_inhalt_md: inhalt });
       if (error) return fehler(error);
       revalidateTag(MAGAZIN_CACHE_TAG, { expire: 0 });
+      // Verweise auf gespeicherten Event-Seiten: nur 'max' (Plan Crawl-Geschwindigkeit E4)
+      revalidateTag(MAGAZIN_VERWEISE_TAG, "max");
       return adminAntwort(200, { ok: true, ergebnis: data }, setCookies);
     }
 
