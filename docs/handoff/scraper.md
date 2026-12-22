@@ -121,7 +121,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    nein“ (Nr. 56 Anzeige ohne Unterkategorie) – behoben; Nachprüfung 22.12. „pushfähig: ja“; **live seit 22.12.** (Deploy 51008785518). Nach dem ersten Lauf mit D29: Log „x von 19 Seiten nachgeladen“, Visit-Ausstellungen mit
    datum_bis prüfen, dann **`ausstellungen_visit_tageszeilen_2026-12-18.sql` erneut** (alle Visit-Ausstellungen, nicht nur
    Bierbrauer). Folgethemen: Dubletten Apollo/Visit/PRINZ und Tonhalle-Reihen; Visit-Kontingent (≈ 200 Seiten warten je
-   Lauf); zweiter Häuser-Schritt Q1 (Goethe-Museum, Hombroich, OSLM). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
+   Lauf); zweiter Häuser-Schritt Q1 (Goethe-Museum, Hombroich, OSLM). **22.12.:** Selbstprüfung (Nr. 57–60), D33
+   (Rausgegangen-Kopien auch in Visit-Laufzeiten) umgesetzt; Handstart des Scrapers geplant (der Lauf am 23.12. fällt
+   dann aus, nächster 25.12.). Danach: Log „nachgeladen“, Laufzeit-Zeilen prüfen, eine Aufräum-SQL für Nr. 58
+   (Tageszeilen inkl. >3 Regeln, Kopien anderer Quellen) und Nr. 60 (Unterkategorie). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests

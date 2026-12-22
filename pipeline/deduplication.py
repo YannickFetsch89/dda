@@ -19,7 +19,7 @@ from typing import Optional
 
 from pipeline.ortsnamen import einheitlicher_name, ortsname_vereinheitlichen
 from pipeline.stadtteil_mapper import ALLE_STADTTEILE, PLZ_STADTTEIL
-from pipeline.quellen_rang import HAUS, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
+from pipeline.quellen_rang import HAUS, PORTAL, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
 
 logger = logging.getLogger(__name__)
 
@@ -376,7 +376,8 @@ def titel_norm(titel: str) -> str:
 def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Optional[dict]:
     """
     Rausgegangen-Tageskopie einer Ausstellung (Plan Ausstellungen 4.4): die eine Ausstellung des Hauses, in deren
-    Spanne der Tag liegt – Rang Haus, Laufzeit ohne Uhrzeit, Titel normalisiert gleich (nicht _titel_passt: das träfe
+    Spanne der Tag liegt – Rang Haus bis Portal (D33: auch VisitDüsseldorf, das Ausstellungen ohne Hausquelle als
+    Laufzeit liefert; Sammelquellen wie PRINZ und Rausgegangen selbst nicht), Laufzeit ohne Uhrzeit, Titel normalisiert gleich (nicht _titel_passt: das träfe
     auch „K21 Ausstellungseröffnung: Thomas Schütte“), dasselbe Haus (_haus_id, ohne Zuordnung _ort_passt).
     Uhrzeit der Kopie egal (Nr. 30: sie trägt die Öffnungszeit). Mehrere passende Spannen → None (nicht mischen).
     rang: Rang einer Zeile – im Lauf quellen_rang, für gespeicherte Zeilen rang_gespeichert über quelle_name.
@@ -386,7 +387,7 @@ def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Opti
         return None
     passend = []
     for k in bestand:
-        if k is event or not ist_laufzeit(k) or _uhrzeit(k) or rang(k) != HAUS:
+        if k is event or not ist_laufzeit(k) or _uhrzeit(k) or rang(k) > PORTAL:
             continue
         if not (str(k["datum"])[:10] <= tag <= str(k["datum_bis"])[:10]) or titel_norm(k.get("titel") or "") != titel:
             continue
@@ -714,5 +715,5 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         len(events), len(ergebnis), duplikat_anzahl, angereichert_anzahl,
     )
     if kopien_anzahl:
-        logger.info("Deduplizierung: %d Rausgegangen-Tageskopien in Ausstellungen der Häuser gemischt", kopien_anzahl)
+        logger.info("Deduplizierung: %d Rausgegangen-Tageskopien in laufende Ausstellungen gemischt", kopien_anzahl)
     return ergebnis

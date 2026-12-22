@@ -632,6 +632,10 @@ Regeln für beide Seiten:
 | P21 | Cursor | 55 | – | Gesamtprüfung 21.12., live | „Heavy Hearts“ (salonj75) auf `/ausstellungen` mit „läuft bis 08.01.“ – echte Laufzeit? | geprüft: Event-Meldung, Gruppenausstellung 11.12.2026–08.01.2027, Unterkategorie „ausstellungen“ – richtig, keine Änderung |
 | P21 | Cursor | – | – | Gesamtprüfung 21.12., Q1 | Zweiter Häuser-Schritt (Goethe-Museum, Hombroich, OSLM u. a.) entschieden, aber nicht geplant | offen: eigener Plan, Vorschlag an den Auftraggeber |
 | D29–32 | Cursor | 56 | mittel | Prüfung D29–D32 (`docs/cursor-pruefung-ausstellungen-d29-d32-2026-12-21.md`) | `ganztaegigAnzeigen` gab die Unterkategorie nicht an `istGanztaegig` weiter: Comedy-/Bühnen-Laufzeit ohne Uhrzeit zeigte in Meta-Zeile, Zeitspalte und Eventseite weiter „ganztägig“ | angenommen, behoben: Unterkategorie durchgereicht (`web/lib/datum.ts`); Tests über `metaZeile`, `zeitKurz`, `zeitLang`, `ganztaegigAnzeigen` mit Gegenprobe |
+| P22 | Claude | 57 | – | Selbstprüfung 22.12., Schritt 5 | Abnahme Schritt 5 noch offen. Vorab geprüft: drei echte Visit-Seiten (Gregor Schneider, Bierbrauer, Porzellan) ergeben je eine Zeile mit Beginn, Ende, Öffnungszeiten; liegt der Beginn auf einer bestehenden Tageszeile derselben Seite, wird sie zur Laufzeit (D12d); keine der Tageszeilen ausgeblendet; Zwischenspeicher wird je Lauf gesichert | offen: Lauf mit D29, dann Tageszeilen-SQL |
+| P22 | Claude | 58 | niedrig | Selbstprüfung 22.12., 4.6 | Tageszeilen-SQL blendet nur Visit-Tageszeilen mit Öffnungsbeginn als Uhrzeit aus: bei mehr als drei Regeln (`HINWEIS_VIELE`) keine; vergangene Kopien anderer Quellen (Rausgegangen, PRINZ, Kulturportal) bleiben mit „bereits stattgefunden“ – für die Kunstsammlung hat Schritt 7 das erledigt, für Visit-Ausstellungen fehlt es | offen: Aufräum-SQL nach dem Lauf |
+| P22 | Claude | 59 | niedrig | Selbstprüfung 22.12., 4.4 | Rausgegangen-Kopien nur gegen Laufzeiten von Häusern; Ausstellungen ohne Hausquelle (nur Visit) ungeschützt | angenommen (Auftraggeber 22.12.: „punkt 3 direkt mit rein“), behoben: D33 |
+| P22 | Claude | 60 | niedrig | Selbstprüfung 22.12., 4.5 | Laufzeit-Zeile erbt die Unterkategorie der Tageszeile, aus der sie wird (Titanic teils „keine“/„film“ → mit „film“ nicht auf `/ausstellungen`) | offen: nach dem Lauf per SQL für die betroffenen Zeilen |
 
 Status-Werte: `geändert` (Cursor) · `angenommen` / `angepasst` / `zurückgenommen` (Claude, mit Begründung) ·
 `Rückfrage Auftraggeber`.
@@ -1086,6 +1090,12 @@ Datei:Zeile, neue Befunde ab 57 mit Schwere und Vorschlag.
 Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“.
 ```
 
+### Prüfung 22.12.2026 (Selbstprüfung vor dem Handstart des Scrapers)
+
+| Nr. | Abweichung / Ergänzung | Grund |
+|---|---|---|
+| D33 | **Rausgegangen-Kopien auch in Laufzeiten von VisitDüsseldorf** (ändert 4.4 „Rang Haus“): `spannen_treffer` nimmt Laufzeiten bis Rang Portal (Haus, Ticketverkauf, Portal), Sammelquellen (PRINZ, AllEvents) und Rausgegangen selbst nicht. Gilt im Lauf (`deduplizieren`) und beim Speichern (Rückfall). Die Uhrzeit der Kopie kommt nie an die Laufzeit (`_events_mergen`: Laufzeit ohne Uhrzeit wird nicht ergänzt; beim Speichern `aus_spanne`) | Nr. 59. Ausstellungen ohne eigene Hausquelle (Gregor Schneider, Substantial Changes, Ruth Weber …) kommen nur über VisitDüsseldorf; deren Rausgegangen-Kopien wären sonst weiter Tageszeilen. Übrige Regeln bleiben: gleicher normierter Titel, Tag in der Spanne, dasselbe Haus, genau eine Spanne |
+
 ## Historie
 
 - 10.12.2026: erste Fassung (Claude), nach der Frage des Auftraggebers zu W7 bei K21. Der Auftraggeber hat Variante B
@@ -1140,3 +1150,4 @@ Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“
 - 21.12.2026: Cursor-Prüfung D29–D32 „pushfähig: nein“ (Nr. 56: Anzeige ohne Unterkategorie); behoben, Nachprüfauftrag in Anhang D.
 - 22.12.2026: Cursor-Nachprüfung D29–D32 „pushfähig: ja“ (Nr. 56 behoben, keine neuen Befunde; Meldungs-Mail bleibt bewusst wie in D30 beschrieben).
 - 22.12.2026: D29–D32 und Nr. 47/48/56 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy 51008785518 ok). Live: „Von Sternen zu Stars“ zeigt „Uhrzeit siehe Veranstalter“ statt „ganztägig“, `/ausstellungen` unverändert. Offen: Lauf 23.12. (Log „nachgeladen“), dann Tageszeilen-SQL erneut.
+- 22.12.2026: Selbstprüfung vor dem Handstart des Scrapers (Nr. 57–60, echte Visit-Seiten geprüft); Nr. 59 als D33 umgesetzt (Auftraggeber: „punkt 3 direkt mit rein und auf live pushen“), Nr. 58/60 nach dem Lauf per SQL.

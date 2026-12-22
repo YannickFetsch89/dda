@@ -183,9 +183,16 @@ class KopienImLaufTest(unittest.TestCase):
         zweite = {**KUNSTSAMMLUNG, "datum": "2026-12-01", "quelle_url": "https://www.kunstsammlung.de/x"}
         self.assertIsNone(spannen_treffer([dict(KUNSTSAMMLUNG), zweite], kopie()))
 
-    def test_nur_haeuser_nicht_visitduesseldorf(self):
-        visit = {**KUNSTSAMMLUNG, "quelle_name": "VisitDüsseldorf", "_scraper": "VisitDüsseldorf"}
-        self.assertEqual(len(deduplizieren([visit, kopie()])), 2)
+    def test_auch_visitduesseldorf_aber_keine_sammelquelle(self):
+        # D33 (Prüfung 22.12.): Ausstellungen ohne Hausquelle kommen nur von VisitDüsseldorf (Rang Portal)
+        visit = {**KUNSTSAMMLUNG, "quelle_name": "VisitDüsseldorf", "_scraper": "VisitDüsseldorf",
+                 "uhrzeit_hinweis": "Di–So 11–18 Uhr"}
+        ergebnis = deduplizieren([visit, kopie()])
+        self.assertEqual(len(ergebnis), 1)
+        self.assertEqual((ergebnis[0]["quelle_name"], ergebnis[0]["datum"], ergebnis[0]["uhrzeit"]),
+                         ("VisitDüsseldorf", "2026-09-12", None))
+        prinz = {**KUNSTSAMMLUNG, "quelle_name": "PRINZ.de Düsseldorf", "_scraper": "PRINZ.de Düsseldorf"}
+        self.assertEqual(len(deduplizieren([prinz, kopie()])), 2)
 
     def test_vernissage_bleibt_neben_der_ausstellung(self):
         vernissage = {**KUNSTSAMMLUNG, "datum_bis": None, "uhrzeit": "19:00", "quelle_name": "VisitDüsseldorf",
@@ -232,6 +239,15 @@ class KopienBeimSpeichernTest(unittest.TestCase):
         self.assertEqual(len(zeilen), 1)
         self.assertIsNone(zeilen[0]["uhrzeit"])
         self.assertEqual(zeilen[0]["preis"], "18 €")
+
+    def test_kopie_in_visit_ausstellung_beim_speichern(self):
+        # D33: die Laufzeit steht nur von VisitDüsseldorf in der Datenbank
+        db = FakeDb([self.zeile(quelle_name="VisitDüsseldorf",
+                                quelle_url="https://www.visitduesseldorf.de/event/franz-marc")])
+        self.speichern(db, [kopie(kategorie="kultur")])
+        zeilen = sichtbar(db)
+        self.assertEqual(len(zeilen), 1)
+        self.assertEqual((zeilen[0]["quelle_name"], zeilen[0]["uhrzeit"]), ("VisitDüsseldorf", None))
 
     def test_ausgeblendete_ausstellung_zaehlt_nicht(self):
         db = FakeDb([self.zeile(abgelehnt=True)])
