@@ -209,7 +209,19 @@ def _titel_passt(a: dict, b: dict) -> bool:
     # Ein Titel enthält den anderen ganz („Sibel Schick“ ⊂ „Sibel Schick im Gespräch“) – mindestens 2 Wörter
     if len(klein) >= 2 and klein <= gross:
         return True
+    titel_a, titel_b = _genitiv_angleichen(titel_a, titel_b)
     return len(titel_a & titel_b) / len(titel_a | titel_b) >= 0.75
+
+
+def _genitiv_angleichen(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
+    """
+    Genitiv-s gleich behandeln: „Dialoge zu Gregor Schneiders Haus“ (Kunsthalle) und „… zu Gregor Schneider. Haus“
+    (Rausgegangen) hatten 5 von 7 gleichen Wörtern und blieben getrennt (22.12.2026). Ein Wort mit angehängtem „s“
+    zählt als das Wort ohne, wenn der andere Titel genau dieses Wort enthält.
+    """
+    def angleichen(x: set[str], y: set[str]) -> set[str]:
+        return {w[:-1] if w.endswith("s") and len(w) > 4 and w[:-1] in y and w not in y else w for w in x}
+    return angleichen(a, b), angleichen(b, a)
 
 
 # Wie weit dürfen Uhrzeiten zweier Quellen auseinanderliegen und trotzdem dasselbe Event meinen (Einlass/Beginn)?
