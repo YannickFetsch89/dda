@@ -131,7 +131,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    Schneider. Haus“ (Rausgegangen) blieben jeden Samstag doppelt (Jaccard 5/7). Bestand ab 01.12.: nur diese Paare
    ändern sich. Dubletten-SQL `database/dubletten_2026-12-22.sql` (26.12.). Cursor `docs/cursor-pruefung-titel-genitiv-
    2026-12-22.md` „pushfähig: ja“; Befund 2 (Angleichen auch bei Teilmenge/Titelteilen) umgesetzt, Befund 1 (Plural-s)
-   bewusst so, per Test dokumentiert. Live seit 22.12. Titanic bleibt Tageszeilen (Zeitfenster). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
+   bewusst so, per Test dokumentiert. Live seit 22.12.
+   **Nächstes Vorhaben:** `docs/plan-scraper-nachlauf-2026-12-22.md` (FFT-Folgemonate, Tonhalle-Reihen ohne datum_bis,
+   Apollo-Spielzeit, Laufzeit-Wiedererkennung, VisitDüsseldorf 400, Ortsname im Titelvergleich, Titanic, Q1 Schritt 0).
+   F1–F3 angenommen, F4 offen; Cursor-Prüfung des Plans steht aus. Schritte 1–4 sollen vor dem Lauf am 25.12. live. Titanic bleibt Tageszeilen (Zeitfenster). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests
