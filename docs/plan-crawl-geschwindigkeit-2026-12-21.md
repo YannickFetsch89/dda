@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 21.12.2026 · **Status:** Runde 9 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2, eigene Schlussprüfung und Cursor-Gesamturteil
-(Fernpool, Vorwärm-Gruppen, Umfang) eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** Runde 10 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2, Cursor-Gesamturteil und zwei
+eigene Gesamtprüfungen eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -107,7 +107,10 @@ Server-`searchParams` auch in Suspense nicht erlaubt. Deshalb:
   sind nicht Teil dieses Plans.
 - Alles, was heute „heute“ aus dem gecachten Event-Pool liest (`pool.heute`: abgelaufen-Hinweis, noindex nach 30 Tagen,
   ähnliche Events), bleibt so und wechselt mit dem nächsten Neuladen der Seite (≤ 10 Minuten nach Mitternacht, sobald
-  der Pool neu geladen ist).
+  der Pool neu geladen ist). Folge der 14 Tage (F5 a): Wird ein Event nach seinem Termin erstmals wieder abgerufen, liefert
+  dieser eine Abruf noch die alte Fassung (ohne Hinweis „vorbei“, JSON-LD wie vorher); der nächste ist aktuell. Nach dem
+  Termin steht das Event nicht mehr in der Sitemap und wird nicht mehr vorgewärmt; noindex nach 30 Tagen greift ebenso
+  einen Abruf später.
 - Inhaltsblöcke hinter Suspense, die Google sehen soll (Cursor P4: Restaurant-Detail `OrtProgramm`, `EventsInDerNaehe`,
   `Aehnliche`; Orts- und Spielplatz-Details entsprechend), kommen in die gespeicherte Seite. `'navigation'` erzwingt das:
   ihre Lader müssen gecacht sein, sonst bricht der Build. Schritt 3 listet je Route alle Suspense-Grenzen in der Historie
@@ -143,7 +146,7 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   Seiten-Render nicht, weil der Lader **innerhalb** von `rahmenDaten()` läuft: Die Prüfung „kurzes `expire` → aus dem
   statischen Teil nehmen“ (`use-cache-wrapper.js` ab Z. 1741, `case 'prerender'`) gilt nur für die äußerste Grenze und
   wertet deren eigenen Eintrag aus; `rahmenDaten()` meldet ausdrücklich 14 Tage. Innere Lader laufen im Speicher-Kontext
-  der äußeren Grenze (`case 'cache'`), nicht im Prerender. Spike Punkt 3 bestätigt das am Kopf.
+  der äußeren Grenze (`case 'cache'`), nicht im Prerender. Spike Punkt 10 misst das mit ausgelöstem Fehler-Takt.
 - Weitere Layouts: `app/guides/layout.tsx` lädt keine Daten; Konto, Push, App-Brücke und Cookie-Banner im Root-Layout
   sind Client-Bausteine ohne Lader; `generateViewport` gibt es nicht (Cursor Runde 4 geprüft). Schritt 3 prüft je
   Gruppe die Layouts auf dem Weg zur Route.
@@ -185,26 +188,26 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   mit `'max'` verworfen werden; einzige Ausnahme ist der Notfall `sammelTagNotfall()` (E5), der dann bewusst alle
   Seiten kalt macht.
 
-Das bleibt eine **Annahme aus dem Quelltext, die der Spike bestätigen muss** (Schritt 2, Punkte 3, 5 und 6). Erwarteter
+Das bleibt eine **Annahme aus dem Quelltext, die der Spike bestätigen muss** (Schritt 2, Punkte 3, 5, 6 und 10). Erwarteter
 Antwort-Kopf genau `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`. Zeigt der Kopf einen anderen Wert oder
 fällt die Seite nach einem Neustart oder nach über einer Stunde Pause auf den langsamen Weg zurück: Rückfrage vor
 Gruppe 1, gemessener Kopf in die Historie.
 
 *Fehler beim Laden* (Cursor N4/R3/S4/T2):
 - **Hauptdatensatz der Seite** unterscheidet **„nicht gefunden“** (`null` → `notFound()`) von **„nicht ladbar“**
-  (fehlender Client, Abfragefehler, Ausnahme, `fehler: true`, **Beispieldaten** `quelle !== "supabase"` → **werfen**).
+  (fehlender Client, Abfragefehler, Ausnahme, `fehler` gesetzt, **Beispieldaten** `quelle !== "supabase"` → **werfen**).
   Das heutige Verhalten von `ortLaden`, `eventLaden`, `reiheLaden` (bei Fehler `null`) und der weiche Pfad von
   `eventPoolLaden` (Beispieldaten) bzw. `fernPoolLaden` (leere Liste) werden dafür nicht übernommen – sonst entstünde
   bei einem Datenbankfehler eine gespeicherte 404-, Beispiel- oder Leerseite. Je Route:
 
   | Route | Hauptdatensatz (wirft bei Fehler) | Nebenblöcke (bei Fehler leer) |
   |---|---|---|
-  | `/event/[kategorie]/[slug]` | `eventEinzelnLaden`; Pool (Beispieldaten → werfen; speist „heute“/abgelaufen, weitere Uhrzeiten, Nachbarn, ähnliche und kommende Events, siehe Pool-Regel); bei Events hinter Tag 60 zusätzlich `fernPoolLaden` für Nachbarn (Fehler → werfen) | Clubs, Guide-Orte, Ticket-Quellen, Ortszeile, Weihnachtsmärkte, Magazin-Verweise |
+  | `/event/[kategorie]/[slug]` | `eventEinzelnLaden`; Pool (nicht ladbar → werfen; speist „heute“/abgelaufen, weitere Uhrzeiten, Nachbarn, ähnliche und kommende Events, siehe Pool-Regel); bei Events hinter Tag 60 zusätzlich `fernPoolLaden` für Nachbarn (Fehler → werfen) | Clubs, Guide-Orte, Ticket-Quellen, Ortszeile, Weihnachtsmärkte, Magazin-Verweise |
   | Restaurant, Kneipe, Club, Spielplatz, Weihnachtsmarkt `[slug]` | `ortEinzelnLaden` bzw. `ortLaden` (neu: wirft) | „Events in der Nähe“ bzw. „Familien-Events“ (aus dem Pool, siehe Pool-Regel unten), ähnliche Orte, Cafés, Programm im Guide-Detail, „Zum Aufwärmen in der Nähe“ |
   | `/orte/[slug]` | `spielstaetteLaden` **und das Programm** (`programmLaden`, `spielstaettenLaden`, bei Sälen `ortZeileAbfragen` für das Haus): Hauptinhalt; bei `fehler`/`listeFehler` wird geworfen, gespeichert wird weder der Hinweis „Programm gerade nicht verfügbar“ noch `noindex` | ähnliche Orte, Nähe |
   | `/reihe/[slug]` | `reiheLaden` inkl. Termin-Abfrage (deren `error` wird neu ausgewertet) | – |
-  | `/kategorie/[slug]`, `/kategorie/[slug]/[unter]` | Pool (`eventPoolLaden`, Beispieldaten → werfen) | – (Guide-Links sind feste Adressen) |
-  | `/stadtteil/[slug]` | Pool (`eventPoolLaden`, Beispieldaten → werfen) | Guide-Links (`hubOrte`, `spielstaettenLaden`; bei Fehler leere Linkzeile) |
+  | `/kategorie/[slug]`, `/kategorie/[slug]/[unter]` | Pool (`eventPoolLaden`, nicht ladbar → werfen) | – (Guide-Links sind feste Adressen) |
+  | `/stadtteil/[slug]` | Pool (`eventPoolLaden`, nicht ladbar → werfen) | Guide-Links (`hubOrte`, `spielstaettenLaden`; bei Fehler leere Linkzeile) |
   | `/tag/[datum]` | Pool bzw. hinter Tag 60 `fernPoolLaden` (Fehler → werfen, nicht leere Liste) | – |
   | Guide-Stadtteilseiten (`/guides/{restaurants-cafes,kneipen-bars,clubs,spielplaetze}/stadtteil/[slug]`) | `hubOrteMitStatus` (`fehler: true` → werfen) | – (lädt keine Events) |
 
@@ -215,14 +218,16 @@ Gruppe 1, gemessener Kopf in die Historie.
   **oder** `fehler` gesetzt ist – beide Lader, beide Bedingungen. Die Event-Seite nimmt bei Events hinter Tag 60 die
   Nachbarn (weitere Uhrzeiten, ähnliche Events) aus dem Fernpool (`page.tsx` Z. 75–76, `istFern`); dort ist der
   Fernpool Hauptdatensatz wie auf `/tag/[datum]` und wirft – sonst würde eine ferne Event-Seite ohne weitere Uhrzeiten
-  und ähnliche Events gespeichert (Sitemap-Gruppe `ausblick`, 614 Adressen). **Beispieldaten stehen nie im gespeicherten HTML.** Jeder Aufruf des Pools innerhalb einer
-  gespeicherten Seite prüft `quelle`: als Hauptdatensatz → werfen; als Nebenblock („Events in der Nähe“ bei Restaurant
+  und ähnliche Events gespeichert (Sitemap-Gruppe `ausblick`, 614 Adressen).
+  **Beispieldaten und Fehler-Leerlisten stehen nie im gespeicherten HTML.** Jeder Aufruf eines Pools innerhalb einer
+  gespeicherten Seite prüft beide Bedingungen: als Hauptdatensatz → werfen; als Nebenblock („Events in der Nähe“ bei Restaurant
   und Kneipe, „Familien-Events“ beim Spielplatz) → Block leer. **Auf der Event-Seite ist der Pool Hauptdatensatz**
   (Cursor V1): Er wird einmal geladen und speist `heute`/abgelaufen, weitere Uhrzeiten (`termineAmTag`), „Kommende
   Events“ (`kommendeEmpfehlungen`), den Link „Weitere Events an diesem Ort“ und „Ähnliche Events“; bei Beispieldaten
   wirft die Seite (und ebenso `eventMetaDaten`, das `heute` aus dem Pool liest), damit keiner dieser Blöcke Beispieldaten
-  speichern kann. Der Club-Detail-Block tut das schon (`naechsteEvents` in `clubs-daten.ts`). Umsetzung über einen gemeinsamen Helfer (z. B. `echteEvents(pool)` → leere
-  Liste bei nicht ladbarem Pool), Test mit Beispiel-Pool **und** mit leerem Fernpool samt `fehler` je Block; Schritt 3
+  speichern kann. Der Club-Detail-Block lässt Beispieldaten schon heute weg (`naechsteEvents` in `clubs-daten.ts`).
+  Umsetzung über einen gemeinsamen Helfer (z. B. `poolLadbar(pool)` und `echteEvents(pool)` → leere Liste bei nicht
+  ladbarem Pool), Test mit Beispiel-Pool **und** mit leerem Fernpool samt `fehler` je Block; Schritt 3
   prüft Restaurant, Kneipe, Spielplatz und die Event-Seite (nah und fern) darauf.
 - **`rahmenDaten()`** ist die einzige Ausnahme: Es behält den weichen Pfad (Leiste ohne Zahlen, Beispieldaten-Hinweis)
   und setzt auch auf dem Fehlerpfad ausdrücklich `cacheLife("seite")` (Cursor Runde 5, Prüffrage 3).
@@ -267,6 +272,11 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   `extras.auch_club` plus `istSichtbarerClub`, Qualitäts-Score bei Restaurants), damit eine Detailseite genau dann
   existiert, wenn sie heute existiert. Ein Vergleichstest prüft je Typ Liste und Einzel-Lader an Beispielzeilen, bei
   Clubs ausdrücklich mit einem `auch_club`-Ort und einem unsichtbaren Club (Cursor S6).
+  **Event:** `eventLaden` sucht heute erst im Pool und fällt sonst auf eine Einzelabfrage `events` mit
+  `abgelehnt = false` per Slug (bzw. UUID für Altlinks) zurück (`daten.ts` Z. 323–347). `eventEinzelnLaden` ist genau
+  diese Einzelabfrage (gleiche Spalten über `mitSpalten`, `normalisieren`), damit vergangene, ferne und nicht im Pool
+  stehende Events dieselbe Seite bekommen wie heute. Vergleichstest: Event im Pool, vergangenes Event außerhalb des
+  Pools, abgelehntes Event (→ `null`), unbekannter Slug (→ `null`), Lesefehler (→ wirft).
   **Reihen** (Gruppe 3, `/reihe/[slug]`, `reiheLaden`): Hauptdatensatz mit Fehlerunterscheidung nach E4 (Cursor S4);
   die Reihe wird im Admin nicht direkt bearbeitet, ihr Inhalt kommt aus Events, daher kein eigener Admin-Tag – die Seite
   trägt über die innere Grenze den Sammel-Tag `events` und gilt als „andere Seite“ (≈ 10 Minuten).
@@ -319,7 +329,7 @@ ohne Prüfsumme, daher kein `immutable`). Die Datei liegt auf dem Server unter `
 
 **E7 – Next-Datenpakete (`?_rsc=`) nicht sperren.** Google empfiehlt, Ressourcen für das Rendern nicht zu sperren. Nach
 E2 kommen die Datenpakete der Detailseiten aus derselben gespeicherten Fassung. Große Pakete (`/orte` 735 KB,
-Startseite) werden in Schritt 4 verkleinert, wenn Schritt 0 das als lohnend zeigt.
+Startseite) werden in Schritt 5 verkleinert, wenn Schritt 0 das als lohnend zeigt.
 
 **E8 – Sitemap-Index.** Das kalte `/sitemap.xml` (4,8 s) wird im Aufräum-Schritt des Plans Sitemap-Indexierung
 (ab 27.12.) beschleunigt. Hier nur als Abhängigkeit vermerkt.
@@ -365,7 +375,9 @@ Abruf gespeichert (langsam ist nur dieser erste Abruf, wie heute).
   Gruppe aus Schritt 2/3 erweitert; Test im Trockenlauf mit Beispieladressen je Muster und je Hub). **`events` und
   `ausblick` gehören beide zu Gruppe 1.** Abruf: eine Anfrage gleichzeitig, 1 s Pause, Zeitlimit 15 s; ein kalter erster Abruf braucht
   heute 0,3–0,65 s. Kein eigener `X-DDD-Bereich`-Kopf nötig (ohne Kopf gilt eine Anfrage als Website,
-  `web/lib/admin/bereich.ts`). Reihenfolge: `events` (nächste 14 Tage zuerst), `ausblick`, dann `orte`/`guides`/`weihnachtsmaerkte`, `reihen`, Rest.
+  `web/lib/admin/bereich.ts`). Die Guide-Bremse im Proxy (`lib/bremse.ts`, 120 Abrufe je Minute und Absender; direkte
+  Abrufe ohne `X-Real-IP` zählen als „unbekannt“) greift nicht: das Vorwärmen macht höchstens ≈ 40 Abrufe je Minute.
+  Reihenfolge: `events` (nächste 14 Tage zuerst), `ausblick`, dann `orte`/`guides`/`weihnachtsmaerkte`, `reihen`, Rest.
   Dauer ≈ 3.000 Detailseiten × (0,5 + 1) s ≈ 75 min, Last ≈ ein halber Prozessorkern, endet vor dem Scraper (05:00 UTC).
 - **Abbruch:** sobald `~/bin/next-ordner` sich ändert (Deploy während des Laufs; ein Build allein kostet nur Rechenzeit
   und stört nicht), mehr als 5 % Fehler auftreten oder `~/bin/vorwaermen-aus` existiert. Schalter zusätzlich:
@@ -446,8 +458,8 @@ Lokal mit Produktions-Build messen und protokollieren:
 1. Build grün mit `'navigation'` (sonst Fundstellen in die Historie, beheben).
 2. Erster Abruf eines Slugs **außerhalb** der Startmenge: HTTP 200, HTML enthält H1, Termin und JSON-LD
    (`application/ld+json`), Antwort-Kopf, TTFB. Ebenso eine **ferne** Event-Seite (Termin hinter Tag 60, aus der
-   Sitemap-Gruppe `ausblick`): weitere Uhrzeiten bzw. ähnliche Events stehen im HTML, Kopf wie Punkt 3. Derselbe erste Abruf eines **anderen** Slugs mit Kopf `RSC: 1`:
-   Datenpaket enthält Titel und Termin (Cursor N7).
+   Sitemap-Gruppe `ausblick`): weitere Uhrzeiten bzw. ähnliche Events stehen im HTML, Kopf wie Punkt 3. Derselbe erste
+   Abruf eines **anderen** Slugs mit Kopf `RSC: 1`: Datenpaket enthält Titel und Termin (Cursor N7).
 3. Zweiter Abruf: `x-nextjs-cache: HIT`, Kopf **genau** `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`,
    TTFB.
 4. Ablagepfad der erzeugten Seite im Build-Ordner (erwartet `<distDir>/server/app/event/…`, möglich auch
@@ -473,14 +485,25 @@ Lokal mit Produktions-Build messen und protokollieren:
 9. **Fehler beim Erneuern** (nur der **lokale** `next start`, nie der Server): lokalen Server mit ungültigem
    `SUPABASE_URL` neu starten (gleicher Build). (a) Eine schon gespeicherte Seite nach > 10 Minuten zweimal abrufen:
    HTTP 200, Inhalt identisch mit dem vor dem Neustart; ein verkürzter Erneuerungstakt (3–30 s) ist erwartet. (b) Eine
-   bekannte, noch nie erzeugte Event-Adresse (eine nahe und eine ferne): Fehlerstatus (5xx), danach liegt für sie
+   bekannte, noch nie erzeugte Event-Adresse (eine nahe und eine ferne; der Proxy lässt bei Netzwerkfehler durch,
+   `lib/pfad-pruefung.ts`, die Anfrage erreicht also die Seite): Fehlerstatus (5xx), danach liegt für sie
    **keine** Datei im Ablagepfad aus Punkt 4 (kein gespeicherter 404- oder Leer-Eintrag). (c) Danach mit gültigem Schlüssel neu starten: dieselbe Adresse
    wird normal erzeugt.
 10. **Kurzer Fehler-Takt innen** (Gesamturteil 22.12.: bisher nur aus dem Quelltext gefolgert): lokal einen
     Nebenblock-Lader mit Fehler-Takt (`KURZ`, `expire` 120, z. B. die Guide-Zahlen in `rahmenDaten()` per ungültiger
     Tabellenabfrage nur im Spike) auslösen, Seite neu erzeugen: Kopf weiter genau `stale-while-revalidate=1209000`,
     Build mit `'navigation'` weiter grün.
-**E2/E4 gelten als bestätigt erst, wenn 2, 3, 5, 6, 7, 8, 9 und 10 erfüllt sind** (Cursor R5); sonst Rückfrage mit den
+11. **Gespeicherte 404:** Was speichert Next, wenn die gespeicherte Komponente zur Laufzeit `notFound()` wirft (lokal
+    über die Test-Route aus Punkt 7 mit einem Slug, den der Proxy durchlässt und der Einzel-Lader verneint)? Gemessen:
+    Status, ob ein Eintrag in der Ablage entsteht, seine Lebensdauer und Tags. Hintergrund: Ein im Admin abgelehntes und
+    später wiederhergestelltes Event (Protokoll „Rückgängig“) darf nicht 14 Tage 404 bleiben. Entsteht ein Eintrag ohne
+    ID-Tag, bekommt die Seite zusätzlich einen Slug-Tag (`event-slug-<slug>` bzw. `ort-slug-<slug>`), den die
+    Admin-Routen beim Wiederherstellen mit `{ expire: 0 }` verwerfen (Liste in E4 entsprechend erweitert); Ergebnis und
+    Entscheidung in die Historie.
+12. **Build-Dauer** auf dem lokalen Rechner vorher/nachher (Startmenge ≤ 50 je Route wird beim Build erzeugt); in
+    Schritt 3 je Gruppe erneut, auf dem Server beim ersten Deploy (Deploy-Log). Wächst sie um mehr als 2 Minuten,
+    Startmenge der Gruppe verkleinern.
+**E2/E4 gelten als bestätigt erst, wenn 2, 3, 5, 6, 7, 8, 9, 10 und 11 erfüllt bzw. entschieden sind** (Cursor R5); sonst Rückfrage mit den
 Messwerten. Unbekannter Slug (404 über proxy.ts), abgelaufenes Event (Hinweis) und noindex nach 30 Tagen prüft die
 Abnahme der Gruppe. Danach
 sauber umsetzen mit Tests (u. a. `tests/seiten-speicher.test.ts` für Seite, `generateMetadata` und Rahmen, E4).
@@ -546,7 +569,7 @@ Je umgestellter Gruppe, live:
   mit `max-age=86400`; URL-Prüfung „Live-Test“ einer Guide-Seite: Seite abrufbar, Text und Canonical da (gesperrte
   `/karte/`-Dateien als blockierte Ressource sind erwartet, Cursor P9).
 - `npm test` (darin `tests/seiten-speicher.test.ts`, Tag-Regel-Test, Admin-Tag-Tests je Aktion, Vergleichstest
-  Liste ↔ Einzel-Lader, Pool-Regel mit Beispiel-Pool, Öffnungszeiten mit fester Uhr), `npx tsc --noEmit`, ESLint der
+  Liste ↔ Einzel-Lader für Orte und Events, Pool-Regel mit Beispiel-Pool und Fernpool-Fehler, Öffnungszeiten mit fester Uhr), `npx tsc --noEmit`, ESLint der
   geänderten Dateien grün; Build auf dem Server grün.
 
 ## 8. Risiken
@@ -554,7 +577,7 @@ Je umgestellter Gruppe, live:
 - **Veraltete Seiten:** begrenzt durch E4/E5; Rückweg per Revert (E9).
 - **Next-Verhalten** (Lebensdauer des Seiteneintrags, Weitergabe von Tags, Ablage) ist nicht vollständig dokumentiert;
   E4/E5 stützen sich auf den Quelltext 16.4.6. Deshalb Spike vor dem Umbau (Schritt 2) mit festen Prüfpunkten; fällt
-  einer durch, Rückfrage. Bei einem Next-Update vor dem Livegang Spike-Punkte 3, 6 und 7 wiederholen.
+  einer durch, Rückfrage. Bei einem Next-Update vor dem Livegang Spike-Punkte 3, 6, 7, 10 und 11 wiederholen.
 - **Build bricht unter `'navigation'`:** gewollt (zeigt dynamische Reste mit Fundstelle); Fehler werden im Spike bzw.
   je Gruppe behoben, nie per `ensureStatic` abgeschwächt ohne Rückfrage.
 - **Datenbank beim Build nicht erreichbar:** Build scheitert, Deploy schaltet nicht um (E2). Zur Laufzeit bleibt die
@@ -871,3 +894,14 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung7-crawl-geschwindigkeit-plan-
   - Spike Punkt 10 misst den kurzen Fehler-Takt innerer Lader (bisher nur gefolgert). `notFound()`/`permanentRedirect()`
     in `"use cache"`: bleibt Restrisiko bis Schritt 3 (Prüfung 308/404 schon vorgesehen; bei der Event-Seite deckt
     Spike Punkt 9 b den Fehlerweg, die Abnahme den 404-Weg).
+- 22.12.2026: Zweite eigene Gesamtprüfung (Runde 10), gegen den Code geprüft:
+  - Event-Einzel-Lader: `eventLaden` fällt heute auf eine Einzelabfrage mit `abgelehnt = false` zurück; E5 legt
+    `eventEinzelnLaden` genau darauf fest, Vergleichstest für Events ergänzt (fehlte bisher, nur Orte hatten einen).
+  - Gespeicherte 404 nach `notFound()` (z. B. abgelehntes, später wiederhergestelltes Event) war ungeklärt → Spike
+    Punkt 11 mit Entscheidungsregel (Slug-Tag).
+  - Folge der 14 Tage für abgelaufene Events in E3 ausgeschrieben (ein Abruf verspätet, wie F5 a).
+  - Guide-Bremse im Proxy (`lib/bremse.ts`, 120/min) behindert das Vorwärmen nicht (≈ 40/min); Proxy lässt bei
+    Datenbankfehler durch, Spike Punkt 9 b erreicht also die Seite.
+  - Build-Dauer als Spike Punkt 12 (Startmengen werden beim Build erzeugt).
+  - Kleinigkeiten: Pool-Regel einheitlich „nicht ladbar“ (Beispieldaten oder `fehler`) in Text und Tabelle; S2-Verweis
+    auf Spike Punkt 10; E7 verweist auf Schritt 5 (nicht 4); Risiko-Wiederholung nach Next-Update um 10 und 11 ergänzt.
