@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 13 – Cursor-Nachprüfung Runde 12 (Y1–Y2) eingearbeitet, Cursor-Nachprüfung Runde 13 (Anhang K)
-ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** Runde 14 – Cursor Runde 13 „umsetzungsreif: ja“ (Z1–Z2 niedrig) und eigene Kettenprüfung (K1–K4)
+eingearbeitet, kurze Cursor-Bestätigung (Anhang L) ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -160,7 +160,9 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
 - **Test** (`tests/seiten-speicher.test.ts`): Für jede umgestellte Route prüft er im Quelltext, dass der Default-Export
   außer `params` nur die gespeicherte Komponente rendert, dass diese `"use cache"` und `cacheLife("seite")` enthält,
   dass `generateMetadata` nur `…MetaDaten` aufruft und dass Seitenkomponente, `…MetaDaten` und Einzel-Lader direkt nach
-  `"use cache"` `slugTag(…)` setzen; für `components/rahmen.tsx`, dass nur `rahmenDaten()` geladen wird.
+  `"use cache"` `slugTag(…)` setzen; außerdem für **jede** `"use cache"`-Funktion unter `web/lib` mit einem Parameter
+  `id`, `ids`, `eventId`, `ortId` oder `slug`, dass sie direkt nach `"use cache"` den Einzel-Tag setzt (Einzel-Tag-Regel,
+  E5) – so fallen künftige Lader ohne Tag automatisch auf; für `components/rahmen.tsx`, dass nur `rahmenDaten()` geladen wird.
   Die eigentliche Sicherung ist der Antwort-Kopf: Spike Punkt 3 und die Abnahme verlangen je Gruppe genau
   `stale-while-revalidate=1209000`.
 - Arbeitsspeicher: Der Eintrag der äußeren Grenze (ganzes RSC der Seite, ≈ 150 KB) liegt im Arbeitsspeicher (50 MB) und
@@ -174,7 +176,7 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   `{ expire: 0 }` verworfen, ist der nächste Abruf blockierend (`areTagsExpired`). Regel deshalb: **Ein Tag, der an
   einer gespeicherten Seite hängen kann, wird nur mit `'max'` verworfen – außer den Einzel-Tags je Datensatz (E5).**
   Erlaubt mit `{ expire: 0 }` bleiben: `event-<id>`, `event-seite-<id>`, `ort-<id>`, `ort-seite-<id>`,
-  `event-slug-<slug>`, `ort-slug-<slug>` (Slug-Tag, siehe E5), `event-bild-<id>`,
+  `event-slug-<slug>`, `ort-slug-<slug>`, `reihe-slug-<slug>` (Slug-Tags, siehe E5), `event-bild-<id>`,
   `ort-foto:<slug>` (nur in Bild-Routen genutzt), `magazin` (nach dem Umbau unten an keiner gespeicherten Seite mehr),
   `stadtereignisse` (lädt keine Seite der Gruppen 1–4). **Einzige Ausnahme für die Sammel-Tags `events`/`orte`:** der
   Notfall-Rückfall aus E5 (IDs nicht ermittelbar), gekapselt in **einer** Funktion `sammelTagNotfall(tag, grund)` in
@@ -295,10 +297,34 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   Nachbarn, ähnliche Events, Programm und „in der Nähe“ kommen weiter aus den Listen.
 - **Seiten-Tag** an der gespeicherten Komponente (E4), ebenfalls nach ID: `event-seite-<id>`, `ort-seite-<id>` (gesetzt, sobald der
   Einzel-Lader die ID kennt). Ändert sich der Slug, trägt der alte Eintrag dieselbe ID und wird mit verworfen.
+- **Einzel-Tag-Regel für alle Lader mit ID-Eingabe** (eigene Kettenprüfung 22.12., K1/K2,
+  `docs/eigene-kettenpruefung-crawl-geschwindigkeit-2026-12-22.md`): Jede `"use cache"`-Funktion, deren Eingabe eine
+  Event-ID, eine Orts-ID oder ein Slug ist, setzt als **erste Anweisung** nach `"use cache"` den passenden Einzel-Tag
+  (`event-<id>`, `ort-<id>` für jede übergebene ID, bzw. den Slug-Tag unten). Sonst liest die nach `{ expire: 0 }` neu
+  gebaute Seite den inneren Eintrag alt und speichert ihn erneut. Gefunden und damit geschlossen:
+  - **K1** – Event-Seite: `eventOrtLink(eventId)` (`lib/spielstaetten-daten.ts` Z. 229, Ortslink) und
+    `eventQuellenLaden(eventId)` (`lib/ticket-button.ts` Z. 59, Ticket-Quellen) tragen heute nur `orte` bzw. `events`.
+    Nach Umhängen (`ort_id`, `zuordnung_loesen`, Schließen/Zusammenlegen) oder Dublette (Quellen gehen an das
+    behaltene Event) hätte die neu gebaute Seite den alten Ortslink bzw. die alten Quellen gespeichert. Neu: beide setzen
+    `event-<eventId>`.
+  - **K2** – Orts-Seite und Programm im Guide-Detail: `programmLaden(ids)` (`lib/spielstaetten-daten.ts` Z. 183, Hauptinhalt
+    von `/orte/[slug]`, auch `components/ort-programm.tsx` Z. 18 und die Metadaten der Ortsseite) trägt heute nur
+    `orte`. Nach einer Umhängung hätte die Ortsseite das alte Programm erneut gespeichert. Neu: `ort-<id>` für jede ID
+    aus `ids` (Haus und Säle); die Admin-Routen verwerfen `ort-<id>` schon für alten (`bisher`) und neuen Ort.
+  - ebenso `ortZeileAbfragen(id)` (`ort-<id>`) und alle Einzel-Lader aus der Tabelle oben.
+  Event-Änderungen ohne Umhängung (Titel, Uhrzeit) erscheinen im Ortsprogramm weiter nach F2, wie heute.
+  **Bewusst in Kauf genommen** (Auftraggeber 22.12.):
+  - **K3:** Über `ortZeileAbfragen(id)` (Ortszeile der Event-Seite, Haus der Saalseiten) hängt `ort-<id>` auch an
+    diesen Seiten. Eine Admin-Änderung an einem Ort macht dessen Event- und Saalseiten beim nächsten Abruf je einmal
+    langsam (neu erzeugt statt alte Fassung); das Vorwärmen holt sie nachts zurück.
+  - **K4:** Strukturänderungen Haus/Saal (`parent_id`, z. B. Zusammenlegen) liest die neu gebaute Ortsseite aus der
+    Liste `spielstaettenLaden()` (nur `orte`, `'max'`); die neue Struktur erscheint eine Erneuerung später (≈ 10 Minuten
+    nach dem nächsten Abruf). Jede Orts-ID an die Liste zu hängen, würde bei jeder Orts-Änderung alle Seiten mit dieser
+    Liste kalt machen.
 - **Slug-Tag** (Cursor W1/X1/Y1): **Jede `"use cache"`-Funktion auf dem Weg zum Hauptdatensatz, die den Slug erhält**
   – die gespeicherte Komponente, `…MetaDaten` **und die Einzel-Lader selbst** (`eventEinzelnLaden`, `ortLaden`,
-  `ortEinzelnLaden`, `spielstaetteLaden`; heute tragen sie nur `events` bzw. `orte`, `daten.ts` Z. 327, `orte.ts`
-  Z. 384, `spielstaetten-daten.ts` Z. 120) – setzt als **erste Anweisung** nach `"use cache"`, vor jedem Laden und damit
+  `ortEinzelnLaden`, `spielstaetteLaden`, `reiheLaden`; heute tragen sie nur `events` bzw. `orte` bzw. nichts,
+  `daten.ts` Z. 327, `orte.ts` Z. 384, `spielstaetten-daten.ts` Z. 120, `reihen.ts` Z. 28) – setzt als **erste Anweisung** nach `"use cache"`, vor jedem Laden und damit
   vor einem gespeicherten `null`, einem `notFound()` bzw. dem Titel „nicht gefunden“, `cacheTag("event-slug-<slug>")` bzw. `cacheTag("ort-slug-<slug>")` aus dem URL-Slug
   (auf 256 Zeichen gekürzt, gemeinsame Hilfsfunktion `slugTag(art, slug)` aus demselben dekodierten Slug; bei Orten
   derselbe Tag auf `/orte/[slug]` und allen Guide-Details). Sonst läse die nach dem Wiederherstellen neu gebaute Seite
@@ -516,6 +542,8 @@ Lokal mit Produktions-Build messen und protokollieren:
    Cache-Verhalten.)
    a) `revalidateTag(event-<id>, {expire:0})` + `revalidateTag(event-seite-<id>, {expire:0})` → nächster Abruf dieser
       Seite wird neu erzeugt (`x-nextjs-cache: MISS` o. ä., TTFB wie erster Abruf), eine andere Event-Seite bleibt `HIT`;
+      dabei werden auch Ortslink und Ticket-Quellen neu gelesen (K1; Nachweis über Abfragen im Log bzw. frischen
+      Zeitstempel des Eintrags wie Punkt 11);
    b) `revalidateTag("events", "max")` → eine unveränderte andere Event-Seite kommt sofort (`STALE`, schnell) und ist
       beim folgenden Abruf wieder `HIT`;
    c) `revalidateTag("events", {expire:0})` (heutiges Verhalten) zum Vergleich → bestätigt, dass dann alle Seiten kalt
@@ -608,7 +636,9 @@ Je umgestellter Gruppe, live:
 - **Admin:** echte Änderung eines Events im Admin (z. B. Bildausschnitt oder Absage eines Test-Events nach Absprache) →
   die Event-Seite zeigt sie beim nächsten Abruf; eine andere Event-Seite bleibt schnell (`HIT`/`STALE`); Listen zeigen
   die Änderung spätestens etwa 10 Minuten nach dem ersten Abruf danach. Dasselbe je einmal für eine Orts-Seite, ein
-  Restaurant und einen Club (Einzel-Lader, E5).
+  Restaurant und einen Club (Einzel-Lader, E5). Außerdem einmal `zuordnung_loesen` an einem Test-Ort nach Absprache:
+  Die Ortsseite zeigt den Termin beim nächsten Abruf nicht mehr im Programm, die Event-Seite zeigt keinen Ortslink mehr
+  (K1/K2).
 - **Rahmen:** Kopf-Leiste mit Zahlen und Fußzeile erscheinen auf gespeicherten Seiten wie vorher; der Antwort-Kopf
   zeigt trotz Rahmen `stale-while-revalidate=1209000` (E4).
 - Unbekannte Slugs liefern weiter 404 (proxy.ts), abgelaufene Events den Hinweis, nach 30 Tagen noindex.
@@ -620,7 +650,7 @@ Je umgestellter Gruppe, live:
   (weitere Uhrzeiten bzw. ähnliche Events im HTML), zweiter `HIT` mit dem Kopf aus E4.
 - **Wiederherstellen** (Cursor W4): ein Test-Event nach Absprache im Admin ablehnen, Seite abrufen (404), im Protokoll
   rückgängig machen, **mehr als 2 Minuten warten** (Proxy-Fehltreffer, E5) → die Seite ist beim nächsten Abruf wieder
-  da, mit richtigem Titel in `<title>` (Slug-Tag an Seite und Metadaten, E5). Die Event-Seite ist dabei gezielt
+  da, mit richtigem Titel in `<title>` (Slug-Tag an Seite, Metadaten **und Einzel-Lader**, E5; Cursor Z2). Die Event-Seite ist dabei gezielt
   verworfen; andere Seiten bleiben schnell.
 - **Karte:** robots.txt enthält `Disallow: /karte/`; `/karte/region.pmtiles` ohne Googlebot-Kennung weiter HTTP 200
   mit `max-age=86400`; URL-Prüfung „Live-Test“ einer Guide-Seite: Seite abrufbar, Text und Canonical da (gesperrte
@@ -985,6 +1015,41 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung11-crawl-geschwindigkeit-plan
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang L – Kurze Bestätigung für Cursor (Plan, Runde 14)
+
+Runde 13: Prompt Anhang K, Ergebnis `docs/cursor-nachpruefung11-crawl-geschwindigkeit-plan-2026-12-21.md`
+(„umsetzungsreif: ja“, Z1–Z2 niedrig). Gleichzeitig eigene Kettenprüfung
+`docs/eigene-kettenpruefung-crawl-geschwindigkeit-2026-12-22.md` (K1–K2 mittel, K3–K4 niedrig). Eingearbeitet in
+Runde 14:
+
+| Befund | Lösung im Plan | Fundstelle |
+|---|---|---|
+| Z1 `reiheLaden` fehlt in der Slug-Tag-Liste | aufgenommen, Tag `reihe-slug-<slug>` in der Erlaubt-Liste | E4, E5 Slug-Tag |
+| Z2 Abnahme „Wiederherstellen“ ohne Lader | nennt Seite, Metadaten und Einzel-Lader | Abschnitt 7 |
+| K1 Ortslink und Ticket-Quellen ohne `event-<id>` | `eventOrtLink`, `eventQuellenLaden` setzen `event-<eventId>` | E5 Einzel-Tag-Regel, Spike 7 a |
+| K2 Ortsprogramm ohne `ort-<id>` | `programmLaden(ids)` setzt `ort-<id>` je ID | E5 Einzel-Tag-Regel, Abnahme |
+| Regel statt Einzelstellen | jede `"use cache"`-Funktion mit ID-/Slug-Eingabe setzt den Einzel-Tag zuerst; Quelltext-Test über ganz `web/lib` | E4 Test, E5 |
+| K3, K4 | vom Auftraggeber am 22.12. in Kauf genommen, in E5 beschrieben | E5 |
+
+```
+Du bestätigst die vierzehnte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js
+16.4.6 unter web/). Arbeite im Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies CLAUDE.md, den Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md (Anhang L und E5 „Einzel-Tag-Regel“),
+die eigene Kettenprüfung docs/eigene-kettenpruefung-crawl-geschwindigkeit-2026-12-22.md und deinen letzten Bericht
+docs/cursor-nachpruefung11-crawl-geschwindigkeit-plan-2026-12-21.md. Prüfe Fundstellen gegen den Code.
+
+Prüfe:
+1. Sind Z1, Z2, K1 und K2 richtig eingearbeitet (Tabelle in Anhang L)?
+2. Ist die Einzel-Tag-Regel samt Quelltext-Test vollständig: Gibt es unter web/lib eine "use cache"-Funktion mit ID-
+   oder Slug-Eingabe, die eine umgestellte Seite nutzt und die Regel nicht abdeckt (andere Parameternamen)? Sind die
+   Folgen K3/K4 richtig beschrieben?
+3. Neue Widersprüche durch Runde 14?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung12-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(AA1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1127,3 +1192,9 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung11-crawl-geschwindigkeit-plan
 - 22.12.2026: Cursor-Nachprüfung Runde 12 (`docs/cursor-nachpruefung10-crawl-geschwindigkeit-plan-2026-12-21.md`,
   „umsetzungsreif: nein“, Y1 mittel, Y2 niedrig). Runde 13 eingearbeitet (Anhang K): Slug-Tag auch an den
   Einzel-Ladern (Y1, im Code bestätigt: heute nur Sammel-Tags), Ziel um die Proxy-Frist ergänzt (Y2).
+- 22.12.2026: Cursor-Nachprüfung Runde 13 (`docs/cursor-nachpruefung11-crawl-geschwindigkeit-plan-2026-12-21.md`):
+  **„umsetzungsreif: ja“**, Z1–Z2 niedrig. Parallel eigene Kettenprüfung je Seitenart bis zur Datenbank
+  (`docs/eigene-kettenpruefung-crawl-geschwindigkeit-2026-12-22.md`): K1 (Ortslink, Ticket-Quellen) und K2
+  (Ortsprogramm) ohne Einzel-Tag. Auftraggeber 22.12.: K1/K2 schließen, K3/K4 in Kauf nehmen. Runde 14 eingearbeitet
+  (Anhang L): Einzel-Tag-Regel mit Quelltext-Test über `web/lib`, Z1 (`reiheLaden`), Z2 (Abnahme), Spike 7 a und
+  Abnahme um K1/K2 ergänzt.
