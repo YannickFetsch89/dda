@@ -141,6 +141,7 @@ def _titel_teile(titel: str, mit_ort: bool = False) -> list[set[str]]:
 
 def _teile_passen(a: set[str], b: set[str]) -> bool:
     """Gleicher Titelteil – auch wenn einer ein einzelnes, längeres Wort ist („BACKROOMS“ ⊂ „BACKROOMS (Extended Cut)“)."""
+    a, b = _genitiv_angleichen(a, b)  # Cursor-Befund 2 (22.12.2026)
     if a == b:
         return True
     klein, gross = sorted((a, b), key=len)
@@ -195,6 +196,8 @@ def _titel_passt(a: dict, b: dict) -> bool:
     titel_a, titel_b = titel_kern(a.get("titel") or ""), titel_kern(b.get("titel") or "")
     if not titel_a or not titel_b:
         return False
+    # Genitiv-s vor allen Vergleichen angleichen (Gleichheit, Teilmenge, Jaccard; Cursor-Befund 2, 22.12.2026)
+    titel_a, titel_b = _genitiv_angleichen(titel_a, titel_b)
     if titel_a == titel_b:
         return True
     # Titel mit Zusatz bzw. Original-/deutschem Titel: Teile einzeln vergleichen
@@ -210,6 +213,20 @@ def _titel_passt(a: dict, b: dict) -> bool:
     if len(klein) >= 2 and klein <= gross:
         return True
     return len(titel_a & titel_b) / len(titel_a | titel_b) >= 0.75
+
+
+def _genitiv_angleichen(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
+    """
+    Genitiv-s gleich behandeln: „Dialoge zu Gregor Schneiders Haus“ (Kunsthalle) und „… zu Gregor Schneider. Haus“
+    (Rausgegangen) hatten 5 von 7 gleichen Wörtern und blieben getrennt (22.12.2026). Ein Wort mit angehängtem „s“
+    zählt als das Wort ohne, wenn der andere Titel genau dieses Wort enthält.
+    Bewusst auch Plural-s („Talks“/„Talk“, „Abends“/„Abend“, Cursor-Befund 1): Dubletten verlangen zusätzlich
+    denselben Tag, einen passenden Ort und passende Uhrzeit – zwei Titel, die sich nur darin unterscheiden, sind dort
+    dasselbe Event.
+    """
+    def angleichen(x: set[str], y: set[str]) -> set[str]:
+        return {w[:-1] if w.endswith("s") and len(w) > 4 and w[:-1] in y and w not in y else w for w in x}
+    return angleichen(a, b), angleichen(b, a)
 
 
 # Wie weit dürfen Uhrzeiten zweier Quellen auseinanderliegen und trotzdem dasselbe Event meinen (Einlass/Beginn)?
