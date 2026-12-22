@@ -126,3 +126,95 @@ pushfähig: nein
 | 5 niedrig – Ortschaft immer Düsseldorf | `ortschaft()`: PLZ + Ort aus der Adresse (Stadtteil-Zusatz fällt weg), sonst genannte Nachbarstadt, sonst Düsseldorf. Wirkt auf Eventseite und Reihe |
 | 6 niedrig – offenes Ende streicht Serienende | `endDate` aus den Terminen mit bekanntem Ende; fehlt nur, wenn keiner eins hat |
 | 7 niedrig – Randfälle ungetestet | Tests: Absage am Anfang, nur Absagen, Online-Ort, Online-Titel mit Saal, ohne Adresse, ohne Uhrzeit, laufender Termin, sortierte 40er-Liste mit startDate, Ortschaft (PLZ, Stadtteil, Nachbarstadt, Rückfall) |
+
+## Nachprüfung
+
+Geprüft am 22.12.2026, nur gelesen. Commit `0941f36` („Reihen-JSON-LD: Cursor-Befunde“) auf `claude/reihen-jsonld`, Elterncommit `5b098e7`. Diff `5b098e7..0941f36` ohne den Bericht: `web/lib/json-ld.ts`, `web/lib/listen-json-ld.ts`, `web/lib/ableitungen.ts`, `web/tests/seo-a2.test.ts`, `web/tests/json-ld.test.ts`. `web/app/reihe/[slug]/page.tsx` ist unverändert; `reiheJsonLd` liefert bei nur abgesagten Terminen weiter `null`, und die Seite setzt dann kein Script. Der Branch liegt zwei Commits vor und sechs Commits hinter `origin/claude/setup-project-structure-5QNOf` (`47f0fa1`). Diese Nachprüfung gilt nur für `0941f36`.
+
+Kein Code geändert, nichts committet, nichts gepusht. Arbeitskopie: Worktree auf `0941f36`.
+
+Maßstab unverändert: „pushfähig: ja“ nur ohne offene Befunde hoch oder mittel. Das erste Fazit `pushfähig: nein` bleibt der Stand von `5b098e7`.
+
+Live-Datenbank am 22.12.2026 erneut nur gelesen: 13.079 nicht abgelehnte Events, davon 12.943 mit Place-Ausgabe auf der Eventseite (`istOnline` falsch) und 136 online. 778 Reihen mit kommenden oder laufenden Terminen. `eventLaden` lädt nicht abgelehnte Events auch per Slug, wenn sie nicht mehr im Pool stehen; die Zählung der Ortschaft gilt deshalb für diese gespeicherten Eventseiten, nicht nur für kommende Termine.
+
+### Tests
+
+| Lauf | Ergebnis |
+|---|---|
+| `cd web; npm ci` im Worktree auf `0941f36` | 425 Pakete, ohne Abbruch |
+| `npx next typegen` | Routentypen erzeugt |
+| `npx tsc --noEmit` | ohne Fehler |
+| `npx vitest run tests/seo-a2.test.ts tests/json-ld.test.ts tests/ende-offen.test.ts` | 3 Dateien, 46 Tests, grün |
+
+### Stand der Befunde 1–7
+
+**Befund 1 ist gelöst.** `reiheJsonLd` bildet Beginn, Ort und Ende nur aus Terminen mit `abgesagt` falsch (`web/lib/listen-json-ld.ts:47–59`). `subEvent` bleibt bei allen kommenden Terminen, höchstens 30. Sind alle kommenden Termine abgesagt, ist das Ergebnis `null`. Live: „Musikstudio – Erste Schritte mit Logic Pro“ hat heute den abgesagten Termin 22.12.2026 und sechs spätere Termine ab 12.01.2027; Beginn, Ort und Ende kommen vom 12.01.2027. „Egal – Das Rheinische Landestheater Neuss“ hat nur den heutigen abgesagten Termin und bekommt keine EventSeries. Der Test mit abgesagtem ersten Termin und längerem `datum_bis` hält fest, dass dieses Ende nicht zählt.
+
+**Befund 6 ist gelöst.** `endDate` kommt aus den stattfindenden Terminen ohne `ende_offen`. Ein offenes Ende streicht das Ende der übrigen Termine nicht mehr. Fehlt jedes bekannte Ende, entfällt `endDate`. Live hat weiter keine Reihe mit kommenden Terminen ein `ende_offen`.
+
+**Befund 2 ist für die Reihe weitgehend gelöst.** `ortJsonLd(e, true)` gibt einen `Place` aus, wenn `istOnline` nur wegen des Titels anschlägt, eine Adresse da ist und der Ortsname selbst nicht online klingt. „Digital – nicht egal“ in der Zentralbibliothek KAP1 ist der einzige solche nächste Reihentermin und bekommt den Saal. Die Reihe „KI-Manager/in“ mit Ort „Online (IHK Düsseldorf)“ bleibt `VirtualLocation`. Die Eventseite ruft `ortJsonLd(e)` ohne zweites Argument auf und bleibt bei `VirtualLocation`, sobald Titel oder Ort online klingen. Die Begründung in der Umsetzungstabelle, Google lasse `VirtualLocation` für Online-Events zu, trifft die Event-Doku nicht: dort ist `location` ein `Place`, und rein virtuelle Erlebnisse sind für das Event-Ergebnis nicht unterstützt. Das bleibt der schon bewertete niedrige Rest für echte Online-Reihen, kein neuer Fehler der Pflichtfelder.
+
+**Befund 5 ist für Neuss und Ratingen gelöst**, mit dem neuen Befund N1 zur Schreibweise. `ortschaft()` liest die Stadt nach der Postleitzahl, schneidet einen Stadtteil nach dem Bindestrich ab und sucht sonst eine Stadt aus `NACHBARSTAEDTE` in Adresse oder Ort.
+
+**Befund 7 ist erledigt.** Die genannten Randfälle stehen in den Tests. Die 40er-Liste ist nach Datum sortiert und prüft `startDate`.
+
+**Befund 3 und 4** sind unverändert und bewusst verschoben.
+
+### Neue Befunde
+
+#### N1. `ortschaft()` übernimmt „Dusseldorf“ ohne Umlaut — niedrig
+
+Trifft die Postleitzahl eine Stadt, die weder `Düsseldorf` noch eine Stadt aus `NACHBARSTAEDTE` ist, gibt `ortschaft()` den gelesenen Text unverändert zurück (`web/lib/json-ld.ts:84–87`). Live betrifft das zwei nicht abgelehnte Events am 07.11. und 14.11.2026 in Fatty’s Irish Pub, Adresse „Hunsrückenstraße 13 40213 Dusseldorf“. Bisher stand dort `addressLocality: "Düsseldorf"`, danach stünde `"Dusseldorf"`. Der Ort ist derselbe, die Schreibweise ist schlechter als der bisherige feste Wert. Unter den kommenden Terminen kommt diese Schreibweise nach der Postleitzahl nicht vor. Andere ASCII-Schreibweisen ohne Postleitzahl fallen weiter auf Düsseldorf zurück, etwa Ort „Me and All Hotel Dusseldorf“ oder Adresse „Josef-Beuys-Ufer 33 Dusseldorf“.
+
+Vorschlag: `Dusseldorf` und `Duesseldorf` auf `Düsseldorf` abbilden, bevor der gelesene Text zurückgegeben wird.
+
+### Antworten auf die Nachprüffragen
+
+#### 1. Befund 1 und 6, dazu die zwei Sonderfälle
+
+Beide Befunde sind gelöst, siehe oben.
+
+Termin abgesagt und einziger mit bekanntem Ende: `enden` filtert zuerst `abgesagt` und dann `ende_offen`. Ein abgesagter Termin mit bekanntem Ende verlängert `endDate` nicht. Sind die übrigen stattfindenden Termine alle `ende_offen`, fehlt `endDate`. Der Absage-Test legt den abgesagten Termin mit `datum_bis` 31.12.2027 an und erwartet `endDate` 09.02.2027 vom letzten stattfindenden Termin. Live gibt es diesen Mischfall heute nicht.
+
+Laufender abgesagter Termin: `reiheLaden` lädt ihn weiter, weil `datum_bis >= heute` gilt. `reiheJsonLd` nimmt ihn nicht für Beginn, Ort oder Ende. Ist er der einzige kommende Termin und abgesagt, entfällt die EventSeries. Ist er abgesagt und ein späterer Termin findet statt, beginnt die Reihe dort. Live ist heute kein laufender Reihentermin (`datum < heute <= datum_bis`) abgesagt.
+
+#### 2. `ortschaft()` an den Live-Adressen
+
+Fünfstellige Zahlen: Die Regel verlangt nach der Zahl ein Leerzeichen und ein Wort mit großem Anfangsbuchstaben. Eine Postleitzahl ohne folgenden Ortsnamen trifft nicht, etwa „147 Oststrasse 40210“, „DE-40474, Behind Aquazoo Düsseldorf“ und „40210 , Düsseldorf“. Diese Adressen fallen auf Düsseldorf zurück; die geprüften Fälle liegen in Düsseldorf. Keine Live-Adresse hat eine fünfstellige Zahl, die keine Postleitzahl ist, und danach ein Ortswort, das die Ortschaft verfälscht.
+
+„Düsseldorf-Stadtteil“: Nach der Postleitzahl bleibt nur der Teil vor dem Bindestrich. „40221 Düsseldorf-Hafen“ und „40211 Düsseldorf-Stadtbezirk 1“ ergeben Düsseldorf. „40883 Ratingen-Hösel“ ergibt Ratingen. 40 Place-Events haben einen solchen Zusatz in der Adresse; die gelesene Stadt passt.
+
+Orte außerhalb von `NACHBARSTAEDTE`: Mit Postleitzahl würde die gelesene Stadt übernommen. Ohne Postleitzahl bleibt der Rückfall Düsseldorf. Live gibt es dafür ein vergangenes Event, „Frischeparadies Essen“, Ort und Adresse ohne Postleitzahl, Datum 06.11.2026. Die Ortschaft bleibt Düsseldorf, wie heute. Unter den kommenden Terminen ändert keine Ortschaft auf eine Stadt außerhalb von Düsseldorf, Neuss und Ratingen. Die zwei Fatty-Termine aus Befund N1 liegen in der Vergangenheit.
+
+Ortsname mit „Neuss“, Adresse in Düsseldorf: kein Live-Fall, weder mit noch ohne Postleitzahl. Steht eine Düsseldorfer Postleitzahl in der Adresse, gewinnt sie vor dem Ortsnamen.
+
+Änderung gegenüber heute: 556 der 12.943 Place-Eventseiten bekommen eine andere `addressLocality` als Düsseldorf. 384 werden Neuss, 170 Ratingen, 2 werden „Dusseldorf“. Von den 556 sind 333 kommende oder laufende Termine: 234 Neuss und 99 Ratingen, alle mit passender Adresse oder passendem Ortsnamen. Die 16 kommenden Treffer ohne Postleitzahl nennen Neuss oder Ratingen im Ort oder in der Adresse, etwa „Neuss Kirmesplatz“ und „Stadtarchiv Ratingen“. Online-Eventseiten haben keine `addressLocality` und ändern sich hier nicht. 54 Reihen mit stattfindendem Termin bekommen als Serienort Neuss (41) oder Ratingen (13); die übrigen 722 Place-Reihen bleiben Düsseldorf. Die Online-Reihe KI-Manager zählt dort nicht mit.
+
+#### 3. `ortJsonLd(e, true)` und echte Online-Termine
+
+Die Reihe nimmt einen `Place`, wenn der Titel online klingt, der Ortsname das nicht tut und eine Adresse gesetzt ist. Unter den Reihen ist der nächste solche Termin nur „Digital – nicht egal“ in der Zentralbibliothek. Das ist ein Saaltermin, der `Place` ist richtig.
+
+Ein echter Online-Termin mit Ortsname ohne „online“ und mit Adresse bekäme auf einer Reihenseite denselben `Place`. Live gibt es diesen Zuschnitt als Einzeltermin: „Online-Marketing-Berater/in (IHK) – Live-Online-Zertifikatslehrgang“ am 11.01.2027, Ort „IHK Düsseldorf“, Adresse „40210 Düsseldorf“, ohne `reihe_id`. Er hat keine Reihenseite. Die Eventseite bleibt `VirtualLocation`, weil der Titel „Online“ enthält. Sobald ein solcher Termin in einer Reihe der nächste stattfindende Termin wäre, zeigte die Reihe den Saal der IHK statt `VirtualLocation`. Heute tritt das auf keiner Reihenseite ein.
+
+#### 4. Eventseiten außer `addressLocality`
+
+`eventJsonLd` ist sonst unverändert. `location` kommt weiter aus `ortJsonLd(e)` ohne `saalVorTitel`. Online bleibt `VirtualLocation`, Absage bleibt `EventCancelled`, `endDate` und `ende_offen` bleiben, `superEvent` bleibt `{ "@type": "EventSeries", name, url }`. Geändert ist nur `addressLocality` über `ortschaft()`. Die bestehenden Tests zu Ort, Online, Absage, Mehrtägig und offenem Ende sind grün.
+
+#### 5. Befund 3 und 4 verschieben
+
+Kein Einwand gegen das Verschieben. Befund 3 betrifft empfohlene Felder. Seit Mai 2021 meldet die Search Console fehlende Empfehlungen als Warnung, nicht als Fehler. Die 369 Meldungen waren fehlendes `location` und fehlendes `startDate`. Befund 4 betrifft das verschachtelte `superEvent` auf den Eventseiten. Die heutige Zahl passt zu den Reihenseiten, nicht zu den Eventseiten. Eine Änderung von `superEvent` gehört auf die Eventseite und war nicht Teil dieses Commits. Beides bleibt niedrig und offen für einen eigenen Schritt.
+
+### Fazit der Nachprüfung
+
+`0941f36` behebt den mittleren Befund 1 und den niedrigen Befund 6. Abgesagte Termine bestimmen weder Beginn noch Ende der Reihe; ohne stattfindenden Termin entfällt die EventSeries. Die Ortschaft der Live-Adressen stimmt für Neuss und Ratingen. Offen bleibt ein neuer niedriger Befund: zwei vergangene Eventseiten bekämen `addressLocality` „Dusseldorf“. Befund 3 und 4 dürfen in einen eigenen Schritt.
+
+pushfähig: ja
+
+## Umsetzung der Nachprüfung (Claude, 22.12.2026)
+
+- N1: `ortschaft()` bildet „Dusseldorf“/„Duesseldorf“ (auch mit Stadtteil-Zusatz) auf „Düsseldorf“ ab; Test mit der
+  Fatty's-Adresse.
+- Befund 2: Die Begründung in der Umsetzungstabelle („Google lässt VirtualLocation für Online-Events zu“) ist laut
+  Nachprüfung zu weit gefasst; für das Event-Ergebnis verlangt Google einen Place. Betrifft nur echte Online-Reihen
+  (heute eine: KI-Manager/in IHK) und bleibt niedriger Rest.
+- Befund 3 und 4: eigener Schritt (Eventseiten).

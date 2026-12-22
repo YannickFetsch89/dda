@@ -117,6 +117,8 @@ describe("Ortschaft (addressLocality)", () => {
     expect(ortschaft({ ort: "Theater", adresse: "Oberstr. 95, 41460 Neuss" })).toBe("Neuss");
     expect(ortschaft({ ort: "Halle", adresse: "Am Hafen 1, 40221 Düsseldorf-Hafen" })).toBe("Düsseldorf");
     expect(ortschaft({ ort: "X", adresse: "Rheinstr. 1, 40789 Monheim am Rhein" })).toBe("Monheim am Rhein");
+    expect(ortschaft({ ort: "Fatty's Irish Pub", adresse: "Hunsrückenstraße 13 40213 Dusseldorf" })).toBe("Düsseldorf");
+    expect(ortschaft({ ort: "X", adresse: "Altstadt 1, 40213 Duesseldorf-Altstadt" })).toBe("Düsseldorf");
   });
   it("ohne Postleitzahl: genannte Nachbarstadt, sonst Düsseldorf", () => {
     expect(ortschaft({ ort: "Das Rheinische Landestheater – Kleine Bühne, Neuss", adresse: null })).toBe("Neuss");

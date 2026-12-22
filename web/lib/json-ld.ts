@@ -83,7 +83,8 @@ export function ortschaft(e: Pick<DddEvent, "ort" | "adresse">): string {
   const plz = e.adresse?.match(/\b\d{5}\s+([A-ZÄÖÜ][\p{L}.-]*(?:\s+(?:am|an der|im)\s+[\p{L}.-]+)?)/u);
   if (plz) {
     // „Düsseldorf-Bilk“, „Neuss-Holzheim“ → nur die Stadt
-    const [stadt] = plz[1].split("-");
+    // ASCII-Schreibweisen („Dusseldorf“, „Duesseldorf“) → Düsseldorf (Cursor-Nachprüfung N1)
+    const [stadt] = plz[1].replace(/^Du(?:e|ü)?sseldorf/, "Düsseldorf").split("-");
     return stadt === "Düsseldorf" || NACHBARSTAEDTE.includes(stadt) ? stadt : plz[1];
   }
   const text = `${e.adresse ?? ""} ${e.ort}`;
