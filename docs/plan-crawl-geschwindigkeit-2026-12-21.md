@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 21.12.2026 · **Status:** Runde 8 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2 und eigene Schlussprüfung eingearbeitet,
-F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 21.12.2026 · **Status:** Runde 9 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2, eigene Schlussprüfung und Cursor-Gesamturteil
+(Fernpool, Vorwärm-Gruppen, Umfang) eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -199,7 +199,7 @@ Gruppe 1, gemessener Kopf in die Historie.
 
   | Route | Hauptdatensatz (wirft bei Fehler) | Nebenblöcke (bei Fehler leer) |
   |---|---|---|
-  | `/event/[kategorie]/[slug]` | `eventEinzelnLaden`; Pool (Beispieldaten → werfen; speist „heute“/abgelaufen, weitere Uhrzeiten, Nachbarn, ähnliche und kommende Events, siehe Pool-Regel) | Clubs, Guide-Orte, Ticket-Quellen, Ortszeile, Weihnachtsmärkte, Magazin-Verweise |
+  | `/event/[kategorie]/[slug]` | `eventEinzelnLaden`; Pool (Beispieldaten → werfen; speist „heute“/abgelaufen, weitere Uhrzeiten, Nachbarn, ähnliche und kommende Events, siehe Pool-Regel); bei Events hinter Tag 60 zusätzlich `fernPoolLaden` für Nachbarn (Fehler → werfen) | Clubs, Guide-Orte, Ticket-Quellen, Ortszeile, Weihnachtsmärkte, Magazin-Verweise |
   | Restaurant, Kneipe, Club, Spielplatz, Weihnachtsmarkt `[slug]` | `ortEinzelnLaden` bzw. `ortLaden` (neu: wirft) | „Events in der Nähe“ bzw. „Familien-Events“ (aus dem Pool, siehe Pool-Regel unten), ähnliche Orte, Cafés, Programm im Guide-Detail, „Zum Aufwärmen in der Nähe“ |
   | `/orte/[slug]` | `spielstaetteLaden` **und das Programm** (`programmLaden`, `spielstaettenLaden`, bei Sälen `ortZeileAbfragen` für das Haus): Hauptinhalt; bei `fehler`/`listeFehler` wird geworfen, gespeichert wird weder der Hinweis „Programm gerade nicht verfügbar“ noch `noindex` | ähnliche Orte, Nähe |
   | `/reihe/[slug]` | `reiheLaden` inkl. Termin-Abfrage (deren `error` wird neu ausgewertet) | – |
@@ -209,16 +209,21 @@ Gruppe 1, gemessener Kopf in die Historie.
   | Guide-Stadtteilseiten (`/guides/{restaurants-cafes,kneipen-bars,clubs,spielplaetze}/stadtteil/[slug]`) | `hubOrteMitStatus` (`fehler: true` → werfen) | – (lädt keine Events) |
 
   Schritt 3 prüft die Tabelle je Route gegen den Code und trägt Abweichungen in die Historie ein.
-- **Pool-Regel** (Cursor U1): `eventPoolLaden` liefert bei einem Datenbankfehler Beispieldaten (`quelle: "beispiel"`)
-  mit normalem Takt. **Beispieldaten stehen nie im gespeicherten HTML.** Jeder Aufruf des Pools innerhalb einer
+- **Pool-Regel** (Cursor U1, Gesamturteil 22.12.): `eventPoolLaden` liefert bei einem Datenbankfehler Beispieldaten
+  (`quelle: "beispiel"`) mit normalem Takt; `fernPoolLaden` liefert eine **leere** Liste mit `quelle: "supabase"` und
+  gesetztem `fehler` (`daten.ts` Z. 304–307). Ein Pool gilt deshalb als **nicht ladbar**, wenn `quelle !== "supabase"`
+  **oder** `fehler` gesetzt ist – beide Lader, beide Bedingungen. Die Event-Seite nimmt bei Events hinter Tag 60 die
+  Nachbarn (weitere Uhrzeiten, ähnliche Events) aus dem Fernpool (`page.tsx` Z. 75–76, `istFern`); dort ist der
+  Fernpool Hauptdatensatz wie auf `/tag/[datum]` und wirft – sonst würde eine ferne Event-Seite ohne weitere Uhrzeiten
+  und ähnliche Events gespeichert (Sitemap-Gruppe `ausblick`, 614 Adressen). **Beispieldaten stehen nie im gespeicherten HTML.** Jeder Aufruf des Pools innerhalb einer
   gespeicherten Seite prüft `quelle`: als Hauptdatensatz → werfen; als Nebenblock („Events in der Nähe“ bei Restaurant
   und Kneipe, „Familien-Events“ beim Spielplatz) → Block leer. **Auf der Event-Seite ist der Pool Hauptdatensatz**
   (Cursor V1): Er wird einmal geladen und speist `heute`/abgelaufen, weitere Uhrzeiten (`termineAmTag`), „Kommende
   Events“ (`kommendeEmpfehlungen`), den Link „Weitere Events an diesem Ort“ und „Ähnliche Events“; bei Beispieldaten
   wirft die Seite (und ebenso `eventMetaDaten`, das `heute` aus dem Pool liest), damit keiner dieser Blöcke Beispieldaten
   speichern kann. Der Club-Detail-Block tut das schon (`naechsteEvents` in `clubs-daten.ts`). Umsetzung über einen gemeinsamen Helfer (z. B. `echteEvents(pool)` → leere
-  Liste bei Beispieldaten), Test mit Beispiel-Pool je Block; Schritt 3 prüft Restaurant, Kneipe, Spielplatz und die
-  Event-Seite darauf.
+  Liste bei nicht ladbarem Pool), Test mit Beispiel-Pool **und** mit leerem Fernpool samt `fehler` je Block; Schritt 3
+  prüft Restaurant, Kneipe, Spielplatz und die Event-Seite (nah und fern) darauf.
 - **`rahmenDaten()`** ist die einzige Ausnahme: Es behält den weichen Pfad (Leiste ohne Zahlen, Beispieldaten-Hinweis)
   und setzt auch auf dem Fehlerpfad ausdrücklich `cacheLife("seite")` (Cursor Runde 5, Prüffrage 3).
 - **Nebenblöcke** (siehe Tabelle): liefern bei Fehler wie heute einen leeren
@@ -352,11 +357,16 @@ Abruf gespeichert (langsam ist nur dieser erste Abruf, wie heute).
   (beim Ende und bei Abbruch per `trap` gelöscht; eine liegengebliebene Sperre ohne lebenden Prozess gilt als frei),
   Tagesmarke `vorwaermen.tag` (deutsches Datum des letzten Starts; ein zweiter geplanter Start am selben Tag endet sofort,
   außer „erzwingen“). `curl` über denselben Pfad wie `website.sh`.
-- **Ablauf:** liest die Teil-Sitemaps der umgestellten Gruppen von `http://127.0.0.1:3847` und ruft jede Adresse
-  **einzeln nacheinander** ab (eine Anfrage gleichzeitig, 1 s Pause, Zeitlimit 15 s; ein kalter erster Abruf braucht
-  heute 0,3–0,65 s). Kein eigener `X-DDD-Bereich`-Kopf nötig (ohne Kopf gilt eine Anfrage als Website,
-  `web/lib/admin/bereich.ts`). Reihenfolge: Event-Seiten der nächsten 14 Tage, dann Orte/Guides, dann der Rest.
-  Dauer ≈ 3.300 × (0,5 + 1) s ≈ 80 min, Last ≈ ein halber Prozessorkern, endet vor dem Scraper (05:00 UTC).
+- **Ablauf:** liest die Teil-Sitemaps von `http://127.0.0.1:3847` und ruft jede Adresse **einzeln nacheinander** ab.
+  Die Sitemap-Gruppen (`web/lib/sitemap.ts`: `seiten`, `tage`, `stadtteile`, `guides`, `weihnachtsmaerkte`, `orte`,
+  `magazin`, `reihen`, `events`, `ausblick`) heißen anders als die Gruppen 1–4 aus E13 und mischen umgestellte
+  Detailseiten mit Hub-Adressen (Gesamturteil 22.12.). Deshalb: alle Teil-Sitemaps außer `magazin` lesen und nur
+  Adressen abrufen, deren Pfad zu einer **umgestellten Route aus E13** passt (feste Musterliste im Skript, nach jeder
+  Gruppe aus Schritt 2/3 erweitert; Test im Trockenlauf mit Beispieladressen je Muster und je Hub). **`events` und
+  `ausblick` gehören beide zu Gruppe 1.** Abruf: eine Anfrage gleichzeitig, 1 s Pause, Zeitlimit 15 s; ein kalter erster Abruf braucht
+  heute 0,3–0,65 s. Kein eigener `X-DDD-Bereich`-Kopf nötig (ohne Kopf gilt eine Anfrage als Website,
+  `web/lib/admin/bereich.ts`). Reihenfolge: `events` (nächste 14 Tage zuerst), `ausblick`, dann `orte`/`guides`/`weihnachtsmaerkte`, `reihen`, Rest.
+  Dauer ≈ 3.000 Detailseiten × (0,5 + 1) s ≈ 75 min, Last ≈ ein halber Prozessorkern, endet vor dem Scraper (05:00 UTC).
 - **Abbruch:** sobald `~/bin/next-ordner` sich ändert (Deploy während des Laufs; ein Build allein kostet nur Rechenzeit
   und stört nicht), mehr als 5 % Fehler auftreten oder `~/bin/vorwaermen-aus` existiert. Schalter zusätzlich:
   GitHub-Variable `VORWAERMEN_AKTIV` (aus = Workflow tut nichts). Ende und Abbruchgrund stehen im Log.
@@ -386,6 +396,12 @@ Nicht dabei: `/heute`, `/morgen`, `/kostenlos` sind schon vorgerendert (gemessen
 mit 5,3 s TTFB auffällig langsam; eigener Folgepunkt nach diesem Plan (`?tag=` in den Browser legen wie die Saal-Knöpfe).
 **`/stadtteile`** liest `searchParams` in `generateMetadata` und bleibt ebenfalls dynamisch (Cursor U5).
 Startseite, `/entdecken`, `/orte`: E12.
+**Bewusst außerhalb dieses Plans** (Gesamturteil 22.12., live weiter `x-nextjs-postponed`): die Guide-Übersichten
+`/guides/restaurants-cafes`, `/guides/kneipen-bars`, `/guides/clubs`, `/guides/spielplaetze`,
+`/guides/weihnachtsmaerkte` sowie Magazin-Beitrag, Autor und Rubrik (`/magazin/[slug]`, `/magazin/autor/…`,
+`/magazin/rubrik/…`; `/magazin` selbst ist schon gespeichert). Wenige Adressen gegenüber ≈ 3.000 Detailseiten; das
+Magazin hängt zudem am Tag `magazin`, der weiter sofort verworfen wird. Kandidaten für einen Folgeplan, sobald die
+Erfolgsmessung (Schritt 6) vorliegt.
 
 ## 5. Fragen an den Auftraggeber
 
@@ -429,7 +445,8 @@ bisherigen Inhalt inkl. `ErwaehntImMagazin` über `magazinVerweiseLaden()`, `eve
 Lokal mit Produktions-Build messen und protokollieren:
 1. Build grün mit `'navigation'` (sonst Fundstellen in die Historie, beheben).
 2. Erster Abruf eines Slugs **außerhalb** der Startmenge: HTTP 200, HTML enthält H1, Termin und JSON-LD
-   (`application/ld+json`), Antwort-Kopf, TTFB. Derselbe erste Abruf eines **anderen** Slugs mit Kopf `RSC: 1`:
+   (`application/ld+json`), Antwort-Kopf, TTFB. Ebenso eine **ferne** Event-Seite (Termin hinter Tag 60, aus der
+   Sitemap-Gruppe `ausblick`): weitere Uhrzeiten bzw. ähnliche Events stehen im HTML, Kopf wie Punkt 3. Derselbe erste Abruf eines **anderen** Slugs mit Kopf `RSC: 1`:
    Datenpaket enthält Titel und Termin (Cursor N7).
 3. Zweiter Abruf: `x-nextjs-cache: HIT`, Kopf **genau** `Cache-Control: s-maxage=600, stale-while-revalidate=1209000`,
    TTFB.
@@ -456,10 +473,14 @@ Lokal mit Produktions-Build messen und protokollieren:
 9. **Fehler beim Erneuern** (nur der **lokale** `next start`, nie der Server): lokalen Server mit ungültigem
    `SUPABASE_URL` neu starten (gleicher Build). (a) Eine schon gespeicherte Seite nach > 10 Minuten zweimal abrufen:
    HTTP 200, Inhalt identisch mit dem vor dem Neustart; ein verkürzter Erneuerungstakt (3–30 s) ist erwartet. (b) Eine
-   bekannte, noch nie erzeugte Event-Adresse: Fehlerstatus (5xx), danach liegt für sie **keine** Datei im Ablagepfad aus
-   Punkt 4 (kein gespeicherter 404- oder Leer-Eintrag). (c) Danach mit gültigem Schlüssel neu starten: dieselbe Adresse
+   bekannte, noch nie erzeugte Event-Adresse (eine nahe und eine ferne): Fehlerstatus (5xx), danach liegt für sie
+   **keine** Datei im Ablagepfad aus Punkt 4 (kein gespeicherter 404- oder Leer-Eintrag). (c) Danach mit gültigem Schlüssel neu starten: dieselbe Adresse
    wird normal erzeugt.
-**E2/E4 gelten als bestätigt erst, wenn 2, 3, 5, 6, 7, 8 und 9 erfüllt sind** (Cursor R5); sonst Rückfrage mit den
+10. **Kurzer Fehler-Takt innen** (Gesamturteil 22.12.: bisher nur aus dem Quelltext gefolgert): lokal einen
+    Nebenblock-Lader mit Fehler-Takt (`KURZ`, `expire` 120, z. B. die Guide-Zahlen in `rahmenDaten()` per ungültiger
+    Tabellenabfrage nur im Spike) auslösen, Seite neu erzeugen: Kopf weiter genau `stale-while-revalidate=1209000`,
+    Build mit `'navigation'` weiter grün.
+**E2/E4 gelten als bestätigt erst, wenn 2, 3, 5, 6, 7, 8, 9 und 10 erfüllt sind** (Cursor R5); sonst Rückfrage mit den
 Messwerten. Unbekannter Slug (404 über proxy.ts), abgelaufenes Event (Hinweis) und noindex nach 30 Tagen prüft die
 Abnahme der Gruppe. Danach
 sauber umsetzen mit Tests (u. a. `tests/seiten-speicher.test.ts` für Seite, `generateMetadata` und Rahmen, E4).
@@ -840,3 +861,13 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung7-crawl-geschwindigkeit-plan-
   - E5-Kopf: jede Seite trägt beide Sammel-Tags. Lokaler Build braucht die Schlüssel; nur `deploy.yml` baut.
   - Schritt 2 nennt `magazinVerweiseLaden()` und Pool-Regel; Abnahme um Magazin-Korrektur und Testliste ergänzt;
     Risiko „spätere Verletzung der Tag-Regel“ ergänzt. Status: wartet auf Freigabe.
+- 22.12.2026: Cursor-Gesamturteil zu Runde 8 (im Chat, „baubar, nicht bulletproof“) eingearbeitet (Runde 9):
+  - Fernpool: `fernPoolLaden` liefert bei Fehler leere Liste mit `quelle: "supabase"` + `fehler` (im Code bestätigt).
+    Pool-Regel prüft jetzt `quelle` **und** `fehler`; Fernpool auf fernen Event-Seiten ist Hauptdatensatz (wirft);
+    Spike Punkte 2 und 9 mit ferner Event-Seite.
+  - Vorwärmen: Sitemap-Gruppen ≠ E13-Gruppen (im Code bestätigt, `web/lib/sitemap.ts`); Skript filtert Adressen nach
+    den umgestellten Routen, `events` und `ausblick` beide dabei, `magazin` nicht.
+  - Umfang: Guide-Übersichten und Magazin-Details bewusst außerhalb (E13).
+  - Spike Punkt 10 misst den kurzen Fehler-Takt innerer Lader (bisher nur gefolgert). `notFound()`/`permanentRedirect()`
+    in `"use cache"`: bleibt Restrisiko bis Schritt 3 (Prüfung 308/404 schon vorgesehen; bei der Event-Seite deckt
+    Spike Punkt 9 b den Fehlerweg, die Abnahme den 404-Weg).
