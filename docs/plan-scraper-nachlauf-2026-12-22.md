@@ -26,7 +26,7 @@ Punkte außerhalb des Plans. Bei der Ausarbeitung kamen zwei größere Ursachen 
 
 | Nr. | Frage | Entscheidung |
 |---|---|---|
-| F1 | Titanic als Ausstellung? | **Ja** (angenommen 22.12.): eine Zeile mit Laufzeit, Hinweis „Zeitfenster-Tickets, ab 10 Uhr“. |
+| F1 | Titanic als Ausstellung? | **Ja** (angenommen 22.12.): eine Zeile mit Laufzeit, Hinweis „Zeitfenster-Tickets“ (ohne Uhrzeit, siehe E1; Cursor-Befund 6). |
 | F2 | VisitDüsseldorf 400 Seiten je Lauf? | **Ja** (angenommen 22.12.). |
 | F3 | Leere Quellen ohne Fehler nur beobachten? | **Ja** (angenommen 22.12.): Tor 3, Philara, Kleine Weihnachtsmärkte. |
 | F4 | **Apollo-Shows: Spielzeit-Zeile oder einzelne Vorstellungen?** Das Apollo nennt nur die Spielzeit (Ticketshop gesperrt per robots), VisitDüsseldorf und PRINZ nennen die Vorstellungen mit Uhrzeit. Heute stehen beide nebeneinander in den Tageslisten. | **A** (entschieden 22.12.2026). Vorschlag war **A:** Spielzeit-Zeile des Hauses bleibt die eine Zeile (wie Ausstellungen); Vorstellungen der Portale/Sammelquellen derselben Show am Apollo werden in sie gemischt (Regel 4.4 auf Varieté-Spielzeiten erweitert), ihre Uhrzeiten stehen als `uhrzeit_hinweis` („Vorstellungen u. a. 14, 18, 19.30 Uhr“). B: Vorstellungen bleiben einzeln, die Spielzeit-Zeile wird ausgeblendet, sobald Vorstellungen mit Uhrzeit da sind. C: beides wie heute (nur N2a/N2c). |
@@ -70,8 +70,16 @@ Reihenfolge nach Wirkung und Eile (der nächste reguläre Lauf ist am **25.12.**
      Uhrzeit kommt **nie** in `uhrzeit`; der Lauf sammelt die Uhrzeiten je Spielzeit und schreibt `uhrzeit_hinweis`
      „Vorstellungen u. a. 14, 18 und 19.30 Uhr“ (höchstens vier Zeiten, sortiert), nur wenn der Hinweis leer ist oder
      von dieser Regel stammt.
-   - **Aufrufer:** `deduplizieren` (nach `spannen_treffer`) und `database/client.py` Schritt 4 (eigener Zweig, nicht
-     an Rausgegangen gebunden).
+   - **Aufrufer** (Cursor-Befund 6: VisitDüsseldorf, PRINZ und AllEvents laufen vor dem Apollo, ein Aufruf im
+     Hauptdurchgang sähe die Spielzeit desselben Laufs noch nicht): in `deduplizieren` als **eigener zweiter Durchgang
+     nach** dem Hauptdurchgang über das fertige Ergebnis (Spielzeiten und Vorstellungen sind dann alle da); dazu
+     `database/client.py` Schritt 4 (eigener Zweig, nicht an Rausgegangen gebunden) für Spielzeiten aus früheren Läufen.
+   - **Hinweis an allen drei Stellen** (Cursor-Befund 6): eine gemeinsame Funktion `vorstellungen_hinweis(alt, zeiten)`
+     vereinigt die Uhrzeiten mit denen eines vorhandenen Regel-Hinweises (erkennbar am Anfang „Vorstellungen“),
+     sortiert, höchstens vier; einen anderen Hinweis (Redaktion, Quelle) lässt sie stehen. Lauf: Zeiten aller
+     gemischten Vorstellungen; Speicher-Rückfall: Zeit der einen Vorstellung in den gespeicherten Hinweis (Update nur,
+     wenn er sich ändert); Aufräum-SQL: Hinweis aus den Uhrzeiten der ausgeblendeten Zeilen (gleiche Form, in SQL
+     nachgebildet, Kontrollzeile prüft die Form).
    - **Tests:** Live-Titel aus VisitDüsseldorf und PRINZ, Uhrzeit bleibt None, Hinweis entsteht; Gegenfälle: Theater
      an der Kö (nicht in der Liste), Vorstellung außerhalb der Spanne, zwei Spielzeiten, anderer Ort.
    - **Aufräum-SQL** `database/apollo_vorstellungen_<datum>.sql` für vorhandene Vorstellungs-Zeilen (sichtbar, Tag in
@@ -129,9 +137,11 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 | P1 | Cursor | 3 | mittel | Schritt 6 | F4 = A nicht umsetzbar beschrieben (Titel weichen ab, keine Unterkategorie Varieté, Spanne trägt 14:00, Aufrufer nur Rausgegangen) | behoben: `spielzeit_treffer` mit fester Hausliste, Titelregel, Uhrzeiten nur als Hinweis, eigene Aufrufer und SQL |
 | P1 | Cursor | 4 | niedrig | N1, N5c | Live-Daten ungenau (Titanic „ab 16:00“, Philara bis 13.12.) | behoben |
 | P1 | Cursor | 5 | niedrig | E1 | Beginn nicht aus `firstDate`/Cache; PRINZ-Tageszeilen außerhalb der Visit-SQL | behoben: E1 Beginn, Schritt 7 eigene SQL inkl. PRINZ |
+| P2 | Cursor | 6 | mittel | Schritt 6, F1 | Spielzeit desselben Laufs kommt nach den Vorstellungen (Quellenreihenfolge); Hinweis nur im Lauf, nicht im Speicher-Rückfall/SQL; F1 nennt noch „ab 10 Uhr“ | behoben: zweiter Durchgang nach dem Hauptdurchgang, gemeinsame Hinweis-Funktion für Lauf, Rückfall und SQL; F1 angeglichen |
 
 ## Historie
 - 22.12.2026: Entwurf nach dem Handstart des Scrapers; F1–F3 angenommen; ausgearbeitet (Befunde N2b/N2c neu, E1–E8,
   Schritte, Abnahme, Cursor-Auftrag); F4 offen.
 - 22.12.2026: F4 = A (Auftraggeber).
 - 22.12.2026: Cursor-Prüfung „baufertig: nein“ (3 mittel, 2 niedrig, `docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md`); alle eingearbeitet (Anhang B).
+- 22.12.2026: Nachprüfung „baufertig: nein“ (Befund 6 neu, mittel); eingearbeitet.

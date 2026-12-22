@@ -74,3 +74,41 @@ Solange mehrere Apollo-Spannen derselben Show sichtbar sind, liefert `spannen_tr
 N2b, N2c, N3 und N5a sind am Code und, wo öffentlich sichtbar, live belegt. E4, E5, E6 und E8 sind der richtige Schnitt. Schritte 1–4 vor dem 25.12. sind die richtige Reihenfolge, sobald E2 die Mehrfachtreffer festlegt. F4 = A ist mit dem heutigen `spannen_treffer` und Schritt 4 nicht erreichbar.
 
 **baufertig: nein**
+
+## Nachprüfung
+
+Nachgeprüft am 22.12.2026 auf `claude/fork-scraper-6874a2`, Commit `60f4dc2`, gegen den Plan `docs/plan-scraper-nachlauf-2026-12-22.md` und die Befunde 1–5 oben. Kein Code geändert, keine Datenbank abgefragt. Die neue Bestandsprobe „41 Paare“ ist nicht nachgezählt. Die Regel aus E3 habe ich lokal mit den Titelkernen nachgerechnet. Öffentliche Seiten der Apollo-Vorstellungen und der Titanic-Zeilen wurden gelesen.
+
+**Ergebnis:** Befunde 1, 2, 4 und 5 sind behoben. Befund 3 ist in Titel, Hausliste, Uhrzeitschutz und Aufräum-SQL nachgezogen; die Reihenfolge der Quellen lässt den Hinweis auf dem wirksamen Weg offen. Ein neuer Befund, mittel. baufertig: nein.
+
+### Befunde 1–5
+
+**Nr. 1, E3.** Die neue Funktion `_titel_ohne_ort_passt` streicht `ort_kern` beider Orte und `_ORTS_WOERTER`, verlangt danach je zwei Kernwörter und nimmt nur Gleichheit oder Teilmenge (`docs/plan-scraper-nachlauf-2026-12-22.md:35`). `_ORTS_WOERTER` gibt es schon und enthält `duesseldorf` (`pipeline/deduplication.py:131–132`). `ort_kern` von „Comedy Club Düsseldorf“ ist nur `{comedy}` (`:93–94`, `:112–114`); erst mit `_ORTS_WOERTER` fällt „Düsseldorf“. Lokal: PRINZ/Visit der Apollo-Show wird Teilmenge `{leise, rieselt, schmaeh}` in `{kaffeehausgeschichten, leise, rieselt, schmaeh, wiener}`; „Comedy Open Mic Düsseldorf“ / „Comedyflash – Open Mic“ wird Teilmenge `{mic, open}` in `{comedyflash, mic, open}`; „Kunsthalle Nacht“ / „Kunsthalle Tag“ behält je ein Wort und trifft nicht. Der Aufruf steht nur in der Dubletten-Prüfung (`:275`), die gleichen Tag, Ort und Uhrzeit verlangt (`:270–282`). Die Adress-Ergänzung ruft weiter nur `_titel_passt` (`pipeline/adressen_ergaenzen.py:197`). `dubletten_sql` geht über `bester_treffer` und damit über dieselbe Dubletten-Prüfung (`pipeline/dubletten_sql.py:124`, `pipeline/deduplication.py:430`). Befund 1 ist behoben.
+
+**Nr. 2, E2.** Bei mehreren überlappenden Spannen derselben Quelle und `quelle_url` gilt die Zeile mit dem frühesten Beginn, bei gleichem Beginn die ältere `erstellt_am`; die übrigen bleiben beim Speichern stehen und fallen per SQL in Schritt 3 (`docs/plan-scraper-nachlauf-2026-12-22.md:34`, `:52`). Der Beginn wandert nie nach hinten. Die Suche hängt am überlappenden Zeitraum, nicht am neuen Beginn-Tag; die heutige Suche über Titel + Tag fände die ältere Spanne weiter nicht (`database/client.py:725–731`). Befund 2 ist behoben.
+
+**Nr. 3, Schritt 6.** `spannen_treffer` bleibt für Ausstellungen. `spielzeit_treffer` nimmt nur Häuser aus `SPIELZEIT_HAEUSER`, zunächst das Apollo, ohne Unterkategorie (`docs/plan-scraper-nachlauf-2026-12-22.md:60–62`). Die Titelregel trifft die Live-Titel: der Hauskern liegt im Visit-Titel und, nach Abzug der Ortswörter, im PRINZ-Titel. Die Uhrzeit der Vorstellung kommt nie nach `uhrzeit`. Rang Portal oder schlechter umfasst VisitDüsseldorf, PRINZ, AllEvents und Rausgegangen (`pipeline/quellen_rang.py:31–32`, `:45`, `:49`, `:51`). Der Speicher-Rückfall ist ein eigener Zweig, nicht an Rausgegangen gebunden (`docs/plan-scraper-nachlauf-2026-12-22.md:73–74`). Die Aufräum-SQL läuft erst nach Schritt 3, blendet die Vorstellungszeilen aus, leitet per 301 weiter und setzt die Spielzeit-Uhrzeit auf NULL (`:77–79`). Die Spanne vom 20.12. trägt weiter 14:00; Schritt 3 behält die Zeile vom 30.11. ohne Uhrzeit. Was Schritt 6 noch offen lässt, steht in Befund 6.
+
+**Nr. 4, N1 und N5c.** N1 nennt die gespeicherte 10:00 und „ab 16:00“ am 22.12. (`docs/plan-scraper-nachlauf-2026-12-22.md:14`). N5c nennt die letzten Termine bis 13.12.2026 (`:22`). Befund 4 ist behoben.
+
+**Nr. 5, E1 und Schritt 7.** E1 nimmt `firstDate` und den ersten Cache-Tag nur als vorläufigen Beginn einer neuen Zeile; E2 schiebt ihn nie nach hinten; die SQL setzt den frühesten bekannten Tag aller Kopien (`docs/plan-scraper-nachlauf-2026-12-22.md:33`). Schritt 7 schreibt eine eigene SQL für die Visit-Tageszeilen derselben Seite und die PRINZ-Tageszeilen, setzt den Beginn und die Unterkategorie `ausstellungen` (`:81–85`). Live tragen die PRINZ-Zeilen vom 16.12. und die Visit-Zeile vom 23.12. denselben langen Titel und den Ort Story Hall. Befund 5 ist behoben.
+
+### Neue Lücke
+
+**Nr. 6, mittel, Schritt 6 sammelt die Uhrzeiten im Lauf, die Vorstellung kommt aber vor der Spielzeit.** VisitDüsseldorf, PRINZ und AllEvents stehen in `QUELLEN` vor dem Apollo (`main.py:135`, `:139–140`, `:170`). `deduplizieren` läuft in dieser Reihenfolge und legt eine Laufzeit erst an, wenn sie drankommt (`pipeline/deduplication.py:654`, `:700–701`). Das heutige `spannen_treffer` greift nur für Rausgegangen, weil diese Quelle zuletzt kommt (`:672–674`, `main.py:218–220`). Ein Aufruf von `spielzeit_treffer` an derselben Stelle sieht die Apollo-Zeile desselben Laufs noch nicht. `_events_mergen` füllt eine leere `uhrzeit` der Spielzeit sonst aus der Vorstellung (`pipeline/deduplication.py:580–581`, Feld in `:30`).
+
+Der Speicher kann die Vorstellung trotzdem in eine schon gespeicherte Spanne legen, wenn Schritt 4 den eigenen Bestand nutzt. `_spannenbestand` lädt nur Spannen ohne Uhrzeit (`database/client.py:419`); der Plan verlangt einen eigenen Bestand, weil die Uhrzeit der Spielzeit nicht zählen soll. Schritt 4 läuft nur, wenn Schritt 1 keine Zeile gefunden hat (`:783–784`). Eine schon gespeicherte Vorstellungszeile bleibt deshalb bis zur Aufräum-SQL stehen.
+
+Der Hinweis hängt am Lauf: „der Lauf sammelt die Uhrzeiten je Spielzeit und schreibt `uhrzeit_hinweis`“ (`docs/plan-scraper-nachlauf-2026-12-22.md:70–71`). Beim Speichern sagt der Plan nur, die Vorstellung falle weg wie in Schritt 4 (`:68–69`). Schritt 4 nimmt heute die Uhrzeit aus dem Update (`database/client.py:817–818`) und schreibt keinen Hinweis. `uhrzeit_hinweis` wird nur ergänzt, wenn das Feld leer ist (`:49`). Die Aufräum-SQL setzt die Spielzeit-Uhrzeit auf NULL und nennt den Hinweis nicht (`docs/plan-scraper-nachlauf-2026-12-22.md:77–79`). Ohne Sammlung im Speicher-Rückfall und ohne Hinweis in der SQL bleibt die eine Spielzeit-Zeile ohne die Uhrzeiten, die F4 verlangt.
+
+Live stehen an den kommenden Tagen mehrere Zeiten: 23.12. und 30.12. 19:30, 25.–27.12. und 03.01. 14:00 und 18:00, 02.01. 16:00 und 20:00. Das sind fünf Zeiten. „Vorstellungen u. a. 14, 16, 18, 19.30 und 20 Uhr“ hat 48 Zeichen und bleibt unter der Grenze von 60 (`database/uhrzeit_hinweis_2026-11-26.sql:7–9`). Die Grenze von vier Zeiten lässt eine davon weg.
+
+Vorschlag: Schritt 6 die Vorstellung erst nach allen Quellen in die Spielzeit legen, oder den Speicher-Rückfall als den Weg festlegen, der auch die Uhrzeit sammelt. Derselbe Rückfall schreibt `uhrzeit_hinweis`, lässt `uhrzeit` der Spielzeit unverändert und hängt den Hinweis auch an, wenn er schon von dieser Regel stammt. Die Aufräum-SQL schreibt denselben Hinweis aus den ausgeblendeten Vorstellungen. `_events_mergen` darf die Uhrzeit der Vorstellung nicht in die Spielzeit übernehmen. Ein Test: Visit-Vorstellung vor der Apollo-Zeile im selben Lauf, danach eine Spielzeit ohne Uhrzeit und mit Hinweis.
+
+F1 nennt weiter den Hinweis „Zeitfenster-Tickets, ab 10 Uhr“ (`docs/plan-scraper-nachlauf-2026-12-22.md:29`). E1 setzt „Zeitfenster-Tickets“ ohne Uhrzeit, weil die Zeiten wechseln (`:33`). Das ist dieselbe Korrektur wie in Befund 4 und gehört in F1 nachgezogen; für den Bau gilt E1.
+
+### Was trägt
+
+E3, E2, der Beginn in E1 und die Titanic-SQL einschließlich PRINZ sind jetzt so beschrieben, dass der Bau sie umsetzen kann. Schritt 6 grenzt das Apollo über die Hausliste ab, hält Theater draußen und schützt die Uhrzeit der Spielzeit. Die eine Zeile mit den Uhrzeiten als Hinweis entsteht erst, wenn der Hinweis auf dem Weg geschrieben wird, den Visit und PRINZ tatsächlich nehmen.
+
+**baufertig: nein**
