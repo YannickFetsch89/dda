@@ -47,3 +47,27 @@ Die neuen Fälle treffen D29 (Vorrang, kein zweiter Abruf), D31 (Hinweis nur bei
 **Nr. 56, mittel, Anzeige ignoriert die Unterkategorie.** D30 nimmt Konzertreihen und Spielzeiten von der Automatik aus, damit Tonhalle-Reihen und Varieté-Shows ohne Uhrzeit nicht „ganztägig“ heißen (`docs/plan-ausstellungen-2026-12-10.md:1050`, `:299–301`). `istGanztaegig` setzt das um (`web/lib/datum.ts:107–110`). `ganztaegigAnzeigen` baut das Event ohne `unterkategorie` neu (`:119`). Für eine Kultur-Laufzeit mit Unterkategorie `comedy` ist `istGanztaegig` falsch, die Meta-Zeile schreibt trotzdem „ganztägig · läuft bis …“, die Zeitspalte „ganztägig“, die Eventseite „ganztägig“. Musik ist nicht betroffen, weil der Ausschluss nur die Kategorie braucht (`:96`). Vorschlag: `unterkategorie` in dem Objekt von `ganztaegigAnzeigen` mitgeben; Test mit `metaZeile` und `ganztaegigAnzeigen` für Comedy und Theater.
 
 ## pushfähig: nein
+
+## Nachprüfung
+
+Geprüft am 22.12.2026, Commit `162bfe7`, Diff gegen `5395007`. Kein Code geändert. Python `tests.test_visit_ausstellungen`, `tests.test_ganztaegig`, `tests.test_ganztaegig_quellen`, `tests.test_unterkategorien_laufzeit`: 45 Tests grün. Vitest `ganztaegig-ausstellungen.test.ts` und `ende-offen.test.ts`: 43 Tests grün.
+
+**Befund 56: behoben.** Keine neuen Befunde.
+
+Seit `5395007` ändern sich am Code nur `web/lib/datum.ts` und der neue Test. D29, D31 und D32 sind unverändert: Nachladen mit Vorrang (`scraper/tier1/visitduesseldorf_fuehrungen.py:408–432`, `:467`), Hinweis nur bei Kultur (`pipeline/unterkategorien.py:87–90`), Kunstpalast mit `iso_tag` und `json_ld_zeitfelder` (`scraper/tier2/kunstpalast.py:159–165`).
+
+### Nr. 56
+
+`ganztaegigAnzeigen` reicht `unterkategorie` an `istGanztaegig` weiter (`web/lib/datum.ts:119`). `metaZeile`, `zeitKurz` und `zeitLang` rufen weiter `ganztaegigAnzeigen` (`:128`, `web/lib/termine.ts:146`, `:152`). Die Eventseite ebenso (`web/app/event/[kategorie]/[slug]/page.tsx:216`). Die Social-Auswahl setzt `ganztaegig` über dieselbe Funktion (`web/app/api/intern/social-auswahl/route.ts:163`). Die Wochenend-Tipps rufen `istGanztaegig` mit dem ganzen Event (`web/lib/ableitungen.ts:360`).
+
+Der Pool, `eventLaden` und `magazinPoolLaden` laden `unterkategorie` (`web/lib/daten.ts:21`, `:110`, `:323–325`, `:335–349`). Die Karten und Listen übergeben das ganze Event an `metaZeile` und `zeitKurz` (`web/components/karten.tsx:109`, `:154`, `web/app/page.tsx:343`).
+
+Python `ganztaegig_anzeigen` liest das ganze Dict (`pipeline/ganztaegig.py:55–57`). Die Meldungs-Mail bekommt weiter keine Unterkategorie (`pipeline/meldung_mail.py:112`); D30 hält das fest. `pipeline/social.py` schreibt nur das Feld, das die Auswahl-Route liefert (`:341–342`).
+
+Nachgestellt mit derselben Comedy-Laufzeit wie in der ersten Prüfung: `istGanztaegig` falsch, `ganztaegigAnzeigen` falsch, `metaZeile` „läuft bis 10.01.“, `zeitKurz` und `zeitLang` leer. Dieselbe Laufzeit als Ausstellung: „ganztägig · läuft bis 10.01.“ und „ganztägig“. Theater ebenso ohne das Wort. Ohne Unterkategorie bleibt die Kultur-Laufzeit ganztägig, wie D30 es für fehlende Unterkategorie vorsieht.
+
+### Tests
+
+„Anzeige folgt D30“ prüft für die Comedy-Laufzeit `ganztaegigAnzeigen`, `metaZeile`, `zeitKurz` und `zeitLang` (`web/tests/ganztaegig-ausstellungen.test.ts:268–272`). Die Gegenprobe mit Unterkategorie `ausstellungen` erwartet das Wort wieder (`:274–278`). Die Eventseite hängt an `ganztaegigAnzeigen`; ein eigener Seitentest fehlt, die Funktion ist dieselbe.
+
+pushfähig: ja

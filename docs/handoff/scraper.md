@@ -108,7 +108,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    nie dran (≈ 14 Ausstellungen als Tageszeilen: Substantial Changes, Gregor Schneider, Porzellan van Meeteren, GYM …).
    Behoben (D29: bis 30 Seiten Vorrang), dazu „ganztägig“ nicht mehr automatisch bei Konzertreihen/Bühne (D30),
    D26-Hinweis nur bei Kultur (D31), Kunstpalast wie die JSON-LD-Häuser (D32). **Gebaut, nicht gepusht;** Cursor „pushfähig:
-   nein“ (Nr. 56 Anzeige ohne Unterkategorie) – behoben, Nachprüfauftrag im Plan-Anhang D. Nach dem ersten Lauf mit D29: Log „x von 19 Seiten nachgeladen“, Visit-Ausstellungen mit
+   nein“ (Nr. 56 Anzeige ohne Unterkategorie) – behoben; Nachprüfung 22.12. „pushfähig: ja“. Nach dem ersten Lauf mit D29: Log „x von 19 Seiten nachgeladen“, Visit-Ausstellungen mit
    datum_bis prüfen, dann **`ausstellungen_visit_tageszeilen_2026-12-18.sql` erneut** (alle Visit-Ausstellungen, nicht nur
    Bierbrauer). Folgethemen: Dubletten Apollo/Visit/PRINZ und Tonhalle-Reihen; Visit-Kontingent (≈ 200 Seiten warten je
    Lauf); zweiter Häuser-Schritt Q1 (Goethe-Museum, Hombroich, OSLM). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:

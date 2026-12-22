@@ -1138,3 +1138,4 @@ Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“
 - 21.12.2026: Cursor-Prüfung D27/D28 „pushfähig: ja“, Befunde 47 (ISO-Tag mit Zeitzone) und 48 (Doku „schreibt nie“) behoben.
 - 21.12.2026: Selbstprüfung (Claude) und Cursor-Gesamtprüfung: Schritt 5 wirkt live nicht (Nr. 49), „ganztägig“ bei Konzertreihen (Nr. 50), D26-Hinweis zu breit (Nr. 51), dazu Nr. 52–55. Auftraggeber: „1-3 beheben“. D29–D32 umgesetzt, Plantext mit Vermerken nachgezogen, nicht gepusht; Prüfauftrag in Anhang D.
 - 21.12.2026: Cursor-Prüfung D29–D32 „pushfähig: nein“ (Nr. 56: Anzeige ohne Unterkategorie); behoben, Nachprüfauftrag in Anhang D.
+- 22.12.2026: Cursor-Nachprüfung D29–D32 „pushfähig: ja“ (Nr. 56 behoben, keine neuen Befunde; Meldungs-Mail bleibt bewusst wie in D30 beschrieben).
