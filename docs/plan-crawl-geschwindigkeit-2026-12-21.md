@@ -1,7 +1,6 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 10 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2, Cursor-Gesamturteil und zwei
-eigene Gesamtprüfungen und Cursor-Gesamtprüfung Runde 10 (W1–W6) eingearbeitet, Cursor-Nachprüfung Runde 11 (Anhang I)
+**Stand:** 22.12.2026 · **Status:** Runde 12 – Cursor-Nachprüfung Runde 11 (X1–X3) eingearbeitet, Cursor-Nachprüfung Runde 12 (Anhang J)
 ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
@@ -140,7 +139,11 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   nur an diese Grenze; nach außen meldet sie ihre 14 Tage. Die Props sind einfache Werte (Slug), die Bausteine bleiben,
   wie sie sind – Client-Komponenten darin sind erlaubt.
 - `generateMetadata` ruft nur eine eigene Funktion `…MetaDaten(slug)` mit `"use cache"` und `cacheLife("seite")` auf,
-  die Titel, Beschreibung, Bild und noindex liefert.
+  die Titel, Beschreibung, Bild und noindex liefert. Sie ist ein **eigener** Eintrag neben der Seitenkomponente und
+  setzt deshalb dieselben Tags selbst: den Slug-Tag als erste Anweisung nach `"use cache"` (vor dem Laden, aus demselben
+  dekodierten Slug, Cursor X1) und nach dem Laden die ID-Tags (`event-<id>`/`event-seite-<id>` bzw. `ort-…`). Fehlt der
+  Datensatz, liefert sie wie heute den Titel „nicht gefunden“ (`page.tsx` Z. 46, Guide-Details entsprechend) – dieser
+  Eintrag trägt den Slug-Tag und wird beim Wiederherstellen mit verworfen.
 - **Rahmen im Root-Layout** (Cursor R1): `DatenHinweis`, `Kopf`, `KategorieLeiste`, `Fuss` (`components/rahmen.tsx`)
   lesen nur noch aus **einer** Funktion `rahmenDaten()` mit `"use cache"` und `cacheLife("seite")`, die das kleine
   Ergebnis-Objekt liefert (Wochenzähler je Kategorie, Top-Stadtteile, Guide-Zahlen, Beispieldaten-Kennzeichen).
@@ -290,8 +293,8 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   Nachbarn, ähnliche Events, Programm und „in der Nähe“ kommen weiter aus den Listen.
 - **Seiten-Tag** an der gespeicherten Komponente (E4), ebenfalls nach ID: `event-seite-<id>`, `ort-seite-<id>` (gesetzt, sobald der
   Einzel-Lader die ID kennt). Ändert sich der Slug, trägt der alte Eintrag dieselbe ID und wird mit verworfen.
-- **Slug-Tag** (Cursor W1): Die gespeicherte Komponente setzt als **erste Anweisung**, vor jedem Laden und damit vor
-  einem möglichen `notFound()`, `cacheTag("event-slug-<slug>")` bzw. `cacheTag("ort-slug-<slug>")` aus dem URL-Slug
+- **Slug-Tag** (Cursor W1/X1): Die gespeicherte Komponente **und** `…MetaDaten` setzen jeweils als **erste Anweisung**
+  nach `"use cache"`, vor jedem Laden und damit vor einem möglichen `notFound()` bzw. dem Titel „nicht gefunden“, `cacheTag("event-slug-<slug>")` bzw. `cacheTag("ort-slug-<slug>")` aus dem URL-Slug
   (auf 256 Zeichen gekürzt; bei Orten derselbe Tag auf `/orte/[slug]` und allen Guide-Details). So trägt auch ein
   möglicher 404-Eintrag einen Tag, den eine Admin-Änderung treffen kann – **unabhängig** vom Ergebnis von Spike
   Punkt 11 (der misst, ob ein solcher Eintrag überhaupt entsteht). Wann eine 404 entstehen kann: Der Proxy beantwortet
@@ -304,7 +307,11 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   - `protokoll` bei Rückgängig für Events (Abfrage `EVENT_SPALTEN` enthält `slug`) und für Orte (die Abfrage Z. 73 liest
     heute kein `slug` – wird ergänzt).
   Die übrigen Routen (Vorschläge, Meldungen, Empfehlungen) machen keine Seite wieder sichtbar und brauchen ihn nicht;
-  `meldungen` `freigeben` erzeugt ein neues Event, dessen Slug der Proxy bis dahin selbst mit 404 beantwortet hat.
+  `meldungen` `freigeben` erzeugt ein neues Event, dessen Slug der Proxy bis dahin selbst mit 404 beantwortet hat. Der
+  Scraper stellt keine abgelehnte Seite wieder her (Cursor Runde 11).
+  **Wann die wiederhergestellte Seite erscheint:** beim nächsten Abruf, nicht nach F2 – aber erst, wenn ein im Proxy
+  gemerkter Fehltreffer abgelaufen ist (höchstens 2 Minuten, `FEHLT_MS` in `lib/pfad-pruefung.ts` Z. 99; `events/[id]`
+  und `protokoll` leeren diesen Merker heute nicht, Cursor X2). Kein Umbau dafür: 2 Minuten sind tragbar.
 - **Admin-Routen** – alle sieben, die heute einen Sammel-Tag leeren. Für jede **geänderte** ID werden Daten-Tag und
   Seiten-Tag mit `{ expire: 0 }` verworfen; die Sammel-Tags `events`/`orte` künftig mit `'max'`. Herkunft der IDs
   (Cursor R4/S3):
@@ -494,7 +501,7 @@ Lokal mit Produktions-Build messen und protokollieren:
 4. Ablagepfad der erzeugten Seite im Build-Ordner (erwartet `<distDir>/server/app/event/…`, möglich auch
    `<distDir>/server/route-cache/…`; der gemessene Pfad kommt in die Historie, Cursor R9) und Größe je Seite. **Tags des
    Eintrags** aus der Meta-Datei (`x-next-cache-tags`): erwartet nur `events`, `orte`, `magazin-verweise` und die
-   Einzel-Tags der Seite – kein `magazin` (E4).
+   Einzel-Tags der Seite – kein `magazin` (E4). Ebenso die Tags des Eintrags von `eventMetaDaten` (Slug- und ID-Tags).
 5. Abruf nach > 1 h ohne weiteren Abruf (echtes Warten, Server läuft weiter): `HIT` oder `STALE`, TTFB wie Punkt 3.
 6. **Neustart** von `next start`, dann dieselbe Adresse: `HIT`/`STALE`, TTFB wie Punkt 3 (Platte, nicht Arbeitsspeicher).
 7. **Admin-Probe** über eine lokale Test-Route (nur im Spike, nicht committet), je Fall danach abrufen:
@@ -529,7 +536,8 @@ Lokal mit Produktions-Build messen und protokollieren:
     schon gesetzt, bevor `notFound()` greift; geprüft wird, dass ein entstehender 404-Eintrag ihn trägt und dass
     `revalidateTag("event-slug-<slug>", { expire: 0 })` über die Test-Route den nächsten Abruf neu erzeugt. Ergebnis in
     die Historie; entsteht gar kein Eintrag, bleibt der Slug-Tag trotzdem (kostet nichts, schützt bei künftigen
-    Next-Versionen).
+    Next-Versionen). Geprüft werden **beide** Einträge, Seitenkomponente und `eventMetaDaten` (Titel „nicht gefunden“
+    vor, richtiger Titel nach dem Verwerfen des Slug-Tags; Cursor X1).
 12. **Build-Dauer** auf dem lokalen Rechner vorher/nachher (Startmenge ≤ 50 je Route wird beim Build erzeugt); in
     Schritt 3 je Gruppe erneut, auf dem Server beim ersten Deploy (Deploy-Log). Wächst sie um mehr als 2 Minuten,
     Startmenge der Gruppe verkleinern.
@@ -601,7 +609,8 @@ Je umgestellter Gruppe, live:
 - **Ferne Event-Seite** (Cursor W4): eine Event-Seite hinter Tag 60 aus der Sitemap `ausblick` – erster Abruf voll
   (weitere Uhrzeiten bzw. ähnliche Events im HTML), zweiter `HIT` mit dem Kopf aus E4.
 - **Wiederherstellen** (Cursor W4): ein Test-Event nach Absprache im Admin ablehnen, Seite abrufen (404), im Protokoll
-  rückgängig machen → die Seite ist beim nächsten Abruf wieder da (Slug-Tag, E5). Die Event-Seite ist dabei gezielt
+  rückgängig machen, **mehr als 2 Minuten warten** (Proxy-Fehltreffer, E5) → die Seite ist beim nächsten Abruf wieder
+  da, mit richtigem Titel in `<title>` (Slug-Tag an Seite und Metadaten, E5). Die Event-Seite ist dabei gezielt
   verworfen; andere Seiten bleiben schnell.
 - **Karte:** robots.txt enthält `Disallow: /karte/`; `/karte/region.pmtiles` ohne Googlebot-Kennung weiter HTTP 200
   mit `max-age=86400`; URL-Prüfung „Live-Test“ einer Guide-Seite: Seite abrufbar, Text und Canonical da (gesperrte
@@ -906,6 +915,36 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung9-crawl-geschwindigkeit-plan-
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang J – Nachprüfung für Cursor (Plan, Runde 12)
+
+Runde 11: Prompt Anhang I, Ergebnis `docs/cursor-nachpruefung9-crawl-geschwindigkeit-plan-2026-12-21.md` (X1 mittel,
+X2–X3 niedrig, „umsetzungsreif: nein“; W2–W6 erledigt, Muster in E11 bestätigt, sonst nichts Hohes oder Mittleres
+offen), eingearbeitet in Runde 12:
+
+| Befund | Lösung im Plan | Fundstelle |
+|---|---|---|
+| X1 Slug-Tag fehlt in `…MetaDaten` | `…MetaDaten` setzt Slug-Tag als erste Anweisung nach `"use cache"` und ID-Tags nach dem Laden; Spike Punkte 4 und 11 prüfen beide Einträge; Abnahme prüft `<title>` nach dem Wiederherstellen | E4, E5, Schritt 2, Abschnitt 7 |
+| X2 Proxy-Fehltreffer 2 Minuten | E5 nennt die Wartezeit, Abnahme wartet > 2 Minuten; kein Umbau | E5, Abschnitt 7 |
+| X3 Statuszeile | auf Runde 12 gesetzt | Kopf |
+
+```
+Du prüfst die zwölfte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4.6
+mit cacheComponents und partialPrefetching unter web/). Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md, den kompletten Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md und deinen letzten Bericht
+docs/cursor-nachpruefung9-crawl-geschwindigkeit-plan-2026-12-21.md. Prüfe Fundstellen gegen den Code.
+
+Prüfe:
+1. Sind X1–X3 vollständig und richtig eingearbeitet (Tabelle in Anhang J)? Je Befund „erledigt“ oder was fehlt.
+2. Gibt es weitere "use cache"-Einträge der umgestellten Routen außerhalb der Seitenkomponente (neben …MetaDaten und
+   rahmenDaten()), die eine nicht gefundene oder veraltete Fassung ohne Slug- oder ID-Tag speichern könnten?
+3. Gibt es durch Runde 12 neue Widersprüche? Bleiben Befunde hoch oder mittel aus allen Runden offen?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung10-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(Y1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1042,3 +1081,6 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung9-crawl-geschwindigkeit-plan-
   geprüft: `events/[id]` und `orte/[id]` lesen den Slug schon, `protokoll` für Orte noch nicht); Vorwärm-Muster
   ausgeschrieben + Muster-Test (W2); Mengen einheitlich (W3); Schritt 3 und Abnahme ergänzt (W4); Abschnitt 2 (W5);
   `reiheLaden` mit Tag `events` (W6).
+- 22.12.2026: Cursor-Nachprüfung Runde 11 (`docs/cursor-nachpruefung9-crawl-geschwindigkeit-plan-2026-12-21.md`,
+  „umsetzungsreif: nein“, X1 mittel, X2–X3 niedrig). Runde 12 eingearbeitet (Anhang J): Slug- und ID-Tags auch an
+  `…MetaDaten` (X1), Proxy-Fehltreffer ≤ 2 Minuten beim Wiederherstellen in E5 und Abnahme (X2), Statuszeile (X3).
