@@ -1408,6 +1408,35 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a-2
 „pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang R – Nachprüfung für Cursor (Etappe A, Befunde CA1–CA5)
+
+| Befund | Schwere | Lösung | Fundstelle |
+|---|---|---|---|
+| CA1 `.rsc` bei Erneuerung halb geschrieben lesbar | mittel | `atomarSchreiben`: temporäre Datei daneben, dann `rename` (ersetzt in einem Schritt), weiter **vor** `super.set()`; bei Fehler bleibt die alte Datei, Reste werden entfernt. Next schreibt `.html` weiter selbst ohne Umbenennen (unverändert) | `web/cache-speicher.cjs`, Test „Erneuerung“, „atomarSchreiben“ |
+| CA2 Spike-Punkte 5 und 10 nicht gemessen | mittel | beide lokal gemessen (Historie 22.12., „Befunde CA1–CA5“) | Historie |
+| CA3 Testlücken | niedrig | Speicher: Erneuerung, `'max'` nach Neustart (endliches Ablaufdatum des Profils „max“ als Quelltext-Annahme); Admin: alle übrigen Orts-Aktionen einzeln, Entwurf/Verwerfen ohne Tags, Schließen mit Ziel; Seite: `poolPflicht`, Slug-Tag zuerst und Profil „seite“ in `eventMetaDaten`/`EventSeiteGespeichert`, kein Pool ohne Pool-Regel. `meldungen` bleibt Quelltext-Test (viele Datenbankschritte) | Tests |
+| CA4 bekannte Vorschlags-Art ohne Pflicht-IDs | niedrig | `vorschlagFolgen` → `null` (Notfall), wenn Pflicht-IDs fehlen oder ungültig sind (Dublette beide, Gebiet/Adresse `event`, Ortszuordnung `event` + `ort_id`, Ortsname nicht leere Liste nur gültiger IDs) | `lib/admin/seiten-verwerfen.ts` |
+| CA5 Slug des zweiten Ortes fehlt | niedrig | `ortSlug()` liest ihn vor dem Verwerfen (Lesefehler → nur ID) | `app/api/admin/orte/[id]/route.ts` |
+
+```
+Du prüfst nach, ob die Befunde CA1–CA5 deiner Prüfung
+docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a-2026-12-22.md richtig umgesetzt sind. Projekt DiesDasDüsseldorf,
+Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Next.js 16.4.6 unter web/. Antworte auf Deutsch.
+Lies CLAUDE.md, den Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md (Anhang R und Historie ab „Etappe A umgesetzt“)
+und prüfe den Code: git diff a14558f HEAD -- web/.
+
+Prüfe:
+1. CA1: Ist das Ersetzen der .rsc atomar (auch unter Linux auf dem Server), bleiben keine Reste, und ist der
+   Eintrag beim ersten Schreiben weiter vollständig, bevor .html existiert?
+2. CA2: Belegen die Messwerte zu Spike-Punkt 5 und 10 in der Historie, was Schritt 2 verlangt?
+3. CA3–CA5: richtig und vollständig umgesetzt, Tests prüfen das Behauptete?
+4. Neue Fehler durch die Änderungen? Offene Befunde hoch oder mittel?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a-2026-12-22.md: Befunde nummeriert
+(CB1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile „pushfähig: ja“ oder
+„pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1671,3 +1700,22 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a-2
   Event und Lesefehler, Startmenge, V1). Alle 1.393 Tests, TypeScript und Build grün; Laufzeitprobe: Event-Seite
   `MISS` → `HIT` (16 ms), Kopf 600/1209000, `/impressum` 600/1209000, `/heute` 600/3000. Hauptbranch eingemergt
   (ändert `web/` nicht). Cursor-Code-Prüfung: Anhang Q.
+- **22.12.2026 – Etappe A: Cursor-Befunde CA1–CA5 eingearbeitet** (Bericht
+  `docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a-2026-12-22.md`, „pushfähig: nein“; Commit ec32d44, Anhang R).
+  CA1: `.rsc` wird über temporäre Datei + Umbenennen ersetzt (alte oder neue Datei ganz, keine Reste). CA4: bekannte
+  Vorschlags-Art ohne Pflicht-IDs → Notfall. CA5: Slug des Ziel-Ortes beim Schließen/Zusammenlegen. CA3: Tests für
+  Erneuerung, `'max'` nach Neustart, alle Orts-Aktionen einzeln, Pool-Regel der Event-Seite. 1.409 Tests und Lint grün,
+  Build grün.
+  **CA2 – Spike-Punkte gemessen** (lokal, `next start`, E15-Speicher):
+  - Punkt 10: Guide-Zahlen-Fehler vorübergehend erzwungen (kurzer Takt 30/60/120 in `guideZahlen`). Neu erzeugte
+    Event-Seite: Kopf `s-maxage=600, stale-while-revalidate=1209000`, zweiter Abruf `HIT` (11 ms). Ein kurzer innerer
+    Takt kürzt weder Erneuerung noch Ablauf der Seite. Schalter wieder entfernt.
+  - Punkt 5: drei Seiten um 16:13 erzeugt (`MISS` → `HIT`). Der Rechner ging danach in den Ruhezustand. Erster Abruf
+    nach über einer Stunde: `STALE` mit alter Fassung (53–2.023 ms). Die Erneuerung im Hintergrund scheiterte, weil der
+    Server-Prozess nach dem Aufwachen Supabase nicht erreichte (`fetch failed`). Next speicherte die alte Seite
+    daraufhin erneut mit Takt 30 s und unverändertem Ablauf (`response-cache/index.js`, `retainPreviousCacheEntry`:
+    `revalidate` = min(max(alt, 3), 30)), Besucher bekamen weiter die alte Seite ohne Fehler. Sobald die Verbindung
+    stand, gelang die Erneuerung (19:43, `.meta` `revalidate 600, expire 1209600`, echter Inhalt), danach alle drei
+    `HIT` mit 600/1209000 (10–25 ms). Keine `.tmp`-Reste im Seitenordner.
+  Damit sind die Punkte 2–11 aus Schritt 2 erfüllt oder entschieden; E2 und E4 gelten als bestätigt. Nachprüfung durch
+  Cursor: Anhang R.
