@@ -112,3 +112,37 @@ F1 nennt weiter den Hinweis „Zeitfenster-Tickets, ab 10 Uhr“ (`docs/plan-scr
 E3, E2, der Beginn in E1 und die Titanic-SQL einschließlich PRINZ sind jetzt so beschrieben, dass der Bau sie umsetzen kann. Schritt 6 grenzt das Apollo über die Hausliste ab, hält Theater draußen und schützt die Uhrzeit der Spielzeit. Die eine Zeile mit den Uhrzeiten als Hinweis entsteht erst, wenn der Hinweis auf dem Weg geschrieben wird, den Visit und PRINZ tatsächlich nehmen.
 
 **baufertig: nein**
+
+## Nachprüfung 2
+
+Nachgeprüft am 22.12.2026 auf `claude/fork-scraper-6874a2`, Commit `1f1d2a4`, gegen Befund 6 oben und den Plan `docs/plan-scraper-nachlauf-2026-12-22.md`. Kein Code geändert, keine Datenbank abgefragt.
+
+**Ergebnis:** Befund 6 ist in Reihenfolge, gemeinsamer Hinweis-Funktion und F1 nachgezogen. Beim Speichern der Spielzeit bleibt ein schon gefüllter Regel-Hinweis stehen. Ein neuer Befund, mittel. baufertig: nein.
+
+### Befund 6
+
+Der zweite Durchgang steht nach dem Hauptdurchgang von `deduplizieren` (`docs/plan-scraper-nachlauf-2026-12-22.md:73–76`). VisitDüsseldorf, PRINZ und AllEvents laufen vor dem Apollo, Rausgegangen danach (`main.py:135`, `:139–140`, `:170`, `:220`). Nach dem Hauptdurchgang sind Spielzeit und Vorstellungen beide im Ergebnis. Der Speicher-Rückfall bleibt für Spielzeiten aus früheren Läufen (`docs/plan-scraper-nachlauf-2026-12-22.md:76`).
+
+`vorstellungen_hinweis(alt, zeiten)` gilt für Lauf, Speicher-Rückfall und Aufräum-SQL (`:77–82`). Sie vereinigt die Zeiten mit einem vorhandenen Hinweis, der mit „Vorstellungen“ beginnt, und lässt jeden anderen Hinweis stehen. Der Rückfall schreibt nur, wenn sich der Hinweis ändert. Die SQL bildet dieselbe Form nach und prüft sie in der Kontrolle.
+
+F1 nennt den Hinweis „Zeitfenster-Tickets“ ohne Uhrzeit (`:29`), gleich wie E1 (`:33`).
+
+### Was der zweite Durchgang sonst braucht
+
+`deduplizieren` gibt `[index[s] for s in reihenfolge]` zurück (`pipeline/deduplication.py:728`). Eine gemischte Vorstellung darf in `reihenfolge` nicht stehen bleiben, sonst wird sie gespeichert. Der Plan sagt, sie fällt weg und wird nicht gespeichert (`docs/plan-scraper-nachlauf-2026-12-22.md:68`).
+
+Nach dem Hauptdurchgang kann eine Vorstellung schon Visit und PRINZ in `QUELLEN_FELD` tragen (`pipeline/deduplication.py:559–560`). `_events_mergen` vereinigt diese Liste. Beim Speichern vereinigt der Abgleich `quellen` der Spielzeit mit der gespeicherten Liste (`database/client.py:350–353`, `:697`). Der zweite Durchgang muss die ganze Liste der Vorstellung übernehmen, nicht nur `quelle_name`.
+
+`spannen_treffer` verlangt denselben `titel_norm` (`pipeline/deduplication.py:409`). Die Live-Titel von Visit und PRINZ weichen vom Haustitel ab, dieser Weg nimmt sie nicht. Rausgegangen kommt nach dem Apollo; eine Rausgegangen-Vorstellung mit genau dem Haustitel würde schon im Hauptdurchgang in die Spanne gehen (`:674–678`). Eine solche Zeile habe ich auf diesdas.events nicht gefunden. `_events_mergen` lässt die Uhrzeit einer Laufzeit ohne Uhrzeit unverändert (`:600–603`).
+
+### Neue Lücke
+
+**Nr. 7, mittel, der Hinweis des zweiten Durchgangs erreicht die gespeicherte Spielzeit beim nächsten Lauf nicht.** Der zweite Durchgang schreibt `uhrzeit_hinweis` auf die Spielzeit dieses Laufs (`docs/plan-scraper-nachlauf-2026-12-22.md:79–80`). Der Apollo-Scraper liefert keinen Hinweis. Die Spielzeit steht nach Schritt 3 schon in der Datenbank. Beim Speichern findet der Abgleich diese Zeile. `_anreicherungs_update_bauen` übernimmt `uhrzeit_hinweis` nur, wenn das gespeicherte Feld leer ist (`database/client.py:315–316`, Feld in `:49`). Der Speicher-Rückfall mit `vorstellungen_hinweis` gilt für eine Vorstellung, die nicht schon im Lauf gemischt wurde (`docs/plan-scraper-nachlauf-2026-12-22.md:76`, `:80–81`). Nach dem zweiten Durchgang sind die Vorstellungen dieses Laufs weg und erreichen den Rückfall nicht. Der erste Lauf nach Schritt 6 kann den leeren Hinweis füllen. Jeder weitere Lauf bringt neue Zeiten, der gespeicherte Regel-Hinweis bleibt der alte. Die Vorstellungen an den kommenden Tagen haben fünf Zeiten (14, 16, 18, 19.30, 20 Uhr); der Hinweis soll die Zeiten vereinigen (`:78`).
+
+Vorschlag: Beim Speichern der Spielzeit den Regel-Hinweis mit `vorstellungen_hinweis` aus dem gespeicherten Hinweis und dem Hinweis dieses Laufs bilden und schreiben, wenn er sich ändert. Einen Hinweis der Redaktion oder einer anderen Quelle weiter stehen lassen. Test: gespeicherte Spielzeit mit „Vorstellungen u. a. 14 und 18 Uhr“, Lauf liefert zusätzlich 19.30, danach steht 19.30 im Hinweis und `uhrzeit` bleibt leer.
+
+### Was trägt
+
+Der zweite Durchgang sieht die Spielzeit desselben Laufs, auch wenn Visit und PRINZ vorher kommen. Die gemeinsame Funktion und die SQL decken Rückfall und Altbestand ab. F1 und E1 nennen denselben Hinweis. Der Hinweis der Folge-Läufe kommt erst an, wenn das Speichern der Spielzeit den Regel-Hinweis fortschreibt.
+
+**baufertig: nein**
