@@ -1139,3 +1139,4 @@ Ergänze den Bericht um „Nachprüfung“ und gib an: „pushfähig: ja/nein“
 - 21.12.2026: Selbstprüfung (Claude) und Cursor-Gesamtprüfung: Schritt 5 wirkt live nicht (Nr. 49), „ganztägig“ bei Konzertreihen (Nr. 50), D26-Hinweis zu breit (Nr. 51), dazu Nr. 52–55. Auftraggeber: „1-3 beheben“. D29–D32 umgesetzt, Plantext mit Vermerken nachgezogen, nicht gepusht; Prüfauftrag in Anhang D.
 - 21.12.2026: Cursor-Prüfung D29–D32 „pushfähig: nein“ (Nr. 56: Anzeige ohne Unterkategorie); behoben, Nachprüfauftrag in Anhang D.
 - 22.12.2026: Cursor-Nachprüfung D29–D32 „pushfähig: ja“ (Nr. 56 behoben, keine neuen Befunde; Meldungs-Mail bleibt bewusst wie in D30 beschrieben).
+- 22.12.2026: D29–D32 und Nr. 47/48/56 mit OK des Auftraggebers auf den Hauptbranch gepusht (Deploy 51008785518 ok). Live: „Von Sternen zu Stars“ zeigt „Uhrzeit siehe Veranstalter“ statt „ganztägig“, `/ausstellungen` unverändert. Offen: Lauf 23.12. (Log „nachgeladen“), dann Tageszeilen-SQL erneut.
