@@ -1,6 +1,6 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 20 – Cursor Runden 18/19 „umsetzungsreif: ja“, AE1 (niedrig) eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** **Freigegeben am 22.12.2026** (Runde 20, inkl. V1 und E14) – Umsetzung ab Schritt 0 · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -1503,3 +1503,7 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung16-crawl-geschwindigkeit-plan
   **„umsetzungsreif: ja“** – H1–H4, V1, AD1–AD7 eingearbeitet, Metadaten-Tabelle vollständig, V1 trifft `event:slug:` und
   `event:id:`, Gruppe 1 kann mit Etappe A allein live gehen. AE1 niedrig (Schritt 0 ohne `/ausstellungen`) eingearbeitet.
   Plan wartet auf Freigabe (inkl. V1 und E14).
+- 22.12.2026: **Freigabe durch den Auftraggeber** („Ja, freigeben“), einschließlich V1 (Proxy-Merker für Events
+  leeren), E14 (Livegang in Etappen A/B/C) und der Präzisierung F5 (geänderte Seite beim nächsten Abruf aktuell, andere
+  Seiten ≈ 10 Minuten nach dem ersten Abruf). Vorher Hauptbranch gemergt (0650290), Tests grün (Web 1.329,
+  Python 1.450). Beginn Schritt 0.
