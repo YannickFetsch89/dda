@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 14 – Cursor Runde 13 „umsetzungsreif: ja“ (Z1–Z2 niedrig) und eigene Kettenprüfung (K1–K4)
-eingearbeitet, kurze Cursor-Bestätigung (Anhang L) ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** Runde 15 – Cursor Runde 14 „umsetzungsreif: ja“ (AA1–AA4 niedrig) und dritte eigene Gesamtprüfung
+(G1–G5) eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -54,7 +54,8 @@ Weitere Gründe für Dynamik je Route: `searchParams` oben (Startseite, `/entdec
 - Der **erste** Abruf einer Adresse liefert immer die vollständige Seite (H1, Termine, Texte, JSON-LD), nie eine leere Hülle.
 - Inhalte so aktuell wie heute (Daten höchstens 10 Minuten alt, F2); eine Admin-Änderung erscheint auf der geänderten
   Event- bzw. Ortsseite beim nächsten Abruf (Ausnahme Wiederherstellen einer abgelehnten bzw. ausgeblendeten Seite: erst
-  nach Ablauf eines gemerkten Proxy-Fehltreffers, höchstens 2 Minuten, E5); auf allen anderen Seiten ist sie spätestens etwa 10 Minuten nach dem
+  nach Ablauf eines gemerkten Proxy-Fehltreffers, höchstens 2 Minuten, E5; Ausnahme Struktur Haus/Saal: eine Erneuerung
+  später, K4 in E5); auf allen anderen Seiten ist sie spätestens etwa 10 Minuten nach dem
   ersten Abruf, der die Erneuerung anstößt, sichtbar (E5, F5 b).
 - Google lädt keine Dateien mehr, die für die Suche nichts bringen (50-MB-Kartendatei).
 - Erfolgsmessung (kein Abnahmekriterium): Antwortzeit in der Crawling-Statistik nach 2–3 Wochen < 400 ms, mehr Abrufe
@@ -147,7 +148,8 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   Eintrag trägt den Slug-Tag und wird beim Wiederherstellen mit verworfen.
 - **Rahmen im Root-Layout** (Cursor R1): `DatenHinweis`, `Kopf`, `KategorieLeiste`, `Fuss` (`components/rahmen.tsx`)
   lesen nur noch aus **einer** Funktion `rahmenDaten()` mit `"use cache"` und `cacheLife("seite")`, die das kleine
-  Ergebnis-Objekt liefert (Wochenzähler je Kategorie, Top-Stadtteile, Guide-Zahlen, Beispieldaten-Kennzeichen).
+  Ergebnis-Objekt liefert (Wochenzähler je Kategorie, Top-Stadtteile, Guide-Zahlen, Hinweis-Kennzeichen; Regel zu
+  Beispieldaten unter „Fehler beim Laden“).
   `rahmenDaten()` wirft nicht (der Rahmen steht auch auf den dynamischen Seiten; bei einem Fehler zeigt er wie heute
   die Leiste ohne Zahlen). **Zu Cursor S2:** Der kurze Fehler-Takt von `guideZahlenLaden` (`expire` 120) erreicht den
   Seiten-Render nicht, weil der Lader **innerhalb** von `rahmenDaten()` läuft: Die Prüfung „kurzes `expire` → aus dem
@@ -161,8 +163,12 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   außer `params` nur die gespeicherte Komponente rendert, dass diese `"use cache"` und `cacheLife("seite")` enthält,
   dass `generateMetadata` nur `…MetaDaten` aufruft und dass Seitenkomponente, `…MetaDaten` und Einzel-Lader direkt nach
   `"use cache"` `slugTag(…)` setzen; außerdem für **jede** `"use cache"`-Funktion unter `web/lib` mit einem Parameter
-  `id`, `ids`, `eventId`, `ortId` oder `slug`, dass sie direkt nach `"use cache"` den Einzel-Tag setzt (Einzel-Tag-Regel,
-  E5) – so fallen künftige Lader ohne Tag automatisch auf; für `components/rahmen.tsx`, dass nur `rahmenDaten()` geladen wird.
+  `id`, `ids`, `eventId`, `ortId`, `slug`, `slugs` oder `kennung`, dass sie direkt nach `"use cache"` den Einzel-Tag setzt
+  (Einzel-Tag-Regel, E5) – so fallen künftige Lader ohne Tag automatisch auf. **Ausnahmeliste im Test**, je mit Grund
+  (Cursor AA2): die Magazin-Lader (`beitragLaden(slug)`, `eventsFuerIds(ids)`, `orteFuerSlugs(slugs)`; nur Magazin-Seiten,
+  nicht umgestellt), `guideHaeuserLaden(ids)` (Liste der Übersicht `/orte`), `eventLaden(kennung)` (bleibt für die
+  Altlink-Route `/event/<uuid>` und `/api/events`; die umgestellte Event-Seite ruft `eventEinzelnLaden`). Ein neuer Eintrag
+  in der Ausnahmeliste braucht einen Grund im Test; für `components/rahmen.tsx`, dass nur `rahmenDaten()` geladen wird.
   Die eigentliche Sicherung ist der Antwort-Kopf: Spike Punkt 3 und die Abnahme verlangen je Gruppe genau
   `stale-while-revalidate=1209000`.
 - Arbeitsspeicher: Der Eintrag der äußeren Grenze (ganzes RSC der Seite, ≈ 150 KB) liegt im Arbeitsspeicher (50 MB) und
@@ -240,8 +246,17 @@ Gruppe 1, gemessener Kopf in die Historie.
   Umsetzung über einen gemeinsamen Helfer (z. B. `poolLadbar(pool)` und `echteEvents(pool)` → leere Liste bei nicht
   ladbarem Pool), Test mit Beispiel-Pool **und** mit leerem Fernpool samt `fehler` je Block; Schritt 3
   prüft Restaurant, Kneipe, Spielplatz und die Event-Seite (nah und fern) darauf.
-- **`rahmenDaten()`** ist die einzige Ausnahme: Es behält den weichen Pfad (Leiste ohne Zahlen, Beispieldaten-Hinweis)
-  und setzt auch auf dem Fehlerpfad ausdrücklich `cacheLife("seite")` (Cursor Runde 5, Prüffrage 3).
+- **`rahmenDaten()`** ist die einzige Ausnahme: Es wirft nicht, behält einen weichen Pfad und setzt auch auf dem
+  Fehlerpfad ausdrücklich `cacheLife("seite")` (Cursor Runde 5, Prüffrage 3). **Aber keine Beispieldaten im
+  gespeicherten Rahmen** (eigene Gesamtprüfung G1): Heute rechnen `Kopf`, `KategorieLeiste` und `Fuss` ihre Zahlen aus
+  `eventPoolLaden()`, und `DatenHinweis` zeigt bei Beispieldaten „Vorschau mit Beispieldaten …“
+  (`components/rahmen.tsx` Z. 30, 134–136, 198–214). Auf Orts-, Guide- und Reihen-Seiten hängt der Hauptdatensatz nicht
+  am Pool – fiele nur der Pool aus, würde die Seite mit erfundenen Wochenzahlen und diesem Hinweis gespeichert. Neu:
+  Ist der Pool nicht ladbar (Pool-Regel: Beispieldaten oder `fehler`), liefert `rahmenDaten()` „ohne Zahlen“ (Leiste
+  und Fuß ohne Zähler, wie heute bei einem Fehler) und den Hinweis nur außerhalb der Produktion
+  (`process.env.NODE_ENV !== "production"`, für die lokale Vorschau ohne Datenbank). Die nächste Erneuerung (≈ 10 Minuten
+  nach dem nächsten Abruf) bringt die Zahlen zurück. Test: `rahmenDaten()` mit Beispiel-Pool liefert in Produktion
+  weder Zahlen noch Hinweis.
 - **Nebenblöcke** (siehe Tabelle): liefern bei Fehler wie heute einen leeren
   Block. Bewusste Entscheidung: Ein Fehler in einem Nebenblock soll nicht die ganze Seite verhindern. Folge: Nach einem
   Datenbankfehler kann eine Seite bis zur nächsten Erneuerung (≈ 10 Minuten nach dem nächsten Abruf) ohne diesen Block
@@ -294,7 +309,8 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   (Cursor W6); damit gilt die Seite als „andere Seite“ (≈ 10 Minuten), unabhängig davon, was `rahmenDaten()` lädt.
   **Gruppe 4** (Kategorie-, Unterkategorie-, Stadtteil-, Guide-Stadtteil-, Tagesseiten) sind Listenseiten ohne eigenen
   Datensatz; sie hängen nur an den Sammel-Tags.
-  Nachbarn, ähnliche Events, Programm und „in der Nähe“ kommen weiter aus den Listen.
+  Nachbarn, ähnliche Events und „in der Nähe“ kommen weiter aus den Listen; das Ortsprogramm kommt aus
+  `programmLaden(ids)` mit Einzel-Tags (K2, Cursor AA3).
 - **Seiten-Tag** an der gespeicherten Komponente (E4), ebenfalls nach ID: `event-seite-<id>`, `ort-seite-<id>` (gesetzt, sobald der
   Einzel-Lader die ID kennt). Ändert sich der Slug, trägt der alte Eintrag dieselbe ID und wird mit verworfen.
 - **Einzel-Tag-Regel für alle Lader mit ID-Eingabe** (eigene Kettenprüfung 22.12., K1/K2,
@@ -313,10 +329,15 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
     aus `ids` (Haus und Säle); die Admin-Routen verwerfen `ort-<id>` schon für alten (`bisher`) und neuen Ort.
   - ebenso `ortZeileAbfragen(id)` (`ort-<id>`) und alle Einzel-Lader aus der Tabelle oben.
   Event-Änderungen ohne Umhängung (Titel, Uhrzeit) erscheinen im Ortsprogramm weiter nach F2, wie heute.
+  Grenzen von `cacheTag` (Next 16.4.6, `lib/patch-fetch.js` `validateTags`, `lib/constants.js`): höchstens 128 Tags
+  **je Aufruf** (darüber verworfen mit Warnung) und 256 Zeichen je Tag. `programmLaden(ids)` setzt die Orts-Tags deshalb
+  in Blöcken zu höchstens 100; Slug-Tags werden auf 256 Zeichen gekürzt (eigene Gesamtprüfung G4).
   **Bewusst in Kauf genommen** (Auftraggeber 22.12.):
-  - **K3:** Über `ortZeileAbfragen(id)` (Ortszeile der Event-Seite, Haus der Saalseiten) hängt `ort-<id>` auch an
-    diesen Seiten. Eine Admin-Änderung an einem Ort macht dessen Event- und Saalseiten beim nächsten Abruf je einmal
-    langsam (neu erzeugt statt alte Fassung); das Vorwärmen holt sie nachts zurück.
+  - **K3:** Über `ortZeileAbfragen(id)` hängt `ort-<id>` auch an anderen Seiten: an den Saalseiten des Hauses und an
+    Event-Seiten, die `ortZeileLaden(e.ort_id)` aufrufen – das sind nach dem Code nur Events, deren Hauptquelle
+    Rausgegangen ist (`page.tsx` Z. 137, „Website von <Ort>“; eigene Gesamtprüfung G3). Eine Admin-Änderung an einem
+    Ort macht diese Seiten beim nächsten Abruf je einmal langsam (neu erzeugt statt alte Fassung); das Vorwärmen holt
+    sie nachts zurück.
   - **K4:** Strukturänderungen Haus/Saal (`parent_id`, z. B. Zusammenlegen) liest die neu gebaute Ortsseite aus der
     Liste `spielstaettenLaden()` (nur `orte`, `'max'`); die neue Struktur erscheint eine Erneuerung später (≈ 10 Minuten
     nach dem nächsten Abruf). Jede Orts-ID an die Liste zu hängen, würde bei jeder Orts-Änderung alle Seiten mit dieser
@@ -325,8 +346,10 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   – die gespeicherte Komponente, `…MetaDaten` **und die Einzel-Lader selbst** (`eventEinzelnLaden`, `ortLaden`,
   `ortEinzelnLaden`, `spielstaetteLaden`, `reiheLaden`; heute tragen sie nur `events` bzw. `orte` bzw. nichts,
   `daten.ts` Z. 327, `orte.ts` Z. 384, `spielstaetten-daten.ts` Z. 120, `reihen.ts` Z. 28) – setzt als **erste Anweisung** nach `"use cache"`, vor jedem Laden und damit
-  vor einem gespeicherten `null`, einem `notFound()` bzw. dem Titel „nicht gefunden“, `cacheTag("event-slug-<slug>")` bzw. `cacheTag("ort-slug-<slug>")` aus dem URL-Slug
-  (auf 256 Zeichen gekürzt, gemeinsame Hilfsfunktion `slugTag(art, slug)` aus demselben dekodierten Slug; bei Orten
+  vor einem gespeicherten `null`, einem `notFound()` bzw. dem Titel „nicht gefunden“, `cacheTag("event-slug-<slug>")`, `cacheTag("ort-slug-<slug>")` bzw. bei Reihen
+  `cacheTag("reihe-slug-<slug>")` (`reiheLaden`, Reihen-Seite, `reiheMetaDaten`; Cursor AA1) aus dem URL-Slug
+  (auf 256 Zeichen gekürzt, gemeinsame Hilfsfunktion `slugTag(art, slug)` mit `art` ∈ `event`, `ort`, `reihe`, aus
+  demselben dekodierten Slug; bei Orten
   derselbe Tag auf `/orte/[slug]` und allen Guide-Details). Sonst läse die nach dem Wiederherstellen neu gebaute Seite
   das vom Einzel-Lader gespeicherte `null` wieder (Cursor Y1). So trägt jeder Eintrag, der „nicht gefunden“ speichern
   kann, einen Tag, den eine Admin-Änderung treffen kann – **unabhängig** vom Ergebnis von Spike
@@ -375,6 +398,13 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
     neu `magazin-verweise` mit `'max'` auf allen Magazin-Routen, die heute `magazin` leeren).
   - `orteZwischenspeicherVerwerfen()` (Proxy-Entscheidungen zu Orts-Adressen) bleibt in allen Routen, die ihn heute
     rufen, unverändert (Cursor T6).
+- **Neustart zwischen Admin-Änderung und Abruf** (eigene Gesamtprüfung G2): Das Verzeichnis verworfener Tags liegt
+  in Next 16.4.6 nur im Arbeitsspeicher (`server/lib/incremental-cache/tags-manifest.external.js`, `new Map()`). Startet
+  der Website-Prozess neu (Wächter, Neustart von Hand), bevor die geänderte Seite abgerufen wird, ist die gezielte
+  Verwerfung vergessen: Die Seite kommt aus der Ablage und wird erst nach ihrem normalen Takt erneuert (≈ 10 Minuten
+  nach dem nächsten Abruf, wie F2). Die inneren `"use cache"`-Einträge liegen ebenfalls nur im Arbeitsspeicher und sind
+  nach dem Neustart leer – diese Erneuerung liest also frisch. Ein Deploy ist nicht betroffen (neuer Build-Ordner, kalt).
+  Selten, in Kauf genommen; Spike Punkt 7 e misst es.
 - **Andere Seiten:** Nach `'max'` liefert der nächste Abruf einer anderen gespeicherten Seite die alte Fassung und
   stößt die Erneuerung an. Weil auch der Pool dabei erst im Hintergrund neu lädt, kann diese Erneuerung noch alte
   Nachbardaten speichern; spätestens die nächste Erneuerung (≈ 10 Minuten später, `revalidate` 600) ist aktuell. Für eine
@@ -549,7 +579,9 @@ Lokal mit Produktions-Build messen und protokollieren:
    c) `revalidateTag("events", {expire:0})` (heutiges Verhalten) zum Vergleich → bestätigt, dass dann alle Seiten kalt
       sind (Begründung für E5);
    d) `revalidateTag("magazin", {expire:0})` und `revalidateTag("magazin-verweise", "max")` → eine Event-Seite mit und
-      eine ohne Magazin-Verweis bleiben `HIT`/`STALE` und schnell (Cursor T1).
+      eine ohne Magazin-Verweis bleiben `HIT`/`STALE` und schnell (Cursor T1);
+   e) wie a), dann **vor** dem nächsten Abruf `next start` neu starten → erwartet: gespeicherte Fassung (Verwerfung
+      vergessen, G2), nach dem normalen Takt frisch; Ergebnis in die Historie.
    Dass die geänderte Seite den neuen **Inhalt** zeigt, prüft die Live-Abnahme mit einer echten Admin-Änderung.
 8. **Verdrängung:** 300 verschiedene Event-Seiten außerhalb der Startmenge erzeugen (mehr als 50 MB), dann die erste
    erneut abrufen: weiter `HIT` und schnell (Cursor N7).
@@ -618,7 +650,10 @@ Je umgestellter Gruppe, live:
   enthält H1, Termine bzw. Inhaltsblöcke und JSON-LD; TTFB ≤ 700 ms.
 - **Zweiter Abruf:** `x-nextjs-cache: HIT` oder `STALE`, genau `s-maxage=600, stale-while-revalidate=1209000`,
   TTFB ≤ 150 ms.
-- **Seltener Abruf:** dieselbe Adresse nach > 1 h ohne weiteren Abruf: `HIT`/`STALE`, TTFB ≤ 150 ms.
+- **Seltener Abruf:** dieselbe Adresse nach > 1 h ohne weiteren Abruf: `HIT`/`STALE`, TTFB ≤ 150 ms. Bei einem
+  seltenen Abruf ist auch der Merker des Proxys kalt (Treffer 10 Minuten, `TREFFER_MS`), er fragt dann die Datenbank;
+  diese Zeit misst Schritt 0 (E1). Liegt sie so hoch, dass 150 ms nicht erreichbar sind, wird die Schwelle vor Schritt 2
+  per Rückfrage angepasst oder die Proxy-Prüfung als eigener Punkt behandelt (eigene Gesamtprüfung G5).
 - **Nach einem weiteren Deploy:** eine Adresse aus der Startmenge ist sofort `HIT`; eine nur zur Laufzeit erzeugte
   Adresse liefert beim ersten Abruf die volle Seite und ist ab dem zweiten `HIT`.
 - **Vorwärmen:** Lauf von Hand über den Workflow; `vorwaermen.log` zeigt Anzahl, Fehler (< 5 %), Dauer; danach sind
@@ -1050,6 +1085,50 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung12-crawl-geschwindigkeit-plan
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang M – Runde 15 (Cursor Runde 14 und dritte eigene Gesamtprüfung)
+
+Runde 14: Prompt Anhang L, Ergebnis `docs/cursor-nachpruefung12-crawl-geschwindigkeit-plan-2026-12-21.md`
+(„umsetzungsreif: ja“, AA1–AA4 niedrig). Danach dritte eigene Gesamtprüfung des kompletten Plans gegen Code und
+Next-Quelltext. Eingearbeitet in Runde 15:
+
+| Befund | Schwere | Lösung im Plan | Fundstelle |
+|---|---|---|---|
+| AA1 Reihen-Slug-Tag nicht ausgeschrieben | niedrig | `reihe-slug-<slug>` in der Setz-Anweisung, `slugTag(art, slug)` mit `art` ∈ event/ort/reihe | E5 Slug-Tag |
+| AA2 Test übersieht `kennung`/`slugs`, erfasst Magazin-Lader | niedrig | Parameterliste um `slugs`, `kennung` erweitert; Ausnahmeliste mit Grund (Magazin-Lader, `guideHaeuserLaden`, `eventLaden`) | E4 Test |
+| AA3 „Programm aus Listen“ | niedrig | Satz korrigiert: Programm aus `programmLaden(ids)` mit Einzel-Tags | E5 |
+| AA4 Ziel ohne K4 | niedrig | Ziel nennt K4 | Abschnitt 3 |
+| G1 Rahmen speichert Beispieldaten-Zahlen und „Vorschau mit Beispieldaten“ auf Seiten, deren Hauptdatensatz nicht am Pool hängt | mittel | `rahmenDaten()` liefert bei nicht ladbarem Pool „ohne Zahlen“, Hinweis nur außerhalb der Produktion; Test | E4 Fehler beim Laden |
+| G2 Verzeichnis verworfener Tags nur im Arbeitsspeicher: Neustart vergisst gezielte Verwerfung | niedrig | beschrieben und in Kauf genommen (wie F2), Spike Punkt 7 e | E5, Schritt 2 |
+| G3 K3 kleiner als beschrieben (nur Rausgegangen-Events und Saalseiten) | niedrig | K3 präzisiert | E5 |
+| G4 `cacheTag`-Grenzen 128 je Aufruf, 256 Zeichen | niedrig | `programmLaden` setzt Tags in Blöcken ≤ 100, Slug-Tags gekürzt | E5 |
+| G5 TTFB ≤ 150 ms beim seltenen Abruf hängt an der Proxy-Datenbankprüfung | niedrig | Abnahme verweist auf Messung in Schritt 0 und Rückfrage | Abschnitt 7 |
+
+Ohne Befund geprüft: Root-Layout und `app/guides/layout.tsx` lesen keine Anfrage-APIs; außer `/orte/[slug]` (`?saal=`,
+E3) liest keine Route der Gruppen 1–4 `searchParams`, `cookies()`, `headers()` oder `connection()`; keine `loading.tsx`,
+`template.tsx` oder `error.tsx` auf dem Weg; `next.config.ts` setzt für diese Routen keinen `Cache-Control`-Kopf; der
+Proxy-Matcher deckt alle Routen der Gruppen 1–4 ab; Guide-Stadtteilseiten sind eigene statische Segmente
+(`app/guides/<hub>/stadtteil/[slug]`) neben `[slug]`.
+
+```
+Du prüfst die fünfzehnte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4.6
+mit cacheComponents und partialPrefetching unter web/). Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md, den kompletten Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md und deinen letzten Bericht
+docs/cursor-nachpruefung12-crawl-geschwindigkeit-plan-2026-12-21.md. Nutze den Quelltext unter
+web/node_modules/next/dist/server/. Prüfe Fundstellen gegen den Code.
+
+Prüfe:
+1. Sind AA1–AA4 und G1–G5 richtig eingearbeitet (Tabelle in Anhang M)?
+2. G1: Ist die Regel für rahmenDaten() vollständig (components/rahmen.tsx: Kopf, KategorieLeiste, DatenHinweis, Fuss)?
+3. G2: Stimmt, dass das Tag-Verzeichnis nur im Arbeitsspeicher liegt und "use cache"-Einträge einen Neustart nicht
+   überleben (Standard-Cache-Handler 16.4.6)? Welche Folgen hat das für Spike Punkt 6 und E5?
+4. Neue Widersprüche? Bleiben Befunde hoch oder mittel aus allen Runden offen?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung13-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(AB1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1198,3 +1277,7 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung12-crawl-geschwindigkeit-plan
   (Ortsprogramm) ohne Einzel-Tag. Auftraggeber 22.12.: K1/K2 schließen, K3/K4 in Kauf nehmen. Runde 14 eingearbeitet
   (Anhang L): Einzel-Tag-Regel mit Quelltext-Test über `web/lib`, Z1 (`reiheLaden`), Z2 (Abnahme), Spike 7 a und
   Abnahme um K1/K2 ergänzt.
+- 22.12.2026: Cursor-Nachprüfung Runde 14 (`docs/cursor-nachpruefung12-crawl-geschwindigkeit-plan-2026-12-21.md`):
+  „umsetzungsreif: ja“, AA1–AA4 niedrig, eingearbeitet. Dritte eigene Gesamtprüfung des kompletten Plans gegen Code und
+  Next-Quelltext (Auftrag: „bulletproof“): G1 mittel (Rahmen mit Beispieldaten), G2–G5 niedrig; Übersicht und Prompt in
+  Anhang M.
