@@ -2,7 +2,7 @@
 // Die Zuordnung Event → Reihe macht die Pipeline (pipeline/reihen_zuordnen.py).
 import { cacheLife, cacheTag } from "next/cache";
 import { heuteBerlin } from "./datum";
-import { mitSpalten, normalisieren, supabaseClient, type Zeile } from "./daten";
+import { EVENTS_CACHE_TAG, mitSpalten, normalisieren, supabaseClient, type Zeile } from "./daten";
 import { buendeln } from "./termine";
 import type { DddEvent, KategorieSlug } from "./typen";
 import { kategorieAusDb } from "./kategorien";
@@ -30,6 +30,8 @@ export async function reiheLaden(slug: string): Promise<ReiheDaten | null> {
   // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
   cacheTag(slugTag("reihe", slug));
   cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  // Inhalt kommt aus Events (kein eigener Admin-Tag): hängt am Sammel-Tag `events` (Cursor W6)
+  cacheTag(EVENTS_CACHE_TAG);
 
   const client = supabaseClient();
   if (!client) return null;

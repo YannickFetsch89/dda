@@ -16,12 +16,14 @@
 // Instagram (database/orte_instagram_2026-12-17.sql, Plan docs/plan-orte-instagram-2026-12-16.md 4.4):
 // POST { aktion: "instagram", instagram, handle? }    → admin_ort_instagram (uebernehmen, verwerfen, alle_verwerfen)
 import { revalidateTag } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { aenderungen, instagramHandle, KAPAZITAET_FELDER, OHNE_KAPAZITAET, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen } from "@/lib/admin/orte";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
+import { eventsVerwerfen, orteVerwerfen, sammelTagNotfall } from "@/lib/admin/seiten-verwerfen";
 import { EVENTS_CACHE_TAG } from "@/lib/daten";
 import { heuteBerlin } from "@/lib/datum";
-import { MIN_QUALITAETS_SCORE, ORTE_CACHE_TAG } from "@/lib/orte";
+import { MIN_QUALITAETS_SCORE } from "@/lib/orte";
 import { orteZwischenspeicherVerwerfen } from "@/lib/pfad-pruefung";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -49,11 +51,34 @@ const SPIELPLATZ_AKTIONEN = ["bestaetigen", "bestaetigung_entziehen", "ausschlie
 
 type OrtZeile = Record<string, unknown> & { id: string; slug: string; typ: string; aktiv: boolean | null; qualitaets_score: number | null; stadtteil: string | null };
 
-function cacheLeeren(events: boolean) {
-  revalidateTag(ORTE_CACHE_TAG, { expire: 0 });
+/**
+ * Gespeicherte Seiten verwerfen (Plan Crawl-Geschwindigkeit E5): die geänderten Orte (Einzel-, Seiten-, Slug-Tag sofort,
+ * `orte` 'max'), ggf. betroffene Events (`events` 'max'). `eventIds === null`: Events betroffen, aber nicht ermittelbar
+ * → Notfall auf den Sammel-Tag `events`.
+ */
+function cacheLeeren(ortIds: (string | null)[], ortSlugs: (string | null)[], eventIds?: string[] | null) {
+  orteVerwerfen(ortIds, ortSlugs);
   // Der Proxy merkt sich /orte- und Guide-Entscheidungen bis zu 10 Minuten (Cursor-Prüfung 3a, Befund 1)
   orteZwischenspeicherVerwerfen();
-  if (events) revalidateTag(EVENTS_CACHE_TAG, { expire: 0 });
+  if (eventIds === null) sammelTagNotfall(EVENTS_CACHE_TAG, "Events des Ortes nicht lesbar");
+  else if (eventIds) eventsVerwerfen(eventIds);
+}
+
+/**
+ * IDs aller Events eines Ortes (vor Schließen/Zusammenlegen, E5-Tabelle). Ohne Obergrenze, seitenweise wie die
+ * Event-Lader (1.000 je Abfrage). Lesefehler → null (dann Notfall).
+ */
+async function ortEventIds(db: SupabaseClient, ortId: string): Promise<string[] | null> {
+  const ids: string[] = [];
+  for (let von = 0; ; von += 1000) {
+    const { data, error } = await db.from("events").select("id").eq("ort_id", ortId).order("id").range(von, von + 999);
+    if (error) {
+      console.warn(`Events des Ortes ${ortId} nicht lesbar: ${error.message}`);
+      return null;
+    }
+    for (const z of data ?? []) ids.push(String(z.id));
+    if (!data || data.length < 1000) return ids;
+  }
 }
 
 function kopfAus(z: OrtZeile) {
@@ -127,7 +152,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       if (score !== null && (!Number.isInteger(score) || score < 1 || score > 10)) return adminAntwort(400, { fehler: "Score 1 bis 10 oder leer.", code: "eingabe" }, setCookies);
       const { error } = await db.rpc("admin_ort_score_setzen", { p_id: id, p_score: score, p_grund: grund || null });
       if (error) return fehler(error);
-      cacheLeeren(false);
+      cacheLeeren([id], [bisher.slug]);
       return adminAntwort(200, { ok: true }, setCookies);
     }
 
@@ -137,7 +162,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       if (!t.ok) return adminAntwort(400, { fehler: t.fehler, code: "eingabe" }, setCookies);
       const { error } = await db.rpc("admin_ort_text_speichern", { p_id: id, p_text: t.text, p_quellen: t.quellen, p_freigeben: freigeben });
       if (error) return fehler(error);
-      if (freigeben) cacheLeeren(false);
+      if (freigeben) cacheLeeren([id], [bisher.slug]);
       return adminAntwort(200, { ok: true, freigegeben: freigeben }, setCookies);
     }
 
@@ -151,9 +176,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       if (loeschen && (bisher.typ === "spielplatz" || bisher.typ === "weihnachtsmarkt")) {
         return adminAntwort(400, { fehler: "Spielplätze und Weihnachtsmärkte bitte nur schließen, nicht löschen.", code: "eingabe" }, setCookies);
       }
+      // Event-IDs vor der Änderung lesen (E5): ihre Seiten zeigen den Ortslink des geschlossenen Ortes
+      const eventIds = await ortEventIds(db, id);
       const { data, error } = await db.rpc("admin_ort_schliessen", { p_id: id, p_ziel: ziel, p_grund: grund, p_loeschen: loeschen });
       if (error) return fehler(error);
-      cacheLeeren(true);
+      cacheLeeren([id, ziel], [bisher.slug], eventIds);
       return adminAntwort(200, { ok: true, ergebnis: data, weiter: loeschen ? "/admin/orte" : null }, setCookies);
     }
 
@@ -161,9 +188,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       const nach = typeof body.nach === "string" ? body.nach : "";
       if (!UUID.test(nach) || nach === id) return adminAntwort(400, { fehler: "Ungültiger Ziel-Ort.", code: "eingabe" }, setCookies);
       if (grund.length < 3) return adminAntwort(400, { fehler: "Bitte einen Grund angeben.", code: "eingabe" }, setCookies);
+      // Event-IDs vor der Änderung lesen (E5): die Funktion hängt sie auf „nach“ um
+      const eventIds = await ortEventIds(db, id);
       const { data, error } = await db.rpc("admin_ort_zusammenlegen", { p_von: id, p_nach: nach, p_grund: grund });
       if (error) return fehler(error);
-      cacheLeeren(true);
+      cacheLeeren([id, nach], [bisher.slug], eventIds);
       return adminAntwort(200, { ok: true, ergebnis: data, weiter: `/admin/orte/${nach}` }, setCookies);
     }
 
@@ -172,7 +201,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       if (!UUID.test(event)) return adminAntwort(400, { fehler: "Ungültiges Event.", code: "eingabe" }, setCookies);
       const { error } = await db.rpc("admin_ort_zuordnung_loesen", { p_event: event, p_ort: id });
       if (error) return fehler(error);
-      cacheLeeren(true);
+      cacheLeeren([id], [bisher.slug], [event]);
       return adminAntwort(200, { ok: true }, setCookies);
     }
 
@@ -183,7 +212,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
           ? await db.rpc("admin_ort_bild_setzen", { p_id: id, p_bild: body.bild && typeof body.bild === "object" ? body.bild : {} })
           : await db.rpc("admin_ort_bild_fokus", { p_id: id, p_fokus: typeof body.fokus === "string" ? body.fokus : null });
       if (error) return fehler(error);
-      cacheLeeren(false);
+      cacheLeeren([id], [bisher.slug]);
       // /ort-foto/<slug> merkt sich die Google-Bildadresse 30 Tage (app/ort-foto/[slug]/route.ts, fotoTag)
       if (body.aktion === "bild") revalidateTag(`ort-foto:${bisher.slug}`.slice(0, 256), { expire: 0 });
       return adminAntwort(200, { ok: true }, setCookies);
@@ -198,7 +227,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
       const { data, error } = await db.rpc("admin_ort_instagram", { p_id: id, p_aktion: schritt, p_handle: handle });
       if (error) return fehler(error);
       // Guide-Seiten zeigen das Handle (lib/orte.ts); Social liest es frisch
-      if (schritt === "uebernehmen") cacheLeeren(false);
+      if (schritt === "uebernehmen") cacheLeeren([id], [bisher.slug]);
       return adminAntwort(200, { ok: true, ergebnis: data }, setCookies);
     }
 
@@ -222,7 +251,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
           ? await db.rpc("admin_club_setzen", { p_id: id, p_aktion: schritt, p_grund: grund || null })
           : await db.rpc(art === "wm" ? "admin_wm_setzen" : "admin_spielplatz_setzen", { p_id: id, p_aktion: schritt, p_wert: wert });
       if (error) return fehler(error);
-      cacheLeeren(false);
+      cacheLeeren([id], [bisher.slug]);
       return adminAntwort(200, { ok: true, ergebnis: data }, setCookies);
     }
 
@@ -240,7 +269,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
     if (error) return fehler(error);
     if (!neu?.length) return adminAntwort(403, { fehler: "Keine Schreibrechte auf Orte – SQL admin_orte_2026-11-23.sql ausgeführt?", code: "rechte" }, setCookies);
     await protokollieren(db, { aktion: "ort_bearbeiten", tabelle: "orte", ziel_id: id, vorher: Object.fromEntries(geaendert.map((k) => [k, bisher[k] ?? null])), nachher: update });
-    cacheLeeren(false);
+    cacheLeeren([id], [bisher.slug]);
     return adminAntwort(200, { ok: true, geaendert }, setCookies);
   });
 }
