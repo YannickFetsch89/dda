@@ -106,6 +106,7 @@ export const ROBOTS_GESPERRT = [
   "/stadtteile?",
   "/guides/*?", // Filter der Guides (?genre=, ?stadtteil=, ?tag=, …)
   "/ausblick?", // Kategorie-Filter (?kategorie=) – filtert seit Plan Sitemap-Indexierung 6a nur im Browser
+  "/karte/", // Kartendatei (50 MB), Schriften, Symbole, Worker – nur für die Karte im Browser (Plan Crawl-Geschwindigkeit E6)
 ];
 
 export function seitenMetadaten({ pfad, titel, beschreibung, bild, bildAlt, noindex = false, artikel }: SeitenAngaben): Metadata {

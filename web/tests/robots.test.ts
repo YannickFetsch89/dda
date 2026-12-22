@@ -23,6 +23,13 @@ describe("robots.txt", () => {
       "/api/konto",
     ]) expect(gesperrt(p), p).toBe(true);
   });
+  it("sperrt /karte/ für alle Crawler (Plan Crawl-Geschwindigkeit E6)", () => {
+    for (const p of ["/karte/region.pmtiles", "/karte/maplibre-gl-worker.mjs", "/karte/fonts/Noto%20Sans%20Regular/0-255.pbf", "/karte/sprites/light.json"]) {
+      expect(gesperrt(p), p).toBe(true);
+    }
+    // Guide-Seiten mit Karte bleiben frei – nur die Kartendateien sind gesperrt
+    expect(gesperrt("/guides/restaurants-cafes"), "/guides/restaurants-cafes").toBe(false);
+  });
   it("lässt Inhaltsseiten und Bilder frei", () => {
     for (const p of [
       "/",
