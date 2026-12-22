@@ -99,7 +99,8 @@ describe("eventJsonLd", () => {
 
   it("Einzeltermin einer Reihe verweist per superEvent auf die Reihenseite", () => {
     const d = eventJsonLd({ ...basis, reihe: { slug: "jazz-am-abend-jazz-schmiede", titel: "Jazz am Abend" } }, SITE, SITE);
-    expect(d.superEvent).toEqual({ "@type": "EventSeries", name: "Jazz am Abend", url: `${SITE}/reihe/jazz-am-abend-jazz-schmiede` });
+    // Nur @id-Verweis, kein eigenes EventSeries-Objekt ohne Datum/Ort (Cursor-Prüfung Reihen-JSON-LD, Befund 4)
+    expect(d.superEvent).toEqual({ "@id": `${SITE}/reihe/jazz-am-abend-jazz-schmiede` });
     expect(eventJsonLd(basis, SITE, SITE).superEvent).toBeUndefined();
   });
 

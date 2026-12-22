@@ -218,3 +218,13 @@ pushfähig: ja
   Nachprüfung zu weit gefasst; für das Event-Ergebnis verlangt Google einen Place. Betrifft nur echte Online-Reihen
   (heute eine: KI-Manager/in IHK) und bleibt niedriger Rest.
 - Befund 3 und 4: eigener Schritt (Eventseiten).
+
+## Befund 4 umgesetzt (Claude, 22.12.2026, nach dem Deploy von ac9582c)
+
+- Eventseite: `superEvent` ist nur noch `{ "@id": "<URL der Reihenseite>" }` statt eines eigenen EventSeries-Objekts
+  ohne Datum und Ort (`web/lib/json-ld.ts`, neue Hilfe `reiheUrl`).
+- Reihenseite: die EventSeries trägt dieselbe `@id` (`web/lib/listen-json-ld.ts`).
+- Tests: superEvent-Erwartung angepasst, Test „gleiche @id auf Eventseite und Reihe“. Lokal geprüft an
+  `/event/kultur/1984-dystopie-2-0-central-1-2027-01-14` und `/reihe/1984-dystopie-2-0-central-1`.
+- Befund 3 (empfohlene Felder) bleibt offen.
+

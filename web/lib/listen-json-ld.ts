@@ -2,7 +2,7 @@
 // ItemList der SICHTBAREN Einträge (nur Verweise – das Event-Rich-Result gehört auf die Eventseite) plus
 // BreadcrumbList; EventSeries für Reihen mit Zeitraum, Ort und subEvent als Verweis auf die kommenden Termine.
 import { brotkrumenJsonLd } from "./kneipen-json-ld";
-import { endTag, ortJsonLd, startDatum } from "./json-ld";
+import { endTag, ortJsonLd, reiheUrl, startDatum } from "./json-ld";
 import { eventPfad } from "./pfade";
 import { anzeigeTitel } from "./termine";
 import type { DddEvent } from "./typen";
@@ -50,8 +50,10 @@ export function reiheJsonLd(siteUrl: string, reihe: { slug: string; titel: strin
   const daten: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "EventSeries",
+    // @id = URL der Reihenseite: superEvent der Eventseiten verweist darauf
+    "@id": reiheUrl(siteUrl, reihe.slug),
     name: reihe.titel,
-    url: `${siteUrl}/reihe/${encodeURIComponent(reihe.slug)}`,
+    url: reiheUrl(siteUrl, reihe.slug),
     startDate: startDatum(naechster),
     location: ortJsonLd(naechster, true),
   };

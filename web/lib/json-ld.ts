@@ -116,6 +116,11 @@ export function ortJsonLd(e: DddEvent, saalVorTitel = false): Record<string, unk
   return { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) };
 }
 
+/** URL der Reihenseite – zugleich @id ihrer EventSeries (Eventseiten verweisen per superEvent darauf). */
+export function reiheUrl(siteUrl: string, slug: string): string {
+  return `${siteUrl}/reihe/${encodeURIComponent(slug)}`;
+}
+
 /** Letzter Tag eines Termins: datum_bis bei mehrtägigen Events, sonst der Starttag. */
 export function endTag(e: Pick<DddEvent, "datum" | "datum_bis">): string {
   return e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
@@ -142,7 +147,10 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
   // Ende offen (Plan Ausstellungen 4.8): kein endDate statt des vorläufigen Endes
   if (!e.ende_offen) daten.endDate = endTag(e);
   if (e.reihe) {
-    daten.superEvent = { "@type": "EventSeries", name: e.reihe.titel, url: `${siteUrl}/reihe/${encodeURIComponent(e.reihe.slug)}` };
+    // Nur Verweis per @id auf die EventSeries der Reihenseite (Cursor-Prüfung Reihen-JSON-LD, Befund 4): ein eigenes
+    // Objekt mit @type EventSeries ohne Datum und Ort könnte Google als ungültiges Event zählen (verschachtelte
+    // Event-Entitäten wertet die Search Console seit 2021 aus). Die Reihenseite trägt dieselbe @id.
+    daten.superEvent = { "@id": reiheUrl(siteUrl, e.reihe.slug) };
   }
   if (e.beschreibung) daten.description = kurzBeschreibung(e.beschreibung, 500) ?? e.beschreibung;
   if (bild) daten.image = [absolut(bild, siteUrl)];

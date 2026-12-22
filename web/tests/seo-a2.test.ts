@@ -74,6 +74,10 @@ describe("Listen-JSON-LD", () => {
   it("EventSeries mit Verweisen per @id", () => {
     const d = reiheJsonLd("https://diesdas.events", { slug: "comedy-zakk", titel: "Comedy im zakk", ort: "zakk" }, [ev(1)])!;
     expect(d).toMatchObject({ "@type": "EventSeries", url: "https://diesdas.events/reihe/comedy-zakk" });
+    // Gleiche @id wie der superEvent-Verweis der Eventseiten
+    expect(d["@id"]).toBe("https://diesdas.events/reihe/comedy-zakk");
+    const termin = eventJsonLd({ ...ev(1), reihe: { slug: "comedy-zakk", titel: "Comedy im zakk" } } as DddEvent, "https://diesdas.events/e", "https://diesdas.events");
+    expect(termin.superEvent).toEqual({ "@id": d["@id"] });
     expect(d.subEvent).toEqual([{ "@id": "https://diesdas.events/event/musik/event-1", url: "https://diesdas.events/event/musik/event-1", name: "Event 1" }]);
   });
 
