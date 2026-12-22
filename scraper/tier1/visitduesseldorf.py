@@ -106,6 +106,49 @@ def ist_ausstellung_mit_laufzeit(event: dict) -> bool:
     return bool(_regeln(event))
 
 
+# Zeitfenster-Ausstellungen (Plan Scraper-Nachlauf 2026-12-22, E1/F1): Toubiz-Kategorie „ausstellung“, aber keine
+# Öffnungsregeln, nur buchbare Zeitfenster als Einzeltermine („Titanic: Eine Immersive Reise“, 91 Termine bis 04.04.).
+# Bisher eine Tageszeile je Termin; die Zeiten wechseln (gespeichert 10:00, die Seite nannte am 22.12. „ab 16:00“).
+ZEITFENSTER_TERMINE_MIN = 20
+ZEITFENSTER_SPANNE_MIN_TAGE = 30
+HINWEIS_ZEITFENSTER = "Zeitfenster-Tickets"
+
+
+def _termin_tage(event: dict) -> list[str]:
+    """Tage aktiver, nicht abgesagter Termine aus datesCache, sortiert."""
+    return sorted({str(d.get("date"))[:10] for d in event.get("datesCache") or []
+                   if d.get("date") and d.get("active", True) and not d.get("isCancelled") and not d.get("closed")})
+
+
+def ist_zeitfenster_ausstellung(event: dict) -> bool:
+    """
+    Ausstellung ohne Öffnungsregeln, deren Termine Zeitfenster sind: Toubiz-Kategorie „ausstellung“, keine
+    wiederkehrenden Regeln, mindestens 20 Termine über mindestens 30 Tage, kein Termin mit Ende-Uhrzeit. Nur diese
+    Kategorie – Führungen und Shows mit vielen Terminen (Stadtführungen, „Camden Chaos“) bleiben Termine.
+    """
+    if not any("ausstellung" in k for k in _kategorien(event)) or ist_dauerausstellung(event.get("name") or ""):
+        return False
+    if _regeln(event) or any(d.get("endAt") for d in event.get("datesCache") or []):
+        return False
+    tage = _termin_tage(event)
+    if len(tage) < ZEITFENSTER_TERMINE_MIN:
+        return False
+    return (date.fromisoformat(tage[-1]) - date.fromisoformat(tage[0])).days >= ZEITFENSTER_SPANNE_MIN_TAGE
+
+
+def _zeitfenster_events(url: str, event: dict, heute: date, enddatum: date) -> list[dict]:
+    """
+    Eine Zeile vom ersten bis zum letzten Termin, ohne Uhrzeit, Hinweis „Zeitfenster-Tickets“. Der Beginn ist nur der
+    nächste Termin (Toubiz zeigt vergangene nicht mehr) – vorläufig; database/client.laufzeit_derselben_seite schiebt
+    ihn nie nach hinten, die Aufräum-SQL setzt den frühesten bekannten Tag (Plan E1).
+    """
+    tage = _termin_tage(event)
+    if not tage or date.fromisoformat(tage[-1]) < heute or date.fromisoformat(tage[0]) > enddatum:
+        return []
+    return [{**_basis(url, event), "datum": tage[0], "datum_bis": tage[-1], "ende_offen": False, "uhrzeit": None,
+             "uhrzeit_hinweis": HINWEIS_ZEITFENSTER}]
+
+
 def _uhr(wert: Optional[str]) -> str:
     """„11:00:00“ → „11“, „18:30:00“ → „18.30“."""
     stunde, minute = (wert or "")[:5].split(":") if wert and ":" in wert else ("", "")
@@ -215,6 +258,9 @@ def events_aus_cache(cache: dict, heute: date, enddatum: date) -> list[dict]:
             continue
         if ist_ausstellung_mit_laufzeit(event):
             ausstellungen.extend(_ausstellung_events(url, event, heute, enddatum))
+            continue
+        if ist_zeitfenster_ausstellung(event):
+            ausstellungen.extend(_zeitfenster_events(url, event, heute, enddatum))
             continue
         for d in event.get("datesCache") or []:
             if not d.get("date") or not d.get("active", True) or d.get("isCancelled") or d.get("closed"):
