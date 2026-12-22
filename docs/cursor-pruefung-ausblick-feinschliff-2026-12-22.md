@@ -66,3 +66,37 @@ Damit folgt die Adresse der bereinigten Auswahl. Soll ein Monat ohne Treffer die
 Mehrfachauswahl, Adresse, Chip-Zahlen, Ausblenden, Hydration, ungefilterte Highlights, U8-Kopf, Dunkelmodus, Handy-Zeilen, Tests und Seitengröße entsprechen 7b. Offen ist der Kontrast von Einleitung, Link und Goldzeile auf dem hellen Kopf.
 
 pushfähig: nein
+
+## Nachprüfung
+
+Grundlage: lokaler Branch `claude/highlights`, Commit `cd40f59`, `git diff 02865f1..claude/highlights`. Geprüft nur, ob die Befunde 1 und 2 eingearbeitet sind und nichts Neues kaputt geht. Nichts geändert außer diesem Abschnitt. Nicht gepusht.
+
+Der Diff enthält die Kontrastregeln in `web/app/globals.css`, das Angleichen der Adresse und den Layout-Effekt in `web/components/ausblick-filter.tsx`, die Plan-Historie, Anhang A12 und diesen Bericht.
+
+### Tests
+
+| Lauf | Ergebnis |
+|---|---|
+| `cd web; npx vitest run` | 104 Dateien, 1333 Tests, grün |
+| `npx tsc --noEmit` | grün |
+| `npm run build` | grün, `/ausblick` vorgerendert, 410 Karten, Monat Dezember 2026 im HTML |
+
+### Befund 1 · eingearbeitet
+
+`web/app/globals.css` Z. 3212–3214 setzt den Absatz auf `--ddd-text-body`, den Link auf `--ddd-filter-fg` mit Unterstreichung und die Goldzeile auf `#6f5718`. Die Dunkelregel Z. 3215 bleibt `--ddd-gold`. Das gebaute CSS enthält dieselben Regeln.
+
+Am Produktionsbau, heller Kopf `#edf0f4`: Absatz `rgb(45, 55, 72)` 10,49:1, Link `rgb(45, 86, 112)` 6,86:1 und unterstrichen, „Zum Vormerken“ `rgb(111, 87, 24)` 6,02:1, Überschrift 13,26:1. Dunkler Kopf `#1f2533`: Absatz und Überschrift `rgb(247, 248, 250)` 14,42:1, Link `rgb(169, 203, 224)` 8,98:1, Goldzeile `rgb(201, 168, 76)` 6,70:1. Einleitung und Link waren hell und dunkel lesbar.
+
+### Befund 2 · eingearbeitet
+
+`web/components/ausblick-filter.tsx` Z. 53–56 gleicht die Adresse per `replaceState` an `auswahlHref` an, sobald `suche` nicht leer ist und die Adresse abweicht. Der Aufruf hängt `location.hash` an und löst kein Filter-Ereignis aus. Ohne Suchteil bleibt die Bedingung falsch.
+
+Am Produktionsbau blieb `/ausblick` unverändert, ebenso `/ausblick#alle-events` mit allen 410 Karten. `?kategorie=musik#alle-events` blieb stehen, zeigte 150 Musik-Karten und ließ den Anker. `?kategorie=food&monat=2027-01#alle-events` wurde zu `?kategorie=food#alle-events`: eine Food-Karte im März, „Alle Monate“ markiert, Anker erhalten. `?kategorie=quatsch,musik&monat=1999-01,2027-01#highlights` wurde zu `?kategorie=musik&monat=2027-01#highlights`, 28 Karten, 12 Listenmonate ausgeblendet, 12 Highlight-Spalten sichtbar. In den folgenden 800 ms kam kein weiteres `replaceState`. Ein Klick auf Kultur ergänzte die Auswahl auf 69 Karten und schrieb `?kategorie=musik,kultur&monat=2027-01`.
+
+Das Ausblenden steht in `useLayoutEffect` (Z. 60–75). Nach dem Laden einer Filteradresse waren die nicht passenden Karten bereits ausgeblendet.
+
+### Urteil
+
+Beide Befunde sind eingearbeitet. Kontrast hell und dunkel, Adressangleich, Anker, der Fall ohne Parameter und der Filter danach entsprechen der Prüfung. Kein neuer Befund.
+
+pushfähig: ja
