@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
 **Stand:** 22.12.2026 · **Status:** Runde 10 – Cursor „umsetzungsreif: ja“ (Runde 7), V1/V2, Cursor-Gesamturteil und zwei
-eigene Gesamtprüfungen eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+eigene Gesamtprüfungen eingearbeitet, Cursor-Gesamtprüfung Runde 10 (Anhang H) ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -777,6 +777,62 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung7-crawl-geschwindigkeit-plan-
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang H – Gesamtprüfung für Cursor (Plan, Runde 10)
+
+Runde 7: Prompt Anhang G, Ergebnis `docs/cursor-nachpruefung7-crawl-geschwindigkeit-plan-2026-12-21.md`
+(„umsetzungsreif: ja“, V1/V2 niedrig). Danach kamen ein Cursor-Gesamturteil im Chat (22.12., „baubar, nicht
+bulletproof“) und zwei eigene Gesamtprüfungen hinzu. Änderungen seit Runde 7 im Überblick:
+
+| Runde | Befund (Herkunft) | Lösung im Plan | Fundstelle |
+|---|---|---|---|
+| 8 | V1: Pool auf der Event-Seite speist mehr als die Nachbarn (Cursor) | Pool ist Hauptdatensatz für alle daraus gespeisten Blöcke und für `eventMetaDaten`; nicht ladbar → werfen | E4 Pool-Regel, Tabelle |
+| 8 | V2: `sammelTagNotfall()` ohne Tag/Grund, Rahmen-Absatz ohne Ausnahme (Cursor) | `sammelTagNotfall(tag, grund)` mit Tag je Route; Rahmen-Absatz nennt die Notfall-Ausnahme | E4, E5 |
+| 8 | „Ähnliche Events“ als Nebenblock widersprach V1 (eigene Prüfung) | Event-Zeile der Tabelle angeglichen | E4 Tabelle |
+| 8 | Magazin-Lader auf weiteren Seiten der Gruppen 1–4? (eigene Prüfung) | geprüft: nur die Event-Seite; `ErwaehntImMagazin` ruft nur `beitraegeLaden()` | E4 Magazin-Verweise |
+| 8 | Liste der `{ expire: 0 }`-Tags vollständig? (eigene Prüfung) | alle `cacheTag`/`revalidateTag` im Code aufgelistet, Liste vollständig | E4, Historie |
+| 8 | Lokaler Build ohne Schlüssel (eigene Prüfung) | scheitert künftig; nur `deploy.yml` baut, mit Schlüsseln | E4 Fehler beim Laden |
+| 8 | Abnahme ohne Magazin-Korrektur und Testliste (eigene Prüfung) | ergänzt; Risiko „spätere Verletzung der Tag-Regel“ | 7, 8 |
+| 9 | Fernpool liefert bei Fehler leere Liste mit `quelle: "supabase"` + `fehler` (Cursor-Gesamturteil, im Code bestätigt) | Pool gilt als nicht ladbar bei `quelle !== "supabase"` **oder** `fehler`; Fernpool auf fernen Event-Seiten wirft | E4 Pool-Regel, Tabelle |
+| 9 | Spike ohne ferne Event-Seite (Cursor-Gesamturteil) | Spike Punkte 2 und 9 b mit ferner Event-Seite | Schritt 2 |
+| 9 | Sitemap-Gruppen ≠ E13-Gruppen, `ausblick` drohte zu fehlen (Cursor-Gesamturteil, im Code bestätigt) | Vorwärmen liest alle Teil-Sitemaps außer `magazin`, ruft nur Adressen umgestellter Routen ab (feste Musterliste, Trockenlauf-Test); `events` + `ausblick` = Gruppe 1 | E11 Ablauf |
+| 9 | Guide-Übersichten und Magazin-Details nicht benannt (Cursor-Gesamturteil) | bewusst außerhalb, Folgeplan nach Erfolgsmessung | E13 |
+| 9 | Kurzer Fehler-Takt innerer Lader nur gefolgert (Cursor-Gesamturteil) | Spike Punkt 10 misst ihn | Schritt 2 |
+| 10 | Kein Vergleichstest für den Event-Einzel-Lader (eigene Prüfung) | `eventEinzelnLaden` = heutige Einzelabfrage aus `eventLaden` (`abgelehnt = false`, Slug/UUID); Vergleichstest mit 5 Fällen | E5 |
+| 10 | Was speichert Next nach `notFound()` in der gespeicherten Komponente? Wiederhergestelltes Event darf nicht 14 Tage 404 sein (eigene Prüfung) | Spike Punkt 11 misst; ohne ID-Tag → zusätzlicher Slug-Tag, den die Admin-Routen beim Wiederherstellen verwerfen | Schritt 2 |
+| 10 | Startmengen verlängern den Server-Build (eigene Prüfung) | Spike Punkt 12 misst die Build-Dauer; > 2 min länger → Startmenge verkleinern | Schritt 2 |
+| 10 | Abgelaufene Events: Folge der 14 Tage nicht ausgeschrieben (eigene Prüfung) | ein Abruf verspätet (wie F5 a), nicht mehr in Sitemap/Vorwärmen | E3 |
+| 10 | Bremst die Guide-Bremse (`lib/bremse.ts`, 120/min) das Vorwärmen? (eigene Prüfung) | nein, ≈ 40/min | E11 |
+| 10 | Erreicht Spike Punkt 9 b bei Datenbankfehler die Seite? (eigene Prüfung) | ja, der Proxy lässt bei Netzwerkfehler durch (`lib/pfad-pruefung.ts`) | Schritt 2 |
+| 10 | Kleinigkeiten (eigene Prüfung) | „nicht ladbar“ einheitlich; S2-Verweis auf Spike Punkt 10; E7 → Schritt 5; Wiederholung nach Next-Update um 10/11 ergänzt | E4, E7, 8 |
+
+```
+Du prüfst die zehnte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js 16.4.6 mit
+cacheComponents und partialPrefetching unter web/). Arbeite im Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md und den KOMPLETTEN
+Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md von Anfang bis Ende (Abschnitte 1–8, Anhang H und Historie), nicht
+nur die Änderungen. Deine früheren Berichte liegen unter docs/cursor-*-crawl-geschwindigkeit-plan-2026-12-21.md.
+Nutze die Next-Doku unter web/node_modules/next/dist/docs/ und den Quelltext unter web/node_modules/next/dist/server/.
+Prüfe jede Aussage, die eine Fundstelle im Code nennt, gegen den Code.
+
+Prüfe:
+1. Anhang H: Ist jede Lösung der Runden 8–10 richtig und vollständig umgesetzt? Je Zeile „erledigt“ oder was fehlt.
+2. Gesamtbild: Ist der Plan in sich widerspruchsfrei (Entscheidungen E1–E13, Tabellen, Schritte, Spike-Punkte 1–12,
+   Abnahme, Risiken, Historie)? Nenne jede Stelle, an der zwei Abschnitte Verschiedenes sagen.
+3. Next-Annahmen: Stimmen die Quelltext-Aussagen in E4/E5 (äußere Grenze bestimmt die Lebensdauer, Tags gehen nach
+   außen, { expire: 0 } macht den nächsten Abruf blockierend, gescheiterte Erneuerung behält den Eintrag)? Was weißt du
+   aus Doku und Quelltext zu notFound() und permanentRedirect() innerhalb einer "use cache"-Komponente unter ISR
+   (Spike Punkt 11)?
+4. Neue Punkte der Runde 10: Event-Einzel-Lader gegen eventLaden in web/lib/daten.ts, Slug-Tag-Regel, Build-Dauer,
+   Guide-Bremse in web/lib/bremse.ts, Proxy-Verhalten bei Datenbankfehler in web/lib/pfad-pruefung.ts.
+5. Vorwärmen (E11): Passt die Musterliste zu den Sitemap-Gruppen in web/lib/sitemap.ts und web/lib/sitemap-gruppen.ts?
+6. Fehlen Schritte, Tests, Abnahmepunkte oder Risiken? Gibt es Stellen, an denen die Umsetzung eine falsche, leere
+   oder veraltete Seite 14 Tage lang speichern könnte?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung8-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(W1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -905,3 +961,5 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung7-crawl-geschwindigkeit-plan-
   - Build-Dauer als Spike Punkt 12 (Startmengen werden beim Build erzeugt).
   - Kleinigkeiten: Pool-Regel einheitlich „nicht ladbar“ (Beispieldaten oder `fehler`) in Text und Tabelle; S2-Verweis
     auf Spike Punkt 10; E7 verweist auf Schritt 5 (nicht 4); Risiko-Wiederholung nach Next-Update um 10 und 11 ergänzt.
+- 22.12.2026: Anhang H mit allen Änderungen seit Runde 7 (Befund → Lösung → Fundstelle) und Prompt für eine
+  Cursor-Gesamtprüfung des kompletten Plans angelegt.
