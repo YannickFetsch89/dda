@@ -1,6 +1,6 @@
 # Handoff: Scraper (Event-Quellen, täglicher Lauf) und Partnerlinks
 
-**Stand:** 18.12.2026 · Bereichs-Sitzung „Scraper“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
+**Stand:** 22.12.2026 · Bereichs-Sitzung „Scraper“ · Regeln: `CLAUDE.md` (Push = Deploy, SQL führt der Auftraggeber aus)
 
 ## Ziel
 Ein Lauf alle 3 Tage holt Events aus 82 Quellen (Häuser, Ticketing, Portale, Aggregatoren; Rausgegangen als letzte Quelle),
@@ -134,7 +134,15 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    bewusst so, per Test dokumentiert. Live seit 22.12.
    **Nächstes Vorhaben:** `docs/plan-scraper-nachlauf-2026-12-22.md` (FFT-Folgemonate, Tonhalle-Reihen ohne datum_bis,
    Apollo-Spielzeit, Laufzeit-Wiedererkennung, VisitDüsseldorf 400, Ortsname im Titelvergleich, Titanic, Q1 Schritt 0).
-   F1–F3 angenommen, F4 offen; Cursor-Prüfung des Plans steht aus. Schritte 1–4 sollen vor dem Lauf am 25.12. live. Titanic bleibt Tageszeilen (Zeitfenster). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
+   F1–F3 angenommen, F4 = A (eine Spielzeit-Zeile); Plan nach drei Cursor-Nachprüfungen baufertig.
+   **22.12. Schritte 1–4 live** (Push e89c462, Deploy 51106273976 success; Cursor `docs/cursor-pruefung-scraper-nachlauf-
+   schritte-1-4-2026-12-22.md` „pushfähig: ja“, Befunde 1–2 behoben; Plan Anhang D, D1–D4): FFT lädt Folgemonate
+   (Probe 58 Termine statt 0); Tonhalle-Reihen ohne datum_bis; Apollo echter Beginn + `laufzeit_derselben_seite` in
+   `database/client.py` (Schritt 4b); VisitDüsseldorf 400 Seiten. SQL `tonhalle_reihen_2026-12-22.sql` und
+   `apollo_spielzeiten_2026-12-22.sql` **ausgeführt (alle ok)**, live geprüft (Tonhalle 0 Zeilen mit datum_bis, Schmäh
+   eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
+   ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
+   Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0). Titanic bleibt Tageszeilen (Zeitfenster). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests
