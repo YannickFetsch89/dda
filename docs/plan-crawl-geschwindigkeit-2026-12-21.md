@@ -1,7 +1,7 @@
 # Plan: Crawl-Geschwindigkeit – Detailseiten schnell ausliefern
 
-**Stand:** 22.12.2026 · **Status:** Runde 15 – Cursor Runde 14 „umsetzungsreif: ja“ (AA1–AA4 niedrig) und dritte eigene Gesamtprüfung
-(G1–G5) eingearbeitet, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
+**Stand:** 22.12.2026 · **Status:** Runde 16 – Cursor Runde 15 (AB1 mittel, AB2–AB3 niedrig) eingearbeitet, Cursor-Bestätigung (Anhang N)
+ausstehend, F1–F6 beantwortet; **wartet auf Freigabe** · **Bereich:** Website (`web/`), SEO
 **Branch:** `claude/sitemap-indexierung-5db25a` (Folgeplan zum Plan Sitemap-Indexierung) · **Push = Deploy, nur nach Rückfrage**
 
 ## 1. Anlass
@@ -55,7 +55,8 @@ Weitere Gründe für Dynamik je Route: `searchParams` oben (Startseite, `/entdec
 - Inhalte so aktuell wie heute (Daten höchstens 10 Minuten alt, F2); eine Admin-Änderung erscheint auf der geänderten
   Event- bzw. Ortsseite beim nächsten Abruf (Ausnahme Wiederherstellen einer abgelehnten bzw. ausgeblendeten Seite: erst
   nach Ablauf eines gemerkten Proxy-Fehltreffers, höchstens 2 Minuten, E5; Ausnahme Struktur Haus/Saal: eine Erneuerung
-  später, K4 in E5); auf allen anderen Seiten ist sie spätestens etwa 10 Minuten nach dem
+  später, K4 in E5; Ausnahme Neustart des Website-Prozesses zwischen Änderung und Abruf: erst nach dem normalen
+  Takt, G2 in E5); auf allen anderen Seiten ist sie spätestens etwa 10 Minuten nach dem
   ersten Abruf, der die Erneuerung anstößt, sichtbar (E5, F5 b).
 - Google lädt keine Dateien mehr, die für die Suche nichts bringen (50-MB-Kartendatei).
 - Erfolgsmessung (kein Abnahmekriterium): Antwortzeit in der Crawling-Statistik nach 2–3 Wochen < 400 ms, mehr Abrufe
@@ -252,11 +253,20 @@ Gruppe 1, gemessener Kopf in die Historie.
   `eventPoolLaden()`, und `DatenHinweis` zeigt bei Beispieldaten „Vorschau mit Beispieldaten …“
   (`components/rahmen.tsx` Z. 30, 134–136, 198–214). Auf Orts-, Guide- und Reihen-Seiten hängt der Hauptdatensatz nicht
   am Pool – fiele nur der Pool aus, würde die Seite mit erfundenen Wochenzahlen und diesem Hinweis gespeichert. Neu:
-  Ist der Pool nicht ladbar (Pool-Regel: Beispieldaten oder `fehler`), liefert `rahmenDaten()` „ohne Zahlen“ (Leiste
-  und Fuß ohne Zähler, wie heute bei einem Fehler) und den Hinweis nur außerhalb der Produktion
-  (`process.env.NODE_ENV !== "production"`, für die lokale Vorschau ohne Datenbank). Die nächste Erneuerung (≈ 10 Minuten
-  nach dem nächsten Abruf) bringt die Zahlen zurück. Test: `rahmenDaten()` mit Beispiel-Pool liefert in Produktion
-  weder Zahlen noch Hinweis.
+  Ist der Pool nicht ladbar (Pool-Regel: Beispieldaten oder `fehler`), rechnet `rahmenDaten()` **keinen** Wert aus
+  dem Pool (Cursor AB1). Alle Pool-Werte des Rahmens und was daraus wird:
+  | Wert (`components/rahmen.tsx`) | heute aus | bei nicht ladbarem Pool |
+  |---|---|---|
+  | Wochenzähler je Kategorie (`wochenZaehler`, Z. 29–33) | `pool.events` der nächsten 7 Tage | leer `{}` → `leisteKategorien({})` zeigt alle Kategorien (`lib/ableitungen.ts` Z. 215–218), Zahlen-Feld leer |
+  | Kategorien im Kopf-Menü (`Kopf`, Z. 37/51) und im Fuß (Z. 214/230) | Wochenzähler | alle Kategorien (s. o.), im Fuß die ersten sechs |
+  | Kostenlos-Zähler (`KategorieLeiste`, Z. 135) | Woche gefiltert | `0` → Eintrag „Kostenlos“ entfällt wie heute bei 0 |
+  | Top-Stadtteile (`Fuss`, Z. 212–213) | `pool.events` | leere Liste → nur der feste Link „Alle Stadtteile“ |
+  | Beispieldaten-Hinweis (`DatenHinweis`, Z. 198–209) | `pool.quelle` | nur außerhalb der Produktion (`process.env.NODE_ENV !== "production"`, lokale Vorschau ohne Datenbank) |
+  | Guide-Zahlen (`guideZahlenLaden`) | Ortslisten, nicht der Pool | bleiben, wenn die Ortslisten laden |
+  Der Rahmen bekommt die Beispiel-Events also nie zu sehen: `rahmenDaten()` prüft den Pool mit `poolLadbar` **bevor**
+  es irgendetwas daraus ableitet. Die nächste Erneuerung (≈ 10 Minuten nach dem nächsten Abruf) bringt die Zahlen
+  zurück. Test: `rahmenDaten()` mit Beispiel-Pool und mit `fehler` liefert in Produktion leere Wochenzähler,
+  Kostenlos-Zähler 0, **leere Top-Stadtteile** und keinen Hinweis; mit echtem Pool dieselben Werte wie heute.
 - **Nebenblöcke** (siehe Tabelle): liefern bei Fehler wie heute einen leeren
   Block. Bewusste Entscheidung: Ein Fehler in einem Nebenblock soll nicht die ganze Seite verhindern. Folge: Nach einem
   Datenbankfehler kann eine Seite bis zur nächsten Erneuerung (≈ 10 Minuten nach dem nächsten Abruf) ohne diesen Block
@@ -334,10 +344,12 @@ Eintrags mit `{ expire: 0 }` verworfen ist – auch wenn der Sammel-Tag nur `'ma
   in Blöcken zu höchstens 100; Slug-Tags werden auf 256 Zeichen gekürzt (eigene Gesamtprüfung G4).
   **Bewusst in Kauf genommen** (Auftraggeber 22.12.):
   - **K3:** Über `ortZeileAbfragen(id)` hängt `ort-<id>` auch an anderen Seiten: an den Saalseiten des Hauses und an
-    Event-Seiten, die `ortZeileLaden(e.ort_id)` aufrufen – das sind nach dem Code nur Events, deren Hauptquelle
-    Rausgegangen ist (`page.tsx` Z. 137, „Website von <Ort>“; eigene Gesamtprüfung G3). Eine Admin-Änderung an einem
-    Ort macht diese Seiten beim nächsten Abruf je einmal langsam (neu erzeugt statt alte Fassung); das Vorwärmen holt
-    sie nachts zurück.
+    **jeder Event-Seite, deren Event eine `ort_id` hat** – `eventOrtLink(e.id)` (`page.tsx` Z. 127, auf jeder
+    Event-Seite) liest die Ortszeile über `ortZeileAbfragen` (`spielstaetten-daten.ts` Z. 238–244); zusätzlich
+    `ortZeileLaden(e.ort_id)` bei Rausgegangen-Events (Z. 137). (Eigene Gesamtprüfung G3, korrigiert nach Cursor AB2.)
+    Eine Admin-Änderung an einem Ort macht dessen Event- und Saalseiten beim nächsten Abruf je einmal langsam (neu
+    erzeugt statt alte Fassung, Inhalt danach richtig); das Vorwärmen holt sie nachts zurück. Bei einem Haus mit vielen
+    Terminen (z. B. zakk, Tonhalle) können das einige Dutzend Seiten sein; Orts-Änderungen im Admin sind selten.
   - **K4:** Strukturänderungen Haus/Saal (`parent_id`, z. B. Zusammenlegen) liest die neu gebaute Ortsseite aus der
     Liste `spielstaettenLaden()` (nur `orte`, `'max'`); die neue Struktur erscheint eine Erneuerung später (≈ 10 Minuten
     nach dem nächsten Abruf). Jede Orts-ID an die Liste zu hängen, würde bei jeder Orts-Änderung alle Seiten mit dieser
@@ -673,7 +685,9 @@ Je umgestellter Gruppe, live:
   die Änderung spätestens etwa 10 Minuten nach dem ersten Abruf danach. Dasselbe je einmal für eine Orts-Seite, ein
   Restaurant und einen Club (Einzel-Lader, E5). Außerdem einmal `zuordnung_loesen` an einem Test-Ort nach Absprache:
   Die Ortsseite zeigt den Termin beim nächsten Abruf nicht mehr im Programm, die Event-Seite zeigt keinen Ortslink mehr
-  (K1/K2).
+  (K1/K2). Zwischen Admin-Änderung und Prüfabruf darf die Website nicht neu starten (sonst gilt G2, E5: erst nach dem
+  normalen Takt aktuell); vor dem Prüfabruf in `~/dda/logs/website.log` nachsehen,
+  dass seit der Änderung keine Zeile „Website wird gestartet“ steht (`web/deploy/website.sh` Z. 189; Cursor AB3).
 - **Rahmen:** Kopf-Leiste mit Zahlen und Fußzeile erscheinen auf gespeicherten Seiten wie vorher; der Antwort-Kopf
   zeigt trotz Rahmen `stale-while-revalidate=1209000` (E4).
 - Unbekannte Slugs liefern weiter 404 (proxy.ts), abgelaufene Events den Hinweis, nach 30 Tagen noindex.
@@ -1129,6 +1143,35 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung13-crawl-geschwindigkeit-plan
 „umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang N – Kurze Bestätigung für Cursor (Plan, Runde 16)
+
+Runde 15: Prompt Anhang M, Ergebnis `docs/cursor-nachpruefung13-crawl-geschwindigkeit-plan-2026-12-21.md`
+(„umsetzungsreif: nein“, AB1 mittel, AB2–AB3 niedrig). Eingearbeitet in Runde 16:
+
+| Befund | Lösung im Plan | Fundstelle |
+|---|---|---|
+| AB1 G1-Regel lässt Pool-Werte offen | Tabelle aller Pool-Werte des Rahmens mit Verhalten bei nicht ladbarem Pool (Wochenzähler, Kategorien in Kopf/Fuß, Kostenlos-Zähler, Top-Stadtteile, Hinweis, Guide-Zahlen); „wie heute bei einem Fehler“ gestrichen; Test um leere Top-Stadtteile und `fehler` ergänzt | E4 Fehler beim Laden |
+| AB2 K3 ohne `eventOrtLink` | K3 nennt jede Event-Seite mit `ort_id` | E5 K3 |
+| AB3 Ziel und Admin-Abnahme ohne G2 | Ziel nennt G2; Abnahme verlangt keinen Neustart dazwischen | Abschnitt 3, Abschnitt 7 |
+
+```
+Du bestätigst die sechzehnte Fassung eines Plans für das Projekt DiesDasDüsseldorf (Website diesdas.events, Next.js
+16.4.6 unter web/). Arbeite im Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies CLAUDE.md, den Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md (Anhang N, E4 „Fehler beim Laden“
+rahmenDaten, E5 K3, Abschnitte 3 und 7) und deinen letzten Bericht
+docs/cursor-nachpruefung13-crawl-geschwindigkeit-plan-2026-12-21.md. Prüfe Fundstellen gegen den Code
+(web/components/rahmen.tsx, web/lib/ableitungen.ts, web/lib/spielstaetten-daten.ts).
+
+Prüfe:
+1. Sind AB1–AB3 richtig eingearbeitet (Tabelle in Anhang N)? Deckt die Rahmen-Tabelle jeden Pool-Wert in
+   components/rahmen.tsx ab?
+2. Neue Widersprüche durch Runde 16? Bleiben Befunde hoch oder mittel aus allen Runden offen?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung14-crawl-geschwindigkeit-plan-2026-12-21.md: Befunde nummeriert
+(AC1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„umsetzungsreif: ja“ oder „umsetzungsreif: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1281,3 +1324,7 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung13-crawl-geschwindigkeit-plan
   „umsetzungsreif: ja“, AA1–AA4 niedrig, eingearbeitet. Dritte eigene Gesamtprüfung des kompletten Plans gegen Code und
   Next-Quelltext (Auftrag: „bulletproof“): G1 mittel (Rahmen mit Beispieldaten), G2–G5 niedrig; Übersicht und Prompt in
   Anhang M.
+- 22.12.2026: Cursor-Nachprüfung Runde 15 (`docs/cursor-nachpruefung13-crawl-geschwindigkeit-plan-2026-12-21.md`):
+  „umsetzungsreif: nein“, AB1 mittel (Rahmen-Regel G1 ließ Wochenzähler, Kostenlos-Zähler und Top-Stadtteile offen),
+  AB2–AB3 niedrig. Runde 16 eingearbeitet (Anhang N): Tabelle aller Pool-Werte des Rahmens, K3 um `eventOrtLink`
+  erweitert, G2 in Ziel und Abnahme.
