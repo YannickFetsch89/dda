@@ -179,3 +179,4 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 - 22.12.2026: Schritte 1–4 gebaut (Anhang D, D1–D4); Python 1.474 grün, Gegenprobe je Fix rot. Cursor-Prüfung der Umsetzung vor dem Push.
 - 22.12.2026: Cursor-Prüfung der Umsetzung 1–4 „pushfähig: ja“ (`docs/cursor-pruefung-scraper-nachlauf-schritte-1-4-2026-12-22.md`), Befunde 1–2 (niedrig) behoben. Push wartet auf den Deploy der Sitzung „Sitemap aufteilen“.
 - 22.12.2026: Schritte 5–7 gebaut (D5–D8), Schritt 8 (Q1 Schritt 0) in Arbeit. SQL: `dubletten_ortsname_2026-12-22.sql`, `apollo_vorstellungen_2026-12-22.sql` (nach dem Push), `titanic_2026-12-22.sql` (nach dem Lauf 25.12.).
+- 22.12.2026: Schritt 8 erledigt: Schritt 0 von Q1 in `docs/plan-ausstellungen-haeuser-2-2026-12-22.md` (Vorschlag: Gerhart-Hauptmann-Haus, Goethe-Museum, Insel Hombroich bauen; OSLM und LVR von Hand; Bilker Bunker und Stadt Ratingen nicht). Weiter nach Freigabe jenes Plans.
