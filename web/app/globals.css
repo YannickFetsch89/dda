@@ -1710,7 +1710,8 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .cl-karte:hover { transform: translateY(-6px); box-shadow: 0 28px 50px -16px rgba(5, 7, 13, 0.45); }
 .cl-karte__link, .cl-karte__link:hover { display: flex; flex-direction: column; flex: 1; color: inherit; }
 .cl-karte__bild {
-  position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+  /* Einheitlich 16:9 für alle Stufen (Auftraggeber 23.12.2026: vorher A/B 4:3 zu hoch, „Sonstige“ 16:7 zu schmal) */
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden;
   background:
     radial-gradient(50% 60% at 80% 15%, rgba(69, 123, 157, 0.55), transparent 70%),
     radial-gradient(45% 55% at 20% 100%, rgba(201, 168, 76, 0.3), transparent 70%),
@@ -1940,7 +1941,6 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .cl-stufe-gruppe__kopf h2 { display: flex; align-items: center; gap: 4px; font-size: 26px; margin: 0; }
 .cl-stufe-gruppe__kopf h2 .cl-stufe__punkt { width: 14px; height: 14px; margin-right: 8px; }
 .cl-stufe-gruppe__zahl { margin-left: 8px; font-family: var(--font-body, inherit); font-size: 15px; font-weight: 700; color: var(--ddd-text-muted); }
-.cl-stufe-gruppe--c .cl-karte__bild { aspect-ratio: 16 / 7; }
 .cl-top { display: inline-flex; align-items: center; gap: 3px; background: #c9a84c; color: #1b2540; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-size: 12px; }
 .cl-top .icon { font-size: 15px; }
 .cl-stufe { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--ddd-border); background: var(--ddd-surface); color: var(--ddd-text); font-size: 13px; font-weight: 700; }

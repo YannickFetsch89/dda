@@ -322,7 +322,17 @@ export function clubsFiltern(orte: DddOrt[], f: ClubFilter, ohne: (keyof ClubFil
   });
 }
 
-/** Sortierung: Empfohlen = Club-Score, dann Programm, dann Google-Bewertungen. */
+/**
+ * Genauer Club-Score aus den Teilwerten (gleiche Gewichte wie club_score in scraper/orte/clubs_profil.py), auf zwei
+ * Nachkommastellen – nur zum Sortieren; angezeigt wird weiter der ganzzahlige Gesamtwert (Auftraggeber 23.12.2026).
+ */
+export function clubScoreGenau(o: DddOrt): number {
+  const s = clubScore(o);
+  if (!s) return 0;
+  return Math.round((0.35 * s.programm + 0.15 * s.szene + 0.25 * s.profil + 0.25 * s.beliebtheit) * 100) / 100;
+}
+
+/** Sortierung: Empfohlen = genauer Club-Score, dann Programm, dann Google-Bewertungen. */
 export function clubsSortieren(orte: DddOrt[], sort: ClubSort): DddOrt[] {
   const kopie = [...orte];
   const s = (o: DddOrt) => clubScore(o);
@@ -332,7 +342,7 @@ export function clubsSortieren(orte: DddOrt[], sort: ClubSort): DddOrt[] {
     kopie.sort((a, b) => (b.erstellt_am ?? "").localeCompare(a.erstellt_am ?? ""));
   } else {
     kopie.sort((a, b) =>
-      (s(b)?.gesamt ?? 0) - (s(a)?.gesamt ?? 0) ||
+      clubScoreGenau(b) - clubScoreGenau(a) ||
       (s(b)?.programm ?? 0) - (s(a)?.programm ?? 0) ||
       (b.google_bewertungen_anzahl ?? 0) - (a.google_bewertungen_anzahl ?? 0) ||
       a.name.localeCompare(b.name, "de"));

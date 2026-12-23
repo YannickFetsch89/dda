@@ -79,7 +79,11 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
 - Alle Teilwerte auf ,0/,5 (floor(x*2+0.5)/2), Gesamt aus den gerundeten Teilen; Website zeigt Teilwerte immer mit
   einer Nachkommastelle („7,0“), Gesamt bleibt „9/10“.
 - Namen im Club-Guide ohne „Düsseldorf“/„Club“ (außer Diamond Club & Cocktailbar, Samy’s Club, Kö Club), Slugs
-  unverändert; `MANUELLE_GENRES` jetzt per Slug. 102 Club bleibt so (Auftraggeber 23.12.). SQL `database/orte_clubs_scores_namen_2026-12-23.sql`.
+  unverändert; `MANUELLE_GENRES` jetzt per Slug. 102 Club bleibt so (Auftraggeber 23.12.).
+- „Empfohlen“ sortiert nach dem genauen Wert aus den Teilwerten (`clubScoreGenau`, zwei Nachkommastellen), bei
+  Gleichstand Programm, dann Google-Bewertungen; Stufen A/B/C und Anzeige „9/10“ hängen weiter am ganzzahligen Gesamt.
+- zakk: alle vier Teilwerte als Handwert je 0,5 niedriger (`database/orte_clubs_zakk_2026-12-23.sql`).
+- Club-Kacheln einheitlich 16:9 (vorher A/B 4:3, „Sonstige“ 16:7). SQL `database/orte_clubs_scores_namen_2026-12-23.sql`.
 
 ## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
 Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
