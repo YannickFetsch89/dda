@@ -173,6 +173,7 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 | D8 | 7 | `ist_zeitfenster_ausstellung` + `_zeitfenster_events` in `scraper/tier1/visitduesseldorf.py`; Fixture der echten Seite (Beschreibung gekürzt). Die zweite Titanic-Seite (…-bc41e9dd90) liefert am 22.12. kein Event-JSON mehr. SQL `database/titanic_2026-12-22.sql` schon jetzt geschrieben, **ausführen erst nach dem Lauf** (sie sucht die Laufzeit-Zeile und tut ohne sie nichts); sie nimmt auch die Kulturportal-Kopien mit (Plan: VisitDüsseldorf und PRINZ) und löst Weiterleitungsketten auf | Am 22.12. ab heute: 91 VisitDüsseldorf-Tageszeilen, 1 Kulturportal; PRINZ nur vergangene Tage (02.–19.12.) – sie zählen für den frühesten Beginn |
 | D9 | 7 | Gedächtnis der Zeitfenster-Ausstellungen `data/visitduesseldorf/zeitfenster.json` ({url: {"beginn"}}), geladen/gespeichert in `visitduesseldorf.scrape`, Einträge ohne Seite im Zwischenspeicher fallen weg | Cursor-Befund U2/1; Beginn bleibt auch ohne SQL früh |
 | D10 | 5 | `dubletten_ortsname_2026-12-22.sql` von Hand auf 5 Paare gekürzt (ohne „Leise rieselt der Schmäh“) | Cursor-Befund U2/2 |
+| D11 | 6/7 | `apollo_vorstellungen_2026-12-22.sql` und `titanic_2026-12-22.sql` ohne temporäre Tabelle: jede Anweisung trägt ihre Daten per WITH selbst; Titanic blendet zuletzt aus | Supabase-Editor meldete „relation vorstellung_paar does not exist“; die Änderungen der Apollo-SQL waren trotzdem vollständig angekommen (geprüft) |
 
 ## Historie
 - 22.12.2026: Entwurf nach dem Handstart des Scrapers; F1–F3 angenommen; ausgearbeitet (Befunde N2b/N2c neu, E1–E8,
@@ -188,3 +189,4 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 - 22.12.2026: Schritt 8 erledigt: Schritt 0 von Q1 in `docs/plan-ausstellungen-haeuser-2-2026-12-22.md` (Vorschlag: Gerhart-Hauptmann-Haus, Goethe-Museum, Insel Hombroich bauen; OSLM und LVR von Hand; Bilker Bunker und Stadt Ratingen nicht). Weiter nach Freigabe jenes Plans.
 - 23.12.2026: Cursor-Prüfung Umsetzung 5–7 „pushfähig: nein“ (`docs/cursor-pruefung-scraper-nachlauf-schritte-5-7-2026-12-22.md`, 1 mittel, 2 niedrig); alle behoben (D9, D10), Python 1.509 grün. Nachprüfung offen.
 - 23.12.2026: Cursor-Nachprüfung Umsetzung 5–7 „pushfähig: ja“, neue Lücke U3/1 (niedrig) behoben; Python 1.509 grün.
+- 23.12.2026: Schritte 5–7 live (Deploy 51334409203). Ortsnamen-SQL (5 Weiterleitungen) und Apollo-SQL ausgeführt; Apollo per Lesezugriff geprüft (98 ausgeblendet, 98 × 301 live, keine Ketten, Hinweise gesetzt). D11.
