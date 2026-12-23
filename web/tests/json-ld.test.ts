@@ -99,8 +99,14 @@ describe("eventJsonLd", () => {
 
   it("Einzeltermin einer Reihe verweist per superEvent auf die Reihenseite", () => {
     const d = eventJsonLd({ ...basis, reihe: { slug: "jazz-am-abend-jazz-schmiede", titel: "Jazz am Abend" } }, SITE, SITE);
-    // Nur @id-Verweis, kein eigenes EventSeries-Objekt ohne Datum/Ort (Cursor-Prüfung Reihen-JSON-LD, Befund 4)
-    expect(d.superEvent).toEqual({ "@id": `${SITE}/reihe/jazz-am-abend-jazz-schmiede` });
+    // Mit @type EventSeries: einen Knoten ohne @type (auch reinen @id-Verweis) wertet Google als ungültiges Event
+    // (Rich-Results-Test 23.12.2026)
+    expect(d.superEvent).toEqual({
+      "@type": "EventSeries",
+      "@id": `${SITE}/reihe/jazz-am-abend-jazz-schmiede`,
+      name: "Jazz am Abend",
+      url: `${SITE}/reihe/jazz-am-abend-jazz-schmiede`,
+    });
     expect(eventJsonLd(basis, SITE, SITE).superEvent).toBeUndefined();
   });
 
