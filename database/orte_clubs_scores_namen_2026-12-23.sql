@@ -8,7 +8,7 @@
 --    typ = club (bei auch_club-Orten wie Schleuse Zwei gilt der Score des eigenen Hubs).
 -- 3. Namen ohne „Düsseldorf“ und ohne „Club“ (außer Diamond Club & Cocktailbar, Samy’s Club, Kö Club). Slugs bleiben
 --    (keine neuen URLs). Der Abgleich mit dem Eventkalender ignoriert „Düsseldorf“/„Club“ ohnehin (ort_schluessel).
---    102 Club bleibt vorerst (Rückfrage: „102“ allein trifft im Kalender nur noch exakt „102“).
+--    102 Club bleibt (Auftraggeber 23.12.: „102“ allein träfe im Kalender nur noch exakt „102“).
 
 BEGIN;
 
