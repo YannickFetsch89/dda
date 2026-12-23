@@ -4,7 +4,7 @@
 --
 -- zakk: alle vier Teilwerte je 0,5 niedriger (9,5 / 7,0 / 7,5 / 9,5).
 -- Fehlende Szene-/Programmwerte nach Liste des Auftraggebers; Programm 5,0 bei Samy’s Club, REX by Night,
--- Chocolate City; Profil unter 3,0 pauschal auf 3,0 (Mahiki, REX by Night, Ambis), GRAF Event Location Profil 5,0.
+-- Chocolate City (dort auch Szene 6,5); Profil unter 3,0 pauschal auf 3,0 (Mahiki, REX by Night, Ambis), GRAF Event Location Profil 5,0.
 -- Danach alle Club-Scores neu: Teilwerte floor(x*2+0.5)/2 (Handwert vor berechnetem Wert), Gesamt aus den Teilen.
 
 BEGIN;
@@ -16,7 +16,7 @@ UPDATE public.orte o SET extras = o.extras || jsonb_build_object('club_score_han
 FROM (VALUES
   ('am-blankenwasser-neuss', '{"programm": 6.5, "szene": 5.0}'),
   ('ambis-flingern', '{"profil": 3.0, "szene": 6.0}'),
-  ('chocolate-city-altstadt', '{"programm": 5.0}'),
+  ('chocolate-city-altstadt', '{"programm": 5.0, "szene": 6.5}'),
   ('diamond-club-cocktailbar-duesseldorf-altstadt', '{"programm": 5.0, "szene": 6.0}'),
   ('graf-event-location-stadtmitte', '{"profil": 5.0, "szene": 7.5}'),
   ('knight-club-altstadt', '{"szene": 5.0}'),
@@ -61,7 +61,7 @@ SELECT CASE WHEN count(*) = 13 THEN 'ok' ELSE 'FEHLT (' || count(*) || ' von 13)
 FROM public.orte o JOIN (VALUES
   ('am-blankenwasser-neuss', '{"programm": 6.5, "szene": 5.0}'),
   ('ambis-flingern', '{"profil": 3.0, "szene": 6.0}'),
-  ('chocolate-city-altstadt', '{"programm": 5.0}'),
+  ('chocolate-city-altstadt', '{"programm": 5.0, "szene": 6.5}'),
   ('diamond-club-cocktailbar-duesseldorf-altstadt', '{"programm": 5.0, "szene": 6.0}'),
   ('graf-event-location-stadtmitte', '{"profil": 5.0, "szene": 7.5}'),
   ('knight-club-altstadt', '{"szene": 5.0}'),
