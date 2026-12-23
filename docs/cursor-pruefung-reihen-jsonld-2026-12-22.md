@@ -325,3 +325,15 @@ selbst war nicht die Ursache. Befund 4 hat zusätzlich je Termin-Eventseite eine
 - Tests angepasst (`json-ld.test.ts`, `seo-a2.test.ts`).
 - Abnahme lokal: `next dev` gegen Live-Daten. Den JSON-LD-Inhalt von Event- und Reihenseite Camden Chaos habe ich im Code-Modus des Rich-Results-Tests geprüft: 1 gültiges Ereignis, 1 gültiger Navigationspfad, keine ungültigen Elemente.
 - Vitest 1.348 grün, tsc und ESLint ohne Befund.
+
+### Prüfung des Nachtrags (23.12.2026)
+
+Cursor hat Commit `29cc8c5` geprüft, gegen die Basis `eb869bf`. Die fünf Prüffragen haben keinen Befund hoch, mittel oder niedrig ergeben:
+
+1. Keine andere Stelle erzeugt noch Knoten ohne `@type` unter Event-Eigenschaften. Es gibt auch keine Event-Knoten ohne `startDate`/`location`. Die Magazin-`mentions` hängen am `Article`.
+2. Die `@id` ist auf beiden Seiten gleich (`reiheUrl`).
+3. `reihe.titel` ist immer gesetzt (Typ, `reiheAus`, Spalte `NOT NULL`).
+4. Durch den Wegfall von `subEvent` gehen keine Informationen verloren.
+5. Die Kommentare passen zum Code und zum Nachtrag.
+
+pushfähig: ja
