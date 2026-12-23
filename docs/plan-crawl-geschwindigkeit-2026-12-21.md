@@ -1437,6 +1437,30 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe
 „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang S – Zweite Nachprüfung für Cursor (nur CB1)
+
+```
+Du prüfst nach, ob Befund CB1 deiner Nachprüfung
+docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a-2026-12-22.md erledigt ist. Projekt DiesDasDüsseldorf,
+Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch.
+Lies im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Schritt 2 (Punkte 3, 5, 10) und die Historie ab
+„23.12.2026 – Nachprüfung CB1“ (drei Einträge vom 23.12.: Pool-Ausfall live, Nachprüfung CB1, Entscheidung).
+Der Code ist seit ec32d44 unverändert (git diff ec32d44 HEAD -- web/ ist leer).
+
+Prüfe:
+1. Belegen die neuen Messwerte Punkt 10 (Kopf und Build mit 'navigation' unter erzwungenem Fehler)?
+2. Belegen sie Punkt 5 im Speicher-Teil (Server lief durch, kein Ruhezustand, STALE mit richtigem Kopf,
+   Erneuerung gelingt)? Ist die längere Antwortzeit mit der Vergleichsmessung schlüssig der Proxy-Prüfung
+   zugeordnet, und ist die Abweichung durch die Entscheidung des Auftraggebers gedeckt (Schritt 2: „erfüllt
+   oder entschieden“)?
+3. Stimmt die Bewertung des Pool-Ausfalls vom 23.12. (E16 und Etappe A) mit dem Code überein?
+4. Offene Befunde hoch oder mittel?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-2-crawl-geschwindigkeit-etappe-a-2026-12-23.md: Befunde
+nummeriert (CC1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile „pushfähig: ja“ oder
+„pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1755,3 +1779,9 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe
     legt diese Sitzung dem Auftraggeber zur Entscheidung vor (Schritt 2: „sonst Rückfrage mit den Messwerten“). Möglich
     wäre später ein längerer Proxy-Merker für gefundene Events; V1 leert ihn bei Admin-Änderungen ohnehin. Das ist
     nicht beschlossen.
+- **23.12.2026 – Entscheidung des Auftraggebers zu Punkt 5 und E16:** Die längere Antwortzeit des ersten Abrufs nach
+  über 10 min (Proxy-Prüfung, ≈ 50–150 ms) wird in Kauf genommen. Punkt 5 gilt damit als entschieden, die Punkte 2–11
+  aus Schritt 2 als erfüllt oder entschieden, E2 und E4 als bestätigt. Der Proxy-Merker bleibt unverändert. Ein längerer
+  Merker für gefundene Events wird erst nach der Live-Abnahme von Gruppe 1 anhand echter Antwortzeiten bewertet; zu
+  klären wäre dabei, dass Änderungen aus dem Scraper-Lauf (Kategorie, Ausblenden) den Merker nicht leeren. E16 kommt mit
+  Etappe A live, nicht als eigener Deploy. Zweite Nachprüfung durch Cursor, nur CB1: Anhang S.
