@@ -63,7 +63,9 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
   (Alexander Ries) – Google-Fotos nie als Datei.
 - Rio Arriba (23.12., nur Recherche): eigene Seite „Bar“, visitduesseldorf „Bar“ (auch Tapas/Restaurant), lifeintown
   „Club-Bar-Lounge“ mit DJ-Clubnights am Wochenende, Mi–So 22–5 Uhr, Tanzkurse; rio-arriba.de nicht erreichbar.
-  Eher Bar mit Club-Abenden → Entscheidung des Auftraggebers (Kneipe/Bar mit auch_club oder Club) steht aus.
+  Eher Bar mit Club-Abenden. Entscheidung: bleibt Club, Bar-Wertung 6,8 (nicht im Bar-Guide; Vermerk
+  extras.bar_pruefung, nicht ddd_wertung – die überdeckt im Admin den Club-Score), Text mit Bar-Hinweis (SQL Teil 2).
+  Merke: Eine Kneipe/Bar mit Wertung < 7 setzt die Bild-Auswahlseite inaktiv – auch_club-Orte damit nie unter 7 führen.
 - `extras.dauerhaft_geschlossen` (Datum): Club-Seite bleibt mit Hinweis (noindex, ohne Score/Stufe/Programm/JSON-LD),
   fehlt in Liste, Karte, Stadtteilseiten, Sitemap, „Ähnliche Clubs“ (`istGeschlossen`, lib/clubs.ts). Erster Fall: QUEENZ.
   Im Admin noch nicht pflegbar (nur per SQL).

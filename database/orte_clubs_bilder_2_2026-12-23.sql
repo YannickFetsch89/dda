@@ -6,6 +6,7 @@
 -- Google-Fotos (nie als Datei – Google-Bedingungen): QUEENZ, Revolution Nachtpalast, Rio Arriba, Kulturschlachthof R25,
 -- über die Places-API demselben Foto zugeordnet (Bildvergleich), mit Urheber und fester Kennung – der Erneuerungs-Job
 -- (google_fotos_erneuern.py) zieht den Fotonamen alle zwei Wochen nach.
+-- Am Ende: Text von Rio Arriba (Bar-Hinweis).
 
 BEGIN;
 
@@ -58,13 +59,34 @@ UPDATE public.orte SET
     'foto_manuell', '23.12.2026', 'foto_version', coalesce((extras->>'foto_version')::int, 0) + 1)
 WHERE slug = 'queenz-club-stadtmitte' AND typ = 'club' AND extras->'google_foto'->>'kennung' IS DISTINCT FROM 'CIHM0ogKEICAgIDTodfnDw';
 
+-- Rio Arriba (Auftraggeber 23.12.2026): eher eine Bar mit Club-Abenden. Bleibt Club (typ unverändert, nicht im
+-- Bar-Guide – Bar-Wertung 6,8 liegt unter 7,0), Text mit diesem Hinweis. Die Bar-Wertung steht nur als Vermerk in
+-- extras.bar_pruefung (nicht als ddd_wertung: die würde im Admin den Club-Score überdecken).
+UPDATE public.orte SET
+  beschreibung = 'Das Rio Arriba ist eher eine kleine Latino-Bar als ein klassischer Club: mitten in der Altstadt, mit Cocktails, Latin-Musik und Raucherbereich. Regelmäßig werden die Tische weggeräumt – dann wird aus der Bar ein Club mit DJ und es wird getanzt.
+
+• Clubabende mit DJ am Wochenende
+• Live-Musik bei einzelnen Veranstaltungen
+• Tanzkurse für Salsa, Bachata, Kizomba und Lambada
+
+Den ganzen Laden kannst Du für eigene Feiern mieten, für bis zu 100 Personen.
+
+Die Google-Bewertungen sind gemischt: Manche loben Musik und Drinks, andere kritisieren Sauberkeit, Türpolitik und Service.',
+  highlight = 'Latino-Bar in der Altstadt, in der regelmäßig die Tische weichen und DJs zum Tanzen auflegen.',
+  extras = extras || '{"bar_pruefung": {"wertung": 6.8, "datum": "2026-12-23", "ergebnis": "eher Bar mit Clubabenden, bleibt Club, nicht im Bar-Guide"}}'::jsonb
+WHERE slug = 'rio-arriba-altstadt' AND typ = 'club';
+
 COMMIT;
 
--- Kontrolle: zwei „ok“-Zeilen
+-- Kontrolle: drei „ok“-Zeilen
 SELECT CASE WHEN count(*) = 6 THEN 'ok' ELSE 'FEHLT' END || ' – 6 Clubs mit eigenem Bild' AS pruefung
 FROM public.orte WHERE typ = 'club' AND bild_url LIKE '/ort-bilder/clubs/%' AND NOT (extras ? 'foto_neu_waehlen')
   AND slug IN ('knight-club-altstadt', 'samys-club-altstadt', 'mahiki-club-duesseldorf-altstadt', '102-club-neuss', 'the-eight', 'nachtresidenz-duesseldorf-pempelfort')
 UNION ALL
 SELECT CASE WHEN count(*) = 4 THEN 'ok' ELSE 'FEHLT' END || ' – 4 Clubs mit neuem Google-Foto'
 FROM public.orte o JOIN (VALUES ('revolution-nachtpalast-neuss', 'CIHM0ogKEICAgICeoYy6sgE'), ('rio-arriba-altstadt', 'CIHM0ogKEICAgIDH_JrxtgE'), ('kulturschlachthof-r25', 'CIHM0ogKEICAgICE37L8Yw'), ('queenz-club-stadtmitte', 'CIHM0ogKEICAgIDTodfnDw')) AS k(slug_k, kennung)
-  ON o.slug = k.slug_k AND o.extras->'google_foto'->>'kennung' = k.kennung AND o.bild_url IS NULL AND NOT (o.extras ? 'foto_neu_waehlen');
+  ON o.slug = k.slug_k AND o.extras->'google_foto'->>'kennung' = k.kennung AND o.bild_url IS NULL AND NOT (o.extras ? 'foto_neu_waehlen')
+UNION ALL
+SELECT CASE WHEN count(*) = 1 THEN 'ok' ELSE 'FEHLT' END || ' – Rio Arriba mit Bar-Hinweis im Text'
+FROM public.orte WHERE slug = 'rio-arriba-altstadt' AND typ = 'club' AND beschreibung LIKE 'Das Rio Arriba ist eher eine kleine Latino-Bar%'
+  AND extras->'bar_pruefung'->>'wertung' = '6.8';
