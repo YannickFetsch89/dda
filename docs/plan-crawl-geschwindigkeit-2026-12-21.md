@@ -1719,3 +1719,39 @@ Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe
     `HIT` mit 600/1209000 (10–25 ms). Keine `.tmp`-Reste im Seitenordner.
   Damit sind die Punkte 2–11 aus Schritt 2 erfüllt oder entschieden; E2 und E4 gelten als bestätigt. Nachprüfung durch
   Cursor: Anhang R.
+- **23.12.2026 – Pool-Zeitüberschreitung live aufgetreten** (Meldung aus der Sitzung „Sitemap aufteilen“, Deploy
+  5943124 um 09:24 UTC). 09:25–09:34 UTC lieferten Event-Seiten HTTP 200 mit „Event nicht gefunden“ (ohne H1 und
+  JSON-LD), `/sitemaps/events.xml` 503; Supabase war von außen erreichbar (Pool-ähnliche Abfrage 1,06 s). Nach ≈ 10 min
+  (Takt des Pools) war alles wieder richtig. Deutung, nicht am Server-Log bestätigt: Die erste Pool-Abfrage nach dem
+  Neustart lief in die anon-Zeitgrenze (3 s), wie im Spike beobachtet. `eventPoolLaden` speicherte die Beispieldaten mit
+  normalem Takt. Das kann nach jedem Deploy und jedem Neustart durch den Wächter passieren.
+  **Bewertung:** E16 (in Etappe A, noch nicht live) behebt das Kernproblem: Nach einem Lesefehler gilt der Pool nur
+  30/60/120 s, die Lücke schrumpft von ≈ 10 min auf ≈ 1 min. Etappe A behebt zusätzlich die falsche Antwort der
+  Event-Seiten: Sie lesen nicht mehr aus dem Pool (`eventEinzelnLaden`). Bei Pool-Fehler antworten sie mit 500 und werden
+  nicht gespeichert (Pool-Regel), statt 200 „nicht gefunden“ (für Suchmaschinen ein Soft-404). Die Startmenge ist
+  schon beim Build erzeugt; scheitert dort der Pool, schaltet der Deploy nicht um. Die Sitemap bleibt bei Pool-Fehler
+  503 (gewollt, `SitemapLadeFehler`), dann aber nur ≈ 1 min. Offen und nicht beschlossen: eine Wiederholung der
+  Pool-Abfrage bei Zeitüberschreitung, die das Restfenster weiter verkleinern würde. Vorwärmen nach dem Deploy ist
+  Etappe C. Ob E16 vorgezogen wird oder mit Etappe A kommt, entscheidet der Auftraggeber.
+- **23.12.2026 – Nachprüfung CB1: Spike-Punkte 5 und 10 neu gemessen** (Bericht
+  `docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a-2026-12-22.md`, „pushfähig: nein“ wegen CB1). Die Werte vom
+  22.12. (Ruhezustand, Build nicht unter Fehler) gelten nicht mehr als Beleg.
+  - **Punkt 10:** Guide-Zahlen-Fehler vorübergehend erzwungen (`zaehlen()` → `null`, kurzer Takt 30/60/120), **auch
+    beim Build**: `next build` mit `'navigation'` grün, Fehler beim Build 8-mal ausgelöst, Event-Route weiter 10m/2w.
+    Laufzeit, zwei neue Seiten: `MISS` (586–2.608 ms) → `HIT` (11–18 ms), Kopf genau `s-maxage=600,
+    stale-while-revalidate=1209000`. Fehler-Schalter danach entfernt, Build ohne ihn erneut grün. **Erfüllt.**
+  - **Punkt 5:** Server lief durch, Rechner wach gehalten (Wanduhr und monotone Zeit je 3.900 s), kein Abruf während der
+    Wartezeit. Drei Seiten um 10:00: `MISS` → `HIT` (7–15 ms, Vergleichswert Punkt 3). Um 11:05, je einmal: `STALE`, Kopf
+    genau 600/1209000, **227–859 ms**; 15 s danach `HIT` (9–38 ms). Keine Fehler im Server-Log, keine `.tmp`-Reste.
+  - **Ursache der längeren Antwortzeit** (Vergleichsmessung nach 11 min Pause, Abrufe 5 s auseinander): `/impressum`
+    (der Proxy fragt dort keine Datenbank) `STALE` in 37 ms; Event-Seiten `STALE` in 61–157 ms; gleich danach `HIT` in
+    5–10 ms. Der Mehraufwand ist die Pfad-Prüfung im Proxy: Sie merkt sich Event-Entscheidungen 10 min
+    (`lib/pfad-pruefung.ts`, `TREFFER_MS`) und fragt danach Supabase (direkt gemessen 110–135 ms je Abfrage). Die 859 ms
+    vom 11:05-Lauf kamen zusätzlich von drei gleichzeitig laufenden Erneuerungen (Abrufe direkt hintereinander).
+    Ausliefern der gespeicherten Seite selbst bleibt schnell. Der Proxy ist heute live genauso und wird in diesem Plan
+    nicht geändert.
+  - **Bewertung:** Punkt 5 ist im Speicher-Teil erfüllt (`STALE` mit richtigem Kopf, Erneuerung gelingt). Die
+    Antwortzeit liegt beim ersten Abruf nach über 10 min um die Proxy-Prüfung (≈ 50–150 ms) über Punkt 3. Die Abweichung
+    legt diese Sitzung dem Auftraggeber zur Entscheidung vor (Schritt 2: „sonst Rückfrage mit den Messwerten“). Möglich
+    wäre später ein längerer Proxy-Merker für gefundene Events; V1 leert ihn bei Admin-Änderungen ohnehin. Das ist
+    nicht beschlossen.
