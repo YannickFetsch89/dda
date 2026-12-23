@@ -337,8 +337,9 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - **22.12.: Reihen-Seiten mit vollständiger EventSeries live** (Search Console „Ereignisse“: 369 ungültig, „location“/
   „startDate“ fehlte; Cursor `docs/cursor-pruefung-reihen-jsonld-2026-12-22.md` „pushfähig: ja“): Beginn, Ende und Ort
   aus den stattfindenden kommenden Terminen, ohne solche keine EventSeries; `addressLocality` aus der Adresse (Neuss,
-  Ratingen …) auch auf Eventseiten. Offen: in der Search Console „Validierung starten“; eigener Schritt für Befund 3
-  (empfohlene Felder) und 4 (`superEvent` der Eventseiten nur als `@id`-Verweis).
+  Ratingen …) auch auf Eventseiten. **23.12.:** `superEvent` der Eventseiten nur noch als `@id`-Verweis auf die Reihe
+  (Befund 4, Cursor „pushfähig: ja“). Offen: in der Search Console „Validierung starten“; Befund 3 (empfohlene Felder,
+  nur Warnungen) später.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
