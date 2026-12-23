@@ -351,6 +351,7 @@ html[data-app="ios"] { --leiste-unten: 20px; }
   color: var(--ddd-text); font-size: 14px; line-height: 1.5;
 }
 .abgesagt-hinweis .icon { color: #C0392B; font-size: 22px; }
+.abgesagt-hinweis b { display: block; }
 
 /* ---------- Online-Tag ---------- */
 .online-tag {

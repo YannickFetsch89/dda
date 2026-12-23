@@ -149,6 +149,12 @@ export function clubScore(o: DddOrt): ClubScore | null {
 /** Nach der Sichtprüfung freigegeben? („passt“ der KI ist nur ein Vorschlag) */
 export const istFreigegeben = (o: DddOrt) => typeof o.extras.club_freigegeben === "string";
 
+/**
+ * Dauerhaft geschlossen (extras.dauerhaft_geschlossen = Datum, Auftraggeber 23.12.2026, QUEENZ Club): Die Detailseite
+ * bleibt mit Hinweis stehen (noindex), aus Liste, Karte, Stadtteilseiten, Sitemap und „Ähnliche Clubs“ fällt der Club.
+ */
+export const istGeschlossen = (o: DddOrt) => typeof o.extras.dauerhaft_geschlossen === "string";
+
 /** Vom Auftraggeber aus dem Club-Hub genommen (z. B. Konvex: Bar mit DJ-Nächten, kein Club). */
 export const istKeinClub = (o: DddOrt) => typeof o.extras.kein_club === "string";
 
@@ -169,8 +175,9 @@ export function clubStufe(o: DddOrt): ClubStufe {
 }
 export const clubStufeInfo = (o: DddOrt) => CLUB_STUFEN.find((s) => s.wert === clubStufe(o))!;
 
-/** Club-Detailseite im Index? Nur A und B – C ist nicht geprüft und meist dünn (noindex, nicht in der Sitemap). */
-export const clubIndexierbar = (o: DddOrt) => clubStufe(o) !== "c";
+/** Club-Detailseite im Index? Nur A und B – C ist nicht geprüft und meist dünn (noindex, nicht in der Sitemap).
+ * Geschlossene Clubs nie. */
+export const clubIndexierbar = (o: DddOrt) => clubStufe(o) !== "c" && !istGeschlossen(o);
 
 /**
  * Hat ein Ort aus einem anderen Hub dort eine sichtbare Seite? Nur dann ist die Club-Ansicht ein Zusatz mit Canonical
