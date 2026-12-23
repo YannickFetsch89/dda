@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { berlinVersatz, eventJsonLd, jsonLdText, preisBetrag, startDatum } from "@/lib/json-ld";
+import { berlinVersatz, eventJsonLd, jsonLdText, ortschaft, preisBetrag, startDatum } from "@/lib/json-ld";
 import { ev } from "./hilfen";
 
 const SITE = "https://diesdas.events";
@@ -107,5 +107,27 @@ describe("eventJsonLd", () => {
     const text = jsonLdText({ name: "</script><script>alert(1)</script>" });
     expect(text).not.toContain("</script>");
     expect(JSON.parse(text).name).toBe("</script><script>alert(1)</script>");
+  });
+});
+
+// Cursor-Prüfung Reihen-JSON-LD, Befund 5: Ortschaft aus der Adresse statt immer Düsseldorf
+describe("Ortschaft (addressLocality)", () => {
+  it("aus Postleitzahl und Ort, Stadtteil-Zusatz fällt weg", () => {
+    expect(ortschaft({ ort: "KAP1", adresse: "Konrad-Adenauer-Platz 1, 40210 Düsseldorf" })).toBe("Düsseldorf");
+    expect(ortschaft({ ort: "Theater", adresse: "Oberstr. 95, 41460 Neuss" })).toBe("Neuss");
+    expect(ortschaft({ ort: "Halle", adresse: "Am Hafen 1, 40221 Düsseldorf-Hafen" })).toBe("Düsseldorf");
+    expect(ortschaft({ ort: "X", adresse: "Rheinstr. 1, 40789 Monheim am Rhein" })).toBe("Monheim am Rhein");
+    expect(ortschaft({ ort: "Fatty's Irish Pub", adresse: "Hunsrückenstraße 13 40213 Dusseldorf" })).toBe("Düsseldorf");
+    expect(ortschaft({ ort: "X", adresse: "Altstadt 1, 40213 Duesseldorf-Altstadt" })).toBe("Düsseldorf");
+  });
+  it("ohne Postleitzahl: genannte Nachbarstadt, sonst Düsseldorf", () => {
+    expect(ortschaft({ ort: "Das Rheinische Landestheater – Kleine Bühne, Neuss", adresse: null })).toBe("Neuss");
+    expect(ortschaft({ ort: "Industriemuseum", adresse: "Cromforder Allee 24, Ratingen" })).toBe("Ratingen");
+    expect(ortschaft({ ort: "Jazz-Schmiede", adresse: "Himmelgeister Str. 107g" })).toBe("Düsseldorf");
+    expect(ortschaft({ ort: "zakk", adresse: null })).toBe("Düsseldorf");
+  });
+  it("Eventseite nutzt die Ortschaft", () => {
+    const d = eventJsonLd(ev({ id: "n1", ort: "Theater", adresse: "Oberstr. 95, 41460 Neuss" }), `${SITE}/e`, SITE);
+    expect(d.location).toMatchObject({ address: { addressLocality: "Neuss" } });
   });
 });

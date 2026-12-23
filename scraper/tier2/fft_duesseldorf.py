@@ -398,7 +398,9 @@ def _events_aus_tagesbloecken(soup: BeautifulSoup, heute: date) -> list[dict]:
     for el in soup.find_all("div"):
         klassen = el.get("class") or []
         if "daydef" in klassen:
-            datum, uhrzeit = _tagesdatum(el.get_text(" ", strip=True), heute), None
+            # Datum bevorzugt aus der Anker-ID („d_2027-01-06“, eindeutig mit Jahr), sonst aus dem Text
+            anker = re.fullmatch(r"d_(\d{4}-\d{2}-\d{2})", el.get("id") or "")
+            datum, uhrzeit = (anker.group(1) if anker else _tagesdatum(el.get_text(" ", strip=True), heute)), None
             continue
         if "d-flex" in klassen and datum:
             zeit = re.fullmatch(r"(\d{1,2}):(\d{2})", el.get_text(" ", strip=True))
@@ -574,6 +576,38 @@ def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
     return events
 
 
+def folgemonate(heute: date, enddatum: date) -> list[str]:
+    """
+    Erste Tage der Monate nach dem laufenden bis zum Fensterende (Plan Scraper-Nachlauf E6): „/spielplan“ zeigt nur den
+    laufenden Monat – im Dezember endet er am 18.12. (Winterpause), der Januar steht unter „?date=2027-01-01“.
+    """
+    monate: list[str] = []
+    jahr, monat = heute.year, heute.month
+    while True:
+        jahr, monat = (jahr + 1, 1) if monat == 12 else (jahr, monat + 1)
+        erster = date(jahr, monat, 1)
+        if erster > enddatum:
+            return monate
+        monate.append(erster.isoformat())
+
+
+def monats_url(erster: str) -> str:
+    """Spielplan eines Monats („2027-01-01“ → …/spielplan/?date=2027-01-01&kategorie=)."""
+    return f"{BASE_URL}/spielplan/?date={erster}&kategorie="
+
+
+def _ohne_doppelte(events: list[dict]) -> list[dict]:
+    """Ein Termin steht nur einmal im Ergebnis, auch wenn zwei Monatsseiten ihn zeigen (Seite, Tag, Uhrzeit)."""
+    gesehen: set[tuple] = set()
+    ergebnis = []
+    for e in events:
+        schluessel = (e.get("quelle_url"), e.get("datum"), e.get("uhrzeit"))
+        if schluessel not in gesehen:
+            gesehen.add(schluessel)
+            ergebnis.append(e)
+    return ergebnis
+
+
 def scrape() -> list[dict]:
     """
     Scrapt Veranstaltungen des FFT Düsseldorf.
@@ -591,26 +625,38 @@ def scrape() -> list[dict]:
     logger.info("Starte Scraper: %s", QUELLE_NAME)
 
     try:
+        events: list[dict] = []
         html = seite_abrufen(PROGRAMM_URL, logger)
         if html is None:
-            return []
+            # Folgemonate trotzdem laden (Cursor-Prüfung Schritte 1–4, Befund 1)
+            logger.warning("%s: Spielplan des laufenden Monats nicht abrufbar – lade nur Folgemonate", QUELLE_NAME)
+        else:
+            soup = BeautifulSoup(html, "html.parser")
 
-        soup = BeautifulSoup(html, "html.parser")
+            events = _events_aus_json_ld(soup, heute)
+            logger.info("JSON-LD: %d Events gefunden", len(events))
 
-        events = _events_aus_json_ld(soup, heute)
-        logger.info("JSON-LD: %d Events gefunden", len(events))
+            if not events:
+                logger.warning("JSON-LD leer – versuche __NEXT_DATA__")
+                events = _events_aus_next_data(soup, heute)
+                logger.info("Next.js: %d Events gefunden", len(events))
 
-        if not events:
-            logger.warning("JSON-LD leer – versuche __NEXT_DATA__")
-            events = _events_aus_next_data(soup, heute)
-            logger.info("Next.js: %d Events gefunden", len(events))
+            if not events:
+                logger.warning("Next.js leer – versuche HTML-Fallback")
+                events = _events_aus_html(soup, heute)
+                logger.info("HTML-Fallback: %d Events gefunden", len(events))
 
-        if not events:
-            logger.warning("Next.js leer – versuche HTML-Fallback")
-            events = _events_aus_html(soup, heute)
-            logger.info("HTML-Fallback: %d Events gefunden", len(events))
+        # Folgemonate bis zum Fensterende (seite_abrufen wartet je Abruf 2 s)
+        for erster in folgemonate(heute, enddatum):
+            monats_html = seite_abrufen(monats_url(erster), logger)
+            if monats_html is None:
+                logger.warning("%s: Monat %s nicht abrufbar", QUELLE_NAME, erster[:7])
+                continue
+            monat_events = _events_aus_html(BeautifulSoup(monats_html, "html.parser"), heute)
+            logger.info("%s: Monat %s – %d Termine", QUELLE_NAME, erster[:7], len(monat_events))
+            events += monat_events
 
-        events = [e for e in events if date.fromisoformat(e["datum"]) <= enddatum]
+        events = _ohne_doppelte([e for e in events if heute <= date.fromisoformat(e["datum"]) <= enddatum])
         logger.info("Scraper %s fertig: %d Events", QUELLE_NAME, len(events))
         return events
 

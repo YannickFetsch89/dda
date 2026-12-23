@@ -196,10 +196,10 @@ def _event_aus_produkt_section(section_el, heute: date) -> list[dict]:
             logger.debug("Kein Datum für Event '%s' gefunden", titel)
             return []
 
-        # Bei Range-Events: letztes Datum als datum_bis ermitteln
+        # Jeder Termin einer Reihe ist ein Einzeltermin (Plan Scraper-Nachlauf 2026-12-22, E4): Bis dahin bekam jeder
+        # Termin das letzte Datum als datum_bis – „Brahms“ (15. und 18.01.) stand als Laufzeit 15.–18.01. da und lief
+        # scheinbar auch am 16. und 17. Die Reihe bleibt über ist_wiederkehrend erkennbar.
         datum_bis = None
-        if ist_range and len(datums_texte) >= 2:
-            datum_bis = _datum_parsen(datums_texte[-1])
 
         # --- Uhrzeit (aus erstem Einzel-Termin-Element) ---
         uhrzeit = None
