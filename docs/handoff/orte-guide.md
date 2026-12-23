@@ -56,9 +56,9 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
 ## Club-Bilder als eigene Dateien, geschlossene Clubs (Auftrag 23.12.2026)
 - Bilder der Clubs, deren Google-Foto abgelaufen ist, als WebP unter `web/public/ort-bilder/clubs/` (rotieren nicht).
   Erst GRAF, Smiley, Diamond (Website des Clubs); SQL `database/orte_clubs_bilder_2026-12-23.sql` nach dem Deploy.
-  Offen (Rückfrage an den Auftraggeber): Knight Club und Samy's (Facebook, robots.txt sperrt den Abruf → Datei von
-  Hand), Mahiki (Tripadvisor) und 102 Club (Pressefoto RP Online, Daniel Raeck) nur mit Erlaubnis, QUEENZ (Google-Foto:
-  nicht als Datei speichern, sondern über die Places-API wählen).
+  SQL ausgeführt (3 × ok). Teil 2 (`database/orte_clubs_bilder_2_2026-12-23.sql`, nach dem Deploy): Knight Club,
+  Samy's, Mahiki (Urheber laut Auftraggeber der Club selbst), 102 Club (Foto des Inhabers statt Pressefoto) aus Dateien
+  des Auftraggebers; QUEENZ mit gültigem Google-Foto (Places-API, Urheber KF, Kennung) – Google-Fotos nie als Datei.
 - `extras.dauerhaft_geschlossen` (Datum): Club-Seite bleibt mit Hinweis (noindex, ohne Score/Stufe/Programm/JSON-LD),
   fehlt in Liste, Karte, Stadtteilseiten, Sitemap, „Ähnliche Clubs“ (`istGeschlossen`, lib/clubs.ts). Erster Fall: QUEENZ.
   Im Admin noch nicht pflegbar (nur per SQL).
