@@ -177,8 +177,9 @@ describe("lastmod (E8, Schritt 4)", () => {
       (sql.match(new RegExp(`${name} TEXT\\[\\] := ARRAY\\[([^\\]]*)\\]`))?.[1] ?? "").split(",").map((s) => s.trim().replace(/'/g, "")).filter(Boolean);
     const extras = liste("extras_felder");
     // Bewusst nicht im Trigger: Scores und Google-Typ (ändern sich ohne sichtbare Änderung); spielplatz und
-    // weihnachtsmarkt vergleicht der Trigger eigens ohne ihren score (ohne_score)
-    const ausgenommen = new Set(["vorab_score", "club_score", "google_primaertyp", "spielplatz", "weihnachtsmarkt"]);
+    // weihnachtsmarkt vergleicht der Trigger eigens ohne ihren score (ohne_score); dauerhaft_geschlossen nimmt den Ort
+    // ganz aus der Sitemap (lib/clubs.ts istGeschlossen), sein lastmod zählt dort nicht (23.12.2026)
+    const ausgenommen = new Set(["vorab_score", "club_score", "google_primaertyp", "spielplatz", "weihnachtsmarkt", "dauerhaft_geschlossen"]);
     expect(EXTRAS_FELDER.filter((k) => !ausgenommen.has(k) && !extras.includes(k))).toEqual([]);
     expect(sql).toMatch(/ohne_score\(n -> 'extras' -> 'spielplatz'\)/);
     expect(sql).toMatch(/ohne_score\(n -> 'extras' -> 'weihnachtsmarkt'\)/);
