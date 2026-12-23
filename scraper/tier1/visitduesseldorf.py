@@ -15,9 +15,11 @@ in eigenen Worten (pipeline/beschreibung_quellen.py).
 robots.txt: /event/ und /sitemap.xml sind erlaubt (gesperrt sind nur /duesseldorf/offer, Warenkorb, /neos/).
 Erstellt: 2026-02-24, neu gebaut 2026-11-24
 """
+import json
 import logging
 import re
 from datetime import date
+from pathlib import Path
 from typing import Optional
 
 from config import vorschau_ende
@@ -120,32 +122,69 @@ def _termin_tage(event: dict) -> list[str]:
                    if d.get("date") and d.get("active", True) and not d.get("isCancelled") and not d.get("closed")})
 
 
-def ist_zeitfenster_ausstellung(event: dict) -> bool:
+# Gedächtnis erkannter Zeitfenster-Ausstellungen (Cursor-Prüfung Schritte 5–7, Befund 1): Toubiz zeigt nur künftige
+# Termine – gegen Ende fiele die Titanic unter 20 Termine bzw. 30 Tage (ab März 2027) und zerfiele wieder in
+# Tageszeilen. Liegt neben dem Zwischenspeicher der Eventseiten (data/visitduesseldorf, im Scraper-Job per
+# actions/cache behalten): {url: {"beginn": frühester gesehener Termin}}. Fehlt die Datei, gilt die strenge Regel.
+GEDAECHTNIS_DATEI = Path(__file__).resolve().parents[2] / "data" / "visitduesseldorf" / "zeitfenster.json"
+
+
+def gedaechtnis_laden() -> dict:
+    """Erkannte Zeitfenster-Ausstellungen {url: {"beginn": "JJJJ-MM-TT"}}; leer, wenn die Datei fehlt."""
+    try:
+        daten = json.loads(GEDAECHTNIS_DATEI.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return daten if isinstance(daten, dict) else {}
+
+
+def gedaechtnis_speichern(gedaechtnis: dict) -> None:
+    try:
+        GEDAECHTNIS_DATEI.parent.mkdir(parents=True, exist_ok=True)
+        GEDAECHTNIS_DATEI.write_text(json.dumps(gedaechtnis, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError as fehler:
+        logger.warning("%s: Gedächtnis der Zeitfenster-Ausstellungen nicht schreibbar: %s", QUELLE_NAME, fehler)
+
+
+def _zeitfenster_art(event: dict) -> bool:
+    """Toubiz-Kategorie „ausstellung“, keine Dauerausstellung, keine Öffnungsregeln, kein Termin mit Ende-Uhrzeit."""
+    if not any("ausstellung" in k for k in _kategorien(event)) or ist_dauerausstellung(event.get("name") or ""):
+        return False
+    return not _regeln(event) and not any(d.get("endAt") for d in event.get("datesCache") or [])
+
+
+def ist_zeitfenster_ausstellung(event: dict, bekannt: bool = False) -> bool:
     """
     Ausstellung ohne Öffnungsregeln, deren Termine Zeitfenster sind: Toubiz-Kategorie „ausstellung“, keine
     wiederkehrenden Regeln, mindestens 20 Termine über mindestens 30 Tage, kein Termin mit Ende-Uhrzeit. Nur diese
     Kategorie – Führungen und Shows mit vielen Terminen (Stadtführungen, „Camden Chaos“) bleiben Termine.
+    bekannt: die Seite wurde in einem früheren Lauf schon so erkannt (Gedächtnis) – dann reicht ein Termin.
     """
-    if not any("ausstellung" in k for k in _kategorien(event)) or ist_dauerausstellung(event.get("name") or ""):
-        return False
-    if _regeln(event) or any(d.get("endAt") for d in event.get("datesCache") or []):
+    if not _zeitfenster_art(event):
         return False
     tage = _termin_tage(event)
+    if bekannt:
+        return bool(tage)
     if len(tage) < ZEITFENSTER_TERMINE_MIN:
         return False
     return (date.fromisoformat(tage[-1]) - date.fromisoformat(tage[0])).days >= ZEITFENSTER_SPANNE_MIN_TAGE
 
 
-def _zeitfenster_events(url: str, event: dict, heute: date, enddatum: date) -> list[dict]:
+def _zeitfenster_events(url: str, event: dict, heute: date, enddatum: date,
+                        beginn: Optional[str] = None) -> list[dict]:
     """
-    Eine Zeile vom ersten bis zum letzten Termin, ohne Uhrzeit, Hinweis „Zeitfenster-Tickets“. Der Beginn ist nur der
-    nächste Termin (Toubiz zeigt vergangene nicht mehr) – vorläufig; database/client.laufzeit_derselben_seite schiebt
-    ihn nie nach hinten, die Aufräum-SQL setzt den frühesten bekannten Tag (Plan E1).
+    Eine Zeile vom ersten bis zum letzten Termin, ohne Uhrzeit, Hinweis „Zeitfenster-Tickets“. Toubiz nennt nur den
+    nächsten Termin; beginn (aus dem Gedächtnis) ist der früheste je gesehene – sonst ist der Beginn vorläufig, und
+    database/client.laufzeit_derselben_seite schiebt ihn nie nach hinten, die Aufräum-SQL setzt den frühesten
+    bekannten Tag (Plan E1).
     """
     tage = _termin_tage(event)
-    if not tage or date.fromisoformat(tage[-1]) < heute or date.fromisoformat(tage[0]) > enddatum:
+    if not tage or date.fromisoformat(tage[-1]) < heute:
         return []
-    return [{**_basis(url, event), "datum": tage[0], "datum_bis": tage[-1], "ende_offen": False, "uhrzeit": None,
+    erster = min(tage[0], beginn) if beginn else tage[0]
+    if date.fromisoformat(erster) > enddatum:
+        return []
+    return [{**_basis(url, event), "datum": erster, "datum_bis": tage[-1], "ende_offen": False, "uhrzeit": None,
              "uhrzeit_hinweis": HINWEIS_ZEITFENSTER}]
 
 
@@ -243,7 +282,7 @@ def _basis(url: str, event: dict) -> dict:
     }
 
 
-def events_aus_cache(cache: dict, heute: date, enddatum: date) -> list[dict]:
+def events_aus_cache(cache: dict, heute: date, enddatum: date, gedaechtnis: Optional[dict] = None) -> list[dict]:
     """
     Alle Termine der Kalender-Events (ohne Führungen) zwischen heute und enddatum, je Titel/Tag/Uhrzeit einmal.
     Ausstellungen mit Öffnungsregeln kommen als eine Zeile mit Laufzeit (ist_ausstellung_mit_laufzeit).
@@ -259,8 +298,13 @@ def events_aus_cache(cache: dict, heute: date, enddatum: date) -> list[dict]:
         if ist_ausstellung_mit_laufzeit(event):
             ausstellungen.extend(_ausstellung_events(url, event, heute, enddatum))
             continue
-        if ist_zeitfenster_ausstellung(event):
-            ausstellungen.extend(_zeitfenster_events(url, event, heute, enddatum))
+        bekannt = gedaechtnis is not None and url in gedaechtnis
+        if ist_zeitfenster_ausstellung(event, bekannt=bekannt):
+            beginn = (gedaechtnis or {}).get(url, {}).get("beginn")
+            ausstellungen.extend(_zeitfenster_events(url, event, heute, enddatum, beginn))
+            if gedaechtnis is not None:
+                tage = _termin_tage(event)
+                gedaechtnis[url] = {"beginn": min(tage[0], beginn) if beginn else tage[0]}
             continue
         for d in event.get("datesCache") or []:
             if not d.get("date") or not d.get("active", True) or d.get("isCancelled") or d.get("closed"):
@@ -293,7 +337,10 @@ async def scrape() -> list[dict]:
     enddatum = vorschau_ende(QUELLE_NAME, heute)
     logger.info("Starte Scraper: %s (Eventseiten der Sitemap, bis %s)", QUELLE_NAME, enddatum.isoformat())
     cache = await seiten_laden()
-    events = events_aus_cache(cache, heute, enddatum)
+    gedaechtnis = gedaechtnis_laden()
+    events = events_aus_cache(cache, heute, enddatum, gedaechtnis)
+    # Vorbei: Einträge, deren Seite nicht mehr im Zwischenspeicher steht, fallen weg
+    gedaechtnis_speichern({url: wert for url, wert in gedaechtnis.items() if url in cache})
     logger.info("Scraper %s fertig: %d Termine aus %d Eventseiten", QUELLE_NAME, len(events), len(cache))
     return events
 

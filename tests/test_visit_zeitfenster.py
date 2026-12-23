@@ -60,5 +60,48 @@ class Zeitfenster(unittest.TestCase):
         self.assertEqual(client._laufzeit_seite_update(alt, neu), {})  # Beginn bleibt
 
 
+class Gedaechtnis(unittest.TestCase):
+    """Cursor-Prüfung Schritte 5–7, Befund 1: gegen Ende bleibt die Titanic eine Laufzeit."""
+
+    def ende(self):
+        spaet = copy.deepcopy(TITANIC)
+        spaet["datesCache"] = [d for d in spaet["datesCache"] if d["date"] >= "2027-03-20"]  # 16 Termine, 15 Tage
+        return spaet
+
+    def test_erster_lauf_merkt_beginn(self):
+        gedaechtnis = {}
+        vd.events_aus_cache({URL: {"roh": TITANIC}}, HEUTE, ENDE, gedaechtnis)
+        self.assertEqual(gedaechtnis, {URL: {"beginn": "2026-12-22"}})
+
+    def test_ohne_gedaechtnis_am_ende_tageszeilen(self):
+        self.assertFalse(vd.ist_zeitfenster_ausstellung(self.ende()))
+        self.assertEqual(len(vd.events_aus_cache({URL: {"roh": self.ende()}}, date(2027, 3, 20), ENDE)), 16)
+
+    def test_mit_gedaechtnis_bis_zum_ende_eine_zeile(self):
+        gedaechtnis = {URL: {"beginn": "2026-12-22"}}
+        events = vd.events_aus_cache({URL: {"roh": self.ende()}}, date(2027, 3, 20), ENDE, gedaechtnis)
+        self.assertEqual([(e["datum"], e["datum_bis"], e["uhrzeit"]) for e in events],
+                         [("2026-12-22", "2027-04-04", None)])
+        self.assertEqual(gedaechtnis[URL]["beginn"], "2026-12-22")
+
+    def test_gedaechtnis_nur_fuer_dieselbe_art(self):
+        # Eine gemerkte Seite, die inzwischen Öffnungsregeln oder eine andere Kategorie hat, folgt den normalen Regeln
+        show = self.ende()
+        show["category"] = {"rootlineNames": ["Event", "Show"]}
+        show["secondaryCategories"] = []
+        self.assertFalse(vd.ist_zeitfenster_ausstellung(show, bekannt=True))
+
+    def test_datei_speichern_und_laden(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as ordner:
+            datei = Path(ordner) / "zeitfenster.json"
+            with mock.patch.object(vd, "GEDAECHTNIS_DATEI", datei):
+                self.assertEqual(vd.gedaechtnis_laden(), {})
+                vd.gedaechtnis_speichern({URL: {"beginn": "2026-12-22"}})
+                self.assertEqual(vd.gedaechtnis_laden(), {URL: {"beginn": "2026-12-22"}})
+
+
 if __name__ == "__main__":
     unittest.main()

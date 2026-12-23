@@ -1,26 +1,14 @@
 -- Dubletten aufräumen – DiesDasDüsseldorf, erzeugt am 2026-12-22 von pipeline/dubletten_sql.py
 -- Im Supabase-SQL-Editor als Ganzes ausführen (eine Transaktion). Betrifft nur Events ab heute.
 -- Dubletten werden ausgeblendet (abgelehnt = true) und per 301 auf das behaltene Event umgeleitet.
+-- Plan Scraper-Nachlauf Schritt 5 (E3, Ortsname im Titelvergleich). Die vier Paare „Leise rieselt der Schmäh“
+-- (VisitDüsseldorf ← PRINZ, 23./25./26./27.12.) sind von Hand herausgenommen (Cursor-Prüfung Schritte 5–7, Befund 2):
+-- apollo_vorstellungen_2026-12-22.sql blendet beide Zeilen aus und leitet direkt auf die Spielzeit – so ist die
+-- Reihenfolge der beiden Dateien egal. Übrig: 5 Paare.
 
 BEGIN;
 
 -- 2. Dubletten: behaltenes Event ergänzen, Dublette ausblenden und umleiten
--- 2026-12-23: „Leise rieselt der Schmäh - Wiener Kaffeehausgeschichten“ [VisitDüsseldorf, 19:30]  ←  „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“ [PRINZ.de Düsseldorf, 19:30]
-UPDATE public.events k SET bild_url = COALESCE(NULLIF(k.bild_url, ''), d.bild_url), beschreibung = COALESCE(NULLIF(k.beschreibung, ''), d.beschreibung), preis = COALESCE(NULLIF(k.preis, ''), d.preis), adresse = COALESCE(NULLIF(k.adresse, ''), d.adresse) FROM public.events d WHERE k.id = '70c89879-9ca5-4101-a332-753b0cbce98c' AND d.id = 'a06e04d7-5224-4c53-889b-788762b4d95e';
-UPDATE public.events SET abgelehnt = true WHERE id = 'a06e04d7-5224-4c53-889b-788762b4d95e';
-INSERT INTO public.event_seo_entscheidungen (event_id, slug, aktion, ziel) VALUES ('a06e04d7-5224-4c53-889b-788762b4d95e', 'leise-rieselt-der-schmaeh-2026-roncallis-apollo-variete-roncalli-s-apollo-variete-2026-12-23', 'weiterleiten', '/event/kultur/leise-rieselt-der-schmaeh-wiener-kaffeehausgeschichten-roncalli-s-apollo-variete-2026-12-23') ON CONFLICT (event_id) DO UPDATE SET aktion = 'weiterleiten', ziel = EXCLUDED.ziel, entschieden_am = now();
--- 2026-12-25: „Leise rieselt der Schmäh - Wiener Kaffeehausgeschichten“ [VisitDüsseldorf, 14:00]  ←  „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“ [PRINZ.de Düsseldorf, 14:00]
-UPDATE public.events k SET bild_url = COALESCE(NULLIF(k.bild_url, ''), d.bild_url), beschreibung = COALESCE(NULLIF(k.beschreibung, ''), d.beschreibung), preis = COALESCE(NULLIF(k.preis, ''), d.preis), adresse = COALESCE(NULLIF(k.adresse, ''), d.adresse) FROM public.events d WHERE k.id = '58a8af01-0d44-42fa-afdb-51cad2489323' AND d.id = '952c71a3-bfc2-429d-bcb5-bf17d2314ab8';
-UPDATE public.events SET abgelehnt = true WHERE id = '952c71a3-bfc2-429d-bcb5-bf17d2314ab8';
-INSERT INTO public.event_seo_entscheidungen (event_id, slug, aktion, ziel) VALUES ('952c71a3-bfc2-429d-bcb5-bf17d2314ab8', 'leise-rieselt-der-schmaeh-2026-roncallis-apollo-variete-roncalli-s-apollo-variete-2026-12-25', 'weiterleiten', '/event/kultur/leise-rieselt-der-schmaeh-wiener-kaffeehausgeschichten-roncalli-s-apollo-variete-2026-12-25') ON CONFLICT (event_id) DO UPDATE SET aktion = 'weiterleiten', ziel = EXCLUDED.ziel, entschieden_am = now();
--- 2026-12-26: „Leise rieselt der Schmäh - Wiener Kaffeehausgeschichten“ [VisitDüsseldorf, 14:00]  ←  „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“ [PRINZ.de Düsseldorf, 14:00]
-UPDATE public.events k SET bild_url = COALESCE(NULLIF(k.bild_url, ''), d.bild_url), beschreibung = COALESCE(NULLIF(k.beschreibung, ''), d.beschreibung), preis = COALESCE(NULLIF(k.preis, ''), d.preis), adresse = COALESCE(NULLIF(k.adresse, ''), d.adresse) FROM public.events d WHERE k.id = '52b16d94-110f-4476-aa8f-438b6a49ea85' AND d.id = '8146fdfa-b699-4f3a-944a-cf239503b6d0';
-UPDATE public.events SET abgelehnt = true WHERE id = '8146fdfa-b699-4f3a-944a-cf239503b6d0';
-INSERT INTO public.event_seo_entscheidungen (event_id, slug, aktion, ziel) VALUES ('8146fdfa-b699-4f3a-944a-cf239503b6d0', 'leise-rieselt-der-schmaeh-2026-roncallis-apollo-variete-roncalli-s-apollo-variete-2026-12-26', 'weiterleiten', '/event/kultur/leise-rieselt-der-schmaeh-wiener-kaffeehausgeschichten-roncalli-s-apollo-variete-2026-12-26') ON CONFLICT (event_id) DO UPDATE SET aktion = 'weiterleiten', ziel = EXCLUDED.ziel, entschieden_am = now();
--- 2026-12-27: „Leise rieselt der Schmäh - Wiener Kaffeehausgeschichten“ [VisitDüsseldorf, 14:00]  ←  „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“ [PRINZ.de Düsseldorf, 14:00]
-UPDATE public.events k SET bild_url = COALESCE(NULLIF(k.bild_url, ''), d.bild_url), beschreibung = COALESCE(NULLIF(k.beschreibung, ''), d.beschreibung), preis = COALESCE(NULLIF(k.preis, ''), d.preis), adresse = COALESCE(NULLIF(k.adresse, ''), d.adresse) FROM public.events d WHERE k.id = '48660fe6-c19f-4f41-9947-8ac31d06c56c' AND d.id = '5c3aac8e-f03c-40c0-ba9e-d8ac3d85c1a4';
-UPDATE public.events SET abgelehnt = true WHERE id = '5c3aac8e-f03c-40c0-ba9e-d8ac3d85c1a4';
-INSERT INTO public.event_seo_entscheidungen (event_id, slug, aktion, ziel) VALUES ('5c3aac8e-f03c-40c0-ba9e-d8ac3d85c1a4', 'leise-rieselt-der-schmaeh-2026-roncallis-apollo-variete-roncalli-s-apollo-variete-2026-12-27', 'weiterleiten', '/event/kultur/leise-rieselt-der-schmaeh-wiener-kaffeehausgeschichten-roncalli-s-apollo-variete-2026-12-27') ON CONFLICT (event_id) DO UPDATE SET aktion = 'weiterleiten', ziel = EXCLUDED.ziel, entschieden_am = now();
 -- 2026-12-31: „Silvester Spezial w/ Secondfloor, Karmaboy, BENINCASA, Majus“ [Bilker Bunker, 21:00]  ←  „Schleuse Zwei: Silvester Spezial“ [VisitDüsseldorf, 21:00]
 UPDATE public.events k SET bild_url = COALESCE(NULLIF(k.bild_url, ''), d.bild_url), beschreibung = COALESCE(NULLIF(k.beschreibung, ''), d.beschreibung), preis = COALESCE(NULLIF(k.preis, ''), d.preis), adresse = COALESCE(NULLIF(k.adresse, ''), d.adresse) FROM public.events d WHERE k.id = '701ae299-a3f5-43cb-a0dd-3133e559a54e' AND d.id = 'e58a63c8-0639-4dff-bbc6-3902b753d87c';
 UPDATE public.events SET abgelehnt = true WHERE id = 'e58a63c8-0639-4dff-bbc6-3902b753d87c';

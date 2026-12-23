@@ -34,6 +34,14 @@ class OrtsnameImTitel(unittest.TestCase):
         b = ev("Schleuse Zwei: Silvester Spezial", "VisitDüsseldorf", "21:00", "Schleuse Zwei im Bilker Bunker")
         self.assertTrue(aehnliches_event(a, b))
 
+    def test_comedy_open_mic(self):
+        # Plan-Fall (Cursor-Prüfung Schritte 5–7, Befund 3): Titel aus der Bestandsprobe, 13.12.2026
+        a = ev("Comedy Open Mic Düsseldorf", "Rausgegangen", "17:00", "Comedy Club Düsseldorf", datum="2026-12-13")
+        b = ev("Comedyflash - Open Mic", "Comedy Club Düsseldorf", "17:00", "Comedy Club Düsseldorf", datum="2026-12-13")
+        self.assertFalse(_titel_passt(a, b))
+        self.assertTrue(_titel_ohne_ort_passt(a, b))
+        self.assertTrue(aehnliches_event(a, b))
+
     def test_nur_ortswoerter_gemeinsam_getrennt(self):
         # Gegenfall aus dem Plan: nach dem Streichen bleibt zu wenig
         a = ev("Kunsthalle Nacht", "Kunsthalle Düsseldorf", "19:00", "Kunsthalle Düsseldorf")
