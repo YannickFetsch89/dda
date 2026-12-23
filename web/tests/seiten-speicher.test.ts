@@ -117,20 +117,25 @@ describe("Rahmen (E4)", () => {
   };
 
   it("echter Pool: Wochenzahlen, Gratis, Stadtteile", () => {
-    const r = rahmenAusPool(poolAus("supabase", null), { spielplaetze: 3 } as never, true);
+    const r = rahmenAusPool(poolAus("supabase", null), { spielplaetze: 3 } as never);
     expect(r.zaehler.musik).toBe(2);
     expect(r.gratis).toBe(1);
     expect(r.topStadtteile[0]).toBeTruthy();
-    expect(r.beispielHinweis).toBe(false);
   });
 
-  it("Beispieldaten: keine Zahlen; Hinweis nur außerhalb der Produktion", () => {
-    expect(rahmenAusPool(poolAus("beispiel", "x"), {}, true)).toEqual({ zaehler: {}, gratis: 0, topStadtteile: [], guideZahlen: {}, beispielHinweis: false });
-    expect(rahmenAusPool(poolAus("beispiel", "x"), {}, false).beispielHinweis).toBe(true);
+  it("Beispieldaten: keine Zahlen", () => {
+    expect(rahmenAusPool(poolAus("beispiel", "x"), {})).toEqual({ zaehler: {}, gratis: 0, topStadtteile: [], guideZahlen: {} });
+  });
+
+  it("Beispieldaten-Hinweis ist restlos entfernt (Auftraggeber 23.12.2026)", () => {
+    for (const datei of ["components/rahmen.tsx", "app/layout.tsx", "lib/rahmen-daten.ts", "app/globals.css", "app/admin/admin.css"]) {
+      const text = lies(datei);
+      expect(text, datei).not.toMatch(/DatenHinweis|daten-hinweis|beispielHinweis|Vorschau mit Beispieldaten/);
+    }
   });
 
   it("Pool mit Fehler: keine Zahlen", () => {
-    expect(rahmenAusPool(poolAus("supabase", "Zeitgrenze"), {}, true).zaehler).toEqual({});
+    expect(rahmenAusPool(poolAus("supabase", "Zeitgrenze"), {}).zaehler).toEqual({});
   });
 });
 

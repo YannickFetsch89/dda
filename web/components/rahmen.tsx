@@ -188,19 +188,6 @@ export async function KategorieLeiste() {
   );
 }
 
-export async function DatenHinweis() {
-  // Nur außerhalb der Produktion (lokale Vorschau ohne Datenbank); live steht der Hinweis nie in einer gespeicherten Seite
-  if (!(await rahmenDaten()).beispielHinweis) return null;
-  return (
-    <div className="daten-hinweis" role="status">
-      <div className="container">
-        <Icon name="info" />
-        Vorschau mit Beispieldaten – die Supabase-Verbindung ist nicht konfiguriert oder nicht erreichbar.
-      </div>
-    </div>
-  );
-}
-
 export async function Fuss() {
   const { zaehler, topStadtteile: top } = await rahmenDaten();
   return (

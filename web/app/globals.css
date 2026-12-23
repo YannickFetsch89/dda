@@ -960,10 +960,6 @@ html[data-app="ios"] { --leiste-unten: 20px; }
 .zuordnungs-hinweis { font-size: 13px; color: var(--ddd-text-muted); }
 
 /* Beispieldaten-Hinweis */
-.daten-hinweis { background: var(--ddd-gold-tint); color: #6b5413; font-size: 13px; padding: 8px 0; }
-.daten-hinweis .container { display: flex; gap: 8px; align-items: center; }
-.daten-hinweis .icon { font-size: 18px; }
-:root[data-theme="dark"] .daten-hinweis { background: #3a3220; color: #f0dca0; }
 
 /* ---------- Kalender (Datum-Wähler) ---------- */
 .kalender { width: 280px; padding: 8px; }

@@ -7,7 +7,7 @@ import { DetailsVerhalten, TabBar } from "@/components/client";
 import { CookieBanner } from "@/components/cookie-banner";
 import { KontoSync, MerkHinweis } from "@/components/konto";
 import { kontenAktiv } from "@/lib/konto/konfig";
-import { DatenHinweis, Fuss, KategorieLeiste, Kopf } from "@/components/rahmen";
+import { Fuss, KategorieLeiste, Kopf } from "@/components/rahmen";
 import { jsonLdText } from "@/lib/json-ld";
 import { KONTO_SCRIPT } from "@/lib/konto/kopf-skript";
 import { APP_SCRIPT } from "@/lib/app-kopf-skript";
@@ -65,7 +65,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       {/* data-konten: Schalter KONTEN_AKTIV beim Build, für Client-Bausteine (Hinweis nach dem ersten Merken) */}
       <body data-konten={kontenAktiv() ? "1" : undefined}>
-        <DatenHinweis />
         <Kopf />
         <KategorieLeiste />
         <main>{children}</main>

@@ -1461,6 +1461,30 @@ nummeriert (CC1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
 „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang T – Dritte Nachprüfung für Cursor (CC1 und Entfernen des Beispieldaten-Hinweises)
+
+```
+Du prüfst nach, ob Befund CC1 deiner zweiten Nachprüfung
+docs/cursor-nachpruefung-2-crawl-geschwindigkeit-etappe-a-2026-12-23.md erledigt ist, und prüfst eine kleine
+Code-Änderung. Projekt DiesDasDüsseldorf, Worktree C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a.
+Antworte auf Deutsch. Lies im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 3, Abschnitt 7, Schritt 2
+(Punkte 3 und 5) und die beiden letzten Historie-Einträge vom 23.12. („Zweite Nachprüfung (CC1) …“ und
+„Pool-Zeitüberschreitung live zum zweiten Mal; Beispieldaten-Hinweis entfernt“). Code: git diff d81eec1 HEAD -- web/.
+
+Prüfe:
+1. CC1: Deckt die erweiterte Entscheidung die lokal gemessenen 227–859 ms (auch mehrere Seiten kurz nacheinander),
+   trennt sie lokal und live, und ist das Ziel TTFB ≤ 150 ms beim seltenen Abruf für die Live-Abnahme eindeutig
+   festgehalten (messen, bei Abweichung erneut vorlegen, Push hängt nicht davon ab)?
+2. Ist der Hinweis „Vorschau mit Beispieldaten …“ restlos entfernt (Komponente, Root-Layout, RahmenDaten, CSS,
+   admin.css, Tests), ohne dass andere Teile des Rahmens (Kopf, KategorieLeiste, Fuss, Wochenzahlen, Pool-Regel)
+   sich ändern? Gibt es noch Verweise im Code?
+3. Neue Fehler durch die Änderungen? Offene Befunde hoch oder mittel?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-3-crawl-geschwindigkeit-etappe-a-2026-12-23.md: Befunde
+nummeriert (CD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile „pushfähig: ja“ oder
+„pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1785,3 +1809,23 @@ nummeriert (CC1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
   Merker für gefundene Events wird erst nach der Live-Abnahme von Gruppe 1 anhand echter Antwortzeiten bewertet; zu
   klären wäre dabei, dass Änderungen aus dem Scraper-Lauf (Kategorie, Ausblenden) den Merker nicht leeren. E16 kommt mit
   Etappe A live, nicht als eigener Deploy. Zweite Nachprüfung durch Cursor, nur CB1: Anhang S.
+- **23.12.2026 – Zweite Nachprüfung (CC1) und erweiterte Entscheidung des Auftraggebers** (Bericht
+  `docs/cursor-nachpruefung-2-crawl-geschwindigkeit-etappe-a-2026-12-23.md`, „pushfähig: nein“ wegen CC1; Punkt 10 und
+  der Speicher-Teil von Punkt 5 dort als belegt geführt). Die Entscheidung vom 23.12. nannte nur ≈ 50–150 ms
+  (Proxy-Prüfung). Sie gilt jetzt ausdrücklich für den **lokal gemessenen** ungünstigen Fall: erster Abruf einer Seite
+  nach über einer Stunde `STALE` in **227–859 ms**, auch wenn mehrere solche Seiten kurz nacheinander abgerufen werden.
+  Die Zeit ist nicht je Seite zerlegt. Belegt ist nur der Anteil der Proxy-Prüfung (Vergleich nach 11 min mit 5 s
+  Abstand: 61–157 ms gegen 37 ms bei `/impressum`). Zum Vergleich live heute (Schritt 0, 22.12.): Event-Seite 1. Abruf
+  Median ≈ 0,5–0,6 s, Maximum 2,7 s, 2. Abruf ≈ 0,3 s. **Live gilt weiter das Ziel aus Abschnitt 3 und 7: TTFB ≤ 150 ms
+  auch beim seltenen Abruf.** Die Live-Abnahme von Gruppe 1 misst ihn. Liegt er darüber, werden die Messwerte erneut
+  vorgelegt; der Push hängt nicht davon ab. Punkt 5 gilt damit lokal als entschieden, die Punkte 2–11 aus Schritt 2 als
+  erfüllt oder entschieden, E2 und E4 als bestätigt.
+- **23.12.2026 – Pool-Zeitüberschreitung live zum zweiten Mal; Beispieldaten-Hinweis entfernt (Wunsch des
+  Auftraggebers).** Nach dem Deploy ff0b4bc (12:57, Hauptbranch, nicht aus diesem Plan) stand auf allen Seiten etwa
+  10 min „Vorschau mit Beispieldaten – die Supabase-Verbindung ist nicht konfiguriert oder nicht erreichbar“. Um 13:11
+  war der Hinweis von selbst weg, Supabase war die ganze Zeit erreichbar (Pool-ähnliche Abfrage 1,3 s kalt, danach
+  0,4–0,5 s). Der Auftraggeber hält den Hinweis eher für verwirrend als hilfreich. Er wird mit dem nächsten Deploy
+  restlos entfernt: Komponente `DatenHinweis`, Einbindung im Root-Layout, Feld `beispielHinweis` in `RahmenDaten`, CSS
+  `.daten-hinweis` (auch in `admin.css`). Test „Beispieldaten-Hinweis ist restlos entfernt“ in
+  `tests/seiten-speicher.test.ts`. Die Tabelle „Rahmen“ in E4 (Zeile Beispieldaten-Hinweis) ist damit gegenstandslos.
+  Bei Pool-Fehlern fehlen im Menü weiter nur kurz die Wochenzahlen.

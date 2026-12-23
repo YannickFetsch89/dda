@@ -19,24 +19,20 @@ export interface RahmenDaten {
   /** Die fünf Stadtteile mit den meisten Events (Fuß) */
   topStadtteile: string[];
   guideZahlen: GuideZahlen;
-  /** Hinweis „Vorschau mit Beispieldaten“ – nur außerhalb der Produktion */
-  beispielHinweis: boolean;
 }
 
 /**
  * Reine Ableitung (testbar). Pool-Regel (E4, Cursor AB1): Ist der Pool nicht ladbar (Beispieldaten oder `fehler`),
  * wird KEIN Wert aus ihm gerechnet – der gespeicherte Rahmen zeigt nie erfundene Wochenzahlen.
  */
-export function rahmenAusPool(pool: EventPool, guideZahlen: GuideZahlen, produktion: boolean): RahmenDaten {
-  const beispielHinweis = !produktion && pool.quelle === "beispiel";
-  if (!poolLadbar(pool)) return { zaehler: {}, gratis: 0, topStadtteile: [], guideZahlen, beispielHinweis };
+export function rahmenAusPool(pool: EventPool, guideZahlen: GuideZahlen): RahmenDaten {
+  if (!poolLadbar(pool)) return { zaehler: {}, gratis: 0, topStadtteile: [], guideZahlen };
   const woche = filtern(pool.events, { von: pool.heute, bis: plusTage(pool.heute, 6) });
   return {
     zaehler: kategorieZaehlen(woche),
     gratis: woche.filter(istKostenlos).length,
     topStadtteile: stadtteileZaehlen(pool.events).slice(0, 5).map((s) => s.name),
     guideZahlen,
-    beispielHinweis,
   };
 }
 
@@ -46,5 +42,5 @@ export async function rahmenDaten(): Promise<RahmenDaten> {
   cacheLife("seite");
   cacheTag(EVENTS_CACHE_TAG, ORTE_CACHE_TAG);
   const [pool, guideZahlen] = await Promise.all([eventPoolLaden(), guideZahlenLaden()]);
-  return rahmenAusPool(pool, guideZahlen, process.env.NODE_ENV === "production");
+  return rahmenAusPool(pool, guideZahlen);
 }
