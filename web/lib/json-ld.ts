@@ -132,7 +132,7 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
   const daten: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Event",
-    // @id = URL der Eventseite: Reihen (EventSeries.subEvent) verweisen darauf
+    // @id = URL der Eventseite
     "@id": seitenUrl,
     name: anzeigeTitel(e.titel, e.ort),
     url: seitenUrl,
@@ -147,10 +147,11 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
   // Ende offen (Plan Ausstellungen 4.8): kein endDate statt des vorläufigen Endes
   if (!e.ende_offen) daten.endDate = endTag(e);
   if (e.reihe) {
-    // Nur Verweis per @id auf die EventSeries der Reihenseite (Cursor-Prüfung Reihen-JSON-LD, Befund 4): ein eigenes
-    // Objekt mit @type EventSeries ohne Datum und Ort könnte Google als ungültiges Event zählen (verschachtelte
-    // Event-Entitäten wertet die Search Console seit 2021 aus). Die Reihenseite trägt dieselbe @id.
-    daten.superEvent = { "@id": reiheUrl(siteUrl, e.reihe.slug) };
+    // Mit @type EventSeries (Rich-Results-Test 23.12.2026): ein Knoten OHNE @type unter superEvent – auch ein reiner
+    // @id-Verweis – wertet Google als eigenes Event und meldet „startDate/location fehlt“; mit @type EventSeries wird er
+    // nicht als Event geprüft. @id = URL der Reihenseite (dieselbe @id trägt die EventSeries dort).
+    const url = reiheUrl(siteUrl, e.reihe.slug);
+    daten.superEvent = { "@type": "EventSeries", "@id": url, name: e.reihe.titel, url };
   }
   if (e.beschreibung) daten.description = kurzBeschreibung(e.beschreibung, 500) ?? e.beschreibung;
   if (bild) daten.image = [absolut(bild, siteUrl)];

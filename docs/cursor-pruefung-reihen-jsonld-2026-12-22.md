@@ -290,3 +290,38 @@ Die alte Form `{ "@type": "EventSeries", name, url }` steht im geprüften Stand 
 `a9d199c` setzt Befund 4 so um, wie die erste Prüfung ihn vorgeschlagen hat. Die Eventseite verweist per `@id` auf die Reihenseite, die EventSeries trägt dieselbe `@id`, und das verschachtelte EventSeries-Objekt ohne Datum und Ort entfällt. Die fünf Prüffragen ergeben keinen Befund hoch oder mittel. `subEvent` darf in der bisherigen Form bleiben. Ein Verweis auf eine Reihenseite ohne EventSeries macht das Event der Seite nicht ungültig. Befund 3 (empfohlene Felder) bleibt der offene niedrige Rest aus der Nachprüfung.
 
 pushfähig: ja
+
+## Nachtrag 23.12.2026: Validierung in der Search Console abgelehnt, Ursache `subEvent`/`superEvent` ohne `@type`
+
+**Anlass:** Nach dem Deploy von 5943124 startete der Auftraggeber „Fehlerbehebung überprüfen“. Die Search Console brach
+bei beiden Problemen ab („location“ und „startDate“ fehlen). Sie zeigte dreimal dieselbe Seite
+`/reihe/camden-chaos-roncalli-s-apollo-variete`, jeweils mit Element „Camden Chaos“.
+
+**Befund mit Googles Rich-Results-Test (live und im Code-Modus):**
+
+| Getesteter Inhalt | Ergebnis |
+|---|---|
+| Live-Reihenseite Camden Chaos (EventSeries vollständig, 30 `subEvent` `{ @id, url, name }`) | 30 ungültige Ereignisse |
+| EventSeries mit `subEvent` nur `{ "@id" }` (2 Stück) | 2 ungültige Ereignisse |
+| EventSeries ohne `subEvent` | keine Elemente, keine Fehler |
+| Live-Eventseite mit `superEvent: { "@id" }` (Stand Befund 4) | 2 Ereignisse, eines ungültig |
+| Event mit `superEvent: { "@type": "EventSeries", name, url }` (alte Form) | 1 gültiges Ereignis |
+| Event mit `superEvent: { "@type": "EventSeries", "@id", name, url }` | 1 gültiges Ereignis |
+
+**Folgerung:** Google leitet für einen Knoten **ohne** `@type` unter `subEvent` oder `superEvent` den Typ Event ab. Das gilt
+auch für reine `@id`-Verweise. Google prüft diesen Knoten dann als eigenes Event mit Pflichtfeldern. Eine EventSeries
+**mit** `@type` prüft Google nicht als Event. Die Annahmen aus Prüfung und Umsetzung waren daher falsch:
+
+- Prüfung Befund 4, Abschnitte 1 und 4: „ohne `@type` entsteht kein Event-Knoten“.
+- Docstring der Umsetzung: „Google wertet EventSeries als Event“.
+
+Die 369 Meldungen vom 21.12. kamen damit von den `subEvent`-Knoten, die es schon vor diesem Plan gab. Die EventSeries
+selbst war nicht die Ursache. Befund 4 hat zusätzlich je Termin-Eventseite einer Reihe ein ungültiges Element erzeugt.
+
+**Umsetzung:**
+
+- `web/lib/json-ld.ts`: `superEvent` ist wieder `{ "@type": "EventSeries", "@id", name, url }`, die `@id` bleibt gleich der Reihenseite.
+- `web/lib/listen-json-ld.ts`: `subEvent` entfällt. Die Termine sind auf der Seite sichtbar verlinkt und verweisen über `superEvent` auf die Reihe. Beginn, Ende und Ort der EventSeries bleiben, weil sie die Reihe korrekt beschreiben.
+- Tests angepasst (`json-ld.test.ts`, `seo-a2.test.ts`).
+- Abnahme lokal: `next dev` gegen Live-Daten. Den JSON-LD-Inhalt von Event- und Reihenseite Camden Chaos habe ich im Code-Modus des Rich-Results-Tests geprüft: 1 gültiges Ereignis, 1 gültiger Navigationspfad, keine ungültigen Elemente.
+- Vitest 1.348 grün, tsc und ESLint ohne Befund.

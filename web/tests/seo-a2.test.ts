@@ -71,14 +71,15 @@ describe("Listen-JSON-LD", () => {
     expect(eventListeJsonLd("https://x", "Heute", [{ name: "Start", pfad: "/" }], [])).toHaveLength(1);
   });
 
-  it("EventSeries mit Verweisen per @id", () => {
+  it("EventSeries mit @id, superEvent der Eventseite trägt dieselbe @id", () => {
     const d = reiheJsonLd("https://diesdas.events", { slug: "comedy-zakk", titel: "Comedy im zakk", ort: "zakk" }, [ev(1)])!;
     expect(d).toMatchObject({ "@type": "EventSeries", url: "https://diesdas.events/reihe/comedy-zakk" });
     // Gleiche @id wie der superEvent-Verweis der Eventseiten
     expect(d["@id"]).toBe("https://diesdas.events/reihe/comedy-zakk");
     const termin = eventJsonLd({ ...ev(1), reihe: { slug: "comedy-zakk", titel: "Comedy im zakk" } } as DddEvent, "https://diesdas.events/e", "https://diesdas.events");
-    expect(termin.superEvent).toEqual({ "@id": d["@id"] });
-    expect(d.subEvent).toEqual([{ "@id": "https://diesdas.events/event/musik/event-1", url: "https://diesdas.events/event/musik/event-1", name: "Event 1" }]);
+    expect(termin.superEvent).toMatchObject({ "@type": "EventSeries", "@id": d["@id"] });
+    // Kein subEvent: Knoten ohne @type zählt Google als ungültige Events (Rich-Results-Test 23.12.2026)
+    expect(d).not.toHaveProperty("subEvent");
   });
 
   // Search Console 21.12.2026: „location“ und „startDate“ fehlten auf 369 Reihen-Seiten
@@ -114,7 +115,7 @@ describe("Listen-JSON-LD", () => {
   });
 
   // Cursor-Prüfung Reihen-JSON-LD, Befund 1: abgesagter erster Termin darf nicht der Serienbeginn sein
-  it("abgesagte Termine zählen nicht für Beginn, Ort und Ende, bleiben aber in subEvent", () => {
+  it("abgesagte Termine zählen nicht für Beginn, Ort und Ende", () => {
     const d = reiheJsonLd("https://x", REIHE, [
       termin(1, { datum: "2026-12-22", abgesagt: true, ort: "Anderswo", datum_bis: "2027-12-31" }),
       termin(2, { datum: "2027-01-12", uhrzeit: "18:00" }),
@@ -123,7 +124,6 @@ describe("Listen-JSON-LD", () => {
     expect(d.startDate).toBe("2027-01-12T18:00:00+01:00");
     expect(d.endDate).toBe("2027-02-09");
     expect((d.location as { name: string }).name).toBe("zakk");
-    expect(d.subEvent).toHaveLength(3);
   });
 
   it("nur abgesagte kommende Termine → keine EventSeries", () => {
@@ -151,12 +151,12 @@ describe("Listen-JSON-LD", () => {
     expect(d.location).toEqual({ "@type": "Place", name: "zakk", address: { "@type": "PostalAddress", addressLocality: "Düsseldorf", addressCountry: "DE" } });
   });
 
-  it("subEvent höchstens MAX_LISTE, endDate aus allen Terminen", () => {
-    // Sortiert wie aus reiheLaden (Datum aufsteigend); das späteste Ende liegt hinter der 30er-Kappe von subEvent
+  it("endDate aus allen Terminen, auch jenseits der ersten MAX_LISTE", () => {
+    // Sortiert wie aus reiheLaden (Datum aufsteigend); das späteste Ende liegt hinter den ersten 30 Terminen
     const termine = Array.from({ length: 40 }, (_, i) => termin(i, { datum: `2027-0${Math.floor(i / 28) + 1}-${String((i % 28) + 1).padStart(2, "0")}` }));
     termine.push(termin(99, { datum: "2027-06-30" }));
     const d = reiheJsonLd("https://x", REIHE, termine)!;
-    expect(d.subEvent).toHaveLength(MAX_LISTE);
+    expect(termine.length).toBeGreaterThan(MAX_LISTE);
     expect(d.startDate).toBe("2027-01-01");
     expect(d.endDate).toBe("2027-06-30");
   });
