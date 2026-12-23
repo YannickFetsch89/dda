@@ -32,9 +32,12 @@ Größenziel 150 kB gzip, Sichtung mit echten Daten; d-live-Bilder (.webp) und f
 Schauspielhaus an die Scraper-Sitzung übergeben (Branch `claude/fork-scraper-6874a2`, eigene SQL-Dateien).
 
 ## Nächste Schritte (in dieser Reihenfolge)
-1. 19.12.: Frankreichfest-SQL ausgeführt, Datenschutz-Sätze vom Anwalt genehmigt, Schalter an und gepusht.
-   Abnahme (Plan Abschnitt 6) macht der Auftraggeber auf der Live-Seite; Befunde hier einarbeiten.
-2. Rückweg bei Problemen: `HIGHLIGHTS_AKTIV = false` + Deploy (Daten bleiben, Konto-Route antwortet dann 404).
+1. 22.12.: Umbau „Ausblick zweigeteilt“ (Plan Abschnitt 7b, U1–U8) live: Sprungleiste (`components/ausblick-sprung.tsx`),
+   Highlights immer offen auf dunkler Bühne, Liste mit Überschrift und Filter darunter, Titel „Ausblick & Highlights“.
+   Cursor A9/A10 „pushfähig: ja“. Abnahme durch den Auftraggeber auf der Live-Seite.
+   23.12.: Feinschliff U9/U10 live (Kopf hellgrau, Mehrfachfilter Kategorien × Monate in `lib/ausblick-filter.ts`,
+   Ausblenden per Skript statt CSS-Regeln), Cursor A11/A12 „pushfähig: ja“.
+2. Rückweg bei Problemen: `HIGHLIGHTS_AKTIV = false` + Deploy (Seite wie vor den Highlights).
 3. Später: Schritt 5b nach Freigabe des Kalender-Plans; KI-Schätzung der Kapazität für neue Spielstätten.
 
 ## Offen beim Auftraggeber

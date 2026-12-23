@@ -9,8 +9,8 @@ Liste einzelner Tage („8. November 2026, 4. April, 6. Juni, 19. September und 
 Einzelne Vorstellungen mit Uhrzeit nennt die Website NICHT – die stehen nur im Ticketshop
 tickets.apollo-variete.com, und dessen robots.txt sperrt alles („Disallow: /“). Deshalb:
   - Einzeltage → je Tag ein Termin (Uhrzeit None),
-  - Zeitraum (lange Spielzeit, viele Vorstellungen) → ein Eintrag mit datum = Start (bzw. heute, wenn die Show
-    schon läuft) und datum_bis = Ende.
+  - Zeitraum (lange Spielzeit, viele Vorstellungen) → ein Eintrag mit datum = Start (auch wenn die Show schon läuft,
+    Plan Scraper-Nachlauf E5) und datum_bis = Ende.
 Nennt die Show-Seite keinen künftigen Termin (veraltete Angabe), wird die Datumszeile der Show-Karte in der
 Übersicht genommen – aber nur, wenn sie eindeutig ist (nicht „Bis …“, „Ab …“, „… und weitere Termine“).
 
@@ -184,7 +184,9 @@ def _termine_aus_html(html: str, seiten_url: str, heute: date, enddatum: date,
             start, ende = zeitraum
             if ende < heute or start > enddatum:
                 return []
-            return [_event(max(start, heute), ende)]
+            # Echter Beginn, auch wenn die Show schon läuft (Plan Scraper-Nachlauf E5): mit „heute“ legte jeder Lauf
+            # eine neue Zeile an; laufende Laufzeiten nehmen die Pipeline-Filter seit Plan Ausstellungen 4.2 mit
+            return [_event(start, ende)]
         return [_event(t) for t in tage if heute <= t <= enddatum]
 
     events = _aus_angabe(angabe_el.get_text(" ", strip=True))

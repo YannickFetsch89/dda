@@ -1,10 +1,11 @@
 "use client";
-// Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E1–E6, E12, E14, E15, E20).
+// Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E2–E6, E12, E14, E15, E20; seit 22.12.
+// immer offen auf der dunklen Bühne, Abschnitt 7b). Die Höhe der klebenden Kategorie-Leiste misst components/ausblick-sprung.tsx.
 // Der Server rendert die Stadt-Highlights (für alle gleich, gecacht). Eingeloggt holt der Browser die persönliche
 // Auswahl und die gespeicherte Ansicht über /api/konto/highlights nach (E14). Die Ansicht steht in localStorage und
 // bei Konten zusätzlich im Profil (E15). Der Kalender-Export (E19, E21) kommt mit den Kalender-Bausteinen (Schritt 5b).
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BildImg, useKontoZustand } from "./client";
 import { EventKarte, Icon } from "./karten";
 import { konto } from "./konto";
@@ -77,38 +78,6 @@ function usePersoenlich(): Persoenlich {
     };
   }, [zustand]);
   return zustand === "1" ? p : { art: "aus" };
-}
-
-// ── Klebende Leiste unter Kopf und Kategorie-Leiste (E20) ────────────────────────────────────────────────────────
-
-/**
- * Setzt --hl-oben am Abschnitt: Unterkante der klebenden Kategorie-Leiste (Handy), sonst bleibt --kleben-oben.
- * Eigene Variable, nicht --fb-leiste-h der Guide-Filterleiste (Cursor 16). Die aufgeklappte Leiste (.is-offen) liegt
- * als Ebene darüber und zählt nicht, sonst spränge die Leiste beim Aufklappen.
- */
-function useLeistenHoehe(ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const ziel = ref.current;
-    const nav = document.getElementById("katleiste");
-    if (!ziel || !nav) return;
-    const messen = () => {
-      const stil = getComputedStyle(nav);
-      if (stil.position !== "sticky" || nav.classList.contains("is-offen")) {
-        if (stil.position !== "sticky") ziel.style.removeProperty("--hl-oben");
-        return;
-      }
-      const oben = (parseFloat(stil.top) || 0) + nav.getBoundingClientRect().height;
-      ziel.style.setProperty("--hl-oben", `${Math.round(oben)}px`);
-    };
-    messen();
-    const ro = new ResizeObserver(messen);
-    ro.observe(nav);
-    window.addEventListener("resize", messen);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", messen);
-    };
-  }, [ref]);
 }
 
 // ── Bausteine ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -274,24 +243,8 @@ export function AusblickHighlights({ heute, monate, stadt, band, kontenAktiv }: 
 }) {
   const ansicht = useSyncExternalStore(ansichtAbo, ansichtGespeichert, () => ANSICHT_STANDARD);
   const persoenlich = usePersoenlich();
-  const abschnittRef = useRef<HTMLDetailsElement>(null);
   const planerRef = useRef<HTMLDivElement>(null);
   const [sichtbar, setSichtbar] = useState(monate[0]);
-  useLeistenHoehe(abschnittRef);
-
-  // Direkter Aufruf von /ausblick#highlights (z. B. zurück nach der Anmeldung) oder Klick auf den Chip vor der
-  // Hydrierung: Abschnitt aufklappen (Plan Cursor 20)
-  useEffect(() => {
-    const pruefen = () => {
-      const abschnitt = abschnittRef.current;
-      if (!abschnitt || window.location.hash !== `#${ABSCHNITT_ID}`) return;
-      abschnitt.open = true;
-      abschnitt.scrollIntoView({ block: "start" });
-    };
-    pruefen();
-    window.addEventListener("hashchange", pruefen);
-    return () => window.removeEventListener("hashchange", pruefen);
-  }, []);
 
   const mitGruenden = persoenlich.art === "da";
   const quelle = persoenlich.art === "da" ? persoenlich.monate : stadt;
@@ -353,19 +306,19 @@ export function AusblickHighlights({ heute, monate, stadt, band, kontenAktiv }: 
     if (spalte && planer) planer.scrollTo({ left: spalte.offsetLeft - planer.offsetLeft, behavior: "smooth" });
   };
 
-  const titel = mitGruenden ? "Deine persönlichen Highlights" : "Highlights in Düsseldorf";
+  // Seit dem Umbau 22.12. (Plan 7b, U2/U3) immer offen, auf der dunklen Bühne über die volle Breite
+  const titel = mitGruenden ? "Deine persönlichen Highlights" : "Highlight-Events in Düsseldorf";
   const unter = mitGruenden ? "Große Events der kommenden Monate in Düsseldorf" : "Große Events der kommenden Monate";
 
   return (
-    <details className="hl" id={ABSCHNITT_ID} ref={abschnittRef} data-bleibt-offen="">
-      <summary>
+    <section className="hl" id={ABSCHNITT_ID} aria-labelledby="hl-titel">
+      <div className="hl__kopf">
         <span className="hl__stern" aria-hidden>★</span>
-        <span className="hl__text">
-          <span className="d">{titel}</span>
+        <div className="hl__text">
+          <h2 className="d" id="hl-titel">{titel}</h2>
           <span>{unter}</span>
-        </span>
-        <Icon name="expand_more" className="hl__pfeil" />
-      </summary>
+        </div>
+      </div>
       <div className="hl__inhalt">
         <p className="hl-hinweis">
           {mitGruenden ? (
@@ -420,23 +373,6 @@ export function AusblickHighlights({ heute, monate, stadt, band, kontenAktiv }: 
           <Galerie monate={monate} karten={karten} band={band} heute={heute} mitGruenden={mitGruenden} />
         )}
       </div>
-    </details>
-  );
-}
-
-/** Chip „★ Highlights“ (E1): erster in der Filterreihe, klappt den Abschnitt auf und springt hin. */
-export function HighlightsChip() {
-  const oeffnen = (ev: MouseEvent<HTMLAnchorElement>) => {
-    const abschnitt = document.getElementById(ABSCHNITT_ID) as HTMLDetailsElement | null;
-    if (!abschnitt) return;
-    ev.preventDefault();
-    abschnitt.open = true;
-    abschnitt.scrollIntoView({ behavior: "smooth", block: "start" });
-    abschnitt.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
-  };
-  return (
-    <a href={`#${ABSCHNITT_ID}`} className="chip chip--hl" aria-controls={ABSCHNITT_ID} onClick={oeffnen}>
-      ★ Highlights
-    </a>
+    </section>
   );
 }

@@ -53,6 +53,23 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
 - `data/spielstaetten/kandidaten.csv`: 153 von 409 Zeilen ohne `entscheidung` – gewollt?
 - Clubs: KI-Profile laufen nicht im täglichen Lauf (Plan Z. 80) – gewollt?
 
+## Club-Bilder als eigene Dateien, geschlossene Clubs (Auftrag 23.12.2026)
+- Bilder der Clubs, deren Google-Foto abgelaufen ist, als WebP unter `web/public/ort-bilder/clubs/` (rotieren nicht).
+  Erst GRAF, Smiley, Diamond (Website des Clubs); SQL `database/orte_clubs_bilder_2026-12-23.sql` nach dem Deploy.
+  SQL ausgeführt (3 × ok). Teil 2 (`database/orte_clubs_bilder_2_2026-12-23.sql`, nach dem Deploy): Knight Club,
+  Samy's, Mahiki (Urheber laut Auftraggeber der Club selbst), 102 Club (Foto des Inhabers statt Pressefoto) aus Dateien
+  des Auftraggebers, dazu The Eight (Website) und Nachtresidenz (Facebook des Inhabers); Google-Fotos per Places-API
+  mit Bildvergleich zugeordnet: QUEENZ (KF), Revolution Nachtpalast (Club selbst), Rio Arriba (houzan Taher), R25
+  (Alexander Ries) – Google-Fotos nie als Datei.
+- Rio Arriba (23.12., nur Recherche): eigene Seite „Bar“, visitduesseldorf „Bar“ (auch Tapas/Restaurant), lifeintown
+  „Club-Bar-Lounge“ mit DJ-Clubnights am Wochenende, Mi–So 22–5 Uhr, Tanzkurse; rio-arriba.de nicht erreichbar.
+  Eher Bar mit Club-Abenden. Entscheidung: bleibt Club, Bar-Wertung 6,8 (nicht im Bar-Guide; Vermerk
+  extras.bar_pruefung, nicht ddd_wertung – die überdeckt im Admin den Club-Score), Text mit Bar-Hinweis (SQL Teil 2).
+  Merke: Eine Kneipe/Bar mit Wertung < 7 setzt die Bild-Auswahlseite inaktiv – auch_club-Orte damit nie unter 7 führen.
+- `extras.dauerhaft_geschlossen` (Datum): Club-Seite bleibt mit Hinweis (noindex, ohne Score/Stufe/Programm/JSON-LD),
+  fehlt in Liste, Karte, Stadtteilseiten, Sitemap, „Ähnliche Clubs“ (`istGeschlossen`, lib/clubs.ts). Erster Fall: QUEENZ.
+  Im Admin noch nicht pflegbar (nur per SQL).
+
 ## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
 Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
 `docs/google-fotos-probelauf-2026-12-08.md`: 839 Bilder geprüft, 536 gültig, 240 eindeutig wiederfindbar, 49 mehrdeutig,
@@ -109,6 +126,10 @@ durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufga
 **18.12.: Schritt 4 live (1774635), Schreiblauf gelaufen:** Kandidaten für 122 von 155 Orten gespeichert, 0 Fehler
 (`docs/instagram-handles-schreiblauf-2026-12-18.md`). Offen: Bestätigung im Admin durch den Auftraggeber, dann Abnahme
 (≥ 80 % der Häuser mit ≥ 10 Events mit Handle) und Welle 2 (Guide-Orte, Schritt 5).
+**18.12.: Welle 1 vom Auftraggeber bestätigt.** Danach Läufe über alle aktiven Clubs, Spielstätten, Kneipen ohne Handle
+(`--typen`, Filter „ohne Instagram“, Spalte „Instagram“ in der Orte-Liste): Vorschläge für 111 von 278 Orten
+(Berichte `docs/instagram-handles-{clubs,spielstaetten,kneipen}-2026-12-18.md`). Offen: Bestätigung im Admin; Commit
+97ea4a4 (Vorlagen-Hersteller als Plattform-Konten) noch nicht gepusht; Restaurants/Cafés (Welle 2) noch nicht gelaufen.
 
 ## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
 Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und

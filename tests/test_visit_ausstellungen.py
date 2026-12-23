@@ -131,6 +131,22 @@ class NachladenTest(unittest.TestCase):
         self.assertEqual(ergebnis["https://v/event/a"]["lastmod"], "1")
         self.assertNotIn("firstDate", ergebnis["https://v/event/g"]["roh"])  # funktioniert, bleibt
 
+    def test_grenze_400_je_lauf(self):
+        # Plan Scraper-Nachlauf F2/Schritt 4 (Cursor-Prüfung Schritte 1–4, Befund 2): echte Konstante, 405 geänderte Seiten
+        self.assertEqual(vf.MAX_NEU_JE_LAUF, 400)
+        urls = {f"https://v/event/n{i}": f"{i:04d}" for i in range(405)}
+        sitemap = "<urlset>" + "".join(f"<url><loc>{u}</loc><lastmod>{m}</lastmod></url>" for u, m in urls.items()) + "</urlset>"
+        abrufe = []
+
+        async def abrufen(_client, url):
+            abrufe.append(url)
+            return sitemap if url == vf.SITEMAP_URL else seite(VORLAGE["bierbrauer"]["event"])
+
+        with mock.patch.object(vf, "_abrufen", abrufen), mock.patch.object(vf, "_cache_laden", dict), \
+                mock.patch.object(vf, "_cache_speichern", lambda c: None):
+            asyncio.run(vf.seiten_laden())
+        self.assertEqual(len(abrufe) - 1, 400)
+
     def test_volles_kontingent_laesst_nachladen_trotzdem_zu(self):
         alt_ausstellung = {"name": "A", "category": {"rootlineNames": ["Event", "Ausstellung"]}, "datesCache": [{"date": "x"}]}
         vorhanden = {"https://v/event/a": {"lastmod": "1", "roh": alt_ausstellung}}

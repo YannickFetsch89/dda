@@ -1,6 +1,6 @@
 // Strukturierte Daten (schema.org/Event) für Eventseiten. Gibt immer die echten Daten aus –
 // auch bei abgelaufenen Events wird kein Datum angepasst.
-import { istKostenlos, istOnline } from "./ableitungen";
+import { istKostenlos, istOnline, ortIstOnline } from "./ableitungen";
 import { eventBildUrl } from "./bilder";
 import { symbolbild } from "./symbolbild";
 import { anzeigeTitel } from "./termine";
@@ -71,13 +71,68 @@ function absolut(pfad: string, siteUrl: string): string {
   return /^https?:\/\//i.test(pfad) ? pfad : `${siteUrl}${pfad.startsWith("/") ? "" : "/"}${pfad}`;
 }
 
+/** Nachbarstädte, die Adressen oder Ortsnamen ohne Postleitzahl nennen (Guides decken Neuss und Ratingen ab). */
+const NACHBARSTAEDTE = ["Neuss", "Ratingen", "Meerbusch", "Hilden", "Erkrath", "Mettmann", "Langenfeld", "Monheim", "Kaarst"];
+
+/**
+ * Ortschaft für PostalAddress.addressLocality: „40210 Düsseldorf“ → Düsseldorf, „…, 41460 Neuss“ → Neuss; ohne
+ * Postleitzahl eine genannte Nachbarstadt aus Adresse oder Ortsname, sonst Düsseldorf (Cursor-Prüfung
+ * Reihen-JSON-LD, Befund 5: bisher stand auch bei Neuss/Ratingen immer Düsseldorf).
+ */
+export function ortschaft(e: Pick<DddEvent, "ort" | "adresse">): string {
+  const plz = e.adresse?.match(/\b\d{5}\s+([A-ZÄÖÜ][\p{L}.-]*(?:\s+(?:am|an der|im)\s+[\p{L}.-]+)?)/u);
+  if (plz) {
+    // „Düsseldorf-Bilk“, „Neuss-Holzheim“ → nur die Stadt
+    // ASCII-Schreibweisen („Dusseldorf“, „Duesseldorf“) → Düsseldorf (Cursor-Nachprüfung N1)
+    const [stadt] = plz[1].replace(/^Du(?:e|ü)?sseldorf/, "Düsseldorf").split("-");
+    return stadt === "Düsseldorf" || NACHBARSTAEDTE.includes(stadt) ? stadt : plz[1];
+  }
+  const text = `${e.adresse ?? ""} ${e.ort}`;
+  return NACHBARSTAEDTE.find((stadt) => new RegExp(`\\b${stadt}\\b`).test(text)) ?? "Düsseldorf";
+}
+
+function platzJsonLd(e: DddEvent): Record<string, unknown> {
+  return {
+    "@type": "Place",
+    name: e.ort,
+    address: {
+      "@type": "PostalAddress",
+      ...(e.adresse ? { streetAddress: e.adresse } : {}),
+      addressLocality: ortschaft(e),
+      addressCountry: "DE",
+    },
+  };
+}
+
+/**
+ * schema.org-Ort eines Events: online → VirtualLocation (mit Quell-URL), sonst Place mit Adresse.
+ * Gemeinsam für Eventseite und Reihe (EventSeries braucht für Google ebenfalls `location`, Search Console 21.12.2026).
+ * `saalVorTitel` (Reihe, Cursor-Prüfung Befund 2): schlägt istOnline nur wegen des Titels an („Digital – nicht egal“
+ * in der Zentralbibliothek) und der Termin hat eine Adresse, gilt der Saal – Google verlangt für das Event-Ergebnis
+ * einen Place. Nennt der Ortsname selbst „Online“, bleibt es VirtualLocation.
+ */
+export function ortJsonLd(e: DddEvent, saalVorTitel = false): Record<string, unknown> {
+  if (!istOnline(e) || (saalVorTitel && e.adresse && !ortIstOnline(e.ort))) return platzJsonLd(e);
+  return { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) };
+}
+
+/** URL der Reihenseite – zugleich @id ihrer EventSeries (Eventseiten verweisen per superEvent darauf). */
+export function reiheUrl(siteUrl: string, slug: string): string {
+  return `${siteUrl}/reihe/${encodeURIComponent(slug)}`;
+}
+
+/** Letzter Tag eines Termins: datum_bis bei mehrtägigen Events, sonst der Starttag. */
+export function endTag(e: Pick<DddEvent, "datum" | "datum_bis">): string {
+  return e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
+}
+
 export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Record<string, unknown> {
   const online = istOnline(e);
   const bild = eventBildUrl(e) ?? symbolbild(e);
   const daten: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Event",
-    // @id = URL der Eventseite: Reihen (EventSeries.subEvent) verweisen darauf
+    // @id = URL der Eventseite
     "@id": seitenUrl,
     name: anzeigeTitel(e.titel, e.ort),
     url: seitenUrl,
@@ -86,24 +141,17 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
     eventAttendanceMode: online
       ? "https://schema.org/OnlineEventAttendanceMode"
       : "https://schema.org/OfflineEventAttendanceMode",
-    location: online
-      ? { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) }
-      : {
-          "@type": "Place",
-          name: e.ort,
-          address: {
-            "@type": "PostalAddress",
-            ...(e.adresse ? { streetAddress: e.adresse } : {}),
-            addressLocality: "Düsseldorf",
-            addressCountry: "DE",
-          },
-        },
+    location: ortJsonLd(e),
   };
   // Ende: letzter Tag; bei eintägigen Events der Starttag (Uhrzeit des Endes kennen wir nicht; Search Console 19.11.2026)
   // Ende offen (Plan Ausstellungen 4.8): kein endDate statt des vorläufigen Endes
-  if (!e.ende_offen) daten.endDate = e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
+  if (!e.ende_offen) daten.endDate = endTag(e);
   if (e.reihe) {
-    daten.superEvent = { "@type": "EventSeries", name: e.reihe.titel, url: `${siteUrl}/reihe/${encodeURIComponent(e.reihe.slug)}` };
+    // Mit @type EventSeries (Rich-Results-Test 23.12.2026): ein Knoten OHNE @type unter superEvent – auch ein reiner
+    // @id-Verweis – wertet Google als eigenes Event und meldet „startDate/location fehlt“; mit @type EventSeries wird er
+    // nicht als Event geprüft. @id = URL der Reihenseite (dieselbe @id trägt die EventSeries dort).
+    const url = reiheUrl(siteUrl, e.reihe.slug);
+    daten.superEvent = { "@type": "EventSeries", "@id": url, name: e.reihe.titel, url };
   }
   if (e.beschreibung) daten.description = kurzBeschreibung(e.beschreibung, 500) ?? e.beschreibung;
   if (bild) daten.image = [absolut(bild, siteUrl)];

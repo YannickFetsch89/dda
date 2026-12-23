@@ -24,5 +24,22 @@ class TicketUrlTest(unittest.TestCase):
         self.assertIsNone(tonhalle._ticket_url(section.section, tonhalle.WEBSHOP_URL.replace("webshop.", "www.")))
 
 
+REIHE = """<section class="product_EVENT"><a class="title" href="/selection/event/date?productId=1">Brahms</a>
+<p class="date"><span class="range"><span class="from"><span class="day">Fr 15. Januar 2027</span></span>
+<span class="to"><span class="day">Mo 18. Januar 2027</span></span></span></p>
+<p class="location"><span class="space">Mendelssohn-Saal</span></p></section>"""
+
+
+class ReiheTest(unittest.TestCase):
+    """Plan Scraper-Nachlauf 2026-12-22, E4: Termine einer Reihe sind Einzeltermine, keine Laufzeit."""
+
+    def test_reihe_ohne_datum_bis(self):
+        section = BeautifulSoup(REIHE, "html.parser").section
+        events = tonhalle._event_aus_produkt_section(section, date(2026, 12, 22))
+        self.assertEqual([e["datum"] for e in events], ["2027-01-15", "2027-01-18"])
+        self.assertTrue(all(e["datum_bis"] is None for e in events))
+        self.assertTrue(all(e["ist_wiederkehrend"] for e in events))
+
+
 if __name__ == "__main__":
     unittest.main()
