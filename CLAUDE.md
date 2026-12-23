@@ -332,6 +332,16 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   genehmigt; Abnahme durch den Auftraggeber auf der Live-Seite. Rückweg: Schalter aus + Deploy. Offen: Schritt 5b (Kalender).
   **22.12.: Ausblick zweigeteilt live** (Plan 7b, Cursor „pushfähig: ja“): Sprungleiste, Highlights immer offen auf
   dunkler Bühne, darunter „Alle großen Events, Monat für Monat“ mit Filter; Titel „Ausblick & Highlights: …“.
+  **23.12.: Feinschliff live** (U9/U10, Cursor „pushfähig: ja“): Kopf hellgrau, Filter der Liste mit Mehrfachauswahl
+  für Kategorien und Monate (`?kategorie=a,b&monat=JJJJ-MM,…`).
+- **22.12.: Reihen-Seiten mit vollständiger EventSeries live** (Search Console „Ereignisse“: 369 ungültig, „location“/
+  „startDate“ fehlte; Cursor `docs/cursor-pruefung-reihen-jsonld-2026-12-22.md` „pushfähig: ja“): Beginn, Ende und Ort
+  aus den stattfindenden kommenden Terminen, ohne solche keine EventSeries; `addressLocality` aus der Adresse (Neuss,
+  Ratingen …) auch auf Eventseiten. **23.12.:** `superEvent` der Eventseiten nur noch als `@id`-Verweis auf die Reihe
+  (Befund 4, Cursor „pushfähig: ja“). **23.12. Nachtrag:** Validierung abgelehnt – Ursache waren Knoten ohne `@type`
+  unter `subEvent`/`superEvent` (Google prüft sie als Events, auch reine `@id`-Verweise; Rich-Results-Test). Korrektur:
+  `subEvent` entfällt, `superEvent` wieder mit `@type: EventSeries` + `@id` (Prüfbericht, Nachtrag). Danach Validierung
+  neu starten; Befund 3 (empfohlene Felder, nur Warnungen) später.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis

@@ -1,16 +1,18 @@
 // Daten für den Club-Hub: Clubs (typ = club) plus Orte anderer Hubs mit extras.auch_club (Pitcher, Schlager Cafe …).
 // Sichtbar ist alles, was laut Profil passt (istSichtbarerClub); die Empfehlung zeigt die Stufe A/B/C.
-import { clubProfil, istSichtbarerClub } from "./clubs";
+import { clubProfil, istGeschlossen, istSichtbarerClub } from "./clubs";
 import { clubOrteLaden } from "./orte";
 import type { DddEvent, DddOrt, EventPool } from "./typen";
 
+/** Clubs für Liste, Karte, Zahlen und Verweise – ohne dauerhaft geschlossene. */
 export async function clubsLaden(): Promise<DddOrt[]> {
-  return (await clubOrteLaden()).filter(istSichtbarerClub);
+  return (await clubOrteLaden()).filter((o) => istSichtbarerClub(o) && !istGeschlossen(o));
 }
 
-/** Club für die Detailseite /guides/clubs/[slug] (auch Orte mit auch_club, die eine eigene Haupt-URL haben). */
+/** Club für die Detailseite /guides/clubs/[slug] (auch Orte mit auch_club, die eine eigene Haupt-URL haben).
+ * Auch dauerhaft geschlossene: Die Seite bleibt mit Hinweis erreichbar. */
 export async function clubLaden(slug: string): Promise<DddOrt | null> {
-  return (await clubsLaden()).find((o) => o.slug === slug) ?? null;
+  return (await clubOrteLaden()).find((o) => o.slug === slug && istSichtbarerClub(o)) ?? null;
 }
 
 /** Kommende Events an diesem Ort aus dem Kalender (Abgleich über die gespeicherten Schreibweisen des Orts). */

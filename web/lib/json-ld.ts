@@ -116,6 +116,11 @@ export function ortJsonLd(e: DddEvent, saalVorTitel = false): Record<string, unk
   return { "@type": "VirtualLocation", ...(e.quelle_url ? { url: e.quelle_url } : {}) };
 }
 
+/** URL der Reihenseite – zugleich @id ihrer EventSeries (Eventseiten verweisen per superEvent darauf). */
+export function reiheUrl(siteUrl: string, slug: string): string {
+  return `${siteUrl}/reihe/${encodeURIComponent(slug)}`;
+}
+
 /** Letzter Tag eines Termins: datum_bis bei mehrtägigen Events, sonst der Starttag. */
 export function endTag(e: Pick<DddEvent, "datum" | "datum_bis">): string {
   return e.datum_bis && e.datum_bis > e.datum ? e.datum_bis : e.datum;
@@ -127,7 +132,7 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
   const daten: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Event",
-    // @id = URL der Eventseite: Reihen (EventSeries.subEvent) verweisen darauf
+    // @id = URL der Eventseite
     "@id": seitenUrl,
     name: anzeigeTitel(e.titel, e.ort),
     url: seitenUrl,
@@ -142,7 +147,11 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
   // Ende offen (Plan Ausstellungen 4.8): kein endDate statt des vorläufigen Endes
   if (!e.ende_offen) daten.endDate = endTag(e);
   if (e.reihe) {
-    daten.superEvent = { "@type": "EventSeries", name: e.reihe.titel, url: `${siteUrl}/reihe/${encodeURIComponent(e.reihe.slug)}` };
+    // Mit @type EventSeries (Rich-Results-Test 23.12.2026): ein Knoten OHNE @type unter superEvent – auch ein reiner
+    // @id-Verweis – wertet Google als eigenes Event und meldet „startDate/location fehlt“; mit @type EventSeries wird er
+    // nicht als Event geprüft. @id = URL der Reihenseite (dieselbe @id trägt die EventSeries dort).
+    const url = reiheUrl(siteUrl, e.reihe.slug);
+    daten.superEvent = { "@type": "EventSeries", "@id": url, name: e.reihe.titel, url };
   }
   if (e.beschreibung) daten.description = kurzBeschreibung(e.beschreibung, 500) ?? e.beschreibung;
   if (bild) daten.image = [absolut(bild, siteUrl)];

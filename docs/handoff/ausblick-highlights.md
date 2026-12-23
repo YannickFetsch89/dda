@@ -35,6 +35,8 @@ Schauspielhaus an die Scraper-Sitzung übergeben (Branch `claude/fork-scraper-68
 1. 22.12.: Umbau „Ausblick zweigeteilt“ (Plan Abschnitt 7b, U1–U8) live: Sprungleiste (`components/ausblick-sprung.tsx`),
    Highlights immer offen auf dunkler Bühne, Liste mit Überschrift und Filter darunter, Titel „Ausblick & Highlights“.
    Cursor A9/A10 „pushfähig: ja“. Abnahme durch den Auftraggeber auf der Live-Seite.
+   23.12.: Feinschliff U9/U10 live (Kopf hellgrau, Mehrfachfilter Kategorien × Monate in `lib/ausblick-filter.ts`,
+   Ausblenden per Skript statt CSS-Regeln), Cursor A11/A12 „pushfähig: ja“.
 2. Rückweg bei Problemen: `HIGHLIGHTS_AKTIV = false` + Deploy (Seite wie vor den Highlights).
 3. Später: Schritt 5b nach Freigabe des Kalender-Plans; KI-Schätzung der Kapazität für neue Spielstätten.
 

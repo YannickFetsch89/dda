@@ -218,3 +218,122 @@ pushfähig: ja
   Nachprüfung zu weit gefasst; für das Event-Ergebnis verlangt Google einen Place. Betrifft nur echte Online-Reihen
   (heute eine: KI-Manager/in IHK) und bleibt niedriger Rest.
 - Befund 3 und 4: eigener Schritt (Eventseiten).
+
+## Befund 4 umgesetzt (Claude, 22.12.2026, nach dem Deploy von ac9582c)
+
+- Eventseite: `superEvent` ist nur noch `{ "@id": "<URL der Reihenseite>" }` statt eines eigenen EventSeries-Objekts
+  ohne Datum und Ort (`web/lib/json-ld.ts`, neue Hilfe `reiheUrl`).
+- Reihenseite: die EventSeries trägt dieselbe `@id` (`web/lib/listen-json-ld.ts`).
+- Tests: superEvent-Erwartung angepasst, Test „gleiche @id auf Eventseite und Reihe“. Lokal geprüft an
+  `/event/kultur/1984-dystopie-2-0-central-1-2027-01-14` und `/reihe/1984-dystopie-2-0-central-1`.
+- Befund 3 (empfohlene Felder) bleibt offen.
+
+## Prüfung Befund 4 (23.12.2026)
+
+Geprüft am 23.12.2026, nur gelesen. Commit `a9d199c` („Eventseiten: superEvent nur als @id-Verweis auf die Reihe“) auf `claude/reihen-jsonld`. Elterncommit `80f8d91` ändert nur `CLAUDE.md` (5 Zeilen). Aktueller Hauptbranch `claude/setup-project-structure-5QNOf` steht auf `e89c462` (`origin`). Merge-Basis von `e89c462` und `a9d199c` ist `e89c462`. Der lokale Ref dieses Branchnamens zeigt noch auf `8366b8a`. Diff `e89c462..a9d199c`: 6 Dateien, 34 Einfügungen, 4 Löschungen. Davon betrifft `a9d199c` selbst 5 Dateien, 29 Einfügungen, 4 Löschungen: dieser Bericht (Abschnitt „Befund 4 umgesetzt“), `web/lib/json-ld.ts`, `web/lib/listen-json-ld.ts`, `web/tests/json-ld.test.ts`, `web/tests/seo-a2.test.ts`. Diese Prüfung gilt für `a9d199c`.
+
+Kein Code geändert, nichts committet, nichts gepusht. Arbeitskopie der Prüfung: Worktree auf `a9d199c`. Der Checkout `claude/highlights` blieb unverändert. Der Rich-Results-Test von Google lief nicht gegen eine Live-URL; der Commit ist nicht deployed.
+
+Maßstab: „pushfähig: ja“ nur ohne offene Befunde hoch oder mittel.
+
+### Tests
+
+| Lauf | Ergebnis |
+|---|---|
+| `npm ci` in `web/` | Exit 0, 425 Pakete |
+| `npx next typegen` | Exit 0, Routentypen erzeugt |
+| `npx tsc --noEmit` | Exit 0 |
+| `npx vitest run tests/seo-a2.test.ts tests/json-ld.test.ts` | 2 Dateien, 34 Tests, alle grün |
+
+### 1. Reiner `@id`-Verweis als `superEvent`
+
+Ja, der Verweis ist gültig und legt kein neues Event-Element an.
+
+JSON-LD 1.1: ein Knotenobjekt, das nur `@id` trägt, ist ein Knotenverweis. Es beschreibt die Eigenschaften der Zielentität nicht und setzt keinen Typ. schema.org erwartet für `superEvent` den Typ `Event` (`EventSeries` ist ein `Event`). Das Beispiel auf `https://schema.org/EventSeries` setzt `superEvent` sogar als bloße URL-Zeichenkette auf die `@id` der Reihe, ohne eigenes Objekt.
+
+Die Google-Dokumentation zu Event-Rich-Results verlangt `name`, `startDate` und `location` am Event der Seite. `superEvent` steht dort nicht unter den Pflichtfeldern und kommt in den Beispielen nicht vor. Seit dem 10.05.2021 wertet die Search Console Event-Entitäten auf allen Ebenen. Die gemeldeten Fälle entstehen, wenn ein Knoten `@type` `Event` oder `EventSeries` trägt und Datum oder Ort fehlen. Genau diese Form hatte der bisherige `superEvent`: `{ "@type": "EventSeries", name, url }`.
+
+`eventJsonLd` setzt jetzt nur `{ "@id": reiheUrl(...) }` (`web/lib/json-ld.ts:149–153`). Das Event der Seite behält `@type`, `name`, `startDate` und `location`. Ohne `@type` liest die Auswertung den Verweis nicht als zweites Event mit fehlenden Feldern. Ein `@type` am Verweis wäre nur nötig, wenn Google die Eigenschaft selbst als unvollständiges Event prüfte; die bisherige Live-Zahl der 369 Meldungen passte zu den Reihenseiten, und das schema.org-Beispiel kommt ohne Typ aus. Der reine `@id`-Verweis ist die Form, die Befund 4 vorgeschlagen hat.
+
+### 2. Verweis ohne EventSeries auf der Reihenseite
+
+Kein Problem für die Gültigkeit der Eventseite.
+
+`reiheJsonLd` liefert `null`, wenn kein kommender Termin stattfindet (`web/lib/listen-json-ld.ts:47–49`). Die Reihenseite setzt dann kein JSON-LD-Skript (`web/app/reihe/[slug]/page.tsx:50–51`) und bleibt HTTP 200. Die Eventseite setzt `superEvent`, sobald `e.reihe` gesetzt ist, unabhängig davon, ob die Reihe gerade eine EventSeries ausgibt.
+
+`superEvent` ist für das Event-Ergebnis optional. Die Pflichtfelder stehen am Event der Seite. Google holt fehlende Eigenschaften nicht über die `@id` von der anderen Seite nach; ein Verweis ohne Zielentität ergänzt das Event also nicht und macht es nicht ungültig. Die Ziel-URL existiert weiter. Dasselbe gilt für vergangene Termine einer Reihe ohne kommenden Termin und für Reihen, deren kommende Termine alle abgesagt sind.
+
+Optional für einen späteren Schritt: `superEvent` nur ausgeben, wenn die Reihe eine EventSeries hat. Dafür müsste die Eventseite wissen, ob ein stattfindender kommender Termin existiert. Das ist kein Befund dieses Commits.
+
+### 3. Dieselbe `@id` auf Reihe und Eventseite
+
+Ja, in allen Fällen, die der Code erzeugt.
+
+Beide Seiten bauen die Adresse mit `reiheUrl` (`web/lib/json-ld.ts:119–122`): `` `${siteUrl}/reihe/${encodeURIComponent(slug)}` ``. Die Eventseite setzt `superEvent["@id"]` darüber (`web/lib/json-ld.ts:153`). Die EventSeries setzt `@id` und `url` darüber (`web/lib/listen-json-ld.ts:54–56`). Vorher stand dieselbe Kodierung schon in beiden URL-Zeichenketten; der Commit zieht sie in eine Hilfe. Eventseite und Reihenseite lesen dieselbe `SITE_URL` mit Rückfall `https://diesdas.events`.
+
+`encodeURIComponent` kodiert Umlaute und reservierte Zeichen. Beide Seiten kodieren denselben gespeicherten Slug, deshalb bleiben die `@id` gleich. Die Reihenseite lädt den Slug nach `decodeURIComponent` (`web/app/reihe/[slug]/page.tsx:19` und `41`). Neue Reihen-Slugs kommen aus `_slugify` und `slug_mit_suffix` (`pipeline/slug_generator.py`, `pipeline/reihen_zuordnen.py:97–100`) und enthalten nur `a-z`, `0-9` und Bindestrich. Für diese Zeichen ist `encodeURIComponent` die Identität. Canonical der Reihenseite ist `/reihe/<slug>` ohne Extra-Kodierung (`web/app/reihe/[slug]/page.tsx:27`); bei diesem Zeichenvorrat ist das dieselbe öffentliche URL wie die `@id`. Sitemap und sichtbarer Link der Eventseite kodieren ebenfalls (`web/lib/sitemap-gruppen.ts:233`, `web/app/event/[kategorie]/[slug]/page.tsx:244`).
+
+Die `@id` der Eventseite ist `` `${SITE_URL}${eventPfad(e)}` `` (`web/app/event/[kategorie]/[slug]/page.tsx:102` und `109`, `web/lib/json-ld.ts:136`). `subEvent["@id"]` ist `` `${siteUrl}${eventPfad(e)}` `` (`web/lib/listen-json-ld.ts:66`). `eventPfad` kodiert Kategorie und Slug (`web/lib/pfade.ts:5–7`). Der Test in `seo-a2.test.ts` prüft die Gleichheit für den ASCII-Slug `comedy-zakk`.
+
+### 4. `subEvent` mit `@id`, `url` und `name`
+
+Dieselbe Frage wie unter 1: ohne `@type` entsteht kein Event-Knoten. `subEvent` bleibt `{ "@id", url, name }` (`web/lib/listen-json-ld.ts:62–66`). Der Kommentar dort hält fest, dass Teilobjekte mit `@type: Event` ohne Ort als unvollständige Events gemeldet würden. `name` und `url` ohne Typ machen daraus kein Event. Das schema.org-Beispiel setzt `subEvent` als URL-Zeichenketten. Die 369 Meldungen betrafen die EventSeries der Reihenseite, nicht diese Verweise.
+
+Eine Reduktion auf `{ "@id" }` wäre zur Eventseite symmetrisch und näher am schema.org-Beispiel. Sie ist für diesen Schritt nicht nötig. Die bisherige Form bleibt gültig, und die `@id` trifft die `@id` der Eventseite.
+
+### 5. Andere Stellen
+
+Die alte Form `{ "@type": "EventSeries", name, url }` steht im geprüften Stand in keiner TypeScript- oder Python-Datei mehr. `superEvent` erzeugen nur `eventJsonLd` und die beiden angepassten Tests. `eventJsonLd` ruft nur die Eventseite auf. Social importiert aus `json-ld` nur `preisBetrag`. Sitemap, Admin-SEO und die sichtbaren Reihen-Links bauen Pfade `/reihe/<slug>`, lesen `superEvent` aber nicht. Der Python-Baustein `scraper/utils/jsonld_events.py` liest `subEvent` fremder Quellseiten, nicht das eigene `superEvent`.
+
+### Fazit der Prüfung Befund 4
+
+`a9d199c` setzt Befund 4 so um, wie die erste Prüfung ihn vorgeschlagen hat. Die Eventseite verweist per `@id` auf die Reihenseite, die EventSeries trägt dieselbe `@id`, und das verschachtelte EventSeries-Objekt ohne Datum und Ort entfällt. Die fünf Prüffragen ergeben keinen Befund hoch oder mittel. `subEvent` darf in der bisherigen Form bleiben. Ein Verweis auf eine Reihenseite ohne EventSeries macht das Event der Seite nicht ungültig. Befund 3 (empfohlene Felder) bleibt der offene niedrige Rest aus der Nachprüfung.
+
+pushfähig: ja
+
+## Nachtrag 23.12.2026: Validierung in der Search Console abgelehnt, Ursache `subEvent`/`superEvent` ohne `@type`
+
+**Anlass:** Nach dem Deploy von 5943124 startete der Auftraggeber „Fehlerbehebung überprüfen“. Die Search Console brach
+bei beiden Problemen ab („location“ und „startDate“ fehlen). Sie zeigte dreimal dieselbe Seite
+`/reihe/camden-chaos-roncalli-s-apollo-variete`, jeweils mit Element „Camden Chaos“.
+
+**Befund mit Googles Rich-Results-Test (live und im Code-Modus):**
+
+| Getesteter Inhalt | Ergebnis |
+|---|---|
+| Live-Reihenseite Camden Chaos (EventSeries vollständig, 30 `subEvent` `{ @id, url, name }`) | 30 ungültige Ereignisse |
+| EventSeries mit `subEvent` nur `{ "@id" }` (2 Stück) | 2 ungültige Ereignisse |
+| EventSeries ohne `subEvent` | keine Elemente, keine Fehler |
+| Live-Eventseite mit `superEvent: { "@id" }` (Stand Befund 4) | 2 Ereignisse, eines ungültig |
+| Event mit `superEvent: { "@type": "EventSeries", name, url }` (alte Form) | 1 gültiges Ereignis |
+| Event mit `superEvent: { "@type": "EventSeries", "@id", name, url }` | 1 gültiges Ereignis |
+
+**Folgerung:** Google leitet für einen Knoten **ohne** `@type` unter `subEvent` oder `superEvent` den Typ Event ab. Das gilt
+auch für reine `@id`-Verweise. Google prüft diesen Knoten dann als eigenes Event mit Pflichtfeldern. Eine EventSeries
+**mit** `@type` prüft Google nicht als Event. Die Annahmen aus Prüfung und Umsetzung waren daher falsch:
+
+- Prüfung Befund 4, Abschnitte 1 und 4: „ohne `@type` entsteht kein Event-Knoten“.
+- Docstring der Umsetzung: „Google wertet EventSeries als Event“.
+
+Die 369 Meldungen vom 21.12. kamen damit von den `subEvent`-Knoten, die es schon vor diesem Plan gab. Die EventSeries
+selbst war nicht die Ursache. Befund 4 hat zusätzlich je Termin-Eventseite einer Reihe ein ungültiges Element erzeugt.
+
+**Umsetzung:**
+
+- `web/lib/json-ld.ts`: `superEvent` ist wieder `{ "@type": "EventSeries", "@id", name, url }`, die `@id` bleibt gleich der Reihenseite.
+- `web/lib/listen-json-ld.ts`: `subEvent` entfällt. Die Termine sind auf der Seite sichtbar verlinkt und verweisen über `superEvent` auf die Reihe. Beginn, Ende und Ort der EventSeries bleiben, weil sie die Reihe korrekt beschreiben.
+- Tests angepasst (`json-ld.test.ts`, `seo-a2.test.ts`).
+- Abnahme lokal: `next dev` gegen Live-Daten. Den JSON-LD-Inhalt von Event- und Reihenseite Camden Chaos habe ich im Code-Modus des Rich-Results-Tests geprüft: 1 gültiges Ereignis, 1 gültiger Navigationspfad, keine ungültigen Elemente.
+- Vitest 1.348 grün, tsc und ESLint ohne Befund.
+
+### Prüfung des Nachtrags (23.12.2026)
+
+Cursor hat Commit `29cc8c5` geprüft, gegen die Basis `eb869bf`. Die fünf Prüffragen haben keinen Befund hoch, mittel oder niedrig ergeben:
+
+1. Keine andere Stelle erzeugt noch Knoten ohne `@type` unter Event-Eigenschaften. Es gibt auch keine Event-Knoten ohne `startDate`/`location`. Die Magazin-`mentions` hängen am `Article`.
+2. Die `@id` ist auf beiden Seiten gleich (`reiheUrl`).
+3. `reihe.titel` ist immer gesetzt (Typ, `reiheAus`, Spalte `NOT NULL`).
+4. Durch den Wegfall von `subEvent` gehen keine Informationen verloren.
+5. Die Kommentare passen zum Code und zum Nachtrag.
+
+pushfähig: ja
