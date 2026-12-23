@@ -157,6 +157,7 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 | U2 | Cursor (Umsetzung 5–7) | 1 | mittel | Schritt 7 | Die Zeitfenster-Regel zählt nur künftige Termine; ab 06.03.2027 < 30 Tage, ab 17.03. < 20 Termine → wieder Tageszeilen | behoben: Gedächtnis `data/visitduesseldorf/zeitfenster.json` (im Job per actions/cache behalten): einmal erkannte Seiten bleiben bis zum letzten Termin eine Laufzeit (gleiche Art vorausgesetzt), Beginn = frühester je gesehener Termin; ohne Datei gilt die strenge Regel. Tests (D9) |
 | U2 | Cursor (Umsetzung 5–7) | 2 | niedrig | Schritt 5/6 | Läuft die Ortsnamen-SQL nach der Apollo-SQL, zeigt die PRINZ-Weiterleitung wieder auf die Visit-Vorstellung | behoben: die 4 Apollo-Paare aus `dubletten_ortsname_2026-12-22.sql` genommen (die Apollo-SQL erfasst beide Zeilen); Reihenfolge egal (D10) |
 | U2 | Cursor (Umsetzung 5–7) | 3 | niedrig | Schritt 5 | Plan-Fall Comedy Open Mic fehlt im Test | behoben: Test mit den Titeln der Bestandsprobe |
+| U3 | Cursor (Nachprüfung 5–7) | 1 | niedrig | Schritt 7 | Gedächtnis-Datei mit gültigem JSON, aber kaputtem Eintrag (kein Objekt) → AttributeError, Scraper bricht ab | behoben: `gedaechtnis_laden` behält nur Einträge {url: {"beginn": "JJJJ-MM-TT"}}; Test |
 
 ## Anhang D: Umsetzungsnotizen
 
@@ -186,3 +187,4 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 - 22.12.2026: Schritte 5–7 gebaut (D5–D8), Schritt 8 (Q1 Schritt 0) in Arbeit. SQL: `dubletten_ortsname_2026-12-22.sql`, `apollo_vorstellungen_2026-12-22.sql` (nach dem Push), `titanic_2026-12-22.sql` (nach dem Lauf 25.12.).
 - 22.12.2026: Schritt 8 erledigt: Schritt 0 von Q1 in `docs/plan-ausstellungen-haeuser-2-2026-12-22.md` (Vorschlag: Gerhart-Hauptmann-Haus, Goethe-Museum, Insel Hombroich bauen; OSLM und LVR von Hand; Bilker Bunker und Stadt Ratingen nicht). Weiter nach Freigabe jenes Plans.
 - 23.12.2026: Cursor-Prüfung Umsetzung 5–7 „pushfähig: nein“ (`docs/cursor-pruefung-scraper-nachlauf-schritte-5-7-2026-12-22.md`, 1 mittel, 2 niedrig); alle behoben (D9, D10), Python 1.509 grün. Nachprüfung offen.
+- 23.12.2026: Cursor-Nachprüfung Umsetzung 5–7 „pushfähig: ja“, neue Lücke U3/1 (niedrig) behoben; Python 1.509 grün.

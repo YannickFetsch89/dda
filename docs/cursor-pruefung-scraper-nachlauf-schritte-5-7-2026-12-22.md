@@ -61,3 +61,21 @@ D8 stimmt an Regel, Fixture und SQL: Kulturportal ist mitgenommen, Ketten werden
 Der Ortsname fällt nur im Dublettenvergleich und in der Spielzeit-Zuordnung, nicht in der Adress-Ergänzung. Die neun SQL-Paare passen zu D5. Vorstellungen von VisitDüsseldorf und PRINZ gehen im zweiten Durchgang und in Schritt 4c in die Apollo-Spielzeit; die Uhrzeit steht nur im Hinweis, ein fremder Hinweis und die Redaktion bleiben. Die Apollo-SQL hat 98 Paare, Wächter, 301, Kettenauflösung und Kontrollblock. Die Titanic-Regel greift bei der Fixture und lässt Shows anderer Kategorie als Termine. E2 hält den früheren Beginn. Die Titanic-SQL ist nach dem Lauf wiederholbar und setzt Beginn und Unterkategorie nur ohne Redaktionsschutz.
 
 **pushfähig: nein**
+
+## Nachprüfung
+
+Geprüft am 23.12.2026 auf `claude/fork-scraper-6874a2`, Commit `6cc4c2a`, gegen die Befunde 1–3 oben. Kein Code geändert, keine Datenbank abgefragt, SQL nicht ausgeführt. Die Module `tests.test_titel_ohne_ort`, `tests.test_spielzeit` und `tests.test_visit_zeitfenster` liefen grün (33 Tests).
+
+**Befund 1 ist behoben.** `scrape` lädt das Gedächtnis, gibt es an `events_aus_cache` und speichert nur URLs, die noch im Zwischenspeicher stehen (`scraper/tier1/visitduesseldorf.py:339–343`). Eine bekannte Seite bleibt eine Zeitfenster-Ausstellung, solange `_zeitfenster_art` gilt und noch ein Termin da ist (`:156–167`). `_zeitfenster_events` nimmt als Beginn den früheren von Cache-Tag und gemerktem Beginn (`:184`). Der Test mit 16 Terminen ab 20.03.2027 liefert ohne Gedächtnis 16 Tageszeilen und mit Gedächtnis eine Zeile vom 22.12.2026 bis 04.04.2027 (`tests/test_visit_zeitfenster.py:76–85`). Die Datei liegt unter `data/visitduesseldorf/zeitfenster.json` (`visitduesseldorf.py:129`). Der Scraper-Job behält diesen Ordner per `actions/cache` (`.github/workflows/scrape.yml:90–95`). `git check-ignore` ordnet die Datei `.gitignore:19` (`data/*`) zu. Fehlt die Datei oder ist das JSON kaputt oder kein Objekt, liefert `gedaechtnis_laden` ein leeres Gedächtnis (`:132–138`); dann gilt wieder die strenge Regel. Eine gemerkte Seite mit Kategorie „Show“ bleibt bei `bekannt=True` außerhalb der Regel (`tests/test_visit_zeitfenster.py:87–92`). Seiten, die aus einer vollständigen Sitemap fallen, verschwinden aus dem Zwischenspeicher (`scraper/tier1/visitduesseldorf_fuehrungen.py:479–481`) und damit aus dem Gedächtnis. Ein Netzfehler behält den alten Seitenstand (`:447–448`).
+
+**Befund 2 ist behoben.** `database/dubletten_ortsname_2026-12-22.sql` hat fünf Paare und keine Zeile „Leise rieselt der Schmäh“ (`:4–7`, `:12–31`). Die vier PRINZ-IDs `a06e04d7`, `952c71a3`, `8146fdfa` und `5c3aac8e` und die vier Visit-IDs `70c89879`, `58a8af01`, `52b16d94` und `48660fe6` stehen in `database/apollo_vorstellungen_2026-12-22.sql` (`:99–108`) und zeigen auf die Spielzeit. Keine der fünf übrigen Dubletten-IDs kommt in der Apollo-SQL vor. Die Reihenfolge der beiden Dateien ändert diese Weiterleitungen nicht mehr.
+
+**Befund 3 ist behoben.** `test_comedy_open_mic` prüft „Comedy Open Mic Düsseldorf“ gegen „Comedyflash - Open Mic“ am 13.12.2026: `_titel_passt` ist falsch, `_titel_ohne_ort_passt` und `aehnliches_event` sind wahr (`tests/test_titel_ohne_ort.py:37–43`).
+
+**Anhang B und D.** U2 nennt die drei Befunde und den jeweiligen Fix zutreffend (`docs/plan-scraper-nachlauf-2026-12-22.md:157–159`). D9 beschreibt Datei, Laden, Speichern und das Aufräumen zutreffend (`:173`). Der gemerkte Beginn ist der früheste Tag, den der Scraper selbst gesehen hat; Tage davor, etwa der 02.12., setzt weiter die Titanic-SQL. D10 stimmt: die SQL hat fünf Paare ohne „Leise rieselt der Schmäh“ (`:174`). D5 beschreibt noch die ursprüngliche Probe mit neun Paaren; D10 hält die Kürzung fest. D7 trifft jetzt zu, weil die Dubletten-SQL die Apollo-Zeilen nicht mehr anfasst.
+
+**Neue Lücke, niedrig.** Ist das Gedächtnis gültiges JSON, aber ein Eintrag kein Objekt, etwa `{"url": "2026-12-22"}`, bricht `events_aus_cache` mit `AttributeError` ab (`visitduesseldorf.py:303`). Fehlende und syntaktisch kaputte Dateien sind abgefangen. Der Scraper selbst schreibt Objekte (`:307`). Vorschlag: einen Eintrag ohne Objekt wie einen fehlenden Eintrag behandeln.
+
+Die drei Befunde der ersten Prüfung sind behoben. Die neue Lücke ist niedrig.
+
+**pushfähig: ja**

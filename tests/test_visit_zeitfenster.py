@@ -101,6 +101,12 @@ class Gedaechtnis(unittest.TestCase):
                 self.assertEqual(vd.gedaechtnis_laden(), {})
                 vd.gedaechtnis_speichern({URL: {"beginn": "2026-12-22"}})
                 self.assertEqual(vd.gedaechtnis_laden(), {URL: {"beginn": "2026-12-22"}})
+                # Gültiges JSON, aber kaputte Einträge (Cursor-Nachprüfung): werden verworfen
+                datei.write_text('{"a": 1, "b": {"beginn": 5}, "c": {"beginn": "gestern"}, "%s": {"beginn": "2026-12-22"}}'
+                                 % URL, encoding="utf-8")
+                self.assertEqual(vd.gedaechtnis_laden(), {URL: {"beginn": "2026-12-22"}})
+                datei.write_text("[1, 2]", encoding="utf-8")
+                self.assertEqual(vd.gedaechtnis_laden(), {})
 
 
 if __name__ == "__main__":

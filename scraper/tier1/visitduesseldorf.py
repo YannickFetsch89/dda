@@ -135,7 +135,13 @@ def gedaechtnis_laden() -> dict:
         daten = json.loads(GEDAECHTNIS_DATEI.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
-    return daten if isinstance(daten, dict) else {}
+    if not isinstance(daten, dict):
+        return {}
+    # Nur gültige Einträge {url: {"beginn": "JJJJ-MM-TT"}} – ein kaputter Eintrag bricht sonst den Scraper ab
+    # (Cursor-Nachprüfung Schritte 5–7)
+    return {url: {"beginn": wert["beginn"]} for url, wert in daten.items()
+            if isinstance(url, str) and isinstance(wert, dict) and isinstance(wert.get("beginn"), str)
+            and re.fullmatch(r"\d{4}-\d{2}-\d{2}", wert["beginn"])}
 
 
 def gedaechtnis_speichern(gedaechtnis: dict) -> None:
