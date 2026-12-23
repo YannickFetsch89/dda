@@ -130,7 +130,7 @@ describe("Rahmen (E4)", () => {
   it("Beispieldaten-Hinweis ist restlos entfernt (Auftraggeber 23.12.2026)", () => {
     for (const datei of ["components/rahmen.tsx", "app/layout.tsx", "lib/rahmen-daten.ts", "app/globals.css", "app/admin/admin.css"]) {
       const text = lies(datei);
-      expect(text, datei).not.toMatch(/DatenHinweis|daten-hinweis|beispielHinweis|Vorschau mit Beispieldaten/);
+      expect(text, datei).not.toMatch(/DatenHinweis|daten-hinweis|Daten-Hinweis|beispielHinweis|Beispieldaten-Hinweis|Vorschau mit Beispieldaten/);
     }
   });
 

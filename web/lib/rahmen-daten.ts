@@ -1,4 +1,4 @@
-// Daten des Seitenrahmens (Kopf, Kategorie-Leiste, Fuß, Daten-Hinweis) aus EINER gespeicherten Funktion (Plan
+// Daten des Seitenrahmens (Kopf, Kategorie-Leiste, Fuß) aus EINER gespeicherten Funktion (Plan
 // docs/plan-crawl-geschwindigkeit-2026-12-21.md, E4 „Rahmen im Root-Layout“). Der Rahmen steht auf jeder Seite; liest er
 // die Lader direkt, melden deren kurze Lebensdauern (Pool 1 h, Guide-Zahlen nach Fehler 2 min) an jede gespeicherte
 // Detailseite und verkürzen sie. rahmenDaten() meldet ausdrücklich das Profil „seite“ und liefert nur ein kleines Objekt.

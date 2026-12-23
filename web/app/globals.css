@@ -959,7 +959,6 @@ html[data-app="ios"] { --leiste-unten: 20px; }
 .katbalken span { background: var(--k); }
 .zuordnungs-hinweis { font-size: 13px; color: var(--ddd-text-muted); }
 
-/* Beispieldaten-Hinweis */
 
 /* ---------- Kalender (Datum-Wähler) ---------- */
 .kalender { width: 280px; padding: 8px; }

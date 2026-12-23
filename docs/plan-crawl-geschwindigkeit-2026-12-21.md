@@ -150,7 +150,7 @@ verkürzt (Rahmen, `ErwaehntImMagazin` mit Magazin-`expire` 600, `EventsInDerNae
   dekodierten Slug, Cursor X1) und nach dem Laden die ID-Tags (`event-<id>`/`event-seite-<id>` bzw. `ort-…`). Fehlt der
   Datensatz, liefert sie wie heute den Titel „nicht gefunden“ (`page.tsx` Z. 46, Guide-Details entsprechend) – dieser
   Eintrag trägt den Slug-Tag und wird beim Wiederherstellen mit verworfen.
-- **Rahmen im Root-Layout** (Cursor R1): `DatenHinweis`, `Kopf`, `KategorieLeiste`, `Fuss` (`components/rahmen.tsx`)
+- **Rahmen im Root-Layout** (Cursor R1): `DatenHinweis` (seit 23.12.2026 entfernt, Historie), `Kopf`, `KategorieLeiste`, `Fuss` (`components/rahmen.tsx`)
   lesen nur noch aus **einer** Funktion `rahmenDaten()` mit `"use cache"` und `cacheLife("seite")`, die das kleine
   Ergebnis-Objekt liefert (Wochenzähler je Kategorie, Kostenlos-Zähler, Top-Stadtteile, Guide-Zahlen,
   Hinweis-Kennzeichen).
@@ -273,7 +273,7 @@ Gruppe 1, gemessener Kopf in die Historie.
 - **`rahmenDaten()`** ist die einzige Ausnahme: Es wirft nicht, behält einen weichen Pfad und setzt auch auf dem
   Fehlerpfad ausdrücklich `cacheLife("seite")` (Cursor Runde 5, Prüffrage 3). **Aber keine Beispieldaten im
   gespeicherten Rahmen** (eigene Gesamtprüfung G1): Heute rechnen `Kopf`, `KategorieLeiste` und `Fuss` ihre Zahlen aus
-  `eventPoolLaden()`, und `DatenHinweis` zeigt bei Beispieldaten „Vorschau mit Beispieldaten …“
+  `eventPoolLaden()`, und `DatenHinweis` zeigt bei Beispieldaten „Vorschau mit Beispieldaten …“ *(seit 23.12.2026 entfallen: Hinweis auf Wunsch des Auftraggebers entfernt, Historie)*
   (`components/rahmen.tsx` Z. 30, 134–136, 198–214). Auf Orts-, Guide- und Reihen-Seiten hängt der Hauptdatensatz nicht
   am Pool – fiele nur der Pool aus, würde die Seite mit erfundenen Wochenzahlen und diesem Hinweis gespeichert. Neu:
   Ist der Pool nicht ladbar (Pool-Regel: Beispieldaten oder `fehler`), rechnet `rahmenDaten()` **keinen** Wert aus
@@ -284,7 +284,7 @@ Gruppe 1, gemessener Kopf in die Historie.
   | Kategorien im Kopf-Menü (`Kopf`, Z. 37/51) und im Fuß (Z. 214/230) | Wochenzähler | alle Kategorien (s. o.), im Fuß die ersten sechs |
   | Kostenlos-Zähler (`KategorieLeiste`, Z. 135) | Woche gefiltert | `0` → Eintrag „Kostenlos“ entfällt wie heute bei 0 |
   | Top-Stadtteile (`Fuss`, Z. 212–213) | `pool.events` | leere Liste → nur der feste Link „Alle Stadtteile“ |
-  | Beispieldaten-Hinweis (`DatenHinweis`, Z. 198–209) | `pool.quelle` | nur außerhalb der Produktion (`process.env.NODE_ENV !== "production"`, lokale Vorschau ohne Datenbank) |
+  | Beispieldaten-Hinweis (`DatenHinweis`, Z. 198–209) | `pool.quelle` | ~~nur außerhalb der Produktion~~ entfällt: Hinweis seit 23.12.2026 entfernt (Historie) |
   | Guide-Zahlen (`guideZahlenLaden`) | Ortslisten, nicht der Pool | bleiben, wenn die Ortslisten laden |
   Der Rahmen bekommt die Beispiel-Events also nie zu sehen: `rahmenDaten()` prüft den Pool mit `poolLadbar` **bevor**
   es irgendetwas daraus ableitet. Die nächste Erneuerung (≈ 10 Minuten nach dem nächsten Abruf) bringt die Zahlen
@@ -1210,7 +1210,7 @@ Next-Quelltext. Eingearbeitet in Runde 15:
 | AA2 Test übersieht `kennung`/`slugs`, erfasst Magazin-Lader | niedrig | Parameterliste um `slugs`, `kennung` erweitert; Ausnahmeliste mit Grund (Magazin-Lader, `guideHaeuserLaden`, `eventLaden`) | E4 Test |
 | AA3 „Programm aus Listen“ | niedrig | Satz korrigiert: Programm aus `programmLaden(ids)` mit Einzel-Tags | E5 |
 | AA4 Ziel ohne K4 | niedrig | Ziel nennt K4 | Abschnitt 3 |
-| G1 Rahmen speichert Beispieldaten-Zahlen und „Vorschau mit Beispieldaten“ auf Seiten, deren Hauptdatensatz nicht am Pool hängt | mittel | `rahmenDaten()` liefert bei nicht ladbarem Pool „ohne Zahlen“, Hinweis nur außerhalb der Produktion; Test | E4 Fehler beim Laden |
+| G1 Rahmen speichert Beispieldaten-Zahlen und „Vorschau mit Beispieldaten“ auf Seiten, deren Hauptdatensatz nicht am Pool hängt | mittel | `rahmenDaten()` liefert bei nicht ladbarem Pool „ohne Zahlen“, Hinweis nur außerhalb der Produktion (seit 23.12.2026 ganz entfernt); Test | E4 Fehler beim Laden |
 | G2 Verzeichnis verworfener Tags nur im Arbeitsspeicher: Neustart vergisst gezielte Verwerfung | niedrig | beschrieben und in Kauf genommen (wie F2), Spike Punkt 7 e | E5, Schritt 2 |
 | G3 K3 kleiner als beschrieben (nur Rausgegangen-Events und Saalseiten) | niedrig | K3 präzisiert | E5 |
 | G4 `cacheTag`-Grenzen 128 je Aufruf, 256 Zeichen | niedrig | `programmLaden` setzt Tags in Blöcken ≤ 100, Slug-Tags gekürzt | E5 |
@@ -1829,3 +1829,7 @@ nummeriert (CD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
   `.daten-hinweis` (auch in `admin.css`). Test „Beispieldaten-Hinweis ist restlos entfernt“ in
   `tests/seiten-speicher.test.ts`. Die Tabelle „Rahmen“ in E4 (Zeile Beispieldaten-Hinweis) ist damit gegenstandslos.
   Bei Pool-Fehlern fehlen im Menü weiter nur kurz die Wochenzahlen.
+- **23.12.2026 – Dritte Nachprüfung „pushfähig: ja“** (`docs/cursor-nachpruefung-3-crawl-geschwindigkeit-etappe-a-2026-12-23.md`).
+  CC1 erledigt, Hinweis restlos entfernt. Die niedrigen Reste sind eingearbeitet: CD1 (Kommentare in `rahmen-daten.ts`
+  und `globals.css`, Testmuster um `Daten-Hinweis`/`Beispieldaten-Hinweis` erweitert) und CD2 (E4, Tabelle Rahmen und
+  G1 im Anhang als entfallen markiert).
