@@ -82,7 +82,8 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
   unverändert; `MANUELLE_GENRES` jetzt per Slug. 102 Club bleibt so (Auftraggeber 23.12.).
 - „Empfohlen“ sortiert nach dem genauen Wert aus den Teilwerten (`clubScoreGenau`, zwei Nachkommastellen), bei
   Gleichstand Programm, dann Google-Bewertungen; Stufen A/B/C und Anzeige „9/10“ hängen weiter am ganzzahligen Gesamt.
-- zakk: alle vier Teilwerte als Handwert je 0,5 niedriger (`database/orte_clubs_zakk_2026-12-23.sql`).
+- Handwerte (`database/orte_clubs_handwerte_2026-12-23.sql`): zakk alle vier Teile je 0,5 niedriger; fehlende
+  Szene-/Programmwerte von 12 Clubs (B/C) nach Liste des Auftraggebers; Profil unter 3,0 → 3,0, GRAF Profil 5,0.
 - Club-Kacheln einheitlich 16:9 (vorher A/B 4:3, „Sonstige“ 16:7). SQL `database/orte_clubs_scores_namen_2026-12-23.sql`.
 
 ## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
