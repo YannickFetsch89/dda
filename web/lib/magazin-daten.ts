@@ -100,6 +100,45 @@ export async function beitraegeLadenMitStatus(): Promise<MitStatus<MagazinBeitra
   return { liste: ((data ?? []) as unknown as Zeile[]).map(beitragAus).filter((b): b is MagazinBeitrag => !!b), fehler: false };
 }
 
+/**
+ * Tag der Magazin-Verweise auf Event-Seiten (Plan Crawl-Geschwindigkeit E4). Die Magazin-Routen verwerfen ihn mit 'max'
+ * (Event-Seiten zeigen einen neuen Verweis nach ≈ 10 Minuten), `magazin` weiter mit expire 0 – so macht eine
+ * Veröffentlichung nicht alle gespeicherten Event-Seiten kalt.
+ */
+export const MAGAZIN_VERWEISE_TAG = "magazin-verweise";
+
+/** Für Verweise nötige Felder eines Beitrags (neueste zuerst). */
+export type MagazinVerweis = Pick<MagazinBeitrag, "id" | "slug" | "titel" | "event_ids">;
+
+/**
+ * Beiträge für „Erwähnt im Magazin“ auf Event-Seiten: eigene kleine Abfrage mit eigenem Tag, ruft keinen Lader mit Tag
+ * `magazin` (sonst trüge jede Event-Seite `magazin`). Fehler → leer (Nebenblock), kurz gespeichert; der kurze Takt
+ * bleibt innerhalb der gespeicherten Event-Seite (E4).
+ */
+export async function magazinVerweiseLaden(): Promise<MagazinVerweis[]> {
+  "use cache";
+  cacheLife(MAGAZIN_CACHE);
+  cacheTag(MAGAZIN_VERWEISE_TAG);
+  const client = leseClient();
+  if (!client) {
+    cacheLife(FEHLER_CACHE);
+    return [];
+  }
+  const { data, error } = await client
+    .from("magazin_oeffentlich")
+    .select("id, slug, titel, event_ids")
+    .order("veroeffentlicht_am", { ascending: false })
+    .limit(500);
+  if (error) {
+    console.error(`Magazin: Verweise konnten nicht geladen werden: ${error.message}`);
+    cacheLife(FEHLER_CACHE);
+    return [];
+  }
+  return ((data ?? []) as unknown as Zeile[])
+    .filter((z) => typeof z.slug === "string" && typeof z.titel === "string")
+    .map((z) => ({ id: String(z.id), slug: z.slug as string, titel: z.titel as string, event_ids: liste<unknown>(z.event_ids).map(String) }));
+}
+
 /** Ein veröffentlichter Beitrag. null = nicht (mehr) sichtbar oder Fehler. */
 export async function beitragLaden(slug: string): Promise<MagazinBeitrag | null> {
   "use cache";

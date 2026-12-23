@@ -87,6 +87,25 @@ async function eventDaten(): Promise<{ zuordnung: EventZuordnung }> {
   return { zuordnung };
 }
 
+/** Größe der Startmenge je umgestellter Route (Plan Crawl-Geschwindigkeit E2, Schritt 2 Punkt 12). */
+export const STARTMENGE_MAX = 50;
+
+/** Erste Einträge einer Event-Liste der Sitemap (schon nach Termin sortiert) als Parameter der Event-Route. */
+export function eventStartmengeAus(events: DddEvent[], max = STARTMENGE_MAX): { kategorie: string; slug: string }[] {
+  return events.filter((e) => !!e.slug).slice(0, max).map((e) => ({ kategorie: e.kategorie, slug: e.slug! }));
+}
+
+/**
+ * Startmenge der Event-Route (generateStaticParams, E2): die nächsten Events aus DERSELBEN Zuordnung wie die Teil-Sitemap
+ * `events` – sonst entstünden beim Build Seiten unter Adressen, die der Proxy weiterleitet. Kein Ersatz-Satz: nicht
+ * ladbar → wirft, der Build scheitert, die laufende Website bleibt (Cursor N4).
+ */
+export async function eventStartmenge(): Promise<{ kategorie: string; slug: string }[]> {
+  const satz = eventStartmengeAus((await eventDaten()).zuordnung.events);
+  if (!satz.length) throw new SitemapLadeFehler("Startmenge der Event-Seiten leer");
+  return satz;
+}
+
 const eventEintrag = (e: DddEvent): SitemapEintrag => ({ url: eventUrl(SITE_URL, e), ...mit(juengstesInhalt([e])) });
 
 async function seiten(): Promise<SitemapEintrag[]> {

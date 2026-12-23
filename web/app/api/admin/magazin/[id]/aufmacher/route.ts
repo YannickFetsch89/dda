@@ -20,7 +20,7 @@ import {
 import { schalterLesen, workflowStarten } from "@/lib/admin/github";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { BUCKET } from "@/lib/magazin-bild-speicher";
-import { MAGAZIN_CACHE_TAG } from "@/lib/magazin-daten";
+import { MAGAZIN_CACHE_TAG, MAGAZIN_VERWEISE_TAG } from "@/lib/magazin-daten";
 import { dienstClient } from "@/lib/supabase-server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -56,6 +56,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/magaz
     };
     const fertig = (daten: unknown) => {
       revalidateTag(MAGAZIN_CACHE_TAG, { expire: 0 });
+      // Verweise auf gespeicherten Event-Seiten: nur 'max' (Plan Crawl-Geschwindigkeit E4)
+      revalidateTag(MAGAZIN_VERWEISE_TAG, "max");
       return adminAntwort(200, { ok: true, ergebnis: daten }, setCookies);
     };
 

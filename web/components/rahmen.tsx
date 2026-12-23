@@ -4,15 +4,16 @@ import { KopfNav, LeisteVerhalten, ThemeToggle } from "./client";
 import { LEISTE_GUIDES_SKRIPT } from "@/lib/leiste-skript";
 import { Icon } from "./karten";
 import { katStil } from "@/lib/kategorien";
-import { eventPoolLaden } from "@/lib/daten";
-import { filtern, istKostenlos, kategorieZaehlen, leisteKategorien, stadtteileZaehlen } from "@/lib/ableitungen";
-import { ZEITRAUM_OPTIONEN, plusTage } from "@/lib/datum";
+import { leisteKategorien } from "@/lib/ableitungen";
+import { ZEITRAUM_OPTIONEN } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
 import { stadtteilPfad } from "@/lib/landing";
 import { FACEBOOK_URL, INSTAGRAM_URL, MAGAZIN_VERLINKT, SOCIAL_PROFILE_VERLINKT, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
 import { kontenAktiv } from "@/lib/konto/konfig";
 import { LEISTEN_GUIDES } from "@/lib/guide-hubs";
-import { guideZahlenLaden } from "@/lib/guide-zahlen";
+// Alle Zahlen des Rahmens kommen aus EINER gespeicherten Funktion (Plan Crawl-Geschwindigkeit E4) – hier keine Lader
+// direkt aufrufen, sonst verkürzen sie die Lebensdauer jeder gespeicherten Detailseite (Test seiten-speicher.test.ts).
+import { rahmenDaten } from "@/lib/rahmen-daten";
 
 // Adresse für "Event melden" – vor dem Livegang prüfen
 export const KONTAKT_MAIL = "hallo@diesdas.events";
@@ -25,16 +26,9 @@ export function Wortmarke({ gross = false }: { gross?: boolean }) {
   );
 }
 
-/** Events der kommenden 7 Tage je Kategorie – dieselbe Zählung für Leiste, Kopf-Menü und Fußzeile */
-async function wochenZaehler() {
-  const pool = await eventPoolLaden();
-  const woche = filtern(pool.events, { von: pool.heute, bis: plusTage(pool.heute, 6) });
-  return { woche, zaehler: kategorieZaehlen(woche) };
-}
-
 export async function Kopf() {
   // Menü „Events“ am Desktop: Kategorien ohne Events ausblenden wie in der Leiste (Auftraggeber 17.12.2026)
-  const { zaehler } = await wochenZaehler();
+  const { zaehler } = await rahmenDaten();
   return (
     <header className="kopf">
       <div className="container kopf__inner">
@@ -131,10 +125,8 @@ export async function Kopf() {
 }
 
 export async function KategorieLeiste() {
-  // Zählwerte für die kommenden 7 Tage
-  const { woche, zaehler } = await wochenZaehler();
-  const gratis = woche.filter(istKostenlos).length;
-  const guideZahlen = await guideZahlenLaden();
+  // Zählwerte für die kommenden 7 Tage (dieselbe Zählung für Leiste, Kopf-Menü und Fußzeile)
+  const { zaehler, gratis, guideZahlen } = await rahmenDaten();
   // Leiste nach Mockup-Variante 3 (Auftraggeber 27.11.2026, docs/mockups/leiste-events-guides.html): unter 1200 px
   // senkrecht „EVENTS“ und „GUIDES“; beim Runterscrollen klappt sie auf die zwei goldenen Wörter ein
   // (LeisteVerhalten in client.tsx). Am Desktop bleibt die Chip-Reihe der Kategorien wie bisher.
@@ -196,23 +188,8 @@ export async function KategorieLeiste() {
   );
 }
 
-export async function DatenHinweis() {
-  const pool = await eventPoolLaden();
-  if (pool.quelle !== "beispiel") return null;
-  return (
-    <div className="daten-hinweis" role="status">
-      <div className="container">
-        <Icon name="info" />
-        Vorschau mit Beispieldaten – die Supabase-Verbindung ist nicht konfiguriert oder nicht erreichbar.
-      </div>
-    </div>
-  );
-}
-
 export async function Fuss() {
-  const pool = await eventPoolLaden();
-  const top = stadtteileZaehlen(pool.events).slice(0, 5);
-  const { zaehler } = await wochenZaehler();
+  const { zaehler, topStadtteile: top } = await rahmenDaten();
   return (
     <footer className="fuss">
       <div className="container fuss__raster">
@@ -237,9 +214,9 @@ export async function Fuss() {
         </div>
         <div className="fuss__spalte">
           <b>Stadtteile</b>
-          {top.filter((s) => stadtteilPfad(s.name)).map((s) => (
-            <Link key={s.name} href={stadtteilPfad(s.name)!}>
-              {stadtteilName(s.name)}
+          {top.filter((name) => stadtteilPfad(name)).map((name) => (
+            <Link key={name} href={stadtteilPfad(name)!}>
+              {stadtteilName(name)}
             </Link>
           ))}
           <Link href="/stadtteile">Alle Stadtteile</Link>

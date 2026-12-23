@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   typescript: nextOrdner === ".next" ? {} : { tsconfigPath: `tsconfig${nextOrdner}.json` },
   cacheComponents: true,
   partialPrefetching: true,
+  // Gespeicherte Detailseiten (Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md, E4): nach 10 Minuten im Hintergrund
+  // neu, verworfen erst nach 14 Tagen – ein seltener Abruf (Google) bekommt die gespeicherte Fassung sofort.
+  // Antwort-Kopf: s-maxage=600, stale-while-revalidate=1209000.
+  cacheLife: {
+    seite: { stale: 300, revalidate: 600, expire: 1209600 },
+  },
+  // Eigener Seiten-Speicher (E15): der Datei-Speicher von Next plus fehlende .rsc-Datei und gespeicherte Tag-Liste –
+  // sonst rendert Next 16.4.6 gespeicherte Seiten nach Neustart oder Verdrängung neu (Begründung in cache-speicher.cjs).
+  cacheHandler: require.resolve("./cache-speicher.cjs"),
   // HSTS (SEO-/GEO-Plan, Maßnahme 10): Browser rufen die Domain ein Jahr lang nur noch per HTTPS auf.
   // Hier statt in nginx, weil der verwaltete Server keinen Zugriff auf die nginx-Konfiguration erlaubt.
   // includeSubDomains: alle Subdomains (www, admin) sprechen HTTPS – neue Subdomains brauchen ein Zertifikat.
@@ -69,6 +78,13 @@ const nextConfig: NextConfig = {
         source: "/ort-bilder/:pfad*",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
       },
+      // Karten-Daten (50-MB-Kartendatei, Schriften, Symbole): einen Tag im Browser cachen statt max-age=0 (Plan
+      // Crawl-Geschwindigkeit E6). Dateinamen ohne Prüfsumme, daher kein immutable. Bewusst NICHT der MapLibre-Worker
+      // (/karte/maplibre-gl-worker.mjs): Er wird bei jedem Build neu kopiert und muss zur Version im Bundle passen.
+      ...["/karte/region.pmtiles", "/karte/fonts/:pfad*", "/karte/sprites/:pfad*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      })),
     ];
   },
   // Der Restaurant-Guide ist von /restaurants nach /guides/restaurants-cafes umgezogen (Design-Handoff v2)

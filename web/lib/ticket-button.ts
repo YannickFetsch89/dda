@@ -6,6 +6,7 @@ import { EVENTS_CACHE_TAG } from "./daten";
 import { sichereUrl } from "./orte";
 import { RAUSGEGANGEN, TICKETVERKAUF, rangGespeichert } from "./quellen-rang";
 import { leseClient } from "./supabase-server";
+import { eventTag } from "./seiten-speicher";
 
 export interface QuellenEintrag {
   name: string;
@@ -58,6 +59,8 @@ export function quellenLesen(wert: unknown): QuellenEintrag[] {
 /** Quellenliste eines Events (Spalte `quellen`, Plan 4.3). Fehler oder fehlende Spalte → leere Liste. */
 export async function eventQuellenLaden(eventId: string): Promise<QuellenEintrag[]> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  cacheTag(eventTag(eventId)); // K1: Dublette gibt Quellen ans behaltene Event
   cacheTag(EVENTS_CACHE_TAG);
   const client = leseClient();
   if (!client) {

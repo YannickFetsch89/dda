@@ -6,6 +6,7 @@ import beispiel from "./beispiel-events.json";
 import { kategorieAusDb } from "./kategorien";
 import { heuteBerlin, plusTage, tageZwischen, wochenende } from "./datum";
 import { buendeln } from "./termine";
+import { eventTag, slugTag } from "./seiten-speicher";
 import type { DddEvent, EventPool } from "./typen";
 
 /** Cache-Tag aller Event-Loader (Plan Admin-Dashboard 4.4) */
@@ -263,20 +264,36 @@ function beispielEvents(heute: string, jetzt: Date): DddEvent[] {
   });
 }
 
+/** Takt eines Pools nach einem Lesefehler (Plan Crawl-Geschwindigkeit, E16): nur kurz speichern. */
+export const POOL_FEHLER_TAKT = { stale: 30, revalidate: 60, expire: 120 } as const;
+
+/**
+ * Takt nach einem Pool-Fehler: kurz, wenn die Datenbank eingerichtet ist (vorübergehender Fehler, z. B. die
+ * Zeitgrenze von Supabase beim kalten Start); normal ohne Zugangsdaten (lokal ist das eine Einstellung – mit dem
+ * kurzen Takt bräche `next build` ab, vgl. sensibelIdsLaden).
+ */
+function poolFehlerTakt(normal: { stale: number; revalidate: number; expire: number }): void {
+  cacheLife(supabaseClient() ? POOL_FEHLER_TAKT : normal);
+}
+
 export async function eventPoolLaden(): Promise<EventPool> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   // Admin-Bereich leert diesen Tag nach jeder Event-Änderung (Plan Admin-Dashboard 4.4, revalidateTag mit expire: 0)
   cacheTag(EVENTS_CACHE_TAG);
+  const normal = { stale: 300, revalidate: 600, expire: 3600 };
 
   const jetzt = new Date();
   const heute = heuteBerlin(jetzt);
   try {
     const alle = await ausSupabaseLaden(heute);
+    cacheLife(normal);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "supabase", fehler: null };
   } catch (err) {
     const fehler = err instanceof Error ? err.message : String(err);
     console.warn(`Events konnten nicht geladen werden, nutze Beispieldaten: ${fehler}`);
+    // Beispieldaten nur kurz speichern (E16): sonst lieferten neue Event-Seiten bis zu 10 Minuten 500 (Pool-Regel)
+    // und die übrigen Seiten zeigten so lange Beispieldaten
+    poolFehlerTakt(normal);
     const alle = beispielEvents(heute, jetzt);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "beispiel", fehler };
   }
@@ -299,17 +316,19 @@ export function istFern(datum: string, heute: string): boolean {
  */
 export async function fernPoolLaden(): Promise<EventPool> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
   cacheTag(EVENTS_CACHE_TAG);
+  const normal = { stale: 300, revalidate: 900, expire: 3600 };
 
   const jetzt = new Date();
   const heute = heuteBerlin(jetzt);
   try {
     const alle = await ausSupabaseLaden(plusTage(heute, FERN_AB_TAG), plusTage(heute, FERN_BIS_TAG), true);
+    cacheLife(normal);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "supabase", fehler: null };
   } catch (err) {
     const fehler = err instanceof Error ? err.message : String(err);
     console.warn(`Fernpool konnte nicht geladen werden (leer): ${fehler}`);
+    poolFehlerTakt(normal); // E16, wie eventPoolLaden
     return { heute, jetzt: jetzt.toISOString(), events: [], alle: [], quelle: "supabase", fehler };
   }
 }
@@ -354,6 +373,35 @@ export async function eventLaden(kennung: string): Promise<DddEvent | null> {
 }
 
 /**
+ * Einzel-Lader der gespeicherten Event-Seite (Plan Crawl-Geschwindigkeit E5): genau die Einzelabfrage aus eventLaden
+ * (gleiche Spalten über mitSpalten, normalisieren, `abgelehnt = false`, Slug bzw. UUID für Altlinks), ohne den Umweg
+ * über den Pool. Unterscheidet „nicht gefunden“ (null) von „nicht ladbar“ (wirft: kein Client, Abfragefehler) – sonst
+ * entstünde bei einem Datenbankfehler eine gespeicherte 404-Seite (E4).
+ * Tags: Slug-Tag als erste Anweisung (auch ein gespeichertes null trägt ihn, Wiederherstellen im Admin), nach dem
+ * Laden `event-<id>` (Admin-Änderung an genau diesem Event).
+ */
+export async function eventEinzelnLaden(kennung: string): Promise<DddEvent | null> {
+  "use cache";
+  cacheTag(slugTag("event", kennung));
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  cacheTag(EVENTS_CACHE_TAG);
+
+  const client = supabaseClient();
+  if (!client) throw new Error("Event nicht ladbar: SUPABASE_URL / SUPABASE_KEY fehlen");
+  const istUuid = /^[0-9a-f-]{36}$/i.test(kennung);
+  const laden = (spalten: string) => {
+    const query = client.from("events").select(spalten).eq("abgelehnt", false);
+    return istUuid ? query.eq("id", kennung).maybeSingle() : query.eq("slug", kennung).maybeSingle();
+  };
+  const { data, error } = await mitSpalten(laden);
+  if (error) throw new Error(`Event ${kennung} nicht ladbar: ${error.message}`);
+  if (!data) return null;
+  const e = normalisieren(data as unknown as Zeile);
+  cacheTag(eventTag(e.id));
+  return e;
+}
+
+/**
  * IDs der Sensibel-Menge (event_sensibel) für Seiten, die sie abziehen (Wochenend-Satz, Plan Social 2a F31).
  * Zwischengespeichert wie der Pool. Nicht lesbar → null, nur kurz gespeichert (Cursor-Prüfung 2a): die Seite lässt
  * den Satz dann weg, statt eine zu hohe Zahl zu zeigen.
@@ -366,7 +414,12 @@ export async function sensibelIdsLaden(): Promise<string[] | null> {
     return null;
   };
   const db = dienstClient();
-  if (!db) return kurz();
+  // Ohne Dienst-Schlüssel (lokal) ist das eine Einstellung, kein vorübergehender Fehler: normal lang speichern. Mit dem
+  // kurzen Takt wertet `next build` /wochenende als ungespeicherte Daten und bricht ab (Plan Crawl-Geschwindigkeit, Schritt 0).
+  if (!db) {
+    cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+    return null;
+  }
   const ids: string[] = [];
   for (let von = 0; ; von += 1000) {
     const { data, error } = await db.from("event_sensibel").select("event_id").range(von, von + 999);
