@@ -3,7 +3,7 @@
 // wochenend_slot), werden hier heuristisch berechnet.
 import { KATEGORIEN } from "./kategorien";
 import { BEZIRKE, OHNE_ZUORDNUNG, bezirkVon } from "./stadtteile";
-import { findetStatt, heuteBerlin, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
+import { findetStatt, heuteBerlin, istGanztaegig, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
 import { basisTitel, norm } from "./termine";
 import { sucheTrifft } from "./suche";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
@@ -20,6 +20,11 @@ const ONLINE = /\b(online|webinar|livestream|live.?stream|virtuell|digital|zoom|
 
 export function istOnline(e: DddEvent): boolean {
   return ONLINE.test(e.ort) || ONLINE.test(e.titel);
+}
+
+/** Nennt der Ortsname selbst „online“ o. Ä.? (Ohne Titel – „Digital – nicht egal“ in der Zentralbibliothek ist ein Saal.) */
+export function ortIstOnline(ort: string): boolean {
+  return ONLINE.test(ort);
 }
 
 function hash(text: string): number {
@@ -350,10 +355,16 @@ export function wochenendProgramm(pool: EventPool, vergangene: DddEvent[] = []) 
     ] as const
   ).map(([name, kurz, tag]) => {
     const quelle = tag < pool.heute ? frueher : aktiv;
-    const tagesEvents = filtern(quelle, { von: tag, bis: tag, mitLanglaeufern: true }).filter(
-      (e) => e.uhrzeit && (breite(e, k) ?? 0) >= 1 && amFokustag(e, tag),
-    );
+    const anTag = filtern(quelle, { von: tag, bis: tag, mitLanglaeufern: true });
+    const tagesEvents = anTag.filter((e) => e.uhrzeit && (breite(e, k) ?? 0) >= 1 && amFokustag(e, tag));
     const auswahl = vielfaeltig(tagesEvents, WOCHENEND_TIPPS[kurz], benutzt, vergleich).sort(nachZeit);
+    // Ganztägige Langläufer (Ausstellungen, Plan Ausstellungen 4.7, Nr. 16): erst die Termine mit Uhrzeit; ist danach
+    // ein Platz frei, höchstens einer ans Ende – ohne Fokustag, ohne Uhrzeit-Punkte. `benutzt` sperrt ihn für die
+    // übrigen Wochenendtage, volle Tage bleiben bei den Terminen.
+    if (auswahl.length < WOCHENEND_TIPPS[kurz]) {
+      const ganztaegig = anTag.filter((e) => istLanglaeufer(e) && istGanztaegig(e) && (breite(e, k) ?? 0) >= 1);
+      auswahl.push(...vielfaeltig(ganztaegig, 1, benutzt, vergleich));
+    }
     auswahl.forEach((e) => benutzt.add(e.id));
     return { name, kurz, tag, events: auswahl, vergangen: tag < pool.heute };
   });
@@ -438,13 +449,28 @@ export const ZUGPFERD_ORTE = [
   "kommödchen",
   "merkur spiel-arena",
   "psd bank dome",
+  // Highlights E22 (a): Open-Air-Gelände für Großkonzerte, beide Schreibweisen der Quellen
+  "open air park",
+  "messeparkplatz p1",
 ] as const;
 
 /** Erstes Wort hinter einem Zugpferd-Eintrag, das ein anderes Lokal meint („Tonhalle Terrace“, „Capitol Theater - Club Saal“). */
 const NEBENORTE = new Set(["terrace", "terrasse", "café", "cafe", "club", "bar", "tiefgarage"]);
 
-/** Titel, die unabhängig vom Ort Zugpferd sind. CSD mit derselben Ausnahme wie lib/symbolbild.ts („Pride and Prejudice“). */
-export const ZUGPFERD_TITEL = /rheinkirmes|japan-?tag|nacht der museen|\bcsd\b|\bpride\b(?!\s*(?:and|&)\s+prejudice)|christopher street/i;
+/**
+ * Titel, die unabhängig vom Ort Zugpferd sind. CSD mit derselben Ausnahme wie lib/symbolbild.ts („Pride and Prejudice“).
+ * Große Stadtereignisse aus Plan Highlights E22 (b): nur verankerte Phrasen – nicht „Marathon“, „Rosenmontag“,
+ * „Lichterfest“ oder „Festival“ allein (Lauftreffs, Karnevalssitzungen, kleine Feste).
+ */
+export const ZUGPFERD_TITEL = new RegExp(
+  [
+    "rheinkirmes", "japan-?tag", "nacht der museen", "\\bcsd\\b", "\\bpride\\b(?!\\s*(?:and|&)\\s+prejudice)", "christopher street",
+    "\\bfrankreichfest\\b", "\\brosenmontagszug\\b", "düsseldorf[-\\s]?marathon", "schützenfest\\s+neuss",
+    "neusser\\s+bürger[-\\s]?schützenfest", "lichterfest\\b.*\\bbenrath", "benrather\\s+lichterfest", "\\bbücherbummel\\b",
+    "henkel[-\\s]?renntag", "\\bopen\\s+source\\s+festival\\b", "\\bdüsseldorf\\s+festival\\b",
+  ].join("|"),
+  "i",
+);
 
 /** Orte, die für viele Häuser stehen: keine Serien-Regel 3, keine Ort-Eindeutigkeit in den Plätzen (Abschnitt 6). */
 export const SAMMELORTE = new Set(["düsseldorf", "stadtbüchereien düsseldorf"]);
@@ -470,6 +496,11 @@ const OMU_OV = /\bomu\b|\bov\b/i;
 const SZENE = /jam[- ]?session|\bjam\b|open[- ]?stage|open[- ]?mic|karaoke/i;
 /** Formate, die an einem Zugpferd-Ort höchstens Stufe 2 bekommen (Titel oder Ort). */
 const KLEINFORMAT = /workshop|atelier|foyer/i;
+
+/** Kleinformat: Mitmach-Kategorie oder Workshop/Atelier/Foyer in Titel oder Ort (auch für große Häuser, Highlights E23). */
+export function istKleinformat(e: DddEvent): boolean {
+  return e.kategorie === "community" || KLEINFORMAT.test(e.titel) || KLEINFORMAT.test(e.ort);
+}
 const HEIMSPIEL = /fortuna|\bdeg\b|düsseldorfer eg|psd bank dome|merkur spiel-?arena/i;
 // Linke Wortgrenze per Rückschau (\b kennt keine Umlaute): „Republic Viewing“ und „profan shop“ treffen nicht
 // Rechte Grenze bei Viewing und Shop („Fan Shopping“ trifft nicht); „Auswärtsfahrt“ soll treffen, daher dort offen
@@ -532,8 +563,7 @@ export function grundstufe(e: DddEvent): 1 | 2 | 3 {
   const nebenveranstaltung = KEIN_HEIMSPIEL.test(e.titel) || KEIN_HEIMSPIEL.test(e.ort);
   const ortTreffer = !nebenveranstaltung && istZugpferdOrt(e.ort);
   if (ortTreffer || ZUGPFERD_TITEL.test(e.titel) || istHeimspiel(e)) {
-    const kleinformat = e.kategorie === "community" || KLEINFORMAT.test(e.titel) || KLEINFORMAT.test(e.ort);
-    return ortTreffer && kleinformat ? 2 : 3;
+    return ortTreffer && istKleinformat(e) ? 2 : 3;
   }
   return SZENE.test(e.titel) ? 1 : 2;
 }
@@ -873,7 +903,8 @@ export function wochenendZahlen(pool: EventPool, stichtag: string, sensibel: Rea
     .sort((a, b) => b.anzahl - a.anzahl || a.kategorie.localeCompare(b.kategorie));
   const beispiele = wochenendProgramm({ ...pool, heute: stichtag })
     .filter((t) => !t.vergangen)
-    .map((t) => t.events.find((e) => !e.abgesagt && !sensibel.has(e.id)))
+    // Nur Termine mit Uhrzeit: ganztägige Ausstellungen aus den Tipps nicht in „Wochenende in Zahlen“ (Plan Ausstellungen 4.7)
+    .map((t) => t.events.find((e) => e.uhrzeit && !e.abgesagt && !sensibel.has(e.id)))
     .filter((e): e is DddEvent => !!e)
     .slice(0, 3);
   return { von: z.von, bis: z.bis, alle, gesamt: alle.length, balken, beispiele };

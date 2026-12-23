@@ -35,6 +35,11 @@ interface Ort extends Omit<GuideOrt, "club"> {
   qualitaets_score: number | null;
   ddd_wertung?: number | null;
   sortierung: number | null;
+  /** Ortsgröße (Highlights im Ausblick, E10); undefined: Spalten fehlen noch (SQL nicht ausgeführt) */
+  kapazitaet?: number | null;
+  kapazitaet_klasse?: string | null;
+  kapazitaet_quelle?: string | null;
+  kapazitaet_quelle_url?: string | null;
   aktiv: boolean | null;
   parent_id: string | null;
   aktualisiert_am: string | null;
@@ -83,7 +88,8 @@ interface Daten {
 const KOPF = { "Content-Type": "application/json" };
 const TYP_TEXT = new Map(ORT_TYPEN.map((t) => [t.wert as string, t.text]));
 
-const FELDER: { feld: keyof Ort; text: string; lang?: boolean; liste?: string }[] = [
+// nurMitSpalte: Feld nur zeigen und senden, wenn die Spalte geladen wurde (neue Spalten vor dem SQL)
+const FELDER: { feld: keyof Ort; text: string; lang?: boolean; liste?: string; nurMitSpalte?: boolean }[] = [
   { feld: "name", text: "Name" },
   { feld: "untertitel", text: "Untertitel" },
   { feld: "adresse", text: "Adresse" },
@@ -95,6 +101,10 @@ const FELDER: { feld: keyof Ort; text: string; lang?: boolean; liste?: string }[
   { feld: "instagram", text: "Instagram" },
   { feld: "preis_niveau", text: "Preisniveau (€, €€, €€€)" },
   { feld: "sortierung", text: "Sortierung" },
+  { feld: "kapazitaet", text: "Kapazität (Personen, ungefähr)", nurMitSpalte: true },
+  { feld: "kapazitaet_klasse", text: "Größenklasse (S, M, L, XL; leer bei Kino/Museum)", nurMitSpalte: true },
+  { feld: "kapazitaet_quelle", text: "Kapazität: belegt oder geschätzt", nurMitSpalte: true },
+  { feld: "kapazitaet_quelle_url", text: "Beleg der Kapazität (https-Adresse)", nurMitSpalte: true },
   { feld: "highlight", text: "Highlight", lang: true },
   { feld: "oeffnungszeiten", text: "Öffnungszeiten", lang: true },
   { feld: "beschreibung", text: "Beschreibung", lang: true },
@@ -200,6 +210,7 @@ export function OrtBearbeiten() {
     const norm = (w: unknown) => (w === null || w === undefined ? "" : String(w).trim());
     const felder: Record<string, unknown> = {};
     for (const t of FELDER) {
+      if (t.nurMitSpalte && o[t.feld] === undefined) continue;
       if (t.feld === "beschreibung" && o.typ === "spielstaette") continue;
       if (CSV_FELDER[o.typ]?.felder.includes(t.feld)) continue; // kommt aus der CSV des Imports (gesperrt)
       const neu = String(f.get(t.feld) ?? "");
@@ -317,7 +328,7 @@ export function OrtBearbeiten() {
 
       <form className="admin-karte admin-formular" onSubmit={stammdatenSpeichern} key={`s-${o.aktualisiert_am}`}>
         <h2 className="admin-feld--breit">Stammdaten</h2>
-        {FELDER.map((t) => {
+        {FELDER.filter((t) => !(t.nurMitSpalte && o[t.feld] === undefined)).map((t) => {
           const csv = CSV_FELDER[o.typ]?.felder.includes(t.feld) ? CSV_FELDER[o.typ].quelle : null;
           const gesperrt = (t.feld === "beschreibung" && istSpielstaette) || !!csv;
           const wert = o[t.feld] === null || o[t.feld] === undefined ? "" : String(o[t.feld]);

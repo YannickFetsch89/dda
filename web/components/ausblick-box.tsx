@@ -4,11 +4,23 @@
 import Link from "next/link";
 import { Icon, KompaktKarte } from "@/components/karten";
 import { Reihe } from "@/components/client";
-import { ausblickBox, ausblickLaden } from "@/lib/ausblick";
+import { AUSBLICK_BOX, ausblickBox, ausblickLaden } from "@/lib/ausblick";
+import { highlightsJeMonat, ohneSensible, stadtHighlightEintraege } from "@/lib/highlights";
+import { sensibleIdsLaden } from "@/lib/highlights-sensibel";
+import { HIGHLIGHTS_AKTIV } from "@/lib/schalter";
+import { ortKlassenLaden } from "@/lib/spielstaetten-daten";
 
 export async function AusblickStartBox() {
   const { heute, eintraege } = await ausblickLaden();
-  const auswahl = ausblickBox(eintraege).map((x) => x.e);
+  // Mit Highlights (Plan docs/plan-ausblick-highlights-2026-12-18.md, E17): aus den Stadt-Highlights, nach Highlight-Wert,
+  // weiter je Haus einer und über die Monate verteilt
+  // ohne sensible Events (Cursor-Prüfung Befund 1); ist die Sensibel-Menge nicht lesbar, Box wie bisher
+  const sensibleIds = HIGHLIGHTS_AKTIV ? await sensibleIdsLaden() : null;
+  const sensibel = sensibleIds ? new Set(sensibleIds) : null;
+  const kandidaten = sensibel
+    ? stadtHighlightEintraege(highlightsJeMonat(ohneSensible(eintraege, sensibel), new Map(await ortKlassenLaden()), heute))
+    : eintraege;
+  const auswahl = ausblickBox(kandidaten, AUSBLICK_BOX, !sensibel, heute).map((x) => x.e);
   if (!auswahl.length) return null;
   return (
     <section className="sektion" aria-labelledby="ausblick-start-titel">

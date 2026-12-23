@@ -330,13 +330,16 @@ def auswahl_holen(slot: str, tag: date, schluessel: str | None, beitrag_id: str 
 # ── Folien (Typen wie web/lib/social/folien.tsx) ───────────────────────────────────────────────────
 
 def event_folie(e: dict, kicker: str | None = None, layout: str | None = None) -> dict:
-    """Event-Folie; datum und ort sind zugleich der Stand für die Vorab-Prüfung (E7). url/ort_instagram nur für den Job."""
+    """Event-Folie; datum und ort sind zugleich der Stand für die Vorab-Prüfung (E7). url/ort_instagram nur für den Job.
+    ganztaegig (nur wenn wahr): die Folie schreibt „ganztägig“ statt einer Uhrzeit (Plan Ausstellungen 4.7)."""
     f = {
         "art": "event", "event_id": e["id"], "kicker": kicker, "kategorie": e.get("kategorie") or "sonstiges",
         "titel": e["titel"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
         "ort": e["ort"], "warum": None, "gratis": bool(e.get("gratis")), "preis": e.get("preis"), "bild": e["bild"],
         "url": e.get("url"), "ort_instagram": e.get("ort_instagram"),
     }
+    if e.get("ganztaegig") is True:
+        f["ganztaegig"] = True
     if layout:
         f["layout"] = layout
         f["aufhaenger"] = None
@@ -344,9 +347,12 @@ def event_folie(e: dict, kicker: str | None = None, layout: str | None = None) -
 
 
 def _stand(e: dict) -> dict:
-    """Stand-Daten eines eingebetteten Events (F1a)"""
-    return {"event_id": e["id"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
-            "ort": e["ort"]}
+    """Stand-Daten eines eingebetteten Events (F1a); ganztaegig nur, wenn wahr (Plan Ausstellungen 4.7)"""
+    stand = {"event_id": e["id"], "datum": e["datum"], "uhrzeit": (e.get("uhrzeit") or None) and str(e["uhrzeit"])[:5],
+             "ort": e["ort"]}
+    if e.get("ganztaegig") is True:
+        stand["ganztaegig"] = True
+    return stand
 
 
 def _freitag(tag: date) -> date:
@@ -673,7 +679,9 @@ Regeln (verbindlich):
   (z. B. „Sa 6.12.“, „6. Dezember“, „20 Uhr“). Keine Uhrzeit nennen, wenn das Event keine hat.
 - KEINE Links und KEINE Webadressen, auch nicht diesdas.events – die Links setzt das System selbst.
 - KEINE Hashtags – die setzt das System selbst.
-- @-Erwähnungen nur mit den Handles aus ort_instagram, höchstens 3, und nur wenn es passt.
+- @-Erwähnungen nur mit den Handles aus ort_instagram, höchstens so viele wie max_erwaehnungen. Erwähne ein Haus
+  dort, wo es im Text ohnehin vorkommt (z. B. „im @haus“ statt „im Haus“), jedes höchstens einmal. Kein Block mit
+  Erwähnungen am Ende des Textes.
 - caption_ig: Text für Instagram. caption_fb: derselbe Inhalt für Facebook, ohne @-Erwähnungen.
 - warum: je Event eine Zeile „Warum hin?“, höchstens 80 Zeichen, ohne Datum, ohne Preis, ohne Emojis.
 - aufhaenger: nur wenn das Format einen verlangt, sonst leerer String. Höchstens 60 Zeichen, eine Frage oder ein
@@ -742,7 +750,8 @@ def eingabe_bauen(t: Termin, events: list[dict], beitrag_titel: str | None, hinw
     felder = ("id", "titel", "datum", "datum_bis", "uhrzeit", "ort", "kategorie", "gratis", "preis",
               "beschreibung_kurz", "ort_instagram")
     d: dict[str, Any] = {"slot": t.slot, "serie": t.serie or "klassisch", "posttag": t.tag.isoformat(),
-                         "beitrag_titel": beitrag_titel, "events": [_event_eingabe(e, felder) for e in events]}
+                         "beitrag_titel": beitrag_titel, "max_erwaehnungen": handles_max(t),
+                         "events": [_event_eingabe(e, felder) for e in events]}
     if zahlen:
         d["zahlen"] = {"gesamt": zahlen.get("gesamt"), "balken": zahlen.get("balken")}
     if hinweise:
@@ -788,7 +797,13 @@ AUSVERKAUFT = re.compile(r"ausverkauft|restlos|letzte tickets|letzte karten|rest
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF]")
 IG_MAX, IG_HASHTAGS_MAX, FB_MAX = 2200, 30, 5000
 ZIEL_ZEICHEN = {"tipp-woche": 600, "reel-wochenende": 600, "zahlen": 700}  # sonst 1000 (Karussell mit Event-Zeilen)
-HANDLES_MAX = 3
+HANDLES_MAX = 3  # Einzeltipp (Feed); Karussell und Reel: HANDLES_MAX_MEHR (Plan Erwähnungen M3)
+HANDLES_MAX_MEHR = 5
+
+
+def handles_max(t: Termin) -> int:
+    """Höchstzahl fremder @-Erwähnungen je Caption (M3): Einzelbild 3, Karussell und Reel 5."""
+    return HANDLES_MAX if t.typ == "feed" else HANDLES_MAX_MEHR
 WARUM_MAX = 80
 
 
@@ -856,15 +871,18 @@ def pruefen(t: Termin, events: list[dict], text_ig: str, text_fb: str, warum: li
     # Hashtags setzt nur das System
     if HASHTAG.search(text_ig) or HASHTAG.search(text_fb):
         meldungen.append("Hashtag im Text (die Hashtags setzt das System)")
-    # @-Erwähnungen nur aus orte.instagram, höchstens 3
+    # @-Erwähnungen nur auf Instagram, nur aus orte.instagram, höchstens 3 (Einzeltipp) bzw. 5 (Karussell, Reel)
     handles = {str(e.get("ort_instagram") or "").lower() for e in events if e.get("ort_instagram")} | {EIGENES_PROFIL}
-    for name, text in (("Instagram", text_ig), ("Facebook", text_fb)):
-        genannt = [h.lower().rstrip(".") for h in HANDLE.findall(text)]
-        fremd = sorted({h for h in genannt if h not in handles})
-        if fremd:
-            meldungen.append(f"{name}: @-Erwähnung nicht aus den Orten: {', '.join('@' + h for h in fremd)}")
-        if len([h for h in genannt if h != EIGENES_PROFIL]) > HANDLES_MAX:
-            meldungen.append(f"{name}: mehr als {HANDLES_MAX} @-Erwähnungen")
+    genannt = [h.lower().rstrip(".") for h in HANDLE.findall(text_ig)]
+    fremd = sorted({h for h in genannt if h not in handles})
+    if fremd:
+        meldungen.append(f"Instagram: @-Erwähnung nicht aus den Orten: {', '.join('@' + h for h in fremd)}")
+    if len([h for h in genannt if h != EIGENES_PROFIL]) > handles_max(t):
+        meldungen.append(f"Instagram: mehr als {handles_max(t)} @-Erwähnungen")
+    # Facebook verlinkt keine Instagram-Profile: dort gar keine fremden @-Erwähnungen (Cursor-Prüfung Erwähnungen, Befund 1)
+    fb_handles = sorted({h.lower().rstrip(".") for h in HANDLE.findall(text_fb)} - {EIGENES_PROFIL})
+    if fb_handles:
+        meldungen.append(f"Facebook: keine @-Erwähnungen ({', '.join('@' + h for h in fb_handles)})")
     # Clickbait, Verfügbarkeit, Preise
     if CLICKBAIT.search(alles):
         meldungen.append(f"Clickbait: „{CLICKBAIT.search(alles).group(0)}“")

@@ -25,6 +25,16 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Firmenadresse (Uniflucht über AllEvents.in) aussortieren – Stufe 1 Regel 6 „Reiseangebot“ in `pipeline/gebiet.py`
   (nur Sammelquellen), Stufe 2 Frage „REISE“ in `pipeline/categorizer.py` (blendet aus, Warnzeile im Log). Notaus
   `REISE_FILTER_AUS` / `REISE_KI_AUS`. 19 Reisen im Bestand von Hand ausgeblendet. Neue Reiseanbieter → `REISE_ANBIETER`.
+- **Titelvergleich ohne reine Ortsteile** (22.12., Anlass: 8 Adress-Vorschläge „Rather Kreuzweg 106“ für Schatzsuchen,
+  Lesung, KD-Anleger – vom Auftraggeber abgelehnt): VisitDüsseldorf-Titel „Titanic: … | Düsseldorf | …“ (Story Hall)
+  hatten den Teil „Düsseldorf“, der als einzelnes langes Wort zu jedem Titel mit „Düsseldorf“ passte
+  (`_teile_passen`). Jetzt fallen Titelteile nur aus Stadt-/Stadtteilnamen weg (`_ORTS_WOERTER` in
+  `pipeline/deduplication.py`); ob Teile verglichen werden, zählt weiter vor dem Wegfall. Bestand ab 01.12.: 825
+  Titelpaare passen nicht mehr (alle falsch, Stichprobe der 10 mit gemeinsamen Wörtern: verschiedene Events), keine neuen.
+  Wirkt auf Adress-Ergänzung und Dubletten. Tests `tests/test_titel_ortsangabe.py`. Cursor
+  (`docs/cursor-pruefung-titelvergleich-ortsangabe-2026-12-22.md`) „pushfähig: ja“, Befund 1 (Stockum, Niederkassel,
+  Reisholz fehlten in `PLZ_STADTTEIL`) behoben: vollständige Liste `ALLE_STADTTEILE` in `stadtteil_mapper.py`, Test
+  gleicht sie mit `web/lib/stadtteile.ts` ab. Nicht gepusht.
 
 ## Befund aus der Bestandsaufnahme (Auftraggeber beantwortet das in dieser Sitzung)
 - **Kunstpalast und Meetup:** am 10.12. vom Auftraggeber im Admin abgeschaltet (stehen weiter in `QUELLEN`, laufen als
@@ -48,6 +58,24 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   Cursor-Prüfung, dann Q1–Q6). Die W7-Ausnahme für Ausstellungen entfällt damit (W7 wird spannenbewusst, Plan 4.3).
 
 ## Nächste Schritte
+
+- **Bilder d-live und Preis Schauspielhaus (19.12., Auftrag der Hauptsitzung) – live seit 19.12. (Deploy 50483638252 ok),
+  beide SQL ausgeführt; d-live 202/202 auf .webp, Stichprobe 12/12 Bilder über /bild/event 200.** Nach dem Lauf am 20.12.
+  prüfen: Schauspielhaus „kostenlos“ nur bei Frei-Terminen (Klima Café, Move it!, Theaterbar …).
+  d-live liefert Bilder jetzt als `.webp` statt `.jpg`/`.png` (gleicher Hash); alle 202 kommenden Zeilen hatten tote
+  Adressen, weil die Anreicherung ein vorhandenes Bild nie ersetzte. Neu: Bildadresse der Hauptquelle wird erneuert
+  (`_gleiche_hauptquelle` in `database/client.py`, gleicher `quelle_name` und `quelle_url`, Feldschutz gilt). Bestand:
+  `database/dlive_bilder_webp_2026-12-19.sql` (sofort ausführbar). Schauspielhaus: nacktes „frei“ im Text des ganzen
+  Spieltags machte 57 Termine „kostenlos“ (Hobbit wegen „Freies Training“); jetzt zählt `.performance__priceinfotext`
+  der Vorstellung, Textregel nur noch eindeutig (`_KOSTENLOS`). Bestand: `database/schauspielhaus_preis_kostenlos_2026-12-19.sql`
+  (am 19.12. ausgeführt, vor dem Deploy). Tests `tests/test_bild_und_preis_2026_12_19.py`. Cursor „pushfähig: ja“,
+  Befund 39 (Kontrolle nur direkt nach Teil 2) im SQL-Kopf vermerkt (`docs/cursor-pruefung-dlive-bilder-schauspielhaus-preis-2026-12-19.md`). Müllzeilen Schauspielhaus (19.12., live seit 19.12., Deploy 50491671545):
+  Container nur noch `.performance` (vorher `[class*='performance']`, 812 statt 32 Container → „0211. 36 99 11“ aus dem
+  Touchtour-Hinweis), quelle_url nur Termin-Seiten des Spielplans (`_ist_terminseite`), ohne eigene Seite die
+  Monatsseite (HALBZEIT!, VOM RAUM ZUM SPIEL); „Die Tür“ 28.01. wird nicht mehr verschluckt. Bestand:
+  `database/schauspielhaus_muellzeilen_2026-12-19.sql` (Müllzeile 410, zwei Links gerichtet); am 19.12. ausgeführt, Kontrolle ok).
+  Cursor `docs/cursor-pruefung-schauspielhaus-muellzeilen-2026-12-19.md`: „pushfähig: nein“, Befund 40 (Monatslauf verwarf
+  den zweiten Termin mit derselben Monatsseite) behoben – Monatslauf nutzt `_deduplizieren`; Nachprüfung „pushfähig: ja“.
 00. Scraper-Takt repariert (17.12., live 61a8236): Der Anstoß für den 15.12. kam erst am 16.12. 00:56 UTC, die alte
    Regel „Unix-Tag durch 3 teilbar“ übersprang ihn (W5, letzter Lauf 12.12.). `scrape.yml`, Job `rhythmus`: läuft jetzt,
    wenn der letzte Pipeline-Lauf (Erfolg/Fehler/Zeitüberschreitung, über die GitHub-API) ≥ 3 Kalendertage (UTC)
@@ -59,9 +87,54 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 0. Plan Ausstellungen (`docs/plan-ausstellungen-2026-12-10.md`): **freigegeben 18.12.**, Cursor-Runden 1–6 geprüft,
    Q1–Q7, Nr. 16, 24, 29–31 entschieden. Schritt 0 erledigt (Anhang C). **Schritt 1 + 2 gebaut, nicht gepusht;
    Cursor-Prüfung der Umsetzung erledigt (`docs/cursor-pruefung-ausstellungen-umsetzung-1-2-2026-12-18.md`), Nr. 32–38
-   behoben, zweite Nachprüfung „pushfähig: ja“; am 18.12. auf den Hauptbranch gepusht (Deploy).** Als Nächstes:
-   „Quelle testen“ Kunstsammlung (nur mit OK), Abnahme Schritt 2: 4 Ausstellungen, zweiter Lauf ohne neue Zeile;
-   danach Schritt 3 (Stadtbüchereien). Schritt 1:
+   behoben, zweite Nachprüfung „pushfähig: ja“; am 18.12. auf den Hauptbranch gepusht (Deploy).** „Quelle testen“
+   Kunstsammlung 18.12. (Run 50304836655): 4 Ausstellungen mit echtem Beginn und Haus (Marc, Playground K20; Schütte,
+   Phillips K21), „K21 Sammlung“ übersprungen, keine Detailseite fehlte; dazu 132 Kalendertermine. **Nach dem Lauf am
+   20.12. prüfen:** 4 neue Zeilen mit datum_bis, ein weiterer Lauf legt keine zweite an. **Schritt 3 live** (Stadtbüchereien: 11 Ausstellungen mit Spanne; JSON-LD-Regel für Kunsthalle/Filmmuseum/Büchereien;
+   D12: Eintageszeile des Hauses wird Laufzeit, gleiche Quell-Seite trennt nicht, keine Tageszeilen-Uhrzeit auf
+   Ausstellungen) – Cursor-Prüfung „pushfähig: ja“ ohne Befunde; am 18.12. auf den Hauptbranch gepusht (Deploy ok). Nach dem Lauf
+   am 20.12. prüfen: 11 Bücherei-Ausstellungen mit datum_bis, die drei Zeilen mit fremder Uhrzeit ohne Uhrzeit. **Schritt 4 (Kulturportal) gebaut, nicht gepusht** (laufende Ausstellungen mit Ende bleiben; derzeit 0 betroffen).
+   **Schritt 5 gebaut, nicht gepusht** (D14–D18 im Plan-Anhang D): VisitDüsseldorf fasst Ausstellungen zu einer Zeile
+   mit Öffnungszeiten (`uhrzeit_hinweis`) zusammen (18 von 25 Seiten, Vernissagen bleiben Termine), Rausgegangen-Kopien
+   gehen im Lauf und beim Speichern in die Ausstellung des Hauses, Ausstellung und Termin mit Uhrzeit werden nie
+   zusammengeführt. **Achtung D15:** visitduesseldorf.de hat am 18.12. nachmittags das Seitenformat geändert (Attribut
+   `data-tb-detail-event` ohne `datesCache`, volles JSON im Vue-Element `tb-w-event-detail`). Der Live-Code liest nur
+   das Attribut → neu geladene Seiten ohne Termine; der Branch liest beide Formate und lädt so gelesene Seiten nach.
+   Cursor-Prüfung Schritt 4+5 „pushfähig: ja“, keine Befunde (`docs/cursor-pruefung-ausstellungen-schritt-4-5-2026-12-18.md`).
+   **Schritt 4+5 am 18.12. auf den Hauptbranch gepusht (Deploy 50367745637 ok, Website 200).** Nach dem Lauf am 20.12.:
+   Bierbrauer als eine Zeile mit Öffnungszeiten, Log „Seiten nachgeladen“ ansehen; dann nach dem ersten Lauf
+   `database/ausstellungen_visit_tageszeilen_2026-12-18.sql` (Auftraggeber, Teil 1 ansehen, dann Teil 2 + Kontrolle). Danach Schritt 6, Schritt 7
+   (Altzeilen der Kunstsammlung). **Lauf 20.12. geprüft (21.12.):** Kunstsammlung 4 Zeilen mit Spanne, Bücherei 10,
+   Schauspielhaus „kostenlos“ nur bei Frei-Terminen, „Die Tür“ 28.01. da, keine Zeile ohne Terminseite. VisitDüsseldorf:
+   „0 von 19 Seiten nachgeladen“ – 204 geänderte Seiten füllten das Kontingent 200; Bierbrauer steht noch als 11
+   Tageszeilen. **Die Tageszeilen-SQL erst, wenn Bierbrauer als eine Zeile mit datum_bis da ist.** „Thomas Schütte“ und
+   „Julia Phillips“ (K21) stehen als Unterkategorie „Lesungen“ (falsch; im Admin oder mit Schritt 7 korrigieren).
+   **Schritt 6 gebaut, nicht gepusht (21.12.):** `/ausstellungen`, „ganztägig“ (Spalte `events.ganztaegig`, SQL
+   `database/ganztaegig_2026-12-21.sql` **vor dem Deploy**), Wochenend-Tipps (ein ganztägiger Langläufer auf freiem Platz),
+   Social/„Wochenende in Zahlen“ ohne ihn, Admin-Auswahl automatisch/ja/nein, Meldungs-Mail und Folien mit dem Wort.
+   Notizen D19–D23 und Cursor-Prüfauftrag im Plan-Anhang D „Schritt 6“. Cursor 21.12. „pushfähig: nein“ (Nr. 41 vergangene Wochenendtage, Nr. 42 Rückgängig) – beide behoben, Nachprüfung „pushfähig: ja“. **Live seit 21.12.** (SQL ganztaegig ausgeführt, Push f471270, Deploy 50776219719 ok; `/ausstellungen` 200 mit Franz Marc, Sitemap-Eintrag). **Tageszeilen-SQL am 21.12. ausgeführt:** traf nur die 3 Bücherei-Ausstellungen mit VisitDüsseldorf in `quellen` (92 Tageszeilen → 301, Vernissage 02.03. bleibt). Bierbrauer hat noch keine Spanne und blieb unberührt (11 Tageszeilen) – die SQL nach einem Lauf, der ihn als Spanne speichert, noch einmal ausführen (wiederholbar). **Schritt 7 gebaut (21.12.):** `database/ausstellungen_aufraeumen_2026-12-21.sql` – 104 vergangene Altzeilen der vier Kunstsammlung-Ausstellungen (72 eigene, 32 von Rausgegangen/VisitDüsseldorf/Kulturportal mit gleichem Titel) → ausgeblendet + 301, Unterkategorie Schütte/Phillips → „ausstellungen“ (D24/D25). **Am 21.12. ausgeführt** (Kontrolle 4× ok, 104 Weiterleitungen, live 301 geprüft); Cursor nachträglich „pushfähig: nein“ (Nr. 43 Titelregel ohne Ort, Nr. 44 Kontrolle unvollständig) – in der SQL-Datei behoben; Nachprüfung und Gesamtprüfung „pushfähig: ja“, Nr. 45 (Hausregel) und Nr. 46 („läuft bis“ am Eröffnungstag) behoben und gepusht. Teil 2 muss nicht erneut laufen. **Plan Ausstellungen damit umgesetzt**; offen nur: Tageszeilen-SQL erneut, sobald Bierbrauer als Spanne da ist; Unterkategorie-Prompt mit Laufzeit (D26), „ganztägig“ aus den Scrapern (D27: Hombroich, OSLM, Craft Studio, RSH) und ISO-Uhrzeit (D28) am 21.12. live. Vorgerendert (echte Daten): 10 laufende,
+   3 kommende Ausstellungen, Franz Marc bis 24.01. **Prüfung 21.12. (Selbstprüfung + Cursor-Gesamtprüfung,
+   Befunde 49–55, D29–D32 im Plan):** Schritt 5 wirkte live nicht – das Visit-Nachladen kam bei 200+ geänderten Seiten
+   nie dran (≈ 14 Ausstellungen als Tageszeilen: Substantial Changes, Gregor Schneider, Porzellan van Meeteren, GYM …).
+   Behoben (D29: bis 30 Seiten Vorrang), dazu „ganztägig“ nicht mehr automatisch bei Konzertreihen/Bühne (D30),
+   D26-Hinweis nur bei Kultur (D31), Kunstpalast wie die JSON-LD-Häuser (D32). **Gebaut, nicht gepusht;** Cursor „pushfähig:
+   nein“ (Nr. 56 Anzeige ohne Unterkategorie) – behoben; Nachprüfung 22.12. „pushfähig: ja“; **live seit 22.12.** (Deploy 51008785518). Nach dem ersten Lauf mit D29: Log „x von 19 Seiten nachgeladen“, Visit-Ausstellungen mit
+   datum_bis prüfen, dann **`ausstellungen_visit_tageszeilen_2026-12-18.sql` erneut** (alle Visit-Ausstellungen, nicht nur
+   Bierbrauer). Folgethemen: Dubletten Apollo/Visit/PRINZ und Tonhalle-Reihen; Visit-Kontingent (≈ 200 Seiten warten je
+   Lauf); zweiter Häuser-Schritt Q1 (Goethe-Museum, Hombroich, OSLM). **22.12.:** Selbstprüfung (Nr. 57–60), D33
+   (Rausgegangen-Kopien auch in Visit-Laufzeiten) umgesetzt; Handstart des Scrapers geplant (der Lauf am 23.12. fällt
+   dann aus, nächster 25.12.). **Lauf 22.12. erfolgreich** (Run 51033055789): 19/19 Seiten nachgeladen, 21
+   Visit-Ausstellungen mit Laufzeit. Beide SQL (Tageszeilen, Kopien/Unterkategorie) am 22.12. ausgeführt, live geprüft.
+   Offen: nach dem Lauf am 25.12. prüfen, dass Unterkategorie „ausstellungen“ bleibt und keine neuen Visit-Tageszeilen
+   in den Laufzeiten auftauchen.
+   **22.12. Titelvergleich Genitiv-s** (`_genitiv_angleichen`): „Gregor Schneiders Haus“ (Kunsthalle) und „Gregor
+   Schneider. Haus“ (Rausgegangen) blieben jeden Samstag doppelt (Jaccard 5/7). Bestand ab 01.12.: nur diese Paare
+   ändern sich. Dubletten-SQL `database/dubletten_2026-12-22.sql` (26.12.). Cursor `docs/cursor-pruefung-titel-genitiv-
+   2026-12-22.md` „pushfähig: ja“; Befund 2 (Angleichen auch bei Teilmenge/Titelteilen) umgesetzt, Befund 1 (Plural-s)
+   bewusst so, per Test dokumentiert. Live seit 22.12.
+   **Nächstes Vorhaben:** `docs/plan-scraper-nachlauf-2026-12-22.md` (FFT-Folgemonate, Tonhalle-Reihen ohne datum_bis,
+   Apollo-Spielzeit, Laufzeit-Wiedererkennung, VisitDüsseldorf 400, Ortsname im Titelvergleich, Titanic, Q1 Schritt 0).
+   F1–F3 angenommen, F4 offen; Cursor-Prüfung des Plans steht aus. Schritte 1–4 sollen vor dem Lauf am 25.12. live. Titanic bleibt Tageszeilen (Zeitfenster). `scraper/weihnachtsmaerkte/toubiz_lesen.py` liest auch nur das Attribut (lokal, nicht geändert). Schritt 1:
    `scraper/utils/laufzeit.py` (spanne_parsen, laeuft_noch, rollierendes_ende, laufzeit_felder, laeuft_noch_filter),
    `database/client.py` (`_ENDE_SPALTE`, Spaltenprobe, `datum_bis,ende_offen` im Abgleich, `_laufzeit_update`),
    Pipeline-Abfragen „läuft noch“ (4.2; Kategorisierung erst ab heute, dann laufende), W7 mit Laufzeiten (4.3), Tests

@@ -79,6 +79,36 @@ export function postSichtbar(p: { typ: string; status: string }, arten: Readonly
 /** Status, in denen ein Post bearbeitet, freigegeben oder verworfen werden darf (E7) */
 export const BEARBEITBAR = new Set(["vorschlag", "freigegeben", "bereit"]);
 
+// ── Erwähnungen und Collabs (Plan docs/plan-social-erwaehnungen-2026-12-18.md, M1, M3, M5) ──
+/** Höchstzahl fremder @-Erwähnungen in einem von Hand bearbeiteten Instagram-Text bei Karussell und Reel
+ * (Einzeltipp: 3, siehe erwaehnungenMax) */
+export const ERWAEHNUNGEN_MAX = 5;
+export const COLLABS_MAX = 3;
+export const EIGENES_PROFIL = "dies.das.duesseldorf";
+const ERWAEHNUNG = /(?<![\w.])@([A-Za-z0-9._]{1,30})/g;
+
+/** Fremde @-Erwähnungen eines Textes, klein geschrieben, ohne Doppelte und ohne das eigene Profil */
+export function erwaehnungen(text: string): string[] {
+  const namen = [...text.matchAll(ERWAEHNUNG)].map((m) => m[1].toLowerCase().replace(/\.+$/, ""));
+  return [...new Set(namen)].filter((h) => h && h !== EIGENES_PROFIL);
+}
+
+/** Collab-Liste aus dem Admin prüfen: gültige Handles, ohne „@“, ohne Doppelte, höchstens 3, nicht das eigene Profil */
+export function collabsPruefen(roh: unknown): { ok: true; collabs: string[] } | { ok: false; fehler: string } {
+  if (!Array.isArray(roh)) return { ok: false, fehler: "Ungültige Collab-Liste." };
+  const liste: string[] = [];
+  for (const x of roh) {
+    if (typeof x !== "string") return { ok: false, fehler: "Ungültige Collab-Liste." };
+    const h = x.trim().replace(/^@/, "").toLowerCase();
+    if (!h) continue;
+    if (!/^[a-z0-9._]{1,30}$/.test(h)) return { ok: false, fehler: `Ungültiger Instagram-Name: ${x.slice(0, 40)}` };
+    if (h === EIGENES_PROFIL) return { ok: false, fehler: "Das eigene Profil kann nicht Mitwirkender sein." };
+    if (!liste.includes(h)) liste.push(h);
+  }
+  if (liste.length > COLLABS_MAX) return { ok: false, fehler: `Höchstens ${COLLABS_MAX} Collabs je Post.` };
+  return { ok: true, collabs: liste };
+}
+
 export type Aenderungen = Partial<{ caption_ig: string; caption_fb: string; folien: Folie[]; event_ids: string[]; geplant_fuer: string; kanaele: string[] }>;
 
 /** Aufhänger und Unterzeilen höchstens so lang (F8) */
@@ -119,7 +149,10 @@ function ohneAusschnitt(bild: FolienBild): FolienBild {
  * Folienkorrektur: Bildausschnitt bei Event-Folie, Collage-Kachel und Zeitleisten-Kopf; Collage-Kacheln lassen sich
  * gegen Events tauschen, die als Event-Folie im Post stehen (Bild und Stand-Felder kommen aus der Event-Folie).
  */
-export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true; werte: Aenderungen } | { ok: false; fehler: string } {
+/** Höchstzahl der Erwähnungen je Format (M3): Einzeltipp 3, Karussell und Reel 5 (Cursor-Prüfung Erwähnungen, Befund 4) */
+export const erwaehnungenMax = (typ: string | null | undefined) => (typ === "feed" ? 3 : ERWAEHNUNGEN_MAX);
+
+export function aenderungenPruefen(roh: unknown, folienAlt: Folie[], typ?: string | null): { ok: true; werte: Aenderungen } | { ok: false; fehler: string } {
   if (!roh || typeof roh !== "object") return { ok: false, fehler: "Keine Änderungen." };
   const a = roh as Record<string, unknown>;
   const werte: Aenderungen = {};
@@ -129,10 +162,14 @@ export function aenderungenPruefen(roh: unknown, folienAlt: Folie[]): { ok: true
   if ("caption_ig" in a) {
     if (typeof a.caption_ig !== "string" || a.caption_ig.length > 2200) return { ok: false, fehler: "Instagram-Text: höchstens 2200 Zeichen." };
     if (/https?:\/\//i.test(a.caption_ig)) return { ok: false, fehler: "Instagram-Text ohne Links („Link in Bio“)." };
+    const max = erwaehnungenMax(typ);
+    if (erwaehnungen(a.caption_ig).length > max) return { ok: false, fehler: `Instagram-Text: höchstens ${max} @-Erwähnungen.` };
     werte.caption_ig = a.caption_ig;
   }
   if ("caption_fb" in a) {
     if (typeof a.caption_fb !== "string" || a.caption_fb.length > 5000) return { ok: false, fehler: "Facebook-Text: höchstens 5000 Zeichen." };
+    // Facebook verlinkt keine Instagram-Profile (Cursor-Prüfung Erwähnungen, Befund 1)
+    if (erwaehnungen(a.caption_fb).length) return { ok: false, fehler: "Facebook-Text ohne @-Erwähnungen (die gibt es nur auf Instagram)." };
     werte.caption_fb = a.caption_fb;
   }
   if ("geplant_fuer" in a) {

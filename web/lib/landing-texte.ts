@@ -89,6 +89,12 @@ export const KOSTENLOS_TEXTE: string[] = [
   "Kostenlos heißt: Die Quelle nennt freien Eintritt. Manche Angebote brauchen trotzdem eine Anmeldung beim Veranstalter.",
 ];
 
+/** /ausstellungen (Plan Ausstellungen 4.5, Schritt 6) */
+export const AUSSTELLUNGEN_TEXTE: string[] = [
+  "Museen, Galerien, Kunsthallen und Büchereien: Ausstellungen, die in Düsseldorf gerade laufen oder in den nächsten Wochen eröffnen.",
+  "Oben stehen die, die bald enden – damit du keine verpasst. Öffnungszeiten und Eintritt stehen auf der Seite des Hauses.",
+];
+
 /**
  * Unterkategorie-Seiten /kategorie/{kategorie}/{unter}. Schlüssel „kategorie/unter“.
  * Nur Einträge hier dürfen indexiert werden (zusätzlich mindestens MIN_EINTRAEGE Events) – ein Text pro freigegebener

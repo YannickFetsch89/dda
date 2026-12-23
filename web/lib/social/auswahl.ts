@@ -13,6 +13,7 @@ import {
   istStamm,
   nachEmpfehlung,
   stufenKontext,
+  tippGilt,
   wochenendProgramm,
 } from "../ableitungen";
 import { plusTage, wochenende, wochentag } from "../datum";
@@ -41,7 +42,7 @@ export const SLOT_TYP: Record<Slot, PostTyp> = {
 
 /** Ziel- und Mindestzahl der Event-Folien (Abschnitt 4, E7 „Leere Slots“) */
 export const ZIEL: Record<Slot, number> = {
-  "story-heute": 4, "tipp-woche": 1, "mitte-woche": 5, wochenende: 8, "reel-wochenende": 8, wochenvorschau: 8, "monats-tipps": 8, "story-abend": 4, "story-stadtteil": 3,
+  "story-heute": 5, "tipp-woche": 1, "mitte-woche": 5, wochenende: 8, "reel-wochenende": 8, wochenvorschau: 8, "monats-tipps": 8, "story-abend": 4, "story-stadtteil": 3,
 };
 export const MINDEST: Record<Slot, number> = {
   "story-heute": 1, "tipp-woche": 1, "mitte-woche": 3, wochenende: 2, "reel-wochenende": 2, wochenvorschau: 2, "monats-tipps": 2, "story-abend": 2, "story-stadtteil": 3,
@@ -64,8 +65,12 @@ export const SERIEN_REGEL: Partial<Record<Serie, WahlRegel>> = {
   lastminute: { ziel: 4, mindest: 2, karussell: false },
   stadtteil: { ziel: 3, mindest: 3, karussell: false },
 };
-export function regelFuer(slot: Slot, serie?: Serie): WahlRegel {
-  return (serie && SERIEN_REGEL[serie]) || { ziel: ZIEL[slot], mindest: MINDEST[slot], karussell: SLOT_TYP[slot] === "karussell" };
+/** Story „Heute“: Ziel 5 Events Mo–Do, 8 Fr–So (Auftraggeber 18.12.2026; löschen geht im Admin) */
+export const STORY_HEUTE_WOCHENENDE = 8;
+export function regelFuer(slot: Slot, serie?: Serie, tag?: string): WahlRegel {
+  const r = (serie && SERIEN_REGEL[serie]) || { ziel: ZIEL[slot], mindest: MINDEST[slot], karussell: SLOT_TYP[slot] === "karussell" };
+  if (slot === "story-heute" && tag && [0, 5, 6].includes(wochentag(tag))) return { ...r, ziel: STORY_HEUTE_WOCHENENDE };
+  return r;
 }
 
 /** Last Minute: Beginn ab 18 Uhr (Post 17 Uhr + 1 h); Ein Abend in …: ab 17 Uhr (Abschnitt 3) */
@@ -175,7 +180,9 @@ function tagesRang(pool: EventPool, von: string, bis: string): DddEvent[] {
 /** Kandidatenliste des Donnerstags-Karussells: erst die Wochenend-Tipps, dann alle Events Fr–So nach Rang (F33) */
 export function wochenendKandidaten(pool: EventPool): DddEvent[] {
   const w = wochenende(pool.heute);
-  return eindeutig([...wochenendProgramm(pool).flatMap((t) => t.events), ...tagesRang(pool, w.fr, w.so)]);
+  // Nur Termine mit Uhrzeit: ganztägige Ausstellungen aus den Tipps nicht ins Karussell (Plan Ausstellungen 4.7)
+  const tipps = wochenendProgramm(pool).flatMap((t) => t.events.filter((e) => e.uhrzeit));
+  return eindeutig([...tipps, ...tagesRang(pool, w.fr, w.so)]);
 }
 
 /** Gratis oder höchstens 10 € (R4) */
@@ -209,8 +216,14 @@ export function rangliste(slot: Slot, pool: EventPool, beitragIds: string[] = []
   const tag = aktiv.heute;
   switch (slot) {
     case "story-heute": {
+      // Zuerst alle Events mit Tipp-Markierung der Redaktion, die an dem Tag gelten (Auftraggeber 18.12.2026): Die
+      // Startseite zeigt nur einen davon als Tipp; fällt dessen Bild durch, rückten sonst die Picks nach.
+      const k = stufenKontext(aktiv.events, tag);
+      const markiert = filtern(aktiv.events, { von: tag, bis: tag, mitLanglaeufern: true })
+        .filter((e) => tippGilt(e, tag))
+        .sort(nachEmpfehlung(k));
       const a = startseitenAuswahl(aktiv, [], undefined);
-      return eindeutig([a.tipp, ...a.picks, ...tagesRang(aktiv, tag, tag)]);
+      return eindeutig([...markiert, a.tipp, ...a.picks, ...tagesRang(aktiv, tag, tag)]);
     }
     case "tipp-woche": {
       const bis = plusTage(tag, 6);

@@ -132,6 +132,8 @@ def termine_aus_ics(text: str, von: date, bis: date) -> list[dict]:
                     "titel": _wert(ev["SUMMARY"][1]),
                     "start": t.isoformat(),
                     "uhrzeit": uhrzeit,
+                    # DTSTART als reines Datum = ganztägiger Termin (RFC 5545; Plan Ausstellungen D27)
+                    "ganztaegig": uhrzeit is None,
                     "ende": (t + (ende - tag)).isoformat() if ende and ende > tag and uhrzeit is None else None,
                     "ort": _wert(ev["LOCATION"][1]) if "LOCATION" in ev else None,
                     "adresse": None,

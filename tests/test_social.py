@@ -173,11 +173,13 @@ class HashtagTests(unittest.TestCase):
         self.assertEqual(len(h), len(set(h)))
         self.assertTrue(set(h) <= ALLE)
         self.assertIn("#wochenende", h)
+        self.assertEqual(h[3], "#visitduesseldorf")  # Partner-Hashtag immer als erster Zusatz (M9)
 
     def test_unbekannte_kategorie_nur_allgemein(self):
         h = hashtags(["gibtsnicht"])
         self.assertTrue(set(h) <= ALLE)
-        self.assertEqual(len(h), len(FEST) + 4)  # nur die vier allgemeinen
+        self.assertEqual(len(h), len(FEST) + 5)  # Partner-Hashtag und die vier allgemeinen
+        self.assertIn("#visitduesseldorf", h)
 
 
 # ── Wochenplan und Magazin-Termine (E2, E7) ────────────────────────────────────────────────────────
@@ -257,7 +259,8 @@ WARUM = [{"event_id": e["id"], "text": "Kurz und gut."} for e in EVENTS]
 
 class PruefTests(unittest.TestCase):
     def p(self, ig, fb=None, warum=WARUM, events=EVENTS, t=T_WE):
-        return s.pruefen(t, events, ig, fb if fb is not None else ig, warum)
+        # Facebook-Text ohne @-Erwähnungen, wenn nicht eigens angegeben (dort sind keine erlaubt)
+        return s.pruefen(t, events, ig, fb if fb is not None else ig.replace("@", ""), warum)
 
     def test_gruen(self):
         r = self.p("Am Sa 5.12. lohnt sich @tonhalle – und kostenlos geht auch. Tickets ab 12 €.")
@@ -281,6 +284,25 @@ class PruefTests(unittest.TestCase):
         self.assertIn("nicht aus den Orten", " ".join(self.p("Mit @fremdeshaus")["meldungen"]))
         self.assertEqual(self.p("Mit @tonhalle.")["ergebnis"], "gruen")
         self.assertEqual(self.p("Schreib an hallo@diesdas.de")["ergebnis"], "rot")  # Adresse = Link-Muster
+
+    def test_facebook_ohne_erwaehnungen(self):
+        """Cursor-Prüfung Erwähnungen, Befund 1: auch ein Haus aus den Orten ist auf Facebook keine Erwähnung."""
+        r = self.p("Mit @tonhalle.", fb="Mit @tonhalle.")
+        self.assertIn("Facebook: keine @-Erwähnungen", " ".join(r["meldungen"]))
+        self.assertEqual(self.p("Mit @tonhalle.", fb="Mit der Tonhalle, mehr bei @dies.das.duesseldorf.")["ergebnis"], "gruen")
+
+    def test_handles_hoechstzahl_je_format(self):
+        """Plan Erwähnungen M3: Einzeltipp höchstens 3, Karussell und Reel höchstens 5 fremde Erwähnungen."""
+        events = [ev(n, instagram=f"haus{n}") for n in range(1, 7)]
+        warum = [{"event_id": e["id"], "text": "Gut."} for e in events]
+        vier = "Mit @haus1, @haus2, @haus3 und @haus4."
+        sechs = "Mit @haus1, @haus2, @haus3, @haus4, @haus5 und @haus6."
+        self.assertEqual(self.p(vier, events=events, warum=warum)["ergebnis"], "gruen")
+        self.assertIn("mehr als 5", " ".join(self.p(sechs, events=events, warum=warum)["meldungen"]))
+        feed = s.Termin("tipp-woche", "feed", date(2026, 12, 3), datetime(2026, 12, 3, 17, 0, tzinfo=BERLIN))
+        self.assertIn("mehr als 3", " ".join(self.p(vier, events=events, warum=warum, t=feed)["meldungen"]))
+        self.assertEqual(json.loads(s.eingabe_bauen(feed, events, None))["max_erwaehnungen"], 3)
+        self.assertEqual(json.loads(s.eingabe_bauen(T_WE, events, None))["max_erwaehnungen"], 5)
 
     def test_clickbait_verfuegbarkeit_preise(self):
         self.assertIn("Clickbait", " ".join(self.p("Unglaublich, dieses Wochenende")["meldungen"]))

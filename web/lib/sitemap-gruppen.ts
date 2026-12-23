@@ -11,7 +11,14 @@ import { findetStatt, plusTage, zeitraumAuflösen } from "@/lib/datum";
 import { hubOrteMitStatus, orteImStadtteil, stadtteileImHub } from "@/lib/guide-stadtteile";
 import { KATEGORIEN } from "@/lib/kategorien";
 import { GUIDE_HUBS, LANDING_TAGE, MIN_EINTRAEGE, guideStadtteilPfad, stadtteilPfad, unterkategoriePfad, type GuideHub } from "@/lib/landing";
-import { kostenlosEvents, kostenlosIndexierbar, unterkategorieEvents, unterkategorieIndexierbar } from "@/lib/landing-listen";
+import {
+  ausstellungenIndexierbar,
+  ausstellungenListe,
+  kostenlosEvents,
+  kostenlosIndexierbar,
+  unterkategorieEvents,
+  unterkategorieIndexierbar,
+} from "@/lib/landing-listen";
 import { autorenLadenMitStatus, beitraegeLadenMitStatus, magazinHeute } from "@/lib/magazin-daten";
 import { clubOrteLadenMitStatus, ortBildUrl, orteLadenMitStatus } from "@/lib/orte";
 import { MAGAZIN_VERLINKT } from "@/lib/schalter";
@@ -23,7 +30,7 @@ import { ortIndexierbar } from "@/lib/spielplaetze";
 import { spielplaetzeLadenMitStatus } from "@/lib/spielplaetze-daten";
 import { spielplatzPfad } from "@/lib/spielplaetze-json-ld";
 import { profil as spielstaettenProfil } from "@/lib/spielstaetten";
-import { indexierbareOrte, kommendeJeOrt, ortZeileAbfragen, spielstaettenLaden } from "@/lib/spielstaetten-daten";
+import { grosseOrtIdsLaden, indexierbareOrte, kommendeJeOrt, ortZeileAbfragen, spielstaettenLaden } from "@/lib/spielstaetten-daten";
 import { BEZIRKE } from "@/lib/stadtteile";
 import { istIndexierbar as wmIndexierbar, wmPfad } from "@/lib/weihnachtsmaerkte";
 import { weihnachtsmaerkteLadenMitStatus } from "@/lib/weihnachtsmaerkte-daten";
@@ -40,6 +47,9 @@ function pruefen(fehler: unknown, was: string): void {
 }
 
 const mit = (d: Date | undefined) => (d ? { lastmod: d } : {});
+
+/** Laufende und kommende Ausstellungen in einer Liste (für lastmod von /ausstellungen) */
+const alleAusstellungen = (pool: EventPool): DddEvent[] => Object.values(ausstellungenListe(pool)).flat();
 
 /** Event-Pool (Tag 0–60): Fehler oder Beispieldaten → 503. */
 async function poolLaden(): Promise<EventPool> {
@@ -63,14 +73,15 @@ async function reihenDaten(): Promise<{ pool: EventPool; reihenZahl: Map<string,
 
 /** Zuordnung der Events (E3, E3a, E4) – für `events` und `ausblick`; Spielstätten-Fehler → 503 (istAusblickEvent). */
 async function eventDaten(): Promise<{ zuordnung: EventZuordnung }> {
-  const [{ pool, reihenZahl, kandidaten }, stand] = await Promise.all([reihenDaten(), spielstaettenLaden()]);
+  const [{ pool, reihenZahl, kandidaten }, stand, gross] = await Promise.all([reihenDaten(), spielstaettenLaden(), grosseOrtIdsLaden()]);
   pruefen(stand.fehler, "Spielstätten");
   const ortIds = new Set(stand.orte.map((o) => o.id));
+  const grosseOrtIds = new Set(gross); // Fehler → leer, kein 503 (Plan Highlights E23, Cursor 37)
   const zuordnung = eventsZuordnen({
     kandidaten,
     nahIds: new Set(pool.alle.map((e) => e.id)),
     heute: pool.heute,
-    istAusblick: (e) => istAusblickEvent(e, ortIds),
+    istAusblick: (e) => istAusblickEvent(e, ortIds, grosseOrtIds),
     reihenZahl,
   });
   return { zuordnung };
@@ -107,6 +118,8 @@ async function seiten(): Promise<SitemapEintrag[]> {
         .map((u) => ({ url: `${SITE_URL}${unterkategoriePfad(k.slug, u.slug)}`, ...mit(juengstesInhalt(unterkategorieEvents(pool, k.slug, u.slug))) })),
     ),
     ...(kostenlosIndexierbar(pool) ? [{ url: `${SITE_URL}/kostenlos`, ...mit(juengstesInhalt(kostenlosEvents(pool))) }] : []),
+    // /ausstellungen (Plan Ausstellungen 4.5): nur indexierbar ab MIN_EINTRAEGE, lastModified aus dem Inhalt
+    ...(ausstellungenIndexierbar(pool) ? [{ url: `${SITE_URL}/ausstellungen`, ...mit(juengstesInhalt(alleAusstellungen(pool))) }] : []),
   ];
 }
 

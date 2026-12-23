@@ -197,6 +197,8 @@ def _termine_aus_html(html: str, heute: date, enddatum: date) -> list[dict]:
                     "status": "neu",
                     "ticket_url": None,
                 })
+                if uhrzeit is None and re.search(r"ganzt(?:ä|ae)gig", zeit_text or "", re.I):
+                    ergebnis[-1]["ganztaegig"] = True  # „ganztägig“ im Zeittext (Plan Ausstellungen D27)
             except Exception as fehler:
                 logger.warning("RSH: Zeile übersprungen (%s)", fehler)
     return ergebnis

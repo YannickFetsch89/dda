@@ -41,6 +41,27 @@ export interface MediaEintrag {
   text: string | null;
 }
 
+/** Markierung einer Person/Seite im Bild (user_tags); x/y 0–1, bei Reels ohne Position */
+export interface Markierung {
+  username: string;
+  x?: number;
+  y?: number;
+}
+
+/** Markierungen und Mitwirkende eines Containers (Plan docs/plan-social-erwaehnungen-2026-12-18.md, M4, M5) */
+export interface Zusatz {
+  markierungen?: Markierung[];
+  mitwirkende?: string[];
+}
+
+/** Zusatzfelder als JSON in den Formularfeldern user_tags / collaborators; leere Listen werden nicht gesendet */
+export function zusatzFelder(z: Zusatz | undefined): Record<string, string> {
+  const f: Record<string, string> = {};
+  if (z?.markierungen?.length) f.user_tags = JSON.stringify(z.markierungen);
+  if (z?.mitwirkende?.length) f.collaborators = JSON.stringify(z.mitwirkende);
+  return f;
+}
+
 export class MetaClient {
   private seitenToken: { wert: string; bis: number } | null = null;
   private readonly abruf: Abruf;
@@ -101,20 +122,23 @@ export class MetaClient {
   }
 
   // ── Instagram ───────────────────────────────────────────────────────────────
-  async igBild(bildUrl: string, caption: string | null, karussellTeil = false): Promise<string> {
+  /** Einzelbild oder Karussell-Teil; Mitwirkende nur am Einzelbild (beim Karussell am Eltern-Container) */
+  async igBild(bildUrl: string, caption: string | null, karussellTeil = false, zusatz?: Zusatz): Promise<string> {
     const p: Record<string, string> = { image_url: bildUrl };
     if (karussellTeil) p.is_carousel_item = "true";
     else if (caption) p.caption = caption;
+    Object.assign(p, zusatzFelder(karussellTeil ? { markierungen: zusatz?.markierungen } : zusatz));
     return MetaClient.id(await this.post(`${this.k.igId}/media`, p));
   }
-  async igKarussell(kinder: string[], caption: string): Promise<string> {
-    return MetaClient.id(await this.post(`${this.k.igId}/media`, { media_type: "CAROUSEL", children: kinder.join(","), caption }));
+  async igKarussell(kinder: string[], caption: string, mitwirkende?: string[]): Promise<string> {
+    return MetaClient.id(await this.post(`${this.k.igId}/media`, { media_type: "CAROUSEL", children: kinder.join(","), caption, ...zusatzFelder({ mitwirkende }) }));
   }
-  async igStory(bildUrl: string): Promise<string> {
-    return MetaClient.id(await this.post(`${this.k.igId}/media`, { media_type: "STORIES", image_url: bildUrl }));
+  /** Story: Markierungen ja (seit 07/2025), Mitwirkende gibt es bei Stories nicht */
+  async igStory(bildUrl: string, markierungen?: Markierung[]): Promise<string> {
+    return MetaClient.id(await this.post(`${this.k.igId}/media`, { media_type: "STORIES", image_url: bildUrl, ...zusatzFelder({ markierungen }) }));
   }
-  async igReel(videoUrl: string, coverUrl: string, caption: string): Promise<string> {
-    return MetaClient.id(await this.post(`${this.k.igId}/media`, { media_type: "REELS", video_url: videoUrl, cover_url: coverUrl, caption, share_to_feed: "true" }));
+  async igReel(videoUrl: string, coverUrl: string, caption: string, zusatz?: Zusatz): Promise<string> {
+    return MetaClient.id(await this.post(`${this.k.igId}/media`, { media_type: "REELS", video_url: videoUrl, cover_url: coverUrl, caption, share_to_feed: "true", ...zusatzFelder(zusatz) }));
   }
   async igContainerStatus(containerId: string): Promise<string> {
     const d = await this.get(containerId, { fields: "status_code" });

@@ -18,7 +18,8 @@ import re
 from typing import Optional
 
 from pipeline.ortsnamen import einheitlicher_name, ortsname_vereinheitlichen
-from pipeline.quellen_rang import HAUS, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
+from pipeline.stadtteil_mapper import ALLE_STADTTEILE, PLZ_STADTTEIL
+from pipeline.quellen_rang import HAUS, PORTAL, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,7 @@ _ANREICHERBARE_FELDER: list[str] = [
     "instagram_location_id",
     "kategorie",
     "ticket_url",  # Ticket-Link des Hauses (Plan Quellen-Ausbau 5.5.2, P1): die bessere Quelle zuerst, sonst ergänzen
+    "uhrzeit_hinweis",  # Öffnungszeiten einer Ausstellung (VisitDüsseldorf), wenn das Haus keine nennt (Plan Ausst. 4.1)
 ]
 
 # Erkennung von Rausgegangen-Bildern
@@ -122,14 +124,24 @@ def titel_kern(titel: str) -> set[str]:
 _TITEL_TRENNER = re.compile(r"\s+[|·]\s+")
 
 
-def _titel_teile(titel: str) -> list[set[str]]:
-    """Kernwörter der einzelnen Titelteile (nur wenn der Titel Trenner enthält)."""
+# Städte und Stadtteile: ein Titelteil nur aus diesen Wörtern ist eine Ortsangabe, kein Titel. VisitDüsseldorf schreibt
+# „Titanic: Eine Immersive Reise | Düsseldorf | …“ – der Teil „Düsseldorf“ passte als einzelnes langes Wort zu jedem
+# Titel mit „Düsseldorf“ (Adress-Vorschläge „Rather Kreuzweg 106“ für Schatzsuchen und Lesungen, 22.12.2026)
+# Stadtteile aus der vollständigen Liste (Cursor-Befund: Stockum, Niederkassel, Reisholz fehlten in PLZ_STADTTEIL)
+_ORTS_WOERTER: set[str] = {"duesseldorf", "dusseldorf", "neuss", "ratingen", "nrw"} | {
+    w for name in (*ALLE_STADTTEILE, *PLZ_STADTTEIL.values()) for w in _woerter(name) if len(w) > 2}
+
+
+def _titel_teile(titel: str, mit_ort: bool = False) -> list[set[str]]:
+    """Kernwörter der einzelnen Titelteile (nur wenn der Titel Trenner enthält); reine Ortsangaben fallen weg
+    (mit_ort=True: bleiben, nur zum Zählen)."""
     teile = [titel_kern(t) for t in _TITEL_TRENNER.split(titel or "")]
-    return [t for t in teile if t] if len(teile) > 1 else []
+    return [t for t in teile if t and (mit_ort or not t <= _ORTS_WOERTER)] if len(teile) > 1 else []
 
 
 def _teile_passen(a: set[str], b: set[str]) -> bool:
     """Gleicher Titelteil – auch wenn einer ein einzelnes, längeres Wort ist („BACKROOMS“ ⊂ „BACKROOMS (Extended Cut)“)."""
+    a, b = _genitiv_angleichen(a, b)  # Cursor-Befund 2 (22.12.2026)
     if a == b:
         return True
     klein, gross = sorted((a, b), key=len)
@@ -184,18 +196,37 @@ def _titel_passt(a: dict, b: dict) -> bool:
     titel_a, titel_b = titel_kern(a.get("titel") or ""), titel_kern(b.get("titel") or "")
     if not titel_a or not titel_b:
         return False
+    # Genitiv-s vor allen Vergleichen angleichen (Gleichheit, Teilmenge, Jaccard; Cursor-Befund 2, 22.12.2026)
+    titel_a, titel_b = _genitiv_angleichen(titel_a, titel_b)
     if titel_a == titel_b:
         return True
     # Titel mit Zusatz bzw. Original-/deutschem Titel: Teile einzeln vergleichen
     teile_a = _titel_teile(a.get("titel") or "") or [titel_a]
     teile_b = _titel_teile(b.get("titel") or "") or [titel_b]
-    if (len(teile_a) > 1 or len(teile_b) > 1) and any(_teile_passen(x, y) for x in teile_a for y in teile_b):
+    # Teile vergleichen, sobald ein Titel mehrere Teile hat – gezählt vor dem Wegfall reiner Ortsangaben, damit
+    # „BACKROOMS | Düsseldorf“ weiter zu „BACKROOMS (Extended Cut)“ passt
+    getrennt = any(len(_titel_teile(t.get("titel") or "", mit_ort=True)) > 1 for t in (a, b))
+    if getrennt and any(_teile_passen(x, y) for x in teile_a for y in teile_b):
         return True
     klein, gross = sorted((titel_a, titel_b), key=len)
     # Ein Titel enthält den anderen ganz („Sibel Schick“ ⊂ „Sibel Schick im Gespräch“) – mindestens 2 Wörter
     if len(klein) >= 2 and klein <= gross:
         return True
     return len(titel_a & titel_b) / len(titel_a | titel_b) >= 0.75
+
+
+def _genitiv_angleichen(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
+    """
+    Genitiv-s gleich behandeln: „Dialoge zu Gregor Schneiders Haus“ (Kunsthalle) und „… zu Gregor Schneider. Haus“
+    (Rausgegangen) hatten 5 von 7 gleichen Wörtern und blieben getrennt (22.12.2026). Ein Wort mit angehängtem „s“
+    zählt als das Wort ohne, wenn der andere Titel genau dieses Wort enthält.
+    Bewusst auch Plural-s („Talks“/„Talk“, „Abends“/„Abend“, Cursor-Befund 1): Dubletten verlangen zusätzlich
+    denselben Tag, einen passenden Ort und passende Uhrzeit – zwei Titel, die sich nur darin unterscheiden, sind dort
+    dasselbe Event.
+    """
+    def angleichen(x: set[str], y: set[str]) -> set[str]:
+        return {w[:-1] if w.endswith("s") and len(w) > 4 and w[:-1] in y and w not in y else w for w in x}
+    return angleichen(a, b), angleichen(b, a)
 
 
 # Wie weit dürfen Uhrzeiten zweier Quellen auseinanderliegen und trotzdem dasselbe Event meinen (Einlass/Beginn)?
@@ -333,13 +364,66 @@ def gleiche_eigene_url(a: dict, b: dict) -> bool:
     return any(url_ist_eigen(u, a.get("titel") or "") and url_ist_eigen(u, b.get("titel") or "") for u in gemeinsam)
 
 
+def ist_laufzeit(event: dict) -> bool:
+    """Mehrtägig: datum_bis nach datum (Ausstellung, Festival)."""
+    bis, von = event.get("datum_bis"), event.get("datum")
+    return bool(bis and von and str(bis)[:10] > str(von)[:10])
+
+
+def laufzeit_und_termin(a: dict, b: dict) -> bool:
+    """
+    Ausstellung (Laufzeit) und ein Einzeltermin mit Uhrzeit sind nicht dasselbe Event, auch bei gleichem Titel, Ort und
+    Tag (Vernissage, Eröffnung, Führung am Beginn-Tag) – im Lauf dieselbe Regel wie beim Speichern
+    (database/client._laufzeit_und_termin, Cursor-Befunde 35/36/38; Plan Ausstellungen, D14).
+    """
+    lang_a, lang_b = ist_laufzeit(a), ist_laufzeit(b)
+    if lang_a == lang_b:
+        return False
+    return _uhrzeit(b if lang_a else a) is not None
+
+
+_UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
+
+
+def titel_norm(titel: str) -> str:
+    """Titel für den Vergleich: klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern (wie database/client)."""
+    return " ".join(re.findall(r"[a-z0-9]+", (titel or "").lower().translate(_UMLAUTE)))
+
+
+def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Optional[dict]:
+    """
+    Rausgegangen-Tageskopie einer Ausstellung (Plan Ausstellungen 4.4): die eine Ausstellung des Hauses, in deren
+    Spanne der Tag liegt – Rang Haus bis Portal (D33: auch VisitDüsseldorf, das Ausstellungen ohne Hausquelle als
+    Laufzeit liefert; Sammelquellen wie PRINZ und Rausgegangen selbst nicht), Laufzeit ohne Uhrzeit, Titel normalisiert gleich (nicht _titel_passt: das träfe
+    auch „K21 Ausstellungseröffnung: Thomas Schütte“), dasselbe Haus (_haus_id, ohne Zuordnung _ort_passt).
+    Uhrzeit der Kopie egal (Nr. 30: sie trägt die Öffnungszeit). Mehrere passende Spannen → None (nicht mischen).
+    rang: Rang einer Zeile – im Lauf quellen_rang, für gespeicherte Zeilen rang_gespeichert über quelle_name.
+    """
+    tag, titel = str(event.get("datum") or "")[:10], titel_norm(event.get("titel") or "")
+    if not tag or not titel:
+        return None
+    passend = []
+    for k in bestand:
+        if k is event or not ist_laufzeit(k) or _uhrzeit(k) or rang(k) > PORTAL:
+            continue
+        if not (str(k["datum"])[:10] <= tag <= str(k["datum_bis"])[:10]) or titel_norm(k.get("titel") or "") != titel:
+            continue
+        haus_k, haus_e = k.get("_haus_id"), event.get("_haus_id")
+        if (haus_k and haus_e and haus_k != haus_e) or (not (haus_k and haus_e) and not _ort_passt(k, event)):
+            continue
+        passend.append(k)
+    return passend[0] if len(passend) == 1 else None
+
+
 def bester_treffer(bestand: list[dict], event: dict) -> Optional[dict]:
     """
     Das passendste Event eines Tagesbestands: zuerst dieselbe eigene Quell-Adresse zur selben Uhrzeit (nur bei genau
     einem Treffer), dann gleiche Uhrzeit vor naher Uhrzeit.
     Liegen mehrere Termine derselben Quelle in Reichweite (Matinee 18:00 und Abend 20:00, Aggregator 19:00),
     ist die Zuordnung mehrdeutig – dann bleibt das Event lieber getrennt, statt mit dem falschen zu verschmelzen.
+    Ausstellung und Einzeltermin mit Uhrzeit sind nie ein Treffer (laufzeit_und_termin).
     """
+    bestand = [k for k in bestand if not laufzeit_und_termin(k, event)]
     gleiche_url = [k for k in bestand if k is not event and gleiche_eigene_url(k, event)]
     if len(gleiche_url) == 1:
         return gleiche_url[0]
@@ -489,6 +573,10 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
             and rang_duplikat == HAUS and rang_basis > HAUS):
         merged["uhrzeit"] = duplikat["uhrzeit"]
 
+    # „ganztägig“ einer Quelle (Plan Ausstellungen D27) geht beim Zusammenführen nicht verloren
+    if duplikat.get("ganztaegig") is True and basis.get("ganztaegig") is not True:
+        merged["ganztaegig"] = True
+
     for feld in _ANREICHERBARE_FELDER:
         basis_wert = basis.get(feld)
         dupli_wert = duplikat.get(feld)
@@ -509,6 +597,10 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
             merged["kategorie"] = dupli_wert
             # Herkunft der Kategorie mitnehmen – entscheidet später auch beim Abgleich mit der DB
             merged[KATEGORIE_FEST_FELD] = bool(duplikat.get(KATEGORIE_FEST_FELD))
+        elif feld == "uhrzeit" and _laufzeit_ohne_uhrzeit(basis):
+            # Ausstellung des Hauses (Laufzeit ohne Uhrzeit): die Uhrzeit einer Tageszeile am Beginn-Tag
+            # (VisitDüsseldorf-Öffnungszeit, Vernissage) gälte sonst für jeden Tag (Plan Ausstellungen, D12)
+            continue
         else:
             # Feld ergänzen wenn leer
             if not basis_wert and dupli_wert:
@@ -519,6 +611,11 @@ def _events_mergen(basis: dict, duplikat: dict) -> dict:
                 )
 
     return merged
+
+
+def _laufzeit_ohne_uhrzeit(event: dict) -> bool:
+    """Mehrtägig (datum_bis nach datum) und ohne Uhrzeit – eine Ausstellung, wie die Scraper sie mit Laufzeit liefern."""
+    return ist_laufzeit(event) and not _uhrzeit(event)
 
 
 def deduplizieren(events: list[dict]) -> list[dict]:
@@ -545,6 +642,8 @@ def deduplizieren(events: list[dict]) -> list[dict]:
 
     reihenfolge: list[str] = []
     index: dict[str, dict] = {}
+    spannen: list[str] = []  # Schlüssel mehrtägiger Events (für Rausgegangen-Tageskopien, Plan Ausstellungen 4.4)
+    kopien_anzahl = 0
     varianten: dict[str, list[str]] = {}  # Titel|Datum|Ort → Schlüssel der einzelnen Uhrzeiten
     pro_datum: dict[str, list[str]] = {}  # Datum → Schlüssel (für den Ähnlichkeitsvergleich)
     duplikat_anzahl = 0
@@ -569,11 +668,22 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         else:
             basis = _normalisiere_schluessel(titel, datum, ort)
             zeit = _uhrzeit(event)
-            # Gleiche Uhrzeit (oder eine fehlt) = dasselbe Event, sonst weiterer Termin am selben Tag
-            schluessel = next(
-                (k for k in varianten.get(basis, []) if zeit is None or _uhrzeit(index[k]) in (None, zeit)),
-                None,
-            )
+            schluessel = None
+            # Rausgegangen-Tageskopie einer laufenden Ausstellung des Hauses (4.4): in die Ausstellung, Uhrzeit egal.
+            # Rausgegangen steht in QUELLEN zuletzt – die Hauszeile ist dann schon im Index.
+            if ist_rausgegangen(event):
+                treffer = spannen_treffer([index[k] for k in spannen], event)
+                schluessel = next((k for k in spannen if index[k] is treffer), None) if treffer else None
+                if schluessel:
+                    kopien_anzahl += 1
+            # Gleiche Uhrzeit (oder eine fehlt) = dasselbe Event, sonst weiterer Termin am selben Tag; Ausstellung und
+            # Einzeltermin mit Uhrzeit bleiben getrennt (D14)
+            if schluessel is None:
+                schluessel = next(
+                    (k for k in varianten.get(basis, [])
+                     if (zeit is None or _uhrzeit(index[k]) in (None, zeit)) and not laufzeit_und_termin(index[k], event)),
+                    None,
+                )
             if schluessel is None:
                 # Abweichende Schreibweise aus einer anderen Quelle (Titel/Ort leicht anders, gleiche Zeit)?
                 kandidaten = pro_datum.get(datum, [])
@@ -587,6 +697,8 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         if schluessel not in index:
             index[schluessel] = event
             reihenfolge.append(schluessel)
+            if ist_laufzeit(event):
+                spannen.append(schluessel)
         else:
             # Duplikat gefunden: mergen statt verwerfen
             duplikat_anzahl += 1
@@ -619,4 +731,6 @@ def deduplizieren(events: list[dict]) -> list[dict]:
         "Deduplizierung: %d → %d Events (%d Duplikate, %d angereichert)",
         len(events), len(ergebnis), duplikat_anzahl, angereichert_anzahl,
     )
+    if kopien_anzahl:
+        logger.info("Deduplizierung: %d Rausgegangen-Tageskopien in laufende Ausstellungen gemischt", kopien_anzahl)
     return ergebnis

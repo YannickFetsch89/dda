@@ -10,18 +10,21 @@
 //                                                 „jetzt“ und „freigeben“ mit jetzt: true (Freigeben und sofort posten,
 //                                                 nicht beim Reel) nur im Modus „an“ (Auftraggeber 10.12.2026)
 // POST { aktion: "unklar", id, ist_online, permalink? }
+// POST { aktion: "collabs", id, collabs[] }    → admin_social_collabs (Plan Erwähnungen M5, M7; ohne Rücksetzen)
 // POST { aktion: "einstellungen", werte }     → modus, story_auto, facebook
 // POST { aktion: "bild_host", host, nennung, gesperrt, grund?, nachweis? }
 // Alle Statusänderungen laufen über die admin_social_*-Funktionen (admin_pflicht, Protokoll mit admin_id).
-import { aenderungenPruefen, freigabeSperre, hinweiseFuer, type HinweisPost } from "@/lib/admin/social";
+import { aenderungenPruefen, collabsPruefen, freigabeSperre, hinweiseFuer, type HinweisPost } from "@/lib/admin/social";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { plusTage, heuteBerlin } from "@/lib/datum";
 import { jobAnstossen } from "@/lib/job-anstoss";
 import { befehlBereit } from "@/lib/social/befehl-ki";
 import { bildHostsLaden } from "@/lib/social/bildpruefung";
+import { handleAus } from "@/lib/social/konfig";
 import type { Folie } from "@/lib/social/folien";
 import { formatFuer, pfadeAusUrls, pfadeLoeschen, schnappschussErstellen } from "@/lib/social/schnappschuss";
 import { dienstClient } from "@/lib/supabase-server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GRUENDE: Record<string, string> = {
@@ -35,8 +38,41 @@ const GRUENDE: Record<string, string> = {
   fehlt: "Post nicht gefunden.",
   pruefung_rot: "Die automatische Prüfung ist rot – bitte erst den Text bearbeiten und speichern.",
   reel_events_anders: "Das Karussell hat inzwischen andere Events – bitte das Reel neu erzeugen, damit der Text passt.",
+  story_ohne_collabs: "Stories haben keine Collabs.",
+  zu_viele: "Höchstens 3 Collabs je Post.",
+  ungueltig: "Ungültiger Instagram-Name.",
+  eigenes_profil: "Das eigene Profil kann nicht Mitwirkender sein.",
+  zu_oft: "Dieses Profil ist in diesen 7 Tagen schon zweimal als Collab eingeladen.",
 };
 const grundText = (g: unknown) => GRUENDE[String(g)] ?? `Nicht möglich (${String(g)}).`;
+
+/** Instagram-Handles der Häuser je Post (events.ort_id → orte.instagram), für Markierungen und Collab-Vorschläge (M4, M5).
+ * Fehler beim Lesen: leere Listen (die Seite soll trotzdem laden). */
+async function haeuserJePost(db: SupabaseClient, posts: { id: string; event_ids?: string[] | null }[]): Promise<Record<string, string[]>> {
+  const ids = [...new Set(posts.flatMap((p) => p.event_ids ?? []))];
+  const ortJeEvent = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const r = await db.from("events").select("id, ort_id").in("id", ids.slice(i, i + 100));
+    if (r.error) return {};
+    for (const z of r.data ?? []) if (z.ort_id) ortJeEvent.set(String(z.id), String(z.ort_id));
+  }
+  const ortIds = [...new Set(ortJeEvent.values())];
+  const handle = new Map<string, string>();
+  for (let i = 0; i < ortIds.length; i += 100) {
+    const r = await db.from("orte").select("id, instagram").in("id", ortIds.slice(i, i + 100));
+    if (r.error) return {};
+    for (const o of r.data ?? []) {
+      const h = handleAus(o.instagram as string | null);
+      if (h) handle.set(String(o.id), h.toLowerCase());
+    }
+  }
+  const aus: Record<string, string[]> = {};
+  for (const p of posts) {
+    const hs = (p.event_ids ?? []).map((id) => handle.get(ortJeEvent.get(id) ?? "")).filter((h): h is string => !!h);
+    aus[p.id] = [...new Set(hs)];
+  }
+  return aus;
+}
 
 export async function GET(request: Request) {
   return adminRoute(request, {}, async ({ admin, setCookies }) => {
@@ -51,7 +87,8 @@ export async function GET(request: Request) {
     if (fehler) return adminAntwort(500, { fehler: fehler.message, code: "db" }, setCookies);
     // Hinweise auf der Karte (Stufe 2a: Layout-Folge, gleiche Zeit, Zahlen, doppelte Events)
     const hinweise = hinweiseFuer((posts.data ?? []) as HinweisPost[]);
-    const mitHinweisen = (posts.data ?? []).map((p) => ({ ...p, hinweise: hinweise[p.id as string] ?? [] }));
+    const haeuser = await haeuserJePost(db, (posts.data ?? []) as { id: string; event_ids?: string[] | null }[]);
+    const mitHinweisen = (posts.data ?? []).map((p) => ({ ...p, hinweise: hinweise[p.id as string] ?? [], haeuser: haeuser[p.id as string] ?? [] }));
     const befehl = befehlBereit();
     return adminAntwort(200, { heute, posts: mitHinweisen, einstellungen: einst.data, bild_hosts: hosts.data ?? [], befehl: befehl.ok ? { aktiv: true } : { aktiv: false, grund: befehl.grund } }, setCookies);
   });
@@ -144,9 +181,9 @@ export async function POST(request: Request) {
     }
 
     if (body.aktion === "bearbeiten") {
-      const { data: p } = await db.from("social_posts").select("folien").eq("id", id).maybeSingle();
+      const { data: p } = await db.from("social_posts").select("folien, typ").eq("id", id).maybeSingle();
       if (!p) return antwort(404, { fehler: grundText("fehlt") });
-      const g = aenderungenPruefen(body.aenderungen, p.folien as Folie[]);
+      const g = aenderungenPruefen(body.aenderungen, p.folien as Folie[], p.typ as string);
       if (!g.ok) return antwort(400, { fehler: g.fehler });
       const r = await db.rpc("admin_social_bearbeiten", { p_id: id, p_aenderungen: g.werte, p_erwartet: typeof body.erwartet === "string" ? body.erwartet : null });
       if (r.error) return antwort(500, { fehler: r.error.message });
@@ -154,6 +191,16 @@ export async function POST(request: Request) {
       if (!d.ok) return antwort(409, { fehler: grundText(d.grund) });
       if (dienst) await pfadeLoeschen(dienst, pfadeAusUrls([...(d.alte_bilder ?? []), d.alte_video_url, d.reel_video_url]));
       return antwort(200, { ok: true });
+    }
+
+    if (body.aktion === "collabs") {
+      const g = collabsPruefen(body.collabs);
+      if (!g.ok) return antwort(400, { fehler: g.fehler });
+      const r = await db.rpc("admin_social_collabs", { p_id: id, p_collabs: g.collabs });
+      if (r.error) return antwort(500, { fehler: r.error.message.includes("admin_social_collabs") ? "Collabs noch nicht eingerichtet (SQL database/social_erwaehnungen_2026-12-18.sql ausführen)." : r.error.message });
+      const d = r.data as { ok: boolean; grund?: string; handle?: string; collabs?: string[] };
+      if (!d.ok) return antwort(409, { fehler: `${grundText(d.grund)}${d.handle ? ` (@${d.handle})` : ""}` });
+      return antwort(200, { ok: true, collabs: d.collabs ?? [] });
     }
 
     if (body.aktion === "verwerfen") {

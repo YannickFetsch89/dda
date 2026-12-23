@@ -16,7 +16,7 @@
 // Instagram (database/orte_instagram_2026-12-17.sql, Plan docs/plan-orte-instagram-2026-12-16.md 4.4):
 // POST { aktion: "instagram", instagram, handle? }    → admin_ort_instagram (uebernehmen, verwerfen, alle_verwerfen)
 import { revalidateTag } from "next/cache";
-import { aenderungen, instagramHandle, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen } from "@/lib/admin/orte";
+import { aenderungen, instagramHandle, KAPAZITAET_FELDER, OHNE_KAPAZITAET, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen } from "@/lib/admin/orte";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { EVENTS_CACHE_TAG } from "@/lib/daten";
@@ -37,6 +37,10 @@ const SPALTEN =
   "spielplatz:extras->spielplatz, ddd_wertung:extras->ddd_wertung, " +
   "foto_neu_waehlen:extras->foto_neu_waehlen, zweit_name:extras->bild_zweit->google_foto->>name, " +
   "instagram_kandidaten:extras->instagram_kandidaten, instagram_verworfen:extras->instagram_verworfen";
+
+// Ortsgröße (database/ausblick_highlights_2026-12-18.sql); fehlen die Spalten noch, lädt der Admin ohne sie
+const MIT_KAPAZITAET = `${SPALTEN}, ${KAPAZITAET_FELDER.join(", ")}`;
+const fehltKapazitaet = (f: { message: string } | null) => !!f && f.message.includes("kapazitaet");
 
 const CLUB_AKTIONEN = ["freigeben", "freigabe_entziehen", "aus_hub", "in_hub"];
 const WM_AKTIONEN = ["rang", "ausschliessen", "einschliessen", "freischalten"];
@@ -67,7 +71,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/orte/[
   return adminRoute(request, {}, async ({ admin, setCookies }) => {
     if (!UUID.test(id)) return adminAntwort(404, { fehler: "Nicht gefunden." }, setCookies);
     const db = admin!.db;
-    const { data, error } = await db.from("orte").select(SPALTEN).eq("id", id).maybeSingle();
+    let { data, error } = await db.from("orte").select(MIT_KAPAZITAET).eq("id", id).maybeSingle();
+    if (fehltKapazitaet(error)) ({ data, error } = await db.from("orte").select(SPALTEN).eq("id", id).maybeSingle());
     if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
     if (!data) return adminAntwort(404, { fehler: "Nicht gefunden." }, setCookies);
     const ort = data as unknown as OrtZeile;
@@ -110,7 +115,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
     if (!UUID.test(id)) return adminAntwort(404, { fehler: "Nicht gefunden." }, setCookies);
     const db = admin!.db;
     const fehler = (e: { message: string }) => adminAntwort(400, { fehler: e.message, code: "db" }, setCookies);
-    const { data: bisherDaten, error: f1 } = await db.from("orte").select(`id, slug, typ, ${STAMMDATEN_FELDER.join(", ")}`).eq("id", id).maybeSingle();
+    let { data: bisherDaten, error: f1 } = await db.from("orte").select(`id, slug, typ, ${STAMMDATEN_FELDER.join(", ")}`).eq("id", id).maybeSingle();
+    if (fehltKapazitaet(f1)) ({ data: bisherDaten, error: f1 } = await db.from("orte").select(`id, slug, typ, ${OHNE_KAPAZITAET.join(", ")}`).eq("id", id).maybeSingle());
     if (f1) return adminAntwort(500, { fehler: f1.message, code: "db" }, setCookies);
     if (!bisherDaten) return adminAntwort(404, { fehler: "Nicht gefunden." }, setCookies);
     const bisher = bisherDaten as unknown as Record<string, unknown> & { typ: string; slug: string };

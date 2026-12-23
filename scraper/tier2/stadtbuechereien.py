@@ -3,8 +3,9 @@ stadtbuechereien.py – DiesDasDüsseldorf
 Scraper für die Stadtbüchereien Düsseldorf: Veranstaltungen und Events.
 
 Strategie:
-1. Primär: JSON-LD structured data (schema.org/Event)
-2. Fallback: HTML-Parsing der städtischen Website – .event-list, .veranstaltung, article-Tags
+1. Primär: JSON-LD structured data (schema.org/Event) – liefert die Seite derzeit nicht
+2. Fallback: HTML-Parsing der städtischen Website (Links /newsdetail/); Ausstellungen mit Spanne vor dem Titel werden
+   eine Zeile von Beginn bis Ende (Plan Ausstellungen 4.1, Nr. 31)
 
 URL: https://www.duesseldorf.de/stadtbuechereien/veranstaltungen
 Adresse: Konrad-Adenauer-Platz 1, 40210 Düsseldorf
@@ -20,8 +21,10 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 from config import vorschau_ende
+from scraper.utils.laufzeit import json_ld_zeitfelder, laufzeit_felder, spanne_parsen
 from scraper.utils.http_client import seite_abrufen
 from scraper.utils.datum import datum_entfernen  # noqa: E402
+from scraper.utils.jsonld_events import iso_tag, iso_uhrzeit  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +121,9 @@ def _uhrzeit_parsen(text: str) -> Optional[str]:
     """
     if not text:
         return None
+    iso = iso_uhrzeit(text)  # JSON-LD „2026-12-19T19:30“: vor der Stunde steht „T“, keine Wortgrenze
+    if iso:
+        return iso
     treffer = re.search(r"\b(\d{1,2})[:\.](\d{2})\s*(?:Uhr)?", datum_entfernen(text), re.IGNORECASE)
     if treffer:
         stunde, minute = int(treffer.group(1)), int(treffer.group(2))
@@ -177,14 +183,15 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
                 continue
 
             datum_roh = eintrag.get("startDate") or eintrag.get("startDateTime")
-            datum = _datum_parsen(str(datum_roh)) if datum_roh else None
-            if not datum or date.fromisoformat(datum) < heute:
-                continue
-
+            # ISO-Angaben mit Zeitzone: Tag in Ortszeit, passend zur umgerechneten Uhrzeit (Cursor-Befund 47)
+            datum = iso_tag(datum_roh) or (_datum_parsen(str(datum_roh)) if datum_roh else None)
             ende_roh = eintrag.get("endDate")
-            datum_bis = _datum_parsen(str(ende_roh)) if ende_roh else None
-
-            uhrzeit = _uhrzeit_parsen(str(datum_roh))
+            datum_bis = iso_tag(ende_roh) or (_datum_parsen(str(ende_roh)) if ende_roh else None)
+            # Beginn vor heute nur verwerfen, wenn kein Ende ab heute da ist (laufende Ausstellung, Plan Ausstellungen 4.1)
+            zeit = json_ld_zeitfelder(datum, datum_bis, _uhrzeit_parsen(str(datum_roh)), heute)
+            if zeit is None:
+                continue
+            uhrzeit = zeit["uhrzeit"]
 
             url_roh = eintrag.get("url")
             quelle_url = str(url_roh) if url_roh else LISTE_URL
@@ -225,11 +232,41 @@ def _events_aus_json_ld(soup: BeautifulSoup, heute: date) -> list[dict]:
                 "bild_url": bild_url,
                 "instagram_caption": None,
                 "datum_bis": datum_bis,
+                **({"ende_offen": zeit["ende_offen"]} if "ende_offen" in zeit else {}),
                 "ist_wiederkehrend": False,
                 "status": "neu",
             })
 
     return events
+
+
+# Spanne vor dem Titel in der Liste: „28.09.2026 - 18.12.2026 | Ausstellung des Fotoclubs72 in Garath“ (Nr. 31)
+_SPANNE_VORN = re.compile(r"^\s*(\d{1,2}\.\d{1,2}\.\d{4}\s*[-–]\s*\d{1,2}\.\d{1,2}\.\d{4})\s*\|")
+
+
+def _rubrik(link) -> str:
+    """Rubrik des Listeneintrags („Ausstellung“, „Für Kids“, „Bücherei Eller“ …), leer wenn keine da ist."""
+    eintrag = link.find_parent("div", class_="newsitem")
+    rubrik = eintrag.select_one(".news-category") if eintrag else None
+    return rubrik.get_text(" ", strip=True) if rubrik else ""
+
+
+def ausstellung_laufzeit(titel_roh: str, titel: str, rubrik: str, heute: date) -> Optional[dict]:
+    """
+    Laufzeit einer Ausstellung aus dem Listeneintrag (Plan Ausstellungen 4.1, Nr. 31): {"datum", "datum_bis",
+    "ende_offen"}, {} wenn der Eintrag keine Ausstellung mit Spanne ist (dann gilt das Datum wie bisher), oder None, wenn
+    die Ausstellung vorbei ist.
+
+    Ausstellung = Rubrik „Ausstellung“ oder „Ausstellung“ im Titel. Andere Einträge mit Spanne (Adventtreff) bleiben
+    wie bisher: ein Eintrag am ersten Tag, ab heute.
+    """
+    treffer = _SPANNE_VORN.match(titel_roh)
+    if not treffer or not ("ausstellung" in titel.lower() or rubrik.strip().lower() == "ausstellung"):
+        return {}
+    spanne = spanne_parsen(treffer.group(1))
+    if not spanne or not spanne[0] or not spanne[1]:
+        return {}
+    return laufzeit_felder(spanne[0], spanne[1], heute)
 
 
 def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
@@ -243,6 +280,7 @@ def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
     - Link zu /newsdetail/<slug> mit Titel
     - Optionale Uhrzeitangabe
     - "Mehr"-Link
+    Ausstellungen mit Spanne vor dem Titel werden eine Zeile von Beginn bis Ende, auch wenn sie schon laufen (Nr. 31).
 
     Args:
         soup: Geparste HTML-Seite
@@ -282,12 +320,18 @@ def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
                 if datum_treffer:
                     datum = _datum_parsen(datum_treffer.group(0))
 
-        if not datum or date.fromisoformat(datum) < heute:
+        laufzeit = ausstellung_laufzeit(titel_roh, titel, _rubrik(link), heute)
+        if laufzeit is None:
+            continue  # Ausstellung vorbei
+        if laufzeit:
+            datum = laufzeit["datum"]
+        elif not datum or date.fromisoformat(datum) < heute:
             continue
 
         parent = link.parent
         block_text = parent.get_text(" ", strip=True) if parent else ""
-        uhrzeit = _uhrzeit_parsen(block_text)
+        # Ausstellung: keine Uhrzeit (geöffnet zu den Öffnungszeiten der Bücherei)
+        uhrzeit = None if laufzeit else _uhrzeit_parsen(block_text)
 
         quelle_url = urljoin(BASE_URL, href)
 
@@ -299,7 +343,7 @@ def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
                 if bild_src:
                     bild_url = urljoin(BASE_URL, bild_src) if not bild_src.startswith("http") else bild_src
 
-        kategorie = _kategorie_erkennen(titel)
+        kategorie = "kultur" if laufzeit else _kategorie_erkennen(titel)
 
         schluessel = f"{titel}_{datum}"
         if schluessel in gesehene_schluessel:
@@ -319,7 +363,8 @@ def _events_aus_html(soup: BeautifulSoup, heute: date) -> list[dict]:
             "quelle_url": quelle_url,
             "bild_url": bild_url,
             "instagram_caption": None,
-            "datum_bis": None,
+            "datum_bis": laufzeit.get("datum_bis"),
+            **({"ende_offen": laufzeit["ende_offen"]} if laufzeit else {}),
             "ist_wiederkehrend": False,
             "status": "neu",
         })

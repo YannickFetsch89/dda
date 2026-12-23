@@ -49,9 +49,12 @@ class SeitenTest(unittest.TestCase):
         for feld in PFLICHT:
             self.assertTrue(e[feld], f"{feld} leer")
 
-    def test_laufende_show_beginnt_heute(self):
-        events = modul._termine_aus_html(_lesen("apollo_variete_winter.html"), URL, HEUTE, ENDE)
-        self.assertEqual([(e["datum"], e["datum_bis"]) for e in events], [("2026-11-24", "2027-01-10")])
+    def test_laufende_show_behaelt_echten_beginn(self):
+        # Plan Scraper-Nachlauf E5: nicht mehr „heute“ – sonst legte jeder Lauf eine neue Zeile an
+        events = modul._termine_aus_html(_lesen("apollo_variete_winter.html"), URL, date(2026, 12, 22), ENDE)
+        self.assertEqual(len(events), 1)
+        self.assertLess(events[0]["datum"], "2026-12-22")
+        self.assertEqual(events[0]["datum_bis"], "2027-01-10")
         self.assertEqual(modul._termine_aus_html(_lesen("apollo_variete_winter.html"), URL, date(2027, 1, 11), ENDE), [])
 
     def test_einzeltage_je_ein_termin(self):

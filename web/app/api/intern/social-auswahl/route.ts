@@ -10,7 +10,7 @@
 // Nur Events mit zulässigem eigenem Bild ab 800 × 800 (S5, S8, S9). Immer no-store.
 import type { NextRequest } from "next/server";
 import { magazinPoolLaden } from "@/lib/daten";
-import { istGueltigerTag, plusTage } from "@/lib/datum";
+import { ganztaegigAnzeigen, istGueltigerTag, plusTage } from "@/lib/datum";
 import { istKostenlos, wochenendZahlen } from "@/lib/ableitungen";
 import { sensibelMenge } from "@/lib/konto/mein-bereich";
 import { schluesselOk } from "@/lib/magazin-auswahl";
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     const hosts = await bildHostsLaden(db);
     const bildPruefen = (e: Parameters<typeof eventBildPruefen>[0]) => eventBildPruefen(e, db, hosts);
     const kontext = (s: Serie): RegelKontext => ({ sensibel, kuerzlichImFeed, typ: typFuer(slot, s), ohneSperre: magazin });
-    const standard = (s: Serie) => waehlen(regelFuer(slot, s), rangliste(slot, pool, beitragIds, s), kontext(s), bildPruefen);
+    const standard = (s: Serie) => waehlen(regelFuer(slot, s, datum), rangliste(slot, pool, beitragIds, s), kontext(s), bildPruefen);
 
     let serie: Serie = ersteSerie(slot, datum);
     let rueckfall: string | null = null;
@@ -159,6 +159,8 @@ export async function POST(req: NextRequest) {
       // Ende offen: datum_bis ist vorläufig, der Text nennt es nicht (Plan Ausstellungen 4.8)
       ende_offen: g.event.ende_offen === true,
       uhrzeit: g.event.uhrzeit,
+      // Ganztägig ohne Zeitfenster: die Folie schreibt das Wort statt einer Uhrzeit (Plan Ausstellungen 4.7)
+      ganztaegig: ganztaegigAnzeigen(g.event),
       ort: g.event.ort,
       ort_id: g.event.ort_id ?? null,
       ort_instagram: g.event.ort_id ? handle.get(g.event.ort_id) ?? null : null,

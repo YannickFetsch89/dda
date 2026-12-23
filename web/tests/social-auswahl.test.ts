@@ -117,6 +117,24 @@ describe("rangliste", () => {
     expect(rangliste("wochenvorschau", p, ["a"])).toEqual([]);
   });
 
+  it("Story „Heute“: alle Tipp-Markierungen des Tages vor den Picks, Bild vor ohne Bild", () => {
+    const tag = "2026-12-19";
+    const p = pool(
+      [
+        ev({ id: "pick", datum: tag, uhrzeit: "20:00", bild_url: "https://x.de/a.jpg" }),
+        ev({ id: "tipp-ohne-bild", datum: tag, uhrzeit: "19:00", tipp_des_tages: true, bild_url: null }),
+        ev({ id: "tipp-mit-bild", datum: tag, uhrzeit: "21:00", tipp_des_tages: true, bild_url: "https://x.de/b.jpg" }),
+        ev({ id: "tipp-anderer-tag", datum: "2026-12-20", uhrzeit: "21:00", tipp_des_tages: true }),
+        ev({ id: "tipp-nicht-empfehlen", datum: tag, uhrzeit: "21:00", tipp_des_tages: true, nicht_empfehlen: true }),
+      ],
+      tag,
+    );
+    const ids = rangliste("story-heute", p).map((e) => e.id);
+    expect(ids.slice(0, 2)).toEqual(["tipp-mit-bild", "tipp-ohne-bild"]);
+    expect(ids).not.toContain("tipp-anderer-tag");
+    expect(ids).not.toContain("tipp-nicht-empfehlen");
+  });
+
   it("Reel hat keine eigene Auswahl", () => {
     expect(rangliste("reel-wochenende", pool([], "2026-12-04"))).toEqual([]);
   });

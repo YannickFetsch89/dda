@@ -3,6 +3,7 @@
 // die Änderungen zu E16 (Name und Geburtsdatum Pflicht) gehen zusätzlich in die schriftliche Freigabe.
 // Sie-Form. Erscheint nur mit KONTEN_AKTIV (datenschutz/page.tsx).
 import Link from "next/link";
+import { HIGHLIGHTS_AKTIV } from "@/lib/schalter";
 
 const ZEILEN: [string, string, string, string][] = [
   [
@@ -110,6 +111,14 @@ export function KontoAbschnitt({ nr }: { nr: number }) {
         werden sie erst, wenn Sie am Ende ausdrücklich einwilligen. Sie können die Einwilligung jederzeit im Konto
         widerrufen. Dann löschen wir Ihre Antworten sofort.
       </p>
+      {HIGHLIGHTS_AKTIV && (
+        <p>
+          <b>Highlights im Ausblick.</b> Mit Ihrer Einwilligung zu persönlichen Vorschlägen berechnen wir beim Aufruf
+          der Seite „Ausblick“ aus Ihren Interessen und Ihrer Merkliste, welche großen Events der kommenden Monate zu
+          Ihnen passen. Das Ergebnis wird nicht gespeichert. Gespeichert wird nur die von Ihnen gewählte Darstellung
+          („Übersicht“ oder „Galerie“), damit sie auf allen Ihren Geräten gleich ist.
+        </p>
+      )}
 
       <p>
         <b>Besonders schützenswerte Events.</b> Aus der Merkung mancher Events lassen sich Rückschlüsse auf sehr

@@ -338,7 +338,7 @@ const TABS = [
 const TABS_KONTO = TABS;
 
 /** Alle Seiten, die zur Welt „Events“ gehören (Listen, Tage, Kategorien, Event-Seiten, Stadtteile) */
-const EVENT_PRAEFIXE = ["/entdecken", "/heute", "/morgen", "/tag", "/wochenende", "/ausblick", "/kostenlos", "/kategorie", "/event", "/reihe", "/stadtteil", "/stadtteile", "/orte"];
+const EVENT_PRAEFIXE = ["/entdecken", "/heute", "/morgen", "/tag", "/wochenende", "/ausblick", "/ausstellungen", "/kostenlos", "/kategorie", "/event", "/reihe", "/stadtteil", "/stadtteile", "/orte"];
 /** Alle Seiten, die zur Welt „Guides“ gehören (Hubs und Guide-Detailseiten) */
 const GUIDE_PRAEFIXE = ["/guides"];
 
@@ -460,6 +460,7 @@ export const EVENT_LINKS: MenueLink[] = [
   { href: "/heute", label: "Heute", icon: "today" },
   { href: "/wochenende", label: "Wochenende", icon: "weekend" },
   { href: "/ausblick", label: "Ausblick", icon: "date_range" },
+  { href: "/ausstellungen", label: "Ausstellungen", icon: "museum" },
   { href: "/kostenlos", label: "Kostenlos", icon: "savings" },
   { href: "/orte", label: "Veranstaltungsorte", icon: "location_city", trenner: true },
   { href: "/stadtteile", label: "Stadtteile & Karte", icon: "map" },
@@ -675,12 +676,14 @@ function LeisteEinklappen() {
 }
 
 // ---------- Dropdowns (<details>) schließen nach Auswahl oder Klick daneben ----------
+// Ausgenommen: Klappen mit data-bleibt-offen (aufklappbare Abschnitte, keine Dropdowns)
+const OFFENE_DROPDOWNS = "details[open]:not([data-bleibt-offen])";
 
 export function DetailsVerhalten() {
   useEffect(() => {
     const klick = (ev: MouseEvent) => {
       const ziel = ev.target as HTMLElement;
-      document.querySelectorAll<HTMLDetailsElement>("details[open]").forEach((d) => {
+      document.querySelectorAll<HTMLDetailsElement>(OFFENE_DROPDOWNS).forEach((d) => {
         const innen = d.contains(ziel);
         const aufSummary = innen && !!ziel.closest("summary") && ziel.closest("details") === d;
         if (!innen || (!aufSummary && ziel.closest("a"))) d.open = false;
@@ -689,7 +692,7 @@ export function DetailsVerhalten() {
       });
     };
     const taste = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") document.querySelectorAll<HTMLDetailsElement>("details[open]").forEach((d) => (d.open = false));
+      if (ev.key === "Escape") document.querySelectorAll<HTMLDetailsElement>(OFFENE_DROPDOWNS).forEach((d) => (d.open = false));
     };
     // Such-Klappe im Kopf (1200–1599 px): beim Aufklappen gleich ins Suchfeld springen
     const umschalten = (ev: Event) => {

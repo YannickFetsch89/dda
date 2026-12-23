@@ -3,7 +3,8 @@
 // beanspruchter Post bearbeitet nur Kanäle/Folien ohne gespeicherte ID. Nach einem Veröffentlichen-Aufruf ohne Antwort
 // nie ein zweiter Versuch (→ unklar); nach einer Fehlerantwort erst Abgleich, dann ggf. erneut.
 import type { Folie } from "./folien";
-import { MetaFehler, type MetaClient, type MediaEintrag } from "./meta";
+import { folienEvents } from "./folien-events";
+import { MetaFehler, type Markierung, type MetaClient, type MediaEintrag } from "./meta";
 import { vorabPruefen, type EventStand } from "./pruefen";
 
 export interface SocialPost {
@@ -31,6 +32,8 @@ export interface SocialPost {
   versuche: number;
   takt_am: string | null;
   container_seit: string | null;
+  /** Mitwirkende (Collabs, Plan Erwähnungen M5); fehlt vor der Migration */
+  collabs?: string[];
 }
 
 export interface Einstellungen {
@@ -50,6 +53,8 @@ export interface TaktDb {
   statusSetzen(id: string, alt: string[], neu: string, felder?: Record<string, unknown>, grund?: string): Promise<boolean>;
   eventsLaden(ids: string[]): Promise<Map<string, EventStand & { titel: string }>>;
   gesperrteHosts(): Promise<Set<string>>;
+  /** Instagram-Handles der Häuser je Event (orte.instagram, Plan Erwähnungen M4); fehlt → keine Markierungen */
+  handlesLaden?(eventIds: string[]): Promise<Map<string, string>>;
 }
 
 export interface TaktDeps {
@@ -109,6 +114,36 @@ export function gefunden(liste: MediaEintrag[], p: Pick<SocialPost, "geplant_fue
 /** Reel-Upload gescheitert: nichts veröffentlicht, im nächsten Takt neu starten (Cursor-Prüfung 7) */
 class UploadFehler extends Error {}
 
+// ── Markierungen und Mitwirkende (Plan docs/plan-social-erwaehnungen-2026-12-18.md, M4, M5, M7) ──
+/** Position der Markierung: unten Mitte, wo die Ortszeile der Folie steht */
+export const MARKIERUNG_POS = { x: 0.5, y: 0.85 } as const;
+/** Reel: Markierungen nur als Namen, höchstens so viele verschiedene Häuser */
+export const REEL_MARKIERUNGEN_MAX = 5;
+export const MITWIRKENDE_MAX = 3;
+
+/** Haus je Folie (höchstens eines, M7): das erste Event der Folie mit Handle; Titel- und Schlussfolie ohne */
+export function markierungenJeFolie(folien: Folie[], handles: Map<string, string>): (string | null)[] {
+  return folien.map((f) => {
+    if (f.art === "titel" || f.art === "schluss") return null;
+    for (const e of folienEvents(f)) {
+      const h = handles.get(e.event_id);
+      if (h) return h;
+    }
+    return null;
+  });
+}
+
+/** Mitwirkende eines Posts: nur Feed, Karussell, Reel (Stories haben keine), höchstens 3 */
+export function mitwirkendeFuer(p: Pick<SocialPost, "typ" | "collabs">): string[] {
+  if (p.typ === "story") return [];
+  return [...new Set((p.collabs ?? []).map((h) => h.trim().replace(/^@/, "").toLowerCase()).filter((h) => /^[a-z0-9._]{1,30}$/.test(h)))].slice(0, MITWIRKENDE_MAX);
+}
+
+/** Fehler, bei dem ein Container ohne Markierungen/Mitwirkende neu versucht wird: klare Ablehnung durch Meta */
+function zusatzAbgelehnt(f: unknown): f is MetaFehler {
+  return f instanceof MetaFehler && !f.token && !f.ohneAntwort && !f.wiederholbar;
+}
+
 /** Postet einen beanspruchten Post (Status wird_gepostet) so weit wie möglich und setzt den Endstatus. */
 export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstellungen): Promise<string> {
   const p: SocialPost = { ...start, ig_container_ids: [...start.ig_container_ids], ig_media_ids: [...start.ig_media_ids] };
@@ -160,11 +195,38 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
     }
   };
 
+  // Markierungen und Mitwirkende (M4, M5): ein Fehler beim Laden oder eine Ablehnung durch Meta verhindert den Post nie
+  const hinweise: string[] = [];
+  let jeFolie: (string | null)[] = [];
+  if (!igFertig(p) && d.db.handlesLaden) {
+    try {
+      jeFolie = markierungenJeFolie(p.folien, await d.db.handlesLaden(p.event_ids));
+    } catch (f) {
+      hinweise.push(`Häuser nicht geladen (${f instanceof Error ? f.message : f})`);
+    }
+  }
+  const markierung = (n: number): Markierung[] | undefined => (jeFolie[n] ? [{ username: jeFolie[n]!, ...MARKIERUNG_POS }] : undefined);
+  const mitwirkende = mitwirkendeFuer(p);
+  /** Container mit Zusatz anlegen; lehnt Meta ab, einmal ohne Zusatz (Container anlegen veröffentlicht nichts) */
+  const mitZusatz = async (mit: (() => Promise<string>) | null, ohne: () => Promise<string>): Promise<string> => {
+    if (!mit) return ohne();
+    try {
+      return await mit();
+    } catch (f) {
+      if (!zusatzAbgelehnt(f)) throw f;
+      hinweise.push(f.message);
+      return ohne();
+    }
+  };
+
   try {
     // ── Instagram ──
     if (!igFertig(p)) {
       if (p.typ === "feed") {
-        const c = p.ig_container_ids[0] || (await meta.igBild(p.bilder[0], p.caption_ig));
+        const zusatz = { markierungen: markierung(0), mitwirkende };
+        const c =
+          p.ig_container_ids[0] ||
+          (await mitZusatz(zusatz.markierungen || mitwirkende.length ? () => meta.igBild(p.bilder[0], p.caption_ig, false, zusatz) : null, () => meta.igBild(p.bilder[0], p.caption_ig)));
         if (!p.ig_container_ids[0]) await speichern({ ig_container_ids: (p.ig_container_ids = [c]) });
         await containerBereit(c);
         const m = await igVeroeffentlichen(c, true);
@@ -172,13 +234,14 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
       } else if (p.typ === "karussell") {
         for (let n = 0; n < p.bilder.length; n++) {
           if (p.ig_container_ids[n]) continue;
-          p.ig_container_ids[n] = await meta.igBild(p.bilder[n], null, true);
+          const m = markierung(n);
+          p.ig_container_ids[n] = await mitZusatz(m ? () => meta.igBild(p.bilder[n], null, true, { markierungen: m }) : null, () => meta.igBild(p.bilder[n], null, true));
           await speichern({ ig_container_ids: p.ig_container_ids });
         }
         const kinder = p.ig_container_ids.slice(0, p.bilder.length);
         let eltern = p.ig_container_ids[p.bilder.length];
         if (!eltern) {
-          eltern = await meta.igKarussell(kinder, p.caption_ig ?? "");
+          eltern = await mitZusatz(mitwirkende.length ? () => meta.igKarussell(kinder, p.caption_ig ?? "", mitwirkende) : null, () => meta.igKarussell(kinder, p.caption_ig ?? ""));
           p.ig_container_ids[p.bilder.length] = eltern;
           await speichern({ ig_container_ids: p.ig_container_ids });
         }
@@ -195,7 +258,8 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
             continue;
           }
           if (!p.ig_container_ids[n]) {
-            p.ig_container_ids[n] = await meta.igStory(p.bilder[n]);
+            const m = markierung(n);
+            p.ig_container_ids[n] = await mitZusatz(m ? () => meta.igStory(p.bilder[n], m) : null, () => meta.igStory(p.bilder[n]));
             await speichern({ ig_container_ids: p.ig_container_ids });
           }
           await containerBereit(p.ig_container_ids[n]);
@@ -208,7 +272,10 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
         if (!p.video_url) throw new Endgueltig("Reel ohne Video");
         let c = p.ig_container_ids[0];
         if (!c) {
-          c = await meta.igReel(p.video_url, p.bilder[0], p.caption_ig ?? "");
+          const namen = [...new Set(jeFolie.filter((h): h is string => !!h))].slice(0, REEL_MARKIERUNGEN_MAX);
+          const zusatz = { markierungen: namen.map((username) => ({ username })), mitwirkende };
+          const video = p.video_url;
+          c = await mitZusatz(namen.length || mitwirkende.length ? () => meta.igReel(video, p.bilder[0], p.caption_ig ?? "", zusatz) : null, () => meta.igReel(video, p.bilder[0], p.caption_ig ?? ""));
           p.container_seit = new Date(d.jetzt()).toISOString();
           await speichern({ ig_container_ids: (p.ig_container_ids = [c]), container_seit: p.container_seit });
         }
@@ -289,7 +356,9 @@ export async function postAbarbeiten(start: SocialPost, d: TaktDeps, e: Einstell
     }
 
     // Alte Meldung (z. B. „Aufruf abgebrochen“ aus unklar) löschen: der Post ist jetzt vollständig online
-    await d.db.statusSetzen(p.id, ["wird_gepostet"], "gepostet", { gepostet_am: new Date(d.jetzt()).toISOString(), fehler: null }, "gepostet");
+    // Abgelehnte Markierungen/Mitwirkende bleiben als Hinweis sichtbar (M2)
+    const hinweis = hinweise.length ? `Ohne Markierungen/Collabs gepostet: ${hinweise.join("; ").slice(0, 300)}` : null;
+    await d.db.statusSetzen(p.id, ["wird_gepostet"], "gepostet", { gepostet_am: new Date(d.jetzt()).toISOString(), fehler: hinweis }, "gepostet");
     return "gepostet";
   } catch (f) {
     if (f instanceof ContainerWartet) {

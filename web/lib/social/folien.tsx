@@ -27,6 +27,8 @@ export interface EventStandFelder {
   datum: string;
   uhrzeit: string | null;
   ort: string;
+  /** Nur gesetzt, wenn wahr: „ganztägig“ statt Uhrzeit (Plan Ausstellungen 4.7) */
+  ganztaegig?: boolean;
 }
 
 export interface TitelFolie {
@@ -44,6 +46,8 @@ export interface EventFolie {
   titel: string;
   datum: string;
   uhrzeit: string | null;
+  /** Nur gesetzt, wenn wahr: „ganztägig“ statt Uhrzeit (Plan Ausstellungen 4.7) */
+  ganztaegig?: boolean;
   ort: string;
   warum: string | null;
   gratis: boolean;
@@ -163,10 +167,11 @@ export const PAPIER_MOTIV = "social/papierschnitt-duesseldorf.jpg";
 const WOCHENTAG = ["SO", "MO", "DI", "MI", "DO", "FR", "SA"];
 
 /** „SA 5.12. · 20:00“ */
-export function wannText(datum: string, uhrzeit: string | null): string {
+export function wannText(datum: string, uhrzeit: string | null, ganztaegig = false): string {
   const [j, m, t] = datum.split("-").map(Number);
   const wt = WOCHENTAG[new Date(Date.UTC(j, m - 1, t)).getUTCDay()];
-  return `${wt} ${t}.${m}.${uhrzeit ? ` · ${uhrzeit.slice(0, 5)}` : ""}`;
+  // Ohne Uhrzeit, aber ganztägig (Ausstellung): dasselbe Wort wie auf der Website (Plan Ausstellungen 4.7)
+  return `${wt} ${t}.${m}.${uhrzeit ? ` · ${uhrzeit.slice(0, 5)}` : ganztaegig ? " · ganztägig" : ""}`;
 }
 
 /** "#1b2540" → "rgba(27,37,64,a)" */
@@ -384,7 +389,7 @@ function eventJsx(f: EventFolie, b: number, h: number, bildSrc: string, w: Welt)
             <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 700, fontSize: 26, letterSpacing: 5, color: w.akzent, textTransform: "uppercase", marginBottom: 14 }}>{oben}</div>
           )
         ) : null}
-        <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 700, fontSize: 34, color: w.akzent, letterSpacing: 1 }}>{wannText(f.datum, f.uhrzeit)}</div>
+        <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 700, fontSize: 34, color: w.akzent, letterSpacing: 1 }}>{wannText(f.datum, f.uhrzeit, f.ganztaegig)}</div>
         <div style={{ display: "flex", fontFamily: "Serif", fontSize: (f.titel.length > 34 ? 66 : 80) + (story ? 12 : 0), lineHeight: 1.04, color: w.text, marginTop: 14 }}>{kurz(f.titel, 80)}</div>
         <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 600, fontSize: 32, color: w.gedaempft, marginTop: 18 }}>{f.ort}</div>
         {f.warum ? <div style={{ display: "flex", fontFamily: "Inter", fontSize: 31, lineHeight: 1.35, color: w.text, marginTop: 30 }}>{f.warum}</div> : null}
@@ -414,7 +419,7 @@ function eventVollbildJsx(f: EventFolie, b: number, h: number, bildSrc: string, 
       <div style={{ display: "flex", position: "absolute", left: 70, right: 70, bottom: story ? 280 : 76, flexDirection: "column" }}>
         <div style={{ display: "flex", fontFamily: "Serif", fontSize: groesse(gross, story ? 112 : 104, 74, 30, 70), lineHeight: 1.0, color: WEISS }}>{kurz(gross, 80)}</div>
         {f.aufhaenger ? <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 700, fontSize: 38, lineHeight: 1.15, color: WEISS, marginTop: 30 }}>{kurz(f.titel, 70)}</div> : null}
-        <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 600, fontSize: 34, color: w.akzent, marginTop: f.aufhaenger ? 12 : 28 }}>{`${wannText(f.datum, f.uhrzeit)} · ${kurz(f.ort, 40)}`}</div>
+        <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 600, fontSize: 34, color: w.akzent, marginTop: f.aufhaenger ? 12 : 28 }}>{`${wannText(f.datum, f.uhrzeit, f.ganztaegig)} · ${kurz(f.ort, 40)}`}</div>
         <div style={{ display: "flex", marginTop: 18, alignItems: "center", justifyContent: "space-between" }}>
           {f.gratis ? <Pille text="Eintritt frei" bg={GRATIS_BG} fg={GRATIS_FG} gross={24} /> : <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 600, fontSize: 28, color: "rgba(247,248,250,0.85)" }}>{f.preis ? kurz(f.preis, 40) : ""}</div>}
           {f.bild.nennung ? <div style={{ display: "flex", fontFamily: "Inter", fontSize: 20, color: "rgba(247,248,250,0.8)" }}>{`Foto: ${f.bild.nennung}`}</div> : null}
@@ -505,7 +510,7 @@ function listeJsx(f: ListeFolie, b: number, h: number, bilder: Record<string, st
             <div style={{ display: "flex", flexDirection: "column", flexShrink: 1, maxWidth: 1080 - 140 - 70 - d - 52 }}>
               <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 700, fontSize: zeile, lineHeight: 1.1, color: w.text }}>{kurz(p.titel, 42)}</div>
               <div style={{ display: "flex", fontFamily: "Inter", fontSize: zeile * 0.72, color: w.gedaempft, marginTop: 6 }}>
-                {`${wannText(p.datum, p.uhrzeit)} · ${kurz(p.ort, 26)} · ${p.gratis ? "gratis" : kurz(p.preis ?? "", 18)}`}
+                {`${wannText(p.datum, p.uhrzeit, p.ganztaegig)} · ${kurz(p.ort, 26)} · ${p.gratis ? "gratis" : kurz(p.preis ?? "", 18)}`}
               </div>
             </div>
           </div>

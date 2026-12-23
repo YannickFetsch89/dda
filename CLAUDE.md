@@ -74,7 +74,7 @@ Ausschließlich Deutsch. Alle generierten Texte, Captions, Beschreibungen und Lo
 | Name | URL | Methode |
 |---|---|---|
 | Rausgegangen | rausgegangen.de/duesseldorf | Playwright Scraper |
-| visitduesseldorf.de | Eventseiten aus sitemap.xml (Toubiz-JSON, alle Kategorien außer Führungen/Schifffahrt) | httpx, gemeinsamer Zwischenspeicher mit dem Führungs-Scraper, höchstens 200 neue Seiten je Lauf |
+| visitduesseldorf.de | Eventseiten aus sitemap.xml (Toubiz-JSON, alle Kategorien außer Führungen/Schifffahrt) | httpx, gemeinsamer Zwischenspeicher mit dem Führungs-Scraper, höchstens 400 neue Seiten je Lauf |
 | visitduesseldorf.de – Führungen | Event-Seiten aus sitemap.xml (JSON im Attribut data-tb-detail-event), Kategorie stadtfuehrung | httpx, Zwischenspeicher data/visitduesseldorf/ |
 | Kulturportal Düsseldorf | kulturportal-duesseldorf.de | Playwright Scraper |
 | ~~meinestadt.de~~ | veranstaltungen.meinestadt.de/duesseldorf | **Deaktiviert** – Akamai-WAF blockiert (HTTP 403) |
@@ -287,7 +287,7 @@ dda/
 
 #### Instagram & Facebook (Captions, Bilder, Reels)
 Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
-- Captions: du, locker, kein Clickbait, IG ohne Links („Link in Bio“ → diesdas.events/links), FB mit Links auf die Event-Seiten; Hashtags nur aus fester Liste; `@`-Erwähnungen nur aus `orte.instagram`
+- Captions: du, locker, kein Clickbait, IG ohne Links („Link in Bio“ → diesdas.events/links), FB mit Links auf die Event-Seiten; Hashtags nur aus fester Liste; `@`-Erwähnungen, Markierungen im Bild und Collabs nach `docs/plan-social-erwaehnungen-2026-12-18.md` (Handles aus `orte.instagram` oder von Hand im Admin, Collabs nur von Hand)
 - Bilder: eigene Folien im Markenstil; Veranstalterfotos nur mit schriftlicher Erlaubnis je Bild-Host; Sperrliste (Ticketmaster, Eventim, Rausgegangen, Aggregatoren, Google); KI-Symbolbilder sichtbar kennzeichnen
 - Feed, Karussell und Reel nur nach Freigabe im Admin; Stories automatisch mit Notaus
 
@@ -326,7 +326,22 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
   nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).
   Rückweg: Schalter aus + Deploy.
-- **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social).
+- **19.12.: Highlights im Ausblick live, Schalter `HIGHLIGHTS_AKTIV` an** (Plan `docs/plan-ausblick-highlights-2026-12-18.md`,
+  Handoff `docs/handoff/ausblick-highlights.md`, Cursor `docs/cursor-pruefung-ausblick-highlights-2026-12-19.md`
+  „pushfähig: ja“): SQL, Nachlauf Bekanntheit, Frankreichfest-SQL erledigt, Sätze der Datenschutzerklärung vom Anwalt
+  genehmigt; Abnahme durch den Auftraggeber auf der Live-Seite. Rückweg: Schalter aus + Deploy. Offen: Schritt 5b (Kalender).
+  **22.12.: Ausblick zweigeteilt live** (Plan 7b, Cursor „pushfähig: ja“): Sprungleiste, Highlights immer offen auf
+  dunkler Bühne, darunter „Alle großen Events, Monat für Monat“ mit Filter; Titel „Ausblick & Highlights: …“.
+  **23.12.: Feinschliff live** (U9/U10, Cursor „pushfähig: ja“): Kopf hellgrau, Filter der Liste mit Mehrfachauswahl
+  für Kategorien und Monate (`?kategorie=a,b&monat=JJJJ-MM,…`).
+- **22.12.: Reihen-Seiten mit vollständiger EventSeries live** (Search Console „Ereignisse“: 369 ungültig, „location“/
+  „startDate“ fehlte; Cursor `docs/cursor-pruefung-reihen-jsonld-2026-12-22.md` „pushfähig: ja“): Beginn, Ende und Ort
+  aus den stattfindenden kommenden Terminen, ohne solche keine EventSeries; `addressLocality` aus der Adresse (Neuss,
+  Ratingen …) auch auf Eventseiten. **23.12.:** `superEvent` der Eventseiten nur noch als `@id`-Verweis auf die Reihe
+  (Befund 4, Cursor „pushfähig: ja“). Offen: in der Search Console „Validierung starten“; Befund 3 (empfohlene Felder,
+  nur Warnungen) später.
+- **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
+  ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
   28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Node 22 im Home des Servers
   (`deploy.yml`, `NODE_VERSION` + `NODE_SHA256`): vierteljährlich auf Sicherheitsversionen prüfen, Supportende Node 22

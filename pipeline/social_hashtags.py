@@ -4,6 +4,8 @@ Feste Hashtag-Liste für Instagram-Captions (Plan docs/plan-social-2026-11-25.md
 
 Die KI erfindet keine Hashtags: Der Job hängt immer die drei festen Hashtags an und dazu bis zu 5 passende aus der
 Liste je Kategorie (Kategorien wie web/lib/typen.ts KategorieSlug). Zusammen höchstens 8 (Ziel aus 5.3).
+Seit dem Plan docs/plan-social-erwaehnungen-2026-12-18.md (M9) ist der erste Zusatz immer #visitduesseldorf:
+Visit Düsseldorf teilt Beiträge mit diesem Tag.
 """
 from __future__ import annotations
 
@@ -26,22 +28,27 @@ JE_KATEGORIE: dict[str, tuple[str, ...]] = {
     "dating": ("#singlesduesseldorf", "#neueleutekennenlernen"),
     "sonstiges": ("#duesseldorfentdecken",),
 }
+# Partner-Hashtag (M9): immer als erster Zusatz
+PARTNER = ("#visitduesseldorf",)
 # Allgemeine Ergänzungen, wenn die Kategorien nicht genug liefern
 ALLGEMEIN = ("#wasistlos", "#duesseldorftipps", "#nrw", "#rheinland")
 SLOT_EXTRA = {"wochenende": ("#wochenende",), "mitte-woche": ("#wochenende",), "reel-wochenende": ("#wochenende",), "monats-tipps": ("#eventtipps",)}
 
-ALLE = frozenset(FEST) | frozenset(h for t in JE_KATEGORIE.values() for h in t) | frozenset(ALLGEMEIN) \
+ALLE = frozenset(FEST) | frozenset(PARTNER) | frozenset(h for t in JE_KATEGORIE.values() for h in t) | frozenset(ALLGEMEIN) \
     | frozenset(h for t in SLOT_EXTRA.values() for h in t)
 
 
 def hashtags(kategorien: list[str], slot: str | None = None) -> list[str]:
-    """Feste Hashtags plus bis zu 5 aus der Liste: zuerst je häufigster Kategorie einer, dann reihum, dann allgemein."""
+    """Feste Hashtags plus bis zu 5 aus der Liste: Partner-Hashtag, Slot-Hashtag, dann je häufigster Kategorie einer,
+    dann reihum, dann allgemein."""
     zusatz: list[str] = []
 
     def nimm(h: str) -> None:
         if h not in zusatz and h not in FEST and len(zusatz) < ZUSATZ_MAX:
             zusatz.append(h)
 
+    for h in PARTNER:
+        nimm(h)
     for h in SLOT_EXTRA.get(slot or "", ()):
         nimm(h)
     reihenfolge = [k for k, _ in Counter(kategorien).most_common() if k in JE_KATEGORIE]

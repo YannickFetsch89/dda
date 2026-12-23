@@ -393,6 +393,15 @@ async def _schritte_ausfuehren(report: LaufReport):
     except Exception as e:
         logger.error("Unterkategorien fehlgeschlagen: %s", e)
 
+    # Schritt 3a2: KI-Bekanntheit für die Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E11);
+    # Notaus HIGHLIGHT_KI_AUS=1. Fehlt die Spalte noch, meldet der Schritt das nur.
+    logger.info("--- Schritt 3a2: Bekanntheit (Highlights) ---")
+    try:
+        from pipeline.bekanntheit import nachtragen as bekanntheit_nachtragen
+        bekanntheit_nachtragen()
+    except Exception as e:
+        logger.error("Bekanntheit fehlgeschlagen: %s", e)
+
     # Schritt 3b: Beschreibungen für Rausgegangen-Events aus Veranstalter-Quellen (umgeschrieben)
     logger.info("--- Schritt 3b: Beschreibungen aus Veranstalter-Quellen ---")
     try:

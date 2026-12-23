@@ -13,6 +13,9 @@ import { buendeln } from "./termine";
 import type { DddEvent, DddOrt } from "./typen";
 
 const KURZ = { stale: 30, revalidate: 60, expire: 120 };
+// Fehler der neuen Highlights-Abfragen (vor allem: SQL noch nicht ausgeführt): nicht KURZ, denn Caches unter 5 Minuten
+// gelten beim Vorab-Rendern als Laufzeitdaten – /ausblick und die Sitemap ließen sich dann nicht mehr vorab bauen
+const FEHLT_NOCH = { stale: 60, revalidate: 300, expire: 900 };
 const NORMAL = { stale: 300, revalidate: 600, expire: 3600 };
 const SEITE = 1000;
 
@@ -62,6 +65,50 @@ export async function spielstaettenLaden(): Promise<{ orte: Spielstaette[]; fehl
   }
   cacheLife(fehler ? KURZ : NORMAL);
   return { orte, fehler };
+}
+
+/** Größenklasse eines Ortes (Plan Highlights E10). */
+export type OrtKlasse = "S" | "M" | "L" | "XL";
+
+/**
+ * Größenklassen der aktiven Orte als [id, klasse] (Plan Highlights E10, E23). Eigene kleine Abfrage, damit
+ * spielstaettenLaden unverändert bleibt: Jeder Fehler (auch die fehlende Spalte vor dem SQL) ergibt nur eine leere
+ * Liste und eine Log-Zeile – nie einen Fehlerstatus, sonst antwortete die Sitemap mit 503 (Cursor 37).
+ */
+export async function ortKlassenLaden(): Promise<[string, OrtKlasse][]> {
+  "use cache";
+  cacheTag(ORTE_CACHE_TAG);
+  const client = leseClient();
+  if (!client) {
+    cacheLife(FEHLT_NOCH);
+    return [];
+  }
+  try {
+    const { data, error } = await client
+      .from("orte")
+      .select("id, kapazitaet_klasse")
+      .eq("aktiv", true)
+      .not("kapazitaet_klasse", "is", null)
+      .range(0, SEITE - 1);
+    if (error) {
+      console.error(`Ortsgrößen nicht ladbar (Ausblick ohne Größenregel): ${error.message}`);
+      cacheLife(FEHLT_NOCH);
+      return [];
+    }
+    cacheLife(NORMAL);
+    return ((data ?? []) as { id: string; kapazitaet_klasse: string }[])
+      .filter((z) => ["S", "M", "L", "XL"].includes(z.kapazitaet_klasse))
+      .map((z) => [z.id, z.kapazitaet_klasse as OrtKlasse]);
+  } catch (err) {
+    console.error(`Ortsgrößen nicht ladbar (Ausblick ohne Größenregel): ${err instanceof Error ? err.message : err}`);
+    cacheLife(FEHLT_NOCH);
+    return [];
+  }
+}
+
+/** IDs der aktiven Häuser mit Klasse L oder XL (E23); Fehler → leer, nie Fehlerstatus. */
+export async function grosseOrtIdsLaden(): Promise<string[]> {
+  return (await ortKlassenLaden()).filter(([, k]) => k === "L" || k === "XL").map(([id]) => id);
 }
 
 /**

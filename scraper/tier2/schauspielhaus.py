@@ -264,7 +264,11 @@ def _preis_aus_text(text: str) -> Optional[str]:
 
     text_klein = text.lower()
 
-    if "kostenlos" in text_klein or "eintritt frei" in text_klein or "frei" in text_klein:
+    # Nur eindeutige Angaben: ein nacktes „frei“ traf bis 19.12.2026 auch „Freies Training“ einer anderen Vorstellung
+    # desselben Tages, „Freitag“ oder „freigegeben ab 6“ – 57 Termine (Hobbit, NEINhorn, Samurai X …) standen als
+    # „kostenlos“ da. Der Spielplan nennt Gratis-Termine im Feld .performance__priceinfotext („Frei“), siehe
+    # _preis_der_vorstellung.
+    if _KOSTENLOS.search(text_klein):
         return "kostenlos"
 
     # Preisbereich: "8 – 25 €" oder "8€ - 25€"
@@ -276,12 +280,51 @@ def _preis_aus_text(text: str) -> Optional[str]:
         return f"{treffer.group(1)} – {treffer.group(2)} €"
 
     # Einzelpreis: "12 €" oder "12€" oder "ab 8 €"
-    treffer = re.search(r"(?:ab\s+)?(\d+(?:[.,]\d+)?)\s*€", text)
+    treffer = re.search(r"(\bab\s+)?(\d+(?:[.,]\d+)?)\s*€", text, re.IGNORECASE)
     if treffer:
-        prefix = "ab " if "ab" in text_klein else ""
-        return f"{prefix}{treffer.group(1)} €"
+        prefix = "ab " if treffer.group(1) else ""
+        return f"{prefix}{treffer.group(2)} €"
 
     return None
+
+
+_KOSTENLOS = re.compile(r"\bkostenlos\b|\beintritt(?:\s+ist)?\s*:?\s*frei\b|\bfreier\s+eintritt\b")
+
+
+# Mit Monat (…/spielplan/2026-12/der-hobbit/2859/, Stand 12/2026) oder ohne (…/spielplan/move-it/3103/, 11/2026)
+_TERMINSEITE = re.compile(r"^https://www\.dhaus\.de/programm/spielplan/(?:\d{4}-\d{2}/)?[^/?#]+/\d+/?$")
+
+
+def _ist_terminseite(url: str) -> bool:
+    """Eigene Seite eines Termins (…/programm/spielplan/2026-12/der-hobbit/2859/), nicht Monats- oder Startseite."""
+    return bool(_TERMINSEITE.match(url or ""))
+
+
+def _vorstellung(container, link_el):
+    """Vorstellung (div.performance), zu der der Titel-Link gehört, oder der Container selbst, wenn er eine ist."""
+    if link_el is not None:
+        bereich = link_el.find_parent(lambda t: "performance" in (t.get("class") or []))
+        if bereich is not None:
+            return bereich
+    return container if "performance" in (container.get("class") or []) else None
+
+
+def _preis_der_vorstellung(container, link_el) -> Optional[str]:
+    """
+    Preis einer Vorstellung des Spielplans. Mit erkennbarer Vorstellung zählt nur deren Preisfeld
+    (.performance__priceinfotext: „Frei“ = kostenlos, sonst eine Preisangabe) – nie der Text anderer Vorstellungen
+    desselben Tages. Ohne Vorstellung (anderes Seitenformat) wie bisher aus dem Text des Containers.
+    """
+    bereich = _vorstellung(container, link_el)
+    if bereich is None:
+        return _preis_aus_text(container.get_text(" ", strip=True))
+    feld = bereich.select_one(".performance__priceinfotext")
+    if feld is None:
+        return None
+    text = feld.get_text(" ", strip=True)
+    if re.fullmatch(r"(?i)\s*(frei|eintritt frei|kostenlos)\s*", text):
+        return "kostenlos"
+    return _preis_aus_text(text)
 
 
 # --- Strategie 1: Monatlicher Spielplan -----------------------------------
@@ -295,11 +338,7 @@ def _ticket_url(container, link_el) -> Optional[str]:
     Ticket-Link enthält.
     """
     try:
-        bereich = None
-        if link_el is not None:
-            bereich = link_el.find_parent(lambda t: "performance" in (t.get("class") or []))
-        if bereich is None and "performance" in (container.get("class") or []):
-            bereich = container
+        bereich = _vorstellung(container, link_el)
         if bereich is not None:
             for a in bereich.select("a.ticketbutton[href]") or bereich.find_all("a", href=True):
                 treffer = ticket_link(a["href"], BASE_URL)
@@ -351,13 +390,19 @@ def _event_aus_container(container, heute: date, kontext_jahr: int, kontext_mona
     """
     try:
         # --- URL und Titel ---
-        # Bevorzugt: Link mit /programm/spielplan/-Pfad
+        # Nur ein Link auf eine Termin-Seite des Spielplans zählt. Andere Links (Logo auf die Startseite, tel:,
+        # mailto:) wurden bis 19.12.2026 zur quelle_url („HALBZEIT!“ → Startseite, „VOM RAUM ZUM SPIEL“ → mailto:).
         link_el = container.select_one("a[href*='/programm/spielplan/']")
-        if not link_el:
-            link_el = container.find("a", href=True)
-
-        href = link_el.get("href", "") if link_el else ""
-        quelle_url = urljoin(BASE_URL, href) if href else SPIELPLAN_URL
+        if link_el is not None and not _ist_terminseite(urljoin(BASE_URL, link_el.get("href", ""))):
+            link_el = None
+        if link_el is not None:
+            quelle_url = urljoin(BASE_URL, link_el.get("href", ""))
+        elif _vorstellung(container, None) is not None:
+            # Vorstellung ohne eigene Seite (Spielzeit-Vorschau, Fortbildung): Monatsseite des Spielplans
+            quelle_url = (f"{SPIELPLAN_URL}{kontext_jahr}-{kontext_monat:02d}/"
+                          if kontext_jahr and kontext_monat else SPIELPLAN_URL)
+        else:
+            return None  # kein Termin: Teil einer Vorstellung, Hinweistext o. ä.
 
         # Titel aus verschiedenen Quellen
         titel = None
@@ -502,9 +547,7 @@ def _event_aus_container(container, heute: date, kontext_jahr: int, kontext_mona
                     break
 
         # --- Preis ---
-        preis = None
-        gesamt_text = container.get_text(" ", strip=True)
-        preis = _preis_aus_text(gesamt_text)
+        preis = _preis_der_vorstellung(container, link_el)
 
         # --- Bild ---
         bild_url = None
@@ -568,6 +611,10 @@ def _container_aus_soup_extrahieren(soup: BeautifulSoup) -> list:
     """
     # Strategie 1: Klassen-basiert (Spiritec CMS Muster)
     for selector in [
+        # Eine Vorstellung des Spielplans (div.performance, Stand 12/2026) – exakt die Klasse, nicht
+        # [class*='performance']: das traf auch performance__infotext, performance__area und den Tages-Wrapper
+        # (812 statt 32 Container; aus dem Hinweistext der Touchtour wurde ein Termin „0211. 36 99 11“ mit tel:-Link)
+        ".performance",
         "[class*='event-item']",
         "[class*='event_item']",
         "[class*='spielplan-item']",
@@ -695,19 +742,15 @@ def _monatlichen_spielplan_scrapen(
             )
             return _events_aus_links_extrahieren(soup, heute, jahr, monat)
 
-        events: list[dict] = []
-        gesehene_urls: set[str] = set()
-
+        roh: list[dict] = []
         for container in container_liste:
             event = _event_aus_container(container, heute, jahr, monat)
-            if event is None:
-                continue
-
-            url_event = event["quelle_url"]
-            if url_event in gesehene_urls:
-                continue
-            gesehene_urls.add(url_event)
-            events.append(event)
+            if event is not None:
+                roh.append(event)
+        # Dieselbe Regel wie _deduplizieren: gleiche Termin-Seite = derselbe Termin; Termine ohne eigene Seite teilen
+        # sich die Monatsseite und zählen nur über Titel + Datum + Uhrzeit (Cursor-Befund 40: sonst fiel
+        # „VOM RAUM ZUM SPIEL“ hinter „HALBZEIT!“ weg)
+        events = _deduplizieren(roh)
 
         logger.info(
             "Monat %d-%02d: %d Events extrahiert", jahr, monat, len(events)
@@ -1058,7 +1101,7 @@ def _deduplizieren(events: list[dict]) -> list[dict]:
         url = event.get("quelle_url", "")
         schluessel = f"{event.get('titel', '')}|{event.get('datum', '')}|{event.get('uhrzeit', '')}"
 
-        if url and url != SPIELPLAN_URL and url in gesehene_urls:
+        if _ist_terminseite(url) and url in gesehene_urls:  # Monatsseite teilen sich mehrere Termine
             continue
         if schluessel in gesehene_schluessel:
             continue
