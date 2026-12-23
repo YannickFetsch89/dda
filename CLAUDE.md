@@ -332,6 +332,8 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   genehmigt; Abnahme durch den Auftraggeber auf der Live-Seite. Rückweg: Schalter aus + Deploy. Offen: Schritt 5b (Kalender).
   **22.12.: Ausblick zweigeteilt live** (Plan 7b, Cursor „pushfähig: ja“): Sprungleiste, Highlights immer offen auf
   dunkler Bühne, darunter „Alle großen Events, Monat für Monat“ mit Filter; Titel „Ausblick & Highlights: …“.
+  **23.12.: Feinschliff live** (U9/U10, Cursor „pushfähig: ja“): Kopf hellgrau, Filter der Liste mit Mehrfachauswahl
+  für Kategorien und Monate (`?kategorie=a,b&monat=JJJJ-MM,…`).
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis

@@ -341,6 +341,7 @@ Seitengröße weiter ≤ 150 kB gzip. Vor dem Push Cursor-Prüfung der Umsetzung
   Goldzeile `#6f5718`); Befund 2 (niedrig) behoben: eine geladene Adresse wird an die bereinigte Auswahl angeglichen
   (replaceState, Anker bleibt). Hinweis „kurzes Aufblitzen“: Ausblenden jetzt im Layout-Effekt. Tests 1.333 grün,
   Build ok, 130,3 kB gzip. Nachprüfung A12.
+- 23.12.2026: Nachprüfung A12 „pushfähig: ja“; mit Freigabe des Auftraggebers live gepusht.
 
 ## Anhang A0 – Prüfauftrag für Cursor (Bauplan, vor dem Bau)
 
