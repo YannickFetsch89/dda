@@ -58,7 +58,12 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
   Erst GRAF, Smiley, Diamond (Website des Clubs); SQL `database/orte_clubs_bilder_2026-12-23.sql` nach dem Deploy.
   SQL ausgeführt (3 × ok). Teil 2 (`database/orte_clubs_bilder_2_2026-12-23.sql`, nach dem Deploy): Knight Club,
   Samy's, Mahiki (Urheber laut Auftraggeber der Club selbst), 102 Club (Foto des Inhabers statt Pressefoto) aus Dateien
-  des Auftraggebers; QUEENZ mit gültigem Google-Foto (Places-API, Urheber KF, Kennung) – Google-Fotos nie als Datei.
+  des Auftraggebers, dazu The Eight (Website) und Nachtresidenz (Facebook des Inhabers); Google-Fotos per Places-API
+  mit Bildvergleich zugeordnet: QUEENZ (KF), Revolution Nachtpalast (Club selbst), Rio Arriba (houzan Taher), R25
+  (Alexander Ries) – Google-Fotos nie als Datei.
+- Rio Arriba (23.12., nur Recherche): eigene Seite „Bar“, visitduesseldorf „Bar“ (auch Tapas/Restaurant), lifeintown
+  „Club-Bar-Lounge“ mit DJ-Clubnights am Wochenende, Mi–So 22–5 Uhr, Tanzkurse; rio-arriba.de nicht erreichbar.
+  Eher Bar mit Club-Abenden → Entscheidung des Auftraggebers (Kneipe/Bar mit auch_club oder Club) steht aus.
 - `extras.dauerhaft_geschlossen` (Datum): Club-Seite bleibt mit Hinweis (noindex, ohne Score/Stufe/Programm/JSON-LD),
   fehlt in Liste, Karte, Stadtteilseiten, Sitemap, „Ähnliche Clubs“ (`istGeschlossen`, lib/clubs.ts). Erster Fall: QUEENZ.
   Im Admin noch nicht pflegbar (nur per SQL).
