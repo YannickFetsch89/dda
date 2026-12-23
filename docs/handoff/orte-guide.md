@@ -71,6 +71,16 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
   Im Admin noch nicht pflegbar (nur per SQL).
   Neue extras-Felder für die Website immer in `EXTRAS_FELDER` (lib/orte.ts) aufnehmen – sonst kommen sie nie an (23.12.).
 
+## Club-Score von Hand, halbe Schritte, kürzere Namen (Auftrag 23.12.2026)
+- `extras.club_score_hand` ({programm|szene|profil|beliebtheit: Zahl}) geht der Berechnung vor
+  (`score_hand` in scraper/orte/clubs_profil.py) – der Neulauf nach jedem Scraper-Lauf (main.py → scores_neu) hält ihn.
+  Erste Werte: R25 Programm 8,5/Profil 7,5; Schleuse Zwei Beliebtheit 7/Szene 7; zakk Szene 7,5; Ratinger Hof
+  Szene 5,5; Rudas Szene 6,5. Im Admin noch nicht pflegbar (nur SQL).
+- Alle Teilwerte auf ,0/,5 (floor(x*2+0.5)/2), Gesamt aus den gerundeten Teilen; Website zeigt Teilwerte immer mit
+  einer Nachkommastelle („7,0“), Gesamt bleibt „9/10“.
+- Namen im Club-Guide ohne „Düsseldorf“/„Club“ (außer Diamond Club & Cocktailbar, Samy’s Club, Kö Club), Slugs
+  unverändert; `MANUELLE_GENRES` jetzt per Slug. 102 Club offen (Rückfrage). SQL `database/orte_clubs_scores_namen_2026-12-23.sql`.
+
 ## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
 Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
 `docs/google-fotos-probelauf-2026-12-08.md`: 839 Bilder geprüft, 536 gültig, 240 eindeutig wiederfindbar, 49 mehrdeutig,

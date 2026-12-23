@@ -21,6 +21,7 @@ import argparse
 import csv
 import copy
 import json
+import math
 import logging
 import re
 import sys
@@ -657,10 +658,32 @@ def _stufe(n: int, grenzen: list[tuple[int, float]]) -> float:
     return wert
 
 
+SCORE_TEILE = ("programm", "szene", "profil", "beliebtheit")
+
+
+def _halb(x: float) -> float:
+    """Auf ,0 oder ,5 runden (halbe Schritte aufwärts, wie floor(x*2+0.5)/2 im SQL) – Auftraggeber 23.12.2026."""
+    return math.floor(float(x) * 2 + 0.5) / 2
+
+
+def score_hand(ort: dict) -> dict[str, float]:
+    """
+    Von Hand gesetzte Teilwerte (extras.club_score_hand, z. B. {"szene": 7.5}) – gehen der Berechnung vor, damit der
+    Neulauf nach jedem Scraper-Lauf (main.py → scores_neu) sie nicht überschreibt. Nur bekannte Teile, Zahlen 0–10.
+    """
+    roh = (ort.get("extras") or {}).get("club_score_hand")
+    if not isinstance(roh, dict):
+        return {}
+    return {k: float(v) for k, v in roh.items()
+            if k in SCORE_TEILE and isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 10}
+
+
 def club_score(ort: dict, profil: dict, events: list[dict], heute: date | None = None) -> dict:
     """
     Teilwerte 0–10 und Gesamtwert 1–10 (gewichtet: Programm 35 %, Profil 25 %, Beliebtheit 25 %, Szene 15 %).
     events: unsere Events an diesem Ort (letzte 180 Tage + kommende).
+    Teilwerte in halben Schritten (,0/,5); Handwerte (score_hand) ersetzen den berechneten Teil; der Gesamtwert
+    entsteht aus den gerundeten Teilwerten (so passt er zu den angezeigten Balken).
     """
     heute = heute or date.today()
     von, bis = (heute - timedelta(days=90)).isoformat(), (heute + timedelta(days=60)).isoformat()
@@ -699,14 +722,19 @@ def club_score(ort: dict, profil: dict, events: list[dict], heute: date | None =
 
     # Szene schwächer gewichtet: sie bevorzugt Underground/Resident Advisor, der Guide zeigt aber auch
     # gute Mainstream-Clubs und Partylocations (Entscheidung C1)
-    gesamt = 0.35 * programm + 0.15 * szene + 0.25 * profilwert + 0.25 * beliebtheit
-    return {
-        "gesamt": max(1, min(10, round(gesamt))),
-        "programm": round(programm, 1), "szene": round(szene, 1),
-        "profil": round(profilwert, 1), "beliebtheit": round(beliebtheit, 1),
+    hand = score_hand(ort)
+    teile = {"programm": programm, "szene": szene, "profil": profilwert, "beliebtheit": beliebtheit}
+    teile = {k: _halb(hand.get(k, v)) for k, v in teile.items()}
+    gesamt = 0.35 * teile["programm"] + 0.15 * teile["szene"] + 0.25 * teile["profil"] + 0.25 * teile["beliebtheit"]
+    ergebnis = {
+        "gesamt": max(1, min(10, math.floor(gesamt + 0.5))),
+        **teile,
         "events_90_60": len(party),
         "datum": heute.isoformat(),
     }
+    if hand:
+        ergebnis["hand"] = sorted(hand)
+    return ergebnis
 
 
 # ── Lauf ────────────────────────────────────────────────────────────────────────
@@ -717,9 +745,10 @@ NICHT_IM_HUB = {
 }
 
 
-# Nach Sichtprüfung: Musikrichtung vom Auftraggeber festgelegt (Name klein → [(Genre, Anteil)], Begründung)
+# Nach Sichtprüfung: Musikrichtung vom Auftraggeber festgelegt (Slug oder Name klein → [(Genre, Anteil)], Begründung).
+# Slug, weil Namen sich ändern (Auftraggeber 23.12.2026: „Rudas Studios Club“ → „Rudas Studios“)
 MANUELLE_GENRES = {
-    "rudas studios club": ([("Gemischt", "haupt")],
+    "rudas-studios-club-lierenfeld": ([("Gemischt", "haupt")],
                            "Auftraggeber 11.11.2026: sehr unterschiedliche Partys (Oldskool, Disney/Kindheit, "
                            "Hannah Montana, Flight Crew, Halloween)"),
 }
@@ -727,12 +756,14 @@ MANUELLE_GENRES = {
 
 def manuell_korrigieren(o: dict, profil: dict) -> None:
     name = (o.get("name") or "").strip().lower()
-    grund = NICHT_IM_HUB.get(name)
+    slug = (o.get("slug") or "").strip()
+    grund = NICHT_IM_HUB.get(slug) or NICHT_IM_HUB.get(name)
     if grund:
         profil["passt"] = False
         profil["passt_grund"] = f"Manuell: {grund}"
-    if name in MANUELLE_GENRES:
-        genres, begruendung = MANUELLE_GENRES[name]
+    schluessel = slug if slug in MANUELLE_GENRES else name
+    if schluessel in MANUELLE_GENRES:
+        genres, begruendung = MANUELLE_GENRES[schluessel]
         profil["genres"] = [{"wert": w, "anteil": a, "zitat": begruendung, "quelle": "manuell"} for w, a in genres]
 
 

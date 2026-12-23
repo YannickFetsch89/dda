@@ -139,11 +139,19 @@ export function clubProfil(o: DddOrt): ClubProfil | null {
   };
 }
 
+/** Auf ,0 oder ,5 runden (wie _halb in scraper/orte/clubs_profil.py, Auftraggeber 23.12.2026). */
+export const halberSchritt = (x: number) => Math.floor(x * 2 + 0.5) / 2;
+
+/** Teilwert mit genau einer Nachkommastelle („7,0“, „8,5“) – der Gesamtwert bleibt ganzzahlig („9/10“). */
+export const scoreText = (x: number) => halberSchritt(x).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export function clubScore(o: DddOrt): ClubScore | null {
   const s = obj(o.extras.club_score);
   const gesamt = num(s.gesamt);
   if (gesamt == null) return null;
-  return { gesamt, programm: num(s.programm) ?? 0, szene: num(s.szene) ?? 0, profil: num(s.profil) ?? 0, beliebtheit: num(s.beliebtheit) ?? 0 };
+  // Teilwerte in halben Schritten – auch bei älteren gespeicherten Werten (z. B. 6,1)
+  const teil = (x: unknown) => halberSchritt(num(x) ?? 0);
+  return { gesamt, programm: teil(s.programm), szene: teil(s.szene), profil: teil(s.profil), beliebtheit: teil(s.beliebtheit) };
 }
 
 /** Nach der Sichtprüfung freigegeben? („passt“ der KI ist nur ein Vorschlag) */

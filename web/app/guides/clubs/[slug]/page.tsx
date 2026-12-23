@@ -20,7 +20,7 @@ import { OrtProgramm } from "@/components/ort-programm";
 import { ortPfad } from "@/components/ort-karten";
 import { kurzBeschreibung } from "@/lib/beschreibung";
 import {
-  FAKT_LABEL, alleGenres, clubArtInfo, clubBeschreibung, clubHighlight, clubIndexierbar, clubProfil, clubScore, clubsSortieren, istGeschlossen,
+  FAKT_LABEL, alleGenres, clubArtInfo, clubBeschreibung, clubHighlight, clubIndexierbar, clubProfil, clubScore, clubsSortieren, istGeschlossen, scoreText,
   clubStufe, clubStufeInfo, eigeneClubSeite, eintrittKurz, genreIcon, genreSlug, hauptGenres, hauptSeiteSichtbar,
 } from "@/lib/clubs";
 import { clubLaden, clubsLaden, naechsteEvents } from "@/lib/clubs-daten";
@@ -118,7 +118,7 @@ function ScorePanel({ ort }: { ort: DddOrt }) {
           <div key={t.label} className="cl-score__zeile" title={t.hilfe}>
             <span>{t.label}</span>
             <span className="cl-score__balken" aria-hidden><span style={{ width: `${Math.max(4, t.wert * 10)}%` }} /></span>
-            <b>{t.wert.toLocaleString("de-DE")}</b>
+            <b>{scoreText(t.wert)}</b>
           </div>
         ) : (
           <div key={t.label} className="cl-score__zeile cl-score__zeile--leer" title={t.hilfe}>
