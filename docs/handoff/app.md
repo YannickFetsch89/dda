@@ -135,7 +135,8 @@ User-Agent-Zusatz `DiesDasApp/<v> (ios|android)` und setzt `html[data-app]` (kei
 - Nur-App-Elemente bekommen `nur-app` (im Browser ausgeblendet), App-Regeln stehen in `globals.css` unter `html[data-app]`.
 
 ## Nächste Schritte
-- **Eingereicht am 17.12.2026, beide Stores warten auf Prüfung.** Nach Freigabe veröffentlicht der Auftraggeber selbst
+- **23.12.2026: iOS-App im App Store live.** Google: Altersfreigabe (IARC) live, Store-Freigabe steht aus.
+- **Eingereicht am 17.12.2026.** Nach Freigabe veröffentlicht der Auftraggeber selbst
   (Apple manuell, Google ggf. verwaltete Veröffentlichung). Bei Ablehnung/Rückfrage: Text der Mail auswerten. Nächstes
   App-Update: `docs/store-auftritt-2026-12-16.md` Abschnitt 14.
 - **Einreichung (Stand 17.12.):** Lösch-Seite live (`/konto-loeschen`, in der Play Console als Lösch-URL eintragen).

@@ -23,7 +23,7 @@ Ansprache in den Store-Texten: **du**, wie auf der Website. Zeichenzahlen sind n
 | 7 | Prüfer-Testkonto mit mindestens einem gemerkten Event in der Zukunft | Auftraggeber | erledigt (in beiden Stores eingetragen) |
 | 8 | Datenschutzangaben (Abschnitt 6 und 7) und Altersfreigabe (Abschnitt 9) eintragen | Auftraggeber | Google erledigt 17.12.; Apple erledigt 17.12. (Abschnitt 13) |
 | 9 | Build für die Einreichung (Version 1.0.0) mit Privacy Manifest (Push-Kennung) | Claude startet nach OK | Build 7 fertig (Lauf 50064555517): Android im Play-Entwurf, iOS in TestFlight (dritter Versuch, GitHub-Engpass) |
-| 10 | Einreichen | Auftraggeber | **eingereicht 17.12.2026, beide Stores warten auf Prüfung** (Google: Release „1.1.0“ = Build 7 / Version 1.0.0, Name nur Beschriftung; Apple: manuelle Veröffentlichung) |
+| 10 | Einreichen | Auftraggeber | **eingereicht 17.12.2026; Apple freigegeben und im App Store (Auftraggeber 23.12.), Google: IARC-Einstufung live 23.12., Freigabe steht aus** (Google: Release „1.1.0“ = Build 7 / Version 1.0.0, Name nur Beschriftung; Apple: manuelle Veröffentlichung) |
 
 Bewusste Abweichung vom Plan (16.12.2026, Auftraggeber): Die 8-Tage-Messung der Anmeldung wird nachgereicht, die
 Einreichung wartet nicht darauf (Plan App §12).
@@ -248,7 +248,7 @@ Alternativ als Abschnitt mit Anker in der Datenschutzerklärung (`/datenschutz#k
 | Nutzergenerierte Inhalte | **Entscheidung nötig**, Vorschlag „Nein“ | „Event melden“ ist ein Vorschlag an die Redaktion; veröffentlicht wird nur nach Prüfung, als Eintrag im Kalender. Kein Profil, keine Kommentare, kein Chat |
 | Nachrichten und Chat | Nein | |
 
-**Google (IARC):** Kategorie „Alle anderen App-Typen“; Verweise auf Alkohol: ja (Bars, Tastings); keine Interaktion
+**Google (IARC):** Einstufung live seit 23.12.2026, Global Rating ID `c7d01937-3445-85e5-8660-3fe0f328b020` (für andere IARC-Stores wiederverwendbar). Bei Updates, die Antworten ändern (z. B. Werbung, Chat, neue Inhalte), Fragebogen neu ausfüllen. Ursprüngliche Planung: Kategorie „Alle anderen App-Typen“; Verweise auf Alkohol: ja (Bars, Tastings); keine Interaktion
 zwischen Nutzern, kein Teilen des Standorts, keine digitalen Käufe. Das Ergebnis (USK-Stufe) wird notiert.
 
 **Google „Zielgruppe und Inhalte“:** Zielgruppe **16–17 und 18+** (Konto ab 16, keine Kinder, kein Familienprogramm);
