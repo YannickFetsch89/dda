@@ -51,6 +51,8 @@ export const EXTRAS_FELDER = [
   "kindercafe", "ddd_wertung",
   // Zweites Bild (Essen & Getränke) aus der Bild-Auswahlseite – Kreis auf der Detailseite (27.11.2026)
   "bild_zweit",
+  // Dauerhaft geschlossen (Datum): Club-Seite mit Hinweis, aus Listen und Sitemap raus (lib/clubs.ts istGeschlossen)
+  "dauerhaft_geschlossen",
 ];
 export const SPALTEN_MIT_EXTRAS = `${SPALTEN}, ${EXTRAS_FELDER.map((k) => `x_${k}:extras->${k}`).join(", ")}`;
 

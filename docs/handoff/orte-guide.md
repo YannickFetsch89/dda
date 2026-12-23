@@ -69,6 +69,7 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
 - `extras.dauerhaft_geschlossen` (Datum): Club-Seite bleibt mit Hinweis (noindex, ohne Score/Stufe/Programm/JSON-LD),
   fehlt in Liste, Karte, Stadtteilseiten, Sitemap, „Ähnliche Clubs“ (`istGeschlossen`, lib/clubs.ts). Erster Fall: QUEENZ.
   Im Admin noch nicht pflegbar (nur per SQL).
+  Neue extras-Felder für die Website immer in `EXTRAS_FELDER` (lib/orte.ts) aufnehmen – sonst kommen sie nie an (23.12.).
 
 ## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
 Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht

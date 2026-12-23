@@ -25,6 +25,13 @@ vi.mock("@/lib/orte", () => ({
 vi.mock("@/lib/spielplaetze-daten", () => ({ spielplaetzeLadenMitStatus: async () => ({ liste: [], fehler: false }) }));
 
 describe("dauerhaft geschlossene Clubs", () => {
+  it("das Feld wird aus der Datenbank mitgeladen (EXTRAS_FELDER)", async () => {
+    // Fehler vom 23.12.2026: Feld fehlte in der Liste → live kam es nie an. Echte Liste, nicht die gemockte.
+    const { EXTRAS_FELDER, SPALTEN_MIT_EXTRAS } = await vi.importActual<typeof import("@/lib/orte")>("@/lib/orte");
+    expect(EXTRAS_FELDER).toContain("dauerhaft_geschlossen");
+    expect(SPALTEN_MIT_EXTRAS).toContain("x_dauerhaft_geschlossen:extras->dauerhaft_geschlossen");
+  });
+
   it("bleiben sichtbar (eigene Seite), sind aber nie indexierbar", async () => {
     const { clubIndexierbar, istGeschlossen, istSichtbarerClub } = await import("@/lib/clubs");
     expect(istGeschlossen(ZU)).toBe(true);
