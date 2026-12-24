@@ -1833,3 +1833,38 @@ nummeriert (CD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
   CC1 erledigt, Hinweis restlos entfernt. Die niedrigen Reste sind eingearbeitet: CD1 (Kommentare in `rahmen-daten.ts`
   und `globals.css`, Testmuster um `Daten-Hinweis`/`Beispieldaten-Hinweis` erweitert) und CD2 (E4, Tabelle Rahmen und
   G1 im Anhang als entfallen markiert).
+- **23.12.2026 – Etappe A live** (Push 43de76d um 14:25, Deploy-Lauf 51343345220 grün: Build auf dem Server ohne neue
+  Fehlerzeilen, Umschalten `.next-a` → `.next-b`, Website antwortet). **Live-Nachprüfung durch Claude** (nur lesende
+  Abrufe von außen, 1 s Abstand; Skripte im Scratchpad der Sitzung):
+  - Sitemaps: Index und 10 Teile HTTP 200 (`events` 1.320, `ausblick` 610 Adressen).
+  - Startmenge (erste Einträge der Gruppe `events`): sofort `HIT`, Kopf genau `s-maxage=600,
+    stale-while-revalidate=1209000`, H1, JSON-LD, `superEvent` bei Reihen-Terminen.
+  - Erster Abruf zur Laufzeit (Ziel ≤ 700 ms): 410–599 ms `MISS`, volle Seite; zweiter Abruf (Ziel ≤ 150 ms): 18–90 ms
+    `HIT`. Ferne Event-Seiten (Gruppe `ausblick`) ebenso (461–496 ms → 18–22 ms).
+  - Datenpaket `RSC: 1`: nach der üblichen Weiterleitung auf `?_rsc=` `HIT` in 29–46 ms (HTML 21–22 ms).
+  - Proxy: unbekannter Slug 404, falsche Kategorie 308 auf die richtige Adresse.
+  - Vergangene Events (10.11.): Hinweis da, `noindex, follow`, danach `HIT`.
+  - Inhalt: Canonical gleich der Adresse, robots-Meta, `BreadcrumbList`, Menü-Zahlen im gespeicherten Rahmen;
+    Event mit „Erwähnt im Magazin“ `HIT` mit Kopf aus E4.
+  - `/heute`, `/morgen`, `/ausblick`, `/impressum` aus dem Speicher; Start, Wochenende, Orte, Clubs wie bisher dynamisch.
+  - Karte: `robots.txt` mit `Disallow: /karte/`, `/karte/region.pmtiles` `max-age=86400`, Worker weiter `max-age=0`.
+  - Beispieldaten-Hinweis auf keiner Seite.
+  **Seltener Abruf** (24.12., 12:02; die Messung am 23.12. um 15:37 brach an einem DNS-Fehler des Messrechners ab).
+  Vier Seiten, seit 23.12. 14:28 nicht mehr von hier abgerufen, je eine neue Verbindung:
+  - zwei `MISS` (619 und 1.057 ms): Nach Etappe A liefen zwei weitere Deploys (6b9715f um 14:48, b1ea15e um 15:21,
+    Orte-Sitzung). Jeder Build leert die zur Laufzeit erzeugten Seiten. Das ist der in Abschnitt 3 und 7 beschriebene
+    Fall „nach einem weiteren Deploy“: Die Startmenge bleibt `HIT`, eine nur zur Laufzeit erzeugte Adresse liefert beim
+    ersten Abruf die volle Seite und ist ab dem zweiten `HIT`. **Erfüllt.**
+  - zwei `STALE` (Zeit bis zum ersten Byte 144 und 300 ms; nach dem letzten Deploy schon einmal von dritter Seite
+    abgerufen). Gleich danach `HIT` in 89–213 ms; `robots.txt` als Vergleich für den Verbindungsaufbau von hier in
+    67–107 ms. **Ziel ≤ 150 ms nur bei einer der zwei Seiten erreicht.** Nach der Entscheidung vom 23.12. werden diese
+    Werte dem Auftraggeber vorgelegt.
+  **Neuer Befund L1 (Bewertung für Etappe C):** Am 23.12. gab es fünf Deploys. Jeder macht alle zur Laufzeit erzeugten
+  Event-Seiten wieder kalt (erster Abruf 0,4–1,1 s). Das nächtliche Vorwärmen (E11) hilft nur bis zum nächsten Deploy
+  am Tag. Vorschlag für Etappe C: zusätzlich nach jedem Deploy vorwärmen (Sitemap-Gruppen `events` und `ausblick`, im
+  Takt wie E11). Den Seitenordner beim Deploy mitzunehmen kommt nicht in Frage: Die gespeicherten Seiten verweisen auf
+  die Dateien des alten Builds. Nicht beschlossen.
+  **Noch offen für die Abnahme von Gruppe 1** (braucht Admin-Änderungen des Auftraggebers): Admin-Änderung an einem
+  Event, Kategorie-Wechsel, Ablehnen und Wiederherstellen, `zuordnung_loesen`, Magazin-Korrektur, Neustart ohne Deploy.
+  **Datenfund (nicht dieser Plan):** In der Sitemap `events` steht eine IHK-Testveranstaltung („… bitte nicht anmelden …
+  testxd01“, 24.12.), Quelle Scraper.
