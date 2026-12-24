@@ -24,6 +24,8 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
 4. **Etappe B:** Gruppen 2–4 (Orte, Guides, Reihen u. a.), Fehlerbehandlung in `reiheLaden`, Einzel-Lader für Clubs,
    Spielplätze, Weihnachtsmärkte, CA5-Slug ist schon drin.
 5. **Etappe C:** Vorwärmen (E11).
+7. **Befund L2:** Platz auf dem Server. Build-Ordner je 450–550 MB, gespeicherte Seiten bringen je Ordner bis ≈ 450 MB
+   (Etappe B ≈ 300 MB mehr). Vor Etappe B freien Platz klären, ggf. inaktiven Seitenordner beim Deploy leeren.
 6. Später: längerer Proxy-Merker für gefundene Events, erst nach Live-Werten. Scraper-Änderungen leeren ihn nicht.
 
 ## Termine aus der Sitemap-Arbeit

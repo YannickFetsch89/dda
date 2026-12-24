@@ -1485,6 +1485,39 @@ nummeriert (CD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
 „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang U – Cursor-Prüfung nach dem Live-Deploy von Etappe A
+
+```
+Du prüfst den Live-Stand von Etappe A des Plans Crawl-Geschwindigkeit. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Website https://diesdas.events (live, Next.js 16.4.6).
+Antworte auf Deutsch. Lies CLAUDE.md, im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 3, E2, E4, E5,
+E11, E15, E16, Abschnitt 7 (Abnahme) und die Historie ab „23.12.2026 – Etappe A live“ (inkl. Befund L1 und L2) sowie
+docs/handoff/crawl-geschwindigkeit.md. Live ist der Code ab Commit 43de76d (danach nur Orte/Clubs-Commits anderer
+Sitzungen, git log 43de76d..origin/claude/setup-project-structure-5QNOf).
+
+Prüfe:
+1. Stimmen die Live-Ergebnisse in der Historie? Prüfe stichprobenartig selbst, nur lesend und mit mindestens 1 s
+   Abstand: Startmenge, eine Event-Seite außerhalb der Startmenge (erster/zweiter Abruf), eine ferne Event-Seite,
+   Kopf genau „s-maxage=600, stale-while-revalidate=1209000“, H1, JSON-LD, superEvent bei Reihen, Proxy 404/308,
+   vergangenes Event (noindex), robots.txt und Karten-Datei, kein Beispieldaten-Hinweis, Sitemaps 200.
+2. Ist die Deutung der zwei MISS beim seltenen Abruf (Deploys 6b9715f und b1ea15e nach Etappe A leeren die zur
+   Laufzeit erzeugten Seiten) schlüssig, und deckt sie den Abnahmepunkt „nach einem weiteren Deploy“?
+3. Bewertung der zwei STALE-Werte (144 und 300 ms) gegen das Ziel ≤ 150 ms unter Berücksichtigung des
+   Verbindungsaufbaus von außen (robots.txt 67–107 ms). Was fehlt für eine belastbare Aussage?
+4. Befund L1 (jeder Deploy macht Laufzeit-Seiten kalt) und L2 (Platz auf dem Server, beide Build-Ordner,
+   keine Aufräumung abgelaufener Einträge): richtig eingeschätzt? Sind die Vorschläge (Vorwärmen nach jedem Deploy;
+   route-cache des inaktiven Ordners beim Deploy leeren) sicher, und was wäre dabei zu beachten (web/deploy/,
+   .github/workflows/deploy.yml, web/cache-speicher.cjs, Tag-Datei in <distDir>/cache)?
+5. Gibt es im Live-Betrieb Risiken, die die Historie nicht nennt (z. B. Tag-Datei-Wachstum, gespeicherte Seiten mit
+   veralteten Datums-Texten, Wächter-Neustart, Speicher bei 50 MB Arbeitsspeicher-Grenze)?
+6. Ist die Liste der noch offenen Abnahmepunkte (Admin-Teil, Neustart) vollständig gegen Abschnitt 7?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-live-etappe-a-2026-12-24.md: Befunde nummeriert
+(LV1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„Live-Betrieb verlässlich: ja“ oder „Live-Betrieb verlässlich: nein“. Ändere keinen Code und keinen Plan, committe
+nichts, führe keine schreibenden Aktionen auf der Website oder in der Datenbank aus.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1868,3 +1901,12 @@ nummeriert (CD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
   Event, Kategorie-Wechsel, Ablehnen und Wiederherstellen, `zuordnung_loesen`, Magazin-Korrektur, Neustart ohne Deploy.
   **Datenfund (nicht dieser Plan):** In der Sitemap `events` steht eine IHK-Testveranstaltung („… bitte nicht anmelden …
   testxd01“, 24.12.), Quelle Scraper.
+- **24.12.2026 – Befund L2: Platz auf dem Server.** Laut Deploy-Log sind die Build-Ordner schon heute je 450–550 MB groß
+  (`web/.next-a`, `web/.next-b`, 23.12.). `.next-a` wuchs zwischen 13:48 und 14:21 im Betrieb um ≈ 80 MB. Eine
+  gespeicherte Event-Seite belegt ≈ 236 KB (Spike, `.html` + `.rsc` + `.meta`). Bei voller Nutzung (≈ 1.930 Adressen in
+  `events` + `ausblick`) kommen ≈ 450 MB je Ordner dazu, und zwar in **beiden** Ordnern: Der nicht aktive Ordner behält
+  seine Seiten bis zum nächsten Build. Mit Etappe B (Orte, Guides, Reihen ≈ 1.300 Adressen) kommen weitere ≈ 300 MB je
+  Ordner dazu. Abgelaufene Einträge räumt Next nicht von der Platte. Der freie Platz bzw. die Quote des Managed VServers
+  ist von hier nicht einsehbar. Vor Etappe B klären: freier Platz (Timme-Oberfläche oder `df -h ~` im Deploy-Log), dazu
+  ggf. eine Aufräumregel im Deploy (Seitenordner `server/route-cache` des **nicht** aktiven Ordners leeren; er wird beim
+  nächsten Build ohnehin neu angelegt). Nicht beschlossen.
