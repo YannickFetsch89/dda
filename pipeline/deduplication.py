@@ -215,6 +215,24 @@ def _titel_passt(a: dict, b: dict) -> bool:
     return len(titel_a & titel_b) / len(titel_a | titel_b) >= 0.75
 
 
+def _titel_ohne_ort_passt(a: dict, b: dict) -> bool:
+    """
+    Plan Scraper-Nachlauf 2026-12-22, E3: Titel passen, wenn man die Wörter der Ortsnamen beider Zeilen und Städte/
+    Stadtteile streicht. PRINZ schreibt „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“, VisitDüsseldorf
+    „Leise rieselt der Schmäh - Wiener Kaffeehaus …“ – gleicher Tag, gleiche Zeit, aber unter 75 % gleiche Wörter.
+    Streng: je Titel bleiben mindestens 2 Kernwörter, und es gilt nur Gleichheit oder Teilmenge. Nur für die
+    Dubletten-Prüfung (aehnliches_event: gleicher Tag, passender Ort, Uhrzeitregeln), nicht in _titel_passt – die
+    Adress-Ergänzung prüft keinen Ort.
+    """
+    ort = ort_kern(a.get("ort") or "") | ort_kern(b.get("ort") or "") | _ORTS_WOERTER
+    titel_a = titel_kern(a.get("titel") or "") - ort
+    titel_b = titel_kern(b.get("titel") or "") - ort
+    if len(titel_a) < 2 or len(titel_b) < 2:
+        return False
+    klein, gross = sorted((titel_a, titel_b), key=len)
+    return klein <= gross
+
+
 def _genitiv_angleichen(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
     """
     Genitiv-s gleich behandeln: „Dialoge zu Gregor Schneiders Haus“ (Kunsthalle) und „… zu Gregor Schneider. Haus“
@@ -272,7 +290,7 @@ def aehnliches_event(a: dict, b: dict) -> bool:
     if not _ort_passt(a, b):
         return False
     andere_quelle = bool(_quelle(a) and _quelle(b) and _quelle(a) != _quelle(b))
-    if not (_titel_passt(a, b) or (andere_quelle and _bandname_enthalten(a, b))):
+    if not (_titel_passt(a, b) or _titel_ohne_ort_passt(a, b) or (andere_quelle and _bandname_enthalten(a, b))):
         return False
     zeit_a, zeit_b = _uhrzeit(a), _uhrzeit(b)
     if zeit_a and zeit_a == zeit_b:
@@ -413,6 +431,104 @@ def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Opti
             continue
         passend.append(k)
     return passend[0] if len(passend) == 1 else None
+
+
+# ── Spielzeiten (Plan Scraper-Nachlauf 2026-12-22, Schritt 6, F4 = A) ─────────────────────────────────────────────────
+# Häuser, die nur die Spielzeit einer Show nennen (eine Zeile mit Laufzeit), während Portale und Sammelquellen die
+# einzelnen Vorstellungen mit Uhrzeit liefern. Die Vorstellungen gehen in die Spielzeit, ihre Uhrzeiten in den Hinweis.
+# Feste Liste, keine Unterkategorie-Regel: Theater mit Spielzeit-Zeilen bleiben außen vor.
+SPIELZEIT_HAEUSER: frozenset[str] = frozenset({"Roncalli's Apollo Varieté"})
+_VORSTELLUNGEN = "Vorstellungen"
+_HOECHSTENS_ZEITEN = 4
+
+
+def ist_spielzeit(event: dict) -> bool:
+    """Laufzeit eines Hauses aus SPIELZEIT_HAEUSER (die Uhrzeit zählt nicht)."""
+    return ist_laufzeit(event) and (event.get("quelle_name") or "").strip() in SPIELZEIT_HAEUSER
+
+
+def _kern_enthalten(spielzeit: dict, vorstellung: dict) -> bool:
+    """Der Titelkern der Spielzeit (≥ 2 Wörter) steckt ganz im Kern der Vorstellung („Leise rieselt der Schmäh“ ⊂ …)."""
+    kern = titel_kern(spielzeit.get("titel") or "")
+    return len(kern) >= 2 and kern <= titel_kern(vorstellung.get("titel") or "")
+
+
+def spielzeit_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Optional[dict]:
+    """
+    Die eine Spielzeit (SPIELZEIT_HAEUSER), in die eine Vorstellung gehört: Vorstellung mit Uhrzeit, ohne Laufzeit, aus
+    Rang Portal oder schlechter (VisitDüsseldorf, PRINZ, AllEvents, Rausgegangen); Tag in der Spanne, Ort passt, Titel
+    passt (_titel_passt, _titel_ohne_ort_passt oder Kern der Spielzeit im Kern der Vorstellung). Genau eine Spielzeit,
+    sonst None. rang: Rang der Vorstellung.
+    """
+    tag = str(event.get("datum") or "")[:10]
+    if not tag or not _uhrzeit(event) or ist_laufzeit(event) or rang(event) < PORTAL:
+        return None
+    passend = [
+        k for k in bestand
+        if k is not event and ist_spielzeit(k) and str(k["datum"])[:10] <= tag <= str(k["datum_bis"])[:10]
+        and _ort_passt(k, event)
+        and (_titel_passt(k, event) or _titel_ohne_ort_passt(k, event) or _kern_enthalten(k, event))
+    ]
+    return passend[0] if len(passend) == 1 else None
+
+
+def _zeit_text(hhmm: str) -> str:
+    """„19:30“ → „19.30“, „14:00“ → „14“."""
+    stunde, minute = hhmm.split(":")
+    return str(int(stunde)) if minute == "00" else f"{int(stunde)}.{minute}"
+
+
+def vorstellungen_zeiten(hinweis: Optional[str]) -> list[str]:
+    """Uhrzeiten (HH:MM) aus einem Regel-Hinweis „Vorstellungen u. a. 14, 18 und 19.30 Uhr“; sonst leer (Befund 8)."""
+    if not hinweis or not hinweis.startswith(_VORSTELLUNGEN):
+        return []
+    return sorted({f"{int(h):02d}:{m or '00'}" for h, m in re.findall(r"\b(\d{1,2})(?:\.(\d{2}))?\b", hinweis)
+                   if int(h) < 24})
+
+
+def vorstellungen_hinweis(alt: Optional[str], zeiten) -> Optional[str]:
+    """
+    uhrzeit_hinweis einer Spielzeit: vereinigt die Uhrzeiten mit denen eines vorhandenen Regel-Hinweises (Anfang
+    „Vorstellungen“), sortiert, höchstens vier – „Vorstellungen u. a. 14, 18 und 19.30 Uhr“. Ein anderer Hinweis
+    (Redaktion, Quelle) bleibt stehen. Ohne Zeiten bleibt der alte Hinweis.
+    """
+    if alt and not alt.startswith(_VORSTELLUNGEN):
+        return alt
+    alle = sorted(set(vorstellungen_zeiten(alt)) | {str(z)[:5] for z in zeiten if z})[:_HOECHSTENS_ZEITEN]
+    if not alle:
+        return alt
+    texte = [_zeit_text(z) for z in alle]
+    liste = texte[0] if len(texte) == 1 else ", ".join(texte[:-1]) + " und " + texte[-1]
+    return f"{_VORSTELLUNGEN} u. a. {liste} Uhr"
+
+
+def _spielzeiten_mischen(ergebnis: list[dict]) -> list[dict]:
+    """
+    Zweiter Durchgang nach dem Hauptdurchgang (Cursor-Befund 6: VisitDüsseldorf, PRINZ und AllEvents laufen vor dem
+    Apollo). Jede passende Vorstellung fällt aus dem Ergebnis; die Spielzeit übernimmt ihre (schon vereinigte)
+    Quellenliste und ihre Uhrzeit im Hinweis – nie in uhrzeit, keine anderen Felder (eine abgesagte Vorstellung sagt
+    nicht die Spielzeit ab).
+    """
+    spielzeiten = [e for e in ergebnis if ist_spielzeit(e)]
+    if not spielzeiten:
+        return ergebnis
+    zeiten: dict[int, list[str]] = {}
+    bleibt = []
+    for event in ergebnis:
+        treffer = None if ist_spielzeit(event) else spielzeit_treffer(spielzeiten, event)
+        if treffer is None:
+            bleibt.append(event)
+            continue
+        if treffer.get(QUELLEN_FELD) is not None or event.get(QUELLEN_FELD) is not None:
+            treffer[QUELLEN_FELD] = quellen_vereinigen(treffer.get(QUELLEN_FELD), event.get(QUELLEN_FELD))[0]
+        zeiten.setdefault(id(treffer), []).append(_uhrzeit(event))
+    for spielzeit in spielzeiten:
+        if id(spielzeit) in zeiten:
+            spielzeit["uhrzeit_hinweis"] = vorstellungen_hinweis(spielzeit.get("uhrzeit_hinweis"), zeiten[id(spielzeit)])
+    gemischt = len(ergebnis) - len(bleibt)
+    if gemischt:
+        logger.info("Deduplizierung: %d Vorstellungen in %d Spielzeiten gemischt", gemischt, len(zeiten))
+    return bleibt
 
 
 def bester_treffer(bestand: list[dict], event: dict) -> Optional[dict]:
@@ -725,7 +841,7 @@ def deduplizieren(events: list[dict]) -> list[dict]:
                     titel[:40], datum, event.get("quelle_name", "?"),
                 )
 
-    ergebnis = [index[s] for s in reihenfolge]
+    ergebnis = _spielzeiten_mischen([index[s] for s in reihenfolge])
 
     logger.info(
         "Deduplizierung: %d → %d Events (%d Duplikate, %d angereichert)",

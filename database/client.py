@@ -19,9 +19,13 @@ from pipeline.deduplication import (
     TITEL_STATUS_FELD,
     bester_treffer,
     ist_rausgegangen,
+    ist_spielzeit,
     kategorie_ersetzen,
     preis_normalisieren,
     spannen_treffer,
+    spielzeit_treffer,
+    vorstellungen_hinweis,
+    vorstellungen_zeiten,
 )
 from pipeline.quellen_rang import (
     AGGREGATOR, HAUS, QUELLEN_FELD, quellen_der_zeile, quellen_eintrag, quellen_rang, quellen_vereinigen, rang_gespeichert,
@@ -431,6 +435,31 @@ def _spannenbestand(db: Client, cache: dict) -> list[dict]:
     if "spannen" not in cache:
         cache["spannen"] = [z for z in _laufzeitbestand(db, cache) if not z.get("uhrzeit")]
     return cache["spannen"]
+
+
+def _spielzeit_hinweis_update(bestehendes: dict, update: dict, neu_hinweis: Optional[str] = None,
+                              zeiten: Optional[list] = None) -> None:
+    """
+    Plan Scraper-Nachlauf Schritt 6 (Cursor-Befund 7/8): Hinweis einer gespeicherten Spielzeit (SPIELZEIT_HAEUSER).
+    Ein Regel-Hinweis („Vorstellungen …“) wird mit den neuen Zeiten vereinigt – aus dem neuen Regel-Hinweis
+    (vorstellungen_zeiten) oder den Zeiten gemischter Vorstellungen. Ein anderer gespeicherter Hinweis bleibt (auch gegen
+    die „nur wenn leer“-Anreicherung), ebenso ein Feld der Redaktion. Schreibt nur bei einer Änderung.
+    """
+    alt = bestehendes.get("uhrzeit_hinweis")
+    if "uhrzeit_hinweis" in (bestehendes.get("redaktion_felder") or []):
+        update.pop("uhrzeit_hinweis", None)
+        return
+    neue_zeiten = list(zeiten or []) + vorstellungen_zeiten(neu_hinweis)
+    if alt and not alt.startswith("Vorstellungen"):
+        update.pop("uhrzeit_hinweis", None)
+        return
+    if not neue_zeiten:
+        return  # kein Regel-Hinweis im neuen Eintrag – die normale Anreicherung gilt
+    hinweis = vorstellungen_hinweis(alt, neue_zeiten)
+    if hinweis and hinweis != alt:
+        update["uhrzeit_hinweis"] = hinweis
+    else:
+        update.pop("uhrzeit_hinweis", None)
 
 
 def laufzeit_derselben_seite(bestand: list[dict], neu: dict) -> Optional[dict]:
@@ -854,6 +883,20 @@ def events_speichern(events: list[dict]) -> dict:
                         logger.info("Laufzeit derselben Seite wiedererkannt: '%s' (%s statt %s)", titel[:40],
                                     str(bestehendes.get("datum"))[:10], datum)
 
+                # Schritt 4c (Plan Scraper-Nachlauf Schritt 6): Vorstellung einer Spielzeit (Apollo), die nur in der
+                # Datenbank steht – in die Spielzeit, Uhrzeit nur in den Hinweis
+                aus_spielzeit = False
+                if bestehendes is None:
+                    spielzeiten = [z for z in _laufzeitbestand(db, spannen_cache) if ist_spielzeit(z)]
+                    bestehendes = spielzeit_treffer(
+                        spielzeiten, {**datensatz, "_haus_id": event.get("_haus_id"), "_kette": event.get("_kette")},
+                        rang=lambda _z: quellen_rang(event),
+                    )
+                    aus_spielzeit = bestehendes is not None
+                    if aus_spielzeit:
+                        logger.info("Vorstellung in Spielzeit gemischt: '%s' (%s %s)", titel[:40], datum,
+                                    _uhrzeit_hhmm(event.get("uhrzeit")))
+
                 if bestehendes is None:
                     # Neues Event: direkt einfügen
                     antwort = db.table("events").insert(datensatz).execute()
@@ -881,6 +924,12 @@ def events_speichern(events: list[dict]) -> dict:
                         update.pop("uhrzeit", None)  # Öffnungszeit der Kopie (Nr. 30) gehört nicht an die Ausstellung
                     if aus_seite:
                         update.update(_laufzeit_seite_update(bestehendes, datensatz))
+                    if aus_spielzeit:
+                        # Nur Quellen und Hinweis – keine Uhrzeit, keine Absage, kein Bild einer Vorstellung
+                        update = {k: v for k, v in update.items() if k == "quellen"}
+                        _spielzeit_hinweis_update(bestehendes, update, zeiten=[event.get("uhrzeit")])
+                    elif ist_spielzeit(bestehendes):
+                        _spielzeit_hinweis_update(bestehendes, update, neu_hinweis=datensatz.get("uhrzeit_hinweis"))
 
                     if update:
                         db.table("events").update(update).eq("id", bestehendes["id"]).execute()

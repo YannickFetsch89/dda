@@ -3,13 +3,12 @@
 // POST { aktion: "rueckgaengig", id }         → einfache Feldänderung (event_bearbeiten, ort_bearbeiten) zurücknehmen,
 //                                               nur wenn die Felder seitdem nicht noch einmal geändert wurden
 import { revalidateTag } from "next/cache";
+import { eventsVerwerfen, orteVerwerfen } from "@/lib/admin/seiten-verwerfen";
 import { eingabenPruefen, updateBauen, type EventZeile } from "@/lib/admin/events";
 import { aenderungen, stammdatenPruefen, STAMMDATEN_FELDER } from "@/lib/admin/orte";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { rueckgaengigPlan, type ProtokollEintrag } from "@/lib/admin/rueckgaengig";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
-import { EVENTS_CACHE_TAG } from "@/lib/daten";
-import { ORTE_CACHE_TAG } from "@/lib/orte";
 import { orteZwischenspeicherVerwerfen } from "@/lib/pfad-pruefung";
 
 const SEITE = 50;
@@ -65,13 +64,17 @@ export async function POST(request: Request) {
       if (f2) return adminAntwort(f2.code === "23505" ? 409 : 500, { fehler: f2.code === "23505" ? "Rückgängig ergäbe eine Dublette (gleicher Titel, Tag, Ort, Uhrzeit)." : f2.message }, setCookies);
       if (!getroffen?.length) return adminAntwort(409, { fehler: "Gerade eben anders geändert – bitte neu laden und von Hand prüfen." }, setCookies);
       await protokollieren(db, { aktion: "event_rueckgaengig", tabelle: "events", ziel_id: ziel, vorher: eintrag.nachher, nachher: { ...update, protokoll: id } });
-      revalidateTag(EVENTS_CACHE_TAG, { expire: 0 });
+      // Plan Crawl-Geschwindigkeit E5: nur dieses Event sofort, Slug-Tag (z. B. Rückgängig einer Ablehnung), `events` 'max'
+      const vorherZeile = aktuell as unknown as { slug?: string | null; ort_id?: string | null };
+      eventsVerwerfen([ziel], [vorherZeile.slug]);
       if (geaendert.includes("bild_url")) revalidateTag(`event-bild-${ziel}`, { expire: 0 });
+      if (geaendert.includes("ort_id")) orteVerwerfen([vorherZeile.ort_id, (update as { ort_id?: string | null }).ort_id]);
       return adminAntwort(200, { ok: true, geaendert }, setCookies);
     }
 
     if (eintrag.aktion === "ort_bearbeiten") {
-      const { data: aktuell } = await db.from("orte").select(`id, typ, ${STAMMDATEN_FELDER.join(", ")}`).eq("id", ziel).maybeSingle();
+      // slug für den Slug-Tag (Plan Crawl-Geschwindigkeit E5)
+      const { data: aktuell } = await db.from("orte").select(`id, slug, typ, ${STAMMDATEN_FELDER.join(", ")}`).eq("id", ziel).maybeSingle();
       const plan = rueckgaengigPlan(eintrag, aktuell as unknown as Record<string, unknown> | null);
       if (!plan.ok) return adminAntwort(409, { fehler: plan.fehler }, setCookies);
       const typ = String((aktuell as unknown as { typ?: unknown }).typ ?? "");
@@ -85,7 +88,7 @@ export async function POST(request: Request) {
       if (f2) return adminAntwort(400, { fehler: f2.message }, setCookies);
       if (!neu?.length) return adminAntwort(409, { fehler: "Gerade eben anders geändert oder keine Schreibrechte – bitte neu laden." }, setCookies);
       await protokollieren(db, { aktion: "ort_rueckgaengig", tabelle: "orte", ziel_id: ziel, vorher: eintrag.nachher, nachher: { ...update, protokoll: id } });
-      revalidateTag(ORTE_CACHE_TAG, { expire: 0 });
+      orteVerwerfen([ziel], [(aktuell as unknown as { slug?: string | null }).slug]);
       orteZwischenspeicherVerwerfen();
       return adminAntwort(200, { ok: true, geaendert: Object.keys(update) }, setCookies);
     }

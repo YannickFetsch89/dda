@@ -11,6 +11,7 @@ import { MIN_QUALITAETS_SCORE, normalisieren, SPALTEN_MIT_EXTRAS, type Zeile, OR
 import { leseClient } from "./supabase-server";
 import { buendeln } from "./termine";
 import type { DddEvent, DddOrt } from "./typen";
+import { eventTag, ortTag, slugTag, tagBloecke } from "./seiten-speicher";
 
 const KURZ = { stale: 30, revalidate: 60, expire: 120 };
 // Fehler der neuen Highlights-Abfragen (vor allem: SQL noch nicht ausgeführt): nicht KURZ, denn Caches unter 5 Minuten
@@ -117,6 +118,8 @@ export async function grosseOrtIdsLaden(): Promise<string[]> {
  */
 export async function spielstaetteLaden(slug: string): Promise<{ ort: Spielstaette | null; fehler: boolean }> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  cacheTag(slugTag("ort", slug));
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const client = leseClient();
   if (!client) {
@@ -146,6 +149,8 @@ export async function spielstaetteLaden(slug: string): Promise<{ ort: Spielstaet
  */
 export async function ortZeileAbfragen(id: string): Promise<{ ort: DddOrt | null; fehler: boolean }> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  cacheTag(ortTag(id));
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const client = leseClient();
   if (!client) {
@@ -182,6 +187,8 @@ export interface Programm {
  */
 export async function programmLaden(ids: string[]): Promise<Programm> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  for (const block of tagBloecke(ids.map(ortTag))) cacheTag(...block); // Haus und Säle, höchstens 100 je Aufruf (G4)
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const heute = heuteBerlin();
   const client = leseClient();
@@ -228,6 +235,8 @@ export function kinderVon(hausId: string, alle: Spielstaette[]): Spielstaette[] 
  */
 export async function eventOrtLink(eventId: string): Promise<{ name: string; pfad: string } | null> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  cacheTag(eventTag(eventId)); // K1: Umhängen im Admin
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const client = leseClient();
   if (!client) {

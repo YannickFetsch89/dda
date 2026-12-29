@@ -1,12 +1,13 @@
 // Verweise aufs Magazin an anderen Stellen der Website (Plan docs/plan-redaktion-2026-11-19.md, 5.9, Schritt 7):
 // Startseiten-Box „Aus dem Magazin“, „Lesetipp aus dem Magazin“ auf Guide-Hubs, „Die ganze Woche“ auf /wochenende und
 // „Erwähnt im Magazin“ auf Event-Seiten. Alle hinter MAGAZIN_VERLINKT; ohne passenden Beitrag rendern sie nichts.
-// Daten nur aus den gecachten Ladern (beitraegeLaden, magazinHeute) – kein eigener Datenbankzugriff, kein connection().
+// Daten nur aus den gecachten Ladern (beitraegeLaden, magazinHeute, magazinVerweiseLaden) – kein eigener
+// Datenbankzugriff, kein connection().
 import Link from "next/link";
 import { BeitragKarte } from "./magazin";
 import { Icon } from "./karten";
 import { beitragPfad, istVorbei, RUBRIK_NAME, saisonVorbei, type MagazinBeitrag } from "@/lib/magazin";
-import { beitraegeLaden, magazinHeute } from "@/lib/magazin-daten";
+import { beitraegeLaden, magazinHeute, magazinVerweiseLaden } from "@/lib/magazin-daten";
 import { MAGAZIN_VERLINKT } from "@/lib/schalter";
 
 /** Noch aktuell: laufende Ausgabe nicht abgelaufen, Saison nicht vorbei. */
@@ -40,7 +41,7 @@ export function wochenvorschauFuer(beitraege: MagazinBeitrag[], von: string, bis
 }
 
 /** Beiträge, die ein Event einbetten (event_ids), neueste zuerst, höchstens max. */
-export function erwaehntIn(beitraege: MagazinBeitrag[], eventId: string, max = 2): MagazinBeitrag[] {
+export function erwaehntIn<T extends Pick<MagazinBeitrag, "event_ids">>(beitraege: T[], eventId: string, max = 2): T[] {
   return beitraege.filter((b) => b.event_ids.includes(eventId)).slice(0, max);
 }
 
@@ -89,10 +90,14 @@ export async function WochenvorschauKasten({ von, bis }: { von: string; bis: str
   return b ? <Verweis b={b} zeile={`Die ganze Woche: ${RUBRIK_NAME.wochenvorschau}`} /> : null;
 }
 
-/** Event-Seite: „Erwähnt im Magazin“ (höchstens zwei Beiträge, die das Event einbetten). */
+/**
+ * Event-Seite: „Erwähnt im Magazin“ (höchstens zwei Beiträge, die das Event einbetten). Liest magazinVerweiseLaden
+ * (Tag `magazin-verweise`), nicht beitraegeLaden – die gespeicherte Event-Seite darf nicht am Tag `magazin` hängen
+ * (Plan Crawl-Geschwindigkeit E4).
+ */
 export async function ErwaehntImMagazin({ eventId }: { eventId: string }) {
   if (!MAGAZIN_VERLINKT) return null;
-  const liste = erwaehntIn(await beitraegeLaden(), eventId);
+  const liste = erwaehntIn(await magazinVerweiseLaden(), eventId);
   if (!liste.length) return null;
   return (
     <section className="detail__abschnitt" aria-labelledby="mz-erwaehnt">
