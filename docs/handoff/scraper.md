@@ -143,6 +143,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
+   **29.12. Häuser-Plan 2 Bau gestartet:** Schritt 1 GHH auf dem Branch (Ausstellungsliste, Eröffnungen als Termine),
+   Cursor-Prüfung offen; E3 Taras Polataiko (Visit-Laufzeit ab 19.11.) → Aufräum-SQL in Schritt 5.
    **29.12. Search-Console-Plan Schritt 1 (unsichtbare Zeichen) live** (Cursor-Nachprüfung „pushfähig: ja“; offene
    niedrige Lücke bewusst gelassen: zwei redaktionell geänderte Zeilen derselben Vorstellung vor der SQL – Schritt 0
    nimmt die mit bereinigtem abgleich_titel, nach der SQL keine, Dublette bleibt für Nachlauf/Admin)
