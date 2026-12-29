@@ -43,7 +43,7 @@ dahinter wie bisher die Marke: `… · dies.das.düsseldorf`. Nur der Seitentite
   auf der Seite und im JSON-LD (`addressLocality`).
 - **Datum** wie auf der Seite (Cursor-Befund 1):
   - eintägig `4.12.`;
-  - mehrtägig `4.12.–11.4.`;
+  - mehrtägig im selben Jahr `4.12.–11.12.` (über den Jahreswechsel siehe unten, zweite Nachprüfung, Befund 2);
   - bei `ende_offen` nur `ab 4.12.`, nie das vorläufige `datum_bis` (die Seite nennt es auch nicht);
   - liegt der Beginn (bzw. das Ende eines laufenden mehrtägigen Events) nicht im Jahr des Pool-Tags (`heute`), kommt das
     Jahr dazu: `4.1.2027`. Der Titel kann bis zum Neuladen der Seite um den Jahreswechsel bis zu 14 Tage ein überzähliges
@@ -51,15 +51,31 @@ dahinter wie bisher die Marke: `… · dies.das.düsseldorf`. Nur der Seitentite
   - Zeitraum über den Jahreswechsel: beide Daten mit Jahr, z. B. `28.12.2026–3.1.2027`. Liegt der ganze Zeitraum in einem
     anderen Jahr als `heute`, steht das Jahr nur am Ende: `4.1.–11.4.2027` (Nachprüfung, Befund 3).
 - **Ort:**
-  - nur anhängen, wenn `anzeigeTitel` ihn nicht schon enthält. Verglichen wird **wortweise**, nicht als Teilstring:
-    Titel und Ortsname werden gleich normalisiert (klein, Umlaute ausgeschrieben, Satzzeichen entfernt) und in Wörter
-    zerlegt. Der Ort gilt als enthalten, wenn seine Wortfolge vollständig und in derselben Reihenfolge im Titel steht.
-    „Hof“ steckt also nicht in „Bahnhof“. Ortsnamen unter fünf Buchstaben zählen nur bei genauer Wortgleichheit.
-    Vorher fällt ein „Düsseldorf“ im Ortsnamen weg („Tonhalle Düsseldorf“ → „Tonhalle“, „Stahlwerk Düsseldorf“ →
-    „Stahlwerk“), weil nach F1 kein „Düsseldorf“ im Eventtitel stehen soll. Das gilt auch für den angehängten Ort.
-    Tests: „Bahnhof-Party“ mit Ort „Hof“ → Ort wird angehängt; „Jazz im zakk“ mit Ort „zakk“ → nicht; „Konzert in der
-    Tonhalle“ mit Ort „Tonhalle Düsseldorf“ → nicht (Ort ohne „Düsseldorf“ ist enthalten); „Neujahrskonzert“ mit Ort
-    „Tonhalle Düsseldorf“ → „· Tonhalle“ (Nachprüfung, Befund 2);
+  - **Ortsname für den Titel:** Aus dem Ortsnamen fällt nur das **ganze Wort** „Düsseldorf“ (ohne Rücksicht auf Groß-
+    und Kleinschreibung, auch „Duesseldorf“/„Dusseldorf“). Abgeleitete Wörter wie „Düsseldorfer“ bleiben. Übrig bleibende
+    Trenner am Rand („Tonhalle – Düsseldorf“, „Düsseldorf: Stadtmuseum“) werden entfernt. Bleibt nichts übrig (der Ort
+    heißt nur „Düsseldorf“, ein Sammelname der Spielstättenliste), endet der Titel nach dem Datum ohne Ort. Nach F1 soll
+    kein „Düsseldorf“ im Eventtitel stehen (zweite Nachprüfung, Befund 1).
+  - **Schon im Titel?** Der Ort wird nur angehängt, wenn `anzeigeTitel` ihn nicht schon enthält. Verglichen wird
+    **wortweise**, nicht als Teilstring: Titel und Ortsname für den Titel werden gleich normalisiert (klein, Umlaute
+    ausgeschrieben, **jedes Satzzeichen einschließlich Bindestrich durch ein Leerzeichen ersetzt**) und an Leerzeichen
+    in Wörter zerlegt. Der Ort gilt als enthalten, wenn seine Wortfolge vollständig, zusammenhängend und in derselben
+    Reihenfolge im Titel steht. „Hof“ steckt also nicht in „Bahnhof“. Ortsnamen, die **nach dem Streichen** weniger als
+    fünf Buchstaben haben, zählen nur bei genauer Wortgleichheit.
+  - **Tests** (Titel / Ort → Ergebnis):
+
+    | Titel | Ort | Ergebnis (ohne Marke) |
+    |---|---|---|
+    | Bahnhof-Party | Hof | Bahnhof-Party · 4.12. · Hof |
+    | Jazz im zakk | zakk | Jazz im zakk · 4.12. |
+    | FFT-Nacht | FFT | FFT-Nacht · 4.12. |
+    | Konzert in der Tonhalle | Tonhalle Düsseldorf | Konzert in der Tonhalle · 4.12. |
+    | Neujahrskonzert | Tonhalle Düsseldorf | Neujahrskonzert · 1.1. · Tonhalle |
+    | Die Physiker | Düsseldorfer Schauspielhaus | Die Physiker · 4.12. · Düsseldorfer Schauspielhaus |
+    | Die Physiker | Schauspielhaus Düsseldorf | Die Physiker · 4.12. · Schauspielhaus |
+    | Stadtfest | Düsseldorf | Stadtfest · 4.12. |
+
+    (Die Längenregel kann den Ort bei langen Namen weiterhin streichen.)
   - nennt der Ortsname selbst „online“ (`ortIstOnline`), steht `Online` statt des Ortsnamens;
   - ein Saal, der nur im Titel „digital“ heißt, bleibt Ort (wie `ableitungen.ts` es heute schon unterscheidet).
 - **Abgesagt:** `Abgesagt: <Titel> · 4.12. · <Ort>`, damit das Suchergebnis nicht wie ein stattfindender Termin wirkt.
@@ -116,7 +132,7 @@ Titel; sie werden hier nicht umgesetzt.
 **E6 – `/heute` (F3, freigegeben 29.12.: Seitentitel UND sichtbare Unterzeile):**
 - Titel `Veranstaltungen heute in Düsseldorf – Mi., 23.12.`
 - Sichtbar: Die H1 bleibt „Heute“ bzw. „Morgen“. Die Unterzeile mit Wochentag, Datum und Anzahl gibt es schon
-  (`web/components/tagesplaner.tsx` Z. 87–90: „Mittwoch, 30.12. · 85 Events“, geprüft 29.12.). Sie wird nur um „in
+  (`web/components/tagesplaner.tsx` Z. 87–90: „Mittwoch, 30. Dezember · 85 Events“ über `tagMonat`, geprüft 29.12.; der Seitentitel nutzt die kurze Form `Mi., 30.12.`). Sie wird nur um „in
   Düsseldorf“ ergänzt. Neu ist ein kurzer Satz mit zwei, drei Höhepunkten des Tages darunter.
 - Seitentitel je Seite (Nachprüfung, Befund 5):
   - `/heute`: `Veranstaltungen heute in Düsseldorf – Mi., 30.12.`
@@ -375,6 +391,11 @@ Schritt 2).
   Teilstring, kurze Ortsnamen nur bei genauer Gleichheit; Jahr bei Zeiträumen über den Jahreswechsel; clubs_profil.py
   ausdrücklich ausgenommen; E6 Titel für `/morgen` und `/wochenende` festgelegt, H1 bleibt, Unterzeile gibt es schon;
   Abnahme Schritt 8. Zweite Nachprüfung: Anhang C.
+- 29.12.2026: Zweite Nachprüfung (Stand 1503b65, „freigabefähig: nein“, 3 Befunde) eingearbeitet: E3 streicht nur das
+  ganze Wort „Düsseldorf“ („Düsseldorfer“ bleibt), Ort „Düsseldorf“ allein → kein Ort im Titel, Satzzeichen und
+  Bindestrich werden für den Vergleich zu Leerzeichen, Fünf-Buchstaben-Grenze nach dem Streichen, Testtabelle mit acht
+  Fällen; Muster mehrtägig im selben Jahr `4.12.–11.12.`, Jahreswechsel nur über die Jahresregel; Zitat der Unterzeile
+  korrigiert („30. Dezember“). Dritte Nachprüfung: Anhang D.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
@@ -441,5 +462,23 @@ Prüffragen:
    einzelne Daten?
 3. E6: Stimmt die Aussage, dass /heute und /morgen die Unterzeile mit Wochentag, Datum und Anzahl schon zeigen
    (web/components/tagesplaner.tsx)? Sind die Titel für /morgen und /wochenende mit der Cache-Regel vereinbar?
+4. Gibt es noch einen offenen Punkt, der die Freigabe verhindert?
+```
+
+## Anhang D – Dritte Nachprüfung für Cursor
+
+```
+Prüfe im Repo YannickFetsch89/dda (Worktree wizardly-panini-3df358, Branch claude/reihen-jsonld, nur lokal) die
+Einarbeitung deiner zweiten Nachprüfung (Stand 1503b65, 3 Befunde) in docs/plan-search-console-befunde-2026-12-29.md.
+Was eingearbeitet wurde, steht im letzten Historien-Eintrag. Antworte auf Deutsch, Befunde nach Schwere, am Ende
+„freigabefähig: ja/nein“.
+
+Prüffragen:
+1. E3 Ort: Liefert die beschriebene Regel (nur ganzes Wort „Düsseldorf“ streichen, Randtrenner entfernen, leerer Ort →
+   kein Ort; Vergleich mit Satzzeichen als Leerzeichen, zusammenhängende Wortfolge, Fünf-Buchstaben-Grenze nach dem
+   Streichen) für jede Zeile der Testtabelle genau das angegebene Ergebnis?
+2. E3 Datum: Sind das Muster `4.12.–11.12.`, die Jahresregel für einzelne Daten und die Regel für Zeiträume über den
+   Jahreswechsel jetzt widerspruchsfrei?
+3. E6: Stimmt das Zitat der Unterzeile mit web/components/tagesplaner.tsx und web/lib/datum.ts überein?
 4. Gibt es noch einen offenen Punkt, der die Freigabe verhindert?
 ```
