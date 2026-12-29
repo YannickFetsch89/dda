@@ -1,6 +1,6 @@
 # Plan: Fingerabdruck für jedes Google-Foto (29.12.2026)
 
-Status: **Fassung 2, Befunde der Cursor-Prüfung eingearbeitet, wartet auf Nachprüfung und Freigabe.** Gebaut wird
+Status: **Fassung 3 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). Wartet auf Nachprüfung und Freigabe.** Gebaut wird
 erst nach Freigabe, Schritt für Schritt, mit Cursor-Prüfung vor dem Push.
 Prüfbericht: `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: nein“, B1–B13).
 
@@ -24,6 +24,9 @@ Auftraggeber: Bilder alle paar Wochen von Hand neu zu setzen, ist zu viel Arbeit
   Bildvergleich-Abrufe je Lauf machen. Am 14.12. wurden deshalb 130 Orte verschoben. Am 28.12. waren deren Namen
   abgelaufen, ein Vergleich war nicht mehr möglich (75 Markierungen „altes Foto lädt nicht mehr“).
 - **24 weitere Markierungen „kein ähnliches Bild“:** Das Foto steht nicht mehr unter Googles 10 Fotos des Ortes.
+  Die Places API liefert je Ort **höchstens 10 Fotos** (Feld `photos`, ohne Nachladen), auch wenn Google Maps viel mehr
+  zeigt; welche 10, entscheidet Google. Fotos außerhalb dieser 10 dürfen wir nicht abrufen. Von den rund 800 Bildern
+  **mit** Kennung ist seit dem 15.12. keines aus den 10 gefallen (erst zwei Wochen Daten).
 - **Spielplätze erneuert der Job gar nicht** (`AUSGESCHLOSSEN`). Betroffen sind 245 Google-Titelbilder, alle ohne
   Kennung, und 41 Google-Zusatzbilder (`extras.bilder_weitere`).
   - Ihre Place-ID steht in `extras.spielplatz.google.place_id`, nicht in der Spalte `google_place_id`, die der Job
@@ -39,11 +42,15 @@ gibt kein Bild ohne Abdruck. Ausgenommen sind nur Bilder mit Markierung „Foto 
 können.
 
 So prüft der Job jedes Bild (Prüfbericht B4):
-1. **Gespeicherte Kennung steht in der heutigen Google-Liste:** Es ist dasselbe Foto. Neuer Name wird eingetragen,
-   Kennung und Abdruck bleiben. Das kostet keinen Bildabruf.
+1. **Gespeicherte Kennung steht in der heutigen Google-Liste:** Es ist dasselbe Foto. Ist der gespeicherte Name älter
+   als 7 Tage, wird der neue eingetragen (mit Datum `name_datum`); Kennung und Abdruck bleiben. Das kostet keinen
+   Bildabruf (Fotoliste kostenlos, siehe Abschnitt 7), und die Website merkt sich die Bildadresse je Kennung (S5b).
 2. **Gespeicherte Kennung fehlt in der Liste:** Das Foto steht nicht mehr unter Googles 10 Fotos. Es wird markiert,
    wie heute. Kein Bildvergleich, denn der fände sonst womöglich ein ähnliches, aber anderes Foto desselben Ortes.
    Ein Abdruck-Treffer wird im Bericht als Hinweis genannt, nicht eingetragen.
+   **Massen-Schutz:** Fehlen in einem Lauf bei mehr als 5 % der Bilder mit Kennung die Kennungen (z. B. weil Google das
+   Format von `googleMapsUri` ändert), markiert der Job **nichts**. Er sucht diese Bilder dann über den gespeicherten
+   Abdruck (Regel 3), trägt nur eindeutige Treffer ein, lässt alles andere unverändert und schickt einen Alarm.
 3. **Keine Kennung gespeichert** (Altbilder, nach S3 nur noch Ausnahmen): Die heutigen Fotos werden geladen und mit dem
    **gespeicherten** Abdruck verglichen. Das alte Foto muss dafür nicht mehr laden. Bei einem eindeutigen Treffer
    werden der neue Name, die Kennung und der Abdruck eingetragen, sonst wird markiert.
@@ -92,7 +99,7 @@ nicht auf die Standard-Skalierung von Pillow bzw. sharp, weil Graustufenformel u
 
 - **Python:** `scraper/orte/foto_abdruck.py` mit
   - `abdruck_v2(bytes)` und `abstand(a, b)`
-  - `google_foto_eintrag(foto, bild_bytes) -> {name, kennung, abdruck, breite, hoehe, autor, autor_url}` als
+  - `google_foto_eintrag(foto, bild_bytes) -> {name, name_datum, kennung, abdruck, breite, hoehe, autor, autor_url}` als
     **einziger Bauer** eines Google-Foto-Eintrags
   - Der Eintrag wird immer **neu gebaut**, nie in das alte Objekt gemischt (B12). Ohne Abdruck (Bild lädt nicht) gibt
     es keinen Eintrag, sondern einen Fehler.
@@ -153,12 +160,19 @@ ablaufen.
   Spielstätten), mit Place-ID wie in S3.
 - **Admin:** `fotoMarkierungen` (`web/lib/admin/orte.ts`) und das Cockpit kennen die neuen Rollen.
 - **Sicherheitsnetz:** Ein Bild ohne Abdruck (sollte nach S2 nicht entstehen) bekommt sofort einen nachgetragen, das
-  steht im Bericht. Diese Abrufe zählen gegen den Deckel.
-- **Takt wöchentlich (F2):**
-  - `laufwoche()` entfällt, jeder Montag ist ein Lauftag.
-  - Deckel je Lauf = 1.000 / Zahl der Montage im Monat (200 bzw. 250).
-  - `startpunkt()` wird nach Kalenderwoche gerechnet.
+  steht im Bericht. Diese Abrufe zählen gegen die Notbremse.
+- **Takt täglich (F2, entschieden 29.12.):**
+  - Zeitplan täglich (z. B. 04:30 UTC); erneuert werden nur Namen, deren `name_datum` älter als 7 Tage ist (Bilder ohne
+    `name_datum`: sofort). Fällt ein Lauf aus (GitHub lässt geplante Läufe oft aus), holt der nächste es nach.
+  - `laufwoche()`, `deckel_je_lauf()` und `startpunkt()` entfallen; jeder Lauf bearbeitet alle fälligen Bilder.
+  - Bildvergleiche sind auch bei manuellen Starts erlaubt (`vergleiche_erlaubt` entfällt).
   - `timeout-minutes` von 30 auf 60, Workflow-Kommentar anpassen.
+- **Kein Monatsdeckel mehr (F1, entschieden 29.12.)**, stattdessen eine **Notbremse**: höchstens 3.000 Bildabrufe je
+  Lauf (≈ 21 $); wird sie erreicht, bricht der Lauf ab und meldet das. Dazu ein **Budget-Alarm** in der
+  Google-Cloud-Konsole (z. B. 60 $/Monat) – richtet der Auftraggeber ein.
+- **Alarm „Name zu alt“:** Ist nach dem Lauf irgendein Name älter als 12 Tage (Lauf ausgefallen, Fehler, Google nicht
+  erreichbar), geht eine Mail raus (F3). Optional stößt Supabase den Job per `workflow_dispatch` an, wenn der letzte
+  erfolgreiche Lauf älter als 2 Tage ist – wie beim Website-Wächter (`database/waechter_anstoss_2026-12-11.sql`).
 
 ### S5 – Anzeige bei Markierung (B7)
 
@@ -181,6 +195,21 @@ ablaufen.
 - **Schalter:** `FOTO_MARKIERUNG_AUSBLENDEN` in `web/lib/schalter.ts`. Aus = heutiges Verhalten.
 - **Mail bei neuen Ausfällen (F3):** nach dem Job-Lauf über den vorhandenen Mail-Weg der Lauf-Warnungen.
 
+### S5b – Website merkt sich die Bildadresse je Kennung
+
+- `/ort-foto` (`bildQuelle`) nimmt als Cache-Schlüssel die **Kennung** des Fotos statt des Namens; Bilder ohne Kennung
+  behalten den Namen. Ein neuer Name für dasselbe Foto kostet damit keinen Google-Abruf mehr; die gemerkte
+  Bildadresse wird wie heute nach höchstens 30 Tagen erneuert bzw. sofort verworfen, wenn Google sie ablehnt.
+- Ein getauschtes Foto hat eine andere Kennung und damit sofort einen eigenen Eintrag (Sicherung aus der
+  Cursor-Prüfung 16.11.2026 bleibt). Der Google-Abruf selbst nutzt weiter den aktuellen Namen.
+- Gilt für Titel, Essensbild und – sobald angezeigt – Spielplatz-Zusatzbilder.
+
+### S5c – Auswahl: Fotos des Betriebs bevorzugen
+
+Die Auswahlwerkzeuge (`bilder_nachwahl.py`, Admin-Bildwahl, Spielplatz-Pflege) sortieren Fotos, die der Betrieb selbst
+hochgeladen hat (Autor ≈ Name des Ortes), nach oben und kennzeichnen sie. Diese stehen bei Google meist vorn und bleiben
+länger unter den 10. Eigene Bilder (Website des Betriebs mit Erlaubnis, eigene Fotos) bleiben die stabilste Wahl.
+
 ### S6 – Einmalig von Hand
 
 Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlenden Essensbilder werden neu gewählt
@@ -197,15 +226,17 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
 
 ## 7. Entscheidungen
 
-- **F1 – Kosten der Erstbefüllung (B8):**
-  - Erwartet: ca. 780 Place-Details-Abrufe und 1.200–1.600 Bildabrufe (je Bild einer für den Abdruck, plus
-    Bildvergleiche für Bilder ohne Kennung, vor allem Spielplätze).
-  - Harte Obergrenze im Werkzeug: 2.500 Bildabrufe (`--max-abrufe`); was darüber liegt, kommt in einen zweiten Lauf.
-  - Vorschlag: Dieser Lauf ist einmalig vom Monatsdeckel (1.000, Entscheidung 09.12.) ausgenommen, danach gilt der
-    Deckel wieder.
-- **F2 – Takt:** wöchentlich (Vorschlag), weil der Abstand zum Ablauf nach ca. 19 Tagen bei 2 Wochen zu knapp ist.
-  Das verdoppelt die Place-Details-Abrufe; Bildabrufe braucht der Job dann kaum noch.
-- **F3 – Mail bei neuen Ausfällen:** ja/nein, an wen.
+- **F1 – Kosten (entschieden 29.12.: Monatsdeckel dauerhaft weg, Notbremse 3.000 Bildabrufe je Lauf).**
+  Preise laut Google-Preisliste (global, gelesen 29.12.2026; eine EEA-Liste war nicht auffindbar, Konto in der
+  Cloud-Konsole prüfen): Fotoliste über Place Details nur mit Feld `photos` = SKU „Essentials (IDs Only)“, kostenlos und
+  unbegrenzt; Bildabruf `/media` = SKU „Place Details Photos“, 1.000 im Monat frei (für das ganze Konto), danach 7 $ je
+  1.000. Mengengerüst ca. 1.900 Bilder (831 Gastro/Clubs + 350 Spielplätze × 3):
+  - Erstbefüllung einmalig ca. 2.500, höchstens 5.000 Bildabrufe (≈ 10–28 $); Auswahl der Spielplatzbilder einmalig
+    ca. 3.500 (≈ 25 $).
+  - Laufend: Job fast keine Bildabrufe; Website ca. 2.000 im Monat mit S5b (≈ 7 $ nach Freikontingent).
+- **F2 – Takt (entschieden 29.12.):** täglich, Namen älter als 7 Tage erneuern (S4).
+- **F3 – Mails** (neue Ausfälle, „Name zu alt“, Massen-Schutz, Notbremse): Vorschlag an den Empfänger der
+  Lauf-Warnungen des Scrapers. Offen: Empfänger bestätigen.
 - **F4 – Spielplätze:** Sie gehören zum Bereich der Spielplatz-Sitzung. Die Änderungen an `scraper/spielplaetze/*`,
   auch der Wegfall von `namen_erneuern_ort`, werden mit ihr abgestimmt (Hinweis vor Baubeginn), gebaut wird auf diesem
   Branch. Der Auftraggeber hat die Aufnahme am 29.12. ausdrücklich gewünscht.
@@ -221,6 +252,7 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
 ## 8. Schalter und Rückweg (B10)
 
 - **Job und S3:** GitHub-Variable `GOOGLE_FOTOS_ERNEUERN`, wie heute; ohne sie wird nur geprüft.
+- **S5b:** Schalter `FOTO_CACHE_JE_KENNUNG` (`web/lib/schalter.ts`); aus = Schlüssel wieder der Name.
 - **Anzeige S5:** `FOTO_MARKIERUNG_AUSBLENDEN` (`web/lib/schalter.ts`).
 - **Rückweg:**
   - Schalter aus + Deploy.
@@ -242,13 +274,15 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
     - Kennung fehlt → Markierung ohne Vergleich.
     - Ohne Kennung → Vergleich gegen den gespeicherten Abdruck.
   - Rollen `weitere:n`; Place-ID aus `extras.spielplatz.google`.
-  - Wöchentlicher Deckel und `startpunkt`.
+  - Fälligkeit nach `name_datum` (7 Tage), Notbremse, Alarm „Name zu alt“ (12 Tage).
+  - Massen-Schutz: > 5 % fehlende Kennungen → keine Markierung, Abdruck-Suche, Alarm.
+  - `/ort-foto`: gleicher Cache-Eintrag bei neuem Namen und gleicher Kennung; neuer Eintrag bei anderer Kennung.
   - S3 überspringt Orte, deren Name sich geändert hat.
   - `ortBildUrl` / `ortZweitBildUrl` / Magazin geben bei Markierung null; `/ort-foto` fragt bei Markierung nicht bei
     Google.
   - Sitemap-Trigger: Namenswechsel ändert `lastmod` nicht.
 - **Nach S3:** Eine Abfrage zeigt 0 aktive Google-Bilder ohne Abdruck und ohne Markierung.
-- **Nach zwei wöchentlichen Läufen:** keine Markierung „altes Foto lädt nicht mehr“. Markierungen gibt es nur noch für
+- **Nach zwei Wochen täglicher Läufe:** keine Markierung „altes Foto lädt nicht mehr“, kein Alarm „Name zu alt“. Markierungen gibt es nur noch für
   Fotos, die bei Google ganz weg sind.
 - **Live-Prüfung** wie am 29.12. (alle Gastro- und Spielplatzbilder, langsam, 1 Abruf je Sekunde): keine 404 außer
   bei markierten Bildern, und die erscheinen nirgends als kaputtes Bild.
@@ -266,6 +300,21 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
 > sachlich gelöst oder als Entscheidung offen benannt? Ist das Verfahren „v2“ (Abschnitt 4) in Python und TypeScript
 > eindeutig gleich umsetzbar? Fehlt eine Schreibstelle, ein Test oder ein Rückweg? Neue Befunde als N1, N2 …;
 > Ergebnis als Abschnitt „Nachprüfung“ unten an den Bericht anhängen, mit „baufähig: ja/nein“.
+
+## Anhang C – Prompt für die Nachprüfung (Fassung 3)
+
+> Prüfe Fassung 3 von `docs/plan-google-fotos-fingerabdruck-2026-12-29.md` gegen deinen Bericht
+> `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` und gegen den Code. (1) Ist jeder Befund B1–B13
+> sachlich gelöst oder als Entscheidung offen benannt? (2) Ist das Verfahren „v2“ (Abschnitt 4) in Python und
+> TypeScript eindeutig gleich umsetzbar? (3) Neu in Fassung 3 – bitte besonders prüfen: täglicher Lauf mit Fälligkeit
+> nach `name_datum` und Wegfall von Deckel/`laufwoche`/`startpunkt` (`google_fotos_erneuern.py`,
+> `.github/workflows/google-fotos.yml`); Notbremse 3.000; Alarm „Name zu alt“ und optionaler Anstoß über Supabase
+> (Vorbild `database/waechter_anstoss_2026-12-11.sql`); Massen-Schutz > 5 %; S5b Cache-Schlüssel Kennung statt Name in
+> `web/app/ort-foto/[slug]/route.ts` (bleibt die Sicherung „getauschtes Foto = neuer Eintrag“ und „niemand kann von außen
+> Google-Abrufe erzwingen“ erhalten? was passiert bei Bildern ohne Kennung, bei `?bild=zweit`, bei Clubs/Spielplätzen/
+> Weihnachtsmärkten?); S5c Sortierung nach Betriebsfotos; Kostenrechnung in F1; Sitemap-`lastmod` (S7) bei täglichen
+> Namenswechseln. (4) Fehlt eine Schreibstelle, ein Test, ein Schalter oder ein Rückweg? Neue Befunde als N1, N2 …;
+> Ergebnis als Abschnitt „Nachprüfung (Fassung 3)“ unten an den Bericht anhängen, mit „baufähig: ja/nein“.
 
 ## Historie
 
@@ -286,3 +335,11 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   - B10: Schalter, Rückweg, Testliste.
   - B13: Sitemap-Trigger nur über die Kennung.
   - Neu entdeckt: 13 Spielplätze ohne Place-ID.
+- 29.12.2026: Fassung 3 nach Rückfragen des Auftraggebers:
+  - Monatsdeckel dauerhaft weg (F1), Notbremse 3.000 je Lauf, Budget-Alarm.
+  - Lauf täglich mit Erneuerung ab 7 Tagen Namensalter (F2), Alarm „Name zu alt“ ab 12 Tagen, optionaler Anstoß über
+    Supabase.
+  - Massen-Schutz bei > 5 % fehlenden Kennungen.
+  - S5b: Bildadresse je Kennung statt je Name merken (laufende Kosten ≈ 7 $/Monat statt ≈ 50 $).
+  - S5c: Betriebsfotos bevorzugen.
+  - Grenze von 10 Fotos je Ort in der Places API vermerkt.
