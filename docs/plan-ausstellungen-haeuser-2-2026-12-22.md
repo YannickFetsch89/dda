@@ -3,7 +3,8 @@
 **Stand:** F1–F3 am 23.12.2026 vom Auftraggeber wie vorgeschlagen entschieden; Schritte ausgearbeitet (Abschnitt 3).
 Cursor-Prüfung des Plans 23.12. „baufertig: nein“ (7 Befunde, Anhang C), am 29.12. eingearbeitet; **Nachprüfung
 29.12. „baufertig: ja“** (Befunde 8–9 niedrig, eingearbeitet). Bau am 29.12. gestartet: **Schritt 1 (GHH) gebaut**,
-Cursor-Prüfung offen (Bau-Notizen Anhang D). Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
+Cursor-Prüfung „pushfähig: ja“ (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt1-2026-12-29.md`; Befund niedrig
+– Test für `scrape()` – behoben). Bau-Notizen Anhang D. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
 (Push = Deploy).
 
 Herkunft: `docs/plan-ausstellungen-2026-12-10.md` (1.2, Q1 ausgelassen) und `docs/plan-scraper-nachlauf-2026-12-22.md`
@@ -197,3 +198,4 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 - 29.12.2026: Cursor-Plan-Prüfung (23.12.) „baufertig: nein“, Befunde 1–7 eingearbeitet (Anhang C); Nachprüfung offen.
 - 29.12.2026: Cursor-Nachprüfung „baufertig: ja“, Befunde 8–9 (niedrig) eingearbeitet. Bau nach Start durch den Auftraggeber.
 - 29.12.2026: Bau gestartet. Schritt 1 (Gerhart-Hauptmann-Haus) gebaut: Liste `/ausstellung`, `_NICHT_TERMIN` ohne „ausstellung“, Tests mit Gegenprobe (Anhang D, D1–D3). Cursor-Prüfung offen.
+- 29.12.2026: Cursor-Prüfung Schritt 1 „pushfähig: ja“; Befund (niedrig, `scrape()` ohne Test) mit `ScrapeTest` (Liste erreichbar/nicht erreichbar) behoben.

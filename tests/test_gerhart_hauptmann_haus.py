@@ -112,5 +112,36 @@ class AusstellungenTest(unittest.TestCase):
         self.assertEqual(g._ausstellungen_aus_html(html, HEUTE, ENDE), [])
 
 
+class ScrapeTest(unittest.TestCase):
+    """Einbau in scrape() (Cursor-Prüfung Schritt 1, Befund niedrig): mit Liste Laufzeiten dazu, ohne nur Termine."""
+
+    def laufen(self, liste):
+        from unittest import mock
+
+        def abrufen(url, *_a, **_k):
+            return liste if url == g.AUSSTELLUNG_URL else FEBRUAR
+
+        class Tag(date):
+            @classmethod
+            def today(cls):
+                return HEUTE
+
+        with mock.patch.object(g, "seite_abrufen", side_effect=abrufen), mock.patch.object(g, "date", Tag), \
+                mock.patch.object(g, "vorschau_ende", return_value=ENDE):
+            return g.scrape()
+
+    def test_mit_liste(self):
+        events = self.laufen(LISTE)
+        self.assertEqual(len([e for e in events if e.get("datum_bis")]), 3)
+        self.assertTrue(any(e["titel"].startswith("Ausstellungseröffnung") for e in events))
+
+    def test_liste_nicht_erreichbar(self):
+        with self.assertLogs(g.logger, "WARNING") as log:
+            events = self.laufen(None)
+        self.assertTrue(events)
+        self.assertFalse([e for e in events if e.get("datum_bis")])
+        self.assertTrue(any("Ausstellungsliste" in z for z in log.output))
+
+
 if __name__ == "__main__":
     unittest.main()
