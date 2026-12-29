@@ -17,7 +17,9 @@ Besonderheiten der API:
   ausgelassen.
 - Ausstellungen (Plan Ausstellungen Häuser 2, Schritt 3, 29.12.2026): eigene Abfrage der Kategorie 20 („Ausstellung“
   DE) ab heute − AUSSTELLUNG_RUECKBLICK_TAGE, ohne Ende, höchstens MAX_SEITEN_AUSSTELLUNG Seiten. Je Slug
-  (/event/<slug>/<datum>/) eine Laufzeit-Zeile ohne Uhrzeit: Beginn = „Eröffnung am|: <Tag>. <Monat> [<Jahr>]“ aus der
+  (/event/<slug>/<datum>/) eine Laufzeit-Zeile ohne Uhrzeit; Slugs mit gleichem Titel am gleichen Ort und
+  überschneidenden Öffnungstagen (Lücke ≤ SLUG_LUECKE_TAGE) werden eine Zeile (Wachhaus #22, Bau-Notiz D6), eine
+  spätere Wiederauflage bleibt eigene Zeile. Beginn = „Eröffnung am|: <Tag>. <Monat> [<Jahr>]“ aus der
   Beschreibung (ohne Jahr: das jüngste solche Datum, das nicht nach dem frühesten Öffnungstag liegt), sonst frühester
   Öffnungstag, nie später als dieser; Ende = spätester Öffnungstag. Vergangene Öffnungstage zählen mit, das Fenster
   (Beginn ≤ Fensterende, Ende ≥ heute) gilt für die fertige Zeile. Nur vollständige Abfragen zählen: fehlt eine Seite
