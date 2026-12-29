@@ -11,7 +11,13 @@ robots.txt (geprüft 24.11.2026): „Crawl-delay: 10“, gesperrt sind nur Syste
 Aufbau je Termin (.views-row):
   <span class="date-display-single">27.11.2026 <br> Freitag <br> 19:30 Uhr</span>   (oder date-display-range)
   <h3>Untertitel</h3> <h2>Titel</h2> <p>Teaser</p> <a href="/de/veranstaltung/<slug>">mehr</a>
-Zeiträume über mehrere Tage (Sonderausstellungen) werden übersprungen. Bilder hat die Liste nicht (bild_url None).
+Bilder hat die Liste nicht (bild_url None).
+
+Ausstellungen (Plan Ausstellungen Häuser 2, Schritt 2, 29.12.2026): Ein Zeitraum über mehrere Tage
+(.date-display-start/-end) ist eine Ausstellung und wird zur Laufzeit-Zeile: datum = Beginn (auch vor heute),
+datum_bis = Ende, uhrzeit None – auch wenn die Liste am Beginn die Eröffnungszeit nennt („19:00 Uhr“, E1). Fenster:
+Beginn ≤ Fensterende, Ende ≥ heute. Bild: og:image der Detailseite, nur für Ausstellungen (höchstens MAX_DETAIL je Lauf,
+je 10 s Crawl-delay); nicht erreichbar → ohne Bild. Führungen durch die Ausstellung bleiben Termine (E2).
 
 Kategorie: kultur; Konzerte (Konzert im Titel/Untertitel, Liederabend, Chor) musik.
 
@@ -27,6 +33,7 @@ from bs4 import BeautifulSoup
 
 from config import vorschau_ende
 from scraper.utils.http_client import seite_abrufen
+from scraper.utils.laufzeit import laufzeit_felder
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +46,7 @@ KATEGORIE_STANDARD = "kultur"
 
 CRAWL_DELAY_S = 10.0   # robots.txt: Crawl-delay 10
 MAX_SEITEN = 15
+MAX_DETAIL = 5         # Detailseiten (Bild) für Ausstellungen je Lauf
 
 _DATUM = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4})")
 _UHRZEIT = re.compile(r"\b(\d{1,2})[:.](\d{2})\s*Uhr", re.I)
@@ -77,8 +85,8 @@ def _termin_aus_zeile(zeile) -> Optional[dict]:
     datum = _datum(_text(start_el))
     if not datum:
         return None
-    if ende_el and _datum(_text(ende_el)) not in (None, datum):
-        return None   # mehrtägiger Zeitraum = Ausstellung
+    ende = _datum(_text(ende_el)) if ende_el else None
+    datum_bis = ende if ende not in (None, datum) else None   # mehrtägiger Zeitraum = Ausstellung (Laufzeit)
 
     titel = _text(zeile.select_one(".views-field-title"))
     untertitel = _text(zeile.select_one(".views-field-field-veranstaltungsub"))
@@ -90,7 +98,7 @@ def _termin_aus_zeile(zeile) -> Optional[dict]:
     link = zeile.select_one(".views-field-view-node a[href]") or zeile.find("a", href=re.compile(r"/veranstaltung/"))
     quelle_url = urljoin(BASE_URL, link["href"].strip()) if link else LISTE_URL
 
-    return {
+    event = {
         "titel": titel,
         "datum": datum,
         "uhrzeit": _uhrzeit(_text(start_el)),
@@ -105,6 +113,25 @@ def _termin_aus_zeile(zeile) -> Optional[dict]:
         "bild_generiert": False,
         "status": "neu",
     }
+    if datum_bis:
+        # Laufzeit: nie eine Uhrzeit (die Zeit am Beginn ist die Eröffnung, Plan Häuser 2 E1)
+        event.update({"datum_bis": datum_bis, "ende_offen": False, "uhrzeit": None})
+    return event
+
+
+def _im_fenster(event: dict, heute: date, enddatum: date) -> bool:
+    """Termin: heute ≤ datum ≤ enddatum. Laufzeit (E1): Beginn ≤ enddatum und Ende ≥ heute (laufzeit_felder)."""
+    beginn = date.fromisoformat(event["datum"])
+    if not event.get("datum_bis"):
+        return heute <= beginn <= enddatum
+    return beginn <= enddatum and laufzeit_felder(beginn, date.fromisoformat(event["datum_bis"]), heute) is not None
+
+
+def _og_bild(html: Optional[str]) -> Optional[str]:
+    """og:image einer Detailseite, nur vom Haus selbst (E5)."""
+    meta = BeautifulSoup(html or "", "html.parser").find("meta", attrs={"property": "og:image"})
+    url = (meta.get("content") or "").strip() if meta else ""
+    return url if url.startswith(BASE_URL + "/") else None
 
 
 def _termine_aus_html(html: str, heute: date, enddatum: date) -> list[dict]:
@@ -113,7 +140,7 @@ def _termine_aus_html(html: str, heute: date, enddatum: date) -> list[dict]:
     events, gesehen = [], set()
     for zeile in soup.select(".views-row"):
         event = _termin_aus_zeile(zeile)
-        if not event or not (heute <= date.fromisoformat(event["datum"]) <= enddatum):
+        if not event or not _im_fenster(event, heute, enddatum):
             continue
         schluessel = (event["titel"], event["datum"], event["uhrzeit"])
         if schluessel not in gesehen:
@@ -157,6 +184,13 @@ def scrape() -> list[dict]:
                     gesehen.add(schluessel)
                     events.append(event)
         logger.info("%s: %d Seite(n) gelesen", QUELLE_NAME, len(seiten))
+
+        # Bilder der Ausstellungen von der Detailseite (je 10 s); ohne Detailseite bleibt die Zeile ohne Bild
+        for event in [e for e in events if e.get("datum_bis") and e["quelle_url"] != LISTE_URL][:MAX_DETAIL]:
+            try:
+                event["bild_url"] = _og_bild(seite_abrufen(event["quelle_url"], logger, wartezeit=CRAWL_DELAY_S))
+            except Exception as fehler:  # ein Bild darf die übrigen Events nicht kosten
+                logger.warning("%s: Detailseite %s nicht lesbar: %s", QUELLE_NAME, event["quelle_url"], fehler)
     except Exception as fehler:
         logger.error("Scraper %s fehlgeschlagen: %s", QUELLE_NAME, fehler)
         return []

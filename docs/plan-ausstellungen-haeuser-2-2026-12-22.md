@@ -4,7 +4,7 @@
 Cursor-Prüfung des Plans 23.12. „baufertig: nein“ (7 Befunde, Anhang C), am 29.12. eingearbeitet; **Nachprüfung
 29.12. „baufertig: ja“** (Befunde 8–9 niedrig, eingearbeitet). Bau am 29.12. gestartet: **Schritt 1 (GHH) gebaut**,
 Cursor-Prüfung „pushfähig: ja“ (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt1-2026-12-29.md`; Befund niedrig
-– Test für `scrape()` – behoben). Bau-Notizen Anhang D. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
+– Test für `scrape()` – behoben). **Schritt 2 (Goethe) gebaut**, Cursor-Prüfung offen. Bau-Notizen Anhang D. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
 (Push = Deploy).
 
 Herkunft: `docs/plan-ausstellungen-2026-12-10.md` (1.2, Q1 ausgelassen) und `docs/plan-scraper-nachlauf-2026-12-22.md`
@@ -191,6 +191,8 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 | D1 | 1 GHH | Liste `g-h-h.de/ausstellung` am 29.12.: 3 Ausstellungen (Taras Polataiko 20.11.–29.01., Diary. Sammlung neu entdeckt VI. 16.02.–29.03., „Nicht gegeneinander …“ 03.03.–31.03.). Der Titel steht im `header` (`h2`); der Untertitel `h3` ist in der Liste abgeschnitten („Artist Choice: Thomas…“) und wird nicht angehängt – Titel = `h2` wie bei den Terminen. Einträge ohne `dateEnd` oder mit Ende ≤ Beginn werden ausgelassen und gezählt (Plan: „Sammlung/Archiv ohne Laufzeit“). Liste nicht erreichbar → Warnung, nur Termine. |
 | D2 | 1 GHH | E2 bestätigt: Monatsseite Februar führt „Ausstellungseröffnung: Diary.“ (15.02., 19:00) – bisher von `_NICHT_TERMIN` verworfen, jetzt Termin. Fixtures `tests/fixtures/ghh_ausstellung_2026-12-29.html`, `ghh_monat_februar_2026-12-29.html` (nur `<main>`). |
 | D3 | 1 GHH, E3 | VisitDüsseldorf führt Taras Polataiko als Laufzeit 19.11.–29.01. (Titel „Taras Polataiko«. Auf der Suche nach dem alten Czernowitz“, Ort „Stiftung Gerhart-Hauptmann-Haus“). `deduplizieren`/`bester_treffer` führen sie nicht mit der Hauszeile (Beginn 20.11.) zusammen → nach E3 einmalige Aufräum-SQL in Schritt 5 (Visit-Zeile ausblenden + 301 auf die Hauszeile). Die ausgeblendete Zeile fängt spätere Visit-Läufe ab (Schritt 1 findet sie, blendet nicht ein). Dazu 13 Rausgegangen- und 3 Kulturportal-Tageszeilen (E3b). |
+| D4 | 2 Goethe | Liste am 29.12.: 2 Ausstellungen – „Sonderausstellung "Aus dem Schatten"“ 03.06.2026–30.04.2027 (Beginn vor heute, Eröffnung 19:00 → uhrzeit None) und Ruth Weber „SOUVENIR …“ 13.12.2026–07.02.2027; 4 Termine, darunter 2 Führungen „Ruth Weber führt durch ihre Ausstellung …“ (bleiben Termine). Titel wie bisher aus der Liste (mit „Sonderausstellung“ davor). Bild: `og:image` der Detailseite, nur `goethe-museum.de` (E5), höchstens 5 je Lauf; nicht erreichbar → ohne Bild. Fixtures `goethe_museum_kalender_2026-12-29.html`, `goethe_museum_detail_*_2026-12-29.html` (nur `og:image`). |
+| D5 | 2 Goethe, E3 | VisitDüsseldorf „Ruth Weber: Souvenir - Objekte zu Goethe“ 13.12.–07.02. (Ort „Goethe-Museum/Schloss Jägerhof“) hat denselben Beginn: `deduplizieren` macht im Lauf eine Zeile (Quelle Goethe-Museum), beim Speichern trifft `bester_treffer` die gespeicherte Visit-Zeile → Hauszeile übernimmt sie (Rang HAUS, Slug bleibt). **Keine E3-SQL für Goethe.** E3b (Rausgegangen-Tageszeile 30.12.) bleibt für Schritt 5. Im Bestand steht außerdem eine Zeile 31.01. 12:00 „Ruth Weber: Souvenir - Objekte zu Goethe“ mit Quelle Goethe-Museum (Führung, deren Visit-Kopie den Titel lieferte) – Termin, unverändert. |
 
 ## Historie
 - 22.12.2026: Schritt 0 (Abfrage je Haus, robots/Crawl-delay eingehalten, 3–6 Anfragen je Haus); Entwurf mit F1–F3.
@@ -199,3 +201,4 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 - 29.12.2026: Cursor-Nachprüfung „baufertig: ja“, Befunde 8–9 (niedrig) eingearbeitet. Bau nach Start durch den Auftraggeber.
 - 29.12.2026: Bau gestartet. Schritt 1 (Gerhart-Hauptmann-Haus) gebaut: Liste `/ausstellung`, `_NICHT_TERMIN` ohne „ausstellung“, Tests mit Gegenprobe (Anhang D, D1–D3). Cursor-Prüfung offen.
 - 29.12.2026: Cursor-Prüfung Schritt 1 „pushfähig: ja“; Befund (niedrig, `scrape()` ohne Test) mit `ScrapeTest` (Liste erreichbar/nicht erreichbar) behoben.
+- 29.12.2026: Schritt 2 (Goethe-Museum) gebaut: Zeiträume werden Laufzeiten (uhrzeit None, Fenster E1), Bild aus `og:image`; E3 Ruth Weber greift über `deduplizieren`/`bester_treffer` (D4–D5). Cursor-Prüfung offen.
