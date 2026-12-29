@@ -4,8 +4,23 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from scraper.orte.foto_abdruck import abdruck_gueltig, google_foto_eintrag
 from scraper.spielplaetze import pflege as p
 from scraper.spielplaetze import redaktion, score
+
+ECHT_LADEN = p.google_eintrag
+# Google-Fotos werden beim Wählen geladen (Abdruck, Plan Fingerabdruck S2) – in den Tests mit einem festen Bild
+BILD = (Path(__file__).resolve().parent / "daten" / "abdruck_v2" / "13-julio-altstadt.jpg").read_bytes()
+_LADEN = mock.patch.object(p, "google_eintrag", side_effect=lambda k: google_foto_eintrag(
+    {f: k.get(f) for f in ("name", "kennung", "breite", "hoehe", "autor", "autor_url")}, BILD))
+
+
+def setUpModule():
+    _LADEN.start()
+
+
+def tearDownModule():
+    _LADEN.stop()
 
 KANDIDATEN = [
     {"name": "places/A/photos/1", "breite": 1600, "hoehe": 1000, "autor": "Anna", "autor_url": "https://maps.google.com/a", "vorschau": None},
@@ -33,6 +48,20 @@ class BildTest(unittest.TestCase):
         self.assertEqual(b["art"], "google")
         self.assertIsNone(b["google_foto"]["autor_url"])
         self.assertEqual(b["nachweis"], "Ben")
+        self.assertTrue(abdruck_gueltig(b["google_foto"]["abdruck"]))
+        self.assertIn("name_datum", b["google_foto"])
+
+    def test_google_bild_bestand_unveraendert(self):
+        alt = {"art": "google", "nachweis": "Alt", "google_foto": {"name": "places/A/photos/alt", "abdruck": {"v": 2, "hex": "1" * 64}}}
+        k = {"name": "places/A/photos/alt", "bestand": True, "eintrag": alt}
+        with mock.patch.object(p, "google_eintrag", side_effect=AssertionError("kein Abruf")):
+            self.assertEqual(p.google_bild(k), alt)
+
+    def test_google_bild_laedt_nicht(self):
+        with mock.patch.object(p, "eintrag_laden", side_effect=p.AbdruckFehler("Foto lädt nicht")), \
+                mock.patch.dict("os.environ", {"GOOGLE_PLACES_API_KEY": "k"}):
+            with self.assertRaisesRegex(ValueError, "lädt gerade nicht"):
+                ECHT_LADEN({"name": "places/A/photos/1"})
 
     def test_link_bild(self):
         b = p.link_bild("https://www.stadt.example/bild.jpg")

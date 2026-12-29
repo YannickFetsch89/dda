@@ -93,3 +93,25 @@ export function abdruckAbstand(a: Abdruck, b: Abdruck): number {
   }
   return n;
 }
+
+/** /media-Breite für den Abdruck – überall gleich (Plan Abschnitt 4), auch wenn der Admin größer anzeigt */
+export const ABRUF_BREITE = 400;
+
+/**
+ * Google-Foto mit 400 px laden und den Abdruck rechnen (Admin-Bildwahl, Plan S2). Der Schlüssel bleibt auf dem Server;
+ * dem Abdruck eines Browsers wird nie vertraut. AbdruckFehler, wenn das Foto nicht lädt.
+ */
+export async function abdruckVonGoogle(name: string, key: string, laden: typeof fetch = fetch): Promise<Abdruck> {
+  let r: Response;
+  try {
+    r = await laden(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=${ABRUF_BREITE}`, {
+      headers: { "X-Goog-Api-Key": key },
+      redirect: "follow",
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    throw new AbdruckFehler("Foto lädt nicht");
+  }
+  if (!r.ok) throw new AbdruckFehler("Foto lädt nicht");
+  return abdruckV2(Buffer.from(await r.arrayBuffer()));
+}

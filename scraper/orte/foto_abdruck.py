@@ -24,13 +24,19 @@ Pillow und sharp sie verschieden nach RGB wandeln (Cursor-Prüfung S1-3, S1-4).
 from __future__ import annotations
 
 import io
+import logging
+import time
 from datetime import date
 
+import httpx
 from PIL import Image
 
 from scraper.orte.foto_kennung import foto_kennung
 
+logger = logging.getLogger(__name__)
+
 VERSION = 2
+ABRUF_BREITE = 400                # /media maxWidthPx für den Abdruck (überall gleich, auch im Admin)
 SPALTEN = 17                      # 17 Spalten → 16 Vergleiche je Zeile
 ZEILEN = 16                       # 16 × 16 = 256 Bit
 HEX_LAENGE = 64
@@ -162,3 +168,43 @@ def google_foto_namenswechsel(alt: dict, foto: dict, heute: date | None = None) 
         "autor": autor or None,
         "autor_url": _autor_url(autor_url),
     }
+
+
+def place_id_von(ort: dict) -> str | None:
+    """Place-ID eines Ortes: Spalte google_place_id, sonst extras.spielplatz.google.place_id (Spielplätze)."""
+    pid = (ort or {}).get("google_place_id")
+    if isinstance(pid, str) and pid.strip():
+        return pid.strip()
+    sp = (((ort or {}).get("extras") or {}).get("spielplatz") or {}).get("google") or {}
+    pid = sp.get("place_id") if isinstance(sp, dict) else None
+    return pid.strip() if isinstance(pid, str) and pid.strip() else None
+
+
+def bild_laden(c: httpx.Client, key: str, name: str, versuche: int = 3) -> bytes | None:
+    """Das /media-Bild eines Google-Fotos mit 400 px Breite (nur im Speicher). None, wenn es nicht lädt."""
+    for versuch in range(versuche):
+        try:
+            r = c.get(f"https://places.googleapis.com/v1/{name}/media", params={"maxWidthPx": ABRUF_BREITE},
+                      headers={"X-Goog-Api-Key": key}, follow_redirects=True, timeout=30)
+        except httpx.HTTPError as e:
+            logger.warning("Foto nicht geladen: %s", type(e).__name__)
+            return None
+        if r.status_code == 429 and versuch + 1 < versuche:
+            time.sleep(2 ** (versuch + 1))
+            continue
+        if r.status_code != 200 or not r.content:
+            if r.status_code not in (400, 403, 404, 410):
+                logger.warning("Foto nicht geladen: HTTP %s", r.status_code)
+            return None
+        return r.content
+    return None
+
+
+def eintrag_laden(c: httpx.Client, key: str, foto: dict, heute: date | None = None) -> dict:
+    """Foto laden und den Eintrag bauen; AbdruckFehler, wenn das Foto nicht lädt oder keinen Abdruck hat."""
+    if not isinstance(foto, dict) or not isinstance(foto.get("name"), str) or not foto["name"]:
+        raise ValueError("Foto ohne Namen")
+    bild = bild_laden(c, key, foto["name"])
+    if not bild:
+        raise AbdruckFehler("Foto lädt nicht")
+    return google_foto_eintrag(foto, bild, heute=heute)

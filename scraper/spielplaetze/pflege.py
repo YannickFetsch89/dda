@@ -68,6 +68,9 @@ from urllib.parse import parse_qs, unquote, urlencode, urlparse
 import httpx
 from dotenv import load_dotenv
 
+from scraper.orte.foto_abdruck import AbdruckFehler, eintrag_laden
+from scraper.orte.foto_kennung import foto_kennung
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -241,7 +244,9 @@ def bestand_kandidaten(ort: dict) -> list[dict]:
         if b.get("art") != "google" or not g.get("name") or any(x["name"] == g["name"] for x in ergebnis):
             continue
         datei = bestand_datei(ort["id"], g["name"])
+        # "eintrag": der gespeicherte Bild-Eintrag – bleibt beim Speichern unverändert (kein neuer Bildabruf)
         ergebnis.append({**{f: g.get(f) for f in ("name", "breite", "hoehe", "autor", "autor_url")}, "bestand": True,
+                         "eintrag": json.loads(json.dumps(b)),
                          "vorschau": datei.relative_to(DATEN).as_posix() if datei.is_file() else None})
     return ergebnis
 
@@ -363,8 +368,9 @@ def google_fotos_laden(ort: dict) -> int:
         ziel.parent.mkdir(parents=True, exist_ok=True)
         ziel.write_bytes(daten)
         autor = (f.get("authorAttributions") or [{}])[0]
-        neu.append({"name": f["name"], "breite": f.get("widthPx"), "hoehe": f.get("heightPx"), "autor": autor.get("displayName"),
-                    "autor_url": autor.get("uri"), "vorschau": ziel.relative_to(DATEN).as_posix(), "nachgeladen": True})
+        neu.append({"name": f["name"], "kennung": foto_kennung(f), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
+                    "autor": autor.get("displayName"), "autor_url": autor.get("uri"),
+                    "vorschau": ziel.relative_to(DATEN).as_posix(), "nachgeladen": True})
     with SPERRE:
         alle = json_lesen(pfad_nachgeladen(), {})
         alle.setdefault(ort["id"], []).extend(neu)
@@ -432,11 +438,22 @@ def bild_schluessel(b: dict) -> str:
     return (b.get("google_foto") or {}).get("name") or b.get("bild_url") or ""
 
 
+def google_eintrag(k: dict) -> dict:
+    """Google-Foto laden und den Eintrag mit Kennung, name_datum und Abdruck bauen (Plan Fingerabdruck S2).
+    ValueError mit Hinweis, wenn das Foto nicht lädt (z. B. Name aus einer älteren Kandidaten-Datei abgelaufen)."""
+    foto = {f: k.get(f) for f in ("name", "kennung", "breite", "hoehe", "autor", "autor_url")}
+    try:
+        with httpx.Client(timeout=30) as c:
+            return eintrag_laden(c, os.environ["GOOGLE_PLACES_API_KEY"], foto)
+    except AbdruckFehler:
+        raise ValueError("Google-Foto lädt gerade nicht – bitte „Google-Fotos laden“ und neu wählen") from None
+
+
 def google_bild(k: dict) -> dict:
-    autor_url =k.get("autor_url") if (k.get("autor_url") or "").startswith("https://") else None
-    return {"art": "google", "google_foto": {"name": k["name"], "breite": k.get("breite"), "hoehe": k.get("hoehe"),
-                                             "autor": k.get("autor"), "autor_url": autor_url},
-            "nachweis": (k.get("autor") or "")[:200]}
+    if k.get("bestand") and isinstance(k.get("eintrag"), dict) and k["eintrag"].get("art") == "google":
+        return json.loads(json.dumps(k["eintrag"]))      # schon gespeichertes Bild: unverändert übernehmen
+    eintrag = google_eintrag(k)
+    return {"art": "google", "google_foto": eintrag, "nachweis": (eintrag.get("autor") or "")[:200]}
 
 
 def link_bild(url: str) -> dict:

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { abdruckAbstand, abdruckAusRgb, abdruckGueltig, abdruckV2, AbdruckFehler } from "@/lib/foto-abdruck";
+import { ABRUF_BREITE, abdruckAbstand, abdruckAusRgb, abdruckGueltig, abdruckV2, abdruckVonGoogle, AbdruckFehler } from "@/lib/foto-abdruck";
+import { extrasIntern, fotoIntern } from "@/lib/foto-intern";
 
 // Tor-Test (Plan Fingerabdruck, S1): TypeScript gegen die von Python erzeugten Abdrücke derselben Testbilder.
 const DATEN = path.resolve(__dirname, "../../tests/daten");
@@ -74,5 +75,47 @@ describe("Abdruck v2 – Verfahren", () => {
   });
   it("zählt verschiedene Bits", () => {
     expect(abdruckAbstand({ v: 2, hex: "f" + "0".repeat(63) }, { v: 2, hex: "1" + "0".repeat(63) })).toBe(3);
+  });
+});
+
+describe("abdruckVonGoogle (Admin-Bildwahl, S2)", () => {
+  const bild = readFileSync(path.join(DATEN, "abdruck_v2", "13-julio-altstadt.jpg"));
+  it("lädt mit 400 px und dem Schlüssel im Kopf, rechnet denselben Abdruck", async () => {
+    let url = "";
+    let kopf: HeadersInit | undefined;
+    const laden = (async (u: string, init?: RequestInit) => {
+      url = u;
+      kopf = init?.headers;
+      return new Response(bild, { status: 200 });
+    }) as typeof fetch;
+    const a = await abdruckVonGoogle("places/A/photos/B", "geheim", laden);
+    expect(a.hex).toBe(erwartet.abdruecke["13-julio-altstadt.jpg"]);
+    expect(url).toBe(`https://places.googleapis.com/v1/places/A/photos/B/media?maxWidthPx=${ABRUF_BREITE}`);
+    expect(ABRUF_BREITE).toBe(400);
+    expect(url).not.toContain("geheim");
+    expect(kopf).toEqual({ "X-Goog-Api-Key": "geheim" });
+  });
+  it("HTTP-Fehler oder Netzfehler → AbdruckFehler", async () => {
+    await expect(abdruckVonGoogle("places/A/photos/B", "k", (async () => new Response("", { status: 404 })) as typeof fetch)).rejects.toBeInstanceOf(AbdruckFehler);
+    await expect(abdruckVonGoogle("places/A/photos/B", "k", (async () => { throw new Error("weg"); }) as typeof fetch)).rejects.toBeInstanceOf(AbdruckFehler);
+  });
+});
+
+describe("fotoIntern / extrasIntern (N9)", () => {
+  const g = { name: "places/A/photos/B", kennung: "K12345678", breite: 1, hoehe: 2, autor: "A", autor_url: null, name_datum: "2026-12-29", abdruck: { v: 2, hex: "0".repeat(64) } };
+  it("entfernt abdruck und name_datum, sonst nichts", () => {
+    expect(fotoIntern(g)).toEqual({ name: "places/A/photos/B", kennung: "K12345678", breite: 1, hoehe: 2, autor: "A", autor_url: null });
+    expect(g.abdruck).toBeDefined();   // Original unverändert
+    expect(fotoIntern(null)).toBeNull();
+    expect(fotoIntern(undefined)).toBeUndefined();
+  });
+  it("bereinigt Titelbild, zweites Bild und weitere Bilder", () => {
+    const x = extrasIntern({ google_foto: g, bild_zweit: { art: "google", google_foto: g, nachweis: "A" },
+      bilder_weitere: [{ art: "google", google_foto: g }, { art: "eigen", bild_url: "/ort-bilder/x.webp" }], kueche: "x" });
+    expect(JSON.stringify(x)).not.toContain("abdruck");
+    expect(JSON.stringify(x)).not.toContain("name_datum");
+    expect((x.bild_zweit as { nachweis: string }).nachweis).toBe("A");
+    expect((x.bilder_weitere as unknown[])[1]).toEqual({ art: "eigen", bild_url: "/ort-bilder/x.webp" });
+    expect(x.kueche).toBe("x");
   });
 });

@@ -1,7 +1,11 @@
 """Tests für den Google-Abgleich der Spielplätze (python -m unittest tests.test_spielplaetze_google)."""
 import unittest
+from pathlib import Path
 
+from scraper.orte.foto_abdruck import AbdruckFehler, google_foto_eintrag
 from scraper.spielplaetze import google_abgleich as ga
+
+BILD_ABDRUCK = (Path(__file__).resolve().parent / "daten" / "abdruck_v2" / "13-julio-altstadt.jpg").read_bytes()
 
 
 def zeile(typ="kinder", groesse=None, ausgeschlossen=None, quelle="stadt-duesseldorf"):
@@ -73,12 +77,16 @@ class FotoTest(unittest.TestCase):
                               "authorAttributions": [{"displayName": "Anna", "uri": "https://x"}]} for i in range(12)])
         k = ga.foto_kandidaten(o)
         self.assertEqual(len(k), 10)
-        self.assertEqual(k[0], {"name": "places/a/photos/0", "breite": 800, "hoehe": 600, "autor": "Anna", "autor_url": "https://x"})
+        self.assertEqual(k[0], {"name": "places/a/photos/0", "kennung": None, "breite": 800, "hoehe": 600, "autor": "Anna",
+                                "autor_url": "https://x"})
 
     def test_sql(self):
         kand = {"z1": [{"name": "places/a/photos/0", "breite": 800, "hoehe": 600, "autor": "Anna O'Neil", "autor_url": "https://x"}]}
         sql = ga.sql_aus_sichtung({"z1": {"foto": 0, "grund": "Klettergerüst"}, "z2": {"foto": None, "grund": "nur Personen"}},
-                                  kand, {"z1": "Spielplatz A", "z2": "Spielplatz B"}, "2026-11-13")
+                                  kand, {"z1": "Spielplatz A", "z2": "Spielplatz B"}, "2026-11-13",
+                                  laden=lambda f: google_foto_eintrag(f, BILD_ABDRUCK))
+        self.assertIn('"abdruck": {"v": 2, "hex": "', sql)
+        self.assertIn('"name_datum": "', sql)
         self.assertIn("bild_attribution = 'Anna O''Neil'", sql)
         self.assertIn("'foto_manuell', '2026-11-13'", sql)
         self.assertIn("COALESCE((extras->>'foto_version')::int + 1, 1)", sql)
@@ -86,6 +94,14 @@ class FotoTest(unittest.TestCase):
         self.assertIn("WHERE id = 'z1' AND typ = 'spielplatz'", sql)
         self.assertIn("-- Spielplatz B: kein Foto – nur Personen", sql)
         self.assertNotIn("'z2'", sql)
+
+    def test_sql_foto_laedt_nicht(self):
+        kand = {"z1": [{"name": "places/a/photos/0", "autor": "Anna"}]}
+        def kaputt(f):
+            raise AbdruckFehler("Foto lädt nicht")
+        sql = ga.sql_aus_sichtung({"z1": {"foto": 0, "grund": "x"}}, kand, {"z1": "Spielplatz A"}, "2026-12-29", laden=kaputt)
+        self.assertNotIn("UPDATE", sql)
+        self.assertIn("-- Spielplatz A: Foto lädt nicht mehr", sql)
 
 
 if __name__ == "__main__":

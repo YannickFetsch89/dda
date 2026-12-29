@@ -4,9 +4,12 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from scraper.orte.foto_abdruck import google_foto_eintrag
 from scraper.weihnachtsmaerkte import import_maerkte as im
 from scraper.weihnachtsmaerkte import toubiz_lesen as tl
 from scraper.weihnachtsmaerkte import zeiten as z
+
+BILD_ABDRUCK = (Path(__file__).resolve().parent / "daten" / "abdruck_v2" / "13-julio-altstadt.jpg").read_bytes()
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "weihnachtsmaerkte_oeffnung.json").read_text(encoding="utf-8"))
 SQL = (Path(__file__).resolve().parents[1] / "database" / "weihnachtsmaerkte_freischalten.sql").read_text(encoding="utf-8")
@@ -274,7 +277,8 @@ class GoogleLaufTest(unittest.TestCase):
     def test_foto_sql(self):
         sql = self.gl.sql_aus_sichtung({"bilk-arcaden": {"foto": 0, "grund": "ohne Gesichter", "fokus": "40%"}, "x": {"foto": None, "grund": "nur Gesichter"}},
                                        {"bilk-arcaden": [{"name": "places/a/photos/b", "breite": 800, "hoehe": 600, "autor": "Max O'Neil", "autor_url": "https://u"}]},
-                                       "2026-11-17")
+                                       "2026-11-17", laden=lambda f: google_foto_eintrag(f, BILD_ABDRUCK))
+        self.assertIn('"abdruck": {"v": 2', sql)
         self.assertIn("extras->'weihnachtsmarkt'->>'schluessel' = 'bilk-arcaden'", sql)
         self.assertIn("Max O''Neil", sql)
         self.assertIn("'bild_fokus', '40%'", sql)

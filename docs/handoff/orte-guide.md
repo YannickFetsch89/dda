@@ -137,6 +137,12 @@ Stand 09.12.2026:
   Fassungen ab (Python über den Pillow-Modus; ein 16-Bit-RGB-PNG liest Pillow als 8 Bit, die Website lehnt es ab –
   Google liefert so etwas nicht); neu `google_foto_namenswechsel(alt, foto)` für S4 (neuer Name, Abdruck übernommen,
   nur bei gleicher Kennung).
+- **S2 gebaut 29.12.** (nicht gepusht, Cursor-Prüfung steht aus): alle Schreibstellen über `eintrag_laden` bzw.
+  im Admin über `abdruckVonGoogle` (Liste und Einzelheiten: Plan, Historie 29.12.). **Vor dem Deploy** muss der
+  Auftraggeber `database/orte_foto_abdruck_2026-12-29.sql` ausführen (sonst speichert die alte Funktion den Abdruck
+  nicht; danach lehnt sie Google-Bilder ohne Abdruck ab). Lokale Werkzeuge (Bild-Auswahlseite, Nachwahl,
+  Spielplatz-Pflege, SQL-Erzeuger) laden das gewählte Foto jetzt einmal mit 400 px – braucht `GOOGLE_PLACES_API_KEY`.
+  Schreibstellen-Test `tests/test_foto_schreibstellen.py` meldet jede neue, nicht eingeordnete Schreibstelle.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

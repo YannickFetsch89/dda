@@ -583,3 +583,27 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
 - 29.12.2026: Cursor-Prüfung S1 „pushfähig: ja“ (`docs/cursor-pruefung-fingerabdruck-s1-2026-12-29.md`), S1-1–S1-4
   eingearbeitet: Tor auf 0 Bit, Testbilder mit Farbprofil und EXIF-Drehung, CMYK/16 Bit abgelehnt, zusätzlicher Bauer
   `google_foto_namenswechsel` für den reinen Namenswechsel in S4 (Abdruck bleibt, nur bei gleicher Kennung).
+- 29.12.2026: S2 gebaut (nicht gepusht, Cursor-Prüfung steht aus). Alle Schreibstellen laufen über den Baustein:
+  - `foto_abdruck.py`: neu `place_id_von` (gemeinsame Place-ID-Regel), `bild_laden` (400 px, Backoff bei 429) und
+    `eintrag_laden` (lädt und baut; `AbdruckFehler`, wenn das Foto nicht lädt).
+  - `foto_schreiben` nimmt nur noch fertige Einträge mit gültigem Abdruck und **ersetzt** `google_foto` (kein Mischen
+    mit altem Stand); `google_fotos_pruefen.py`/`google_fotos_auswahl.py` bauen vorher über `eintrag_laden`.
+  - `bilder_nachwahl.py`: Place-ID-Regel (K6), Google-Wahl über `eintrag_laden`, PATCH mit Bedingung „Name der Rolle
+    ist noch der gelesene“ (0 Zeilen → Meldung „inzwischen anderweitig geändert“).
+  - `restaurant_bilder_auswahl.py`: Titel und `bild_zweit` über den Baustein; ein früherer Stand ohne Abdruck wird
+    beim Zurückholen neu gebaut.
+  - `google_places.py`: Foto wird erst nach der Dublettenprüfung geladen (Dubletten kosten keinen /media-Abruf);
+    `--aktualisieren` lädt nur, wenn das Foto nicht geschützt ist; lädt es nicht, bleibt der Ort ohne Foto.
+  - Spielplätze (`pflege.py` `google_bild`): neue Wahl über den Baustein, Bestandsbilder bleiben unverändert;
+    `namen_erneuern_ort` bleibt bis S4. Spielplatz-Sitzung vorab informiert (F4).
+  - `google_abgleich.py`/`google_lauf.py` `sql_aus_sichtung`: Foto wird beim Erzeugen der SQL geladen, die SQL
+    enthält den fertigen Eintrag mit Kennung, `name_datum` und Abdruck; lädt es nicht, Kommentarzeile statt UPDATE.
+  - Admin: `POST aktion: bild` lädt das Foto selbst (`abdruckVonGoogle`, 400 px), Abdruck aus dem Browser wird
+    verworfen; lädt es nicht → 502 „Foto lädt gerade nicht, bitte ein anderes wählen.“, nichts gespeichert. Neue SQL
+    `database/orte_foto_abdruck_2026-12-29.sql` (Abdruck Pflicht bei Google, `name_datum` = heute, Signatur gleich,
+    6 Kontrollzeilen). Kandidaten-Route und Admin-Seite mit `placeIdVon` (N12/M6).
+  - N9: `web/lib/foto-intern.ts` (`fotoIntern`, `extrasIntern`) entfernt `abdruck`/`name_datum` aus Seiten-Daten
+    (`lib/orte.ts` `normalisieren`), Magazin und Admin-Antworten (Ort-GET, Liste; Cockpit liest nur Namen).
+  - Schreibstellen-Test `tests/test_foto_schreibstellen.py`: Python/TypeScript/SQL je Datei eingeordnet (Baustein,
+    Ausnahme mit Grund, nur lesen); roh gebaute Einträge verboten; ab dem 29.12. datierte SQL mit `google_foto` muss
+    den Abdruck kennen. Ausnahmen bis S4: `google_fotos_erneuern.py`, `namen_erneuern_ort`.
