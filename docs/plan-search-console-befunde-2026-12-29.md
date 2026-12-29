@@ -48,9 +48,15 @@ dahinter wie bisher die Marke: `… · dies.das.düsseldorf`. Nur der Seitentite
   - liegt der Beginn (bzw. das Ende eines laufenden mehrtägigen Events) nicht im Jahr des Pool-Tags (`heute`), kommt das
     Jahr dazu: `4.1.2027`. Der Titel kann bis zum Neuladen der Seite um den Jahreswechsel bis zu 14 Tage ein überzähliges
     oder fehlendes Jahr zeigen; das ist hinnehmbar, weil Datum und Ort weiter stimmen.
+  - Zeitraum über den Jahreswechsel: beide Daten mit Jahr, z. B. `28.12.2026–3.1.2027`. Liegt der ganze Zeitraum in einem
+    anderen Jahr als `heute`, steht das Jahr nur am Ende: `4.1.–11.4.2027` (Nachprüfung, Befund 3).
 - **Ort:**
-  - nur anhängen, wenn `anzeigeTitel` ihn nicht schon enthält (Vergleich klein, ohne Satzzeichen und Umlaute, auch mitten
-    im Titel);
+  - nur anhängen, wenn `anzeigeTitel` ihn nicht schon enthält. Verglichen wird **wortweise**, nicht als Teilstring:
+    Titel und Ortsname werden gleich normalisiert (klein, Umlaute ausgeschrieben, Satzzeichen entfernt) und in Wörter
+    zerlegt. Der Ort gilt als enthalten, wenn seine Wortfolge vollständig und in derselben Reihenfolge im Titel steht.
+    „Hof“ steckt also nicht in „Bahnhof“. Ortsnamen unter fünf Buchstaben zählen nur bei genauer Wortgleichheit.
+    Tests: „Bahnhof-Party“ mit Ort „Hof“ → Ort wird angehängt; „Jazz im zakk“ mit Ort „zakk“ → nicht; „Konzert in der
+    Tonhalle“ mit Ort „Tonhalle Düsseldorf“ → angehängt, weil „Düsseldorf“ im Titel fehlt (Nachprüfung, Befund 2);
   - nennt der Ortsname selbst „online“ (`ortIstOnline`), steht `Online` statt des Ortsnamens;
   - ein Saal, der nur im Titel „digital“ heißt, bleibt Ort (wie `ableitungen.ts` es heute schon unterscheidet).
 - **Abgesagt:** `Abgesagt: <Titel> · 4.12. · <Ort>`, damit das Suchergebnis nicht wie ein stattfindender Termin wirkt.
@@ -66,20 +72,37 @@ Titeln in Großbuchstaben eine normale Schreibweise. Beispiel: „BULLE WINTERMA
 Regeln (überarbeitet nach Cursor-Befund 2):
 - **Wann:** Der Titel enthält keinen Kleinbuchstaben und mindestens fünf Buchstaben insgesamt. Gemischte Titel
   („STEREOPHONIC – Live“) bleiben unverändert.
-- **Wie:** Wortweise. Trenner (Leerzeichen, `–`, `-`, `/`, `:`, `&`, Klammern) bleiben, wie sie sind. Jedes Wort bekommt
+- **Wie:** Zuerst wird der Titel nur an **Leerzeichen** zerlegt. Jedes Stück, das einen inneren Punkt oder Schrägstrich
+  enthält („K.I.Z“, „AC/DC“), bleibt als Ganzes unverändert (Nachprüfung, Befund 1). Alle übrigen Stücke werden danach an
+  `–`, `-`, `:`, `&` und Klammern weiter zerlegt. Diese Trenner bleiben, wie sie sind. Jedes Wort bekommt
   einen großen Anfangsbuchstaben und sonst Kleinbuchstaben, auch Artikel und kurze Wörter („DAS NEINHORN“ → „Das
   Neinhorn“). Deutsche Groß- und Kleinschreibung (Nomen vs. Verben) lässt sich so nicht treffen; großer Anfangsbuchstabe
   je Wort ist die bewusste, einheitliche Lösung.
 - **Bleibt groß:**
   - Wörter mit Ziffer („K20“, „3D“);
-  - Wörter mit innerem Punkt oder Schrägstrich („K.I.Z“, „AC/DC“), weil sie fast immer Abkürzungen oder Bandnamen sind;
+  - Stücke mit innerem Punkt oder Schrägstrich („K.I.Z“, „AC/DC“), weil sie fast immer Abkürzungen oder Bandnamen sind
+    (geprüft vor dem weiteren Zerlegen, siehe „Wie“). Mit Bindestrich geschriebene Namen („AC-DC“) werden wie zwei Wörter
+    behandelt und zu „Ac-Dc“; das ist selten und hingenommen;
   - römische Zahlen aus I, V, X (bis „XX“): „LUDWIG II“ → „Ludwig II“;
   - eine feste Liste in `web/lib/` (z. B. `DJ`, `MC`, `DEG`, `NRW`, `ZDF`, `WDR`, `USA`, `UK`, `EU`, `KI`, `XXL`,
     `TV`, `VIP`), die bei Bedarf ergänzt wird.
 - **Bewusst hingenommen:** Bandnamen, die absichtlich groß geschrieben werden („KISS“, „ABBA“, „SDP“), werden im
   Seitentitel umgeschrieben, wenn sie nicht auf der Liste stehen. Die Seite selbst zeigt sie weiter wie in der Quelle.
-- **Tests:** „BULLE WINTERMARKT“, „DAS NEINHORN“, „AC/DC TRIBUTE“, „K.I.Z – LIVE“, „DJ SET MIT DJ KOZE“, „LUDWIG II“,
-  „KISS“ (vier Buchstaben, ein Wort → bleibt), „ABBA GOLD“, „STEREOPHONIC – Live“ (gemischt → bleibt), „K20 FÜHRUNG“.
+- **Tests** (Eingabe → Ergebnis):
+
+  | Eingabe | Ergebnis |
+  |---|---|
+  | BULLE WINTERMARKT | Bulle Wintermarkt |
+  | DAS NEINHORN | Das Neinhorn |
+  | AC/DC TRIBUTE | AC/DC Tribute |
+  | K.I.Z – LIVE | K.I.Z – Live |
+  | DJ SET MIT DJ KOZE | DJ Set Mit DJ Koze |
+  | LUDWIG II | Ludwig II |
+  | KISS | KISS (unter fünf Buchstaben, bleibt) |
+  | ABBA GOLD | Abba Gold |
+  | STEREOPHONIC – Live | STEREOPHONIC – Live (gemischt, bleibt) |
+  | K20 FÜHRUNG | K20 Führung |
+  | MIX & MATCH | Mix & Match („MIX“ ist keine römische Zahl aus I, V, X) |
 
 **E5 – Lokale und Orte: kein „Düsseldorf“ im Titel (F1, Auftraggeber 29.12.).** Die Namen der Lokale sind bewusst
 vereinheitlicht: Zusätze wie „Restaurant“ oder „Düsseldorf“ wurden entfernt. Sie kommen auch nicht über den Seitentitel
@@ -89,14 +112,19 @@ Titel; sie werden hier nicht umgesetzt.
 
 **E6 – `/heute` (F3, freigegeben 29.12.: Seitentitel UND sichtbare Unterzeile):**
 - Titel `Veranstaltungen heute in Düsseldorf – Mi., 23.12.`
-- Sichtbar: Die Überschrift bleibt. Darunter steht eine Unterzeile mit Wochentag, Datum und Anzahl, z. B. „Mittwoch, 30. Dezember · 85 Events
-  in Düsseldorf“. Der vorhandene Tages-Satz wird um zwei, drei Höhepunkte erweitert.
+- Sichtbar: Die H1 bleibt „Heute“ bzw. „Morgen“. Die Unterzeile mit Wochentag, Datum und Anzahl gibt es schon
+  (`web/components/tagesplaner.tsx` Z. 87–90: „Mittwoch, 30.12. · 85 Events“, geprüft 29.12.). Sie wird nur um „in
+  Düsseldorf“ ergänzt. Neu ist ein kurzer Satz mit zwei, drei Höhepunkten des Tages darunter.
+- Seitentitel je Seite (Nachprüfung, Befund 5):
+  - `/heute`: `Veranstaltungen heute in Düsseldorf – Mi., 30.12.`
+  - `/morgen`: `Veranstaltungen morgen in Düsseldorf – Do., 31.12.`
+  - `/wochenende`: `Wochenende in Düsseldorf – Tipps für 1.–3.1.` (H1 „Unser Wochenend-Programm“ bleibt; die Seite liest
+    zusätzlich `searchParams` und bleibt dynamisch, das Datum kommt trotzdem aus dem Pool).
 - `metadata` wird dafür zu `generateMetadata`. Titel, Unterzeile und Liste lesen **denselben** `eventPoolLaden()` und
   nehmen dessen `heute`. Es gibt kein eigenes `cacheLife` für die Metadaten, insbesondere nicht das 14-Tage-Profil
   `seite` der Eventseiten. So sind alle drei gleich alt: nach Mitternacht höchstens bis zum nächsten Pool-Takt
   (`revalidate` 600 s, spätestens `expire` 3600 s). `/tag/[datum]` dient nur als Muster für den Datumstext; dort kommt der
   Titel aus der Adresse (Cursor-Befund 3).
-- `/morgen` und `/wochenende` bekommen dasselbe Muster.
 - Die Startseite bleibt die Markenseite mit unverändertem Titel.
 
 **E7 – Vergangene Eventseiten führen weiter.** Der Hinweis „Dieses Event hat bereits stattgefunden“
@@ -175,7 +203,9 @@ feste Adresse ohne Jahreszahl. Zur neuen Saison werden nur Jahreszahl und Inhalt
   - `database/client.py`: `_titel_norm` (Z. 551).
   - weitere Stellen mit demselben Muster, die der Scraper-Fork prüft: `pipeline/beschreibung_quellen.py:67`,
     `pipeline/ortsnamen.py:110`, `pipeline/ort_zuordnung.py:59` (Ortsnamen; dort ist U+00AD seltener, die Bereinigung
-    schadet aber nicht).
+    schadet aber nicht);
+  - ausdrücklich **ausgenommen**: `scraper/orte/clubs_profil.py:467`. Es ist ein lokales Werkzeug für Club-Profile
+    und nicht Teil des Scraper-Laufs; Club-Namen werden von Hand gepflegt (Nachprüfung, Befund 4).
 
   Am besten über eine gemeinsame Hilfsfunktion. Muster: `pipeline/reihen_zuordnen.py:49`. Test: „Das NEIN\u00adhorn“ und
   „Das NEINhorn“ ergeben in allen drei denselben Schlüssel.
@@ -216,8 +246,9 @@ Nachlaufs werden wie sonst über den Admin geprüft.
 
 ### Schritt 3 – `/heute`, `/morgen`, `/wochenende` (Befund 6)
 
-- Titel und H1 nach E6. Der Tages-Satz (`Tagesplaner`) wird erweitert um Anzahl, Höhepunkte (vorhandene Bekanntheit/Score)
-  und den Hinweis auf „heute Abend“ und „kostenlos“ (Sprungmarken auf vorhandene Filter, keine neuen Adressen).
+- Seitentitel nach E6. Die H1 bleibt unverändert („Heute“, „Morgen“, „Unser Wochenend-Programm“). Die vorhandene
+  Unterzeile bekommt „in Düsseldorf“. Neu darunter: ein Satz mit Höhepunkten (vorhandene Bekanntheit/Score) und
+  Hinweisen auf „heute Abend“ und „kostenlos“ (Sprungmarken auf vorhandene Filter, keine neuen Adressen).
 - Cache-Regel nach E6: ein gemeinsamer Pool für Titel, Unterzeile und Liste, kein eigenes `cacheLife`.
 
 **Abnahme:** Kurz nach Mitternacht und eine Stunde danach live geprüft: Titel, Unterzeile und Liste zeigen jeweils
@@ -293,6 +324,9 @@ Das Ergebnis kommt als Nachtrag in `docs/analyse-search-console-2026-12-23.md`. 
 Werkzeug in `tools/` übernommen (Erweiterung von `tools/statistik.py`, z. B. Befehl `gsc-analyse`). Das ist mit dem
 Sitemap-Fork abzustimmen, dem `tools/statistik.py` gehört.
 
+**Abnahme:** Der Nachtrag liegt vor, mit denselben Kennzahlen wie am 23.12. und einer Spalte „Veränderung“. Ein Rückweg
+entfällt, weil der Schritt nur liest. Auch der Rückweg von Schritt 6 steht erst im Teilplan 6a, weil vorher kein Code entsteht.
+
 ## 6. Reihenfolge und Abhängigkeiten
 
 1. **Schritt 0** sofort (Auftraggeber).
@@ -333,6 +367,11 @@ Schritt 2).
   Trenner, Liste, römische Zahlen); E6 gemeinsamer Pool ohne eigenes cacheLife; Schritt 1 alle Normalisierer, feste
   Reihenfolge Code → SQL (Titel + Beschreibung) → `pipeline.dubletten_sql`; Abhängigkeit Schritt 5 ↔ Etappe B; E7 an den
   geladenen Pool gebunden; H1-Punkt in Schritt 2 gestrichen; E10 präzisiert; Rückweg je Schritt. Nachprüfung: Anhang B.
+- 29.12.2026: Nachprüfung (Stand abf40a7, „freigabefähig: nein“, 5 Befunde) eingearbeitet: E4 zerlegt zuerst nur an
+  Leerzeichen, Stücke mit Punkt/Schrägstrich bleiben ganz, Testtabelle mit Ergebnissen; E3 Ortsvergleich wortweise statt
+  Teilstring, kurze Ortsnamen nur bei genauer Gleichheit; Jahr bei Zeiträumen über den Jahreswechsel; clubs_profil.py
+  ausdrücklich ausgenommen; E6 Titel für `/morgen` und `/wochenende` festgelegt, H1 bleibt, Unterzeile gibt es schon;
+  Abnahme Schritt 8. Zweite Nachprüfung: Anhang C.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
@@ -381,4 +420,23 @@ Prüffragen:
 5. Schritt 1: Ist die Reihenfolge Code → SQL (Titel + Beschreibung) → python -m pipeline.dubletten_sql richtig und
    vollständig? Fehlt ein weiterer Normalisierer mit [a-z0-9]+-Muster?
 6. Hat jetzt jeder Schritt einen Rückweg und eine prüfbare Abnahme?
+```
+
+## Anhang C – Zweite Nachprüfung für Cursor
+
+```
+Prüfe im Repo YannickFetsch89/dda (Worktree wizardly-panini-3df358, Branch claude/reihen-jsonld, nur lokal) die
+Einarbeitung deiner Nachprüfung (Stand abf40a7, 5 Befunde) in docs/plan-search-console-befunde-2026-12-29.md. Was
+eingearbeitet wurde, steht im letzten Historien-Eintrag. Antworte auf Deutsch, Befunde nach Schwere, am Ende
+„freigabefähig: ja/nein“.
+
+Prüffragen:
+1. E4: Liefert die beschriebene Zerlegung (erst Leerzeichen, Stücke mit Punkt/Schrägstrich ganz lassen, dann weitere
+   Trenner) für jede Zeile der Testtabelle genau das angegebene Ergebnis?
+2. E3: Ist der wortweise Ortsvergleich eindeutig, und stimmen die drei Testfälle (Bahnhof/Hof, Jazz im zakk,
+   Tonhalle Düsseldorf)? Ist die Jahresregel für Zeiträume über den Jahreswechsel widerspruchsfrei mit der Regel für
+   einzelne Daten?
+3. E6: Stimmt die Aussage, dass /heute und /morgen die Unterzeile mit Wochentag, Datum und Anzahl schon zeigen
+   (web/components/tagesplaner.tsx)? Sind die Titel für /morgen und /wochenende mit der Cache-Regel vereinbar?
+4. Gibt es noch einen offenen Punkt, der die Freigabe verhindert?
 ```
