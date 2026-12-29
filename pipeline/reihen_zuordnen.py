@@ -18,6 +18,7 @@ from datetime import date, timedelta
 
 from database.client import get_supabase_client
 from pipeline.slug_generator import _slugify, slug_mit_suffix
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 
 logger = logging.getLogger(__name__)
 
@@ -140,8 +141,10 @@ def reihen_zuordnen() -> int:
         neue.append({
             "slug": slug,
             "schluessel": schluessel,
-            "titel": basis_titel(vorbild["titel"]),
-            "ort": vorbild["ort"],
+            # Ohne unsichtbare Zeichen – der Reihentitel steht im Seitentitel von /reihe/… (Plan Search-Console-Befunde,
+            # Schritt 1, Nachtrag 29.12.: „Das NEIN\u00adhorn“ blieb in reihen.titel stehen)
+            "titel": ohne_unsichtbare(basis_titel(vorbild["titel"])),
+            "ort": ohne_unsichtbare(vorbild["ort"]),
             "kategorie": kategorie[0][0] if kategorie else None,
         })
     for i in range(0, len(neue), STAPEL):
