@@ -442,9 +442,22 @@ _VORSTELLUNGEN = "Vorstellungen"
 _HOECHSTENS_ZEITEN = 4
 
 
+# Hinweis einer Zeitfenster-Ausstellung (scraper/tier1/visitduesseldorf.HINWEIS_ZEITFENSTER, Plan Scraper-Nachlauf
+# Schritt 7) – deren Tageskopien anderer Quellen (Kulturportal, PRINZ, Rausgegangen: „Titanic: Eine Immersive Reise |
+# Düsseldorf | …“ zu 10:00) gehören wie Apollo-Vorstellungen in die eine Zeile (Cursor-Prüfung D12–D14, Befund 1).
+HINWEIS_ZEITFENSTER = "Zeitfenster-Tickets"
+
+
 def ist_spielzeit(event: dict) -> bool:
-    """Laufzeit eines Hauses aus SPIELZEIT_HAEUSER (die Uhrzeit zählt nicht)."""
-    return ist_laufzeit(event) and (event.get("quelle_name") or "").strip() in SPIELZEIT_HAEUSER
+    """
+    Laufzeit, in die Vorstellungen/Tageskopien gemischt werden (die Uhrzeit zählt nicht): Haus aus SPIELZEIT_HAEUSER
+    oder Zeitfenster-Ausstellung (Hinweis „Zeitfenster-Tickets“). Ein anderer Hinweis bleibt dabei stehen
+    (vorstellungen_hinweis, database/client._spielzeit_hinweis_update).
+    """
+    if not ist_laufzeit(event):
+        return False
+    return ((event.get("quelle_name") or "").strip() in SPIELZEIT_HAEUSER
+            or (event.get("uhrzeit_hinweis") or "").strip() == HINWEIS_ZEITFENSTER)
 
 
 def _kern_enthalten(spielzeit: dict, vorstellung: dict) -> bool:

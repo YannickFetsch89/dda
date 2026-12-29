@@ -1069,5 +1069,1734 @@
     "closed": false
    }
   ]
+ },
+ "https://www.visitduesseldorf.de/event/gym.-fit-mit-kunst-9203484a13": {
+  "name": "GYM. Fit mit Kunst",
+  "canceled": false,
+  "trashed": false,
+  "additionalMeetingPointInformation": "",
+  "description": "<p>Bereits 1926 war Sport ein zentrales Thema der großen Messe für Gesundheitspflege, soziale Fürsorge und Leibesübungen im Ehrenhof, die rund 7,5 Millionen Besucherinnen und Besucher anzog. 100 Jahre",
+  "intro": "<p>Die Sammlung des Kunstpalastes ist stets in Bewegung – im wahrsten Sinne des Wortes: Zum Jubiläum der GeSoLei zieht ein Sportparcours in den Sammlungsrundgang ein.</p>",
+  "price": {
+   "id": "01a03d13-91a0-7075-b6b6-53e79149efb7",
+   "freeEntry": false,
+   "priceComment": "<ul><li>Eintritt: 17 € / ermäßigt 13 €</li><li>Kinder / Jugendliche unter 18: frei</li><li>Mitglieder des Freundeskreises: frei</li></ul>",
+   "marketingPriceComment": "",
+   "currencies": [
+    "eur"
+   ],
+   "marketingPrices": [
+    {
+     "id": "01a03d13-91b7-72b7-aee1-410f58c2e7cd",
+     "currency": "eur",
+     "price": 17
+    }
+   ],
+   "priceGroups": [],
+   "marketingPricePrefix": ""
+  },
+  "category": {
+   "rootlineNames": [
+    "Event",
+    "Ausstellung"
+   ]
+  },
+  "secondaryCategories": [],
+  "locationData": {
+   "address": {}
+  },
+  "location": {
+   "name": "Kunstpalast",
+   "address": {
+    "name": "Kunstpalast",
+    "street": "Ehrenhof",
+    "streetNumber": "4-5",
+    "zip": "40479",
+    "city": "Düsseldorf",
+    "state": "Nordrhein-Westfalen",
+    "stateCode": 5,
+    "country": "DE",
+    "id": "9ab52e11-9cba-49ad-a095-e514cd2aa513"
+   }
+  },
+  "mainImage": {
+   "url": "https://mein.toubiz.de/api/v1/media/01a0334b-b239-7347-9461-4b924f3d08c1/view"
+  },
+  "datesCache": [
+   {
+    "date": "2026-11-05",
+    "startAt": "18:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-07",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-08",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-10",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-11",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-12",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-13",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-14",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-15",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-18",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-19",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-21",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-22",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-24",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-25",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-26",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-27",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-28",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-29",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-01",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-02",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-03",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-04",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-05",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-08",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-09",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-10",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-11",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-12",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-13",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-15",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-16",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-18",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-19",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-22",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-23",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-24",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-26",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-27",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-29",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-30",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-01",
+    "startAt": "13:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-02",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-03",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-05",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-08",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-09",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-10",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-12",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-13",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-14",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-15",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-16",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-19",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-21",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-22",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-23",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-24",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-26",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-27",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-28",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-29",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-30",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-31",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-02",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-03",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-04",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-05",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-07",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-09",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-10",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-11",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-12",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-13",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-14",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-16",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-18",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-19",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-21",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   }
+  ],
+  "firstDate": {
+   "date": "2026-11-05",
+   "startAt": "18:00:00",
+   "endAt": null
+  },
+  "lastDate": {
+   "date": "2027-02-21",
+   "startAt": "11:00:00",
+   "endAt": "18:00:00"
+  },
+  "dateIntervals": [
+   {
+    "type": "none",
+    "date": "2026-11-05",
+    "end": "2026-11-05",
+    "days": [],
+    "startAt": "18:00:00",
+    "endAt": null,
+    "canceled": false,
+    "closed": false
+   },
+   {
+    "type": "weekly",
+    "date": "2026-11-06",
+    "end": "2027-02-21",
+    "days": [
+     2,
+     3,
+     5,
+     6,
+     7
+    ],
+    "startAt": "11:00:00",
+    "endAt": "18:00:00",
+    "canceled": false,
+    "closed": false
+   },
+   {
+    "type": "weekly",
+    "date": "2026-11-12",
+    "end": "2027-02-18",
+    "days": [
+     4
+    ],
+    "startAt": "11:00:00",
+    "endAt": "21:00:00",
+    "canceled": false,
+    "closed": false
+   },
+   {
+    "type": "none",
+    "date": "2027-01-01",
+    "end": "2027-01-01",
+    "days": [],
+    "startAt": "13:00:00",
+    "endAt": "18:00:00",
+    "canceled": false,
+    "closed": false
+   }
+  ]
+ },
+ "https://www.visitduesseldorf.de/event/winfred-gaul-427fc53e64": {
+  "name": "Winfred Gaul",
+  "canceled": false,
+  "trashed": false,
+  "additionalMeetingPointInformation": "",
+  "description": "<p></p>\n<p>Zwischen Offenheit und Strenge, Ausdruck und Zeichen, Heimat und Ferne: Jeder Pinselstrich eröffnete ihm Einsichten in Farbe, Linie, Fläche und deren Zusammenspiel. Gezeigt werden rund 120 ",
+  "intro": "<p>Winfred Gaul (1928–2003) prägte die deutsche Nachkriegskunst mit seiner Auffassung der gegenstandslosen Malerei als befreiendem Medium des Neubeginns. </p>",
+  "price": {
+   "id": "01a03342-32c3-7191-8ad7-db74f9eaaf74",
+   "freeEntry": false,
+   "priceComment": "<ul><li>Eintritt: 17,00 € / ermäßigt 13,00 €</li><li>Kinder / Jugendliche unter 18: frei</li><li>Mitglieder des Freundeskreises: frei</li></ul>",
+   "marketingPriceComment": "",
+   "currencies": [
+    "eur"
+   ],
+   "marketingPrices": [
+    {
+     "id": "01a03342-32cf-72fd-b399-3320099dfb7e",
+     "currency": "eur",
+     "price": 17
+    }
+   ],
+   "priceGroups": [],
+   "marketingPricePrefix": ""
+  },
+  "category": {
+   "rootlineNames": [
+    "Event",
+    "Ausstellung",
+    "Malerei Ausstellung"
+   ]
+  },
+  "secondaryCategories": [
+   {
+    "name": "Ausstellung"
+   }
+  ],
+  "locationData": {
+   "address": {}
+  },
+  "location": {
+   "name": "Kunstpalast",
+   "address": {
+    "name": "Kunstpalast",
+    "street": "Ehrenhof",
+    "streetNumber": "4-5",
+    "zip": "40479",
+    "city": "Düsseldorf",
+    "state": "Nordrhein-Westfalen",
+    "stateCode": 5,
+    "country": "DE",
+    "id": "9ab52e11-9cba-49ad-a095-e514cd2aa513"
+   }
+  },
+  "mainImage": {
+   "url": "https://mein.toubiz.de/api/v1/media/01a01939-e24a-71b4-a7c3-84ce8bebfc5d/view"
+  },
+  "datesCache": [
+   {
+    "date": "2026-10-15",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-16",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-18",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-21",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-22",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-23",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-24",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-25",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-27",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-28",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-29",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-30",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-10-31",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-01",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-03",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-04",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-05",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-07",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-08",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-10",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-11",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-12",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-13",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-14",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-15",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-18",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-19",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-21",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-22",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-24",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-25",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-26",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-27",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-28",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-11-29",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-01",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-02",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-03",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-04",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-05",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-08",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-09",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-10",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-11",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-12",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-13",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-15",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-16",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-18",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-19",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-22",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-23",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-26",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-27",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-29",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2026-12-30",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-01",
+    "startAt": "13:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-02",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-03",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-05",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-07",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-08",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-09",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-10",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-12",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-13",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-14",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-15",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-16",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-17",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-19",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-20",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-21",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-22",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-23",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-24",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-26",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-27",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-28",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-29",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-30",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-01-31",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-02",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-03",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-04",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-05",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-06",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   },
+   {
+    "date": "2027-02-07",
+    "startAt": "11:00:00",
+    "active": true,
+    "isCancelled": false,
+    "closed": false,
+    "soldOut": false
+   }
+  ],
+  "firstDate": {
+   "date": "2026-10-15",
+   "startAt": "11:00:00",
+   "endAt": "21:00:00"
+  },
+  "lastDate": {
+   "date": "2027-02-07",
+   "startAt": "11:00:00",
+   "endAt": "18:00:00"
+  },
+  "dateIntervals": [
+   {
+    "type": "weekly",
+    "date": "2026-10-15",
+    "end": "2027-02-07",
+    "days": [
+     2,
+     3,
+     5,
+     6,
+     7
+    ],
+    "startAt": "11:00:00",
+    "endAt": "18:00:00",
+    "canceled": false,
+    "closed": false
+   },
+   {
+    "type": "weekly",
+    "date": "2026-10-15",
+    "end": "2027-02-04",
+    "days": [
+     4
+    ],
+    "startAt": "11:00:00",
+    "endAt": "21:00:00",
+    "canceled": false,
+    "closed": false
+   },
+   {
+    "type": "none",
+    "date": "2027-01-01",
+    "end": "2027-01-01",
+    "days": [],
+    "startAt": "13:00:00",
+    "endAt": "18:00:00",
+    "canceled": false,
+    "closed": false
+   }
+  ]
  }
 }

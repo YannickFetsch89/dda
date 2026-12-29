@@ -247,6 +247,8 @@ def _ausstellung_events(url: str, event: dict, heute: date, enddatum: date) -> l
     Dazu Einzeltermine mit eigener Uhrzeit neben den Regeln (Vernissage): eigene Zeilen, ab heute im Fenster.
     Kein Termin ist ein Sonderöffnungstag (z. B. Neujahr 13–18 Uhr bei „Jörg Immendorff“, Lauf 25.12.2026): Er endet
     zur Schlusszeit einer Öffnungsregel und dauert mindestens SONDEROEFFNUNG_MIN_STUNDEN – er gehört zur Laufzeit.
+    Einen Titel hat ein solcher Termin bei Toubiz nicht (er steht auf der Seite der Ausstellung); eine Finissage oder
+    Führung bis Schluss bleibt Termin, solange sie kürzer als 4 Stunden ist (Cursor-Prüfung D12–D14, Befund 2).
     """
     erster, letzter = event["firstDate"]["date"], event["lastDate"]["date"]
     if date.fromisoformat(letzter) < heute:
@@ -272,11 +274,11 @@ def _ausstellung_events(url: str, event: dict, heute: date, enddatum: date) -> l
     return ergebnis
 
 
-SONDEROEFFNUNG_MIN_STUNDEN = 3
+SONDEROEFFNUNG_MIN_STUNDEN = 4
 
 
 def _sonderoeffnung(beginn: str, ende: str, regel_enden: set[str]) -> bool:
-    """Einmaliger Termin, der wie ein Öffnungstag aussieht: endet zur Schlusszeit einer Regel, dauert ≥ 3 Stunden."""
+    """Einmaliger Termin, der wie ein Öffnungstag aussieht: endet zur Schlusszeit einer Regel, dauert ≥ 4 Stunden."""
     if not ende or ende not in regel_enden:
         return False
     try:

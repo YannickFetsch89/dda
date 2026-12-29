@@ -146,7 +146,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    **29.12. Titanic-SQL ausgeführt** (Kontrolle ok: eine Zeile 02.12.–04.04., „ausstellungen“). Nachtrag D12–D14 auf
    dem Branch (nicht live, Cursor-Prüfung offen): (a) Schritt 1 nimmt Treffer derselben Art zuerst (23505 behoben),
    (b) Visit-Sonderöffnungstage gehören zur Laufzeit + SQL `visit_sonderoeffnung_2026-12-29.sql` (nach dem Push),
-   (c) Titanic-Kopien landen in den ausgeblendeten Tageszeilen – nach dem nächsten Lauf prüfen. Häuser-Plan
+   (c) Titanic-Kopien anderer Quellen gehen über die Spielzeit-Regel in die Laufzeit (Hinweis „Zeitfenster-Tickets“) –
+   nach dem nächsten Lauf sichtbare Titanic-Tageszeilen zählen. Häuser-Plan
    `plan-ausstellungen-haeuser-2-2026-12-22.md`: Cursor „baufertig: ja“, Bau auf Zuruf.
    **29.12. Läufe 25.12. und 28.12. ausgewertet** (Runs 51779069314, 52303700106; 24./26./27.12. übersprungen): FFT 59/61
    Termine (Jan–Apr); Tonhalle 0 Zeilen mit datum_bis; Apollo je Show eine Spielzeit, Schmäh-Beginn 23.10. laut
