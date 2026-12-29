@@ -95,5 +95,33 @@ class BeimSpeichern(unittest.TestCase):
         self.assertEqual(len(sichtbar(db)), 2)
 
 
+class LaufzeitNebenVernissage(BeimSpeichern):
+    """Lauf 25./28.12.2026: Ausstellung und Vernissage (19:00) derselben Visit-Seite am Beginn-Tag – die Ausstellung
+    findet ihre eigene Zeile, nicht die der Vernissage (sonst 23505 beim Umschreiben zur zweiten Laufzeit)."""
+    VISIT = "https://www.visitduesseldorf.de/event/schepp-und-scheiern"
+
+    def zeilen(self):
+        basis = {"titel": "Schepp und Scheiern", "datum": "2027-01-29", "ort": "Maxhaus", "kategorie": "kultur",
+                 "quelle_name": "VisitDüsseldorf", "quelle_url": self.VISIT, "abgelehnt": False,
+                 "redaktion_felder": None, "ende_offen": False, "erstellt_am": "2026-12-22T11:10:54+00:00"}
+        # Vernissage zuerst – so lieferte die Datenbank die Treffer
+        return [{**basis, "id": "v", "uhrzeit": "19:00:00", "datum_bis": None, "slug": "schepp-b"},
+                {**basis, "id": "l", "uhrzeit": None, "datum_bis": "2027-02-24", "slug": "schepp"}]
+
+    def neu(self, **extra):
+        return {"titel": "Schepp und Scheiern", "datum": "2027-01-29", "ort": "Maxhaus", "kategorie": "kultur",
+                "quelle_name": "VisitDüsseldorf", "quelle_url": self.VISIT, **extra}
+
+    def test_beide_bleiben_getrennt(self):
+        db = FakeDb(self.zeilen())
+        self.speichern(db, [self.neu(datum_bis="2027-02-24", uhrzeit=None, uhrzeit_hinweis="Di–Fr 11–18 Uhr"),
+                            self.neu(uhrzeit="19:00")])
+        zeilen = {z["id"]: z for z in sichtbar(db)}
+        self.assertEqual(set(zeilen), {"v", "l"})
+        self.assertEqual((zeilen["v"]["uhrzeit"], zeilen["v"]["datum_bis"]), ("19:00:00", None))
+        self.assertEqual((zeilen["l"]["uhrzeit"], zeilen["l"]["datum_bis"]), (None, "2027-02-24"))
+        self.assertEqual(zeilen["l"].get("uhrzeit_hinweis"), "Di–Fr 11–18 Uhr")
+
+
 if __name__ == "__main__":
     unittest.main()

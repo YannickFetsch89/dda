@@ -1485,6 +1485,39 @@ nummeriert (CD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
 „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang U – Cursor-Prüfung nach dem Live-Deploy von Etappe A
+
+```
+Du prüfst den Live-Stand von Etappe A des Plans Crawl-Geschwindigkeit. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Website https://diesdas.events (live, Next.js 16.4.6).
+Antworte auf Deutsch. Lies CLAUDE.md, im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 3, E2, E4, E5,
+E11, E15, E16, Abschnitt 7 (Abnahme) und die Historie ab „23.12.2026 – Etappe A live“ (inkl. Befund L1 und L2) sowie
+docs/handoff/crawl-geschwindigkeit.md. Live ist der Code ab Commit 43de76d (danach nur Orte/Clubs-Commits anderer
+Sitzungen, git log 43de76d..origin/claude/setup-project-structure-5QNOf).
+
+Prüfe:
+1. Stimmen die Live-Ergebnisse in der Historie? Prüfe stichprobenartig selbst, nur lesend und mit mindestens 1 s
+   Abstand: Startmenge, eine Event-Seite außerhalb der Startmenge (erster/zweiter Abruf), eine ferne Event-Seite,
+   Kopf genau „s-maxage=600, stale-while-revalidate=1209000“, H1, JSON-LD, superEvent bei Reihen, Proxy 404/308,
+   vergangenes Event (noindex), robots.txt und Karten-Datei, kein Beispieldaten-Hinweis, Sitemaps 200.
+2. Ist die Deutung der zwei MISS beim seltenen Abruf (Deploys 6b9715f und b1ea15e nach Etappe A leeren die zur
+   Laufzeit erzeugten Seiten) schlüssig, und deckt sie den Abnahmepunkt „nach einem weiteren Deploy“?
+3. Bewertung der zwei STALE-Werte (144 und 300 ms) gegen das Ziel ≤ 150 ms unter Berücksichtigung des
+   Verbindungsaufbaus von außen (robots.txt 67–107 ms). Was fehlt für eine belastbare Aussage?
+4. Befund L1 (jeder Deploy macht Laufzeit-Seiten kalt) und L2 (Platz auf dem Server, beide Build-Ordner,
+   keine Aufräumung abgelaufener Einträge): richtig eingeschätzt? Sind die Vorschläge (Vorwärmen nach jedem Deploy;
+   route-cache des inaktiven Ordners beim Deploy leeren) sicher, und was wäre dabei zu beachten (web/deploy/,
+   .github/workflows/deploy.yml, web/cache-speicher.cjs, Tag-Datei in <distDir>/cache)?
+5. Gibt es im Live-Betrieb Risiken, die die Historie nicht nennt (z. B. Tag-Datei-Wachstum, gespeicherte Seiten mit
+   veralteten Datums-Texten, Wächter-Neustart, Speicher bei 50 MB Arbeitsspeicher-Grenze)?
+6. Ist die Liste der noch offenen Abnahmepunkte (Admin-Teil, Neustart) vollständig gegen Abschnitt 7?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-live-etappe-a-2026-12-24.md: Befunde nummeriert
+(LV1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„Live-Betrieb verlässlich: ja“ oder „Live-Betrieb verlässlich: nein“. Ändere keinen Code und keinen Plan, committe
+nichts, führe keine schreibenden Aktionen auf der Website oder in der Datenbank aus.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1833,3 +1866,78 @@ nummeriert (CD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende g
   CC1 erledigt, Hinweis restlos entfernt. Die niedrigen Reste sind eingearbeitet: CD1 (Kommentare in `rahmen-daten.ts`
   und `globals.css`, Testmuster um `Daten-Hinweis`/`Beispieldaten-Hinweis` erweitert) und CD2 (E4, Tabelle Rahmen und
   G1 im Anhang als entfallen markiert).
+- **23.12.2026 – Etappe A live** (Push 43de76d um 14:25, Deploy-Lauf 51343345220 grün: Build auf dem Server ohne neue
+  Fehlerzeilen, Umschalten `.next-a` → `.next-b`, Website antwortet). **Live-Nachprüfung durch Claude** (nur lesende
+  Abrufe von außen, 1 s Abstand; Skripte im Scratchpad der Sitzung):
+  - Sitemaps: Index und 10 Teile HTTP 200 (`events` 1.320, `ausblick` 610 Adressen).
+  - Startmenge (erste Einträge der Gruppe `events`): sofort `HIT`, Kopf genau `s-maxage=600,
+    stale-while-revalidate=1209000`, H1, JSON-LD, `superEvent` bei Reihen-Terminen.
+  - Erster Abruf zur Laufzeit (Ziel ≤ 700 ms): 410–599 ms `MISS`, volle Seite; zweiter Abruf (Ziel ≤ 150 ms): 18–90 ms
+    `HIT`. Ferne Event-Seiten (Gruppe `ausblick`) ebenso (461–496 ms → 18–22 ms).
+  - Datenpaket `RSC: 1`: nach der üblichen Weiterleitung auf `?_rsc=` `HIT` in 29–46 ms (HTML 21–22 ms).
+  - Proxy: unbekannter Slug 404, falsche Kategorie 308 auf die richtige Adresse.
+  - Vergangene Events (10.11.): Hinweis da, `noindex, follow`, danach `HIT`.
+  - Inhalt: Canonical gleich der Adresse, robots-Meta, `BreadcrumbList`, Menü-Zahlen im gespeicherten Rahmen;
+    Event mit „Erwähnt im Magazin“ `HIT` mit Kopf aus E4.
+  - `/heute`, `/morgen`, `/ausblick`, `/impressum` aus dem Speicher; Start, Wochenende, Orte, Clubs wie bisher dynamisch.
+  - Karte: `robots.txt` mit `Disallow: /karte/`, `/karte/region.pmtiles` `max-age=86400`, Worker weiter `max-age=0`.
+  - Beispieldaten-Hinweis auf keiner Seite.
+  **Seltener Abruf** (24.12., 12:02; die Messung am 23.12. um 15:37 brach an einem DNS-Fehler des Messrechners ab).
+  Vier Seiten, seit 23.12. 14:28 nicht mehr von hier abgerufen, je eine neue Verbindung:
+  - zwei `MISS` (619 und 1.057 ms): Nach Etappe A liefen zwei weitere Deploys (6b9715f um 14:48, b1ea15e um 15:21,
+    Orte-Sitzung). Jeder Build leert die zur Laufzeit erzeugten Seiten. Das ist der in Abschnitt 3 und 7 beschriebene
+    Fall „nach einem weiteren Deploy“: Die Startmenge bleibt `HIT`, eine nur zur Laufzeit erzeugte Adresse liefert beim
+    ersten Abruf die volle Seite und ist ab dem zweiten `HIT`. **Erfüllt.**
+  - zwei `STALE` (Zeit bis zum ersten Byte 144 und 300 ms; nach dem letzten Deploy schon einmal von dritter Seite
+    abgerufen). Gleich danach `HIT` in 89–213 ms; `robots.txt` als Vergleich für den Verbindungsaufbau von hier in
+    67–107 ms. **Ziel ≤ 150 ms nur bei einer der zwei Seiten erreicht.** Nach der Entscheidung vom 23.12. werden diese
+    Werte dem Auftraggeber vorgelegt.
+  **Neuer Befund L1 (Bewertung für Etappe C):** Am 23.12. gab es fünf Deploys. Jeder macht alle zur Laufzeit erzeugten
+  Event-Seiten wieder kalt (erster Abruf 0,4–1,1 s). Das nächtliche Vorwärmen (E11) hilft nur bis zum nächsten Deploy
+  am Tag. Vorschlag für Etappe C: zusätzlich nach jedem Deploy vorwärmen (Sitemap-Gruppen `events` und `ausblick`, im
+  Takt wie E11). Den Seitenordner beim Deploy mitzunehmen kommt nicht in Frage: Die gespeicherten Seiten verweisen auf
+  die Dateien des alten Builds. Nicht beschlossen.
+  **Noch offen für die Abnahme von Gruppe 1** (braucht Admin-Änderungen des Auftraggebers): Admin-Änderung an einem
+  Event, Kategorie-Wechsel, Ablehnen und Wiederherstellen, `zuordnung_loesen`, Magazin-Korrektur, Neustart ohne Deploy.
+  **Datenfund (nicht dieser Plan):** In der Sitemap `events` steht eine IHK-Testveranstaltung („… bitte nicht anmelden …
+  testxd01“, 24.12.), Quelle Scraper.
+- **24.12.2026 – Befund L2: Platz auf dem Server.** Laut Deploy-Log sind die Build-Ordner schon heute je 450–550 MB groß
+  (`web/.next-a`, `web/.next-b`, 23.12.). `.next-a` wuchs zwischen 13:48 und 14:21 im Betrieb um ≈ 80 MB. Eine
+  gespeicherte Event-Seite belegt ≈ 236 KB (Spike, `.html` + `.rsc` + `.meta`). Bei voller Nutzung (≈ 1.930 Adressen in
+  `events` + `ausblick`) kommen ≈ 450 MB je Ordner dazu, und zwar in **beiden** Ordnern: Der nicht aktive Ordner behält
+  seine Seiten bis zum nächsten Build. Mit Etappe B (Orte, Guides, Reihen ≈ 1.300 Adressen) kommen weitere ≈ 300 MB je
+  Ordner dazu. Abgelaufene Einträge räumt Next nicht von der Platte. Der freie Platz bzw. die Quote des Managed VServers
+  ist von hier nicht einsehbar. Vor Etappe B klären: freier Platz (Timme-Oberfläche oder `df -h ~` im Deploy-Log), dazu
+  ggf. eine Aufräumregel im Deploy (Seitenordner `server/route-cache` des **nicht** aktiven Ordners leeren; er wird beim
+  nächsten Build ohnehin neu angelegt). Nicht beschlossen.
+- **29.12.2026 – Cursor-Prüfung des Live-Stands** (`docs/cursor-pruefung-crawl-geschwindigkeit-live-etappe-a-2026-12-24.md`,
+  „Live-Betrieb verlässlich: ja“, LV1–LV8: vier mittel, vier niedrig, keiner verlangt eine Code-Änderung).
+  **LV1, seltener Abruf zerlegt** (29.12., von außen über den Anschluss des Messrechners, je Abruf neue Verbindung mit
+  curl, Spalten DNS / TCP / TLS / „Server“ = TLS fertig bis erstes Byte, also eine Laufzeit plus Serverzeit).
+  Zehn zufällige Event-Adressen aus `events` und `ausblick` (Startwert 4711, ohne die ersten 60), alle `STALE`:
+  „Server“ 113–326 ms (Median ≈ 150 ms), TCP-Aufbau als Maß der Laufzeit 34–132 ms. Zweiter Abruf `HIT`: „Server“
+  78–132 ms. `robots.txt`: „Server“ 87–116 ms. Gesamt bis zum ersten Byte mit neuer Verbindung: auch `robots.txt`
+  250–380 ms. Folgerung: Mit Verbindungsaufbau erreicht von diesem Anschluss **keine** Adresse 150 ms, auch keine
+  statische Datei. Das Ziel aus Abschnitt 3 und 7 ist nur als Zeit auf bestehender Verbindung messbar. Ohne die Laufzeit
+  braucht der Server für den seltenen Abruf ≈ 20–260 ms (Median ≈ 100 ms), für `HIT` ≈ 0–60 ms. Der Mehraufwand passt zur
+  kalten Proxy-Prüfung (Merker 10 min) und zum Lesen von der Platte. Eine Messung auf dem Server selbst (gegen
+  127.0.0.1:3847, Vorschlag LV1) braucht SSH; das hat nur der Deploy-Job. Liegt dem Auftraggeber zur Entscheidung vor.
+  **LV2:** Die zwei `MISS` vom 24.12. bleiben Beleg für den kalten ersten Abruf. Der Abnahmepunkt „nach einem weiteren
+  Deploy“ gilt erst als erfüllt, wenn nach dem nächsten Deploy die Startmenge sofort `HIT` ist und eine benannte
+  Laufzeit-Adresse beim ersten Abruf voll und beim zweiten `HIT` kommt. Die Bewertung „Erfüllt“ vom 24.12. ist damit
+  zurückgenommen.
+  **LV3:** Offen-Liste ergänzt um seltenen Abruf, Vorwärmen (Etappe C) und den Search-Console-Live-Test einer
+  Guide-Seite (Karte).
+  **LV4 (zu L2):** `df -h` im Deploy-Log liefert auf dem Server keine Ausgabe. Den freien Platz zeigt nur die
+  Timme-Oberfläche (Auftraggeber). Ein Aufräumen des inaktiven Seitenordners ist nur sicher: in `deploy.yml` nach
+  erfolgreichem Umschalten und Antwortprüfung, nur `server/route-cache` des dann inaktiven Ordners, nie `cache/`
+  (Tag-Datei), nie `BUILD_ID` oder `server/app` (Rückfall-Ordner), nicht in `website.sh`. Gehört in den Plan zu Etappe B.
+  **LV5 (zu L1):** Vorwärmen nach jedem Deploy widerspricht F4/E11. Braucht eine neue Entscheidung bei Etappe C (gleiche
+  `concurrency`-Gruppe wie der Deploy, Start nach Umschalten, Abbruch bei neuem Deploy, eine Anfrage gleichzeitig).
+  **LV6:** Tag-Datei je Build-Ordner, beim Ordnerwechsel lädt der Prozess die Tags des Vorlebens; 15 Tage begrenzen sie,
+  neue Seiten sind jünger. Beim nächsten Blick ins Website-Log die Zeile „Seiten-Speicher: … übernommen“ und die
+  Dateigröße notieren.
+  **LV7:** Die erste `STALE`-Antwort kann Rahmenzahlen von vor der Erneuerung zeigen (Stichprobe: 116/20/19/21/5 statt
+  118/20/14/26/4). Folge von `stale-while-revalidate` (E4), Uhrzeit- und Tagestexte rechnet ohnehin der Browser (E3).
+  Bekannt, keine Änderung.
+  **LV8:** Neustart ohne Deploy bleibt offen; dabei im Website-Log auf „`.rsc` … nicht geschrieben“ achten.

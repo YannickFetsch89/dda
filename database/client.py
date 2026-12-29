@@ -814,9 +814,15 @@ def events_speichern(events: list[dict]) -> dict:
                         .execute()
                     )
                     neue_zeit = _uhrzeit_hhmm(event.get("uhrzeit"))
+                    # Zeilen derselben Art (Laufzeit/Termin) zuerst: Gibt es die Ausstellung schon, darf die Ausnahme
+                    # D12d nicht die Vernissage-Zeile derselben Seite nehmen – sie würde zur zweiten Laufzeit mit
+                    # gleichem Titel, Tag und Ort (Fehler 23505 „Schepp und Scheiern“, Maxhaus, 25./28.12.2026)
+                    neu_lang = _ist_laufzeit(event)
+                    kandidaten = sorted(treffer.data or [],
+                                        key=lambda z: _ist_laufzeit({**z, "datum": datum}) != neu_lang)
                     bestehendes = next(
                         (
-                            z for z in (treffer.data or [])
+                            z for z in kandidaten
                             if (neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit))
                             # datum steht nicht in der Abgleich-Select – es ist der gesuchte Tag
                             and not _laufzeit_und_termin({**z, "datum": datum}, event)
