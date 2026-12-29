@@ -152,8 +152,11 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    `client._titel_norm`, `beschreibung_quellen._woerter`, `ortsnamen.schluessel`, `ort_zuordnung.woerter`; nicht
    `clubs_profil`), in `_url_woerter` und `quellen_nachziehen`; Schritt 0 sucht zusätzlich mit dem alten Titel
    (`abgleich_titel` mit Zeichen). Cursor 29.12. „pushfähig: nein“ (Befunde 1–4,
-   `docs/cursor-pruefung-unsichtbare-zeichen-2026-12-29.md`), alle behoben. **Auftraggeber:**
-   `database/unsichtbare_zeichen_2026-12-29.sql` (auch `abgleich_titel`), dann `python -m pipeline.dubletten_sql`.
+   `docs/cursor-pruefung-unsichtbare-zeichen-2026-12-29.md`), alle behoben. SQL am 29.12. ausgeführt (4× ok, live 0
+   Zeilen mit Zeichen); Neujahrs-SQL `visit_sonderoeffnung_2026-12-29.sql` ebenfalls (3× ok, 301 geprüft). Nachlauf
+   `database/dubletten_unsichtbare_zeichen_2026-12-29.sql`: 21 Paare Schauspielhaus ← VisitDüsseldorf (NEINhorn,
+   Stereophonic, Verbrennungen, Blindekuh; getrennt wegen des Visit-Ortsnamens „D'haus im Central“) – **Auftraggeber
+   führt aus**. Nach dem Lauf 31.12.: keine neuen Titel mit U+00AD, keine neuen Schauspielhaus/Visit-Paare.
    **29.12. Titanic-SQL ausgeführt** (Kontrolle ok: eine Zeile 02.12.–04.04., „ausstellungen“). Nachtrag D12–D14 **live
    seit 29.12.** (Cursor-Nachprüfung „pushfähig: ja“, Deploy 52498892306): (a) Schritt 1 nimmt Treffer derselben Art zuerst (23505 behoben),
    (b) Visit-Sonderöffnungstage (≥ 4 Stunden bis Schluss) gehören zur Laufzeit + SQL `visit_sonderoeffnung_2026-12-29.sql`
