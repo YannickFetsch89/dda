@@ -1,11 +1,10 @@
 // Admin-Bereich – Empfehlungen (Plan Admin-Dashboard 4.5, Stufe 1e).
 // GET  ?tag=YYYY-MM-DD           → Tagesvorschau wie die Startseite, Kandidaten mit „Warum“, Kalender 30 Tage
 // POST { event, flagge, wert }   → Tipp / Highlight / Top / nicht empfehlen setzen (Zeitpunkte wie im alten Dashboard)
-import { revalidateTag } from "next/cache";
 import { empfehlungenLaden, FLAGGEN, flaggenUpdate, type Flagge } from "@/lib/admin/empfehlungen";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
-import { EVENTS_CACHE_TAG } from "@/lib/daten";
+import { eventsVerwerfen } from "@/lib/admin/seiten-verwerfen";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,7 +33,8 @@ export async function POST(request: Request) {
     const { error } = await db.from("events").update(update).eq("id", event);
     if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
     await protokollieren(db, { aktion: `flagge_${flagge}`, tabelle: "events", ziel_id: event, vorher, nachher: update });
-    revalidateTag(EVENTS_CACHE_TAG, { expire: 0 });
+    // Nur dieses Event ändert sich (flaggenUpdate), Plan Crawl-Geschwindigkeit E5
+    eventsVerwerfen([event]);
     return adminAntwort(200, { ok: true }, setCookies);
   });
 }

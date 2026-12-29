@@ -1,5 +1,6 @@
 // Event-Detail via SEO-Slug: /event/{kategorie}/{slug}
 import type { Metadata } from "next";
+import { cacheLife, cacheTag } from "next/cache";
 import { ErwaehntImMagazin } from "@/components/magazin-verweise";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,7 +9,9 @@ import { Bild, EventKarte, Icon, KatBadge, MonatsLabel, eventPfad } from "@/comp
 import { WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
 import { KURZ_MUSTER, WM_BASIS, eintragFuerEvent, wmPfad } from "@/lib/weihnachtsmaerkte";
 import { weihnachtsmaerkteLaden } from "@/lib/weihnachtsmaerkte-daten";
-import { eventLaden, eventPoolLaden, fernPoolLaden, istFern } from "@/lib/daten";
+import { eventEinzelnLaden, eventPoolLaden, fernPoolLaden, istFern } from "@/lib/daten";
+import { eventSeiteTag, eventTag, poolPflicht, slugTag } from "@/lib/seiten-speicher";
+import { eventStartmenge } from "@/lib/sitemap-gruppen";
 import { filtern, istKostenlos, istOnline, nachBeliebtheit } from "@/lib/ableitungen";
 import { ganztaegigAnzeigen, kurzDatum, plusTage, tagLang } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
@@ -40,40 +43,72 @@ const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
 
 type Props = { params: Promise<{ kategorie: string; slug: string }> };
 
+// Gespeicherte Detailseite (Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md, E2/E4/E5):
+// - Startmenge: die nächsten Events aus der Teil-Sitemap; jede andere Adresse wird beim ersten Abruf vollständig
+//   erzeugt (ensureStatic 'navigation' wartet auf die ganze Seite statt einer Hülle) und gespeichert.
+// - Die ganze Seite liegt in EINER gespeicherten Komponente mit Profil „seite“ (neu nach 10 min, verworfen nach 14 Tagen);
+//   der Default-Export liest nur params. Nichts Anfrageabhängiges (connection, searchParams, Uhr) – der Build prüft das.
+// - Unbekannte Slugs beantwortet proxy.ts mit 404; notFound() bleibt Rückfall.
+export async function generateStaticParams() {
+  return eventStartmenge();
+}
+
+export const ensureStatic = "navigation";
+
+// Ohne äußere Suspense-Grenze (Muster der Guide-Details): H1, Termin, Ort und Beschreibung stehen im ersten HTML.
+export const instant = false;
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { slug } = await props.params;
-  const e = await eventLaden(decodeURIComponent(slug));
+  return eventMetaDaten(decodeURIComponent(slug));
+}
+
+/**
+ * Metadaten als eigener gespeicherter Eintrag (E4): Slug-Tag vor dem Laden (auch „nicht gefunden“ trägt ihn), ID-Tags
+ * danach. Nicht ladbares Event oder nicht ladbarer Pool → wirft (keine gespeicherte „nicht gefunden“-/noindex-Fassung).
+ */
+async function eventMetaDaten(slug: string): Promise<Metadata> {
+  "use cache";
+  cacheTag(slugTag("event", slug));
+  cacheLife("seite");
+  const e = await eventEinzelnLaden(slug);
   if (!e) return { title: "Event nicht gefunden" };
+  cacheTag(eventTag(e.id), eventSeiteTag(e.id));
   const beschreibung = kurzBeschreibung(e.beschreibung, 160) ?? `${tagLang(e.datum)}${e.uhrzeit ? `, ${e.uhrzeit} Uhr` : ""} · ${e.ort}`;
   const titel = anzeigeTitel(e.titel, e.ort);
   // Vergangene Events: Seite bleibt (HTTP 200), aber 30 Tage nach dem letzten Event-Tag noindex (Maßnahme 13)
   // „heute“ aus dem gecachten Pool wie /tag/[datum] (kein new Date() beim Rendern)
-  const { heute } = await eventPoolLaden();
+  const { heute } = poolPflicht(await eventPoolLaden(), "Event-Pool");
   const langeVorbei = (e.datum_bis ?? e.datum) < plusTage(heute, -30);
   return seitenMetadaten({ pfad: eventPfad(e), titel, beschreibung, bild: eventBildUrl(e) ?? symbolbild(e), noindex: langeVorbei });
 }
 
-// Ohne äußere Suspense-Grenze (Muster der Guide-Details): H1, Termin, Ort und Beschreibung stehen im ersten HTML.
-// Unbekannte Slugs beantwortet schon proxy.ts mit 404; notFound() bleibt als Rückfall.
-export const instant = false;
-
-export default function EventSeite(props: Props) {
-  return <EventInhalt params={props.params} />;
+export default async function EventSeite(props: Props) {
+  const { slug } = await props.params;
+  return <EventSeiteGespeichert slug={decodeURIComponent(slug)} />;
 }
 
 function routenLink(adresse: string) {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(adresse)}`;
 }
 
-async function EventInhalt({ params }: { params: Promise<{ kategorie: string; slug: string }> }) {
-  const { slug } = await params;
-  const e = await eventLaden(decodeURIComponent(slug));
+/**
+ * Der ganze bisherige Seiteninhalt in einer gespeicherten Grenze (E4). Slug-Tag als erste Anweisung (vor notFound()),
+ * Seiten-Tag nach dem Laden. Pool und – bei Events hinter Tag 60 – Fernpool sind Hauptdatensatz: nicht ladbar → wirft
+ * (Pool-Regel), damit nie Beispieldaten oder leere Nachbarlisten gespeichert werden.
+ */
+async function EventSeiteGespeichert({ slug }: { slug: string }) {
+  "use cache";
+  cacheTag(slugTag("event", slug));
+  cacheLife("seite");
+  const e = await eventEinzelnLaden(slug);
   if (!e) notFound();
+  cacheTag(eventTag(e.id), eventSeiteTag(e.id));
 
-  const pool = await eventPoolLaden();
+  const pool = poolPflicht(await eventPoolLaden(), "Event-Pool");
   const { heute } = pool;
   // Liegt das Event hinter Tag 60, kommen Nachbarn (weitere Uhrzeiten, ähnliche Events) aus dem Fernpool (Plan 6.1)
-  const nachbarn = istFern(e.datum, heute) ? await fernPoolLaden() : pool;
+  const nachbarn = istFern(e.datum, heute) ? poolPflicht(await fernPoolLaden(), "Fernpool") : pool;
   // Weitere Uhrzeiten desselben Events am selben Tag (je Uhrzeit eine eigene Event-Seite)
   const termine = termineAmTag(nachbarn.alle, e);
   const titel = anzeigeTitel(e.titel, e.ort);

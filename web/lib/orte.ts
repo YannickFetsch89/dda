@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { leseClient } from "./supabase-server";
 import { lokalesBild } from "./bilder";
 import type { DddOrt, OrtTyp } from "./typen";
+import { slugTag } from "./seiten-speicher";
 
 export { lokalesBild };
 
@@ -51,6 +52,8 @@ export const EXTRAS_FELDER = [
   "kindercafe", "ddd_wertung",
   // Zweites Bild (Essen & Getränke) aus der Bild-Auswahlseite – Kreis auf der Detailseite (27.11.2026)
   "bild_zweit",
+  // Dauerhaft geschlossen (Datum): Club-Seite mit Hinweis, aus Listen und Sitemap raus (lib/clubs.ts istGeschlossen)
+  "dauerhaft_geschlossen",
 ];
 export const SPALTEN_MIT_EXTRAS = `${SPALTEN}, ${EXTRAS_FELDER.map((k) => `x_${k}:extras->${k}`).join(", ")}`;
 
@@ -381,6 +384,8 @@ export async function naheCafesLaden(): Promise<NaheCafe[] | null> {
 /** Einzelnen Ort per Slug laden (nur aktiv und Score ≥ MIN_QUALITAETS_SCORE). */
 export async function ortLaden(slug: string): Promise<DddOrt | null> {
   "use cache";
+  // Einzel-Tag-Regel (Plan Crawl-Geschwindigkeit E5): erste Anweisung, damit eine Admin-Änderung genau diesen Eintrag trifft
+  cacheTag(slugTag("ort", slug));
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const client = supabaseClient();
   if (!client) {

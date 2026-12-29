@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { eingabenPruefen, uhrzeitUebernehmen, updateBauen, type EventZeile } from "@/lib/admin/events";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
-import { EVENTS_CACHE_TAG } from "@/lib/daten";
+import { eventsVerwerfen, orteVerwerfen } from "@/lib/admin/seiten-verwerfen";
 import { kategorieAusDb } from "@/lib/kategorien";
 import { eventPfad } from "@/lib/pfade";
 
@@ -41,9 +41,13 @@ async function eventLaden(db: SupabaseClient, id: string) {
   return neu;
 }
 
-function cacheLeeren(id: string, bild: boolean) {
-  revalidateTag(EVENTS_CACHE_TAG, { expire: 0 });
-  if (bild) revalidateTag(`event-bild-${id}`, { expire: 0 });
+/**
+ * Gespeicherte Seiten der geänderten Events verwerfen (Plan Crawl-Geschwindigkeit E5): Einzel-, Seiten- und Slug-Tags
+ * sofort, `events` mit 'max'. Der Bild-Tag bleibt sofort (Bild-Route).
+ */
+function cacheLeeren(ids: string[], slugs: (string | null | undefined)[], bildId: string | null) {
+  eventsVerwerfen(ids, slugs);
+  if (bildId) revalidateTag(`event-bild-${bildId}`, { expire: 0 });
 }
 
 export async function GET(request: Request, ctx: RouteContext<"/api/admin/events/[id]">) {
@@ -66,7 +70,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/event
     const { data: bisherDaten, error: f1 } = await eventLaden(db, id);
     if (f1) return adminAntwort(500, { fehler: f1.message, code: "db" }, setCookies);
     if (!bisherDaten) return adminAntwort(404, { fehler: "Nicht gefunden." }, setCookies);
-    const bisher = bisherDaten as unknown as EventZeile;
+    const bisher = bisherDaten as unknown as EventZeile & { slug?: string | null };
 
     // Redaktionsänderungen zurücksetzen
     if (body.aktion === "zuruecksetzen") {
@@ -74,7 +78,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/event
       const { error } = await db.from("events").update(update).eq("id", id);
       if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
       await protokollieren(db, { aktion: "event_zuruecksetzen", tabelle: "events", ziel_id: id, vorher: { redaktion_felder: bisher.redaktion_felder, abgleich_datum: bisher.abgleich_datum }, nachher: update });
-      cacheLeeren(id, false);
+      cacheLeeren([id], [bisher.slug], null);
       return adminAntwort(200, { ok: true }, setCookies);
     }
 
@@ -94,7 +98,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/event
         p_absage: false,
       });
       if (error) return adminAntwort(400, { fehler: error.message, code: "db" }, setCookies);
-      cacheLeeren(behalten, true);
+      // Beide Seiten (E5-Tabelle „dublette“): die Dublette wird abgelehnt (→ 404/Weiterleitung), das behaltene Event
+      // bekommt Quellen und ggf. Uhrzeit
+      cacheLeeren([id, behalten], [bisher.slug, ziel.slug], behalten);
       return adminAntwort(200, { ok: true, ergebnis: data, weiter: `/admin/events/${behalten}` }, setCookies);
     }
 
@@ -114,7 +120,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/event
     }
     const vorher = Object.fromEntries(geaendert.map((f) => [f, bisher[f] ?? null]));
     await protokollieren(db, { aktion: "event_bearbeiten", tabelle: "events", ziel_id: id, vorher, nachher: update });
-    cacheLeeren(id, geaendert.includes("bild_url"));
+    cacheLeeren([id], [bisher.slug], geaendert.includes("bild_url") ? id : null);
+    // Umgehängt: Programm des alten und des neuen Ortes (programmLaden trägt ort-<id>, Plan Crawl-Geschwindigkeit K2)
+    if (geaendert.includes("ort_id")) orteVerwerfen([bisher.ort_id, (update as { ort_id?: string | null }).ort_id]);
     return adminAntwort(200, { ok: true, geaendert }, setCookies);
   });
 }

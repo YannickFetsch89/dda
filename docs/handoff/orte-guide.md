@@ -69,6 +69,22 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
 - `extras.dauerhaft_geschlossen` (Datum): Club-Seite bleibt mit Hinweis (noindex, ohne Score/Stufe/Programm/JSON-LD),
   fehlt in Liste, Karte, Stadtteilseiten, Sitemap, „Ähnliche Clubs“ (`istGeschlossen`, lib/clubs.ts). Erster Fall: QUEENZ.
   Im Admin noch nicht pflegbar (nur per SQL).
+  Neue extras-Felder für die Website immer in `EXTRAS_FELDER` (lib/orte.ts) aufnehmen – sonst kommen sie nie an (23.12.).
+
+## Club-Score von Hand, halbe Schritte, kürzere Namen (Auftrag 23.12.2026)
+- `extras.club_score_hand` ({programm|szene|profil|beliebtheit: Zahl}) geht der Berechnung vor
+  (`score_hand` in scraper/orte/clubs_profil.py) – der Neulauf nach jedem Scraper-Lauf (main.py → scores_neu) hält ihn.
+  Erste Werte: R25 Programm 8,5/Profil 7,5; Schleuse Zwei Beliebtheit 7/Szene 7; zakk Szene 7,5; Ratinger Hof
+  Szene 5,5; Rudas Szene 6,5. Im Admin noch nicht pflegbar (nur SQL).
+- Alle Teilwerte auf ,0/,5 (floor(x*2+0.5)/2), Gesamt aus den gerundeten Teilen; Website zeigt Teilwerte immer mit
+  einer Nachkommastelle („7,0“), Gesamt bleibt „9/10“.
+- Namen im Club-Guide ohne „Düsseldorf“/„Club“ (außer Diamond Club & Cocktailbar, Samy’s Club, Kö Club), Slugs
+  unverändert; `MANUELLE_GENRES` jetzt per Slug. 102 Club bleibt so (Auftraggeber 23.12.).
+- „Empfohlen“ sortiert nach dem genauen Wert aus den Teilwerten (`clubScoreGenau`, zwei Nachkommastellen), bei
+  Gleichstand Programm, dann Google-Bewertungen; Stufen A/B/C und Anzeige „9/10“ hängen weiter am ganzzahligen Gesamt.
+- Handwerte (`database/orte_clubs_handwerte_2026-12-23.sql`): zakk alle vier Teile je 0,5 niedriger; fehlende
+  Szene-/Programmwerte von 12 Clubs (B/C) nach Liste des Auftraggebers; Profil unter 3,0 → 3,0, GRAF Profil 5,0.
+- Club-Kacheln einheitlich 16:9 (vorher A/B 4:3, „Sonstige“ 16:7). SQL `database/orte_clubs_scores_namen_2026-12-23.sql`.
 
 ## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
 Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
