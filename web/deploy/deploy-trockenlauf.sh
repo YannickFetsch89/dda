@@ -106,5 +106,20 @@ lauf "K Deploy nach hartem Abbruch läuft normal" 0 "$BAUT" "Website antwortet"
 printf ' %s \n\n' "$BAUT" > "$T/home/bin/next-ordner"
 lauf "L next-ordner mit Leerzeichen: baut nicht in den laufenden Ordner" 0 "$VOR" "Aktiver Build-Ordner: $BAUT"
 
+# M: E20 (Etappe A2) – nach erfolgreichem Deploy ist route-cache des jetzt inaktiven Ordners weg, Build-Dateien und
+#    cache/ bleiben; im Rückfall wird nichts gelöscht.
+seiten() { mkdir -p "$T/web/$1/server/route-cache/APP_PAGE/h/\$/event" "$T/web/$1/server/app" "$T/web/$1/cache"
+  echo s > "$T/web/$1/server/route-cache/APP_PAGE/h/\$/event/x.html"; echo b > "$T/web/$1/server/app/index.html"
+  echo '{}' > "$T/web/$1/cache/ddd-verworfene-tags.json"; [ -f "$T/web/$1/BUILD_ID" ] || echo alt > "$T/web/$1/BUILD_ID"; }
+VOR=$(cat "$T/home/bin/next-ordner"); seiten "$VOR"
+lauf "M Deploy: gespeicherte Seiten im inaktiven Ordner gelöscht" 0 "$([ "$VOR" = .next-a ] && echo .next-b || echo .next-a)" "Gespeicherte Seiten im inaktiven Ordner $VOR gelöscht"
+if [ ! -e "$T/web/$VOR/server/route-cache" ] && [ -f "$T/web/$VOR/BUILD_ID" ] && [ -f "$T/web/$VOR/server/app/index.html" ] \
+   && [ -f "$T/web/$VOR/cache/ddd-verworfene-tags.json" ]; then echo "ok     M BUILD_ID, server/app und cache/ in $VOR bleiben"
+else echo "FEHLER M Rückfall-Ordner $VOR beschädigt"; FEHLER=1; fi
+VOR=$(cat "$T/home/bin/next-ordner"); NEU=$([ "$VOR" = .next-a ] && echo .next-b || echo .next-a); seiten "$VOR"
+lauf "N Rückfall: nichts gelöscht" 1 "$VOR" "Rückfall auf $VOR ok" ok "$NEU"
+if [ -f "$T/web/$VOR/server/route-cache/APP_PAGE/h/\$/event/x.html" ]; then echo "ok     N gespeicherte Seiten in $VOR bleiben"
+else echo "FEHLER N im Rückfall gelöscht"; FEHLER=1; fi
+
 echo; [ "$FEHLER" = 0 ] && echo "Alle Fälle wie im Plan." || echo "Mindestens ein Fall weicht ab."
 exit "$FEHLER"

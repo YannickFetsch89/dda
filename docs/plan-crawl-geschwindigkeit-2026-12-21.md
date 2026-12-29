@@ -825,6 +825,124 @@ Je umgestellter Gruppe, live:
   Next-Update an; Rückweg eine Zeile in `next.config.ts`.
 - **Erfolg hängt auch von Google ab:** Google erhöht die Crawl-Rate nur langsam; Erfolgsmessung nach 2–3 Wochen.
 
+## 9. Etappe A2 – Aufräumen des Seiten-Speichers (freigegeben 29.12.2026, überarbeitet nach Cursor AP1–AP8)
+
+**Anlass:** Befund L3. Der aktive Build-Ordner wuchs in sechs Tagen auf 3,5 GB, weil jede abgerufene Event-Adresse
+gespeichert wird (13.682 in der Datenbank, Crawler rufen auch vergangene ab). Next räumt den Seitenordner nie auf:
+Abgelaufene Einträge (`expire` 14 Tage) bleiben als Datei liegen, bis der nächste Build in denselben Ordner ihn leert.
+Platz ist da (≈ 20 GB frei laut Auftraggeber), der Auftraggeber möchte die Aufräumlogik trotzdem jetzt, damit Etappe A
+sauber abschließt.
+
+**Wie Next die Seiten ablegt (geprüft 29.12. an Next 16.4.6, `file-system-cache.js`, bestätigt von Cursor):**
+- Zur Laufzeit erzeugte Seiten liegen unter `<distDir>/server/route-cache/APP_PAGE/<Hash je Route>/$/<Pfad>` als
+  `.html`, `.meta`, `.rsc` (von uns, E15) und Ordner `.segments/`. Je Event-Seite ≈ 240 KB (HTML 98, Segmente 94,
+  `.rsc` 47, `.meta` 1).
+- `get()` liest zuerst den Arbeitsspeicher (50 MB, ≈ 220 Event-Seiten), erst bei Fehlanzeige die Platte. Dort liest es
+  zuerst die `.html`. Fehlen `.html`, `.meta` oder die verlangte `.rsc`, fängt `get()` den Lesefehler ab und gibt keinen
+  Eintrag zurück (Abruf = `MISS`, Seite wird neu erzeugt und wieder gespeichert). Fehlende Segment-Dateien schluckt
+  `get()` dagegen einzeln: Der Eintrag bleibt, nur das Segment gilt als nicht vorabrufbar (AP5).
+- **Seiten mit Build-Eintrag:** Für alles, was der Build vorrendert, liegt zusätzlich eine Datei unter
+  `server/app/<Pfad>.html` – die 50 Event-Seiten der Startmenge, aber auch `/heute`, `/impressum`, `/guides`, `/rss` und
+  weitere (Cursor AP2, live `x-nextjs-prerender: 1`). Fehlt die `.html` im `route-cache`, liest Next diesen Build-Stand
+  (bis zu Tage alt) und kopiert ihn per `promoteSeed` wieder in den `route-cache`, mit `routeCacheLastModified` in der
+  `.meta` statt der Datei-Zeit. Solche Einträge sind deshalb nie nach der Datei-Zeit zu beurteilen und bleiben stehen.
+- **Datei-Zeit = letzte Erneuerung:** Bei Laufzeit-Seiten (ohne `routeCacheLastModified`) rechnet Next die Frische mit
+  dem Änderungsdatum der `.html`. Jeder Abruf nach mehr als 10 Minuten erneuert und setzt es neu. Das Datum sagt also
+  „zuletzt erneuert“, nicht „zuerst gespeichert“ (AP1).
+- Vergangene Events tragen ab Tag 30 `<meta name="robots" content="noindex, follow"/>` bei Byte ≈ 1.360–1.410, ebenso
+  `/rss` (dort mit Build-Eintrag, also geschützt). Heute ≈ 4.900 der 13.682 Event-Adressen. Für sie ist Geschwindigkeit
+  unerheblich: Google nimmt sie nicht in den Index.
+- **Der Cache-Speicher wird auch im Build geladen** (`isPageStatic` → `createIncrementalCache`, Cursor AP4). Next setzt
+  dort vorher `process.env.NEXT_PHASE = "phase-production-build"` (`build/index.js` Z. 1232, vor `createStaticWorker`).
+
+**Entscheidungen:**
+- **E17 Aufräumen im laufenden Website-Prozess.** `web/cache-speicher.cjs` startet einmal je Prozess einen Zeitgeber
+  (`unref`), **nur wenn** `NEXT_PHASE` nicht `phase-production-build` ist und `<distDir>/BUILD_ID` existiert. Tragend ist
+  `NEXT_PHASE` (wird vor den Build-Workern gesetzt und vererbt); `BUILD_ID` ist nur Zusatz, Next schreibt sie schon vor
+  dem Erzeugen der statischen Seiten (Cursor AQ1). Erster Lauf 15 Minuten nach dem Start, danach alle 6 Stunden; nie zwei
+  Läufe gleichzeitig. Er geht nur durch `<distDir>/server/route-cache` des eigenen Prozesses, mit asynchronem
+  Dateizugriff (`fs.promises`), gibt nach jedem Eintrag die Ereignisschleife frei (`setImmediate`) und pausiert alle
+  200 Einträge kurz (50 ms), damit Abrufe Vorrang haben (AP6).
+- **E18 Regeln** (je Eintrag = Pfad mit `.html` unter `route-cache`; Alter = Änderungsdatum der `.html` = letzte
+  Erneuerung):
+  - **Geschützt, nie gelöscht:** jeder Eintrag, zu dessen Pfad (Teil nach `/$/`) eine Datei
+    `<distDir>/server/app/<Pfad>.html` gehört (alle vorgerenderten Seiten, nicht nur die Startmenge, AP2); außerdem
+    alles außerhalb von `server/route-cache`, `<distDir>/cache/` mit der Tag-Datei, `BUILD_ID` und alle Build-Dateien.
+  - **R1 `noindex` (ungeschützt):** Die `.html` enthält in den ersten 8 KB `name="robots" content="noindex` → löschen,
+    **unabhängig davon, wie oft die Seite abgerufen wird**, sobald die letzte Erneuerung mehr als 15 Minuten zurückliegt
+    (kein Eingriff in eine gerade laufende Erneuerung). So hält ein Crawler, der vergangene Events regelmäßig abruft, den
+    Bestand nicht mehr hoch (AP1). Folge: Ein Abruf einer `noindex`-Seite ist meist wieder `MISS` (≈ 0,5 s, so wie vor
+    Etappe A) – für nicht indexierte Seiten in Kauf genommen. Bestand zwischen zwei Läufen = die in 6 Stunden
+    abgerufenen `noindex`-Seiten.
+  - **R2 länger nicht erneuert:** letzte Erneuerung älter als **7 Tage** (Q-A2-1) → löschen. Hier ist die Datei-Zeit
+    genau richtig: Seiten der Sitemap, die Google öfter als alle sieben Tage abruft, bleiben gespeichert.
+  - **R3 abgelaufen:** älter als 14 Tage (`expire`) → löschen; R2 deckt R3 mit ab, R3 bleibt als feste Untergrenze.
+- **E19 Reihenfolge beim Löschen** (AP6): unmittelbar vor dem Löschen der `.html` Vorhandensein und Alter erneut prüfen
+  (`stat`); dann die `.html` löschen (danach sieht `get()` auf der Platte keinen Eintrag mehr); vor `.meta`, `.rsc` und
+  `.segments/` noch einmal prüfen, dass keine neue `.html` entstanden ist – sonst bleiben die übrigen Dateien stehen.
+  Verbleibendes Fenster: Schreibt eine gleichzeitige Erneuerung genau zwischen zweiter Prüfung und Löschen, fehlt dem
+  neuen Eintrag eine Datei; `get()` gibt dann keinen Eintrag zurück, der nächste Abruf heilt ihn. Eine halbe oder
+  falsche Seite wird nie ausgeliefert. Leere Ordner bleiben stehen. Fehler → eine Warnzeile, der Lauf geht weiter.
+- **E19a Arbeitsspeicher** (AP3): Das Löschen der Datei leert den 50-MB-Arbeitsspeicher von Next nicht. Liegt die Seite
+  dort noch, liefert Next sie weiter aus (vollständiger Eintrag, die Tag-Prüfung läuft auch dort), bis sie verdrängt
+  wird oder der Prozess neu startet. Den Arbeitsspeicher beim Aufräumen zu leeren, ist nicht nötig.
+- **E20 Inaktiver Ordner nach dem Deploy** (LV4, Q-A2-2 ja): In `deploy.yml` im Erfolgszweig unmittelbar nach
+  „Website antwortet (Ordner $ZIEL)“ und vor der Kartenprüfung `rm -rf "$AKTIV/server/route-cache"` (der bis dahin
+  aktive, jetzt inaktive Ordner; nur wenn `$AKTIV` gesetzt, nicht leer, nicht gleich `$ZIEL` und einer der beiden
+  Build-Ordner ist). Nie im Rückfall-Zweig, nicht in `website.sh` (der Wächter startet denselben Ordner neu und soll
+  seine Seiten behalten). `BUILD_ID`, `server/app` und `cache/` bleiben, der Ordner bleibt gültiger Rückfall mit allen
+  vorgerenderten Seiten. **Abbruch** (AP7): Vor der Antwortprüfung wird nie gelöscht. Bricht der Deploy danach vor oder
+  während des Löschens ab, ist das für die laufende Website folgenlos; der Rest des Ordners räumt der nächste
+  erfolgreiche Deploy oder der nächste Build in diesen Ordner. Ein späteres `exit 1` (Kartenprüfung) setzt den Ordner
+  nicht zurück.
+- **E21 Log, Schalter, Rückweg** (AP8): Je Lauf eine Zeile im Website-Log, z. B. „Seiten-Speicher aufgeräumt: 812
+  Einträge (noindex 640, 7 Tage 170, abgelaufen 2), 190 MB frei, 4.310 bleiben (1,0 GB), geschützt 61, 3,1 s“.
+  Schalter für E17–E19: Konstante `AUFRAEUMEN_AKTIV` in `cache-speicher.cjs`, Rückweg = `false` + Deploy. E20 hat keinen
+  Schalter; Rückweg = Löschschritt aus `deploy.yml` entfernen + Deploy (ein schon geleerter inaktiver Ordner bleibt
+  leer und als Rückfall brauchbar). Zusätzlich im Deploy-Log den freien Platz sichtbar machen (`df -h .` liefert dort
+  nichts; Ersatz `df -Ph "$HOME"`, sonst `stat -f`).
+
+**Erwartung (wird am Log gemessen, keine feste Zusage):** Der Bestand an `noindex`-Seiten sinkt von ≈ 4.900 auf die in
+6 Stunden abgerufenen (Log-Spalte „noindex“ zeigt, wie viele das je Lauf sind). Was R2 entfernt, hängt davon ab, wie
+oft Crawler die übrigen ≈ 8.800 Adressen abrufen. Ziel: aktiver Ordner dauerhaft unter 2 GB; inaktiver Ordner nach
+jedem Deploy ≈ 0,5 GB statt bis zu 3,5 GB.
+
+**Bewusst nicht:**
+- `noindex`-Seiten gar nicht erst speichern: bräuchte ein zweites Lebensdauer-Profil in der Event-Seite und eine
+  Änderung am Render-Pfad. R1 erreicht fast dasselbe ohne Eingriff in die Seite.
+- Ein Größen-Deckel (älteste zuerst, bis X GB): nächste Stufe, falls R1/R2 nicht reichen.
+- Seiten mit Admin-Änderungen gezielt löschen: Das erledigen schon die Tags (E15).
+- Etappe B (Guide-Details, Orte zur Laufzeit im `route-cache`): R2 gilt dann auch für sie; die Abwägung gehört vor
+  dem Bau von B in den Plan (AP2).
+
+**Schritte:**
+1. Aufräumen in `cache-speicher.cjs` (E17–E19, E21) mit Tests in `tests/cache-speicher.test.ts` (Ordner im
+   Temp-Verzeichnis): R1 frisch (< 15 min) bleibt / älter wird gelöscht, auch wenn erst vor 1 Stunde erneuert; R2 6/8
+   Tage; R3; geschützter Eintrag mit `server/app/<Pfad>.html` bleibt (auch `noindex`, auch 20 Tage alt); neue `.html`
+   vor dem Löschen und zwischen `.html` und Rest; Tag-Datei bleibt; Fehler beim Löschen bricht den Lauf nicht ab; kein
+   Zeitgeber bei `NEXT_PHASE=phase-production-build` und ohne `BUILD_ID`; nie zwei Läufe gleichzeitig.
+   Quelltext-Prüfung gegen Next: Ordnername `route-cache`, `.html` zuerst gelesen, `get()` fängt Lesefehler ab,
+   Rückfall auf `server/app` mit `routeCacheLastModified`, `NEXT_PHASE` vor `createStaticWorker`.
+2. Lokal mit `next build` + `next start`: kein Aufräum-Log im Build; einige Seiten erzeugen, Alter künstlich setzen,
+   Lauf anstoßen, Log und Abrufe prüfen (nach Neustart, wegen E19a).
+3. `deploy.yml` (E20, freier Platz), Trockenlauf mit `web/deploy/deploy-trockenlauf.sh`.
+4. Cursor-Prüfung des Codes, Befunde einarbeiten, Push nach Freigabe.
+
+**Abnahme:**
+- Build-Log: keine Aufräum-Zeile. Website-Log: erste Aufräum-Zeile 15 Minuten nach dem Deploy, danach alle 6 Stunden;
+  keine Warnzeilen (ein einzelner Löschfehler bräche den Lauf ohnehin nicht ab).
+- Deploy-Log: inaktiver Ordner nach dem Deploy klein; freier Platz sichtbar.
+- Eine Seite der Startmenge, `/heute` oder `/impressum` und eine oft abgerufene Event-Seite bleiben nach dem Lauf `HIT`
+  oder `STALE`, nicht der kalte Build-Stand (AP2).
+- Eine `noindex`-Seite ist nach dem Lauf **und einem Neustart ohne Deploy** (zugleich der offene Abnahmepunkt LV8)
+  beim ersten Abruf `MISS`, beim zweiten `HIT` (AP3).
+- Die Tag-Datei `<distDir>/cache/ddd-verworfene-tags.json` ist nach dem Lauf noch vorhanden (Website-Log beim Neustart:
+  „… verworfene Tags … übernommen“, sofern Tags vorliegen).
+- Nach einer Woche: Größe des aktiven Ordners im Deploy-Log unter 2 GB, sonst R2 nachschärfen (Entscheidung des
+  Auftraggebers).
+
+**Fragen an den Auftraggeber (entschieden 29.12.):** Q-A2-1 R2 mit 7 Tagen – ja. Q-A2-2 E20 mitbauen – ja.
+
 ## Anhang A – Prüfauftrag für Cursor (Plan, Runde 1)
 
 Ergebnis: `docs/cursor-pruefung-crawl-geschwindigkeit-plan-2026-12-21.md` (P1–P13, „umsetzungsreif: nein“), eingearbeitet
@@ -1518,6 +1636,116 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-live-etapp
 nichts, führe keine schreibenden Aktionen auf der Website oder in der Datenbank aus.
 ```
 
+## Anhang V – Cursor-Prüfung des Plans Etappe A2 (Aufräumen)
+
+```
+Du prüfst einen Plan-Abschnitt, keinen Code. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md, im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md E15, E16, Abschnitt 9 (Etappe A2) und die Historie ab „29.12.2026 –
+Befund L3“, dazu web/cache-speicher.cjs, .github/workflows/deploy.yml (Umschalten, Antwortprüfung, Rückfall),
+web/deploy/website.sh und web/node_modules/next/dist/server/lib/incremental-cache/file-system-cache.js (get, set,
+promoteSeed) sowie route-cache-key.js.
+
+Prüfe:
+1. Stimmen die Annahmen über die Ablage (Pfade, `.html` zuerst gelesen, Lesefehler → kein Eintrag, Build-Eintrag der
+   Startmenge, Änderungsdatum ≈ letzte Erneuerung) mit dem Quelltext von Next 16.4.6 überein?
+2. Kann das Aufräumen (E17–E19) eine falsche oder halbe Seite ausliefern, eine Admin-Verwerfung (Tags) aushebeln, die
+   Tag-Datei treffen oder die Startmenge auf einen alten Build-Stand zurückwerfen? Ist die Reihenfolge beim Löschen bei
+   gleichzeitiger Erneuerung sicher? Was gilt für den 50-MB-Arbeitsspeicher von Next (Eintrag dort, Datei gelöscht)?
+3. Sind R1–R3 sinnvoll gewählt (noindex-Erkennung in den ersten 8 KB, 1/7/14 Tage)? Fehlen Seitentypen im
+   route-cache außer Events (z. B. /heute, /impressum, Guides), für die R2 schlecht wäre?
+4. Ist E20 unter den Bedingungen aus LV4 sicher (nur nach „Website antwortet“, nie im Rückfall-Zweig, nicht in
+   website.sh)? Was passiert, wenn der Deploy zwischen Umschalten und Löschen abbricht?
+5. Belastung: Ist ein Lauf über ≈ 14.000 Einträge alle 6 Stunden im selben Node-Prozess vertretbar?
+6. Sind Abnahme, Schalter und Rückweg ausreichend?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-plan-2026-12-29.md: Befunde nummeriert
+(AP1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
+## Anhang W – Nachprüfung für Cursor (Plan Etappe A2, Befunde AP1–AP8)
+
+```
+Du prüfst nach, ob die Befunde deiner Planprüfung erledigt sind. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies deinen Bericht
+docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-plan-2026-12-29.md, im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md den überarbeiteten Abschnitt 9 (Etappe A2) und den Historie-Eintrag
+„29.12.2026 – Cursor-Planprüfung Etappe A2“. Quelltext wie bisher: web/cache-speicher.cjs, .github/workflows/deploy.yml,
+web/deploy/website.sh, web/node_modules/next/dist/server/lib/incremental-cache/file-system-cache.js,
+web/node_modules/next/dist/build/index.js (NEXT_PHASE, createStaticWorker).
+
+Prüfe je Befund AP1–AP8, ob er erledigt ist (erledigt / teilweise / offen, mit Begründung), besonders:
+1. AP1: Löst R1 („noindex“ unabhängig von der Abrufhäufigkeit löschen, sobald die letzte Erneuerung > 15 min her ist)
+   das Problem, und ist die Folge (Abrufe von noindex-Seiten meist MISS) im Plan offen benannt? Bleibt R2 an der
+   Datei-Zeit richtig?
+2. AP2: Schützt die Regel „Datei server/app/<Pfad>.html vorhanden“ alle vorgerenderten Seiten zuverlässig, auch
+   Pfade mit Sonderzeichen oder Index-Seiten („/“ → index.html)? Fehlt ein Fall?
+3. AP4: Reichen NEXT_PHASE und BUILD_ID als Sicherung gegen einen Lauf im Build (auch in Build-Workern)?
+4. AP6/E19: Ist die Reihenfolge mit den zwei Prüfungen und das benannte Restfenster richtig beschrieben?
+5. E20: Sind die Bedingungen für `rm -rf "$AKTIV/server/route-cache"` (gesetzt, nicht leer, nicht $ZIEL, einer der
+   beiden Build-Ordner) ausreichend, auch beim ersten Deploy nach einer Umstellung (AKTIV=.next)?
+6. Neue Widersprüche oder Lücken durch die Überarbeitung?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a2-plan-2026-12-29.md: je AP-Befund
+der Stand, neue Befunde nummeriert (AQ1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
+## Anhang X – Code-Prüfung für Cursor (Etappe A2, Aufräumen)
+
+```
+Du prüfst die Umsetzung von Etappe A2 (Aufräumen des Seiten-Speichers). Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Branch claude/sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies CLAUDE.md, im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 9 (E17–E21, Abnahme) und die
+Historie ab „29.12.2026 – Cursor-Nachprüfung Etappe A2“. Geänderte Dateien (git diff origin/claude/setup-project-structure-5QNOf):
+web/cache-speicher.cjs, web/tests/cache-speicher-aufraeumen.test.ts, .github/workflows/deploy.yml,
+web/deploy/deploy-trockenlauf.sh. Quelltext von Next: web/node_modules/next/dist/server/lib/incremental-cache/
+file-system-cache.js, .../incremental-cache/index.js (Konstruktor des cacheHandler), build/index.js (NEXT_PHASE).
+
+Prüfe:
+1. Entspricht der Code E17–E21? Besonders: Zeitgeber nur außerhalb des Builds, einmal je Prozess, unref; nie zwei
+   Läufe gleichzeitig; nur <serverDistDir>/route-cache; Schutz jedes Eintrags mit server/app/<Pfad>.html; R1 (noindex
+   in den ersten 8 KB, > 15 min seit Erneuerung), R2 (> 7 Tage), R3 (> 14 Tage).
+2. E19: Kann ein Lauf eine halbe oder falsche Seite ausliefern lassen, eine gerade geschriebene Erneuerung zerstören
+   (über das benannte Restfenster hinaus) oder Dateien außerhalb eines Eintrags löschen? Stimmt die Pfadbildung auf
+   Windows und Linux (Ordner „$“, Unterordner, `.segments` übersprungen)?
+3. Belastung: asynchroner Zugriff, setImmediate je Eintrag, Pause alle 200; kann der Lauf den Prozess anhalten oder
+   werfen (unbehandelte Ablehnung im Zeitgeber)?
+4. deploy.yml E20: nur im Erfolgszweig nach „Website antwortet“, Bedingungen für $AKTIV, set -e-sicher, Rückfall-Zweig
+   unberührt; Ersatzwege für den freien Platz unschädlich. Deckt der Trockenlauf (Fälle M, N) das ab?
+5. Tests: decken sie die Regeln, den Schutz, die Reihenfolge, Fehler und den Build-Fall? Fehlt ein wichtiger Fall?
+6. Turbopack: kein „Dynamic filesystem access“ im Build (alle neuen path.join mit turbopackIgnore)?
+7. Stimmt die lokale Probe in der Historie (Build ohne Aufräum-Zeile, Lauf nach 15 min, Abrufe nach Neustart)?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md: Befunde nummeriert
+(AC1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
+## Anhang Y – Nachprüfung für Cursor (Etappe A2, Befunde AC1–AC3)
+
+```
+Du prüfst nach, ob die Befunde deiner Code-Prüfung erledigt sind. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Branch claude/sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies deinen Bericht docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md und im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md den Historie-Eintrag „29.12.2026 – Cursor-Code-Prüfung Etappe A2“.
+Geändert seit 153bf4f (git diff 153bf4f): web/cache-speicher.cjs (regelFuer, eintragLoeschen),
+web/tests/cache-speicher-aufraeumen.test.ts.
+
+Prüfe je Befund AC1–AC3, ob er erledigt ist (erledigt / teilweise / offen, mit Begründung), besonders:
+1. AC1: Größen vor der letzten Prüfung gemessen, dann statSync und unlinkSync der .html ohne Unterbrechung durch
+   anderen Code dieses Prozesses; ist das verbleibende Fenster (Umbenennen im Thread-Pool genau dazwischen) richtig
+   beschrieben und folgenlos? Deckt der neue Test „Erneuerung während der Größenmessung“ den Fall?
+2. AC2: noindex vor R3/R2 – Folgen für die Laufzeit (8 KB lesen auch bei alten Seiten) vertretbar?
+3. AC3: prüft der Zeitgeber-Test jetzt unref beider Zeitgeber und den 6-Stunden-Takt?
+4. Neue Fehler durch die Änderung (z. B. synchrones Werfen in eintragLoeschen, Zählung, Logzeile)?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md: je AC-Befund der
+Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -1941,3 +2169,87 @@ nichts, führe keine schreibenden Aktionen auf der Website oder in der Datenbank
   118/20/14/26/4). Folge von `stale-while-revalidate` (E4), Uhrzeit- und Tagestexte rechnet ohnehin der Browser (E3).
   Bekannt, keine Änderung.
   **LV8:** Neustart ohne Deploy bleibt offen; dabei im Website-Log auf „`.rsc` … nicht geschrieben“ achten.
+- **29.12.2026 – Doku-Deploy 7f76812 als Probe „nach einem weiteren Deploy“ (LV2)** (10:51, Umschalten `.next-b` →
+  `.next-a`, keine Fehlerzeilen). Gleich danach: Startmenge (drei erste Adressen der Sitemap `events`) sofort `HIT`,
+  Kopf 600/1209000, H1, JSON-LD. Zwei benannte Laufzeit-Adressen
+  (`/event/kultur/quiz-me-baby-one-more-time-das-rheinische-landesthea-2026-12-30`,
+  `/event/kultur/workshop-kunst-aber-wie-fuer-erwachsene-k21-staendehaus-2027-01-08`): erster Abruf `MISS` mit voller
+  Seite (581/584 ms), zweiter `HIT`. **Erfüllt.** Die Zeiten dieses Tages (auch `HIT` 115–512 ms) gehen auf den
+  Anschluss des Messrechners zurück: `robots.txt` schwankte auf derselben Verbindung zwischen 66 und 503 ms.
+- **29.12.2026 – Befund L3 (hoch): Seitenordner wächst weit über die Schätzung aus L2.** Laut Deploy-Log war der bis
+  dahin aktive Ordner `web/.next-b` **3,5 GB** groß (23.12.: 499 MB), nach sechs Tagen Betrieb. Ursache: Gespeichert
+  wird jede **abgerufene** Event-Adresse, nicht nur die der Sitemap. In der Datenbank stehen 13.682 Event-Adressen (davon
+  8.490 vergangene, die Crawler weiter abrufen; Seiten vergangener Events sind 200 mit `noindex`). 3 GB ÷ ≈ 236 KB je
+  Seite ≈ 12.700 Seiten, also fast alle. Die Schätzung in L2 (≈ 1.930 Adressen, ≈ 450 MB) war falsch. Obergrenze je
+  aktivem Ordner heute ≈ 13.700 × 236 KB ≈ 3,2 GB plus Grundbestand, wachsend mit jedem neuen Event (vergangene Events
+  bleiben in der Datenbank). Der inaktive Ordner behält seinen Stand bis zum nächsten Build in ihn (der räumt
+  `server/` und damit den Seitenordner). Ohne Deploy wächst der aktive Ordner weiter. Der freie Platz auf dem Server ist
+  unbekannt (`df` liefert nichts). **Sofort:** Auftraggeber liest den freien Platz in der Timme-Oberfläche ab.
+  **Lösungsrichtungen (nicht beschlossen, brauchen Plan-Ergänzung und Cursor-Prüfung):** (a) Seiten vergangener Events
+  ab Tag 30 (`noindex`) nicht mehr speichern; (b) regelmäßiges Aufräumen alter Einträge im aktiven Seitenordner (ein
+  fehlender Eintrag wird beim nächsten Abruf neu erzeugt); (c) Aufräumen des inaktiven Ordners nach dem Umschalten
+  (LV4); (d) kleinere Einträge (je Seite liegen HTML, `.rsc` und Segment-Dateien).
+- **29.12.2026 – Abschnitt 9 (Etappe A2, Aufräumen des Seiten-Speichers) als Vorschlag ergänzt** auf Wunsch des
+  Auftraggebers („direkt eine Aufräumlogik integrieren, damit wir das Projekt sauber abschließen“; ≈ 20 GB frei, kein
+  akuter Platzmangel). E17–E21, Fragen Q-A2-1/Q-A2-2, Cursor-Prüfauftrag Anhang V. Nicht freigegeben, nichts gebaut.
+- **29.12.2026 – Etappe A2 vom Auftraggeber freigegeben** (R2 7 Tage, E20 mit), „aber bitte Prompt für Cursor-Prüfung“:
+  Planprüfung nach Anhang V vor dem Bau.
+- **29.12.2026 – Cursor-Planprüfung Etappe A2** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-plan-2026-12-29.md`,
+  „Plan baubar: nein“; AP1 hoch, AP2–AP4 mittel, AP5–AP8 niedrig). Abschnitt 9 überarbeitet: **AP1** R1 löscht
+  `noindex`-Seiten unabhängig von der Abrufhäufigkeit, sobald die letzte Erneuerung > 15 min zurückliegt (Datei-Zeit =
+  letzte Erneuerung, nicht erstes Speichern); Folge „meist `MISS`“ benannt, Erwartung an das Log gebunden. **AP2**
+  Schutz aller Einträge mit `server/app/<Pfad>.html`, nicht nur der Startmenge; Abnahme mit `/heute` oder `/impressum`.
+  **AP3** E19a Arbeitsspeicher; `noindex`-Abnahme nach Neustart (zugleich LV8). **AP4** Zeitgeber nur außerhalb von
+  `NEXT_PHASE=phase-production-build` und mit `BUILD_ID`. **AP5** Sätze zur Ablage an den Quelltext angepasst
+  (Segmente, Rückfall auf `server/app`, `routeCacheLastModified`). **AP6** asynchron, `setImmediate` je Eintrag, zwei
+  Prüfungen, Restfenster benannt. **AP7** Abbruch-Satz und Platz von E20 im Erfolgszweig vor der Kartenprüfung, mit
+  Bedingungen für `$AKTIV`. **AP8** Rückweg E20, Abnahme um Tag-Datei, vorgerenderte Seite und Neustart ergänzt.
+  Nachprüfung: Anhang W.
+- **29.12.2026 – Cursor-Nachprüfung Etappe A2** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a2-plan-2026-12-29.md`,
+  „Plan baubar: ja“): AP1–AP8 erledigt; AQ1 (niedrig, `BUILD_ID` schon vor den statischen Seiten geschrieben) in E17
+  korrigiert. Bau beginnt (Freigabe des Auftraggebers vom 29.12.).
+- **29.12.2026 – Etappe A2 gebaut (lokal, nicht gepusht).** `web/cache-speicher.cjs`: Aufräumen nach E17–E21
+  (Schalter `AUFRAEUMEN_AKTIV`). Abweichung von E21: Die Logzeile nennt die Zahl der bleibenden Einträge, nicht ihre
+  Größe (dafür müsste jeder Lauf alle Segment-Ordner messen; die Größe zeigt das Deploy-Log). `.github/workflows/deploy.yml`:
+  E20 im Erfolgszweig nach „Website antwortet“, Ersatzwege für den freien Platz. Tests:
+  `web/tests/cache-speicher-aufraeumen.test.ts` (14 Fälle, davon 2 Quelltext-Prüfungen gegen Next), Trockenlauf
+  `web/deploy/deploy-trockenlauf.sh` um M (Löschen nach Erfolg, Rückfall-Ordner heil) und N (Rückfall löscht nichts)
+  ergänzt, alle Fälle grün. Web-Tests 1.448 grün, ESLint und tsc ohne Befund. Neue `path.join` mit `turbopackIgnore`
+  (sonst „Dynamic filesystem access“ im Build).
+  **Lokale Probe** (`next build` + `next start` auf Port 3999, Supabase-Schlüssel nur geladen): Build-Log ohne
+  Aufräum-Zeile. Fünf Seiten erzeugt (Startmenge, zwei Laufzeit-Seiten, vergangenes Event mit `noindex`, `/impressum`),
+  Alter gesetzt (noindex 1 Stunde, eine Laufzeit-Seite 8 Tage). Erster Lauf von selbst nach 15 Minuten: „Seiten-Speicher
+  aufgeräumt: 2 Einträge (noindex 1, 7 Tage 1, abgelaufen 0), … 1 bleiben, geschützt 2, 0.0 s“. Dateien der beiden
+  gelöscht, übrige und Tag-Datei vorhanden. Nach Neustart: noindex-Seite und 8-Tage-Seite erst `MISS`, dann `HIT`;
+  frische Seite, Startmenge und `/impressum` `STALE` (über 10 min alt), dann `HIT`. Nächster Schritt: Cursor-Code-Prüfung
+  (Anhang X).
+- **29.12.2026 – Cursor-Code-Prüfung Etappe A2** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md`,
+  „pushfähig: nein“; AC1 mittel, AC2/AC3 niedrig). **AC1:** `eintragLoeschen` misst die Größen jetzt vor der letzten
+  Prüfung; Prüfung (`statSync`, Datei-Zeit unverändert) und Löschen der `.html` (`unlinkSync`) folgen synchron
+  aufeinander, ohne dass anderer Code des Prozesses dazwischen läuft. Restfenster nur noch ein Umbenennen, das der
+  Thread-Pool genau in diesem Augenblick abschließt (folgenlos, der nächste Abruf erzeugt den Eintrag neu). Neuer Test
+  „Erneuerung während der Größenmessung“. **AC2:** `noindex` wird vor R3/R2 geprüft und gezählt; Test „alte
+  noindex-Seite“. **AC3:** Zeitgeber-Test prüft `unref` beider Zeitgeber und den 6-Stunden-Takt. Web-Tests 1.450 grün,
+  ESLint ohne Befund, Trockenlauf A–N grün, `next build` grün (ohne „Dynamic filesystem access“, ohne Aufräum-Zeile).
+  Nachprüfung: Anhang Y.
+- **29.12.2026 – Cursor-Nachprüfung Code Etappe A2** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md`,
+  Stand 568d89d, „pushfähig: ja“): AC1–AC3 erledigt, keine neuen Befunde. Präzisierung übernommen: Next schreibt die
+  `.html` einer Laufzeit-Seite mit `writeFile`, nicht per Umbenennen – Kommentar in `eintragLoeschen` angepasst (nur
+  Kommentar). Push wartet auf die Freigabe des Auftraggebers.
+- **29.12.2026 – Etappe A2 live** (Push 5f33c01 nach Freigabe des Auftraggebers, Deploy 13:08–13:09). Deploy-Log:
+  Umgeschaltet `.next-b` → `.next-a`, „Website antwortet“, „Gespeicherte Seiten im inaktiven Ordner .next-b gelöscht
+  (40M)“, keine Fehlerzeilen. Der 3,5-GB-Stand aus L3 war schon vorher weg: Der Deploy 1a53646 einer anderen Sitzung
+  (11:37) hatte in `.next-b` gebaut. Ordner vor diesem Deploy: `.next-a` 496 MB, `.next-b` 523 MB. **Freier Platz:**
+  auch die Ersatzwege (`df -Ph`, `stat -f`) liefern auf dem Server nichts („nicht ermittelbar“); bleibt die
+  Timme-Oberfläche (laut Auftraggeber ≈ 20 GB frei). Live-Probe gleich danach: Startmenge (zwei Adressen), `/impressum`
+  und `/heute` sofort `HIT`; zwei Laufzeit-Seiten erst `MISS` (349/521 ms) mit voller Seite, dann `HIT`. Erster
+  Aufräumlauf ≈ 13:24 im Website-Log (nur über Deploy- oder Diagnose-Job sichtbar), Prüfung beim nächsten Deploy.
+- **29.12.2026 – Diagnose-Lauf 14:01** (nach Freigabe des Auftraggebers): Website antwortet (HTTP 200), letzter Start
+  13:09:24 aus `.next-a`. Die letzten 30 Zeilen des Website-Logs zeigen keine Aufräum-Zeile, sondern sechs Pool-Fehler
+  „Event-Pool nicht ladbar (… statement timeout)“ – Zeitüberschreitungen der Datenbank, Zeitpunkt unbekannt (Next schreibt
+  keine Uhrzeit), nach 13:09. Gegenprobe 14:02: Startseite, `/heute`, `/ausblick`, `/entdecken` und eine Event-Seite 200
+  ohne Beispiel-Events, gespeicherte Seiten `STALE`, drei Abfragen der Events direkt bei Supabase 0,14–0,19 s – also
+  vorübergehend; E16 hat gegriffen (Event-Seiten werfen, gespeicherte Fassung bleibt). Ursache nicht geklärt (möglich:
+  gleichzeitige Arbeit an der Tabelle `events` aus einer anderen Sitzung). Das Aufräumen greift nicht auf die Datenbank
+  zu. Damit Aufräumläufe und Pool-Fehler künftig sichtbar sind: `diagnose.yml` zeigt zusätzlich die letzten zehn
+  „Seiten-Speicher“-Zeilen mit Zeilennummer, die Zahl der Pool-Fehler und die Zeilenzahl des Logs (nur lesen).
