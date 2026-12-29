@@ -825,7 +825,7 @@ Je umgestellter Gruppe, live:
   Next-Update an; Rückweg eine Zeile in `next.config.ts`.
 - **Erfolg hängt auch von Google ab:** Google erhöht die Crawl-Rate nur langsam; Erfolgsmessung nach 2–3 Wochen.
 
-## 9. Etappe A2 – Aufräumen des Seiten-Speichers (Vorschlag 29.12.2026, nicht freigegeben)
+## 9. Etappe A2 – Aufräumen des Seiten-Speichers (vom Auftraggeber freigegeben 29.12.2026, vor Cursor-Prüfung)
 
 **Anlass:** Befund L3. Der aktive Build-Ordner wuchs in sechs Tagen auf 3,5 GB, weil jede abgerufene Event-Adresse
 gespeichert wird (13.682 in der Datenbank, Crawler rufen auch vergangene ab). Next räumt den Seitenordner nie auf:
@@ -905,9 +905,9 @@ inaktiver Ordner nach jedem Deploy ≈ 0,5 GB statt bis zu 3,5 GB, zusammen unte
   Auftraggebers).
 
 **Fragen an den Auftraggeber:**
-- **Q-A2-1:** R2 mit 7 Tagen? Kürzer (3 Tage) spart mehr Platz, macht aber mehr Seiten beim seltenen Abruf langsam.
+- **Q-A2-1 (entschieden 29.12.: 7 Tage):** R2 mit 7 Tagen? Kürzer (3 Tage) spart mehr Platz, macht aber mehr Seiten beim seltenen Abruf langsam.
   Länger (14 Tage) entspricht R3 und spart kaum etwas über R1 hinaus.
-- **Q-A2-2:** E20 (inaktiven Ordner nach dem Deploy leeren) mitbauen? Empfehlung ja: Es ist der größte einzelne
+- **Q-A2-2 (entschieden 29.12.: ja):** E20 (inaktiven Ordner nach dem Deploy leeren) mitbauen? Empfehlung ja: Es ist der größte einzelne
   Gewinn und der Ordner bleibt ein gültiger Rückfall.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan, Runde 1)
@@ -2077,3 +2077,5 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-
 - **29.12.2026 – Abschnitt 9 (Etappe A2, Aufräumen des Seiten-Speichers) als Vorschlag ergänzt** auf Wunsch des
   Auftraggebers („direkt eine Aufräumlogik integrieren, damit wir das Projekt sauber abschließen“; ≈ 20 GB frei, kein
   akuter Platzmangel). E17–E21, Fragen Q-A2-1/Q-A2-2, Cursor-Prüfauftrag Anhang V. Nicht freigegeben, nichts gebaut.
+- **29.12.2026 – Etappe A2 vom Auftraggeber freigegeben** (R2 7 Tage, E20 mit), „aber bitte Prompt für Cursor-Prüfung“:
+  Planprüfung nach Anhang V vor dem Bau.
