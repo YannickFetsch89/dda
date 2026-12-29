@@ -2,7 +2,13 @@
 
 **Stand:** F1–F3 am 23.12.2026 vom Auftraggeber wie vorgeschlagen entschieden; Schritte ausgearbeitet (Abschnitt 3).
 Cursor-Prüfung des Plans 23.12. „baufertig: nein“ (7 Befunde, Anhang C), am 29.12. eingearbeitet; **Nachprüfung
-29.12. „baufertig: ja“** (Befunde 8–9 niedrig, eingearbeitet). Bau wartet auf den Start durch den Auftraggeber. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
+29.12. „baufertig: ja“** (Befunde 8–9 niedrig, eingearbeitet). Bau am 29.12. gestartet: **Schritt 1 (GHH) gebaut**,
+Cursor-Prüfung „pushfähig: ja“ (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt1-2026-12-29.md`; Befund niedrig
+– Test für `scrape()` – behoben). **Schritt 2 (Goethe) gebaut**, Cursor „pushfähig: ja“
+(`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt2-2026-12-29.md`; Befund niedrig – Speichertest – behoben).
+**Schritt 3 (Hombroich) gebaut**, Cursor „pushfähig: ja“
+(`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt3-2026-12-29.md`; Befund niedrig – Wiederauflage – behoben).
+Bau-Notizen Anhang D. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
 (Push = Deploy).
 
 Herkunft: `docs/plan-ausstellungen-2026-12-10.md` (1.2, Q1 ausgelassen) und `docs/plan-scraper-nachlauf-2026-12-22.md`
@@ -182,8 +188,27 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 | P2 Nachprüfung (29.12., „baufertig: ja“) | 8 | niedrig | Hombroich: Öffnungstage vor heute fallen im Leser weg, Beginn wird Fensterrand | Schritt 3: vergangene Öffnungstage zählen, Fenster erst für die fertige Zeile; Test |
 | P2 | 9 | niedrig | „Eröffnung des Projektes …“ ohne Datum | Schritt 3: nur Form mit Tag und Monat; Gegenfall im Test |
 
+## Anhang D: Bau-Notizen (Abweichungen und Befunde beim Bau)
+
+| Nr. | Schritt | Notiz |
+|---|---|---|
+| D1 | 1 GHH | Liste `g-h-h.de/ausstellung` am 29.12.: 3 Ausstellungen (Taras Polataiko 20.11.–29.01., Diary. Sammlung neu entdeckt VI. 16.02.–29.03., „Nicht gegeneinander …“ 03.03.–31.03.). Der Titel steht im `header` (`h2`); der Untertitel `h3` ist in der Liste abgeschnitten („Artist Choice: Thomas…“) und wird nicht angehängt – Titel = `h2` wie bei den Terminen. Einträge ohne `dateEnd` oder mit Ende ≤ Beginn werden ausgelassen und gezählt (Plan: „Sammlung/Archiv ohne Laufzeit“). Liste nicht erreichbar → Warnung, nur Termine. |
+| D2 | 1 GHH | E2 bestätigt: Monatsseite Februar führt „Ausstellungseröffnung: Diary.“ (15.02., 19:00) – bisher von `_NICHT_TERMIN` verworfen, jetzt Termin. Fixtures `tests/fixtures/ghh_ausstellung_2026-12-29.html`, `ghh_monat_februar_2026-12-29.html` (nur `<main>`). |
+| D3 | 1 GHH, E3 | VisitDüsseldorf führt Taras Polataiko als Laufzeit 19.11.–29.01. (Titel „Taras Polataiko«. Auf der Suche nach dem alten Czernowitz“, Ort „Stiftung Gerhart-Hauptmann-Haus“). `deduplizieren`/`bester_treffer` führen sie nicht mit der Hauszeile (Beginn 20.11.) zusammen → nach E3 einmalige Aufräum-SQL in Schritt 5 (Visit-Zeile ausblenden + 301 auf die Hauszeile). Die ausgeblendete Zeile fängt spätere Visit-Läufe ab (Schritt 1 findet sie, blendet nicht ein). Dazu 13 Rausgegangen- und 3 Kulturportal-Tageszeilen (E3b). |
+| D4 | 2 Goethe | Liste am 29.12.: 2 Ausstellungen – „Sonderausstellung "Aus dem Schatten"“ 03.06.2026–30.04.2027 (Beginn vor heute, Eröffnung 19:00 → uhrzeit None) und Ruth Weber „SOUVENIR …“ 13.12.2026–07.02.2027; 4 Termine, darunter 2 Führungen „Ruth Weber führt durch ihre Ausstellung …“ (bleiben Termine). Titel wie bisher aus der Liste (mit „Sonderausstellung“ davor). Bild: `og:image` der Detailseite, nur `goethe-museum.de` (E5), höchstens 5 je Lauf; nicht erreichbar → ohne Bild. Fixtures `goethe_museum_kalender_2026-12-29.html`, `goethe_museum_detail_*_2026-12-29.html` (nur `og:image`). |
+| D5 | 2 Goethe, E3 | VisitDüsseldorf „Ruth Weber: Souvenir - Objekte zu Goethe“ 13.12.–07.02. (Ort „Goethe-Museum/Schloss Jägerhof“) hat denselben Beginn: `deduplizieren` macht im Lauf eine Zeile (Quelle Goethe-Museum), beim Speichern trifft `bester_treffer` die gespeicherte Visit-Zeile → Hauszeile übernimmt sie (Rang HAUS, Slug bleibt). **Keine E3-SQL für Goethe.** E3b (Rausgegangen-Tageszeile 30.12.) bleibt für Schritt 5. Im Bestand steht außerdem eine Zeile 31.01. 12:00 „Ruth Weber: Souvenir - Objekte zu Goethe“ mit Quelle Goethe-Museum (Führung, deren Visit-Kopie den Titel lieferte) – Termin, unverändert. |
+| D6 | 3 Hombroich | Abfrage `categories=20` ab heute − 180 Tage am 29.12.: 512 Öffnungstage, 11 Seiten (≈ 22 s mehr je Lauf), `next_rest_url` fehlt auf der letzten Seite. Ergebnis: „Was Jetzt Ist – 30 Jahre Raketenstation Hombroich“ und „if the balloon went up …“ 06.09.2026–04.04.2027, „Wachhaus #24: Lillith Sachsenhauser“ 10.01.–28.02.2027 (alle Raketenstation, ohne Uhrzeit). Wachhaus #23 endete am 27.12. (fällt weg), „Frauen – 10 Jahre Skulpturenhalle“ ist ein fremdes Haus. **Abweichung:** Wachhaus #22 stand unter zwei Slugs (`…-faessle`, `…-faessle-2`) mit gleichem Titel – gruppiert wird je Slug, danach werden Slugs mit gleichem Titel + Ort zusammengeführt, wenn sich ihre Öffnungstage überschneiden oder höchstens 7 Tage auseinanderliegen (frühester Slug liefert den Link; eine spätere Wiederauflage bleibt eigene Zeile, Cursor Schritt 3), sonst zwei Zeilen mit gleichem Titel, Beginn und Ort (Unique-Schlüssel). `quelle_url` = `/event/<slug>/` (leitet per 302 auf die Serienseite `/de/serien/<slug>/`). Bild `image.url` nur von inselhombroich.de. Im Bestand keine dieser Ausstellungen → kein E3. Ein einzelner Timeout der ersten Seite kam beim Bau einmal vor → in diesem Fall liefert der Lauf keine Ausstellungen (Warnung „Insel Hombroich unvollständig“), die Termine laufen weiter. |
+| D7 | 3 Hombroich | Eröffnungsformen am 29.12.: „Eröffnung: 6. September 2026“, „Eröffnung: 6. September“, „Eröffnung am 10. Januar, 16 Uhr“, „Eröffnung am 19. April“ (Vom Sperrgebiet, frühester gesehener Öffnungstag 04.07. → Beginn 19.04.2026). Gegenfälle bei „Was Jetzt Ist“: „Eröffnung des Projektes …“, „Eröffnung von Wachhaus #22 …“, „Eröffnung der Ausstellung …“ – zählen nicht. Weiche Trennstriche (U+00AD) im Text werden vorher entfernt. Fixture `tests/fixtures/insel_hombroich_ausstellungen_s1.json`/`_s2.json` (je Ausstellung erste/letzte zwei Öffnungstage, Beschreibung auf die Eröffnungssätze gekürzt). |
+
 ## Historie
 - 22.12.2026: Schritt 0 (Abfrage je Haus, robots/Crawl-delay eingehalten, 3–6 Anfragen je Haus); Entwurf mit F1–F3.
 - 23.12.2026: F1–F3 vom Auftraggeber wie vorgeschlagen entschieden; E1–E5 und Schritte 1–5 ausgearbeitet; Cursor-Prüfung des Plans offen.
 - 29.12.2026: Cursor-Plan-Prüfung (23.12.) „baufertig: nein“, Befunde 1–7 eingearbeitet (Anhang C); Nachprüfung offen.
 - 29.12.2026: Cursor-Nachprüfung „baufertig: ja“, Befunde 8–9 (niedrig) eingearbeitet. Bau nach Start durch den Auftraggeber.
+- 29.12.2026: Bau gestartet. Schritt 1 (Gerhart-Hauptmann-Haus) gebaut: Liste `/ausstellung`, `_NICHT_TERMIN` ohne „ausstellung“, Tests mit Gegenprobe (Anhang D, D1–D3). Cursor-Prüfung offen.
+- 29.12.2026: Cursor-Prüfung Schritt 1 „pushfähig: ja“; Befund (niedrig, `scrape()` ohne Test) mit `ScrapeTest` (Liste erreichbar/nicht erreichbar) behoben.
+- 29.12.2026: Schritt 2 (Goethe-Museum) gebaut: Zeiträume werden Laufzeiten (uhrzeit None, Fenster E1), Bild aus `og:image`; E3 Ruth Weber greift über `deduplizieren`/`bester_treffer` (D4–D5). Cursor-Prüfung offen.
+- 29.12.2026: Cursor-Prüfung Schritt 2 „pushfähig: ja“; Befund (niedrig, Übernahme der Visit-Zeile nur in `deduplizieren` getestet) mit Speichertest (FakeDb, zwei Läufe) behoben.
+- 29.12.2026: Schritt 3 (Insel Hombroich) gebaut: Abfrage Kategorie 20 mit Vollständigkeitsprüfung, Beginn aus „Eröffnung am|: …“, Gruppierung nach Titel + Ort (D6–D7). Cursor-Prüfung offen.
+- 29.12.2026: Cursor-Prüfung Schritt 3 „pushfähig: ja“; Befund (niedrig, Wiederauflage mit gleichem Titel würde verbunden) behoben: Slugs werden nur bei überschneidenden Öffnungstagen (Lücke ≤ 7 Tage) zusammengeführt (D6), Test mit Gegenprobe.
+- 29.12.2026: Cursor-Gesamtprüfung Schritte 1–3 + Reihen (`docs/cursor-pruefung-gesamt-haeuser-2-und-reihen-2026-12-29.md`) „pushfähig: ja“; Befund (niedrig, Modulkopf Hombroich ohne D6) behoben. Hinweis für Schritt 5: Rausgegangen-Zeile Ruth Weber 30.12. hat anderen `titel_norm` (trifft `_titel_passt`, nicht `spannen_treffer`) – Teil 1 der Aufräum-SQL muss jedes Paar zeigen.
