@@ -304,3 +304,234 @@ Extras und in der Magazin-Abfrage nicht greifen (B7), das Hash-Verfahren Python/
 festgelegt (B3), die Kennungsregel ist unscharf (B4), und Spielplätze brauchen Kennung, Place-ID
 und einen einzigen Erneuerungsweg (B5). Nach Einarbeitung von B1–B8 und B10 in den Plan: erneut
 prüfen, dann bauen.
+
+## Nachprüfung (Fassung 3)
+
+Grundlage: Plan Fassung 3 inkl. Historie und Nachtrag (F1–F6 entschieden), dieser Bericht B1–B13,
+Code unverändert. Kein Code geändert.
+
+### 1. Befunde B1–B13
+
+| Befund | Stand in Fassung 3 |
+|---|---|
+| B1 Admin-SQL | gelöst im Plan: Route lädt selbst, SQL nimmt `abdruck` (S2). Umsetzung steht aus. |
+| B2 ein Bauer | gelöst im Plan: `google_foto_eintrag`, Schreibstellen-Test inkl. SQL. `foto_schreiben`/`FELDER` nicht mehr namentlich, aber über den Bauer abgedeckt. |
+| B3 Python vs. sharp | gelöst als eigenes Verfahren v2 mit Tor-Test; Restlücken siehe N6. |
+| B4 Kennungsregel | gelöst: Kennung fehlt in der Liste → Markierung, kein Raten (Abschnitt 3 Regel 2). |
+| B5 Spielplätze | im Plan gelöst (Rollen, Place-ID-Quelle, `namen_erneuern_ort` entfällt). Admin-Kandidaten und S5c-Indizes siehe N8, N12. |
+| B6 Takt/Deckel | überholt durch F1/F2 (täglich, kein Monatsdeckel). Neue Lücken N4, N5. |
+| B7 Anzeige | im Plan: `foto_neu_waehlen` in `EXTRAS_FELDER` und Magazin, Schalter, 404 ohne Google. Widerspruch Übergangsfrist vs. `ortBildUrl` siehe N2. |
+| B8 S3 | im Plan: neu zählen, Namens-Bedingung, Place-ID. Kostenobergrenze und Notbremse siehe N4. |
+| B9 Recht | als F6 geführt und vom Auftraggeber entschieden. Kein neuer Rechtsbefund. |
+| B10 Schalter/Tests/Rückweg | weitgehend: Schalter S5/S5b, Testliste. Lücken N3, N11, N13. |
+| B11 Nicht-Schreiber | gelöst. |
+| B12 neu bauen | gelöst. |
+| B13 lastmod | S7 im Plan. Reihenfolge und `foto_neu_waehlen` siehe N10. Historie zu B6 nennt noch den wöchentlichen Takt; maßgeblich ist Fassung 3. |
+
+### 2. Verfahren v2
+
+Die Schritte 1–5 sind so weit festgelegt, dass Python und TypeScript dieselbe Rechnung schreiben
+können: 400 px, RGB ohne Drehung (sharp `autoOrient` ist standardmäßig aus; Pillow dreht nicht
+von selbst), feste Graustufenformel, ganzzahlige Zellgrenzen, Vergleich `>`. Hochformat strecken
+ist klar.
+
+Nicht eindeutig genug für das Tor „0 Bit, höchstens 2“:
+
+- Bit-Packung nach hex (Reihenfolge der 256 Bits, erstes Byte) fehlt.
+- Leere Zelle, wenn eine Kante kürzer als 17 bzw. 16 ist: Abbruch oder Sonderfall?
+- Mittelwert: Summe/Anzahl als float, oder vorher runden?
+- sharp wendet ohne `ignoreIcc` ein ICC-Profil an; Pillow tut das beim bloßen `convert("RGB")` nicht. JPEG von Google ist meist ohne Profil, die 20 Testbilder aus `web/public/ort-bilder/` können eins haben.
+
+Das Tor fängt Abweichungen, ersetzt aber die fehlende Festlegung nicht (N6).
+
+### 3. Neu seit Fassung 2 – Kurzbefund
+
+**Täglicher Lauf.** Fälligkeit nach `name_datum` (7 Tage) und Alarm ab 12 Tagen passen zur beobachteten Haltbarkeit (~14 Tage noch gültig, ≥ 19 tot). `laufwoche`, Deckel, `startpunkt`, `vergleiche_erlaubt` können entfallen; die Tests in `tests/test_google_fotos_erneuern.py` (Zeilen 169–202) müssen mit. Der Workflow braucht Cron täglich, SMTP für Mails und 60 Minuten Timeout. `--zeitplan` darf nicht mehr in „Zwischenwochen“ enden.
+
+**Notbremse / Alarme / Supabase.** 3.000 `/media` je Lauf sind als Notbremse verständlich, kollidieren aber mit S3 (N4). Systemalarme sofort an `hallo@diesdas.events` passen zum vorhandenen SMTP-Weg (`pipeline/lauf_warnungen.py`, `pipeline/geburtstag_mails.py`); der Foto-Workflow hat diese Secrets heute nicht. Optionaler Anstoß nach Vorbild `database/waechter_anstoss_2026-12-11.sql` ist machbar (gleiches Token mit Actions-Recht), braucht aber eigene SQL, Herzschlag des Foto-Jobs und die Workflow-Datei `google-fotos.yml` statt `waechter.yml`. „Letzter erfolgreicher Lauf älter als 2 Tage“ ist bei täglichem Soll richtig.
+
+**Massen-Schutz > 5 %.** Sinnvoll gegen ein geändertes `googleMapsUri`-Format. Offen: Nenner (Bilder mit Kennung), Schwelle bei kleinen Mengen, Zusammenspiel mit der Notbremse, wenn die Abdruck-Suche viele `/media` braucht (N7).
+
+**Übergangsfrist.** Fachlich stimmig: zuletzt eingetragener Name bleibt ein Places-Name. Die Website-Route darf die Markierung nicht in die DB schreiben (öffentliche Route, heute nur Cache-Tag). Der Plan sagt das Gegenteil (N1). Folge für die Anzeige: N2.
+
+**Wochenmail / Admin.** Empfänger und SMTP-Weg passen. `fotoMarkierungen` kennt nur `titel`|`zweit`; Cockpit und Listen-API lesen keine `bilder_weitere`-Namen. Rollen `weitere:n` brauchen neue Felder (N8).
+
+**S5b.** Cache heute über die Argumente von `bildQuelle` (Slug, eigener Pfad bzw. **Name**). Nur den Kommentar „Schlüssel = Kennung“ zu ändern reicht nicht (N3). `?v=` bleibt draußen, die Sicherung gegen erzwungene Abrufe bleibt, wenn der Cache-Schlüssel weiter aus Serverdaten kommt, nicht aus der URL. Ohne Kennung: Name wie heute. `?bild=zweit` braucht die Kennung aus `bild_zweit.google_foto` (`zweitBildQuelle` liefert sie heute nicht). Clubs, Spielplätze, Weihnachtsmärkte laufen durch dieselbe Route und dieselben Lader (`SPALTEN_MIT_EXTRAS` / `normalisieren`). Getauschtes Foto: neue Kennung → neuer Eintrag, sofern die Kennung wirklich im Cache-Schlüssel steckt und nicht weiter der Name.
+
+**Abdruck intern.** `normalisieren` allein reicht nicht (N9).
+
+**S5c / S5d.** S5c nennt nicht `google_fotos_auswahl.py` und `restaurant_bilder_auswahl.py`; die Restaurant-Auswahl sortiert Inhaberfotos schon (`ist_inhaber`). Spielplatz-Pflege koppelt die Anzeige- an die Speicher-Indizes. S5d: `googleMapsUri` wird heute nach dem Auslesen der Kennung verworfen; Karten und Magazin zeigen den Nachweis oft ohne Link (N14, N15).
+
+**F1 / S7.** SKU-Zuordnung stimmt mit der globalen Preisliste (Stand 16.12.2026): Feld `photos` = Place Details Essentials (IDs Only), unbegrenzt frei; `/media` = Place Details Photos, 1.000 frei, dann 7 $/1.000. Das Mengengerüst 1.900 Bilder widerspricht Abschnitt 5 (1.117). S7 ist nötig, sonst macht der tägliche Namenswechsel die Sitemap täglich „frisch“; S7 muss vor dem ersten solchen Schreib-Lauf live sein (N10).
+
+### Neue Befunde
+
+### N1 · hoch · S5 Zeilen 187–188 · `/ort-foto` soll die Markierung in die Datenbank schreiben
+
+Plan: Lehnt Google den Namen ab, setzt `/ort-foto` den Grund auf „lädt nicht mehr“ (wie
+`adresseVerwerfen`). Die Route hat heute nur den Lese-Client über `ortLaden` und verwirft höchstens
+den Next-Cache (`route.ts` Zeilen 31–37, 131–132). Ein Schreibzugriff von der öffentlichen
+Bildroute wäre ein neuer Schreibweg, ohne Admin-Sitzung, und widerspricht der Frage, wie das ohne
+DB-Schreiben der Website geht.
+
+Ohne DB-Schreiben: Die Route antwortet weiter 404; `BildImg` zeigt den Ersatz. „Lädt nicht mehr“
+setzt nur der tägliche Job, wenn er den noch gespeicherten Namen per `/media` prüft (diese Abrufe
+in die Notbremse). Bis zum nächsten Lauf bleibt die Seite beim heutigen Kaputt-Pfad.
+
+Vorschlag: `/ort-foto` schreibt nicht. Job prüft markierte Übergangs-Namen und setzt den Grund.
+S5-Text und Abnahme daran anpassen.
+
+### N2 · hoch · Abschnitt 3 Regel 2 vs. S5 · Übergangsfrist und `ortBildUrl` widersprechen sich
+
+Regel 2: Foto „nicht mehr unter den 10“ bleibt sichtbar, solange der Name lädt. S5: `ortBildUrl` /
+`ortZweitBildUrl` geben null, sobald eine Markierung „lädt nicht mehr“ gilt. Unklar bleibt, was
+`ortBildUrl` bei Grund „nicht mehr unter den 10“ liefert. Null würde die Übergangsfrist aufheben;
+die heutige URL würde weiter `/ort-foto` anfragen – richtig für die Frist, aber nur zusammen mit N1.
+
+Vorschlag: Bei „nicht mehr unter den 10“ weiter die `/ort-foto`-URL; null erst bei „lädt nicht mehr“
+(und „keine Place-ID“, falls die Seite kein Google-Foto mehr zeigen soll). Schalter
+`FOTO_MARKIERUNG_AUSBLENDEN` gilt für den Null-Fall.
+
+### N3 · hoch · S5b / `bildQuelle` · Cache-Schlüssel ist heute der Funktionsaufruf mit dem Namen
+
+`bildQuelle` ist `"use cache"`; Next nimmt die Argumente in den Schlüssel. Heute:
+`bildQuelle(slug, eigenes, kennung.google, …)` mit dem Foto-**Namen** (`route.ts` Zeilen 99–106,
+125–126). Ein neuer Name erzeugt schon deshalb einen neuen Eintrag. Steht die Kennung nur im
+Kommentar und der Name bleibt Argument, spart S5b nichts. Der Google-Abruf braucht weiter den
+aktuellen Namen, darf ihn aber nicht zum Cache-Schlüssel machen (sonst wäre der Schlüssel wieder
+der Name). Frischen Namen aus der DB lesen, Schlüssel = Kennung (sonst Name), Abruf mit dem
+gelesenen Namen. `?v=` weiter ignorieren. `zweitBildQuelle` muss die Kennung mitliefern. Eigenes
+`bild_url` bleibt Schlüssel = Adresse. Tests: gleicher Eintrag bei neuem Namen und gleicher Kennung;
+neuer Eintrag bei anderer Kennung; kein neuer Eintrag durch `?v=` oder fremde Query.
+
+### N4 · hoch · S3 / F1 / Notbremse · Erstbefüllung kann an 3.000 Abrufen scheitern
+
+F1: Erstbefüllung 2.500, höchstens 5.000 `/media`. S4: Notbremse 3.000 je Lauf, dann Abbruch.
+S3 soll direkt nach S2 laufen und dieselbe Variable `GOOGLE_FOTOS_ERNEUERN` nutzen. Liegt die
+Bremse auch auf S3, bricht der Lauf in der oberen F1-Spanne ab. S3 braucht eine eigene Obergrenze
+(die neu gezählte F1-Zahl) oder mehrere Läufe mit Fortschritt. Die 3.500 `/media` für die
+Spielplatz-Auswahl in F1 gehören nicht zu S3; im Plan trennen.
+
+### N5 · mittel · S4 / Workflow · SMTP, Cron, `--zeitplan`, Probe ohne `/media`
+
+`.github/workflows/google-fotos.yml` hat weder SMTP-Secrets noch einen täglichen Cron (heute
+Montag). Ohne SMTP gibt es weder Wochenmail noch Sofortalarm. `--zeitplan` beendet heute
+Nicht-Laufwochen sofort (`google_fotos_erneuern.py` Zeilen 422–424). Probe ohne `--schreiben`
+darf weiter keine `/media` kosten, sonst umgeht ein manueller Start die alte Deckellogik ohne
+Ersatz außer der Notbremse. Schreibende manuelle Starts: Bildvergleich erlauben ist gewollt (F1),
+die Notbremse muss dann greifen. Tests für `laufwoche`/`deckel_je_lauf`/`vergleiche_erlaubt`
+ersetzen.
+
+### N6 · mittel · Abschnitt 4 · v2 nicht in allen Punkten eindeutig
+
+Siehe Abschnitt 2 dieser Nachprüfung. Zusätzlich festlegen: hex-Packung, leere Zellen, Mittelwert,
+`ignoreIcc: true` bzw. gleiches Farbverhalten, und dass `maxWidthPx=400` die Breite deckelt, die
+Höhe aber mitkommt (Hochformat). Tor-Testbilder ohne EXIF-Sonderweg lassen.
+
+### N7 · mittel · Massen-Schutz · Nenner, kleine Mengen, Notbremse
+
+„Mehr als 5 % der Bilder mit Kennung“: 5 % von 20 Bildern sind 1 – ein Ort ohne Treffer könnte
+schon auslösen oder, je nach Rundung, nie. Abdruck-Suche für alle Verdachtsfälle kann die
+Notbremse reißen; dann Abbruch mit Alarm, nichts halb markieren. Nach S3 haben fast alle Bilder
+eine Kennung; der Schutz gilt ab dann. Regel im Plan mit Mindestanzahl und Verhalten bei
+Notbremse ergänzen.
+
+### N8 · mittel · S4/S5 / Admin · Rollen `weitere:n` fehlen in den Lesewegen
+
+`fotoMarkierungen` iteriert nur `titel` und `zweit` (`web/lib/admin/orte.ts` Zeilen 261–285).
+Liste und Cockpit laden `zweit_name`, nicht `bilder_weitere`
+(`web/app/api/admin/orte/route.ts` Zeile 16, `cockpit.ts` Zeile 146). Ohne diese Namen gilt eine
+Zusatz-Markierung nicht als offen. Wochenmail und Übersicht „Zusatz n“ brauchen dieselben Felder.
+
+### N9 · mittel · S5 „Abdruck bleibt intern“ · `normalisieren` allein reicht nicht
+
+`google_foto` steht vollständig in `EXTRAS_FELDER` (`web/lib/orte.ts` Zeile 27); PostgREST liefert
+das ganze Objekt. `normalisieren` (Zeilen 94–97) kann `abdruck` und `name_datum` streichen, bevor
+Seiten `DddOrt` sehen. Daneben:
+
+- Magazin baut `extras` selbst und setzt `google_foto` ungefiltert
+  (`web/lib/magazin-daten.ts` Zeilen 282–300).
+- `/ort-foto` und `ortBildUrl` brauchen weiter `name` und für S5b `kennung`, nicht den Abdruck.
+- Admin-GET liefert `google_foto` an die Admin-Oberfläche (Zeile 36) – intern vertretbar, der
+  Abdruck muss nicht in den Browser.
+- RLS `orte_lesen`: SELECT für aktive Zeilen inkl. `extras` (`database/schema_orte.sql` Zeilen
+  65–67). Wer den anon-Key und die Projekt-URL kennt, kann `extras` lesen, heute schon inkl.
+  Foto-Name. Der Abdruck wäre dort ebenso lesbar. Social liest nur `id, instagram`.
+
+Vorschlag: dieselbe Streichfunktion in `normalisieren` und in der Magazin-Abbildung; Admin-JSON
+ohne `abdruck`/`name_datum`. Öffentliches RLS als bekanntes Restrisiko benennen (wie beim
+Foto-Namen) oder eine View ohne diese Felder – im Plan entscheiden.
+
+### N10 · mittel · Reihenfolge S3 / S4 / S7 · lastmod und Cache
+
+S3 direkt nach dem Deploy von S2 ist richtig (Namen laufen ab). S7 muss **vor** dem ersten
+Schreib-Lauf von S3 oder S4 ausgeführt sein, sonst setzt schon S3 und danach jeder tägliche
+Namenswechsel `inhalt_geaendert_am`. Der Sitemap-Test verlangt jedes neue `EXTRAS_FELDER`-Feld
+im Trigger oder in `ausgenommen` (`web/tests/sitemap-zuordnung.test.ts` Zeilen 182–183);
+`foto_neu_waehlen` gehört in `ausgenommen`, wie der Plan sagt. S5b sollte live sein, bevor der
+tägliche Job Namen wechselt, sonst zahlt die Website weiter `/media` je neuem Namen (F1
+≈ 2.000 Website-Abrufe gilt nur mit S5b). S5 vor oder mit dem ersten Lauf, der massenhaft
+markiert, sonst bleiben kaputte Bilder im alten Pfad.
+
+Vorschlag: Reihenfolge S1 → S2 (inkl. SQL) → S7 → S5b → S5 → S3 → S4 → S6. F4 vor Änderungen
+an `scraper/spielplaetze/*`.
+
+### N11 · mittel · S4 optionaler Anstoß · Herzschlag fehlt
+
+`waechter_anstoss_2026-12-11.sql` schreibt Prüfungen und stößt `waechter.yml` auf dem Hauptbranch
+an (Zeilen 216–217). Der Foto-Job hinterlässt keinen Laufsatz in der DB. Ohne Tabelle oder Feld
+„letzter erfolgreicher Foto-Lauf“ kann Supabase die 2-Tage-Regel nicht prüfen. Eigene SQL, nicht
+die Wächter-Datei umbiegen. Token darf weiter nur Actions dieses Repos. Solange der Anstoß
+optional bleibt, Alarm „Name zu alt“ als Pflicht behalten.
+
+### N12 · mittel · S2 Admin / Spielplätze · Kandidaten-Route kennt nur `google_place_id`
+
+`web/app/api/admin/orte/[id]/google-fotos/route.ts` Zeilen 14–19 liest die Spalte
+`google_place_id`. Spielplätze speichern die Place-ID unter `extras.spielplatz.google.place_id`
+(`pflege.py` Zeilen 302–303). Ohne Fallback kann der Admin Spielplatz-Fotos nicht wählen und S5c
+dort nicht greifen. S2/S5 nennt die Admin-Bildwahl für Spielplätze, die Route nicht.
+
+### N13 · gering · Tests und Rückweg unvollständig gegenüber Fassung 3
+
+In der Abnahme fehlen: Job setzt „lädt nicht mehr“ ohne Website-Schreiben; `ortBildUrl` während
+der Übergangsfrist; S5b mit `?bild=zweit` und ohne Kennung; Massen-Schutz und Notbremse in einem
+Lauf; Sitemap-`ausgenommen` für `foto_neu_waehlen`; Magazin streicht `abdruck`. Rückweg S5b/S5
+über Schalter ist genannt. Rückweg S7 (Trigger wieder ganzes `google_foto`) fehlt. Täglicher Takt
+braucht keinen eigenen Schalter, wenn F2 gilt; Notaus bleibt `GOOGLE_FOTOS_ERNEUERN`.
+
+### N14 · gering · S5c · fehlende Werkzeuge und Index-Kopplung
+
+`bilder_nachwahl.py` und die Admin-Liste folgen heute der Google-Reihenfolge. Die
+Restaurant-Auswahl sortiert Inhaber schon. `google_fotos_auswahl.py` nicht in der S5c-Liste.
+Spielplatz-`kandidaten_fuer` muss Anzeige und Speichern dieselben Indizes behalten
+(`pflege.py` Zeilen 249–254): Sortierung nur in der Anzeige, nicht in der Indexliste, oder beides
+gleich. `ist_inhaber` wiederverwenden.
+
+### N15 · gering · S5d · `googleMapsUri` wird nicht gespeichert, nicht jeder Nachweis ist ein Link
+
+Job-`foto_info` und Admin-`googleKandidaten` behalten nur die Kennung, nicht die URI
+(`google_fotos_erneuern.py` Zeilen 82–85, `guides.ts` Zeilen 38–45). Ohne gespeicherte URI muss
+S5d den Link aus Kennung plus Place-ID bauen; die Vorlage steht in `foto_kennung.py` Zeile 9.
+Nachweise mit Link heute: `OrtHero`, Club-, Spielplatz-, Weihnachtsmarkt-Detail
+(`ortBildAutorUrl` / `ortZweitNachweis`). Karten zeigen `Foto: …` ohne Link
+(`ort-karten.tsx`, `kneipen-karte.tsx`, `club-karte.tsx`, `wm-karte.tsx`). Magazin ebenso
+(`magazin.tsx` Zeile 62). Spielplatz-Karten ohne Nachweis. Ortsseiten der Spielstätten nutzen
+kein Google-Foto. Plan festlegen: Link nur auf Detail-Nachweisen oder auch auf Karten/Magazin.
+Social-Folien bleiben außen vor.
+
+### N16 · gering · F1 Mengengerüst · 1.900 vs. 1.117
+
+Abschnitt 5 zählt 1.117 Bilder. F1 rechnet mit ca. 1.900 (831 + 350 × 3). Die SKU- und
+Preisangaben stimmen; die laufende Website-Zahl 2.000 `/media` im Monat nur mit S5b und nach
+Abzug anderer Photo-Nutzung desselben Kontos (Admin-Vorschau, Auswahlwerkzeuge). Vor S3 neu
+zählen, F1-Gerüst an Abschnitt 5 anbinden.
+
+### Gesamturteil Nachprüfung
+
+baufähig: **nein**
+
+B1–B13 sind in Fassung 3 weitgehend eingearbeitet oder entschieden. Blockierend bleiben N1
+(`/ort-foto` soll in die DB schreiben), N2 (Übergangsfrist vs. `ortBildUrl`), N3 (S5b wirkt nur,
+wenn der Next-Cache-Schlüssel wirklich die Kennung ist) und N4 (S3 gegen Notbremse 3.000).
+Danach N5–N12 in den Plan, v2 um N6 ergänzen, Reihenfolge S7/S5b vor dem täglichen Schreiben.
+Dann erneut prüfen.

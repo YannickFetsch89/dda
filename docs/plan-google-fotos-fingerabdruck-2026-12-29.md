@@ -1,6 +1,6 @@
 # Plan: Fingerabdruck für jedes Google-Foto (29.12.2026)
 
-Status: **Fassung 3 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
+Status: **Fassung 4 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfung zu Fassung 3 (N1–N16) eingearbeitet. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
 erst nach Freigabe, Schritt für Schritt, mit Cursor-Prüfung vor dem Push.
 Prüfbericht: `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: nein“, B1–B13).
 
@@ -51,14 +51,20 @@ So prüft der Job jedes Bild (Prüfbericht B4):
    Taucht die Kennung in einem späteren Lauf wieder auf, nimmt der Job die Markierung von selbst zurück und trägt den
    neuen Namen ein. Kein Bildvergleich, denn der fände sonst womöglich ein ähnliches, aber anderes Foto desselben Ortes.
    Ein Abdruck-Treffer wird im Bericht als Hinweis genannt, nicht eingetragen.
-   **Massen-Schutz:** Fehlen in einem Lauf bei mehr als 5 % der Bilder mit Kennung die Kennungen (z. B. weil Google das
-   Format von `googleMapsUri` ändert), markiert der Job **nichts**. Er sucht diese Bilder dann über den gespeicherten
-   Abdruck (Regel 3), trägt nur eindeutige Treffer ein, lässt alles andere unverändert und schickt einen Alarm.
+   **Massen-Schutz** (N7): Fehlt in einem Lauf die Kennung bei **mindestens 20 Bildern und mehr als 5 %** der geprüften
+   Bilder mit Kennung (z. B. weil Google das Format von `googleMapsUri` ändert), markiert der Job **nichts**. Er sucht
+   diese Bilder über den gespeicherten Abdruck (Regel 3), trägt nur eindeutige Treffer ein, lässt alles andere
+   unverändert und schickt sofort einen Alarm. Greift dabei die Notbremse, bricht der Lauf ohne weitere Änderungen
+   ab (nichts halb markiert). Der Schutz gilt ab S3, wenn fast alle Bilder eine Kennung haben.
 3. **Keine Kennung gespeichert** (Altbilder, nach S3 nur noch Ausnahmen): Die heutigen Fotos werden geladen und mit dem
    **gespeicherten** Abdruck verglichen. Das alte Foto muss dafür nicht mehr laden. Bei einem eindeutigen Treffer
    werden der neue Name, die Kennung und der Abdruck eingetragen, sonst wird markiert.
-4. **Lädt nicht mehr** (Name abgelaufen oder Foto gelöscht, Grund „lädt nicht mehr“): Website und `/ort-foto` fragen
-   Google für dieses Bild nicht mehr, die Seite zeigt den Ersatz (S5), gewählt wird von Hand im Admin.
+4. **Lädt nicht mehr** (Name abgelaufen oder Foto gelöscht, Grund „lädt nicht mehr“): Diesen Grund setzt **nur der
+   tägliche Job** (N1). Er prüft jedes Bild in der Übergangsfrist mit einem `/media`-Abruf des gespeicherten Namens;
+   diese Abrufe zählen gegen die Notbremse. Die Website schreibt nie in die Datenbank. Ab „lädt nicht mehr“ fragen
+   Website und `/ort-foto` Google für dieses Bild nicht mehr, die Seite zeigt den Ersatz (S5), gewählt wird von Hand
+   im Admin. Bis zum nächsten Lauf liefert `/ort-foto` bei abgelehntem Namen wie heute 404, und `BildImg` zeigt den
+   Ersatz (höchstens etwa einen Tag).
 
 **Google-Fotos werden weiterhin nirgends gespeichert.** Bewusst nicht gebaut wird eine Bildkopie als Ersatzanzeige
 (Vorschlag des Auftraggebers vom 29.12.): Ist ein Foto bei Google weg, hat es oft der Urheber gelöscht, dann dürfen
@@ -71,17 +77,24 @@ nicht auf die Standard-Skalierung von Pillow bzw. sharp, weil Graustufenformel u
 
 1. **Abruf:** `/media` mit `maxWidthPx=400`, überall, auch im Admin (die 640-px-Vorschau des Admins bleibt nur
    Anzeige).
-2. **Dekodieren** zu RGB-Rohpixeln, ohne EXIF-Drehung in beiden: Pillow `convert("RGB")`, sharp
-   `.removeAlpha().raw()`, ohne `.rotate()`.
+   `maxWidthPx` begrenzt die Breite, die Höhe ergibt sich aus dem Seitenverhältnis (Hochformat bleibt hoch).
+2. **Dekodieren** zu RGB-Rohpixeln, ohne EXIF-Drehung und **ohne Farbprofil** in beiden: Pillow `convert("RGB")` ohne
+   ImageCms, sharp mit `ignoreIcc` (bzw. gleichwertig) und `.removeAlpha().raw()`, ohne `.rotate()`/`autoOrient`.
 3. **Graustufe** je Pixel `0,299 R + 0,587 G + 0,114 B` als Fließkommazahl.
 4. **Flächenmittel** auf ein Raster von 17 × 16 Zellen. Die Zellgrenzen werden ganzzahlig gerechnet, Spalte i deckt
-   `floor(i·W/17)` bis `floor((i+1)·W/17)` ab, Zeilen ebenso mit 16. Bei Hochformat wird gestreckt, nicht beschnitten.
-5. **256 Bit:** Zelle(r, c) > Zelle(r, c+1). Gespeichert wird das als 64 Zeichen hex, Feld
-   `google_foto.abdruck = {v: 2, hex}`.
+   die Pixel `floor(i·W/17)` bis ausschließlich `floor((i+1)·W/17)` ab, Zeilen ebenso mit 16. Mittel = Summe / Anzahl
+   als Fließkommazahl (doppelte Genauigkeit), **ohne Runden**. Bei Hochformat wird gestreckt, nicht beschnitten.
+   Ist das Bild schmaler als 17 oder niedriger als 16 Pixel (eine Zelle wäre leer), gibt es **keinen** Abdruck
+   (Fehler „Bild zu klein“, wie „lädt nicht“ behandelt).
+5. **256 Bit:** Bit i = (Zelle(r, c) > Zelle(r, c+1)) mit i = r·16 + c, r = 0…15 (oben nach unten), c = 0…15 (links
+   nach rechts); Gleichstand = 0. **Packung:** je 4 Bit (i, i+1, i+2, i+3) ein Hex-Zeichen, Bit i ist das höchste
+   (Wert 8); 64 Zeichen, Kleinbuchstaben. Feld `google_foto.abdruck = {v: 2, hex}`.
 6. **Vergleich:** Abstand ≤ 24 Bit und Vorsprung ≥ 16 Bit, wie heute.
 
 **Tor vor dem Admin-Umbau (S1):**
-- Feste Testbilder: 20 eigene Fotos aus `web/public/ort-bilder/`, keine Google-Bilder, als 400-px-JPEG.
+- Feste Testbilder: 20 eigene Fotos aus `web/public/ort-bilder/`, keine Google-Bilder, einmalig zu 400-px-JPEG
+  **ohne EXIF und ohne Farbprofil** umgewandelt (`tests/daten/abdruck_v2/`), darunter mindestens 3 Hochformate und
+  1 Panorama.
 - Python erzeugt die erwarteten Abdrücke in `tests/daten/abdruck_v2.json`; Vitest prüft die TypeScript-Fassung
   dagegen. Ziel 0 Bit Abweichung, höchstens 2 Bit wegen JPEG-Dekoder. Scheitert das, wird das Verfahren angepasst,
   bevor S2 weitergeht.
@@ -95,6 +108,9 @@ nicht auf die Standard-Skalierung von Pillow bzw. sharp, weil Graustufenformel u
 | Spielplatz-Titelbilder (Google) | 245 |
 | Spielplatz-Zusatzbilder `bilder_weitere` (Google, bis 4 je Ort) | 41 |
 | **zusammen** | **1.117 Bilder an 777 Orten** |
+
+Das ist der heutige Bestand und die Grundlage für S3. F1 rechnet zusätzlich mit dem Zielbestand von ca. 1.900 Bildern,
+wenn alle 350 Spielplätze im Schnitt 3 Bilder haben (N16).
 
 ## 6. Schritte
 
@@ -133,6 +149,10 @@ Die Liste ist vom Prüfbericht gegen den Code bestätigt.
   (geprüft: `v` = 2, `hex` = 64 Zeichen 0–9a-f). Für ein Google-Bild ist der Abdruck Pflicht. Die Signatur bleibt
   abwärtsverträglich.
 - Lädt das Foto nicht, wird nicht gespeichert; Meldung „Foto lädt gerade nicht, bitte ein anderes wählen“.
+- Die Kandidaten-Route `web/app/api/admin/orte/[id]/google-fotos/route.ts` liest die Place-ID aus der Spalte
+  `google_place_id`, sonst aus `extras.spielplatz.google.place_id` (N12); sonst kann der Admin Spielplatz-Fotos nicht
+  wählen.
+- Admin-Antworten (Orte-GET, Liste, Cockpit) geben `abdruck` und `name_datum` nicht an den Browser (N9).
 
 **Schreibstellen-Test:** Er durchsucht Python, TypeScript und SQL (`database/*.sql`, SQL-Strings in `scraper/`) nach
 Stellen, die `google_foto`, `bild_zweit` oder `bilder_weitere` schreiben. Jede muss über den Baustein gehen oder in
@@ -140,11 +160,14 @@ einer kommentierten Ausnahmeliste stehen, etwa die historischen, schon ausgefüh
 
 ### S3 – Erstbefüllung, einmalig (B5, B8)
 
-Werkzeug `scraper/orte/google_fotos_abdruck_nachtrag.py`. Es macht erst eine Probe; geschrieben wird nur mit
-`--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem Deploy von S2**, damit nicht noch mehr Namen
-ablaufen.
+Werkzeug `scraper/orte/google_fotos_abdruck_nachtrag.py`. Es macht erst eine Probe ohne Bildabrufe; geschrieben wird
+nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem Deploy von S2, S7, S5b und S5**
+(Reihenfolge siehe Abschnitt 6a), damit nicht noch mehr Namen ablaufen.
 
-1. **Neu zählen** und die Obergrenze für Abrufe (F1) gegen die Zählung prüfen.
+1. **Neu zählen** und daraus die **eigene Obergrenze von S3** ableiten (N4): Bilder × 1,5, höchstens 6.000
+   Bildabrufe. Die Notbremse des täglichen Jobs (3.000) gilt für S3 nicht. Das Werkzeug arbeitet **fortsetzbar**:
+   Bilder, die schon einen Abdruck haben, überspringt es, sodass ein abgebrochener Lauf einfach neu gestartet wird.
+   Die Auswahl der neuen Spielplatzbilder (F1, ca. 3.500 Abrufe) gehört nicht zu S3.
 2. **Place-ID** je Ort: die Spalte `google_place_id`, sonst `extras.spielplatz.google.place_id`. Ohne Place-ID wird
    markiert (13 Spielplätze, Grund „keine Place-ID“).
 3. **Je Ort** eine Place-Details-Abfrage (nur Feld `photos`).
@@ -161,21 +184,32 @@ ablaufen.
   vorhandener Abdruck bleibt beim Namenswechsel erhalten.
 - **Rollen:** `titel`, `zweit`, `weitere:0` bis `weitere:3`. Spielplätze kommen dazu (`AUSGESCHLOSSEN` nur noch
   Spielstätten), mit Place-ID wie in S3.
-- **Admin:** `fotoMarkierungen` (`web/lib/admin/orte.ts`) und das Cockpit kennen die neuen Rollen.
+- **Admin** (N8): `fotoMarkierungen` (`web/lib/admin/orte.ts`) kennt die Rollen `weitere:n`; Orte-Liste
+  (`web/app/api/admin/orte/route.ts`) und Cockpit (`web/lib/admin/cockpit.ts`) laden dafür die Namen aus
+  `bilder_weitere`, sonst gilt eine Zusatz-Markierung nicht als offen. Wochenmail und Übersicht nutzen dieselben
+  Felder.
 - **Sicherheitsnetz:** Ein Bild ohne Abdruck (sollte nach S2 nicht entstehen) bekommt sofort einen nachgetragen, das
   steht im Bericht. Diese Abrufe zählen gegen die Notbremse.
 - **Takt täglich (F2, entschieden 29.12.):**
   - Zeitplan täglich (z. B. 04:30 UTC); erneuert werden nur Namen, deren `name_datum` älter als 7 Tage ist (Bilder ohne
     `name_datum`: sofort). Fällt ein Lauf aus (GitHub lässt geplante Läufe oft aus), holt der nächste es nach.
   - `laufwoche()`, `deckel_je_lauf()` und `startpunkt()` entfallen; jeder Lauf bearbeitet alle fälligen Bilder.
-  - Bildvergleiche sind auch bei manuellen Starts erlaubt (`vergleiche_erlaubt` entfällt).
-  - `timeout-minutes` von 30 auf 60, Workflow-Kommentar anpassen.
+    `--zeitplan` beendet den Lauf nicht mehr vorzeitig. Die Tests dazu (`tests/test_google_fotos_erneuern.py`) werden
+    ersetzt (N5).
+  - Bildvergleiche sind bei schreibenden manuellen Starts erlaubt (`vergleiche_erlaubt` entfällt), die Notbremse
+    greift auch dort. Eine **Probe ohne `--schreiben` macht keine Bildabrufe**.
+  - Workflow `.github/workflows/google-fotos.yml`: Cron täglich, `timeout-minutes` von 30 auf 60, SMTP-Secrets wie
+    bei den Lauf-Warnungen (`pipeline/lauf_warnungen.py`) für Wochenmail und Sofortalarme, Kommentar anpassen.
 - **Kein Monatsdeckel mehr (F1, entschieden 29.12.)**, stattdessen eine **Notbremse**: höchstens 3.000 Bildabrufe je
   Lauf (≈ 21 $); wird sie erreicht, bricht der Lauf ab und meldet das. Dazu ein **Budget-Alarm** in der
   Google-Cloud-Konsole (z. B. 60 $/Monat) – richtet der Auftraggeber ein.
-- **Alarm „Name zu alt“:** Ist nach dem Lauf irgendein Name älter als 12 Tage (Lauf ausgefallen, Fehler, Google nicht
-  erreichbar), geht eine Mail raus (F3). Optional stößt Supabase den Job per `workflow_dispatch` an, wenn der letzte
-  erfolgreiche Lauf älter als 2 Tage ist – wie beim Website-Wächter (`database/waechter_anstoss_2026-12-11.sql`).
+- **Alarm „Name zu alt“ (Pflicht):** Ist nach dem Lauf irgendein Name älter als 12 Tage (Lauf ausgefallen, Fehler,
+  Google nicht erreichbar), geht sofort eine Mail raus (F3).
+- **Herzschlag und Anstoß (N11):** Der Job schreibt nach jedem erfolgreichen Lauf Datum und Kennzahlen in eine kleine
+  Tabelle (eigene, wiederholbare SQL, z. B. `job_herzschlag`). Optional prüft Supabase per pg_cron, ob der letzte
+  erfolgreiche Lauf älter als 2 Tage ist, und stößt dann `google-fotos.yml` per `workflow_dispatch` an (eigene SQL nach
+  Vorbild `database/waechter_anstoss_2026-12-11.sql`, dasselbe Token nur mit Actions-Recht für dieses Repo; die
+  Wächter-Datei bleibt unverändert). Der Alarm „Name zu alt“ bleibt auch dann Pflicht.
 
 ### S5 – Anzeige bei Markierung (B7)
 
@@ -184,10 +218,12 @@ ablaufen.
   sichtbaren Inhalt.
 - **Übergangsfrist** (Auftraggeber 29.12.): Ein Bild mit Grund „nicht mehr unter den 10“ wird weiter angezeigt, solange
   sein zuletzt eingetragener Name lädt. Das ist ein noch gültiger Name aus der Places API, keine Kopie und kein Abruf
-  an der API vorbei. Lehnt Google ihn ab, setzt `/ort-foto` den Grund auf „lädt nicht mehr“ (wie heute
-  `adresseVerwerfen`, höchstens 1×/Stunde je Ort).
-- `ortBildUrl` / `ortZweitBildUrl` geben **null** zurück, solange eine Markierung „lädt nicht mehr“ für die Rolle gilt,
-  also der gespeicherte Name noch der markierte ist. Ein eigenes `bild_url` bleibt unberührt.
+  an der API vorbei. `ortBildUrl` / `ortZweitBildUrl` liefern dafür **weiter die normale `/ort-foto`-Adresse** (N2).
+  Den Grund „lädt nicht mehr“ setzt nur der Job (Abschnitt 3, Regel 4, N1); `/ort-foto` schreibt nie in die Datenbank.
+- `ortBildUrl` / `ortZweitBildUrl` geben **null** erst zurück, wenn für die Rolle die Markierung „lädt nicht mehr“
+  gilt (der gespeicherte Name ist noch der markierte); „keine Place-ID“ zählt erst dann, wenn der Job den Namen als
+  „lädt nicht mehr“ geprüft hat. Ein eigenes `bild_url` bleibt unberührt. Schalter `FOTO_MARKIERUNG_AUSBLENDEN` gilt
+  für diesen Null-Fall.
 - `/ort-foto` antwortet bei Markierung „lädt nicht mehr“ ohne Google-Abruf mit 404 (alle Zweige: Orte, Clubs,
   Spielplätze, Weihnachtsmärkte).
 - **Folgen** (laut Prüfbericht bestätigt):
@@ -205,26 +241,42 @@ ablaufen.
   bald enden. Über den vorhandenen Mail-Weg der Lauf-Warnungen.
 - **Admin-Übersicht:** Liste „Foto neu wählen“ (vorhandener Filter und Cockpit) mit Rolle (Titel/Essen/Zusatz n),
   Grund, Datum und „noch sichtbar bis ca.“; ein Klick führt zur Bildwahl. Die Fotos tauscht der Admin zeitnah.
-- **Abdruck bleibt intern:** `google_foto` steht in `EXTRAS_FELDER`; `normalisieren` (`web/lib/orte.ts`) entfernt
-  `abdruck` und `name_datum` aus `google_foto` und `bild_zweit`, damit sie nie in Seiten-Daten oder ans Browser-JSON
-  gelangen. Test dafür.
-- **S5d – Link zum Original (Places-Policy):** Die Policy verlangt, dass Nutzer das einzelne Foto auf Google Maps über
-  `googleMapsUri` aufrufen können. Der Fotonachweis bekommt diesen Link (aus der gespeicherten Kennung bzw. dem
-  mitgespeicherten `googleMapsUri` gebaut); der Link zum Profil des Fotografen bleibt.
+- **Abdruck bleibt intern (N9):** Eine gemeinsame Streichfunktion entfernt `abdruck` und `name_datum` aus
+  `google_foto`, `bild_zweit.google_foto` und `bilder_weitere[].google_foto`. Sie läuft in `normalisieren`
+  (`web/lib/orte.ts`), in der eigenen Abbildung des Magazins (`web/lib/magazin-daten.ts`) und in den Admin-Antworten.
+  Tests für alle drei Wege.
+  **Bekanntes Restrisiko:** Die Lese-Regel `orte_lesen` (`database/schema_orte.sql`) gibt aktive Zeilen samt `extras`
+  für den öffentlichen Schlüssel frei, wie heute schon den Foto-Namen. Wer Projekt-URL und öffentlichen Schlüssel
+  kennt, kann den Abdruck dort lesen. Vorschlag: so lassen (wie beim Foto-Namen); eine eigene View ohne diese Felder
+  wäre ein größerer Umbau aller Lesewege.
+- **S5d – Link zum Original (Places-Policy, N15):** Die Policy verlangt, dass Nutzer das einzelne Foto auf Google
+  Maps über `googleMapsUri` aufrufen können. Die URI wird nicht gespeichert, sondern aus Kennung und Place-ID nach der
+  Vorlage in `foto_kennung.py` gebaut. Der Link kommt in die **Fotonachweise der Detailseiten** (`OrtHero`, Club,
+  Spielplatz, Weihnachtsmarkt), neben dem Link zum Profil des Fotografen. Karten und Magazin-Ortskarten bleiben ohne
+  Link: Laut Policy darf bei Vorschaubildern der Nachweis entfallen, wenn eine größere Fassung erreichbar ist (die
+  Detailseite).
 
 ### S5b – Website merkt sich die Bildadresse je Kennung
 
-- `/ort-foto` (`bildQuelle`) nimmt als Cache-Schlüssel die **Kennung** des Fotos statt des Namens; Bilder ohne Kennung
-  behalten den Namen. Ein neuer Name für dasselbe Foto kostet damit keinen Google-Abruf mehr; die gemerkte
+- `/ort-foto`: `bildQuelle` ist eine `"use cache"`-Funktion, deren **Argumente** den Cache-Schlüssel bilden (N3).
+  Neu: Argumente sind Slug, Rolle und **Schlüssel = Kennung** (ohne Kennung: Name; eigenes Bild: Adresse). Der Name
+  ist **kein** Argument mehr; die Funktion liest den aktuellen Namen selbst über den Orte-Lader und ruft Google damit
+  ab. Ein neuer Name für dasselbe Foto trifft so denselben Eintrag und kostet keinen Google-Abruf; die gemerkte
   Bildadresse wird wie heute nach höchstens 30 Tagen erneuert bzw. sofort verworfen, wenn Google sie ablehnt.
+- `zweitBildQuelle` (`web/lib/orte.ts`) liefert die Kennung aus `bild_zweit.google_foto` mit, damit `?bild=zweit`
+  denselben Weg geht.
+- Der Schlüssel kommt nur aus Serverdaten; `?v=` und andere Query-Werte bleiben draußen. Niemand kann von außen neue
+  Einträge und damit Google-Abrufe erzwingen.
 - Ein getauschtes Foto hat eine andere Kennung und damit sofort einen eigenen Eintrag (Sicherung aus der
   Cursor-Prüfung 16.11.2026 bleibt). Der Google-Abruf selbst nutzt weiter den aktuellen Namen.
 - Gilt für Titel, Essensbild und – sobald angezeigt – Spielplatz-Zusatzbilder.
 
 ### S5c – Auswahl: Fotos des Betriebs bevorzugen
 
-Die Auswahlwerkzeuge (`bilder_nachwahl.py`, Admin-Bildwahl, Spielplatz-Pflege) sortieren Fotos, die der Betrieb selbst
-hochgeladen hat (Autor ≈ Name des Ortes), nach oben und kennzeichnen sie. Diese stehen bei Google meist vorn und bleiben
+Die Auswahlwerkzeuge (`bilder_nachwahl.py`, `google_fotos_auswahl.py`, Admin-Bildwahl, Spielplatz-Pflege) sortieren
+Fotos, die der Betrieb selbst hochgeladen hat, nach oben und kennzeichnen sie (Erkennung über `ist_inhaber` aus
+`restaurant_bilder_auswahl.py`, das schon so sortiert). In der Spielplatz-Pflege wird nur die **Anzeige** sortiert,
+die gespeicherten Indizes (`kandidaten_fuer`) bleiben in Google-Reihenfolge, oder beides wird gleich umgestellt (N14). Diese stehen bei Google meist vorn und bleiben
 länger unter den 10. Eigene Bilder (Website des Betriebs mit Erlaubnis, eigene Fotos) bleiben die stabilste Wahl.
 
 ### S6 – Einmalig von Hand
@@ -239,7 +291,15 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   einmal alle.
 - **Vorschlag:** Der Trigger vergleicht diese beiden Felder nur über die `kennung`, bzw. über den `bild_url` beim
   eigenen Bild. Name, Abdruck und Maße zählen nicht.
-- Eigene, wiederholbare SQL. Die Sitemap-Sitzung wird informiert (ihr Bereich).
+- Eigene, wiederholbare SQL. Die Sitemap-Sitzung wird informiert (ihr Bereich). Rückweg: Trigger-Fassung vom
+  12.12. wieder einspielen (ganzes `google_foto`).
+
+### 6a – Reihenfolge (N10)
+
+S1 → S2 (inkl. Admin-SQL) → **S7** (Sitemap-Trigger, vor dem ersten Schreiblauf) → **S5b** (Cache je Kennung, vor
+täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) → **S3** (Erstbefüllung) → **S4**
+(täglicher Job) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ersten Änderung an
+`scraper/spielplaetze/*`.
 
 ## 7. Entscheidungen
 
@@ -250,7 +310,8 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   1.000. Mengengerüst ca. 1.900 Bilder (831 Gastro/Clubs + 350 Spielplätze × 3):
   - Erstbefüllung einmalig ca. 2.500, höchstens 5.000 Bildabrufe (≈ 10–28 $); Auswahl der Spielplatzbilder einmalig
     ca. 3.500 (≈ 25 $).
-  - Laufend: Job fast keine Bildabrufe; Website ca. 2.000 im Monat mit S5b (≈ 7 $ nach Freikontingent).
+  - Laufend: Job fast keine Bildabrufe; Website ca. 2.000 im Monat mit S5b (≈ 7 $ nach Freikontingent). Admin-Vorschau
+    und Auswahlwerkzeuge nutzen dasselbe Freikontingent und kommen dazu (N16).
 - **F2 – Takt (entschieden 29.12.):** täglich, Namen älter als 7 Tage erneuern (S4).
 - **F3 – Mails (entschieden 29.12.):** Wochenmail an hallo@diesdas.events plus Admin-Übersicht (S5). Die drei
   Systemalarme („Name zu alt“, Massen-Schutz, Notbremse) gehen **sofort** an dieselbe Adresse, weil sie viele Bilder
@@ -281,6 +342,8 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
 - **Job und S3:** GitHub-Variable `GOOGLE_FOTOS_ERNEUERN`, wie heute; ohne sie wird nur geprüft.
 - **S5b:** Schalter `FOTO_CACHE_JE_KENNUNG` (`web/lib/schalter.ts`); aus = Schlüssel wieder der Name.
 - **S5d:** ohne eigenen Schalter (reine Ergänzung des Nachweises).
+- **S7:** Rückweg über die Trigger-Fassung vom 12.12.
+- **Takt:** kein eigener Schalter; Notaus bleibt `GOOGLE_FOTOS_ERNEUERN`.
 - **Anzeige S5:** `FOTO_MARKIERUNG_AUSBLENDEN` (`web/lib/schalter.ts`).
 - **Rückweg:**
   - Schalter aus + Deploy.
@@ -308,6 +371,12 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
     „lädt nicht mehr“; Kennung wieder da → Markierung weg.
   - `normalisieren` entfernt `abdruck`/`name_datum`; Fotonachweis enthält den googleMapsUri-Link.
   - Wochenmail: Inhalt und Empfänger hallo@diesdas.events.
+  - Job setzt „lädt nicht mehr“ (ohne Website-Schreiben); `ortBildUrl` während der Übergangsfrist = normale Adresse.
+  - S5b auch für `?bild=zweit` und für Bilder ohne Kennung.
+  - Massen-Schutz und Notbremse im selben Lauf: Abbruch ohne Teilmarkierung.
+  - v2: Packung, Hochformat, Panorama, „Bild zu klein“.
+  - Sitemap-Test: `foto_neu_waehlen` in `ausgenommen`; Magazin und Admin streichen `abdruck`.
+  - S3 fortsetzbar: zweiter Start überspringt Bilder mit Abdruck.
   - `/ort-foto`: gleicher Cache-Eintrag bei neuem Namen und gleicher Kennung; neuer Eintrag bei anderer Kennung.
   - S3 überspringt Orte, deren Name sich geändert hat.
   - `ortBildUrl` / `ortZweitBildUrl` / Magazin geben bei Markierung null; `/ort-foto` fragt bei Markierung nicht bei
@@ -350,6 +419,13 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
 > `google_foto`); S5d googleMapsUri-Link im Fotonachweis; F6-Zusammenfassung der Places-Policy. (4) Fehlt eine Schreibstelle, ein Test, ein Schalter oder ein Rückweg? Neue Befunde als N1, N2 …;
 > Ergebnis als Abschnitt „Nachprüfung (Fassung 3)“ unten an den Bericht anhängen, mit „baufähig: ja/nein“.
 
+## Anhang D – Prompt für die Nachprüfung (Fassung 4)
+
+> Prüfe Fassung 4 von `docs/plan-google-fotos-fingerabdruck-2026-12-29.md` gegen den Abschnitt „Nachprüfung (Fassung 3)“
+> in `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` und gegen den Code: Ist jeder Befund N1–N16
+> sachlich gelöst? Neue Befunde als M1, M2 …; Ergebnis als „Nachprüfung (Fassung 4)“ an den Bericht anhängen, mit
+> „baufähig: ja/nein“.
+
 ## Historie
 
 - 29.12.2026: Fassung 1 nach Live-Prüfung (88 kaputte Google-Bilder im Restaurant-Guide) und Wunsch des
@@ -385,3 +461,19 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   Projektregel zu robots.txt; die Übergangsfrist deckt den Zweck ab.
 - 29.12.2026: F3 Systemalarme sofort (angenommen), F6 entschieden: Abdruck wird gespeichert. Alle Entscheidungen
   F1–F6 getroffen; F4 (Hinweis an die Spielplatz-Sitzung) erfolgt vor Baubeginn.
+- 29.12.2026: Nachprüfung zu Fassung 3 „baufähig: nein“ (N1–N16). Fassung 4:
+  - N1/N2: Nur der Job setzt „lädt nicht mehr“; Übergangsfrist zeigt die normale Adresse, null erst danach.
+  - N3: `bildQuelle` mit Kennung als Argument, Name wird intern gelesen; `zweitBildQuelle` mit Kennung.
+  - N4: S3 mit eigener Obergrenze (Bilder × 1,5, höchstens 6.000), fortsetzbar.
+  - N5: Workflow täglich, SMTP, Probe ohne Bildabrufe, Tests ersetzt.
+  - N6: v2 vollständig festgelegt (Farbprofil, Mittel, leere Zellen, Bit-Packung).
+  - N7: Massen-Schutz ab 20 Bildern und > 5 %, Abbruch bei Notbremse.
+  - N8: Admin-Lesewege für `weitere:n`.
+  - N9: Streichfunktion in drei Wegen, RLS als Restrisiko.
+  - N10: Reihenfolge S1 → S2 → S7 → S5b → S5 → S3 → S4 → S6.
+  - N11: Herzschlag-Tabelle, eigener Anstoß.
+  - N12: Admin-Kandidaten mit Spielplatz-Place-ID.
+  - N13: weitere Tests, Rückweg S7.
+  - N14: S5c-Werkzeuge, Index-Kopplung.
+  - N15: Link nur auf Detailseiten, aus Kennung und Place-ID gebaut.
+  - N16: Mengengerüst erklärt.
