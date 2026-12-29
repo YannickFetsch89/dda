@@ -70,6 +70,7 @@ WARTEZEIT = 2.0
 KATEGORIE_AUSSTELLUNG = "20"
 AUSSTELLUNG_RUECKBLICK_TAGE = 180
 MAX_SEITEN_AUSSTELLUNG = 25
+SLUG_LUECKE_TAGE = 7    # gleicher Titel + Ort unter zwei Slugs: so weit dürfen die Öffnungstage auseinanderliegen
 
 _MONATE = {"januar": 1, "februar": 2, "märz": 3, "maerz": 3, "april": 4, "mai": 5, "juni": 6, "juli": 7,
            "august": 8, "september": 9, "oktober": 10, "november": 11, "dezember": 12}
@@ -210,6 +211,24 @@ def _eroeffnung(beschreibung: Optional[str], fruehester: date) -> Optional[date]
         return None
 
 
+def _gleiche_schau_zusammen(gruppen: list[dict]) -> list[dict]:
+    """Slug-Gruppen mit gleichem Titel am gleichen Ort zusammenführen, wenn sich ihre Öffnungstage überschneiden
+    oder höchstens SLUG_LUECKE_TAGE auseinanderliegen (Wachhaus #22 unter zwei Slugs, Bau-Notiz D6). Eine spätere
+    Wiederauflage mit gleichem Titel bleibt eine eigene Zeile (Cursor-Prüfung Schritt 3, Befund niedrig)."""
+    ergebnis: list[dict] = []
+    letzte: dict[tuple, dict] = {}
+    for g in sorted(gruppen, key=lambda x: min(x["tage"])):
+        schluessel = (g["titel"].lower(), g["ort"][0])
+        vorher = letzte.get(schluessel)
+        if vorher and min(g["tage"]) <= max(vorher["tage"]) + timedelta(days=SLUG_LUECKE_TAGE):
+            vorher["tage"].extend(g["tage"])   # Link, Beschreibung und Erster bleiben beim früheren Slug
+            vorher["bild"] = vorher["bild"] or g["bild"]
+            continue
+        letzte[schluessel] = g
+        ergebnis.append(g)
+    return ergebnis
+
+
 def _ausstellungen_aus_api(eintraege: list[dict], heute: date, enddatum: date) -> list[dict]:
     """Öffnungstage (Kategorie 20, vollständige Abfrage) → je Ausstellung eine Laufzeit-Zeile ohne Uhrzeit (rein)."""
     gruppen: dict[tuple, dict] = {}
@@ -229,9 +248,7 @@ def _ausstellungen_aus_api(eintraege: list[dict], heute: date, enddatum: date) -
             tag = date.fromisoformat(roh["start"])
         except ValueError:
             continue
-        # Gleicher Titel am gleichen Ort unter zwei Slugs (Wachhaus #22) → eine Zeile (Bau-Notiz D6)
-        schluessel = (roh["titel"].lower(), ort_adresse[0])
-        g = gruppen.setdefault(schluessel, {"tage": [], "erster": None, "url": m.group(1), "ort": ort_adresse,
+        g = gruppen.setdefault(m.group(1), {"tage": [], "erster": None, "url": m.group(1), "ort": ort_adresse,
                                             "titel": roh["titel"], "bild": None, "beschreibung": None})
         g["tage"].append(tag)
         if g["erster"] is None or tag < g["erster"]:
@@ -240,7 +257,7 @@ def _ausstellungen_aus_api(eintraege: list[dict], heute: date, enddatum: date) -
         g["bild"] = g["bild"] or _eigenes_bild(roh.get("bild_url"))
 
     ergebnis: list[dict] = []
-    for g in gruppen.values():
+    for g in _gleiche_schau_zusammen(list(gruppen.values())):
         fruehester, spaetester = min(g["tage"]), max(g["tage"])
         eroeffnung = _eroeffnung(g["beschreibung"], fruehester)
         beginn = min(eroeffnung, fruehester) if eroeffnung else fruehester

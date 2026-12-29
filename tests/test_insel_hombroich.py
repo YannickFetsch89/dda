@@ -154,6 +154,17 @@ class AusstellungenTest(unittest.TestCase):
         zeilen = [e for e in modul._ausstellungen_aus_api(_tage(), date(2026, 9, 7), ENDE) if "#22" in e["titel"]]
         self.assertEqual([(e["datum"], e["datum_bis"]) for e in zeilen], [("2026-09-06", "2026-10-25")])
 
+    def test_wiederauflage_bleibt_eigene_zeile(self):
+        # Cursor-Prüfung Schritt 3 (Befund niedrig): gleicher Titel + Ort, neuer Slug Monate später → zwei Zeilen
+        alt = [e for e in _tage() if "/wachhaus-22-niels-faessle-2/" in e["url"]]
+        neu = [dict(e, url=e["url"].replace("faessle-2/2026-09", "faessle-3/2026-12").replace("faessle-2/2026-10",
+                                                                                              "faessle-3/2027-01"),
+                    start_date=e["start_date"].replace("2026-09", "2026-12").replace("2026-10", "2027-01"))
+               for e in alt]
+        zeilen = modul._ausstellungen_aus_api(alt + neu, date(2026, 9, 7), ENDE)
+        self.assertEqual(len(zeilen), 2)
+        self.assertEqual(zeilen[1]["quelle_url"], "https://www.inselhombroich.de/event/wachhaus-22-niels-faessle-3/")
+
     def test_fenster(self):
         self.assertEqual([e["titel"][:11] for e in modul._ausstellungen_aus_api(_tage(), HEUTE, date(2027, 1, 9))],
                          ["Was Jetzt I", "if the ball"])   # Wachhaus #24 beginnt nach dem Fensterende
