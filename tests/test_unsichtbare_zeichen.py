@@ -98,5 +98,47 @@ class BeimSpeichern(unittest.TestCase):
         self.assertEqual(z["beschreibung"], "Absatz eins.\n\nZwei.")
 
 
+class _Abfrage:
+    """Kette db.table(…).select/eq/or_/order/range/upsert/update/in_/is_ … .execute() für reihen_zuordnen."""
+
+    def __init__(self, db, name):
+        self.db, self.name, self.daten = db, name, None
+
+    def upsert(self, daten, **_):
+        self.daten = daten if isinstance(daten, list) else [daten]
+        return self
+
+    def __getattr__(self, _):
+        return lambda *a, **k: self
+
+    def execute(self):
+        if self.daten is not None:
+            self.db.angelegt.extend(self.daten)
+            return type("A", (), {"data": self.daten})()
+        return type("A", (), {"data": self.db.zeilen.get(self.name, [])})()
+
+
+class _ReihenDb:
+    def __init__(self, events):
+        self.zeilen, self.angelegt = {"events": events, "reihen": []}, []
+
+    def table(self, name):
+        return _Abfrage(self, name)
+
+
+class Reihen(unittest.TestCase):
+    def test_neue_reihe_ohne_zeichen(self):
+        # Nachtrag 29.12. (Search-Console-Sitzung): reihen.titel trug „Das NEIN\u00adhorn“ in den Seitentitel
+        from unittest import mock
+        from pipeline import reihen_zuordnen as rz
+        events = [{"id": f"e{i}", "titel": "Das NEIN\u00adhorn", "ort": "Central\u200b 1", "kategorie": "kultur",
+                   "datum": d, "reihe_id": None} for i, d in enumerate(["2027-01-06", "2027-01-08"])]
+        db = _ReihenDb(events)
+        with mock.patch.object(rz, "_alle_laden", side_effect=lambda f: f().execute().data), \
+                mock.patch.object(rz, "get_supabase_client", return_value=db):
+            rz.reihen_zuordnen()
+        self.assertEqual([(r["titel"], r["ort"]) for r in db.angelegt], [(NEINHORN, "Central 1")])
+
+
 if __name__ == "__main__":
     unittest.main()
