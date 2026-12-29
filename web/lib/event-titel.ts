@@ -90,8 +90,9 @@ function wortUmschreiben(w: string): string {
   if (/\p{N}/u.test(buchstaben)) return w; // „K20“, „3D“
   if (ROEMISCH.test(buchstaben)) return w; // „II“
   if (VERSALIEN_BLEIBEN.has(buchstaben)) return w; // „DJ“
-  const klein = w.toLowerCase();
-  return klein.replace(/\p{L}/u, (z) => z.toUpperCase());
+  const klein = w.toLowerCase().replace(/\p{L}/u, (z) => z.toUpperCase());
+  // „O'BRIEN“ → „O'Brien“, „D'ANGELO“ → „D'Angelo“ (ein Buchstabe vor dem Apostroph); „SKI'S“ → „Ski's“ bleibt
+  return klein.replace(/^([^\p{L}]*\p{L})(['’])(\p{L})/u, (_, a: string, ap: string, b: string) => `${a}${ap}${b.toUpperCase()}`);
 }
 
 /**

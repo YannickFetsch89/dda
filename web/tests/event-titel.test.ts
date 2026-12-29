@@ -86,6 +86,11 @@ describe("versalienUmschreiben (E4)", () => {
     expect(versalienUmschreiben("„HAMLET“ IM GROSSEN HAUS")).toBe("„Hamlet“ Im Grossen Haus");
     expect(versalienUmschreiben("SILVESTER: XXL PARTY")).toBe("Silvester: XXL Party");
   });
+  it("Apostroph: nach einem einzelnen Buchstaben groß, sonst klein", () => {
+    expect(versalienUmschreiben("O'BRIEN LIVE")).toBe("O'Brien Live");
+    expect(versalienUmschreiben("SKI'S COUNTRY TRASH")).toBe("Ski's Country Trash");
+    expect(versalienUmschreiben("ROCK'N'ROLL NIGHT")).toBe("Rock'n'roll Night");
+  });
 });
 
 describe("seitenTitelEvent (E3/E4)", () => {
@@ -112,6 +117,10 @@ describe("seitenTitelEvent (E3/E4)", () => {
   it("abgesagt: „Abgesagt:“ vorn, nicht doppelt", () => {
     expect(t({ id: "3", titel: "Jazz Brunch", ort: "zakk", abgesagt: true })).toBe("Abgesagt: Jazz Brunch · 4.12. · zakk");
     expect(t({ id: "4", titel: "ABGESAGT: Jazz Brunch", ort: "zakk", abgesagt: true })).toBe("ABGESAGT: Jazz Brunch · 4.12. · zakk");
+  });
+  it("Neuss/Ratingen: Ortsname bleibt, keine Stadt wird angehängt", () => {
+    expect(t({ id: "14", titel: "Hamlet", ort: "Rheinisches Landestheater Neuss" })).toBe("Hamlet · 4.12. · Rheinisches Landestheater Neuss");
+    expect(t({ id: "15", titel: "Weihnachtsmarkt", ort: "Marktplatz", adresse: "Markt 1, 40878 Ratingen" })).toBe("Weihnachtsmarkt · 4.12. · Marktplatz");
   });
   it("Online-Event", () => {
     expect(t({ id: "5", titel: "Webinar Steuern", ort: "Online" })).toBe("Webinar Steuern · 4.12. · Online");
