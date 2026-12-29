@@ -719,3 +719,135 @@ N1, N2, N5–N9, N11, N13–N16 sind im Plan sachlich gelöst; N3 ist in Next 16
 N10 in der Richtung richtig, N12 nur zur Hälfte. Blockierend bleibt M1: S5b darf wiederhergestellte
 Fotos nicht hinter einem gemerkten Fehlschlag derselben Kennung festhalten. Dazu M2–M6 in den Plan
 (S3-Grenze, Abnahme, Lader und Admin-Spielplätze, alte Markierungsgründe). Danach erneut prüfen.
+
+## Nachprüfung (Fassung 5)
+
+Grundlage: Plan Fassung 5 inkl. Historie, dieser Bericht Abschnitt „Nachprüfung (Fassung 4)“,
+Code im Worktree `fork-orte-guide-935048` (unverändert). Kein Code geändert.
+Next.js 16.4.6 mit `cacheComponents`. `cacheLife` darf in Next 16 nach dem Abruf in einem Zweig
+gesetzt werden; `expire` muss länger sein als `revalidate`.
+
+### 1. Befunde M1–M9
+
+| Befund | Stand in Fassung 5 |
+|---|---|
+| M1 Fehlschlag-Cache je Kennung | im Plan gelöst: Fehlschlag höchstens 1 Stunde, `GET` prüft „lädt nicht mehr“ vor dem Cache, Test dazu. Rest: `cacheLife`-Tripel und Laden der Markierung (K1, K2); Kosten „etwa ein Tag“ erst nach S4 (K3). |
+| M2 S3-Obergrenze | gelöst: F1-Spanne, mindestens 5.000, höchstens 6.000. |
+| M3 Abnahme Übergangsfrist | gelöst: null und kein Google-Abruf nur bei „lädt nicht mehr“. |
+| M4 `fotoOrt`, Typ, Name, WM 30 Tage | im Plan gelöst. Rest: `GET` bildet den Schlüssel und darf den Namen nicht mitgeben (K4). |
+| M5 alte Gründe | die drei genannten Live-Texte stehen in der Tabelle. Weitere gespeicherte Texte fehlen namentlich (K5). Unbekannt = Übergangsfrist ist für die Anzeige die sichere Seite. |
+| M6 Admin-Seite Place-ID | Route und Seite im Plan. S6/`bilder_nachwahl.py` liest weiter nur die Spalte (K6). |
+| M7 S5d Place-ID | gelöst: dieselbe Regel wie S3, sonst kein Link. |
+| M8 Massen-Schutz in der Abnahme | gelöst: 20 und > 5 %, Gegenprobe 19 oder ≤ 5 %. |
+| M9 S3-Probe | gelöst: getrennte Zahlen, Treffer ohne Kennung nicht als sicher. |
+
+### 2. Die besonders gefragten Punkte
+
+**M1.** „Fehlschlag höchstens 1 Stunde“ reicht, damit ein neuer Name derselben Kennung das Bild
+nicht zwei Tage verdeckt. In Next 16 lässt sich die Lebensdauer in `bildQuelle` nach dem Abruf
+wählen, genau wie heute (`route.ts` Zeilen 107–111): ein `cacheLife` je Durchlauf, anderer Wert
+bei Treffer, Fehlschlag oder vorübergehendem Fehler. Dafür braucht es konkrete `stale` /
+`revalidate` / `expire` mit `expire` > `revalidate` und `expire` ≤ 1 Stunde (K2).
+
+`GET` kann „lädt nicht mehr“ vor `bildQuelle` prüfen, ohne zu schreiben: `fotoOrt` liest nur.
+Dazu muss `foto_neu_waehlen` in den geladenen Extras stehen. S5 ergänzt das Feld, kommt in 6a
+aber nach S5b (K1). Die Zuordnungstabelle aus M5 muss `GET` schon mit S5b/S5 kennen, sonst
+gelten die 75 alten Gründe „altes Foto lädt nicht mehr …“ nicht als „lädt nicht mehr“.
+
+Die Kostenabschätzung stimmt erst, wenn S5 die toten Markierungen ohne Google beantwortet und
+S4 täglich „lädt nicht mehr“ setzt. Vor S4 läuft der alte Job weiter alle zwei Wochen. Heute
+merken sich Fehlschläge 1–2 Tage (`route.ts` Zeile 111); 1 Stunde ist für tote, noch nicht neu
+markierte Bilder teurer (K3). Nach S5+S4 und Zuordnung der alten Gründe bleibt das Fenster klein.
+
+**M4.** `bildQuelle` über denselben Weg wie `fotoOrt` deckt Clubs unter Score 7, Spielplätze und
+Weihnachtsmärkte. Typ intern lesen hält die 30-Tage-Grenze der Märkte (heute Argument
+`hoechstens30Tage`, Route Zeile 126). Der Name bleibt aus dem Schlüssel, wenn er weder Argument
+ist noch aus `GET` in die Cache-Funktion geschlossen wird. `GET` muss den Schlüssel trotzdem aus
+Serverdaten bilden (Kennung, sonst Name) und nur Slug, Rolle und Schlüssel übergeben (K4).
+Die Rolle gehört in den Schlüssel, sonst teilen Titel und Essensbild einen Eintrag.
+
+**M5.** Schreiber von `foto_neu_waehlen` ist der Job (`schreiben_ort`). `GRENZE` wird nicht
+markiert, sondern verschoben (`google_fotos_erneuern.py` Zeilen 386–388). Historische SQL
+entfernt Markierungen nur. Tatsächlich gesetzt werden können außer den drei Tabellenzeilen:
+„keine Kandidaten“, „mehrere ähnliche Bilder …“, „Bild nicht lesbar: …“ (Zeilen 125, 135, 291).
+Die fängt der Satz „jeder andere Text“ auf. Unbekannt als „nicht mehr unter den 10“ zu lesen
+blendet kein noch ladendes Foto aus; der Job prüft den Namen. Unsicher wäre die Gegenrichtung
+(unbekannt = „lädt nicht mehr“). Die fehlenden Texte gehören trotzdem in die Tabelle (K5).
+
+**M6/M7.** Weitere Stellen, die für **Spielplatz-Fotos** die Place-ID nur aus der Spalte lesen:
+`scraper/orte/bilder_nachwahl.py` Zeilen 70 und 129 – S6 nennt genau dieses Werkzeug für die
+kaputten Spielplatzbilder. Die Admin-GET-Zeile lädt `spielplatz` schon
+(`web/app/api/admin/orte/[id]/route.ts` Zeile 39); die Oberfläche kann die Extra-Place-ID lesen,
+sobald `googleErlaubt` umgestellt ist. `google_fotos_pruefen.py` und `google_fotos_auswahl.py`
+schließen Spielplätze aus bzw. kennen nur Gastro-Hubs. `google_fotos_erneuern.py` stellt S4 auf
+die S3-Regel um. S5d auf den Detailseiten hat `extras.spielplatz` über `EXTRAS_FELDER`.
+
+### Neue Befunde
+
+### K1 · mittel · S5b Zeilen 296–297 / 6a · `GET` sieht die Markierung erst mit S5
+
+S5b soll „lädt nicht mehr“ vor dem Cache prüfen. `foto_neu_waehlen` fehlt heute in
+`EXTRAS_FELDER` (`web/lib/orte.ts` Zeilen 26–57) und in der Magazin-Abfrage. 6a deployt S5b vor S5.
+Ohne das Feld ist die Prüfung leer; tote Bilder mit altem Grund fragen weiter Google, jetzt
+stündlich.
+
+Vorschlag: S5b lädt `foto_neu_waehlen` mit, oder S5 und S5b im selben Deploy, oder 6a tauscht
+S5 vor S5b. Die M5-Zuordnung gilt ab diesem Deploy. `GET` beachtet `FOTO_MARKIERUNG_AUSBLENDEN`.
+
+### K2 · mittel · S5b Zeilen 290–291 · „höchstens 1 Stunde“ ohne `cacheLife`-Tripel
+
+Next 16 verlangt `expire` > `revalidate`. Das heutige Fehlschlag-Profil ist
+`{ stale: 3600, revalidate: TAG, expire: 2 * TAG }` (Route Zeile 111). Nur `expire` auf 1 Stunde
+zu kürzen und `revalidate` bei einem Tag zu lassen, ist ungültig. `cacheLife('hours')` wäre
+`expire` 1 Tag, nicht 1 Stunde.
+
+Vorschlag: festlegen z. B. `{ stale: 60, revalidate: 300, expire: 3600 }` oder gleichwertig,
+`expire` höchstens 3600 und größer als `revalidate`. Treffer und Weihnachtsmärkte behalten die
+heutigen langen Profile.
+
+### K3 · mittel · S5b Zeilen 292–294 / 6a · Kosten der 1-Stunden-Fehlschläge vor S4
+
+„Höchstens etwa ein Tag“ gilt für den täglichen Job. Zwischen S5b und S4 bleibt der Zwei-Wochen-Takt.
+Ohne S5-Prüfung (K1) oder ohne Zuordnung der alten Gründe fragen tote Bilder Google bis zu
+24-mal am Tag je Rolle, Crawler eingeschlossen. F1 nennt diese Abrufe nicht.
+
+Vorschlag: 1-Stunden-Fehlschlag erst mit S5 und der Grund-Tabelle scharf schalten, oder im Plan
+die Zwischenkosten bis S4 nennen. Nach S4 die Zahl in F1 aufnehmen (tote Bilder × Stunden bis
+zur Markierung).
+
+### K4 · gering · S5b Zeilen 281–286 · `GET` bildet den Schlüssel, `bildQuelle` liest den Namen
+
+`GET` lädt den Ort schon heute und muss Kennung bzw. Namen als Schlüssel wählen. Gibt `GET` den
+Namen zusätzlich mit oder schließt `bildQuelle` ihn aus `GET`, bindet Next ihn in den Schlüssel.
+`fotoKennung` und `zweitBildQuelle` liefern heute nur den Namen.
+
+Vorschlag: `GET` übergibt nur Slug, Rolle und Schlüssel. Name, Typ und Foto-Felder liest
+`bildQuelle` selbst. Rolle bleibt Argument, damit Titel und `?bild=zweit` getrennt cachen.
+
+### K5 · gering · Abschnitt 3 Zeilen 72–77 · Tabelle ohne alle Job-Gründe
+
+Neben den drei genannten Texten speichert der Job „keine Kandidaten“,
+„mehrere ähnliche Bilder (Abstände …)“ und „Bild nicht lesbar: …“. Admin zeigt fehlenden Grund
+als „ohne Angabe“ (`web/lib/admin/orte.ts` Zeile 297).
+
+Vorschlag: diese Texte in die Tabelle, alle als „nicht mehr unter den 10“. Unbekannt bleibt
+Übergangsfrist. Test mit je einem Beispiel.
+
+### K6 · mittel · S6 Zeilen 314–316 / `bilder_nachwahl.py` · Spielplätze ohne Spalten-Place-ID
+
+S6 wählt die kaputten Spielplatzbilder mit `bilder_nachwahl.py`. Das Werkzeug lädt nur
+`google_place_id` und fragt Google nur, wenn die Spalte gesetzt ist (Zeilen 70, 129).
+Spielplätze speichern die Place-ID unter `extras.spielplatz.google.place_id`.
+
+Vorschlag: dieselbe Place-ID-Regel in `bilder_nachwahl.py` (und in S5c, falls die Nachwahl
+dort mitläuft). Test: Spielplatz ohne Spalte, mit Extra-Place-ID, bekommt Google-Kandidaten.
+Admin-Wahl nach M6 bleibt der zweite Weg.
+
+### Gesamturteil Nachprüfung (Fassung 5)
+
+baufähig: **nein**
+
+M2, M3, M7, M8 und M9 sind gelöst. M1, M4, M5 und M6 sind in der Richtung richtig, aber S5b
+braucht das Markierungsfeld und ein gültiges `cacheLife`-Tripel, die 1-Stunden-Kosten gelten
+erst nach S4, und S6 erreicht Spielplätze ohne Spalten-Place-ID nicht. K1–K3 und K6 in den Plan,
+K4 und K5 nachziehen, dann erneut prüfen.

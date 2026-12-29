@@ -1,6 +1,6 @@
 # Plan: Fingerabdruck für jedes Google-Foto (29.12.2026)
 
-Status: **Fassung 5 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfungen zu Fassung 3 (N1–N16) und Fassung 4 (M1–M9) eingearbeitet. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
+Status: **Fassung 6 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfungen zu Fassung 3 (N1–N16) und Fassung 4 (M1–M9) und Fassung 5 (K1–K6) eingearbeitet. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
 erst nach Freigabe, Schritt für Schritt, mit Cursor-Prüfung vor dem Push.
 Prüfbericht: `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: nein“, B1–B13).
 
@@ -73,11 +73,15 @@ Place-ID“. Die heute gespeicherten Gründe werden so gelesen, bis S3 bzw. der 
 |---|---|
 | „Foto nicht mehr bei Google (Kennung fehlt in der Liste)“ | „nicht mehr unter den 10“ |
 | „kein ähnliches Bild …“ | „nicht mehr unter den 10“ |
+| „keine Kandidaten“ | „nicht mehr unter den 10“ |
+| „mehrere ähnliche Bilder (Abstände …)“ | „nicht mehr unter den 10“ |
+| „Bild nicht lesbar: …“ | „nicht mehr unter den 10“ |
+| fehlender Grund (Admin zeigt „ohne Angabe“) | „nicht mehr unter den 10“ |
 | „altes Foto lädt nicht mehr – Bildvergleich unmöglich“ | „lädt nicht mehr“ |
 | jeder andere, unbekannte Text | „nicht mehr unter den 10“ (zeigt das Bild weiter; der Job prüft den Namen) |
 
-Die Zuordnung steht an einer Stelle (Python und TypeScript, mit Test) und wird von S5, Admin-Übersicht und Wochenmail
-genutzt.
+Die Zuordnung steht an einer Stelle (Python und TypeScript, Test mit je einem Beispiel je Zeile, K5) und wird von S5,
+Admin-Übersicht und Wochenmail genutzt. Verglichen wird über den Textanfang, weil einige Gründe Zusätze tragen.
 
 **Google-Fotos werden weiterhin nirgends gespeichert.** Bewusst nicht gebaut wird eine Bildkopie als Ersatzanzeige
 (Vorschlag des Auftraggebers vom 29.12.): Ist ein Foto bei Google weg, hat es oft der Urheber gelöscht, dann dürfen
@@ -145,7 +149,7 @@ Die Liste ist vom Prüfbericht gegen den Code bestätigt.
 | Stelle | Änderung |
 |---|---|
 | `google_fotos_pruefen.py` `foto_schreiben` (auch in `google_fotos_auswahl.py`) | baut über `google_foto_eintrag` |
-| `bilder_nachwahl.py` | ebenso, PATCH mit Bedingung „Name ist noch der gelesene“ |
+| `bilder_nachwahl.py` | ebenso, PATCH mit Bedingung „Name ist noch der gelesene“; liest die Place-ID nach der gemeinsamen Regel (Spalte, sonst `extras.spielplatz.google.place_id`), heute nur die Spalte (K6) |
 | `restaurant_bilder_auswahl.py` | ebenso (Titel und `bild_zweit`) |
 | `google_places.py` (Neuanlage, `--aktualisieren`) | Neues Google-Foto wird einmal mit 400 px geladen und mit Abdruck gespeichert; lädt es nicht, wird kein Foto gesetzt; `foto_behalten` bleibt |
 | `google_fotos_erneuern.py` | siehe S4 |
@@ -178,7 +182,7 @@ einer kommentierten Ausnahmeliste stehen, etwa die historischen, schon ausgefüh
 Werkzeug `scraper/orte/google_fotos_abdruck_nachtrag.py`. Es macht erst eine Probe ohne Bildabrufe. Sie zählt
 getrennt: Bilder mit Kennungs-Treffer, Bilder ohne Kennung (Treffer erst im Schreiblauf, nicht als sicher
 ausgewiesen) und Orte ohne Place-ID (M9). Geschrieben wird
-nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem Deploy von S2, S7, S5b und S5**
+nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem Deploy von S2, S7 und S5 + S5b**
 (Reihenfolge siehe Abschnitt 6a), damit nicht noch mehr Namen ablaufen.
 
 1. **Neu zählen.** Die **eigene Obergrenze von S3** (N4, M2) ist die neu gezählte F1-Spanne, **mindestens 5.000,
@@ -279,22 +283,32 @@ nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem
 ### S5b – Website merkt sich die Bildadresse je Kennung
 
 - `/ort-foto`: `bildQuelle` ist eine `"use cache"`-Funktion, deren **Argumente** den Cache-Schlüssel bilden (N3).
-  Neu: Argumente sind Slug, Rolle und **Schlüssel = Kennung** (ohne Kennung: Name; eigenes Bild: Adresse), alle aus
-  Serverdaten. Der Name ist **kein** Argument und wird auch nicht aus `GET` in die Funktion mitgenommen (sonst bindet
+  Neu: Argumente sind **nur** Slug, Rolle und **Schlüssel = Kennung** (ohne Kennung: Name; eigenes Bild: Adresse),
+  alle aus Serverdaten. `GET` lädt den Ort wie heute, wählt daraus den Schlüssel und übergibt nur diese drei Werte
+  (K4); die Rolle bleibt Argument, damit Titel und `?bild=zweit` getrennt gemerkt werden. Der Name ist **kein** Argument und wird auch nicht aus `GET` in die Funktion mitgenommen (sonst bindet
   Next ihn in den Schlüssel). `bildQuelle` lädt den Ort selbst **über denselben Weg wie `fotoOrt`** (Orte-Lader,
   Clubs unter Score 7, Spielplätze, Weihnachtsmärkte), liest daraus Rolle, Typ und aktuellen Namen und ruft Google
   damit ab (M4). Ein neuer Name für dasselbe Foto trifft so denselben Eintrag und kostet keinen Google-Abruf.
 - **Lebensdauer** (ausdrückliches `cacheLife` in `bildQuelle`, der Typ wird intern gelesen, M4):
   - Treffer: bis 30–45 Tage wie heute, **Weihnachtsmärkte höchstens 30 Tage** (Plan E12, heute Argument
     `hoechstens30Tage`).
-  - **Fehlschlag: höchstens 1 Stunde** statt heute 1–2 Tage (M1). Unter dem Kennungs-Schlüssel würde ein langer
+  - **Fehlschlag: höchstens 1 Stunde** statt heute 1–2 Tage (M1), Profil `{ stale: 60, revalidate: 300,
+    expire: 3600 }` (K2; Next verlangt `expire` > `revalidate`). Unter dem Kennungs-Schlüssel würde ein langer
     Fehlschlag sonst einen neuen, gültigen Namen derselben Kennung bis zu zwei Tage verdecken. Nach einer
     Wiederherstellung durch den Job (neuer Name, gleiche Kennung) erscheint das Bild so spätestens nach 1 Stunde
     wieder. Kosten: Ein totes Bild fragt Google höchstens einmal je Stunde und Rolle, und nur bis der Job es als „lädt
     nicht mehr“ markiert (höchstens etwa ein Tag, danach S5: 404 ohne Google-Abruf).
+  - **Erst mit S4 (K3):** Das kurze Fehlschlag-Profil wird mit dem Deploy von S4 eingeschaltet (Konstante im Code,
+    Teil des S4-Deploys). Bis dahin bleibt das heutige Profil (1 Tag). Begründung: Vor S4 markiert nur der alte
+    Zwei-Wochen-Job, ein totes Bild würde Google bis zu 24-mal am Tag je Rolle fragen, Crawler eingeschlossen. Folge
+    in der Zwischenzeit: Ein Bild, das S3 über seine Kennung wiederfindet, nachdem die Website unter derselben Kennung
+    schon einen Fehlschlag gemerkt hat, erscheint erst nach höchstens 2 Tagen wieder (einmalig, nur in der
+    Übergangszeit zwischen S3 und S4).
   - Vorübergehender Fehler (Netz, 5xx): 5 Minuten wie heute.
 - `GET` prüft die Markierung „lädt nicht mehr“ **vor** `bildQuelle` und antwortet dann ohne Cache-Zugriff und ohne
-  Google-Abruf mit 404 (M1).
+  Google-Abruf mit 404 (M1). Dafür braucht es `foto_neu_waehlen` in `EXTRAS_FELDER` und die Grund-Tabelle aus
+  Abschnitt 3: **S5 und S5b gehen deshalb in einem Deploy** live (K1). `GET` beachtet `FOTO_MARKIERUNG_AUSBLENDEN`:
+  Ist der Schalter aus, gibt es auch hier kein vorzeitiges 404.
 - `zweitBildQuelle` (`web/lib/orte.ts`) liefert die Kennung aus `bild_zweit.google_foto` mit, damit `?bild=zweit`
   denselben Weg geht.
 - Der Schlüssel kommt nur aus Serverdaten; `?v=` und andere Query-Werte bleiben draußen. Niemand kann von außen neue
@@ -314,7 +328,8 @@ länger unter den 10. Eigene Bilder (Website des Betriebs mit Erlaubnis, eigene 
 ### S6 – Einmalig von Hand
 
 Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlenden Essensbilder werden neu gewählt
-(`bilder_nachwahl.py`, Abdruck automatisch). Danach ist Handarbeit nur noch bei echten Ausfällen nötig.
+(`bilder_nachwahl.py` mit der Place-ID-Regel aus S2, oder die Admin-Bildwahl nach M6; Abdruck automatisch). Danach
+ist Handarbeit nur noch bei echten Ausfällen nötig.
 
 ### S7 – Sitemap-lastmod (B13)
 
@@ -328,9 +343,10 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
 
 ### 6a – Reihenfolge (N10)
 
-S1 → S2 (inkl. Admin-SQL) → **S7** (Sitemap-Trigger, vor dem ersten Schreiblauf) → **S5b** (Cache je Kennung, vor
-täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) → **S3** (Erstbefüllung) → **S4**
-(täglicher Job) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ersten Änderung an
+S1 → S2 (inkl. Admin-SQL) → **S7** (Sitemap-Trigger, vor dem ersten Schreiblauf) → **S5 + S5b in einem Deploy**
+(Anzeige und Cache je Kennung, mit Grund-Tabelle; Fehlschlag-Profil noch 1 Tag, K1/K3) → **S3** (Erstbefüllung) →
+**S4** (täglicher Job, **direkt im Anschluss an S3**, spätestens am Folgetag; schaltet das 1-Stunden-Fehlschlag-Profil
+ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ersten Änderung an
 `scraper/spielplaetze/*`.
 
 ## 7. Entscheidungen
@@ -344,6 +360,9 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
     ca. 3.500 (≈ 25 $).
   - Laufend: Job fast keine Bildabrufe; Website ca. 2.000 im Monat mit S5b (≈ 7 $ nach Freikontingent). Admin-Vorschau
     und Auswahlwerkzeuge nutzen dasselbe Freikontingent und kommen dazu (N16).
+  - Tote Bilder bis zur Markierung (nach S4, K3): höchstens 24 Abrufe je Rolle und Tag, bis der nächste Lauf markiert.
+    Bei etwa 10–20 neuen Ausfällen im Monat höchstens ca. 500–1.000 Abrufe (≈ 3–7 $), meist deutlich weniger, weil
+    nicht jedes Bild stündlich aufgerufen wird.
 - **F2 – Takt (entschieden 29.12.):** täglich, Namen älter als 7 Tage erneuern (S4).
 - **F3 – Mails (entschieden 29.12.):** Wochenmail an hallo@diesdas.events plus Admin-Übersicht (S5). Die drei
   Systemalarme („Name zu alt“, Massen-Schutz, Notbremse) gehen **sofort** an dieselbe Adresse, weil sie viele Bilder
@@ -422,6 +441,11 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
   - Admin-Bildwahl zeigt bei einem Spielplatz mit Place-ID nur in den Extras Google-Fotos (M6).
   - S5d: Link aus Kennung und Place-ID, auch für Spielplätze; ohne eins von beiden kein Link (M7).
   - S3-Probe ohne Bildabrufe mit getrennten Zahlen (M9).
+  - `GET` liefert bei „lädt nicht mehr“ 404 ohne Cache-Zugriff; mit `FOTO_MARKIERUNG_AUSBLENDEN` aus nicht (K1).
+  - Fehlschlag-Profil vor S4 1 Tag, ab S4 `{ stale: 60, revalidate: 300, expire: 3600 }` (K2, K3).
+  - `bildQuelle` hat genau drei Argumente: Slug, Rolle, Schlüssel (K4).
+  - Grund-Tabelle: je ein Beispiel je Zeile, auch mit Zusätzen (K5).
+  - `bilder_nachwahl.py`: Spielplatz ohne Spalten-Place-ID, mit Extra-Place-ID, bekommt Google-Kandidaten (K6).
   - Sitemap-Trigger: Namenswechsel ändert `lastmod` nicht.
 - **Nach S3:** Eine Abfrage zeigt 0 aktive Google-Bilder ohne Abdruck und ohne Markierung.
 - **Nach zwei Wochen täglicher Läufe:** keine Markierung „altes Foto lädt nicht mehr“, kein Alarm „Name zu alt“. Markierungen gibt es nur noch für
@@ -471,6 +495,11 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
 
 > Prüfe Fassung 5 gegen „Nachprüfung (Fassung 4)“ (M1–M9) im Bericht und gegen den Code. Neue Befunde als K1, K2 …;
 > Ergebnis als „Nachprüfung (Fassung 5)“ an den Bericht anhängen, mit „baufähig: ja/nein“.
+
+## Anhang F – Prompt für die Nachprüfung (Fassung 6)
+
+> Prüfe Fassung 6 gegen „Nachprüfung (Fassung 5)“ (K1–K6) im Bericht und gegen den Code. Neue Befunde als L1, L2 …;
+> Ergebnis als „Nachprüfung (Fassung 6)“ an den Bericht anhängen, mit „baufähig: ja/nein“.
 
 ## Historie
 
@@ -533,3 +562,10 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
   - M7: S5d mit derselben Place-ID-Regel, sonst kein Link.
   - M8: Massen-Schutz in der Abnahme mit beiden Schwellen.
   - M9: S3-Probe zählt getrennt.
+- 29.12.2026: Nachprüfung zu Fassung 5 „baufähig: nein“ (K1–K6). Fassung 6:
+  - K1: S5 und S5b in einem Deploy; `GET` beachtet `FOTO_MARKIERUNG_AUSBLENDEN`.
+  - K2: Fehlschlag-Profil `{ stale: 60, revalidate: 300, expire: 3600 }`.
+  - K3: kurzes Profil erst mit S4, S4 direkt nach S3; Kosten toter Bilder in F1.
+  - K4: `GET` übergibt nur Slug, Rolle, Schlüssel.
+  - K5: alle Job-Gründe in der Tabelle, Vergleich über den Textanfang.
+  - K6: `bilder_nachwahl.py` mit Place-ID-Regel.
