@@ -1,55 +1,109 @@
 # Cursor-Prüfung: Vergangene Eventseiten führen weiter (Plan Search-Console-Befunde, Schritt 4)
 
-**Stand:** 29.12.2026, Branch `claude/reihen-jsonld` (nur lokal), Worktree `wizardly-panini-3df358`. Die Schritte 1–3
-sind live.
+Geprüft am 29.12.2026, nur gelesen. Stand `04c5e45` auf `claude/reihen-jsonld`, Worktree `wizardly-panini-3df358`, nur lokal. Der Hauptcheckout `C:\Claude_DDD` steht weiter auf `claude/highlights`.
 
-## Was gebaut wurde (E7)
+Grundlage: `docs/plan-search-console-befunde-2026-12-29.md` E7 und Schritt 4. Geprüft: `web/lib/abgelaufen.ts`, `web/components/abgelaufen-hinweis.tsx`, `web/app/event/[kategorie]/[slug]/page.tsx`, `web/tests/abgelaufen.test.tsx`, dazu `web/lib/termine.ts` (`buendeln`), `web/lib/datum.ts` (`metaZeile`, `tagKurz`), `web/lib/admin/seiten-verwerfen.ts` und die Cache-Tags der Eventseite.
 
-- `web/lib/abgelaufen.ts`:
-  - `naechsterTermin(e, kandidaten, heute)` sucht in dieser Reihenfolge:
-    1. den frühesten kommenden Termin mit demselben `reihe.slug`;
-    2. sonst den frühesten am selben Ort (`gleicherOrt`, nur wenn `ortSchluessel(e.ort)` aussagekräftig ist);
-    3. sonst `null`.
-  - Abgesagte und abgelaufene Kandidaten zählen nicht.
-  - „Frühester“ bedeutet: zuerst der Tag ab heute (laufende mehrtägige Termine zählen als heute), dann eintägige vor
-    mehrtägigen Terminen, dann die Uhrzeit.
-  - `terminZeit` liefert „Sa 16.1., 20:00 Uhr“, „ab Sa 16.1.“, „läuft bis 11.4.“ oder „läuft gerade“ (bei Ende offen).
-- `web/components/abgelaufen-hinweis.tsx` zeigt je nach Ergebnis:
-  - Reihe: „Dieses Event hat bereits stattgefunden. Nächster Termin: <Link>Mi 30.12., 20:00 Uhr</Link>“;
-  - Ort: „… Als Nächstes am selben Ort: <Link>Titel</Link> (Di 29.12., 12:00 Uhr)“;
-  - sonst wie bisher den Link auf /entdecken.
-- `web/app/event/[kategorie]/[slug]/page.tsx`: `naechsterTermin(e, pool.events, heute)`. Gesucht wird nur im schon
-  geladenen 60-Tage-Pool der Seite, es gibt keine neue Abfrage (Plan E7). Die Seite liegt wie bisher unter
-  `cacheLife("seite")` mit den vorhandenen Tags.
-- Tests in `web/tests/abgelaufen.test.tsx`:
-  - Reihe; Reihe abgesagt bzw. nicht im Pool → Ort; keins von beiden; allgemeiner Ort „Düsseldorf“; abgelaufene und
-    laufende Kandidaten;
-  - `terminZeit`;
-  - Darstellung beider Varianten und der bisherigen Variante.
-- **Prüfungen:** vitest 1.500 grün, tsc und eslint sauber, `npm run build` fehlerfrei.
-- **Lokal gegen Live-Daten** (`next dev`), vergangene Seiten vom 20.12.:
-  - Theater an der Kö („Erbe Gut – Alles Gut“, Reihe) → „Nächster Termin: Mi 30.12., 20:00 Uhr“;
-  - Areal Böhler (keine Reihe) → „Als Nächstes am selben Ort: Workshop: Baue deinen eigenen Hocker (Di 29.12., 12:00 Uhr)“;
-  - Stephanuskirche und Ort „Düsseldorf“ → /entdecken.
-- **Rückweg:** Revert des Commits.
+Kein Code und kein Plan geändert, nichts committet, nichts gepusht. Maßstab: „pushfähig: ja“ nur ohne offenen Befund hoch oder mittel.
 
-## Prüfauftrag für Cursor
+## Läufe
 
-```
-Prüfe im Repo YannickFetsch89/dda (Worktree wizardly-panini-3df358, Branch claude/reihen-jsonld, nur lokal) die
-Umsetzung von Schritt 4 aus docs/plan-search-console-befunde-2026-12-29.md (E7) gegen den Plan. Geänderte Dateien:
-web/lib/abgelaufen.ts, web/components/abgelaufen-hinweis.tsx, web/app/event/[kategorie]/[slug]/page.tsx,
-web/tests/abgelaufen.test.tsx. Bericht: docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md. Antworte auf Deutsch,
-Befunde nach Schwere (hoch/mittel/niedrig), am Ende „pushfähig: ja/nein“.
+| Lauf | Ergebnis |
+|---|---|
+| `npm test` in `web/` | 114 Dateien, 1.500 Tests, grün |
+| `npx tsc --noEmit` | ohne Fehler |
+| `npx eslint` auf den geänderten Dateien | ohne Befund |
+| `npm run build` | fehlerfrei |
 
-Prüffragen:
-1. Entspricht naechsterTermin E7 (Reihe vor Ort vor /entdecken, nur geladener Pool, keine neue Abfrage, nicht abgesagt,
-   frühester Termin)? Ist pool.events (gebündelte Termine) die richtige Menge, oder fehlen dadurch Termine (z. B.
-   mehrere Uhrzeiten am selben Tag)?
-2. Cache: Die Eventseite liegt bis zu 14 Tage im Seitenspeicher. Kann der Hinweis auf einen Termin zeigen, der
-   inzwischen vorbei oder abgesagt ist? Wird die Seite bei Änderungen am verlinkten Event neu erzeugt, oder ist das
-   hinnehmbar (die Seite wird ohnehin nach 10 min im Hintergrund neu erzeugt)?
-3. gleicherOrt: Gibt es Fehlgriffe (Ortsgruppen, „Rheinufer“, Kirchen mit gleichem Namen in verschiedenen Stadtteilen)?
-4. terminZeit: Sind „läuft bis“, „ab“ und „läuft gerade“ richtig und konsistent mit der übrigen Website?
-5. Darstellung: Lesbarkeit auf dem Handy, Linktext, role="status" und Barrierefreiheit unverändert?
-```
+Lokal mit `next dev` gegen die Daten aus `.env.local`, Stand 29.12.2026:
+
+- Reihe: `/event/stadtfuehrung/lorettoviertel-urbaner-charme-herzlichkeit-auf-ins-viertel-treffpunk-2026-12-04` zeigt „Nächster Termin: Sa 23.1., 11:00 Uhr“ und verlinkt denselben Reihentermin. `/event/kultur/fuehrung-schloss-klassik-schloss-benrath-2026-11-29` ebenso, „Sa 9.1., 15:30 Uhr“.
+- Weder Reihe noch Ort: `/event/musik/weihnachtskonzert-in-wersten-stephanuskirche-ev-2026-12-20` behält den Link auf `/entdecken`.
+- Ort, Fehlgriff: `/event/stadtfuehrung/altstadt-altbier-die-laengste-theke-der-welt-auf-ins-viertel-treffpunk-2026-12-11` (Treffpunkt Burgplatz 30, ohne Reihe) zeigt „Als Nächstes am selben Ort: Die Kneipen-Kult-Tour …“ und verlinkt den Termin am Treffpunkt Bolkerstraße 56. `/event/musik/woods-of-birnam-woods-of-birnam-lieblingsplatte-vol-10-zakk-nicht-im-zakk-2026-12-15` (Ort „zakk – nicht im zakk“, Konzert laut Text im Schauspielhaus) zeigt „Als Nächstes am selben Ort: Sonderverkauf Silvester-Tickets“ in `zakk – Halle`.
+
+Auf 390 px Breite umbricht der Hinweis, kein waagerechter Überlauf. `role="status"` und `aria-hidden="true"` am Symbol sind gesetzt.
+
+## Prüffragen
+
+### 1. `naechsterTermin` und E7
+
+Die Reihenfolge stimmt: derselbe `reihe.slug`, sonst derselbe Ort, sonst `null` und damit `/entdecken`. Gesucht wird in `pool.events` der Eventseite, also im schon geladenen 60-Tage-Pool. Es gibt keine neue Abfrage. Abgesagte und abgelaufene Kandidaten fallen weg. „Frühester“ heißt: Tag ab heute, an demselben Tag ein eintägiger Termin vor einem mehrtägigen, dann die Uhrzeit. Liegt der nächste Reihentermin hinter Tag 60, greift der Ort oder nichts; der Test bildet den fehlenden Reihentermin ab.
+
+`pool.events` ist die gebündelte Liste. `buendeln` fasst gleichen Titel, Tag und Ort zu einem Eintrag zusammen und behält den frühesten nicht abgesagten Termin mit seiner Seite. Weitere Uhrzeiten desselben Tages fehlen dadurch nicht als Termin; der Hinweis zeigt die erste Uhrzeit, nicht „Diverse Uhrzeiten“ wie die Karte. Das ist für „nächster Termin“ brauchbar. Im Bestand vom 29.12.2026 bis 27.02.2027 gibt es 139 solcher Gruppen, darunter Weihnachtscircus mit 15:00 und 19:00.
+
+### 2. Cache
+
+Die Eventseite liegt in `EventSeiteGespeichert` mit `cacheLife("seite")` (neu nach 10 Minuten, verworfen nach 14 Tagen). Sie lädt `eventPoolLaden()`, dessen Tag `events` Next an die umschließende gespeicherte Seite weitergibt. Eine Änderung am verlinkten Event verwirft dessen eigene Seite sofort (`event-seite-<id>`) und setzt `events` auf `'max'`. Die vergangene Seite trägt nicht den Tag des verlinkten Events. Der erste Abruf danach kann noch den alten Hinweis zeigen; die Erneuerung läuft im Hintergrund. Das ist dieselbe Regel wie für die Empfehlungsliste derselben Seite und für andere Seiten nach einer Admin-Änderung. Hinnehmbar.
+
+`heute` kommt aus dem Pool zum Zeitpunkt des Renderns. Nach Mitternacht kann eine gespeicherte Seite kurz einen Termin nennen, der inzwischen vorbei ist, bis die Seite im 10-Minuten-Takt neu entsteht. Eine selten abgerufene Seite kann bis zum nächsten Abruf die alte Fassung liefern; der erste Besucher stößt die Erneuerung an. Auch das gilt schon für den Hinweis „hat bereits stattgefunden“ selbst.
+
+### 3. `gleicherOrt`
+
+`gleicherOrt` ist die bestehende Regel der Empfehlungen: gleicher erster aussagekräftiger Abschnitt, sonst ganzer Name als Abschnitt der anderen Angabe. Für Häuser mit Sälen ist das gewollt (`zakk – Halle` / `zakk – Club`, Schauspielhaus Großes und Kleines Haus). Die Tests halten Rheinufer-Abschnitte und gleiche Kirchennamen in verschiedenen Stadtteilen nicht eigens fest; in den Ortsnamen vom 29.11.2026 bis 27.02.2027 fiel kein Kirchenpaar mit gleichem Kurznamen und verschiedenem Stadtteil auf. `Johanneskirche` und `Johanneskirche Düsseldorf` gelten als derselbe Ort, weil „Düsseldorf“ als Wort wegfällt. Das ist dieselbe Kirche.
+
+Zwei Fehlgriffe sind live sichtbar, weil der Hinweis jetzt „am selben Ort“ sagt (Befund 1).
+
+### 4. `terminZeit`
+
+„läuft bis“ und „ab“ passen zur Sache: ein laufender mehrtägiger Termin nennt das Ende, ein später beginnender den Start. „läuft gerade“ gilt nur bei Ende offen und nennt das vorläufige Ende nicht, wie Plan Ausstellungen 4.8. Die übrige Website schreibt dafür „Ende offen“ bzw. „läuft bis 12.01.“ mit führender Null und `tagKurz` als „Sa 09.01.“. `terminZeit` schreibt „Sa 9.1.“ und „läuft bis 11.4.“. Der Plan selbst nennt als Beispiel „Sa., 16.1.“. Die Abweichung ist lesbar, aber nicht dieselbe Schreibweise wie die Karten derselben Seite (Befund 2). Bei mehreren Uhrzeiten nennt der Hinweis die erste, die Karte „div. Zeiten“ (Befund 3).
+
+### 5. Darstellung
+
+Der Kasten, `role="status"`, das Symbol mit `aria-hidden` und die Klasse `link` sind unverändert. Der Linktext ist bei der Reihe die Zeitangabe, beim Ort der Titel über `anzeigeTitel`. Auf dem Handy bricht der längere Ortssatz um; die Seite wird nicht breiter als 390 px. Der Fallback ohne Treffer bleibt „Aktuelle Events in Düsseldorf entdecken“.
+
+## Befunde
+
+### 1 · mittel · `web/lib/abgelaufen.ts` `ortBasis` / `gleicherOrt` Z. 48–66 und `naechsterTermin` Z. 140–142 · Hinweis „am selben Ort“
+
+`ortBasis` nimmt den ersten Abschnitt vor dem Gedankenstrich. Bei „Auf ins Viertel – Treffpunkt Burgpl. 30“ ist das „auf ins viertel“, bei „zakk – nicht im zakk“ ist das „zakk“. Ohne passende Reihe im Pool gilt deshalb jeder andere Treffpunkt von Auf ins Viertel und jedes Event im zakk als derselbe Ort.
+
+Live am 29.12.2026: Die Seite der Tour vom 11.12. (Burgplatz 30) sagt „Als Nächstes am selben Ort“ und führt zur Kneipen-Tour am 9.1. an der Bolkerstraße 56. Die Seite von Woods of Birnam (Ort „zakk – nicht im zakk“, Beschreibung: Schauspielhaus) führt zum Sonderverkauf in `zakk – Halle`. Die Empfehlungsliste darunter nutzt dieselbe Ortsregel schon länger; neu ist der Satz, der denselben Ort behauptet.
+
+Vorschlag: Für den Hinweis nur dann „am selben Ort“ schreiben, wenn der Treffpunkt bzw. der volle Ortsname übereinstimmt, oder Angaben mit „nicht im“ und Veranstalter-Präfix vor dem Treffpunkt von `gleicherOrt` ausnehmen. Einen Test für beide Live-Fälle ergänzen. Solange die Reihe einen kommenden Termin im Pool hat, bleibt die erste Stufe richtig; der Fehlgriff trifft Seiten ohne solchen Reihentermin.
+
+### 2 · niedrig · `web/lib/abgelaufen.ts` `terminZeit` Z. 148–153 · `web/lib/datum.ts` `tagKurz` Z. 64–66 und `metaZeile` Z. 127–137
+
+Der Hinweis schreibt „Sa 9.1., 17:00 Uhr“. Die Karte darunter auf derselben Seite schreibt „Sa 09.01. · 17:00“. `kurzDatum` setzt die führende Null, `terminZeit` nicht. „läuft bis 11.4.“ weicht ebenso von „läuft bis 12.01.“ ab. „läuft gerade“ ist auf der übrigen Website „Ende offen“.
+
+Vorschlag: `tagKurz` und `kurzDatum` verwenden und bei Ende offen „Ende offen“ schreiben, oder die kürzere Form im Plan als gewollt festhalten.
+
+### 3 · niedrig · `web/lib/abgelaufen.ts` `terminZeit` Z. 153 · `web/lib/termine.ts` `buendeln` Z. 114–121
+
+Bei mehreren Uhrzeiten am selben Tag liefert der gebündelte Eintrag die erste Uhrzeit und `uhrzeiten`. `terminZeit` liest nur `uhrzeit` und schreibt etwa „15:00 Uhr“. Die Karte schreibt „Diverse Uhrzeiten“. Der Link führt zur Seite der ersten Uhrzeit; die weiteren Uhrzeiten stehen dort.
+
+Vorschlag: Wenn `uhrzeiten` gesetzt ist, „Diverse Uhrzeiten“ oder „ab 15:00 Uhr“ schreiben, analog zu `zeitLang`.
+
+## Nicht als Befund
+
+- Reihe vor Ort: Die Lorettoviertel-Tour vom 4.12. verlinkt den eigenen nächsten Reihentermin am 23.1., nicht die frühere Kneipen-Tour an einem anderen Treffpunkt. Die erste Stufe greift, solange die Reihe im Pool steht.
+- Verschiedene Säle desselben Hauses (`zakk – Club` / `zakk – Halle`, Schauspielhaus) als gleicher Ort entsprechen der bestehenden Regel und dem Test „zakk – Halle“ / „zakk – Club“.
+- Die Tests decken Reihe, abgesagten Reihentermin, fehlenden Reihentermin, allgemeinen Ort, laufende mehrtägige Kandidaten und die drei Hinweistexte ab. Es fehlen die beiden Orts-Fehlgriffe und der Fall mehrerer Uhrzeiten.
+
+## Urteil
+
+Befund 1 macht den neuen Satz „am selben Ort“ auf live vorhandenen Seiten falsch. Befund 2 und 3 sind Schreibweisen.
+
+pushfähig: nein
+
+## Nachtrag: Befunde eingearbeitet (29.12.2026)
+
+- **Befund 1 (mittel):** Neue Funktion `gleicherOrtFuerHinweis` in `web/lib/abgelaufen.ts`, nur für den Satz „Als Nächstes
+  am selben Ort“. Die Empfehlungsliste behält `gleicherOrt`.
+  - Ein Ausweichort („… – nicht im zakk“, „nicht in der“, „nicht am“) ist nie derselbe Ort, auch nicht derselbe
+    Ausweichort.
+  - Bei einem Treffpunkt („Auf ins Viertel – Treffpunkt …“) zählt nur der gleiche volle Name.
+  - Sonst gilt `gleicherOrt`, Säle desselben Hauses bleiben also derselbe Ort („zakk – Halle“ / „zakk – Club“,
+    Schauspielhaus).
+  - Die Bestandsprüfung aller Ortsangaben ab November mit gleichem ersten Abschnitt fand nur diese beiden Muster.
+    „TBA – …“ war schon vorher ausgenommen.
+- **Befund 2 (niedrig):** `terminZeit` nutzt `tagKurz` und `kurzDatum` und schreibt damit „Sa 16.01., 20:00 Uhr“,
+  „ab Sa 16.01.“ und „läuft bis 11.04.“. Bei Ende offen steht „läuft, Ende offen“.
+- **Befund 3 (niedrig):** Bei mehreren Uhrzeiten steht „Sa 16.01., diverse Uhrzeiten“.
+- **Tests:** beide Live-Fälle, derselbe Ausweichort, Säle, `naechsterTermin` mit Treffpunkt, mehrere Uhrzeiten.
+  vitest 1.505 grün, tsc und eslint sauber, Build fehlerfrei.
+- **Lokal gegen Live-Daten:**
+  - Tour vom 11.12. (Burgplatz) → /entdecken;
+  - Woods of Birnam → /entdecken;
+  - Lorettoviertel → „Nächster Termin: Sa 23.01., 11:00 Uhr“;
+  - Theater an der Kö → „Mi 30.12., 20:00 Uhr“;
+  - Areal Böhler → „Workshop: Baue deinen eigenen Hocker (Di 29.12., 12:00 Uhr)“.

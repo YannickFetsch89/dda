@@ -137,7 +137,7 @@ describe("kommendeEmpfehlungen", () => {
 });
 
 // ---------- Nächster Termin (Plan Search-Console-Befunde, Schritt 4, E7) ----------
-import { naechsterTermin, terminZeit } from "@/lib/abgelaufen";
+import { gleicherOrtFuerHinweis, naechsterTermin, terminZeit } from "@/lib/abgelaufen";
 import { ev as evN } from "./hilfen";
 
 describe("naechsterTermin (E7)", () => {
@@ -183,11 +183,16 @@ describe("naechsterTermin (E7)", () => {
 describe("terminZeit", () => {
   const H = "2027-01-10";
   it("eintägig mit und ohne Uhrzeit, mehrtägig, laufend", () => {
-    expect(terminZeit({ datum: "2027-01-16", datum_bis: null, uhrzeit: "20:00" }, H)).toBe("Sa 16.1., 20:00 Uhr");
-    expect(terminZeit({ datum: "2027-01-16", datum_bis: null, uhrzeit: null }, H)).toBe("Sa 16.1.");
-    expect(terminZeit({ datum: "2027-01-16", datum_bis: "2027-02-01", uhrzeit: null }, H)).toBe("ab Sa 16.1.");
-    expect(terminZeit({ datum: "2026-11-01", datum_bis: "2027-04-11", uhrzeit: null }, H)).toBe("läuft bis 11.4.");
-    expect(terminZeit({ datum: "2026-11-01", datum_bis: "2027-04-11", uhrzeit: null, ende_offen: true }, H)).toBe("läuft gerade");
+    expect(terminZeit({ datum: "2027-01-16", datum_bis: null, uhrzeit: "20:00" }, H)).toBe("Sa 16.01., 20:00 Uhr");
+    expect(terminZeit({ datum: "2027-01-16", datum_bis: null, uhrzeit: null }, H)).toBe("Sa 16.01.");
+    expect(terminZeit({ datum: "2027-01-16", datum_bis: "2027-02-01", uhrzeit: null }, H)).toBe("ab Sa 16.01.");
+    expect(terminZeit({ datum: "2026-11-01", datum_bis: "2027-04-11", uhrzeit: null }, H)).toBe("läuft bis 11.04.");
+    expect(terminZeit({ datum: "2026-11-01", datum_bis: "2027-04-11", uhrzeit: null, ende_offen: true }, H)).toBe("läuft, Ende offen");
+  });
+  it("mehrere Uhrzeiten am Tag wie auf der Karte (Befund 3)", () => {
+    expect(terminZeit({ datum: "2027-01-16", datum_bis: null, uhrzeit: "15:00", uhrzeiten: ["15:00", "19:00"] }, H)).toBe(
+      "Sa 16.01., diverse Uhrzeiten",
+    );
   });
 });
 
@@ -198,7 +203,7 @@ describe("Hinweis mit nächstem Termin (E7)", () => {
     const html = renderToStaticMarkup(<AbgelaufenHinweis abgelaufen naechster={{ art: "reihe", e: x }} heute={H} />);
     expect(html).toContain("Nächster Termin:");
     expect(html).toContain('href="/event/musik/jazz-brunch-2027-01-17"');
-    expect(html).toContain("So 17.1., 11:00 Uhr");
+    expect(html).toContain("So 17.01., 11:00 Uhr");
     expect(html).not.toContain('href="/entdecken"');
   });
   it("Ort: Titel des nächsten Events und Datum", () => {
@@ -206,6 +211,28 @@ describe("Hinweis mit nächstem Termin (E7)", () => {
     const html = renderToStaticMarkup(<AbgelaufenHinweis abgelaufen naechster={{ art: "ort", e: x }} heute={H} />);
     expect(html).toContain("Als Nächstes am selben Ort:");
     expect(html).toContain("Lesung im zakk");
-    expect(html).toContain("(Di 12.1.)");
+    expect(html).toContain("(Di 12.01.)");
+  });
+});
+
+describe("gleicherOrtFuerHinweis (Cursor-Prüfung Schritt 4, Befund 1)", () => {
+  it("verschiedene Treffpunkte desselben Veranstalters sind nicht derselbe Ort", () => {
+    expect(gleicherOrtFuerHinweis("Auf ins Viertel – Treffpunkt Burgpl. 30", "Auf ins Viertel – Treffpunkt Bolkerstraße 56")).toBe(false);
+    expect(gleicherOrtFuerHinweis("Auf ins Viertel – Treffpunkt Burgpl. 30", "Auf ins Viertel – Treffpunkt Burgpl. 30")).toBe(true);
+  });
+  it("Ausweichort „nicht im zakk“ ist nicht das zakk", () => {
+    expect(gleicherOrtFuerHinweis("zakk – nicht im zakk", "zakk – Halle")).toBe(false);
+    expect(gleicherOrtFuerHinweis("zakk – Halle", "zakk – nicht im zakk")).toBe(false);
+    expect(gleicherOrtFuerHinweis("zakk – nicht im zakk", "zakk – nicht im zakk")).toBe(false);
+  });
+  it("Säle desselben Hauses bleiben derselbe Ort", () => {
+    expect(gleicherOrtFuerHinweis("zakk – Halle", "zakk – Club")).toBe(true);
+    expect(gleicherOrtFuerHinweis("Düsseldorfer Schauspielhaus – Kleines Haus", "Düsseldorfer Schauspielhaus – Großes Haus")).toBe(true);
+    expect(gleicherOrtFuerHinweis("ZAKK Düsseldorf", "zakk")).toBe(true);
+  });
+  it("naechsterTermin nutzt die strenge Fassung", () => {
+    const e = evN({ id: "a", ort: "Auf ins Viertel – Treffpunkt Burgpl. 30", datum: "2026-12-11" });
+    const k = [evN({ id: "b", ort: "Auf ins Viertel – Treffpunkt Bolkerstraße 56", datum: "2027-01-09" })];
+    expect(naechsterTermin(e, k, "2027-01-01")).toBeNull();
   });
 });

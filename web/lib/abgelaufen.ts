@@ -3,7 +3,7 @@
 // und verweisen auf kommende Events.
 import { nachBeliebtheit } from "./ableitungen";
 import { basisTitel, norm } from "./termine";
-import { WT_KURZ, wochentag } from "./datum";
+import { kurzDatum, tagKurz } from "./datum";
 import type { DddEvent } from "./typen";
 
 /**
@@ -124,6 +124,24 @@ function nachFruehestem(heute: string) {
     (a.uhrzeit ?? "99").localeCompare(b.uhrzeit ?? "99");
 }
 
+/** Treffpunkte („Auf ins Viertel – Treffpunkt Burgpl. 30“): Der erste Abschnitt nennt den Veranstalter, nicht den Ort. */
+const TREFFPUNKT = /(^|[\s–—(-])treffpunkt\b/i;
+/** Ausweichorte („zakk – nicht im zakk“): Der tatsächliche Ort steht nicht in der Angabe. */
+const AUSWEICHORT = /(^|[\s–—(-])nicht (im|in der|am)\b/i;
+
+/**
+ * Strengere Fassung von gleicherOrt für den Satz „Als Nächstes am selben Ort“ (Cursor-Prüfung Schritt 4, Befund 1):
+ * Ein Ausweichort ist nie derselbe Ort (auch nicht derselbe Ausweichort). Sonst zählt der gleiche volle Ortsname; nennt
+ * eine der Angaben einen Treffpunkt, nur dieser. Im Übrigen gilt gleicherOrt (Säle desselben Hauses wie „zakk – Halle“ / „zakk – Club“ bleiben derselbe Ort).
+ */
+export function gleicherOrtFuerHinweis(a: string, b: string): boolean {
+  if (AUSWEICHORT.test(a) || AUSWEICHORT.test(b)) return false;
+  const vollA = ortSchluessel(a);
+  if (vollA && vollA === ortSchluessel(b)) return true;
+  if (TREFFPUNKT.test(a) || TREFFPUNKT.test(b)) return false;
+  return gleicherOrt(a, b);
+}
+
 /**
  * Nächster Termin für den Hinweis „hat bereits stattgefunden“ (E7): zuerst derselbe Reihen-Slug, dann derselbe Ort
  * (gleicherOrt, nur mit aussagekräftigem Ortsschlüssel), jeweils nicht abgesagt und nicht abgelaufen, frühester Termin.
@@ -138,17 +156,23 @@ export function naechsterTermin(e: DddEvent, kandidaten: DddEvent[], heute: stri
     if (reihe.length) return { art: "reihe", e: reihe[0] };
   }
   if (ortSchluessel(e.ort)) {
-    const ort = kommend.filter((x) => gleicherOrt(e.ort, x.ort)).sort(sortierung);
+    const ort = kommend.filter((x) => gleicherOrtFuerHinweis(e.ort, x.ort)).sort(sortierung);
     if (ort.length) return { art: "ort", e: ort[0] };
   }
   return null;
 }
 
-/** „Sa 16.1.“ bzw. „läuft bis 11.4.“ / „ab Sa 16.1.“ für mehrtägige Termine. */
-export function terminZeit(x: Pick<DddEvent, "datum" | "datum_bis" | "uhrzeit" | "ende_offen">, heute: string): string {
+/**
+ * Zeitangabe im Hinweis, Schreibweise wie auf den Karten (tagKurz, kurzDatum, Cursor-Prüfung Schritt 4, Befunde 2/3):
+ * „Sa 16.01., 20:00 Uhr“, „Sa 16.01., diverse Uhrzeiten“, „ab Sa 16.01.“, „läuft bis 11.04.“, „läuft, Ende offen“.
+ */
+export function terminZeit(
+  x: Pick<DddEvent, "datum" | "datum_bis" | "uhrzeit"> & Partial<Pick<DddEvent, "uhrzeiten" | "ende_offen">>,
+  heute: string,
+): string {
   const mehrtaegig = !!x.datum_bis && x.datum_bis > x.datum;
-  const tag = (d: string) => `${WT_KURZ[wochentag(d)]} ${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.`;
-  if (mehrtaegig && x.datum <= heute) return x.ende_offen ? "läuft gerade" : `läuft bis ${Number(x.datum_bis!.slice(8, 10))}.${Number(x.datum_bis!.slice(5, 7))}.`;
-  if (mehrtaegig) return `ab ${tag(x.datum)}`;
-  return `${tag(x.datum)}${x.uhrzeit ? `, ${x.uhrzeit} Uhr` : ""}`;
+  if (mehrtaegig && x.datum <= heute) return x.ende_offen ? "läuft, Ende offen" : `läuft bis ${kurzDatum(x.datum_bis!)}`;
+  if (mehrtaegig) return `ab ${tagKurz(x.datum)}`;
+  if (x.uhrzeiten?.length) return `${tagKurz(x.datum)}, diverse Uhrzeiten`;
+  return `${tagKurz(x.datum)}${x.uhrzeit ? `, ${x.uhrzeit} Uhr` : ""}`;
 }
