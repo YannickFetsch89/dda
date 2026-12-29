@@ -1,6 +1,6 @@
 # Plan: Befunde der Search-Console-Analyse umsetzen
 
-**Stand:** 29.12.2026, Entwurf zur Freigabe
+**Stand:** 29.12.2026, Entscheidungen F1–F6 vom Auftraggeber beantwortet, zur Cursor-Prüfung
 **Grundlage:** `docs/analyse-search-console-2026-12-23.md` (Befunde 1–9)
 **Sitzung/Branch:** Reihen-JSON-LD-Fork, `claude/reihen-jsonld`. Der Scraper-Schritt liegt im Scraper-Fork (siehe 3).
 
@@ -28,7 +28,7 @@ Dazu Schritt 8: die Analyse am 10.01.2027 wiederholen und an diesem Plan messen.
 
 ## 3. Entscheidungen
 
-Die Entscheidungen E1–E9 sind Vorschläge. Was der Auftraggeber anders entscheidet, wird hier eingetragen. Offene Punkte stehen als F1–F6 in Abschnitt 4.
+Die Entscheidungen E1–E10 sind mit den Antworten des Auftraggebers vom 29.12. (F1–F6, Abschnitt 4) abgestimmt.
 
 **E1 – Ein Schritt, ein Deploy.** Jeder Schritt ist für sich nützlich und wird für sich geprüft und deployt. Titeländerungen
 auf tausenden Seiten sollen nicht mit anderen Änderungen zusammenfallen, damit Effekte in der Search Console zuzuordnen sind.
@@ -36,14 +36,16 @@ auf tausenden Seiten sollen nicht mit anderen Änderungen zusammenfallen, damit 
 **E2 – Titel-Vorlagen statt Einzelpflege.** Die Titel kommen weiter aus Code-Vorlagen (`generateMetadata` je Seitentyp,
 Rahmen `template: "%s · dies.das.düsseldorf"` in `web/app/layout.tsx`). Es gibt keine Admin-Felder für Titel.
 
-**E3 – Eventtitel (Vorschlag, F1):** `<Titel> · <Tag>.<Monat>. · <Ort>`. Beispiel: `Bulle Wintermarkt · 4.12. · Bulle Bistro`.
-Dahinter steht wie bisher die Marke aus dem Rahmen.
-- Kein „Düsseldorf“ (F1, Auftraggeber 29.12.). Ob Neuss oder Ratingen ergänzt wird, ist noch offen (siehe F1b).
+**E3 – Eventtitel (F1, freigegeben 29.12.):** `<Titel> · <Tag>.<Monat>. · <Ort>`. Beispiel: `Bulle Wintermarkt · 4.12. · Bulle Bistro`,
+dahinter wie bisher die Marke: `… · dies.das.düsseldorf`. Nur der Seitentitel (`<title>`, Google-Ergebnis, Browser-Tab)
+ändert sich, nicht die sichtbare Überschrift.
+- Keine Stadt im Titel (F1, Auftraggeber 29.12.), auch nicht Neuss oder Ratingen. Der Ortsname reicht; die Stadt steht
+  auf der Seite und im JSON-LD (`addressLocality`).
 - Mehrtägige Events: `4.12.–11.4.`
 - Länge: Ist der fertige Titel ohne Marke länger als 60 Zeichen, fällt zuerst der Ort weg, dann wird der Eventtitel gekürzt.
 - Der Titel wird nicht erfunden, nur zusammengesetzt (Datenregel „nie aus dem Titel erfunden“ bleibt).
 
-**E4 – Versalien (Vorschlag, F2):** Steht ein Eventtitel komplett in Großbuchstaben und hat er mehr als vier Buchstaben, bekommt
+**E4 – Versalien (F2, freigegeben 29.12.):** Steht ein Eventtitel komplett in Großbuchstaben und hat er mehr als vier Buchstaben, bekommt
 nur `<title>` (nicht H1, nicht die Datenbank) eine Schreibweise mit großen Anfangsbuchstaben. Beispiel: „BULLE
 WINTERMARKT“ → „Bulle Wintermarkt“.
 - Abkürzungen bis drei Buchstaben bleiben groß („DJ“, „K20“, „DEG“).
@@ -56,9 +58,10 @@ zurück. „düsseldorf“ steht ohnehin im Markenanhang „· dies.das.düsseld
 Orte bleiben unverändert. Mögliche Verbesserungen bei diesen Seiten liegen in der Beschreibung (`description`), nicht im
 Titel; sie werden hier nicht umgesetzt.
 
-**E6 – `/heute` (Vorschlag, F3):**
+**E6 – `/heute` (F3, freigegeben 29.12.: Seitentitel UND sichtbare Unterzeile):**
 - Titel `Veranstaltungen heute in Düsseldorf – Mi., 23.12.`
-- H1 `Heute in Düsseldorf`, darunter der vorhandene Tages-Satz, erweitert um die Anzahl und zwei, drei Höhepunkte.
+- Sichtbar: Die Überschrift bleibt. Darunter steht eine Unterzeile mit Wochentag, Datum und Anzahl, z. B. „Mittwoch, 30. Dezember · 85 Events
+  in Düsseldorf“. Der vorhandene Tages-Satz wird um zwei, drei Höhepunkte erweitert.
 - `metadata` wird dafür zu `generateMetadata` mit dem Tag aus dem Event-Pool, wie bei `/tag/[datum]`, ohne
   `new Date()` beim Rendern.
 - `/morgen` und `/wochenende` bekommen dasselbe Muster.
@@ -72,25 +75,36 @@ Titel; sie werden hier nicht umgesetzt.
 
 Die Daten liegen auf der Seite schon vor (Reihe, Nachbarn). Es entsteht keine zusätzliche Datenbankabfrage, wenn es sich vermeiden lässt.
 
-**E8 – Sammelseiten für wiederkehrende Formate (Vorschlag, F4):** Variante A sind Themenabschnitte auf vorhandenen
+**E8 – Sammelseiten für wiederkehrende Formate (F4, Variante A freigegeben 29.12.; vor dem Bau eigener Teilplan mit
+Mockups):** Variante A sind Themenabschnitte auf vorhandenen
 Kategorieseiten. Beispiel `/kategorie/stadtfuehrung`: kurzer Text je Format (Nachtwächter-, Krimi-, Kulinarik-, Brauhaus-
 Touren) mit den kommenden Terminen. Es entstehen keine neuen Adressen, und die Seite gewinnt Inhalt. Variante B
 (Magazin-Evergreen je Format) wird nur genutzt, wenn A nach dem 10.01. nicht wirkt.
 
-**E9 – `/ausblick` verschlanken (F5).** Zuerst messen, was die 1,35 MB ausmacht (sichtbares HTML vs. Datenblock).
+**E9 – `/ausblick` verschlanken (F5: in diesem Plan, freigegeben 29.12.).** Zuerst messen, was die 1,35 MB ausmacht (sichtbares HTML vs. Datenblock).
 Dann den Datenblock je Eintrag auf das Nötige kürzen. Spätere Monate werden nur dann erst beim Aufklappen geladen,
 wenn das Kürzen nicht reicht. Das sichtbare Ergebnis bleibt gleich.
 
-## 4. Fragen an den Auftraggeber
+**E10 – Saisonale Inhalte behalten ihre Adresse (F6, Auftraggeber 29.12.).** Wiederkehrende Saison-Inhalte haben eine
+feste Adresse ohne Jahreszahl. Zur neuen Saison werden nur Jahreszahl und Inhalte aktualisiert, die Adresse bleibt.
+- **Magazin:** Die Regel geht an den Magazin-Fork. Sie betrifft aktuell nur `/magazin/silvester-in-duesseldorf-2026`, gilt
+  aber künftig für alle saisonalen Beiträge. Wie die Adresse umgestellt wird (301 von der alten Adresse) und ab wann,
+  entscheidet der Magazin-Fork mit dem Auftraggeber.
+- **Weihnachtsmärkte:** bereits erfüllt, geprüft am 29.12. Die 18 Adressen `/guides/weihnachtsmaerkte/<slug>` enthalten
+  keine Jahreszahl. Die Seiten bleiben nach dem Abschalten von `WEIHNACHTSMAERKTE_VERLINKT` erreichbar und in der Sitemap
+  (`web/lib/schalter.ts`, Plan Weihnachtsmärkte E10). Sie bleiben indexierbar, weil `aktuelleSaison` die jüngste Saison
+  liefert, auch wenn sie vorbei ist (`web/lib/weihnachtsmaerkte.ts:148`). Zur Saison 2027 wird nur eine neue Saison
+  unter derselben Seite ergänzt. Der Event-Name im JSON-LD trägt das Jahr (`${o.name} ${s.jahr}`), die Adresse nicht.
 
-- **F1:** ~~Eventtitel mit Stadt~~ → **beantwortet 29.12.:** kein „Düsseldorf“ in Event- oder Lokal-Titeln. Offen bleibt nur
-  F1b: Event-Seitentitel mit Datum und Ort (`Titel · 4.12. · Bulle Bistro`), ja oder nein?
-- **F2:** Versalien nach E4 nur im Seitentitel umwandeln – einverstanden?
-- **F3:** `/heute` mit Wochentag und Datum im Titel (ändert sich täglich) – einverstanden? Gilt das auch für `/morgen` und `/wochenende`?
-- **F4:** Sammelseiten nach E8 Variante A (Themenabschnitte auf Kategorieseiten) – einverstanden? Welche Formate zuerst?
-  Vorschlag: Nachtwächter, Krimi-Touren, Kulinarik-/Brauhaus-Touren, Afterwork.
-- **F5:** `/ausblick` (Schritt 7) in diesem Plan, oder an den Fork geben, der den Ausblick gebaut hat?
-- **F6:** Saisonartikel unter fester Adresse (z. B. `silvester-in-duesseldorf` statt `…-2026`): an den Magazin-Fork geben?
+## 4. Antworten des Auftraggebers (29.12.2026)
+
+- **F1:** Kein „Düsseldorf“ in Event- oder Lokal-Titeln. Lokal- und Ortstitel bleiben unverändert (E5). Eventtitel nach E3
+  mit Datum und Ort: `Bulle Wintermarkt · 4.12. · Bulle Bistro · dies.das.düsseldorf`.
+- **F2:** Titel in Großbuchstaben im Seitentitel in normale Schreibweise umwandeln (E4).
+- **F3:** Beides: Seitentitel mit Wochentag und Datum, sichtbare Unterzeile auf der Seite (E6).
+- **F4:** Variante A umsetzen. Vorher ein eigener Teilplan mit Mockups zur Freigabe (Schritt 6).
+- **F5:** `/ausblick` in diesem Plan verschlanken (Schritt 7).
+- **F6:** Regel an den Magazin-Fork. Bei den Weihnachtsmarkt-Guides gilt sie auch, ist dort aber schon erfüllt (E10).
 
 ## 5. Schritte
 
@@ -166,6 +180,15 @@ Nach 4 Wochen: Position der Anfragen „heute / veranstaltung heute / was ist lo
 
 ### Schritt 6 – Sammelabschnitte für wiederkehrende Formate (Befund 5)
 
+**6a – Teilplan mit Mockups (vor jedem Code).** `docs/plan-sammelabschnitte-<datum>.md` enthält:
+- welche Formate und wie sie erkannt werden (Titel- und Reihenmuster), mit Trefferzahlen aus der Datenbank;
+- Mockups von Kategorieseite und Eventseite (Rückverweis), mobil und Desktop, im bestehenden Markenstil;
+- Textentwürfe je Format zur Freigabe.
+
+Gebaut wird erst nach Freigabe des Teilplans durch den Auftraggeber und nach Cursor-Prüfung.
+
+**6b – Umsetzung** nach dem freigegebenen Teilplan:
+
 - Nach E8/F4 auf `/kategorie/stadtfuehrung`: je Format ein Abschnitt mit Überschrift („Nachtwächterführung in
   Düsseldorf“), zwei, drei Sätzen eigener Text (redaktionell, nicht KI-erfunden, Fakten aus den Terminen) und den
   kommenden Terminen. Die Formate werden über Titel- und Reihenmuster erkannt. Die Liste der Formate steht als Konstante im Code.
@@ -221,7 +244,9 @@ Schritt 2 sollte nicht in denselben Tagen live gehen wie große Änderungen aus 
 
 - 29.12.2026: Entwurf auf Grundlage der Analyse vom 23.12. Befund 2 durch den Auftraggeber erledigt (Entfernen-Anträge
   `entdecken?`, `stadtteile?`; `/?` bewusst nicht, weil es die ganze Website entfernt hätte).
-- 29.12.2026: F1 beantwortet: kein „Düsseldorf“ in Titeln. E5 auf „unverändert“ gesetzt, E3 ohne Stadt. Rückfragen zu F2–F6 offen.
+- 29.12.2026: F1 beantwortet: kein „Düsseldorf“ in Titeln. E5 auf „unverändert“ gesetzt, E3 ohne Stadt.
+- 29.12.2026: F1b–F6 beantwortet (Abschnitt 4). E10 neu (Saison-Adressen). Schritt 6 mit vorgeschaltetem Teilplan und
+  Mockups (6a). F6 an den Magazin-Fork weitergegeben. Weihnachtsmärkte geprüft, die Regel ist dort schon erfüllt.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
@@ -232,17 +257,19 @@ gegen die Analyse docs/analyse-search-console-2026-12-23.md und den Code. Antwor
 
 Prüffragen:
 1. Sind alle neun Befunde der Analyse zugeordnet, und stimmt die Zuordnung (erledigt / Auftraggeber / anderer Fork /
-   dieser Plan)? Fehlt ein Befund oder eine Abhängigkeit zum Plan Crawl-Geschwindigkeit
-   (docs/plan-crawl-geschwindigkeit-2026-12-21.md)?
+   dieser Plan)? Fehlt eine Abhängigkeit zum Plan Crawl-Geschwindigkeit (docs/plan-crawl-geschwindigkeit-2026-12-21.md)?
 2. Stimmen die genannten Code-Stellen (web/app/layout.tsx Titel-Rahmen, event/[kategorie]/[slug]/page.tsx
-   generateMetadata, guides/*/[slug]/page.tsx Titel, web/app/heute/page.tsx statisches metadata,
-   web/components/abgelaufen-hinweis.tsx, pipeline/deduplication.py titel_norm, pipeline/reihen_zuordnen.py:49)?
+   generateMetadata, web/app/heute/page.tsx statisches metadata, web/components/abgelaufen-hinweis.tsx,
+   pipeline/deduplication.py titel_norm, pipeline/reihen_zuordnen.py:49, web/lib/weihnachtsmaerkte.ts aktuelleSaison)?
 3. E3/E4: Gibt es Fälle, in denen der neue Eventtitel falsch oder irreführend wird (abgesagte Events, mehrtägige
    Ausstellungen mit ende_offen, Online-Events, Titel, die Ort oder Datum schon enthalten – anzeigeTitel entfernt
-   Ortsanhänge bereits)? Ist die Versalien-Regel robust (Abkürzungen, Bandnamen wie „AC/DC“, „K.I.Z“)?
-4. E6/Schritt 3: Ist generateMetadata mit dem Tag aus eventPoolLaden unter cacheComponents korrekt, oder kann der Titel
-   nach Mitternacht länger veraltet sein als die Liste?
+   Ortsanhänge bereits, sehr lange Ortsnamen)? Ist die Versalien-Regel robust (Abkürzungen, „AC/DC“, „K.I.Z“, „DJ“,
+   römische Zahlen, Bandnamen, die absichtlich groß geschrieben werden)?
+4. E6/Schritt 3: Ist generateMetadata mit dem Tag aus eventPoolLaden unter cacheComponents korrekt, oder kann Titel oder
+   Unterzeile nach Mitternacht länger veraltet sein als die Liste?
 5. Schritt 1: Ist die zentrale Bereinigung vor dem Speichern die richtige Stelle, und reicht die Bestands-SQL, ohne
    Slugs zu ändern? Entstehen neue Dubletten, und fängt der Nachlauf sie?
-6. Fehlen Abnahmekriterien oder Risiken, insbesondere ein Rückweg je Schritt?
+6. E10: Stimmt die Aussage, dass Weihnachtsmarkt-Seiten nach der Saison erreichbar, in der Sitemap und indexierbar
+   bleiben (Schalter, istIndexierbar, aktuelleSaison, sitemap-gruppen.ts)?
+7. Fehlen Abnahmekriterien, Risiken oder ein Rückweg je Schritt?
 ```
