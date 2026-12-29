@@ -6,7 +6,7 @@ Cursor-Prüfung des Plans 23.12. „baufertig: nein“ (7 Befunde, Anhang C), am
 Cursor-Prüfung „pushfähig: ja“ (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt1-2026-12-29.md`; Befund niedrig
 – Test für `scrape()` – behoben). **Schritt 2 (Goethe) gebaut**, Cursor „pushfähig: ja“
 (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt2-2026-12-29.md`; Befund niedrig – Speichertest – behoben).
-**Schritt 3 (Hombroich) gebaut**, Cursor „pushfähig: ja“, live 29.12. **Schritt 4 (SQL von Hand) geschrieben**, Cursor-Prüfung offen
+**Schritt 3 (Hombroich) gebaut**, Cursor „pushfähig: ja“, live 29.12. **Schritt 4 (SQL von Hand) geschrieben**, Cursor „ausführbar: ja“ (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt4-2026-12-29.md`; Befund niedrig – `ort_id` – behoben), Ausführung durch den Auftraggeber offen
 (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt3-2026-12-29.md`; Befund niedrig – Wiederauflage – behoben).
 Bau-Notizen Anhang D. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
 (Push = Deploy).
@@ -215,3 +215,5 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 - 29.12.2026: Cursor-Gesamtprüfung Schritte 1–3 + Reihen (`docs/cursor-pruefung-gesamt-haeuser-2-und-reihen-2026-12-29.md`) „pushfähig: ja“; Befund (niedrig, Modulkopf Hombroich ohne D6) behoben. Hinweis für Schritt 5: Rausgegangen-Zeile Ruth Weber 30.12. hat anderen `titel_norm` (trifft `_titel_passt`, nicht `spannen_treffer`) – Teil 1 der Aufräum-SQL muss jedes Paar zeigen.
 - 29.12.2026: Schritte 1–3 live (Push d7eeb91, Deploy 52545251954 success). Offen: Schritt 4 (SQL von Hand), Schritt 5 nach dem ersten Lauf, Schritt 6 Abnahme.
 - 29.12.2026: Schritt 4 (SQL von Hand) geschrieben: 4 Ausstellungen OSLM + LVR „Entgrenzungen“ (D8). Cursor-Prüfung offen, danach führt der Auftraggeber die SQL aus.
+- 29.12.2026: Cursor-Prüfung Schritt 4 „ausführbar: ja“; Befund (niedrig, `ort_id` fehlte → OSLM-Ausstellungen nicht auf der Ortsseite) behoben: `ort_id` über `orte.slug` „oberschlesisches-landesmuseum“, Kontrollzeile dazu (5 „ok“-Zeilen).
+- 29.12.2026: Eigene Nachprüfung Schritt 4: Kontrollblock hatte `slug` doppelt (Soll-Liste und `e.*`) → „ambiguous“; Soll-Spalte heißt jetzt `soll_slug`.
