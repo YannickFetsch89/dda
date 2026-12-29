@@ -107,13 +107,10 @@ Fast die Hälfte der Sichtbarkeit kommt, wenn das Event schon vorbei ist. Vergan
 
 - 323 Adressen `/entdecken?…`, 3× `/?datum=…` und `/stadtteile?datum=heute` hatten in 28 Tagen 2.285 Impressionen, aber nur 2 Klicks. Sie stehen meist auf Position 20–80, und Google zeigt sie ohne Beschreibung.
 - **Ursache:** Seit dem 19.11. sperrt robots.txt diese Muster (Commit 6d403db, wegen zehntausender Abrufe). Die Seiten selbst tragen `noindex` oder leiten weiter, z. B. `/entdecken?stadtteil=Altstadt` → 301 `/stadtteil/altstadt`. Weil Google sie nicht mehr abrufen darf, sieht es weder das `noindex` noch die Weiterleitung. Die alten Einträge bleiben deshalb als „Indexiert, obwohl durch robots.txt blockiert“ stehen. `/entdecken?stadtteil=Altstadt` wurde zuletzt am 29.10. gecrawlt.
-- **Empfehlung (ohne Code):** In der Search Console unter *Indexierung → Entfernen → Neuer Antrag* „Alle URLs mit diesem Präfix entfernen“ wählen. Je ein Antrag für:
-  - `https://diesdas.events/entdecken?`
-  - `https://diesdas.events/?`
-  - `https://diesdas.events/stadtteile?`
-  - `https://diesdas.events/wochenende?`
-
-  Das blendet die Einträge sechs Monate aus. In der Zeit fallen sie in der Regel ganz heraus, weil Google sie nicht mehr bestätigen kann.
+- **Empfehlung (ohne Code):** In der Search Console unter *Indexierung → Entfernen → Neuer Antrag* „Alle URLs mit diesem Präfix entfernen“ wählen. Das blendet die Einträge sechs Monate aus. In der Zeit fallen sie in der Regel ganz heraus, weil Google sie nicht mehr bestätigen kann.
+  - **Erledigt am 29.12.2026 vom Auftraggeber:** `https://diesdas.events/entdecken?` und `https://diesdas.events/stadtteile?`. Google hat das `?` beibehalten („Beginnt mit: …entdecken?“), die Seiten ohne Parameter sind also nicht betroffen.
+  - **Nicht beantragen: `https://diesdas.events/?`.** Google kürzt diese Adresse auf die Startseite und hätte die **gesamte Website** für sechs Monate entfernt. Die Warnung „Gesamte Website entfernen?“ erschien, der Antrag wurde abgebrochen. Die drei Adressen `/?datum=…` haben zusammen etwa 130 Impressionen und fallen von selbst heraus. Falls sie doch weg sollen, nur einzeln als „Nur diese URL entfernen“ beantragen.
+  - `https://diesdas.events/wochenende?` ist nicht nötig, dafür gab es in 28 Tagen keine Impressionen.
 - Die Sperre in robots.txt sollte bleiben. Sie aufzuheben, damit Google das `noindex` sieht, würde wieder zehntausende Abrufe kosten, und genau das soll der Crawl-Plan verhindern.
 
 ### Befund 3 – Weiche Trennstriche in Titeln (mittel)
@@ -206,7 +203,7 @@ Fast die Hälfte der Sichtbarkeit kommt, wenn das Event schon vorbei ist. Vergan
 
 ## 4. Vorschlag zur Reihenfolge
 
-1. **Sofort, ohne Code (Auftraggeber):** Validierung der Reihen-Fehler neu starten (Befund 8). Entfernen-Anträge für die Filter-Präfixe stellen (Befund 2). In der Search Console einen Filter gegen die Tracker-Anfragen speichern (Befund 7).
+1. **Sofort, ohne Code (Auftraggeber):** Validierung der Reihen-Fehler neu starten (Befund 8). Entfernen-Anträge für `entdecken?` und `stadtteile?` stellen (Befund 2, am 29.12. erledigt; **nie** `https://diesdas.events/?`). In der Search Console einen Filter gegen die Tracker-Anfragen speichern (Befund 7).
 2. **Scraper-Fork:** weiche Trennstriche entfernen und den Bestand bereinigen (Befund 3). Klein, verbessert auch die Dublettenerkennung.
 3. **Website, klein:** Titel-Vorlagen für Event- und Lokalseiten und `/heute` (Befunde 4 und 6). Eigener kleiner Plan mit Cursor-Prüfung, weil sich Titel auf tausenden Seiten ändern.
 4. **Laufend:** Plan Crawl-Geschwindigkeit zu Ende bringen (Befund 1). Am 10.01.2027 diese Auswertung wiederholen, vor allem die Tabelle „Abstand zum Termin“ und die URL-Prüfung je Teil-Sitemap.
