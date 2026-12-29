@@ -155,11 +155,12 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    `docs/cursor-pruefung-unsichtbare-zeichen-2026-12-29.md`), alle behoben. SQL am 29.12. ausgeführt (4× ok, live 0
    Zeilen mit Zeichen); Neujahrs-SQL `visit_sonderoeffnung_2026-12-29.sql` ebenfalls (3× ok, 301 geprüft). Nachlauf
    `database/dubletten_unsichtbare_zeichen_2026-12-29.sql`: 21 Paare Schauspielhaus ← VisitDüsseldorf (NEINhorn,
-   Stereophonic, Verbrennungen, Blindekuh; getrennt wegen des Visit-Ortsnamens „D'haus im Central“) – **Auftraggeber
-   führt aus**. Nach dem Lauf 31.12.: keine neuen Titel mit U+00AD, keine neuen Schauspielhaus/Visit-Paare.
+   Stereophonic, Verbrennungen, Blindekuh; getrennt wegen des Visit-Ortsnamens „D'haus im Central“) – am 29.12.
+   ausgeführt, 301 live geprüft. Nach dem Lauf 31.12.: keine neuen Titel mit U+00AD, keine neuen Schauspielhaus/Visit-Paare.
    Nachtrag (Hinweis der Search-Console-Sitzung): `/reihe/…` nimmt den Titel aus `reihen.titel` – 15 Reihen trugen
-   U+00AD. `database/unsichtbare_zeichen_reihen_2026-12-29.sql` (titel, ort; **Auftraggeber**, sofort möglich),
-   `reihen_zuordnen` bereinigt beim Anlegen (Branch, Cursor-Prüfung offen).
+   U+00AD. `database/unsichtbare_zeichen_reihen_2026-12-29.sql` am 29.12. ausgeführt (3× ok); Seitentitel
+   `/reihe/das-neinhorn-central-1` live sauber (übrig nur „Weihnachts\u00admärkte“ in der Navigation, Absicht).
+   `reihen_zuordnen` bereinigt beim Anlegen (Commit 041f949, Branch, nicht live – Cursor-Prüfung mit dem nächsten Push).
    **29.12. Titanic-SQL ausgeführt** (Kontrolle ok: eine Zeile 02.12.–04.04., „ausstellungen“). Nachtrag D12–D14 **live
    seit 29.12.** (Cursor-Nachprüfung „pushfähig: ja“, Deploy 52498892306): (a) Schritt 1 nimmt Treffer derselben Art zuerst (23505 behoben),
    (b) Visit-Sonderöffnungstage (≥ 4 Stunden bis Schluss) gehören zur Laufzeit + SQL `visit_sonderoeffnung_2026-12-29.sql`
