@@ -6,7 +6,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleKarte, HerzButton, Reihe, TeilenButton, TeilenLeiste, ZurueckButton } from "@/components/client";
 import { Bild, EventKarte, Icon, KatBadge, MonatsLabel, eventPfad } from "@/components/karten";
-import { WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { TITEL_VORLAGE_NEU, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { seitenTitelEvent } from "@/lib/event-titel";
 import { KURZ_MUSTER, WM_BASIS, eintragFuerEvent, wmPfad } from "@/lib/weihnachtsmaerkte";
 import { weihnachtsmaerkteLaden } from "@/lib/weihnachtsmaerkte-daten";
 import { eventEinzelnLaden, eventPoolLaden, fernPoolLaden, istFern } from "@/lib/daten";
@@ -75,12 +76,14 @@ async function eventMetaDaten(slug: string): Promise<Metadata> {
   if (!e) return { title: "Event nicht gefunden" };
   cacheTag(eventTag(e.id), eventSeiteTag(e.id));
   const beschreibung = kurzBeschreibung(e.beschreibung, 160) ?? `${tagLang(e.datum)}${e.uhrzeit ? `, ${e.uhrzeit} Uhr` : ""} · ${e.ort}`;
-  const titel = anzeigeTitel(e.titel, e.ort);
+  const kurz = anzeigeTitel(e.titel, e.ort);
   // Vergangene Events: Seite bleibt (HTTP 200), aber 30 Tage nach dem letzten Event-Tag noindex (Maßnahme 13)
   // „heute“ aus dem gecachten Pool wie /tag/[datum] (kein new Date() beim Rendern)
   const { heute } = poolPflicht(await eventPoolLaden(), "Event-Pool");
   const langeVorbei = (e.datum_bis ?? e.datum) < plusTage(heute, -30);
-  return seitenMetadaten({ pfad: eventPfad(e), titel, beschreibung, bild: eventBildUrl(e) ?? symbolbild(e), noindex: langeVorbei });
+  // <title> „Titel · Datum · Ort“ (Plan Search-Console-Befunde, Schritt 2); geteilte Links behalten den kurzen Titel
+  const titel = TITEL_VORLAGE_NEU ? seitenTitelEvent(e, heute) : kurz;
+  return seitenMetadaten({ pfad: eventPfad(e), titel, socialTitel: kurz, beschreibung, bild: eventBildUrl(e) ?? symbolbild(e), noindex: langeVorbei });
 }
 
 export default async function EventSeite(props: Props) {
