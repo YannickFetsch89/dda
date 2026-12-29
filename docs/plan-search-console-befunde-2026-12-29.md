@@ -399,6 +399,16 @@ Schritt 2).
   korrigiert („30. Dezember“). Dritte Nachprüfung: Anhang D.
 - 29.12.2026: Dritte Nachprüfung (Stand f13ee0f): keine Befunde, „freigabefähig: ja“. Schritt 1 an den Scraper-Fork
   gegeben, Beginn mit Schritt 2.
+- 29.12.2026: **Schritt 2 live** (Deploy ef94e83, Cursor `docs/cursor-pruefung-event-titel-2026-12-29.md` „pushfähig: ja“).
+  Schritt 3 gebaut, Cursor-Prüfung offen (`docs/cursor-pruefung-tagesseiten-2026-12-29.md`).
+- 29.12.2026: **Schritt 1 live** (Scraper-Fork, Commits 5804b5b + bd3bae3, Merge 1a53646, Deploy 52512378489; Cursor
+  `docs/cursor-pruefung-unsichtbare-zeichen-2026-12-29.md` „pushfähig: ja“). Bestands-SQL
+  `database/unsichtbare_zeichen_2026-12-29.sql` (titel, beschreibung, abgleich_titel) vom Auftraggeber ausgeführt,
+  danach 0 Events mit U+00AD/U+200B/U+FEFF. Vorher waren es 106 sichtbare Titel (97 Schauspielhaus, 9 Rausgegangen), nicht 57
+  wie in der Analyse. Der Dubletten-Nachlauf ergab `database/dubletten_unsichtbare_zeichen_2026-12-29.sql` (21 Paare
+  Schauspielhaus ← VisitDüsseldorf, meist wegen des Visit-Orts „D'haus im Central“). Die Ausführung durch den
+  Auftraggeber steht aus. **Abnahme offen:** `/reihe/das-neinhorn-central-1` zeigt das Zeichen live weiter im Titel,
+  weil `reihen.titel` nicht in der SQL war (geprüft 29.12. per anon-Lesezugriff). An den Scraper-Fork zurückgegeben.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
