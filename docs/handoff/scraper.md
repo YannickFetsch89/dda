@@ -143,6 +143,15 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
+   **29.12. Läufe 25.12. und 28.12. ausgewertet** (Runs 51779069314, 52303700106; 24./26./27.12. übersprungen): FFT 59/61
+   Termine (Jan–Apr); Tonhalle 0 Zeilen mit datum_bis; Apollo je Show eine Spielzeit, Schmäh-Beginn 23.10. laut
+   Apollo-Seite, 4 bzw. 3 Vorstellungen gemischt, keine Apollo-Vorstellungen anderer Quellen sichtbar; keine meet+talk-
+   Paare; Visit-Wartestand bei 400 erledigt. Titanic: Laufzeit-Zeile db9ed142 (26.12.–04.04., ohne Uhrzeit,
+   Unterkategorie noch „keine“) → `titanic_2026-12-22.sql` (Fassung ohne Hilfstabelle, 9d67cb5) jetzt ausführen.
+   Offen: (a) Fehler 23505 „Schepp und Scheiern“ (Maxhaus, 29.01.) in jedem Lauf – Laufzeit und Vernissage 19:00 am
+   selben Tag, Schritt 1 findet die Laufzeit nicht; (b) Visit legt Sonderöffnungstage als Termin an (Immendorff,
+   Gaul 01.01. 13:00 neben der Laufzeit); (c) nach der Titanic-SQL prüfen, ob Kulturportal/PRINZ neue Tageszeilen
+   anlegen (28.12.: 1 neue Kulturportal-Zeile).
    **23.12. Schritte 5–7 live** (Deploy 51334409203, Commit d732ca5; Cursor `docs/cursor-pruefung-scraper-nachlauf-
    schritte-5-7-2026-12-22.md` „pushfähig: ja“, Befunde U2/U3 und D9/D10 im Plan): Titanic merkt sich das Gedächtnis
    `data/visitduesseldorf/zeitfenster.json` (bleibt bis zum letzten Termin eine Zeile); Ortsnamen-SQL auf 5 Paare
