@@ -418,6 +418,11 @@ Schritt 2).
   Zusätzlich auf Wunsch des Auftraggebers: In der Höhepunkte-Zeile werden Titel in Großbuchstaben wie nach E4 in normale
   Schreibweise gebracht (`hoehepunktName`). Am selben Tag ging Etappe A2 des Crawl-Plans live (13:10). Die Wirkung von
   Schritt 3 ist über die Anfragen „heute“, „morgen“ und „wochenende“ getrennt messbar.
+- 29.12.2026: **Schritt 4 live**. Vergangene Eventseiten führen zum nächsten Termin derselben Reihe, sonst zum nächsten
+  Event am selben Ort, sonst zu /entdecken (`naechsterTermin`, nur im geladenen 60-Tage-Pool). Cursor
+  `docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md`: ein Befund mittel und zwei niedrig, eingearbeitet. Treffpunkte
+  gelten nur bei gleichem Treffpunkt, Ausweichorte („nicht im zakk“) nie als derselbe Ort; Datum wie auf den Karten.
+  Nachprüfung „pushfähig: ja“.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
