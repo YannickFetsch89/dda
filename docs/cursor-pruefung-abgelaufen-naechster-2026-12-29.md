@@ -107,3 +107,63 @@ pushfähig: nein
   - Lorettoviertel → „Nächster Termin: Sa 23.01., 11:00 Uhr“;
   - Theater an der Kö → „Mi 30.12., 20:00 Uhr“;
   - Areal Böhler → „Workshop: Baue deinen eigenen Hocker (Di 29.12., 12:00 Uhr)“.
+
+## Nachprüfung (29.12.2026)
+
+Geprüft am Stand `6c11895` auf `claude/reihen-jsonld`, Worktree `wizardly-panini-3df358`, nur lokal. Der Hauptcheckout `C:\Claude_DDD` steht weiter auf `claude/highlights`. Grundlage: der Bericht oben, der Nachtrag, Plan E7, `web/lib/abgelaufen.ts`, `web/tests/abgelaufen.test.tsx` und der Diff `04c5e45..6c11895`. Kein Code und kein Plan geändert, nichts committet, nichts gepusht. Maßstab: „pushfähig: ja“ nur ohne offenen Befund hoch oder mittel.
+
+### Läufe
+
+| Lauf | Ergebnis |
+|---|---|
+| `npm test` in `web/` | 114 Dateien, 1.505 Tests, grün |
+| `npx tsc --noEmit` | ohne Fehler |
+| `npx eslint` auf den Dateien von Schritt 4 | ohne Befund |
+| `npm run build` | fehlerfrei |
+
+Lokal mit `next dev` auf Port 3865 gegen die Daten aus `.env.local`, danach gestoppt:
+
+- `/event/stadtfuehrung/altstadt-altbier-die-laengste-theke-der-welt-auf-ins-viertel-treffpunk-2026-12-11` (Treffpunkt Burgplatz 30) zeigt den Link auf `/entdecken`.
+- `/event/musik/woods-of-birnam-woods-of-birnam-lieblingsplatte-vol-10-zakk-nicht-im-zakk-2026-12-15` ebenso.
+- `/event/stadtfuehrung/lorettoviertel-urbaner-charme-herzlichkeit-auf-ins-viertel-treffpunk-2026-12-04` zeigt „Nächster Termin: Sa 23.01., 11:00 Uhr“.
+- `/event/kultur/fuehrung-schloss-klassik-schloss-benrath-2026-11-29` zeigt „Sa 09.01., 15:30 Uhr“.
+- `/event/stadtfuehrung/unsere-altstadt-kneipenkulttour-stories-drinks-duesseldorfer-auf-ins-viertel-treffpunk-2026-11-12` (Treffpunkt Bolkerstraße 56, ohne eigenen Folgetermin der Reihe) zeigt „Als Nächstes am selben Ort: Die Kneipen-Kult-Tour … (Sa 09.01., 17:00 Uhr)“ am selben Treffpunkt.
+- `/event/musik/beslik-zakk-halle-2026-12-21` und `/event/nightlife/friday-i-m-in-love-zakk-club-2026-12-25` zeigen beide „Als Nächstes am selben Ort: Sonderverkauf Silvester-Tickets (Di 29.12., 11:00 Uhr)“.
+- `/event/kultur/poesiepause-kuenstler-innen-des-wortes-stoeren-den-unterrich-zakk-nicht-im-zakk-2026-12-23` zeigt weiter „Nächster Termin: Mo 11.01., 08:30 Uhr“, weil die Reihe greift.
+- `/event/musik/songslam-duesseldorf-zakk-nicht-im-zakk-2026-11-18` und `/event/community/duesseldorf-social-night-out-treffpunkt-social-night-o-2026-11-05` zeigen `/entdecken`.
+
+### Befund 1 · behoben
+
+`naechsterTermin` vergleicht den Ort mit `gleicherOrtFuerHinweis`. Ein Ausweichort mit „nicht im“, „nicht in der“ oder „nicht am“ gilt nie als derselbe Ort. Nennt eine der beiden Angaben einen Treffpunkt, zählt nur der gleiche volle Ortsname. Sonst gilt weiter `gleicherOrt`.
+
+Die beiden Live-Fälle vom ersten Bericht führen nicht mehr zu einem anderen Treffpunkt und nicht mehr ins zakk. Derselbe Treffpunkt Bolkerstraße 56 bleibt verknüpft. Die Tests halten die verschiedenen Treffpunkte, denselben Treffpunkt, „nicht im zakk“ gegen Halle und gegen sich selbst, die Säle und den Aufruf über `naechsterTermin` fest.
+
+Im Bestand ab 1.11.2026 gibt es 1.059 Ortsangaben. `gleicherOrt` und die Hinweisregel unterscheiden sich nur bei den Treffpunkten von Auf ins Viertel, bei „zakk – nicht im zakk“ und bei den Treffpunkten „Social Night Out … Deutsche Oper am Rhein“. Unter den vergangenen Seiten ändert sich der Hinweis auf neun Seiten. Alle neun nannten bisher einen anderen Treffpunkt, das zakk statt des Ausweichorts oder den PubCrawl an der Oper. Keine Saalpaarung fällt weg.
+
+### Befund 2 · behoben
+
+`terminZeit` nutzt `tagKurz` und `kurzDatum`. Die geprüften Seiten schreiben „Sa 23.01.“, „Sa 09.01.“ und „Di 29.12.“, dieselbe Form wie `metaZeile`. Bei Ende offen steht „läuft, Ende offen“. Die Karte schreibt dafür „Ende offen“; im Hinweissatz bleibt „läuft“ die Zeitangabe. Die Tests erwarten die neue Schreibweise.
+
+### Befund 3 · behoben
+
+Sind `uhrzeiten` gesetzt, schreibt `terminZeit` „diverse Uhrzeiten“. `buendeln` setzt `uhrzeiten` nur, wenn mehr als eine Uhrzeit übrig bleibt, sonst `null`. Die Seite übergibt den gebündelten Eintrag aus `pool.events`. Der Test deckt zwei Uhrzeiten ab. „Diverse Uhrzeiten“ auf der Karte und „diverse Uhrzeiten“ im Satz unterscheiden sich nur in der Großschreibung mitten im Satz.
+
+### Neue Fehler
+
+Keine. Säle und Schreibweisen desselben Hauses bleiben derselbe Ort: zakk mit Halle, Club, Kneipe, Studio, Raum 4, Tanzraum und Biergarten; Schauspielhaus mit Großem Haus, Kleinem Haus, Unterhaus und Foyer; FFT, Tonhalle, Rheinisches Landestheater. Live zeigen Halle und Club denselben nächsten Termin im zakk.
+
+Weitere Treffpunkt-Angaben im Bestand, etwa „Treffpunkt Oststraße 147“ oder „Treffpunkt: Ratinger Tor“, beginnen mit dem Treffpunkt selbst. `AWO-Treff Angerland` und `Homberger Treff` enthalten das Wort Treffpunkt nicht als eigenes Wort und bleiben bei `gleicherOrt`. „nicht allein“ in einer Online-Angabe trifft die Ausweichregel nicht. Im Bestand ab November ist „zakk – nicht im zakk“ die einzige Angabe mit „nicht im“, „nicht in der“ oder „nicht am“.
+
+Die Empfehlungsliste nutzt weiter `gleicherOrt`. Das war nicht Gegenstand der drei Befunde; der Satz „am selben Ort“ steht nur im Hinweis.
+
+### Nicht als Befund
+
+- Zwei Termine mit demselben Ausweichort „zakk – nicht im zakk“ gelten für den Ortssatz nicht als derselbe Ort. Hat die Seite eine Reihe mit kommendem Termin, führt der Hinweis weiter dorthin, etwa bei der Poesiepause.
+- Die Seiten der Social Night Out mit Treffpunkt an der Oper oder am Mendelssohn-Denkmal verwiesen bisher auf den PubCrawl „Deutsche Oper am Rhein“. Der Treffpunkt und der PubCrawl haben nicht denselben vollen Ortsnamen. Ohne kommenden Termin derselben Reihe zeigt der Hinweis jetzt `/entdecken`.
+- „läuft, Ende offen“ ist länger als „Ende offen“ auf der Karte und im Hinweissatz verständlich.
+
+### Urteil
+
+Befund 1 bis 3 sind behoben. Die Änderung trennt die Treffpunkte und den Ausweichort und lässt die Säle desselben Hauses zusammen. Neue Befunde gibt es nicht.
+
+pushfähig: ja
