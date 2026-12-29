@@ -1,6 +1,6 @@
 # Plan: Fingerabdruck für jedes Google-Foto (29.12.2026)
 
-Status: **Fassung 6 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfungen zu Fassung 3 (N1–N16) und Fassung 4 (M1–M9) und Fassung 5 (K1–K6) eingearbeitet. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
+Status: **Fassung 6a – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfungen zu Fassung 3 (N1–N16) und Fassung 4 (M1–M9) und Fassung 5 (K1–K6) eingearbeitet; Nachprüfung zu Fassung 6 „baufähig: ja“, L1/L2 eingearbeitet. Wartet auf Freigabe.** Gebaut wird
 erst nach Freigabe, Schritt für Schritt, mit Cursor-Prüfung vor dem Push.
 Prüfbericht: `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: nein“, B1–B13).
 
@@ -292,14 +292,15 @@ nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem
 - **Lebensdauer** (ausdrückliches `cacheLife` in `bildQuelle`, der Typ wird intern gelesen, M4):
   - Treffer: bis 30–45 Tage wie heute, **Weihnachtsmärkte höchstens 30 Tage** (Plan E12, heute Argument
     `hoechstens30Tage`).
-  - **Fehlschlag: höchstens 1 Stunde** statt heute 1–2 Tage (M1), Profil `{ stale: 60, revalidate: 300,
+  - **Fehlschlag ab S4: höchstens 1 Stunde** statt heute 1–2 Tage (M1), Profil `{ stale: 60, revalidate: 300,
     expire: 3600 }` (K2; Next verlangt `expire` > `revalidate`). Unter dem Kennungs-Schlüssel würde ein langer
     Fehlschlag sonst einen neuen, gültigen Namen derselben Kennung bis zu zwei Tage verdecken. Nach einer
-    Wiederherstellung durch den Job (neuer Name, gleiche Kennung) erscheint das Bild so spätestens nach 1 Stunde
-    wieder. Kosten: Ein totes Bild fragt Google höchstens einmal je Stunde und Rolle, und nur bis der Job es als „lädt
+    Wiederherstellung durch den Job (neuer Name, gleiche Kennung) erscheint das Bild so ab S4 spätestens nach
+    1 Stunde wieder. Kosten: Ein totes Bild fragt Google höchstens einmal je Stunde und Rolle, und nur bis der Job es als „lädt
     nicht mehr“ markiert (höchstens etwa ein Tag, danach S5: 404 ohne Google-Abruf).
-  - **Erst mit S4 (K3):** Das kurze Fehlschlag-Profil wird mit dem Deploy von S4 eingeschaltet (Konstante im Code,
-    Teil des S4-Deploys). Bis dahin bleibt das heutige Profil (1 Tag). Begründung: Vor S4 markiert nur der alte
+  - **Erst mit S4 (K3, L2):** Das kurze Fehlschlag-Profil ist Website-Code. S4 umfasst deshalb neben Job und Workflow
+    einen **Website-Deploy**, der die Konstante umstellt. Bis dahin bleibt das heutige Profil (`revalidate` 1 Tag,
+    `expire` 2 Tage, also 1–2 Tage). Begründung: Vor S4 markiert nur der alte
     Zwei-Wochen-Job, ein totes Bild würde Google bis zu 24-mal am Tag je Rolle fragen, Crawler eingeschlossen. Folge
     in der Zwischenzeit: Ein Bild, das S3 über seine Kennung wiederfindet, nachdem die Website unter derselben Kennung
     schon einen Fehlschlag gemerkt hat, erscheint erst nach höchstens 2 Tagen wieder (einmalig, nur in der
@@ -434,7 +435,7 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   - `ortBildUrl` / `ortZweitBildUrl` / Magazin geben **nur bei „lädt nicht mehr“** null, und nur dann fragt
     `/ort-foto` nicht bei Google; bei „nicht mehr unter den 10“ bleibt die normale `/ort-foto`-Adresse, solange der
     Name lädt (M3).
-  - `/ort-foto` nach gemerktem Fehlschlag und neuem Namen derselben Kennung: spätestens nach 1 Stunde wieder ein Bild,
+  - Ab S4: `/ort-foto` nach gemerktem Fehlschlag und neuem Namen derselben Kennung: spätestens nach 1 Stunde wieder ein Bild,
     ohne dass `?v=` den Schlüssel ändert (M1).
   - `bildQuelle` für Ort, Club unter Score 7, Spielplatz, Weihnachtsmarkt (30 Tage) und `?bild=zweit` (M4).
   - Alte Markierungsgründe werden nach der Tabelle in Abschnitt 3 gelesen (M5).
@@ -442,7 +443,8 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   - S5d: Link aus Kennung und Place-ID, auch für Spielplätze; ohne eins von beiden kein Link (M7).
   - S3-Probe ohne Bildabrufe mit getrennten Zahlen (M9).
   - `GET` liefert bei „lädt nicht mehr“ 404 ohne Cache-Zugriff; mit `FOTO_MARKIERUNG_AUSBLENDEN` aus nicht (K1).
-  - Fehlschlag-Profil vor S4 1 Tag, ab S4 `{ stale: 60, revalidate: 300, expire: 3600 }` (K2, K3).
+  - Fehlschlag-Profil vor dem Website-Deploy von S4 wie heute (1–2 Tage), danach `{ stale: 60, revalidate: 300,
+    expire: 3600 }` (K2, K3, L2).
   - `bildQuelle` hat genau drei Argumente: Slug, Rolle, Schlüssel (K4).
   - Grund-Tabelle: je ein Beispiel je Zeile, auch mit Zusätzen (K5).
   - `bilder_nachwahl.py`: Spielplatz ohne Spalten-Place-ID, mit Extra-Place-ID, bekommt Google-Kandidaten (K6).
@@ -450,7 +452,8 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
 - **Nach S3:** Eine Abfrage zeigt 0 aktive Google-Bilder ohne Abdruck und ohne Markierung.
 - **Nach zwei Wochen täglicher Läufe:** keine Markierung „altes Foto lädt nicht mehr“, kein Alarm „Name zu alt“. Markierungen gibt es nur noch für
   Fotos, die bei Google ganz weg sind.
-- **Live-Prüfung** wie am 29.12. (alle Gastro- und Spielplatzbilder, langsam, 1 Abruf je Sekunde): keine 404 außer
+- **Live-Prüfung** erst nach dem Website-Deploy von S4 bzw. 2 Tage nach S3 (dann sind alte Fehlschläge abgelaufen, L1),
+  wie am 29.12. (alle Gastro- und Spielplatzbilder, langsam, 1 Abruf je Sekunde): keine 404 außer
   bei markierten Bildern, und die erscheinen nirgends als kaputtes Bild.
 
 ## Anhang A – Prompt für die Cursor-Prüfung (Plan, Fassung 1)
@@ -569,3 +572,6 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   - K4: `GET` übergibt nur Slug, Rolle, Schlüssel.
   - K5: alle Job-Gründe in der Tabelle, Vergleich über den Textanfang.
   - K6: `bilder_nachwahl.py` mit Place-ID-Regel.
+- 29.12.2026: Nachprüfung zu Fassung 6 „baufähig: ja“. L1 (Fehlschlag heute 1–2 Tage, 1-Stunden-Regel und Abnahme
+  „ab S4“, Live-Prüfung danach) und L2 (S4 schließt den Website-Deploy für das Stunden-Profil ein) eingearbeitet
+  (Fassung 6a).

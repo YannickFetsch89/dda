@@ -851,3 +851,89 @@ M2, M3, M7, M8 und M9 sind gelöst. M1, M4, M5 und M6 sind in der Richtung richt
 braucht das Markierungsfeld und ein gültiges `cacheLife`-Tripel, die 1-Stunden-Kosten gelten
 erst nach S4, und S6 erreicht Spielplätze ohne Spalten-Place-ID nicht. K1–K3 und K6 in den Plan,
 K4 und K5 nachziehen, dann erneut prüfen.
+
+## Nachprüfung (Fassung 6)
+
+Grundlage: Plan Fassung 6 inkl. Abschnitt 6a und Historie, dieser Bericht Abschnitt
+„Nachprüfung (Fassung 5)“, Code im Worktree `fork-orte-guide-935048` (unverändert). Kein Code geändert.
+Next.js 16.4.6: `expire` muss länger sein als `revalidate`. Heutiges Fehlschlag-Profil:
+`{ stale: 3600, revalidate: TAG, expire: 2 * TAG }` (`web/app/ort-foto/[slug]/route.ts` Zeile 111).
+
+### 1. Befunde K1–K6
+
+| Befund | Stand in Fassung 6 |
+|---|---|
+| K1 S5+S5b, Markierung, Schalter | gelöst: ein Deploy, `foto_neu_waehlen` und Grund-Tabelle, `GET` beachtet `FOTO_MARKIERUNG_AUSBLENDEN`, Test dazu. |
+| K2 `cacheLife`-Tripel | gelöst: `{ stale: 60, revalidate: 300, expire: 3600 }` ist in Next 16 gültig (`expire` > `revalidate`, `expire` = 1 Stunde). |
+| K3 kurzes Profil erst mit S4 | gelöst: bis S4 bleibt das heutige Profil; S4 direkt nach S3, spätestens am Folgetag; Kosten toter Bilder in F1. Rest: Plan nennt das heutige Profil „1 Tag“, der harte Ablauf ist 2 Tage (L1). |
+| K4 drei Argumente | gelöst: `GET` übergibt nur Slug, Rolle und Schlüssel. |
+| K5 alle Job-Gründe | gelöst: Tabelle plus Textanfang, Test je Zeile. Admin und Spielplatz-Pflege schreiben keine Gründe. |
+| K6 `bilder_nachwahl.py` | gelöst im Plan. Kein weiteres Foto-Werkzeug braucht für Spielplätze die Extra-Place-ID (siehe Abschnitt 2). |
+
+### 2. Die besonders gefragten Punkte
+
+**K1/K3 Reihenfolge.** S1 → S2 → S7 → S5+S5b → S3 → S4 → S6 ist widerspruchsfrei. S7 liegt vor
+dem ersten Massen-Schreiben. S5 und S5b zusammen laden die Markierung, bevor `/ort-foto` den
+Cache mit Kennungs-Schlüssel füllt. Bis S4 bleibt das lange Fehlschlag-Profil, der alte
+Zwei-Wochen-Job läuft weiter, tote bereits markierte Bilder („altes Foto lädt nicht mehr …“)
+liefert S5 ohne Google aus. S3 schreibt neue Namen. S4 schaltet das Stunden-Profil ein und
+setzt täglich „lädt nicht mehr“. S6 wählt danach von Hand, mit Place-ID-Regel.
+
+Die Übergangsfolge stimmt für Bilder **mit** Kennung: Schlüssel bleibt die Kennung, ein vorher
+gemerkter Fehlschlag gilt weiter, bis das heutige Profil abläuft. S3 findet das Foto über die
+Kennung und schreibt den neuen Namen; die Website zeigt es erst, wenn der Fehlschlag-Eintrag
+weg ist. **Höchstens 2 Tage** ist die `expire`-Grenze des heutigen Profils. Nach 1 Tag
+(`revalidate`) liefert ein Aufruf noch den alten Fehlschlag und erneuert im Hintergrund; mit
+Verkehr kann das Bild also schon nach etwa einem Tag wiederkommen. Ohne Kennung ist der
+Schlüssel bis S3 der Name; S3 vergibt Kennung und neuen Namen, der Schlüssel wechselt, das
+Bild kommt ohne diese Wartezeit. Am 29.12. luden alle Bilder mit Kennung; der 2-Tage-Fall ist
+die richtige Obergrenze, kein Massenfall. S4 spätestens am Folgetag hält die Lücke unter zwei
+Tagen. Ein S4-Deploy startet `next start` neu und leert den Speicher-Cache; dann erscheinen
+wiedergefundene Bilder sofort. Die Abnahme spricht noch von 1 Stunde ohne „ab S4“ (L1).
+
+**K2.** `{ stale: 60, revalidate: 300, expire: 3600 }` erfüllt `expire` > `revalidate` und
+`expire` ≤ 1 Stunde. `stale: 60` liegt über der Next-Untergrenze von 30 Sekunden. Nach 5 Minuten
+darf der Server den Fehlschlag im Hintergrund neu holen; spätestens nach 1 Stunde muss er neu
+fragen. Das passt zu M1. `cacheLife('hours')` wäre weiter 1 Tag `expire` und bleibt zu Recht
+ungenutzt. Das vorübergehende Profil bleibt `{ stale: 60, revalidate: 300, expire: 600 }`.
+
+**K5.** `foto_neu_waehlen` setzt nur `google_fotos_erneuern.py` (`schreiben_ort`). `GRENZE`
+wird nicht gespeichert. Admin liest Markierungen und zeigt fehlenden Grund als „ohne Angabe“.
+Die Spielplatz-Pflege schreibt keine Markierung. Historische SQL entfernt sie nur. Die Tabelle
+deckt die Job-Texte; Unbekannt bleibt Übergangsfrist.
+
+**K6.** Für Spielplatz-**Fotos** lesen außer den im Plan genannten Stellen keine weiteren
+Werkzeuge die Place-ID nur aus der Spalte: `pflege.py` nutzt schon `extras.spielplatz.google.place_id`
+(Zeilen 302–303). `google_fotos_pruefen.py` und `google_fotos_auswahl.py` lassen Spielplätze
+außen vor bzw. kennen nur Gastro-Hubs. `restaurant_bilder_auswahl.py` ist die Gastro-Auswahl.
+S3, S4, Admin-Route, Admin-Seite, S5d und jetzt `bilder_nachwahl.py` stehen im Plan.
+`google_places.py --aktualisieren` filtert die Spalte, legt aber keine Spielplatz-Fotos zur Wahl.
+
+### Neue Befunde
+
+### L1 · gering · S5b Zeilen 298–306 / Abnahme Zeilen 437–438 · „1 Stunde“ und „1 Tag“ gegen 2 Tage
+
+S5b sagt zuerst, ein wiederhergestelltes Bild erscheine spätestens nach 1 Stunde, und nennt das
+heutige Profil „1 Tag“. Die K3-Folge sagt richtig höchstens 2 Tage. Die Abnahme prüft die
+1-Stunden-Regel ohne „ab S4“. Heute ist `revalidate` 1 Tag, `expire` 2 Tage (Route Zeile 111).
+
+Vorschlag: heutiges Profil als 1–2 Tage beschreiben. 1-Stunden-Satz und Abnahme mit „ab S4“.
+Live-Prüfung nach S3 erst nach S4 oder nach Ablauf gemerkter Fehlschläge bei Kennungs-Bildern.
+
+### L2 · gering · S5b Zeilen 301–302 · Stunden-Profil ist Website-Code, S4 zuerst der Job
+
+Das kurze Profil soll „Teil des S4-Deploys“ sein. S4 ist der Python-Job und der Workflow.
+Ohne Website-Deploy bleibt das 1–2-Tage-Profil, auch wenn der tägliche Job schon läuft.
+
+Vorschlag: S4 schließt den Website-Deploy ein, der die Konstante umstellt. Test: vor diesem
+Deploy gilt das alte Profil, danach das Stunden-Profil.
+
+### Gesamturteil Nachprüfung (Fassung 6)
+
+baufähig: **ja**
+
+K1–K6 sind im Plan sachlich gelöst. Die Reihenfolge S5+S5b vor S3, langes Fehlschlag-Profil
+bis S4 und S4 direkt nach S3 ist stimmig; die 2-Tage-Obergrenze trifft das heutige `expire`.
+Das Stunden-Tripel ist in Next 16 gültig. Die Grund-Tabelle ist vollständig, ein weiteres
+Spielplatz-Foto-Werkzeug mit reiner Spalten-Place-ID fehlt nicht. L1 und L2 beim Bauen
+mitziehen; sie ändern die Bau-Freigabe nicht.
