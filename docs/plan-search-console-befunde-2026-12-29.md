@@ -1,6 +1,6 @@
 # Plan: Befunde der Search-Console-Analyse umsetzen
 
-**Stand:** 29.12.2026, Entscheidungen F1–F6 beantwortet, Cursor-Befunde 1–9 eingearbeitet (Anhang B), zur Nachprüfung
+**Stand:** 29.12.2026, **freigegeben** (Antworten F1–F6 des Auftraggebers; dritte Cursor-Nachprüfung, Stand f13ee0f: „freigabefähig: ja“, keine Befunde)
 **Grundlage:** `docs/analyse-search-console-2026-12-23.md` (Befunde 1–9)
 **Sitzung/Branch:** Reihen-JSON-LD-Fork, `claude/reihen-jsonld`. Der Scraper-Schritt liegt im Scraper-Fork (siehe 3).
 
@@ -397,6 +397,8 @@ Schritt 2).
   Bindestrich werden für den Vergleich zu Leerzeichen, Fünf-Buchstaben-Grenze nach dem Streichen, Testtabelle mit acht
   Fällen; Muster mehrtägig im selben Jahr `4.12.–11.12.`, Jahreswechsel nur über die Jahresregel; Zitat der Unterzeile
   korrigiert („30. Dezember“). Dritte Nachprüfung: Anhang D.
+- 29.12.2026: Dritte Nachprüfung (Stand f13ee0f): keine Befunde, „freigabefähig: ja“. Schritt 1 an den Scraper-Fork
+  gegeben, Beginn mit Schritt 2.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
