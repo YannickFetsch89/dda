@@ -1916,7 +1916,7 @@ AZ1–AZ6 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BA1,
 Du prüfst Code, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
 C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Branch claude/sitemap-indexierung-5db25a. Antworte auf
 Deutsch. Lies CLAUDE.md, im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md E16 und Abschnitt 10 (Etappe A3,
-E22–E26) sowie die Historie ab „Cursor-Prüfung Plan A3“. Die Änderung steht im letzten Commit (git show HEAD):
+E22–E26) sowie die Historie ab „Cursor-Prüfung Plan A3“. Die Änderung steht im Commit dadc680 (git show dadc680):
 web/lib/daten.ts (POOL_ZWEITER_VERSUCH, POOL_WARTEN_MS, istZeitgrenze, logZeit, seiteMitZweitemVersuch,
 ausSupabaseLaden mit Name, Warnzeilen), web/app/api/magazin/auswahl/route.ts, web/tests/pool-zweiter-versuch.test.ts,
 web/tests/pool-fehler-takt.test.ts, .github/workflows/diagnose.yml.
