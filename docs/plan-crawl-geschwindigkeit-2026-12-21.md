@@ -943,7 +943,7 @@ jedem Deploy ≈ 0,5 GB statt bis zu 3,5 GB.
 
 **Fragen an den Auftraggeber (entschieden 29.12.):** Q-A2-1 R2 mit 7 Tagen – ja. Q-A2-2 E20 mitbauen – ja.
 
-## 10. Etappe A3 – Zweiter Versuch bei Zeitüberschreitung der Datenbank (Entwurf 29.12.2026, überarbeitet nach Cursor AZ1–AZ6, Cursor „baubar: ja“, Bau freigegeben 29.12., gebaut, nicht live)
+## 10. Etappe A3 – Zweiter Versuch bei Zeitüberschreitung der Datenbank (Entwurf 29.12.2026, überarbeitet nach Cursor AZ1–AZ6, Cursor „baubar: ja“, Bau freigegeben 29.12., live seit 29.12. 20:31)
 
 **Anlass:** Befund aus der Diagnose vom 29.12. (Historie „Untersuchung der Pool-Zeitüberschreitungen“). Die Pool-Abfrage
 (`ausSupabaseLaden` in `web/lib/daten.ts`, 3.019 Events in vier Abrufen: 1.000 + 1.000 + 1.000 + 19 Zeilen, die großen je ≈ 2 MB; Cursor AZ3) braucht nach einer
@@ -2512,3 +2512,11 @@ nummeriert (AD1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
 - **29.12.2026 – Cursor-Code-Prüfung A3** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a3-code-2026-12-29.md`):
   keine Befunde, „pushfähig: ja“. Push wartet auf die Entscheidung des Auftraggebers (Q-A3-3, Zeitpunkt neben dem
   neuen Seitentitel).
+- **29.12.2026 – Etappe A3 live** (Auftraggeber: „Ja, pushen“, damit Q-A3-3: Livegang neben dem neuen Seitentitel
+  in Ordnung). Vorher 24 Commits vom Hauptbranch hereingemergt (305389e, ohne Konflikte), danach Web 1.522 und Python
+  1.576 Tests grün, tsc, Build mit Live-Daten (205 Seiten). Deploy Run 52597064209: `.next-a` → `.next-b`, „Website
+  antwortet“, inaktiver Ordner 49 MB gelöscht, 0 neue Fehlerzeilen. Live-Probe 20:32: `/`, `/heute`, `/ausblick`,
+  `/entdecken` 200 in 0,2–0,4 s ohne Beispiel-Events. Diagnose Run 52597283020: Start 20:31:34 aus `.next-b`; die
+  neue Zählung je Start läuft auf dem Server (awk ok), seit dem Start 0 Zeitüberschreitungen; Aufräumläufe des Tages
+  alle 0 gelöscht (Deploys alle paar Stunden leeren die Ordner ohnehin). Abnahme: in einigen Tagen Diagnose ansehen
+  (Zahl „zweiter Versuch erfolgreich“ gegen „Events nicht geladen“, Uhrzeiten gegen Actions-Läufe abgleichen).

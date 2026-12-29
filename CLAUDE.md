@@ -331,6 +331,9 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   Abruf ≈ 0,4–0,6 s, danach 20–90 ms von außen); eigener Seiten-Speicher `web/cache-speicher.cjs`; Admin verwirft nur
   betroffene Seiten; Pool nach Lesefehler nur ≈ 1 min (vorher 10 min „Event nicht gefunden“ nach Deploys);
   Beispieldaten-Hinweis entfernt. Kein Schalter, Rückweg = Commit zurücknehmen + Deploy. Cursor-Live-Prüfung 29.12. „verlässlich: ja“.
+  **29.12.: Etappe A3 live** (Plan Abschnitt 10, Cursor „pushfähig: ja“): Pool-Abfrage wiederholt bei Zeitüberschreitung
+  der Datenbank (anon 3 s) einmal nach 1 s (Schalter `POOL_ZWEITER_VERSUCH`), Uhrzeit in den Pool-Zeilen, Diagnose zählt
+  je Start. Anlass: Beispieldaten/500 und ein abgebrochener Build durch „statement timeout“. Abnahme in einigen Tagen.
   **29.12.: Etappe A2 live** (Plan Abschnitt 9, Cursor-Nachprüfung „pushfähig: ja“): Seiten-Speicher räumt sich alle
   6 h selbst auf (noindex, 7 Tage nicht erneuert, abgelaufen; Schalter `AUFRAEUMEN_AKTIV` in `web/cache-speicher.cjs`),
   der Deploy leert den inaktiven Ordner. Anlass: Ordner war in 6 Tagen auf 3,5 GB gewachsen.
