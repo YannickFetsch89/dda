@@ -70,12 +70,13 @@ dahinter wie bisher die Marke: `… · dies.das.düsseldorf`. Nur der Seitentite
     | Jazz im zakk | zakk | Jazz im zakk · 4.12. |
     | FFT-Nacht | FFT | FFT-Nacht · 4.12. |
     | Konzert in der Tonhalle | Tonhalle Düsseldorf | Konzert in der Tonhalle · 4.12. |
-    | Neujahrskonzert | Tonhalle Düsseldorf | Neujahrskonzert · 1.1. · Tonhalle |
+    | Neujahrskonzert | Tonhalle Düsseldorf | Neujahrskonzert · 4.12. · Tonhalle |
     | Die Physiker | Düsseldorfer Schauspielhaus | Die Physiker · 4.12. · Düsseldorfer Schauspielhaus |
     | Die Physiker | Schauspielhaus Düsseldorf | Die Physiker · 4.12. · Schauspielhaus |
     | Stadtfest | Düsseldorf | Stadtfest · 4.12. |
 
-    (Die Längenregel kann den Ort bei langen Namen weiterhin streichen.)
+    (Alle Beispiele mit einem Termin am 4.12. im Jahr des Pool-Tags, also ohne Jahreszahl. Die Längenregel kann den Ort bei
+    langen Namen weiterhin streichen.)
   - nennt der Ortsname selbst „online“ (`ortIstOnline`), steht `Online` statt des Ortsnamens;
   - ein Saal, der nur im Titel „digital“ heißt, bleibt Ort (wie `ableitungen.ts` es heute schon unterscheidet).
 - **Abgesagt:** `Abgesagt: <Titel> · 4.12. · <Ort>`, damit das Suchergebnis nicht wie ein stattfindender Termin wirkt.
