@@ -953,6 +953,18 @@ vielen gleichzeitigen Ladern), reißt die erste Seite die Grenze. Folgen heute: 
 (E16: höchstens 30–120 s gespeichert), Event-Seiten ohne gespeicherte Fassung antworten so lange 500,
 `fernPoolLaden` liefert einen leeren Fernpool, `magazinPoolLaden` wirft (Magazin-Lauf bricht ab). Im Website-Log stehen
 1.708 solcher Zeilen über alle bisherigen Tage. Die Ursache der Last lässt sich ohne Zeitangabe im Log nicht zuordnen.
+**Zweiter Fall, Build (Meldung der Sitzung Search-Console, 29.12.):** Deploy a3e3d41 um 14:39 (13:39 UTC, Run
+52532697637): Beim Vorrendern (205 Seiten, 3 Worker) 19-mal „Event-Pool nicht ladbar (… statement timeout)“ aus
+`poolPflicht`; danach Abbruch an `/ausstellungen` mit „uncached or runtime data during prerendering“. Das ist die
+erwartete Folge von E16: Nach dem Fehler speichert `eventPoolLaden` mit `POOL_FEHLER_TAKT` (expire 120 s), Next wertet
+so kurz gespeicherte Daten beim Vorrendern als Laufzeitdaten und bricht ab (siehe Kommentar an `poolFehlerTakt`). Der
+Deploy ist richtig ausgewichen („Build fehlgeschlagen – die laufende Website bleibt unverändert“), Versuch 2 um ≈ 14:50
+lief durch. Zur selben Zeit lieferten zwei Event-Seiten der laufenden Website ≈ 14:40–14:42 HTTP 500: Seiten, die seit
+dem Deploy 14:04 (neuer Ordner, `route-cache` leer) nicht abgerufen und daher nicht gespeichert waren – Pool-Regel E4,
+wie im Spike Punkt 9 („nie erzeugte Seite 500“). Gespeicherte Seiten liefern bei Pool-Fehler die gespeicherte Fassung
+(Neuerzeugung im Hintergrund scheitert, alte Fassung bleibt). Der Build lädt den Pool je Worker selbst (kein gemeinsamer
+Speicher zwischen Workern) und gleichzeitig mit der laufenden Website – naheliegende Lastquelle zum Deploy-Zeitpunkt.
+E22 hilft in beiden Fällen.
 
 **Ziel:** Eine einzelne Zeitüberschreitung kommt beim Besucher nicht mehr an; Fehler lassen sich künftig zeitlich
 zuordnen. Kein Eingriff in Datenbank, Rollen oder Abfrage-Form.
@@ -2389,3 +2401,6 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a3-
   öffentlich, längere Abfragen von außen würden möglich).
 - **29.12.2026 – Etappe A3 entworfen** (Auftraggeber: „Ja, ausarbeiten“): Abschnitt 10 (E22–E26, Q-A3-1 bis Q-A3-3),
   Prüfauftrag Anhang Z. Nicht freigegeben, nichts gebaut.
+- **29.12.2026 – Meldung Build-Abbruch 14:39** (Sitzung Search-Console, Deploy a3e3d41): 19 Pool-Zeitüberschreitungen im
+  Build, Abbruch an `/ausstellungen` (kurzer Takt E16 → „uncached data“), Rückfall hat gegriffen, Versuch 2 grün; zwei
+  nie gespeicherte Event-Seiten 2–3 min HTTP 500. In Abschnitt 10 (Anlass) aufgenommen.
