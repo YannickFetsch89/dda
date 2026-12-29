@@ -1799,6 +1799,8 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 /* Abstand zum dunklen Tages-Band darüber (Auftraggeber 25.11.2026: vorher zu eng) */
 .tagesatz { margin: 28px 0 0; font-size: 15px; line-height: 1.5; color: var(--ddd-text-body); max-width: 70ch; }
 .tagesatz__stand { margin: 4px 0 0; font-size: 12px; }
+.tagesatz.tagesatz__hoehepunkte { margin-top: 8px; }
+.tagesatz__links { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
 
 /* Landingpages Kategorie/Stadtteil/Guide-Stadtteil, /ueber (SEO-/GEO-Plan Phase B) */
 .landing h1 { margin: 6px 0 12px; }

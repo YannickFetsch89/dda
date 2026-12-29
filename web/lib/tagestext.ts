@@ -1,7 +1,8 @@
 // Sätze aus echten Daten für /heute, /tag/… und /wochenende (SEO-/GEO-Plan Nov. 2026, Maßnahmen 4 und 15).
 // Kein Marketingtext: Zahl und Kategorien kommen aus der Liste, die auf der Seite steht (gebündelte Termine
 // zählen einmal, wie die Zeilen der Liste). Ändert sich der Pool, ändert sich der Satz.
-import { MONATE } from "./datum";
+import { MONATE, WT_KURZ, wochentag } from "./datum";
+import { nachBeliebtheit } from "./ableitungen";
 import { kategorie } from "./kategorien";
 import type { DddEvent } from "./typen";
 
@@ -83,4 +84,31 @@ export function stadtteileSatz(anzahl: number, topMitArtikel: string[]): string 
   if (anzahl === 0) return "In den nächsten sieben Tagen sind in Düsseldorf noch keine Events eingetragen.";
   const basis = `In den nächsten sieben Tagen ${anzahl === 1 ? "steht" : "stehen"} in Düsseldorf ${anzahl === 1 ? "ein Event" : `${anzahl} Events`} an`;
   return topMitArtikel.length >= 2 ? `${basis}, die meisten ${aufzaehlung(topMitArtikel)}.` : `${basis}.`;
+}
+
+// ---------- Seitentitel /heute, /morgen, /wochenende (Plan Search-Console-Befunde, Schritt 3, E6) ----------
+// „heute“ kommt immer aus demselben Event-Pool wie die Liste (kein eigenes cacheLife, keine Uhr beim Rendern).
+
+/** „Mi., 30.12.“ */
+export function tagKurzMitPunkt(tag: string): string {
+  const [, m, t] = tag.split("-").map(Number);
+  return `${WT_KURZ[wochentag(tag)]}., ${t}.${m}.`;
+}
+
+/** „Veranstaltungen heute in Düsseldorf – Mi., 30.12.“ / „Veranstaltungen morgen in Düsseldorf – Do., 31.12.“ */
+export function tagSeitenTitel(art: "heute" | "morgen", tag: string): string {
+  return `Veranstaltungen ${art} in Düsseldorf – ${tagKurzMitPunkt(tag)}`;
+}
+
+/** „Wochenende in Düsseldorf – Tipps für 1.–3.1.“ (Monatswechsel: „30.1.–1.2.“) */
+export function wochenendSeitenTitel(fr: string, so: string): string {
+  const [, mf, tf] = fr.split("-").map(Number);
+  const [, ms, ts] = so.split("-").map(Number);
+  const von = mf === ms ? `${tf}.` : `${tf}.${mf}.`;
+  return `Wochenende in Düsseldorf – Tipps für ${von}–${ts}.${ms}.`;
+}
+
+/** Höhepunkte eines Tages: bis zu drei nicht abgesagte Events der Liste, nach Beliebtheit (Bild, Score). */
+export function hoehepunkte(events: DddEvent[], anzahl = 3): DddEvent[] {
+  return events.filter((e) => !e.abgesagt).sort(nachBeliebtheit).slice(0, anzahl);
 }

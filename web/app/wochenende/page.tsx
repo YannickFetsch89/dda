@@ -8,11 +8,11 @@ import { eventPoolLaden, sensibelIdsLaden, vergangeneWochenendEvents } from "@/l
 import { wochenendProgramm, wochenendZahlen } from "@/lib/ableitungen";
 import { jsonLdText } from "@/lib/json-ld";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
-import { wochenendSatz } from "@/lib/tagestext";
+import { wochenendSatz, wochenendSeitenTitel } from "@/lib/tagestext";
 import type { DddEvent, EventPool } from "@/lib/typen";
 
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
-import { kurzDatum, tagMonat } from "@/lib/datum";
+import { kurzDatum, tagMonat, wochenende } from "@/lib/datum";
 import { anzeigeTitel, zeitKurz } from "@/lib/termine";
 import { kurzBeschreibung } from "@/lib/beschreibung";
 import { WochenvorschauKasten } from "@/components/magazin-verweise";
@@ -21,9 +21,12 @@ import { PushKasten } from "@/components/push";
 import { APP_PUSH } from "@/lib/schalter";
 
 export async function generateMetadata(props: PageProps<"/wochenende">): Promise<Metadata> {
+  // Seitentitel mit den Tagen des Wochenendes aus demselben Pool wie die Liste (Plan Search-Console-Befunde, Schritt 3, E6)
+  const w = wochenende((await eventPoolLaden()).heute);
   return seitenMetadaten({
     pfad: "/wochenende",
-    titel: "Unser Wochenend-Programm",
+    titel: wochenendSeitenTitel(w.fr, w.so),
+    socialTitel: "Unser Wochenend-Programm",
     beschreibung: "Zehn Tipps für das Wochenende in Düsseldorf: drei am Freitag, vier am Samstag, drei am Sonntag.",
     noindex: hatParameter(await props.searchParams),
   });

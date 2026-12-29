@@ -1,13 +1,14 @@
 // Tagesplaner (Design-Ansicht 04), genutzt von /heute und /tag/[datum]
 import Link from "next/link";
-import { Icon, Leer } from "./karten";
+import { Icon, Leer, eventPfad } from "./karten";
 import { Zeitleiste, type Abschnitt } from "./zeitleiste";
 import { eventPoolLaden, fernPoolLaden, istFern } from "@/lib/daten";
-import { TAGESZEITEN, ersteUhrzeitIn, filtern, nachZeit, tageszeiten } from "@/lib/ableitungen";
+import { TAGESZEITEN, ersteUhrzeitIn, filtern, istKostenlos, nachZeit, tageszeiten } from "@/lib/ableitungen";
 import { WT_LANG, plusTage, tagMonat, wochentag } from "@/lib/datum";
 import { jsonLdText } from "@/lib/json-ld";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
-import { datumText, standText, tagesSatz } from "@/lib/tagestext";
+import { datumText, hoehepunkte, standText, tagesSatz } from "@/lib/tagestext";
+import { anzeigeTitel } from "@/lib/termine";
 import { EventsUmschalter } from "@/components/events-umschalter";
 
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
@@ -67,6 +68,18 @@ export async function Tagesplaner({ tag: tagProp, tageVoraus, pfad }: { tag?: st
   // (Ausfall der Datenbank): die wären keine echte Zählung
   const satz = pool.quelle === "supabase" ? tagesSatz(d, events) : null;
   const stand = pool.quelle === "supabase" ? standText(pool.jetzt) : null;
+  // Höhepunkte und Sprünge in passende Filter (Plan Search-Console-Befunde, Schritt 3, E6) – nur bei echten Daten
+  const spitze = satz ? hoehepunkte(events) : [];
+  const morgen = d === plusTage(heute, 1);
+  const datumKey = istHeute ? "heute" : morgen ? "morgen" : d;
+  const sprung = [
+    ...(satz && events.some((e) => tageszeiten(e).includes("abends"))
+      ? [{ href: `/entdecken?datum=${datumKey}&tageszeit=abends`, text: istHeute ? "Heute Abend" : morgen ? "Morgen Abend" : "Am Abend" }]
+      : []),
+    ...(satz && events.some(istKostenlos)
+      ? [{ href: `/entdecken?datum=${datumKey}&preis=kostenlos`, text: istHeute ? "Kostenlos heute" : morgen ? "Kostenlos morgen" : "Kostenlos an diesem Tag" }]
+      : []),
+  ];
   const jsonLd = eventListeJsonLd(
     SITE_URL,
     `Events in Düsseldorf am ${datumText(d)}`,
@@ -86,7 +99,7 @@ export async function Tagesplaner({ tag: tagProp, tageVoraus, pfad }: { tag?: st
           <div className="tagleiste__mitte">
             <h1 className="d">{titel}</h1>
             <span>
-              {untertitel} · {events.length} Events
+              {untertitel} · {events.length} Events in Düsseldorf
             </span>
           </div>
           <Link href={tagHref(plusTage(d, 1), heute)} className="icon-btn" aria-label="Nächster Tag">
@@ -96,6 +109,29 @@ export async function Tagesplaner({ tag: tagProp, tageVoraus, pfad }: { tag?: st
       </div>
       <div className="container planer">
         {satz && <p className="tagesatz">{satz}</p>}
+        {spitze.length > 0 && (
+          <p className="tagesatz tagesatz__hoehepunkte">
+            {spitze.length === 1 ? "Höhepunkt: " : "Höhepunkte: "}
+            {spitze.map((e, i) => (
+              <span key={e.id}>
+                {i > 0 && (i === spitze.length - 1 ? " und " : ", ")}
+                <Link href={eventPfad(e)} className="link">
+                  {anzeigeTitel(e.titel, e.ort)}
+                </Link>
+              </span>
+            ))}
+            .
+          </p>
+        )}
+        {sprung.length > 0 && (
+          <p className="tagesatz__links">
+            {sprung.map((l) => (
+              <Link key={l.href} href={l.href} className="link">
+                {l.text} <Icon name="arrow_forward" />
+              </Link>
+            ))}
+          </p>
+        )}
         {stand && <p className="tagesatz__stand muted">{stand}</p>}
         {events.length ? (
           <Zeitleiste abschnitte={abschnitte} istHeute={istHeute} />
