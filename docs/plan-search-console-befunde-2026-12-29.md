@@ -414,6 +414,10 @@ Schritt 2).
   ausgeführt. Live-Prüfung: Der `<title>` von `/reihe/das-neinhorn-central-1` lautet „Das NEINhorn – alle Termine“.
   Die drei verbleibenden U+00AD im HTML stehen absichtlich in „Weihnachts­märkte“ der Kategorie-Navigation (Trennhilfe).
   Die Code-Absicherung in `reihen_zuordnen` (Scraper-Fork 041f949) geht mit dem nächsten Scraper-Push live.
+- 29.12.2026: **Schritt 3 live**. Cursor `docs/cursor-pruefung-tagesseiten-2026-12-29.md` ohne Befunde, „pushfähig: ja“.
+  Zusätzlich auf Wunsch des Auftraggebers: In der Höhepunkte-Zeile werden Titel in Großbuchstaben wie nach E4 in normale
+  Schreibweise gebracht (`hoehepunktName`). Am selben Tag ging Etappe A2 des Crawl-Plans live (13:10). Die Wirkung von
+  Schritt 3 ist über die Anfragen „heute“, „morgen“ und „wochenende“ getrennt messbar.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 

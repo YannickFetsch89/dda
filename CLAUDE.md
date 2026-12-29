@@ -355,8 +355,10 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - **29.12.: Search-Console-Befunde** (Analyse `docs/analyse-search-console-2026-12-23.md`, Plan
   `docs/plan-search-console-befunde-2026-12-29.md` freigegeben): Schritt 2 gebaut – Seitentitel der Eventseiten
   „Titel · Datum · Ort“ (`web/lib/event-titel.ts`, Schalter `TITEL_VORLAGE_NEU`, Open Graph behält den kurzen Titel,
-  Cursor `docs/cursor-pruefung-event-titel-2026-12-29.md` „pushfähig: ja“). Schritt 1 (unsichtbare Zeichen) beim
-  Scraper-Fork; offen: Schritte 3–7, Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
+  Cursor `docs/cursor-pruefung-event-titel-2026-12-29.md` „pushfähig: ja“), live 29.12. Schritt 1 (unsichtbare Zeichen,
+  Scraper-Fork) live und abgenommen. Schritt 3 live: /heute, /morgen, /wochenende mit Datum im Seitentitel, Unterzeile
+  „… Events in Düsseldorf“, Höhepunkte und Filter-Links (Cursor `docs/cursor-pruefung-tagesseiten-2026-12-29.md`).
+  Offen: Schritte 4–7, Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
   denselben Tagen live nehmen (Plan E1).
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
