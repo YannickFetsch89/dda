@@ -55,8 +55,11 @@ dahinter wie bisher die Marke: `… · dies.das.düsseldorf`. Nur der Seitentite
     Titel und Ortsname werden gleich normalisiert (klein, Umlaute ausgeschrieben, Satzzeichen entfernt) und in Wörter
     zerlegt. Der Ort gilt als enthalten, wenn seine Wortfolge vollständig und in derselben Reihenfolge im Titel steht.
     „Hof“ steckt also nicht in „Bahnhof“. Ortsnamen unter fünf Buchstaben zählen nur bei genauer Wortgleichheit.
+    Vorher fällt ein „Düsseldorf“ im Ortsnamen weg („Tonhalle Düsseldorf“ → „Tonhalle“, „Stahlwerk Düsseldorf“ →
+    „Stahlwerk“), weil nach F1 kein „Düsseldorf“ im Eventtitel stehen soll. Das gilt auch für den angehängten Ort.
     Tests: „Bahnhof-Party“ mit Ort „Hof“ → Ort wird angehängt; „Jazz im zakk“ mit Ort „zakk“ → nicht; „Konzert in der
-    Tonhalle“ mit Ort „Tonhalle Düsseldorf“ → angehängt, weil „Düsseldorf“ im Titel fehlt (Nachprüfung, Befund 2);
+    Tonhalle“ mit Ort „Tonhalle Düsseldorf“ → nicht (Ort ohne „Düsseldorf“ ist enthalten); „Neujahrskonzert“ mit Ort
+    „Tonhalle Düsseldorf“ → „· Tonhalle“ (Nachprüfung, Befund 2);
   - nennt der Ortsname selbst „online“ (`ortIstOnline`), steht `Online` statt des Ortsnamens;
   - ein Saal, der nur im Titel „digital“ heißt, bleibt Ort (wie `ableitungen.ts` es heute schon unterscheidet).
 - **Abgesagt:** `Abgesagt: <Titel> · 4.12. · <Ort>`, damit das Suchergebnis nicht wie ein stattfindender Termin wirkt.
@@ -434,7 +437,7 @@ Prüffragen:
 1. E4: Liefert die beschriebene Zerlegung (erst Leerzeichen, Stücke mit Punkt/Schrägstrich ganz lassen, dann weitere
    Trenner) für jede Zeile der Testtabelle genau das angegebene Ergebnis?
 2. E3: Ist der wortweise Ortsvergleich eindeutig, und stimmen die drei Testfälle (Bahnhof/Hof, Jazz im zakk,
-   Tonhalle Düsseldorf)? Ist die Jahresregel für Zeiträume über den Jahreswechsel widerspruchsfrei mit der Regel für
+   Tonhalle Düsseldorf, Neujahrskonzert) und das Entfernen von „Düsseldorf“ aus dem Ortsnamen? Ist die Jahresregel für Zeiträume über den Jahreswechsel widerspruchsfrei mit der Regel für
    einzelne Daten?
 3. E6: Stimmt die Aussage, dass /heute und /morgen die Unterzeile mit Wochentag, Datum und Anzahl schon zeigen
    (web/components/tagesplaner.tsx)? Sind die Titel für /morgen und /wochenende mit der Cache-Regel vereinbar?
