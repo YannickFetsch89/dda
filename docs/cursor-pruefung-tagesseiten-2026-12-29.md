@@ -30,6 +30,8 @@ Deploy ef94e83 live.
   - Tests in `web/tests/tagestitel.test.ts`.
 - **Prüfungen:** vitest 1.475 grün, tsc und eslint sauber. Lokal mit `next dev` gegen Live-Daten zeigen alle drei Seiten
   die neuen Titel, `og:title` ist kurz, die Höhepunkte und Links sind sichtbar.
+- **Produktions-Build** (`npm run build`) läuft fehlerfrei. In der Routenliste steht `/heute` und `/morgen` als statisch
+  mit Revalidierung 10 min und Ablauf 1 h, also dem Takt des Pools. `/wochenende` ist teilweise vorgerendert, 5 min / 10 min.
 - **Rückweg:** Revert des Commits.
 
 ## Prüfauftrag für Cursor
