@@ -40,6 +40,7 @@ load_dotenv()
 
 from scraper.orte.bars_einordnen import belegt  # noqa: E402
 from scraper.utils.laufzeit import laeuft_noch_filter
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 
 logger = logging.getLogger("beschreibung_quellen")
 
@@ -64,7 +65,7 @@ _FUELL = {"der", "die", "das", "und", "mit", "von", "fuer", "the", "and", "ein",
 # ── Hilfen ────────────────────────────────────────────────────────────────────────────────────────
 
 def _woerter(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", (text or "").lower().translate(_UMLAUTE))
+    return re.findall(r"[a-z0-9]+", ohne_unsichtbare(text or "").lower().translate(_UMLAUTE))
 
 
 def titel_woerter(titel: str) -> set[str]:
@@ -524,7 +525,7 @@ def beschreibungen_nachziehen(limit: int = 40, sicherung: bool = False, max_seku
             continue
         update = {"beschreibung_gesucht_am": datetime.now(timezone.utc).isoformat()}
         if eintrag.get("freigegeben"):
-            update["beschreibung"] = eintrag["beschreibung"].strip()
+            update["beschreibung"] = ohne_unsichtbare(eintrag["beschreibung"]).strip()
             update["beschreibung_quelle"] = eintrag["quelle_url"]
         try:
             if sicherung and "beschreibung" in update:
@@ -771,7 +772,7 @@ def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, pro
         for e in stueck:
             update = {"beschreibung_gesucht_am": jetzt}
             if eintrag.get("freigegeben") and ersetzen_erlaubt(e.get("beschreibung"), eintrag["beschreibung"]):
-                update["beschreibung"] = eintrag["beschreibung"].strip()
+                update["beschreibung"] = ohne_unsichtbare(eintrag["beschreibung"]).strip()
                 update["beschreibung_quelle"] = eintrag["quelle_url"]
             try:
                 if sicherung and "beschreibung" in update:

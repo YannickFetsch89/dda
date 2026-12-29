@@ -25,6 +25,8 @@ import logging
 import re
 from typing import Optional
 
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
+
 logger = logging.getLogger(__name__)
 
 # Einheitlicher Name → bekannte Schreibweisen (der Name selbst muss nicht noch einmal stehen)
@@ -106,7 +108,7 @@ _ALLEVENTS_ANHANG = re.compile(r"(?:,\s*D(?:ü|ue|u)sseldorf)?,\s*North Rhine-We
 
 def schluessel(ort: str) -> str:
     """Vergleichsschlüssel: klein, Umlaute ausgeschrieben, nur Buchstaben/Ziffern, ohne das Wort „Düsseldorf“."""
-    t = _ALLEVENTS_ANHANG.sub("", ort or "").lower().translate(_UMLAUTE)
+    t = _ALLEVENTS_ANHANG.sub("", ohne_unsichtbare(ort or "")).lower().translate(_UMLAUTE)
     woerter = [w for w in re.findall(r"[a-z0-9]+", t) if w not in ("duesseldorf", "dusseldorf")]
     return " ".join(woerter)
 

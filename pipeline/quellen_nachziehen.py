@@ -53,6 +53,7 @@ from pipeline.deduplication import (
 )
 from pipeline.quellen_rang import HAUS, QUELLEN_FELD, quellen_rang, rang_gespeichert
 from pipeline.slug_generator import slug_fuer_event
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 from scraper.utils.laufzeit import laeuft_noch_filter
 
 logger = logging.getLogger("quellen_nachziehen")
@@ -123,6 +124,10 @@ def _passt(eintrag: dict, event: dict) -> bool:
 def _neu_aus_treffer(treffer: dict, mit_ticket: bool) -> dict:
     """Event-Dict wie in events_speichern: ohne „_“-Felder, Quellenliste als `quellen`, Preis vereinheitlicht."""
     neu = {k: v for k, v in treffer.items() if not k.startswith("_")}
+    # Wie events_speichern: ohne unsichtbare Zeichen (Plan Search-Console-Befunde, Schritt 1; Cursor-Befund 3)
+    for feld in ("titel", "beschreibung"):
+        if isinstance(neu.get(feld), str):
+            neu[feld] = ohne_unsichtbare(neu[feld])
     if treffer.get(QUELLEN_FELD):
         neu["quellen"] = treffer[QUELLEN_FELD]
     if not mit_ticket or not neu.get("ticket_url"):
