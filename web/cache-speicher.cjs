@@ -12,6 +12,10 @@
 //     nie eine halb geschriebene `.rsc` (Cursor CA1), sondern die alte oder die neue ganz.
 //  2. revalidateTag(): hält die Liste verworfener Tags zusätzlich in <distDir>/cache/ddd-verworfene-tags.json fest und
 //     lädt sie beim Start. Sonst vergäße ein Neustart zwischen Admin-Änderung und Abruf die gezielte Verwerfung (G2).
+//  3. Aufräumen (Etappe A2, Plan Abschnitt 9, E17–E21): Next löscht gespeicherte Seiten nie. Im laufenden
+//     Website-Prozess (nie im Build) geht ein Zeitgeber alle 6 Stunden durch <distDir>/server/route-cache und löscht
+//     noindex-Seiten (R1), länger als 7 Tage nicht erneuerte (R2) und abgelaufene (R3). Vorgerenderte Seiten mit Datei
+//     unter server/app bleiben immer stehen. Ein gelöschter Eintrag entsteht beim nächsten Abruf neu.
 // Alles andere (Arbeitsspeicher, Lebensdauer, Tag-Prüfung, Pfade) bleibt Next überlassen.
 //
 // Hängt an internen Modulen von Next. tests/cache-speicher.test.ts prüft deshalb die Annahmen gegen den installierten
@@ -64,6 +68,189 @@ function behalten(eintrag, jetzt) {
 
 let geladen = false;
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Aufräumen des Seitenordners (Etappe A2)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Schalter (E21). Rückweg: false + Deploy. */
+const AUFRAEUMEN_AKTIV = true;
+const MINUTE = 60 * 1000;
+const TAG = 24 * 60 * MINUTE;
+const AUFRAEUMEN_ERSTER_MS = 15 * MINUTE;
+const AUFRAEUMEN_TAKT_MS = 6 * 60 * MINUTE;
+/** R1: noindex-Seiten löschen, sobald die letzte Erneuerung so lange her ist (keine laufende Erneuerung stören). */
+const NOINDEX_FRIST_MS = 15 * MINUTE;
+/** R2: länger nicht erneuert (Q-A2-1). */
+const NICHT_ERNEUERT_MS = 7 * TAG;
+/** R3: abgelaufen (expire des Profils „seite“, 1209600 s). */
+const ABGELAUFEN_MS = 14 * TAG;
+/** noindex steht live bei Byte ≈ 1.400; 8 KB lassen reichlich Luft. */
+const KOPF_BYTES = 8192;
+const NOINDEX_MUSTER = 'name="robots" content="noindex';
+const PAUSE_ALLE = 200;
+const PAUSE_MS = 50;
+const ROUTE_CACHE = "route-cache";
+/** Höchstens so viele Warnzeilen je Lauf, der Rest wird nur gezählt. */
+const WARNUNGEN_MAX = 5;
+
+const schlafen = (ms) => new Promise((r) => setTimeout(r, ms));
+const freigeben = () => new Promise((r) => setImmediate(r));
+
+/** Darf dieser Prozess aufräumen? Nur der laufende Website-Prozess, nie der Build (AP4). Gibt den Grund zurück. */
+function aufraeumenErlaubt(ctx, env = process.env) {
+  if (!AUFRAEUMEN_AKTIV) return "Schalter aus";
+  if (env.NEXT_PHASE === "phase-production-build") return "Build";
+  if (!ctx || ctx.dev) return "Entwicklung";
+  if (ctx.flushToDisk === false) return "ohne Platte";
+  if (!ctx.serverDistDir) return "ohne Ordner";
+  if (!fs.existsSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ ctx.serverDistDir, "..", "BUILD_ID"))) return "ohne BUILD_ID";
+  return null;
+}
+
+/** Alle `.html` unter route-cache mit dem Pfad nach `/$/` (ohne die Ordner `.segments`). */
+async function* htmlEintraege(ordner, rel = null) {
+  let liste;
+  try {
+    liste = await fs.promises.readdir(/*turbopackIgnore: true*/ ordner, { withFileTypes: true });
+  } catch (e) {
+    if (e && e.code === "ENOENT") return;
+    throw e;
+  }
+  for (const d of liste) {
+    const voll = path.join(/*turbopackIgnore: true*/ ordner, d.name);
+    if (d.isDirectory()) {
+      if (d.name.endsWith(".segments")) continue;
+      // Pfad der Seite beginnt nach dem Ordner „$“ (route-cache/APP_PAGE/<Hash>/$/…)
+      const weiter = rel === null ? (d.name === "$" ? "" : null) : path.join(/*turbopackIgnore: true*/ rel, d.name);
+      yield* htmlEintraege(voll, weiter);
+    } else if (d.isFile() && rel !== null && d.name.endsWith(".html")) {
+      yield { datei: voll, pfad: path.join(/*turbopackIgnore: true*/ rel, d.name) };
+    }
+  }
+}
+
+async function ordnerGroesse(ordner) {
+  let summe = 0;
+  let liste;
+  try {
+    liste = await fs.promises.readdir(/*turbopackIgnore: true*/ ordner, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const d of liste) {
+    const voll = path.join(/*turbopackIgnore: true*/ ordner, d.name);
+    if (d.isDirectory()) summe += await ordnerGroesse(voll);
+    else summe += (await fs.promises.stat(/*turbopackIgnore: true*/ voll).catch(() => ({ size: 0 }))).size;
+  }
+  return summe;
+}
+
+async function enthaeltNoindex(datei) {
+  const fh = await fs.promises.open(/*turbopackIgnore: true*/ datei, "r");
+  try {
+    const puffer = Buffer.alloc(KOPF_BYTES);
+    const { bytesRead } = await fh.read(puffer, 0, KOPF_BYTES, 0);
+    return puffer.toString("utf8", 0, bytesRead).includes(NOINDEX_MUSTER);
+  } finally {
+    await fh.close();
+  }
+}
+
+/** Welche Regel trifft? null = bleibt. */
+async function regelFuer(datei, mtimeMs, jetzt) {
+  const alter = jetzt - mtimeMs;
+  if (alter > ABGELAUFEN_MS) return "abgelaufen";
+  if (alter > NICHT_ERNEUERT_MS) return "nichtErneuert";
+  if (alter > NOINDEX_FRIST_MS && (await enthaeltNoindex(datei))) return "noindex";
+  return null;
+}
+
+/**
+ * Einen Eintrag löschen (E19): `.html` zuerst – danach sieht get() auf der Platte keinen Eintrag mehr –, dann die übrigen
+ * Dateien. Vor jedem Schritt prüfen, dass keine Erneuerung dazwischen war. Gibt die freigegebenen Bytes zurück, oder
+ * null, wenn der Eintrag stehen blieb.
+ */
+async function eintragLoeschen(html, mtimeMs) {
+  const basis = html.slice(0, -".html".length);
+  const vorher = await fs.promises.stat(/*turbopackIgnore: true*/ html).catch(() => null);
+  if (!vorher || vorher.mtimeMs !== mtimeMs) return null; // inzwischen erneuert oder schon weg
+  const dateien = [`${basis}.meta`, `${basis}${RSC_SUFFIX}`];
+  let bytes = vorher.size;
+  for (const d of dateien) bytes += (await fs.promises.stat(/*turbopackIgnore: true*/ d).catch(() => ({ size: 0 }))).size;
+  bytes += await ordnerGroesse(`${basis}.segments`);
+  await fs.promises.unlink(/*turbopackIgnore: true*/ html);
+  // Hat eine gleichzeitige Erneuerung schon eine neue .html geschrieben, gehören die übrigen Dateien ihr
+  if (fs.existsSync(/*turbopackIgnore: true*/ html)) return null;
+  for (const d of dateien) await fs.promises.rm(/*turbopackIgnore: true*/ d, { force: true });
+  await fs.promises.rm(/*turbopackIgnore: true*/ `${basis}.segments`, { recursive: true, force: true });
+  return bytes;
+}
+
+let laeuft = false;
+
+/** Ein Aufräum-Lauf über <serverDistDir>/route-cache. Wirft nie; gibt die Zählung zurück (auch für Tests). */
+async function aufraeumen(serverDistDir, jetzt = Date.now(), { pauseMs = PAUSE_MS } = {}) {
+  const z = { geloescht: 0, noindex: 0, nichtErneuert: 0, abgelaufen: 0, bytes: 0, bleiben: 0, geschuetzt: 0, fehler: 0 };
+  if (laeuft) return null;
+  laeuft = true;
+  const start = Date.now();
+  let n = 0;
+  try {
+    for await (const { datei, pfad } of htmlEintraege(path.join(/*turbopackIgnore: true*/ serverDistDir, ROUTE_CACHE))) {
+      if (++n % PAUSE_ALLE === 0) await schlafen(pauseMs);
+      else await freigeben();
+      try {
+        // Vorgerenderte Seite (Build-Datei unter server/app): nie löschen, sonst liefert Next den alten Build-Stand (AP2)
+        if (fs.existsSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ serverDistDir, "app", pfad))) {
+          z.geschuetzt++;
+          continue;
+        }
+        const st = await fs.promises.stat(/*turbopackIgnore: true*/ datei).catch(() => null);
+        if (!st) continue;
+        const regel = await regelFuer(datei, st.mtimeMs, jetzt);
+        const bytes = regel ? await eintragLoeschen(datei, st.mtimeMs) : null;
+        if (bytes === null) {
+          z.bleiben++;
+          continue;
+        }
+        z[regel]++;
+        z.geloescht++;
+        z.bytes += bytes;
+      } catch (e) {
+        z.fehler++;
+        if (z.fehler <= WARNUNGEN_MAX) console.warn(`Seiten-Speicher: Aufräumen von ${pfad} fehlgeschlagen (${e.message})`);
+      }
+    }
+  } catch (e) {
+    z.fehler++;
+    console.warn(`Seiten-Speicher: Aufräumen abgebrochen (${e.message})`);
+  } finally {
+    laeuft = false;
+  }
+  const mb = (z.bytes / 1024 / 1024).toFixed(1);
+  console.log(
+    `Seiten-Speicher aufgeräumt: ${z.geloescht} Einträge (noindex ${z.noindex}, 7 Tage ${z.nichtErneuert}, ` +
+      `abgelaufen ${z.abgelaufen}), ${mb} MB frei, ${z.bleiben} bleiben, geschützt ${z.geschuetzt}` +
+      `${z.fehler ? `, Fehler ${z.fehler}` : ""}, ${((Date.now() - start) / 1000).toFixed(1)} s`,
+  );
+  return z;
+}
+
+let geplant = false;
+
+/** Einmal je Prozess den Zeitgeber setzen (E17). unref: hält den Prozess nicht am Leben. */
+function aufraeumenPlanen(ctx) {
+  if (geplant || aufraeumenErlaubt(ctx) !== null) return false;
+  geplant = true;
+  const dir = ctx.serverDistDir;
+  const t = setTimeout(() => {
+    aufraeumen(dir);
+    setInterval(() => aufraeumen(dir), AUFRAEUMEN_TAKT_MS).unref();
+  }, AUFRAEUMEN_ERSTER_MS);
+  t.unref();
+  return true;
+}
+
 /** Einmal je Prozess: gespeicherte Tags in die Tag-Liste von Next übernehmen (vorhandene Werte gehen vor). */
 function tagsLaden(datei) {
   if (geladen || !datei) return;
@@ -105,6 +292,7 @@ class DddCacheSpeicher extends FileSystemCache {
     // <distDir>/cache bleibt beim Build erhalten (next build leert den Ordner bis auf cache)
     this.tagDatei = ctx.serverDistDir ? path.join(ctx.serverDistDir, "..", "cache", TAG_DATEI) : null;
     tagsLaden(this.tagDatei);
+    aufraeumenPlanen(ctx);
   }
 
   async set(key, data, ctx) {
@@ -130,3 +318,5 @@ module.exports.default = DddCacheSpeicher;
 module.exports.rscNoetig = rscNoetig;
 module.exports.behalten = behalten;
 module.exports.atomarSchreiben = atomarSchreiben;
+module.exports.aufraeumen = aufraeumen;
+module.exports.aufraeumenErlaubt = aufraeumenErlaubt;

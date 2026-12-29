@@ -857,8 +857,9 @@ sauber abschließt.
 
 **Entscheidungen:**
 - **E17 Aufräumen im laufenden Website-Prozess.** `web/cache-speicher.cjs` startet einmal je Prozess einen Zeitgeber
-  (`unref`), **nur wenn** `NEXT_PHASE` nicht `phase-production-build` ist und `<distDir>/BUILD_ID` existiert (zweite
-  Sicherung: im Build fehlt sie bis zum Schluss). Erster Lauf 15 Minuten nach dem Start, danach alle 6 Stunden; nie zwei
+  (`unref`), **nur wenn** `NEXT_PHASE` nicht `phase-production-build` ist und `<distDir>/BUILD_ID` existiert. Tragend ist
+  `NEXT_PHASE` (wird vor den Build-Workern gesetzt und vererbt); `BUILD_ID` ist nur Zusatz, Next schreibt sie schon vor
+  dem Erzeugen der statischen Seiten (Cursor AQ1). Erster Lauf 15 Minuten nach dem Start, danach alle 6 Stunden; nie zwei
   Läufe gleichzeitig. Er geht nur durch `<distDir>/server/route-cache` des eigenen Prozesses, mit asynchronem
   Dateizugriff (`fs.promises`), gibt nach jedem Eintrag die Ereignisschleife frei (`setImmediate`) und pausiert alle
   200 Einträge kurz (50 ms), damit Abrufe Vorrang haben (AP6).
@@ -1691,6 +1692,37 @@ der Stand, neue Befunde nummeriert (AQ1, …) mit Schwere, Fundstelle, Begründu
 „Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang X – Code-Prüfung für Cursor (Etappe A2, Aufräumen)
+
+```
+Du prüfst die Umsetzung von Etappe A2 (Aufräumen des Seiten-Speichers). Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Branch claude/sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies CLAUDE.md, im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 9 (E17–E21, Abnahme) und die
+Historie ab „29.12.2026 – Cursor-Nachprüfung Etappe A2“. Geänderte Dateien (git diff origin/claude/setup-project-structure-5QNOf):
+web/cache-speicher.cjs, web/tests/cache-speicher-aufraeumen.test.ts, .github/workflows/deploy.yml,
+web/deploy/deploy-trockenlauf.sh. Quelltext von Next: web/node_modules/next/dist/server/lib/incremental-cache/
+file-system-cache.js, .../incremental-cache/index.js (Konstruktor des cacheHandler), build/index.js (NEXT_PHASE).
+
+Prüfe:
+1. Entspricht der Code E17–E21? Besonders: Zeitgeber nur außerhalb des Builds, einmal je Prozess, unref; nie zwei
+   Läufe gleichzeitig; nur <serverDistDir>/route-cache; Schutz jedes Eintrags mit server/app/<Pfad>.html; R1 (noindex
+   in den ersten 8 KB, > 15 min seit Erneuerung), R2 (> 7 Tage), R3 (> 14 Tage).
+2. E19: Kann ein Lauf eine halbe oder falsche Seite ausliefern lassen, eine gerade geschriebene Erneuerung zerstören
+   (über das benannte Restfenster hinaus) oder Dateien außerhalb eines Eintrags löschen? Stimmt die Pfadbildung auf
+   Windows und Linux (Ordner „$“, Unterordner, `.segments` übersprungen)?
+3. Belastung: asynchroner Zugriff, setImmediate je Eintrag, Pause alle 200; kann der Lauf den Prozess anhalten oder
+   werfen (unbehandelte Ablehnung im Zeitgeber)?
+4. deploy.yml E20: nur im Erfolgszweig nach „Website antwortet“, Bedingungen für $AKTIV, set -e-sicher, Rückfall-Zweig
+   unberührt; Ersatzwege für den freien Platz unschädlich. Deckt der Trockenlauf (Fälle M, N) das ab?
+5. Tests: decken sie die Regeln, den Schutz, die Reihenfolge, Fehler und den Build-Fall? Fehlt ein wichtiger Fall?
+6. Turbopack: kein „Dynamic filesystem access“ im Build (alle neuen path.join mit turbopackIgnore)?
+7. Stimmt die lokale Probe in der Historie (Build ohne Aufräum-Zeile, Lauf nach 15 min, Abrufe nach Neustart)?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md: Befunde nummeriert
+(AC1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2150,3 +2182,21 @@ der Stand, neue Befunde nummeriert (AQ1, …) mit Schwere, Fundstelle, Begründu
   Prüfungen, Restfenster benannt. **AP7** Abbruch-Satz und Platz von E20 im Erfolgszweig vor der Kartenprüfung, mit
   Bedingungen für `$AKTIV`. **AP8** Rückweg E20, Abnahme um Tag-Datei, vorgerenderte Seite und Neustart ergänzt.
   Nachprüfung: Anhang W.
+- **29.12.2026 – Cursor-Nachprüfung Etappe A2** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a2-plan-2026-12-29.md`,
+  „Plan baubar: ja“): AP1–AP8 erledigt; AQ1 (niedrig, `BUILD_ID` schon vor den statischen Seiten geschrieben) in E17
+  korrigiert. Bau beginnt (Freigabe des Auftraggebers vom 29.12.).
+- **29.12.2026 – Etappe A2 gebaut (lokal, nicht gepusht).** `web/cache-speicher.cjs`: Aufräumen nach E17–E21
+  (Schalter `AUFRAEUMEN_AKTIV`). Abweichung von E21: Die Logzeile nennt die Zahl der bleibenden Einträge, nicht ihre
+  Größe (dafür müsste jeder Lauf alle Segment-Ordner messen; die Größe zeigt das Deploy-Log). `.github/workflows/deploy.yml`:
+  E20 im Erfolgszweig nach „Website antwortet“, Ersatzwege für den freien Platz. Tests:
+  `web/tests/cache-speicher-aufraeumen.test.ts` (14 Fälle, davon 2 Quelltext-Prüfungen gegen Next), Trockenlauf
+  `web/deploy/deploy-trockenlauf.sh` um M (Löschen nach Erfolg, Rückfall-Ordner heil) und N (Rückfall löscht nichts)
+  ergänzt, alle Fälle grün. Web-Tests 1.448 grün, ESLint und tsc ohne Befund. Neue `path.join` mit `turbopackIgnore`
+  (sonst „Dynamic filesystem access“ im Build).
+  **Lokale Probe** (`next build` + `next start` auf Port 3999, Supabase-Schlüssel nur geladen): Build-Log ohne
+  Aufräum-Zeile. Fünf Seiten erzeugt (Startmenge, zwei Laufzeit-Seiten, vergangenes Event mit `noindex`, `/impressum`),
+  Alter gesetzt (noindex 1 Stunde, eine Laufzeit-Seite 8 Tage). Erster Lauf von selbst nach 15 Minuten: „Seiten-Speicher
+  aufgeräumt: 2 Einträge (noindex 1, 7 Tage 1, abgelaufen 0), … 1 bleiben, geschützt 2, 0.0 s“. Dateien der beiden
+  gelöscht, übrige und Tag-Datei vorhanden. Nach Neustart: noindex-Seite und 8-Tage-Seite erst `MISS`, dann `HIT`;
+  frische Seite, Startmenge und `/impressum` `STALE` (über 10 min alt), dann `HIT`. Nächster Schritt: Cursor-Code-Prüfung
+  (Anhang X).
