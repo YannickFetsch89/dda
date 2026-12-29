@@ -245,6 +245,8 @@ def _ausstellung_events(url: str, event: dict, heute: date, enddatum: date) -> l
     Eine Zeile von firstDate bis lastDate (echtes Ende, ohne Uhrzeit, Öffnungszeiten als Hinweis) – datum bleibt der
     echte Beginn, auch wenn er vor heute liegt (sonst wanderte er jeden Lauf). Das Fenster gilt nur für den Beginn.
     Dazu Einzeltermine mit eigener Uhrzeit neben den Regeln (Vernissage): eigene Zeilen, ab heute im Fenster.
+    Kein Termin ist ein Sonderöffnungstag (z. B. Neujahr 13–18 Uhr bei „Jörg Immendorff“, Lauf 25.12.2026): Er endet
+    zur Schlusszeit einer Öffnungsregel und dauert mindestens SONDEROEFFNUNG_MIN_STUNDEN – er gehört zur Laufzeit.
     """
     erster, letzter = event["firstDate"]["date"], event["lastDate"]["date"]
     if date.fromisoformat(letzter) < heute:
@@ -254,9 +256,12 @@ def _ausstellung_events(url: str, event: dict, heute: date, enddatum: date) -> l
         ergebnis.append({**_basis(url, event), "datum": erster, "datum_bis": letzter, "ende_offen": False,
                          "uhrzeit": None, "uhrzeit_hinweis": oeffnungszeiten(event)})
     regel_zeiten = {(r.get("startAt") or "")[:5] for r in _regeln(event)}
+    regel_enden = {(r.get("endAt") or "")[:5] for r in _regeln(event)} - {""}
     for i in event.get("dateIntervals") or []:
         zeit = (i.get("startAt") or "")[:5]
         if i.get("type") != "none" or i.get("canceled") or i.get("closed") or not zeit or zeit in regel_zeiten:
+            continue
+        if _sonderoeffnung(zeit, (i.get("endAt") or "")[:5], regel_enden):
             continue
         try:
             tag = date.fromisoformat(i.get("date") or "")
@@ -265,6 +270,21 @@ def _ausstellung_events(url: str, event: dict, heute: date, enddatum: date) -> l
         if heute <= tag <= enddatum:
             ergebnis.append({**_basis(url, event), "datum": tag.isoformat(), "uhrzeit": zeit})
     return ergebnis
+
+
+SONDEROEFFNUNG_MIN_STUNDEN = 3
+
+
+def _sonderoeffnung(beginn: str, ende: str, regel_enden: set[str]) -> bool:
+    """Einmaliger Termin, der wie ein Öffnungstag aussieht: endet zur Schlusszeit einer Regel, dauert ≥ 3 Stunden."""
+    if not ende or ende not in regel_enden:
+        return False
+    try:
+        b_h, b_m = (int(x) for x in beginn.split(":"))
+        e_h, e_m = (int(x) for x in ende.split(":"))
+    except ValueError:
+        return False
+    return (e_h * 60 + e_m) - (b_h * 60 + b_m) >= SONDEROEFFNUNG_MIN_STUNDEN * 60
 
 
 def _basis(url: str, event: dict) -> dict:

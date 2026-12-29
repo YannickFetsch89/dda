@@ -1,7 +1,8 @@
 # Plan: Ausstellungen weiterer Häuser (Q1, zweiter Häuser-Schritt) – 22.12.2026
 
 **Stand:** F1–F3 am 23.12.2026 vom Auftraggeber wie vorgeschlagen entschieden; Schritte ausgearbeitet (Abschnitt 3).
-Cursor-Prüfung des Plans 23.12. „baufertig: nein“ (7 Befunde, Anhang C), am 29.12. eingearbeitet – **Nachprüfung offen**. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
+Cursor-Prüfung des Plans 23.12. „baufertig: nein“ (7 Befunde, Anhang C), am 29.12. eingearbeitet; **Nachprüfung
+29.12. „baufertig: ja“** (Befunde 8–9 niedrig, eingearbeitet). Bau wartet auf den Start durch den Auftraggeber. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
 (Push = Deploy).
 
 Herkunft: `docs/plan-ausstellungen-2026-12-10.md` (1.2, Q1 ausgelassen) und `docs/plan-scraper-nachlauf-2026-12-22.md`
@@ -61,7 +62,10 @@ je Ausstellung **eine** Zeile mit `datum` = echter Beginn (auch vor heute), `dat
    `/event/<slug>/<datum>/` → `/event/<slug>/`) eine Zeile, `uhrzeit` None: Beginn = Eröffnungsdatum aus der
    Beschreibung („Eröffnung am 1. November, 14 Uhr“, „Eröffnung: 6. September 2026“ – Jahr fehlt → das jüngste solche
    Datum, das nicht nach dem frühesten Öffnungstag liegt; Befund 5), sonst frühester gesehener Öffnungstag; nie später
-   als der früheste Öffnungstag. Ende = spätester Öffnungstag. Englische Fassungen und fremde Orte
+   als der früheste Öffnungstag. Ende = spätester Öffnungstag. **Öffnungstage vor heute zählen für Beginn und Ende**
+   (nicht wie heute `start < heute` verwerfen, `insel_hombroich.py:138`); das E1-Fenster gilt erst für die fertige
+   Zeile (Befund 8). Als Eröffnungsdatum zählt nur „Eröffnung am|: <Tag>. <Monat> [<Jahr>]“, nicht jedes Wort
+   „Eröffnung“ („Eröffnung des Projektes daylight …“ bei „Was Jetzt Ist“; Befund 9). Englische Fassungen und fremde Orte
    (Skulpturenhalle, Langen Foundation) weiter auslassen; Ort Museum/Raketenstation wie bisher. **Nur vollständige
    Abfragen zählen (Befund 4):** Laufzeit-Zeilen entstehen nur, wenn alle Seiten bis zur letzten (`total_pages` bzw.
    keine `next_rest_url`) fehlerfrei geladen sind. Fehlt eine Seite oder greift die Grenze 25, liefert der Lauf keine
@@ -83,7 +87,8 @@ je Ausstellung **eine** Zeile mit `datum` = echter Beginn (auch vor heute), `dat
   „Ausstellung: …“ mit Uhrzeit bleibt Termin.
 - Goethe: Spanne mit „19:00 Uhr“ am Beginn → Laufzeit ohne Uhrzeit, Beginn vor heute bleibt; eintägige Führung bleibt
   Termin; Hauszeile „Ruth Weber …“ und Visit-Laufzeit werden in `deduplizieren` eine Zeile (E3) – sonst SQL.
-- Hombroich: Laufzeit je Slug aus zwei Seiten; Eröffnungsdatum ohne Jahr; fehlende mittlere Seite → keine Ausstellungen;
+- Hombroich: Laufzeit je Slug aus zwei Seiten; Beginn vor dem Lauftag bleibt (Befund 8); Eröffnungsdatum ohne Jahr,
+  Gegenfall „Eröffnung des Projektes daylight“ (Befund 9); fehlende mittlere Seite → keine Ausstellungen;
   Grenze 25 → keine Ausstellungen; fremder Ort und englische Fassung bleiben weg.
 - E4/E3b: SQL zweimal hintereinander → zweiter Lauf 0 Zeilen (Kontrolle), geprüft im Plan der SQL (Teil 1 zeigt
   „schon vorhanden“).
@@ -174,8 +179,11 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 | P1 | 5 | niedrig | Muster „Eröffnung am TT. Monat JJJJ“ trifft die Live-Texte nicht | Schritt 3: beide Schreibweisen, Jahr erschließen; Test |
 | P1 | 6 | niedrig | E4 legt den zweiten Lauf nicht fest; unterkategorie ungeschützt | E4: nur `INSERT … WHERE NOT EXISTS`, unterkategorie in `redaktion_felder` |
 | P1 | 7 | niedrig | Tests/Abnahme ohne Gegenfälle | Testliste unter Schritt 6, Abnahme erweitert |
+| P2 Nachprüfung (29.12., „baufertig: ja“) | 8 | niedrig | Hombroich: Öffnungstage vor heute fallen im Leser weg, Beginn wird Fensterrand | Schritt 3: vergangene Öffnungstage zählen, Fenster erst für die fertige Zeile; Test |
+| P2 | 9 | niedrig | „Eröffnung des Projektes …“ ohne Datum | Schritt 3: nur Form mit Tag und Monat; Gegenfall im Test |
 
 ## Historie
 - 22.12.2026: Schritt 0 (Abfrage je Haus, robots/Crawl-delay eingehalten, 3–6 Anfragen je Haus); Entwurf mit F1–F3.
 - 23.12.2026: F1–F3 vom Auftraggeber wie vorgeschlagen entschieden; E1–E5 und Schritte 1–5 ausgearbeitet; Cursor-Prüfung des Plans offen.
 - 29.12.2026: Cursor-Plan-Prüfung (23.12.) „baufertig: nein“, Befunde 1–7 eingearbeitet (Anhang C); Nachprüfung offen.
+- 29.12.2026: Cursor-Nachprüfung „baufertig: ja“, Befunde 8–9 (niedrig) eingearbeitet. Bau nach Start durch den Auftraggeber.

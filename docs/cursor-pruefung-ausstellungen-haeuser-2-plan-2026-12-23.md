@@ -35,3 +35,43 @@ E4, Schutz und offenes Ende: `redaktion_felder` streicht die genannten Felder au
 **7. niedrig – Tests und Abnahme nennen die Gegenfälle nicht.** Der Plan verlangt Tests mit Gegenprobe, nennt aber nur die GHH-Eröffnung. Es fehlen: Beginn vor heute bleibt (Befund 1); Laufzeit ohne Uhrzeit trotz Uhrzeit in der Quelle (Befund 2); GHH-Monatsseite erzeugt keine zweite Zeile; Goethe-Führung bleibt Termin; E3 übernimmt die Visit-Zeile Ruth Weber oder die Aufräum-SQL greift; Hombroich-Beginn aus den Live-Formen und Ende vom letzten Öffnungstag; Seitengrenze und Seitenabbruch lassen die unsichere Ausstellung weg; fremder Ort bleibt draußen; E4 zweiter Lauf ändert nichts und ein simulierter Lauf überschreibt die geschützten Felder nicht. Die Abnahme nennt weder die Hombroich-Warnung noch die Kontrolle der SQL aus Schritt 4.
 
 ## baufertig: nein
+
+## Nachprüfung
+
+Nachgeprüft am 29.12.2026 auf `claude/fork-scraper-6874a2`, Commit `38d609e`, gegen die Befunde 1–7 oben und den Plan `docs/plan-ausstellungen-haeuser-2-2026-12-22.md`. Kein Code geändert, keine Datenbank abgefragt, SQL nicht ausgeführt. Öffentliche Seiten von Goethe-Museum, Gerhart-Hauptmann-Haus, Insel Hombroich (Tribe-API) und diesdas.events wurden erneut gelesen.
+
+**Ergebnis:** Befunde 1–7 sind eingearbeitet. Zwei neue Befunde, beide niedrig. baufertig: ja.
+
+### Befunde 1–7
+
+**Nr. 1, Fenster.** E1 setzt für Laufzeiten Beginn ≤ Fensterende und Ende ≥ heute, nicht `heute ≤ datum` (`docs/plan-ausstellungen-haeuser-2-2026-12-22.md:36`). Schritte 1 und 2 nennen das Fenster statt `gerhart_hauptmann_haus.py:143` und `goethe_museum.py:116` (`:46–47`, `:56`). Die Kunstsammlung behält laufende Schauen ebenso: das Fenster gilt nur für den Beginn künftiger Ausstellungen (`scraper/tier2/kunstsammlung.py:649–650`). Am 29.12. beginnen die laufenden Schauen weiter davor: Polataiko 20.11.2026, „Aus dem Schatten“ 03.06.2026, Ruth Weber 13.12.2026. Der GHH-Test und der Goethe-Test verlangen den Beginn vor heute (`:82–85`). Befund 1 ist behoben. Schritt 3 wiederholt das Fenster nicht; dazu Befund 8.
+
+**Nr. 2, Uhrzeit.** E1 setzt `uhrzeit` immer auf None, auch wenn die Quelle eine Eröffnungszeit nennt (`:36`). Schritt 2 sagt das für Goethe trotz Eröffnungszeit (`:55`), Schritt 3 für Hombroich (`:61`). Der Goethe-Kalender trägt am 29.12. weiter „19:00 Uhr“ und „15:00 Uhr“ am Beginn der Spannen. Der Goethe-Test verlangt die Laufzeit ohne Uhrzeit (`:84`). `laufzeit_derselben_seite` nimmt nur eine Laufzeit ohne Uhrzeit (`database/client.py:475–476`). Befund 2 ist behoben.
+
+**Nr. 3, Tageszeilen.** E3b legt nach dem ersten Lauf eine Aufräum-SQL mit festen IDs, Wächter, Ausblenden, 301 und Ketten fest, ohne temporäre Tabelle (`:39`). Schritt 5 erzeugt sie nach dem Lauf (`:75`). Die Abnahme verlangt keine sichtbaren Tageszeilen erst nach E3b (`:77`). Die Rausgegangen-Zeile Polataiko am 04.01.2027, 10:00, ist am 29.12. weiter sichtbar. `spannen_treffer` mischt eine Kopie nur, solange Schritt 1 keine gespeicherte Zeile findet (`database/client.py:864–875`, `:805–824`); die vorhandene Tageszeile bleibt deshalb bis zur SQL. Die Visit-Zeile Ruth Weber ist weiter die Laufzeit 13.12. bis 07.02. Befund 3 ist behoben.
+
+**Nr. 4, unvollständige Abfrage.** Schritt 3 liefert Hombroich-Ausstellungen nur, wenn alle Seiten bis `total_pages` bzw. ohne `next_rest_url` fehlerfrei da sind. Fehlt eine Seite oder greift die Grenze 25, kommen keine Ausstellungen, der Lauf warnt, gespeicherte Zeilen bleiben (`:65–69`). Das ist strenger als das Weglassen nur der Schauen am Seitenrand und verhindert das zu frühe Ende, das `_laufzeit_update` sonst stehen ließe (`database/client.py:177–182`). Die Termine der Kategorien 22/43 laufen getrennt. Am 29.12. liefert `categories=20` ab 02.07.2026 512 Einträge auf 11 Seiten; Seite 11 hat keine `next_rest_url`. Die Tests verlangen bei fehlender mittlerer Seite und bei Grenze 25 keine Ausstellungen (`:86–87`). `_api_abrufen` gibt heute nach einem Fehler die bisher gelesenen Einträge zurück (`scraper/tier2/insel_hombroich.py:183–190`); der Bau darf diesen Rückfall für die Ausstellungsabfrage nicht übernehmen. Befund 4 ist behoben.
+
+**Nr. 5, Eröffnungsdatum.** Schritt 3 liest „Eröffnung am 1. November, 14 Uhr“ und „Eröffnung: 6. September 2026“. Fehlt das Jahr, gilt das jüngste solche Datum, das nicht nach dem frühesten Öffnungstag liegt; der Beginn wird nie später als dieser Tag (`:61–64`). Am 29.12. stehen in der API weiter „Eröffnung am 1. November, 14 Uhr“ (Wachhaus #23, letzter Tag 27.12.), „Eröffnung am 10. Januar, 16 Uhr“ (Wachhaus #24, erster Tag 10.01.2027), „Eröffnung: 6. September 2026“ und „Eröffnung: 6. September“. Mit dem frühesten Öffnungstag der jeweiligen Schau ergibt die Regel 01.11.2026, 10.01.2027 und 06.09.2026. Der Test verlangt das Datum ohne Jahr (`:86`). Befund 5 ist behoben. Eine zweite Erwähnung ohne eigenes Datum steht in Befund 9.
+
+**Nr. 6, Zeilen von Hand.** E4 legt nur mit `INSERT … WHERE NOT EXISTS` an, gleiche `quelle_url` und Titel, auch ausgeblendet; ein zweiter Lauf ändert nichts (`:40`). `unterkategorie` steht in `redaktion_felder`. `pipeline/unterkategorien.py` lädt geschützte Zeilen nicht zum Nachtragen (`:168`) und ändert sie beim Vereinheitlichen nicht (`:280–281`). Der Speicher schreibt `unterkategorie` beim Anreichern nicht (`database/client.py:45–55`). Die Kontrolle verlangt genau eine Zeile je Ausstellung. Befund 6 ist behoben.
+
+**Nr. 7, Tests und Abnahme.** Die Testliste nennt Beginn vor heute, Laufzeit ohne Uhrzeit, GHH-Monatsseite, Goethe-Führung, E3-Zusammenführung, Hombroich aus zwei Seiten, Datum ohne Jahr, fehlende Seite, Grenze 25, fremden Ort, englische Fassung und den zweiten SQL-Lauf (`:81–89`). Die Abnahme nennt echten Beginn, keine Uhrzeit, Tageszeilen nach E3b, Unterkategorie, Visit-Dublette, Führungen, Zeilen von Hand und die Warnung „Hombroich unvollständig“ (`:76–79`). Befund 7 ist behoben.
+
+### Schritte, Hombroich, Tests, Anhang C
+
+E1, E3b, E4 und die Schritte 1–6 sind so beschrieben, dass der Bau sie umsetzen kann. E3 bleibt: beim Bau mit den echten Titeln prüfen, sonst Aufräum-SQL; Schritt 5 nimmt diesen Fall mit. Die Visit-Laufzeit Ruth Weber steht am 29.12. weiter mit Beginn 13.12.2026.
+
+Die Regel „nur vollständige Abfrage“ hat keine Lücke für ein zu frühes Ende. Ein Fehltreffer wäre eine fertige Seite, deren `total_pages` und `next_rest_url` sich widersprechen; die API vom 29.12. führt beide Angaben parallel, Seite 11 ohne Folgeseite. Die Jahresregel trifft die aktuellen Texte. Sie braucht den frühesten Öffnungstag der Schau, nicht den Fensterrand; Befund 8.
+
+Die Testliste deckt die Gegenfälle der Befunde 1–7. Anhang C nennt zu jedem Befund Schwere, Inhalt und die Stelle der Einarbeitung zutreffend (`:167–176`). Zeile 1 sagt „Schritte 1–2“; Hombroich hängt am gemeinsamen E1.
+
+### Neue Befunde
+
+**8. niedrig – Schritt 3 behält die Öffnungstage vor heute nicht ausdrücklich.** Die Abfrage beginnt 180 Tage vor dem Lauf (`:59–60`). Der heutige Leser verwirft `start < heute` (`scraper/tier2/insel_hombroich.py:138`). E1 gilt für die fertige Laufzeit. Fallen die vergangenen Öffnungstage vorher weg, wird der früheste gesehene Tag der Fensterrand bzw. der Lauftag. Dann setzt die Jahresregel ohne Jahr das jüngste Datum, das nicht nach diesem Tag liegt: eine Schau vom 6. September ohne Jahr im Text bekäme 2026, auch wenn sie 2025 begonnen hat. Die laufenden Schauen vom 29.12. haben ihren Beginn 2026; „Was Jetzt Ist“ nennt das Jahr. Der Plan sollte sagen: Öffnungstage vor heute bleiben in Beginn und Ende, das E1-Fenster gilt erst für die fertige Zeile. Ein Test: Laufzeit mit Beginn vor dem Lauftag.
+
+**9. niedrig – „Was Jetzt Ist“ nennt ein zweites „Eröffnung“ ohne eigenes Ausstellungsdatum.** Die Beschreibung enthält „Eröffnung: 6. September 2026“ und danach „Eröffnung des Projektes daylight …“. Schritt 3 verlangt ein Eröffnungsdatum, nicht jedes Wort „Eröffnung“. Der Bau darf nur eine Form mit Tag und Monat nehmen. Der Test zum Datum ohne Jahr sollte diesen Text als Gegenfall führen, damit das zweite „Eröffnung“ den Beginn nicht verschiebt.
+
+Die Befunde 1–7 der ersten Prüfung sind behoben. Die neuen Befunde sind niedrig.
+
+**baufertig: ja**
