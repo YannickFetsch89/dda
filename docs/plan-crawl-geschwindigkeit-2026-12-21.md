@@ -1941,3 +1941,23 @@ nichts, führe keine schreibenden Aktionen auf der Website oder in der Datenbank
   118/20/14/26/4). Folge von `stale-while-revalidate` (E4), Uhrzeit- und Tagestexte rechnet ohnehin der Browser (E3).
   Bekannt, keine Änderung.
   **LV8:** Neustart ohne Deploy bleibt offen; dabei im Website-Log auf „`.rsc` … nicht geschrieben“ achten.
+- **29.12.2026 – Doku-Deploy 7f76812 als Probe „nach einem weiteren Deploy“ (LV2)** (10:51, Umschalten `.next-b` →
+  `.next-a`, keine Fehlerzeilen). Gleich danach: Startmenge (drei erste Adressen der Sitemap `events`) sofort `HIT`,
+  Kopf 600/1209000, H1, JSON-LD. Zwei benannte Laufzeit-Adressen
+  (`/event/kultur/quiz-me-baby-one-more-time-das-rheinische-landesthea-2026-12-30`,
+  `/event/kultur/workshop-kunst-aber-wie-fuer-erwachsene-k21-staendehaus-2027-01-08`): erster Abruf `MISS` mit voller
+  Seite (581/584 ms), zweiter `HIT`. **Erfüllt.** Die Zeiten dieses Tages (auch `HIT` 115–512 ms) gehen auf den
+  Anschluss des Messrechners zurück: `robots.txt` schwankte auf derselben Verbindung zwischen 66 und 503 ms.
+- **29.12.2026 – Befund L3 (hoch): Seitenordner wächst weit über die Schätzung aus L2.** Laut Deploy-Log war der bis
+  dahin aktive Ordner `web/.next-b` **3,5 GB** groß (23.12.: 499 MB), nach sechs Tagen Betrieb. Ursache: Gespeichert
+  wird jede **abgerufene** Event-Adresse, nicht nur die der Sitemap. In der Datenbank stehen 13.682 Event-Adressen (davon
+  8.490 vergangene, die Crawler weiter abrufen; Seiten vergangener Events sind 200 mit `noindex`). 3 GB ÷ ≈ 236 KB je
+  Seite ≈ 12.700 Seiten, also fast alle. Die Schätzung in L2 (≈ 1.930 Adressen, ≈ 450 MB) war falsch. Obergrenze je
+  aktivem Ordner heute ≈ 13.700 × 236 KB ≈ 3,2 GB plus Grundbestand, wachsend mit jedem neuen Event (vergangene Events
+  bleiben in der Datenbank). Der inaktive Ordner behält seinen Stand bis zum nächsten Build in ihn (der räumt
+  `server/` und damit den Seitenordner). Ohne Deploy wächst der aktive Ordner weiter. Der freie Platz auf dem Server ist
+  unbekannt (`df` liefert nichts). **Sofort:** Auftraggeber liest den freien Platz in der Timme-Oberfläche ab.
+  **Lösungsrichtungen (nicht beschlossen, brauchen Plan-Ergänzung und Cursor-Prüfung):** (a) Seiten vergangener Events
+  ab Tag 30 (`noindex`) nicht mehr speichern; (b) regelmäßiges Aufräumen alter Einträge im aktiven Seitenordner (ein
+  fehlender Eintrag wird beim nächsten Abruf neu erzeugt); (c) Aufräumen des inaktiven Ordners nach dem Umschalten
+  (LV4); (d) kleinere Einträge (je Seite liegen HTML, `.rsc` und Segment-Dateien).
