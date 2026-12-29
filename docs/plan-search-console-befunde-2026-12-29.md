@@ -38,8 +38,7 @@ Rahmen `template: "%s · dies.das.düsseldorf"` in `web/app/layout.tsx`). Es gib
 
 **E3 – Eventtitel (Vorschlag, F1):** `<Titel> · <Tag>.<Monat>. · <Ort>`. Beispiel: `Bulle Wintermarkt · 4.12. · Bulle Bistro`.
 Dahinter steht wie bisher die Marke aus dem Rahmen.
-- Die Stadt kommt nur dazu, wenn sie nicht Düsseldorf ist und der Ort sie nicht schon nennt („· Neuss“). „Düsseldorf“
-  steht bereits in der Marke.
+- Kein „Düsseldorf“ (F1, Auftraggeber 29.12.). Ob Neuss oder Ratingen ergänzt wird, ist noch offen (siehe F1b).
 - Mehrtägige Events: `4.12.–11.4.`
 - Länge: Ist der fertige Titel ohne Marke länger als 60 Zeichen, fällt zuerst der Ort weg, dann wird der Eventtitel gekürzt.
 - Der Titel wird nicht erfunden, nur zusammengesetzt (Datenregel „nie aus dem Titel erfunden“ bleibt).
@@ -51,9 +50,11 @@ WINTERMARKT“ → „Bulle Wintermarkt“.
 - Gemischte Titel („STEREOPHONIC – Live“) bleiben unverändert.
 - Ein Test sichert typische Fälle ab.
 
-**E5 – Lokale und Orte mit Stadt.** Restaurants & Cafés, Kneipen & Bars und Clubs heißen künftig zum Beispiel
-`La Latina – Restaurant in Gerresheim, Düsseldorf`. Liegt das Lokal in Neuss oder Ratingen, steht dort die jeweilige Stadt.
-Ortsseiten (`/orte/…`) heißen schon „… Düsseldorf: Programm & Infos“ und bleiben, wie sie sind.
+**E5 – Lokale und Orte: kein „Düsseldorf“ im Titel (F1, Auftraggeber 29.12.).** Die Namen der Lokale sind bewusst
+vereinheitlicht: Zusätze wie „Restaurant“ oder „Düsseldorf“ wurden entfernt. Sie kommen auch nicht über den Seitentitel
+zurück. „düsseldorf“ steht ohnehin im Markenanhang „· dies.das.düsseldorf“. Restaurants, Cafés, Kneipen, Clubs und
+Orte bleiben unverändert. Mögliche Verbesserungen bei diesen Seiten liegen in der Beschreibung (`description`), nicht im
+Titel; sie werden hier nicht umgesetzt.
 
 **E6 – `/heute` (Vorschlag, F3):**
 - Titel `Veranstaltungen heute in Düsseldorf – Mi., 23.12.`
@@ -82,7 +83,8 @@ wenn das Kürzen nicht reicht. Das sichtbare Ergebnis bleibt gleich.
 
 ## 4. Fragen an den Auftraggeber
 
-- **F1:** Eventtitel nach E3 (`Titel · Datum · Ort`), oder lieber `Titel am 4.12. im Bulle Bistro`?
+- **F1:** ~~Eventtitel mit Stadt~~ → **beantwortet 29.12.:** kein „Düsseldorf“ in Event- oder Lokal-Titeln. Offen bleibt nur
+  F1b: Event-Seitentitel mit Datum und Ort (`Titel · 4.12. · Bulle Bistro`), ja oder nein?
 - **F2:** Versalien nach E4 nur im Seitentitel umwandeln – einverstanden?
 - **F3:** `/heute` mit Wochentag und Datum im Titel (ändert sich täglich) – einverstanden? Gilt das auch für `/morgen` und `/wochenende`?
 - **F4:** Sammelseiten nach E8 Variante A (Themenabschnitte auf Kategorieseiten) – einverstanden? Welche Formate zuerst?
@@ -125,8 +127,7 @@ enthält das Zeichen nicht mehr. Die Python-Tests sind grün.
 - **Eventseiten** (`web/app/event/[kategorie]/[slug]/page.tsx`, `generateMetadata`): Titel nach E3 und E4. Die
   Bausteine kommen als reine Funktion in `web/lib/` (z. B. `seitenTitelEvent(e)`) mit Tests: kurz/lang, mehrtägig,
   Neuss/Ratingen, Versalien, Abkürzungen, `ende_offen`, abgesagt („Abgesagt: …“ vorn, F1).
-- **Lokale:** Restaurants & Cafés, Kneipen & Bars und Clubs bekommen die Stadt nach E5. Die drei Stellen bauen den Titel
-  heute je für sich (`…/[slug]/page.tsx`, z. B. Kneipen Zeile 41). Sie bekommen eine gemeinsame Hilfsfunktion.
+- **Lokale:** keine Änderung (E5).
 - **H1 der Filterseiten:** Guides-Stadtteilseiten (`/guides/clubs/stadtteil/altstadt` → H1 „Clubs in der Altstadt“,
   heute nur „Clubs“). Nur die H1 ändert sich, nicht die Gestaltung.
 - **Nicht ändern:** Open-Graph- und Social-Titel. Sie bleiben beim kurzen Titel, weil Social-Folien eigene Texte haben.
@@ -220,6 +221,7 @@ Schritt 2 sollte nicht in denselben Tagen live gehen wie große Änderungen aus 
 
 - 29.12.2026: Entwurf auf Grundlage der Analyse vom 23.12. Befund 2 durch den Auftraggeber erledigt (Entfernen-Anträge
   `entdecken?`, `stadtteile?`; `/?` bewusst nicht, weil es die ganze Website entfernt hätte).
+- 29.12.2026: F1 beantwortet: kein „Düsseldorf“ in Titeln. E5 auf „unverändert“ gesetzt, E3 ohne Stadt. Rückfragen zu F2–F6 offen.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
