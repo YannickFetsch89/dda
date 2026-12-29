@@ -2244,3 +2244,12 @@ Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, 
   Timme-Oberfläche (laut Auftraggeber ≈ 20 GB frei). Live-Probe gleich danach: Startmenge (zwei Adressen), `/impressum`
   und `/heute` sofort `HIT`; zwei Laufzeit-Seiten erst `MISS` (349/521 ms) mit voller Seite, dann `HIT`. Erster
   Aufräumlauf ≈ 13:24 im Website-Log (nur über Deploy- oder Diagnose-Job sichtbar), Prüfung beim nächsten Deploy.
+- **29.12.2026 – Diagnose-Lauf 14:01** (nach Freigabe des Auftraggebers): Website antwortet (HTTP 200), letzter Start
+  13:09:24 aus `.next-a`. Die letzten 30 Zeilen des Website-Logs zeigen keine Aufräum-Zeile, sondern sechs Pool-Fehler
+  „Event-Pool nicht ladbar (… statement timeout)“ – Zeitüberschreitungen der Datenbank, Zeitpunkt unbekannt (Next schreibt
+  keine Uhrzeit), nach 13:09. Gegenprobe 14:02: Startseite, `/heute`, `/ausblick`, `/entdecken` und eine Event-Seite 200
+  ohne Beispiel-Events, gespeicherte Seiten `STALE`, drei Abfragen der Events direkt bei Supabase 0,14–0,19 s – also
+  vorübergehend; E16 hat gegriffen (Event-Seiten werfen, gespeicherte Fassung bleibt). Ursache nicht geklärt (möglich:
+  gleichzeitige Arbeit an der Tabelle `events` aus einer anderen Sitzung). Das Aufräumen greift nicht auf die Datenbank
+  zu. Damit Aufräumläufe und Pool-Fehler künftig sichtbar sind: `diagnose.yml` zeigt zusätzlich die letzten zehn
+  „Seiten-Speicher“-Zeilen mit Zeilennummer, die Zahl der Pool-Fehler und die Zeilenzahl des Logs (nur lesen).

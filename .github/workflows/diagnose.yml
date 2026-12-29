@@ -38,6 +38,12 @@ jobs:
             fi
             echo "--- git status (soll leer sein):"; git status --porcelain 2>/dev/null | head -20 || true
             echo "--- Letzte 30 Zeilen website.log:"; tail -30 logs/website.log 2>/dev/null || echo "Log fehlt"
+            # Seiten-Speicher (Plan Crawl-Geschwindigkeit, Etappe A2): Aufräumläufe und übernommene Tags seit dem letzten Start,
+            # dazu Pool-Fehler (Zeitüberschreitung der Datenbank) – Zeilennummer zeigt die Lage relativ zu den Starts oben
+            echo "--- Seiten-Speicher (letzte 10):"; grep -n "Seiten-Speicher" logs/website.log 2>/dev/null | tail -10 || echo "keine"
+            echo "--- Pool-Fehler im Log (Anzahl, letzte 3):"; grep -c "Event-Pool nicht ladbar\|Events konnten nicht geladen" logs/website.log 2>/dev/null || true
+            grep -n "Events konnten nicht geladen" logs/website.log 2>/dev/null | tail -3 || true
+            echo "--- Zeilen im website.log:"; wc -l < logs/website.log 2>/dev/null || true
             # Voraussetzungen für Node 22 im Home (Plan Ausfallsicherheit, Schritt B0) – nur lesen; einzige Ausnahme ist
             # eine Test-Kopie von /usr/bin/true, die sofort wieder gelöscht wird.
             echo "--- Node/npm:"; node -v 2>&1; npm -v 2>&1; command -v node npm
