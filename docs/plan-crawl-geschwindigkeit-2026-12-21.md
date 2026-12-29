@@ -943,6 +943,77 @@ jedem Deploy ≈ 0,5 GB statt bis zu 3,5 GB.
 
 **Fragen an den Auftraggeber (entschieden 29.12.):** Q-A2-1 R2 mit 7 Tagen – ja. Q-A2-2 E20 mitbauen – ja.
 
+## 10. Etappe A3 – Zweiter Versuch bei Zeitüberschreitung der Datenbank (Entwurf 29.12.2026, nicht freigegeben)
+
+**Anlass:** Befund aus der Diagnose vom 29.12. (Historie „Untersuchung der Pool-Zeitüberschreitungen“). Die Pool-Abfrage
+(`ausSupabaseLaden` in `web/lib/daten.ts`, 3.019 Events in drei Seiten à 1.000 Zeilen, je ≈ 2 MB) braucht nach einer
+Pause für die erste Seite ≈ 2 s, gleich danach 0,2–0,45 s. Die Rolle `anon` bricht jede Anweisung nach 3 s ab
+(`statement timeout`, PostgREST-Code `57014`). Kommt Last dazu (SQL im Editor, Scraper, Magazin-Job, Build, Neustart mit
+vielen gleichzeitigen Ladern), reißt die erste Seite die Grenze. Folgen heute: `eventPoolLaden` liefert Beispieldaten
+(E16: höchstens 30–120 s gespeichert), Event-Seiten ohne gespeicherte Fassung antworten so lange 500,
+`fernPoolLaden` liefert einen leeren Fernpool, `magazinPoolLaden` wirft (Magazin-Lauf bricht ab). Im Website-Log stehen
+1.708 solcher Zeilen über alle bisherigen Tage. Die Ursache der Last lässt sich ohne Zeitangabe im Log nicht zuordnen.
+
+**Ziel:** Eine einzelne Zeitüberschreitung kommt beim Besucher nicht mehr an; Fehler lassen sich künftig zeitlich
+zuordnen. Kein Eingriff in Datenbank, Rollen oder Abfrage-Form.
+
+**Entscheidungen (Vorschlag):**
+- **E22 Zweiter Versuch je Seite.** In `ausSupabaseLaden` wird eine Seite (`range`), deren Antwort einen Fehler mit
+  `code === "57014"` oder einer Meldung mit „statement timeout“ hat, **einmal** wiederholt, nach `POOL_WARTEN_MS` =
+  1.000 ms. Nur diese Seite, nicht der ganze Pool; schon geladene Seiten bleiben. Scheitert auch der zweite Versuch,
+  läuft alles wie heute (Fehler wird geworfen → Beispieldaten/leer/Abbruch wie bisher, E16 unverändert). Andere Fehler
+  (fehlende Spalte, Netz, Rechte) werden **nicht** wiederholt; die Spalten-Rückfallregel (`spaltenFehlt`) bleibt
+  unverändert und hat Vorrang. Gilt damit für alle drei Lader (Event-Pool, Fernpool, Magazin-Pool) und für den Build.
+- **E23 Kosten.** Schlechtester Fall je Seite 3 s + 1 s + 3 s = 7 s statt 3 s, bis zur Beispielantwort also ≈ 4 s
+  länger; bei Erfolg im zweiten Versuch ≈ 4–4,5 s statt Beispieldaten/500. Zusätzliche Last auf der Datenbank: eine
+  Abfrage je Zeitüberschreitung, keine Schleife. Die Wartezeit ist ein `setTimeout` (blockiert den Prozess nicht).
+- **E24 Uhrzeit in den Warnzeilen.** Die Warnzeilen der Pool-Lader (`Events konnten nicht geladen werden …`,
+  `Fernpool konnte nicht geladen werden …`) und eine neue Zeile beim zweiten Versuch
+  (`Event-Pool: Zeitüberschreitung bei Seite N, zweiter Versuch`) beginnen mit Datum und Uhrzeit (Europe/Berlin,
+  `JJJJ-MM-TT HH:MM:SS`). Die Fehler-Zeilen, die Next selbst schreibt (`⨯ Error: Event-Pool nicht ladbar …`), bleiben
+  ohne Uhrzeit; sie folgen im Log direkt auf die Warnzeile.
+- **E25 Diagnose je Start.** `diagnose.yml` zählt zusätzlich je Start-Abschnitt des Logs (ab Zeile „Website wird
+  gestartet“) die Zeilen „Events konnten nicht geladen“ und „zweiter Versuch“ und zeigt die letzten drei mit Uhrzeit.
+  Nur lesen, wie bisher.
+- **E26 Schalter.** Konstante `POOL_ZWEITER_VERSUCH = true` in `web/lib/daten.ts` (wie `AUFRAEUMEN_AKTIV`). Aus =
+  Verhalten wie heute (Uhrzeit in den Warnzeilen bleibt). Rückweg: Schalter aus + Deploy, oder Commit zurücknehmen.
+- **Bewusst nicht:** die Zeitgrenze der Rolle `anon` anheben (der Schlüssel ist öffentlich, längere Abfragen von außen
+  würden möglich); Seitengröße oder Spaltenumfang ändern (größerer Eingriff, eigene Messung nötig, ggf. Etappe B);
+  Einzel-Lader (`eventLaden` u. a.) – kleine Abfragen, dort keine Zeitüberschreitungen gesehen; neue Indizes (ohne
+  Abfrageplan nicht begründbar, siehe Q-A3-2).
+
+**Schritte:**
+1. Tests zuerst (`web/tests/pool-fehler-takt.test.ts` erweitern, gefälschte Uhr): Zeitüberschreitung auf Seite 1 →
+   zweiter Versuch → Pool aus Supabase, normaler Takt, genau zwei Abfragen dieser Seite; zweimal Zeitüberschreitung →
+   Beispieldaten und `POOL_FEHLER_TAKT` wie heute; Zeitüberschreitung auf Seite 2 → Seite 1 wird nicht neu geladen;
+   anderer Fehler → kein zweiter Versuch; fehlende Spalte → Rückfallregel wie heute; Fernpool und Magazin-Pool
+   ebenso (Magazin wirft nach zwei Fehlschlägen); Schalter aus → kein zweiter Versuch; Warnzeilen beginnen mit Uhrzeit.
+2. Umsetzung in `web/lib/daten.ts` (eine kleine Hilfsfunktion für die Seite, Uhrzeit-Hilfe für die Warnzeilen).
+3. `diagnose.yml` (E25), YAML-Prüfung.
+4. Lokal: `npm test`, `tsc`, ESLint, Build mit Live-Daten (nur lesend); einmal künstlich (Test) – keine Last auf die
+   Live-Datenbank erzeugen, um die Zeitüberschreitung zu provozieren.
+5. Cursor-Prüfung des Codes, Befunde einarbeiten, Push nach Freigabe.
+
+**Abnahme:**
+- Nach dem Deploy und einigen Tagen: Diagnose zeigt je Start die Zahl der Lade-Fehler; Ziel: „zweiter Versuch“-Zeilen
+  dürfen auftreten, „Events konnten nicht geladen werden“ deutlich seltener als bisher (heute drei in ≈ 1 Stunde nach
+  dem Deploy 13:09).
+- Mit den Uhrzeiten lassen sich übrig bleibende Fehler Deploys, Jobs oder SQL-Läufen zuordnen (Abgleich mit der Liste
+  der Actions-Läufe); Ergebnis in der Historie.
+- Keine neue Fehlerzeile im Build-Log des Deploys.
+
+**Zeitpunkt (E1 des Plans Search-Console-Befunde):** Die Änderung betrifft weder Titel noch Adressen noch das, was
+Google sieht, nur das Verhalten bei Datenbank-Fehlern. Trotzdem entscheidet der Auftraggeber, ob sie in denselben Tagen
+wie der neue Seitentitel live gehen darf (Q-A3-3).
+
+**Fragen an den Auftraggeber:**
+- Q-A3-1: Ein zweiter Versuch nach 1 s – oder lieber zwei Versuche (1 s und 2 s, schlechtester Fall 13 s)? Vorschlag:
+  einer.
+- Q-A3-2: Legst du ein Supabase-CLI-Token an (`secrets/supabase.env`, Vorlage daneben)? Dann sehe ich mit
+  `inspect db outliers`/`long-running-queries` die langsamsten Abfragen und kann einen Index begründen oder verwerfen.
+  Alternativ siehst du im Dashboard unter Reports → Database nach.
+- Q-A3-3: Live in denselben Tagen wie der neue Seitentitel – ja oder warten?
+
 ## Anhang A – Prüfauftrag für Cursor (Plan, Runde 1)
 
 Ergebnis: `docs/cursor-pruefung-crawl-geschwindigkeit-plan-2026-12-21.md` (P1–P13, „umsetzungsreif: nein“), eingearbeitet
@@ -1746,6 +1817,36 @@ Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, 
 „pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang Z – Cursor-Prüfung des Plans Etappe A3 (zweiter Versuch bei Zeitüberschreitung)
+
+```
+Du prüfst einen Plan-Abschnitt, keinen Code. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md, im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md E16, Abschnitt 10 (Etappe A3) und die Historie ab „29.12.2026 –
+Diagnose-Lauf 14:01“, dazu web/lib/daten.ts (ausSupabaseLaden, eventPoolLaden, fernPoolLaden, magazinPoolLaden,
+poolFehlerTakt, spaltenFehlt), web/lib/supabase-server.ts, web/tests/pool-fehler-takt.test.ts,
+.github/workflows/diagnose.yml und die Stellen, die eventPoolLaden/fernPoolLaden/magazinPoolLaden aufrufen
+(u. a. generateStaticParams der Event-Seiten, Magazin-Route).
+
+Prüfe:
+1. Ist die Diagnose schlüssig (erste Seite nach Pause ≈ 2 s, Grenze anon 3 s, Last von außen reißt sie)? Gibt es eine
+   naheliegendere Ursache im Code (z. B. viele gleichzeitige Pool-Lader beim Start oder im Build, doppelte Abfragen,
+   fehlende Begrenzung), die der Plan übersieht?
+2. E22: Ist die Erkennung (Code 57014 / „statement timeout“) richtig und eng genug? Wiederholt der Entwurf je Seite
+   sauber, ohne schon geladene Seiten doppelt in `events` zu legen? Verträgt er sich mit der Spalten-Rückfallregel
+   (variante, seite -= 1)? Wirkt er im Build (generateStaticParams) und in "use cache"-Funktionen ohne Nebenwirkung
+   (Zeitgeber in "use cache", Abbruch durch Next nach einer Zeitgrenze)?
+3. E23: Ist der schlechteste Fall (≈ 7 s je Seite) für Seiten-Abrufe, Build und Magazin-Lauf vertretbar? Kann der
+   zweite Versuch die Last bei vielen gleichzeitigen Ladern verschlimmern?
+4. E24/E25: Sind Uhrzeit-Format und Diagnose-Zählung je Start-Abschnitt brauchbar und ohne Risiko (nur lesen)?
+5. E26 und Rückweg ausreichend? Fehlen Tests in Schritt 1?
+6. Ist „bewusst nicht“ (Zeitgrenze anon, Seitengröße, Indizes) richtig begründet?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a3-plan-2026-12-29.md: Befunde nummeriert
+(AZ1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2286,3 +2387,5 @@ Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, 
   Start-Abschnitt; (d) Auftraggeber sieht im Supabase-Dashboard (Reports → Database, Query Performance) nach Last um
   13:24–14:00 oder legt ein CLI-Token an. Nicht empfohlen: die Zeitgrenze von `anon` anheben (der Schlüssel ist
   öffentlich, längere Abfragen von außen würden möglich).
+- **29.12.2026 – Etappe A3 entworfen** (Auftraggeber: „Ja, ausarbeiten“): Abschnitt 10 (E22–E26, Q-A3-1 bis Q-A3-3),
+  Prüfauftrag Anhang Z. Nicht freigegeben, nichts gebaut.
