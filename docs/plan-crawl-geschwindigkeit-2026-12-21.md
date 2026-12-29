@@ -2509,3 +2509,6 @@ nummeriert (AD1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   gefälschter Uhr (ein erster Gesamtlauf hatte zwei Fehlschläge ohne erkennbare Ursache, danach drei Läufe grün; die
   echten 1-s-Pausen in diesem Test sind seitdem durch die gefälschte Uhr ersetzt). Prüfstand: vitest 1.503 grün, tsc,
   ESLint, `next build` mit Live-Daten grün (205 Seiten, 15 Worker, keine Zeitüberschreitung). Code-Prüfung Anhang AB.
+- **29.12.2026 – Cursor-Code-Prüfung A3** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a3-code-2026-12-29.md`):
+  keine Befunde, „pushfähig: ja“. Push wartet auf die Entscheidung des Auftraggebers (Q-A3-3, Zeitpunkt neben dem
+  neuen Seitentitel).
