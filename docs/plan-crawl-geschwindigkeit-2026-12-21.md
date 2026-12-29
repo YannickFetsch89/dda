@@ -943,7 +943,7 @@ jedem Deploy ≈ 0,5 GB statt bis zu 3,5 GB.
 
 **Fragen an den Auftraggeber (entschieden 29.12.):** Q-A2-1 R2 mit 7 Tagen – ja. Q-A2-2 E20 mitbauen – ja.
 
-## 10. Etappe A3 – Zweiter Versuch bei Zeitüberschreitung der Datenbank (Entwurf 29.12.2026, überarbeitet nach Cursor AZ1–AZ6, Cursor „baubar: ja“, Bau nicht freigegeben)
+## 10. Etappe A3 – Zweiter Versuch bei Zeitüberschreitung der Datenbank (Entwurf 29.12.2026, überarbeitet nach Cursor AZ1–AZ6, Cursor „baubar: ja“, Bau freigegeben 29.12., gebaut, nicht live)
 
 **Anlass:** Befund aus der Diagnose vom 29.12. (Historie „Untersuchung der Pool-Zeitüberschreitungen“). Die Pool-Abfrage
 (`ausSupabaseLaden` in `web/lib/daten.ts`, 3.019 Events in vier Abrufen: 1.000 + 1.000 + 1.000 + 19 Zeilen, die großen je ≈ 2 MB; Cursor AZ3) braucht nach einer
@@ -1910,6 +1910,40 @@ AZ1–AZ6 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BA1,
 „Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang AB – Code-Prüfung für Cursor (Etappe A3, zweiter Versuch)
+
+```
+Du prüfst Code, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Branch claude/sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies CLAUDE.md, im Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md E16 und Abschnitt 10 (Etappe A3,
+E22–E26) sowie die Historie ab „Cursor-Prüfung Plan A3“. Die Änderung steht im letzten Commit (git show HEAD):
+web/lib/daten.ts (POOL_ZWEITER_VERSUCH, POOL_WARTEN_MS, istZeitgrenze, logZeit, seiteMitZweitemVersuch,
+ausSupabaseLaden mit Name, Warnzeilen), web/app/api/magazin/auswahl/route.ts, web/tests/pool-zweiter-versuch.test.ts,
+web/tests/pool-fehler-takt.test.ts, .github/workflows/diagnose.yml.
+
+Prüfe:
+1. Entspricht der Code E22–E26? Höchstens ein zweiter Versuch je Aufruf von ausSupabaseLaden, nur bei Code 57014 oder
+   „statement timeout“ am Fehlerobjekt der Antwort, nur die betroffene Seite, Zeilen erst nach fehlerfreier Antwort
+   angehängt, Spalten-Rückfallregel unverändert mit Vorrang.
+2. Wird die Supabase-Abfrage je Versuch wirklich neu gebaut und ausgeführt (PostgrestBuilder ist thenable)? Kann die
+   Closure `seitenAbfrage` eine falsche Spaltenvariante oder Seite tragen (Rückfallregel mit `seite -= 1`)?
+3. "use cache": Sind setTimeout und new Date() (logZeit) in eventPoolLaden/fernPoolLaden beim Vorrendern und in der
+   Cache-Füllung unbedenklich (Next 16.4.6, cacheComponents)? Landet die Uhrzeit irgendwo im gespeicherten Ergebnis?
+4. logZeit: liefert toLocaleString("sv-SE", Europe/Berlin) auf Node 22 (Server) stabil „JJJJ-MM-TT HH:MM:SS“, auch
+   bei Sommerzeit und Mitternacht?
+5. diagnose.yml: Ist der awk-Block für das Server-awk unbedenklich (POSIX, nur lesen), richtig gequotet im YAML-Block
+   von appleboy/ssh-action, und zählt er je Start-Abschnitt richtig?
+6. Tests: decken sie Plan-Schritt 1 vollständig ab (inkl. AZ4, AZ5)? Sind gefälschte Uhr und Antwortfolgen belastbar?
+7. Sonst Fehler, Randfälle, Widersprüche zu CLAUDE.md (deutsche Kommentare/Logs, Fehlerbehandlung)?
+
+Prüfstand lokal: npx vitest run (1.503 grün), npx tsc --noEmit, ESLint der geänderten Dateien, next build mit
+Live-Daten (nur lesend) grün, 205 Seiten.
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a3-code-2026-12-29.md: Befunde
+nummeriert (AD1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2465,3 +2499,13 @@ AZ1–AZ6 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BA1,
 - **29.12.2026 – Cursor-Nachprüfung Plan A3** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a3-plan-2026-12-29.md`):
   AZ1–AZ6 erledigt, neu BA1 (niedrig, nachgeholte Magazin-Läufe mit sechs bis acht Abrufen ≈ 22–28 s) als Hinweis in
   E23 aufgenommen. „Plan baubar: ja“. Bau wartet auf Freigabe des Auftraggebers und Q-A3-1 bis Q-A3-3.
+- **29.12.2026 – Etappe A3 gebaut** (Auftraggeber: „bauen kannst du schon“; Q-A3-1 damit nach Vorschlag: höchstens ein
+  zweiter Versuch je Pool-Abfrage; Q-A3-3 Zeitpunkt des Livegangs offen, daher nicht gepusht). `web/lib/daten.ts`:
+  `POOL_ZWEITER_VERSUCH`, `POOL_WARTEN_MS` (1.000), `istZeitgrenze` (Code 57014 oder „statement timeout“),
+  `logZeit` (Europe/Berlin), `seiteMitZweitemVersuch` (Budget je Pool-Aufruf, Schalter als Argument),
+  `ausSupabaseLaden(name, …)` baut die Abfrage je Versuch neu; Warnzeilen der Lader und die Fehlerzeile der
+  Magazin-Route mit Uhrzeit. `diagnose.yml`: Zählung je Start-Abschnitt (awk, lokal mit Beispiel-Log geprüft) und die
+  letzten drei Pool-Zeilen. Tests: neu `tests/pool-zweiter-versuch.test.ts` (16), `pool-fehler-takt.test.ts` mit
+  gefälschter Uhr (ein erster Gesamtlauf hatte zwei Fehlschläge ohne erkennbare Ursache, danach drei Läufe grün; die
+  echten 1-s-Pausen in diesem Test sind seitdem durch die gefälschte Uhr ersetzt). Prüfstand: vitest 1.503 grün, tsc,
+  ESLint, `next build` mit Live-Daten grün (205 Seiten, 15 Worker, keine Zeitüberschreitung). Code-Prüfung Anhang AB.

@@ -3,7 +3,7 @@
 // Ohne/mit falschem Schlüssel oder ohne gesetzte Umgebungsvariable → 404 (nie 500). Zeitraum passt nicht → 400.
 // Datenbankfehler → 503 (der Job bricht dann ab: kein Entwurf, kein Modellaufruf). Immer no-store.
 import type { NextRequest } from "next/server";
-import { magazinPoolLaden } from "@/lib/daten";
+import { logZeit, magazinPoolLaden } from "@/lib/daten";
 import { auswahlRechnen, schluesselOk, zeitraumPassend } from "@/lib/magazin-auswahl";
 
 const KOPF = { "Cache-Control": "no-store" };
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const pool = await magazinPoolLaden(von, bis);
     return Response.json(auswahlRechnen(pool, rubrik, von, bis), { headers: KOPF });
   } catch (err) {
-    console.error(`Magazin-Auswahl ${rubrik} ${von}–${bis}: ${err instanceof Error ? err.message : err}`);
+    console.error(`${logZeit()} Magazin-Auswahl ${rubrik} ${von}–${bis}: ${err instanceof Error ? err.message : err}`);
     return Response.json({ fehler: "Daten nicht verfügbar" }, { status: 503, headers: KOPF });
   }
 }
