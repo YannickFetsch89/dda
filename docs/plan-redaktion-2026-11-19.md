@@ -1161,3 +1161,22 @@ Vom Auftraggeber am 11.12.2026 gewünscht und freigegeben.
   Website blendet ihn aus. Fremde Urheber werden immer genannt.
 - Silvester (Entwurf) und Darts sind umgestellt. Darts ist veröffentlicht, deshalb kommt der neue Text per
   `database/magazin_darts_korrektur_2026-12-11.sql` (Auftraggeber, md5-geschützt).
+
+## Anhang I: Nachtrag vom 29.12.2026 – Saisonale Beiträge mit fester Adresse ohne Jahreszahl
+
+Regel des Auftraggebers vom 29.12.2026, aus der Search-Console-Analyse (`docs/plan-search-console-befunde-2026-12-29.md`,
+E10). Der Auftraggeber will sie als Regel aufnehmen und bei den jeweils relevanten Beiträgen umsetzen, wenn es aufkommt.
+- **Regel:** Saisonale Beiträge, die jedes Jahr wiederkommen (Silvester, Weihnachtsmärkte, Karneval …), haben eine feste
+  Adresse ohne Jahreszahl. Zur nächsten Saison wird derselbe Beitrag überarbeitet: Jahreszahl und relevante Infos ändern
+  sich, die Adresse bleibt. Die Jahreszahl darf in Titel und Text stehen.
+- **Warum:** Eine Adresse mit Jahr fängt bei Google jedes Jahr bei null an. Eine feste Adresse sammelt Vertrauen und Links.
+- **Nicht betroffen:** Wochenvorschau und Monats-Tipps (`slug_fuer` in `pipeline/magazin.py`). Sie sind bewusst datierte
+  Einzelbeiträge mit Jahr. Die automatische Erzeugung legt nur diese beiden Rubriken an; saisonale Beiträge entstehen von
+  Hand. Deshalb ist an der Pipeline nichts zu ändern.
+- **Nach der Saison:** Beiträge außerhalb von Wochenvorschau und Monats-Tipps werden nicht archiviert. Sie bekommen kein
+  noindex (`istArchiviert` in `web/lib/magazin.ts`) und bleiben indexierbar. Das passt zur Regel.
+- **Erster Fall – Silvester:** `silvester-in-duesseldorf-2026` (veröffentlicht 15.12.2026, Rubrik nachtleben) wird zu
+  `silvester-in-duesseldorf`. Die alte Adresse bekommt eine dauerhafte Weiterleitung. Der Zeitpunkt wird mit dem
+  Auftraggeber abgestimmt. Vorschlag: Anfang Januar 2027, nach dem Silvester-Höhepunkt, damit Google die
+  Weiterleitung nicht mitten in den stärksten Tagen verarbeiten muss.
+- **Weihnachtsmarkt-Guide und -Beitrag:** Sie erfüllen die Regel schon. Ihre Adressen haben keine Jahreszahl.
