@@ -159,6 +159,20 @@ class Zeitfenster(BeimSpeichern):
         self.assertEqual([(z["id"], z["uhrzeit"], z["uhrzeit_hinweis"]) for z in zeilen],
                          [("t", None, "Zeitfenster-Tickets")])
 
+    def test_rausgegangen_kopie(self):
+        # Cursor-Nachprüfung D12–D14: Rausgegangen mit Ort „Story Hall Düsseldorf“ – im Lauf und beim Speichern
+        rg = dict(kopie("Rausgegangen", "2027-01-07"), titel="Titanic: Eine Immersive Reise", ort="Story Hall Düsseldorf",
+                  quelle_url="https://rausgegangen.de/events/titanic-eine-immersive-reise-0/")
+        ergebnis = deduplizieren([dict(rg), titanic()])
+        self.assertEqual(len(ergebnis), 1)
+        self.assertEqual(ergebnis[0]["uhrzeit_hinweis"], "Zeitfenster-Tickets")
+        zeile_t = {**{k: v for k, v in titanic().items() if k != "_scraper"}, "id": "t", "slug": "titanic",
+                   "ende_offen": False, "abgelehnt": False, "redaktion_felder": None,
+                   "erstellt_am": "2026-12-25T05:00:00+00:00", "quellen": []}
+        db = FakeDb([zeile_t])
+        self.speichern(db, [dict(rg, datum="2027-02-11")])
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("t", None)])
+
     def test_hinweis_wie_im_scraper(self):
         from pipeline.deduplication import HINWEIS_ZEITFENSTER
         from scraper.tier1.visitduesseldorf import HINWEIS_ZEITFENSTER as VISIT

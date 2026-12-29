@@ -195,3 +195,4 @@ Bericht nach docs/cursor-pruefung-plan-scraper-nachlauf-2026-12-22.md, Befunde m
 - 23.12.2026: Schritte 5–7 live (Deploy 51334409203). Ortsnamen-SQL (5 Weiterleitungen) und Apollo-SQL ausgeführt; Apollo per Lesezugriff geprüft (98 ausgeblendet, 98 × 301 live, keine Ketten, Hinweise gesetzt). D11.
 - 29.12.2026: Läufe 25./28.12. ausgewertet (Handoff); Titanic-SQL ausgeführt, Kontrolle ok. Nachtrag D12–D14 (Speicherfehler Laufzeit + Vernissage, Sonderöffnungstage, Titanic-Kopien); Cursor-Prüfung offen.
 - 29.12.2026: Cursor-Prüfung D12–D14 „pushfähig: nein“ (`docs/cursor-pruefung-scraper-nachlauf-d12-d14-2026-12-29.md`, 1 mittel, 3 niedrig); alle eingearbeitet (D13, D14 neu gefasst). Nachprüfung offen.
+- 29.12.2026: Cursor-Nachprüfung D12–D14 „pushfähig: ja“; neue Lücke (niedrig, Rausgegangen-Kopie ohne Test) mit `Zeitfenster.test_rausgegangen_kopie` geschlossen.
