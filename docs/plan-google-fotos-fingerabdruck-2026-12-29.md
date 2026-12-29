@@ -1,6 +1,6 @@
 # Plan: Fingerabdruck für jedes Google-Foto (29.12.2026)
 
-Status: **Fassung 6a – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfungen zu Fassung 3 (N1–N16) und Fassung 4 (M1–M9) und Fassung 5 (K1–K6) eingearbeitet; Nachprüfung zu Fassung 6 „baufähig: ja“, L1/L2 eingearbeitet. Wartet auf Freigabe.** Gebaut wird
+Status: **Fassung 6a – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfungen zu Fassung 3 (N1–N16) und Fassung 4 (M1–M9) und Fassung 5 (K1–K6) eingearbeitet; Nachprüfung zu Fassung 6 „baufähig: ja“, L1/L2 eingearbeitet. Freigegeben 29.12.2026; S1 gebaut.** Gebaut wird
 erst nach Freigabe, Schritt für Schritt, mit Cursor-Prüfung vor dem Push.
 Prüfbericht: `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: nein“, B1–B13).
 
@@ -575,3 +575,8 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
 - 29.12.2026: Nachprüfung zu Fassung 6 „baufähig: ja“. L1 (Fehlschlag heute 1–2 Tage, 1-Stunden-Regel und Abnahme
   „ab S4“, Live-Prüfung danach) und L2 (S4 schließt den Website-Deploy für das Stunden-Profil ein) eingearbeitet
   (Fassung 6a).
+- 29.12.2026: Freigabe durch den Auftraggeber. S1 gebaut: `scraper/orte/foto_abdruck.py`, `web/lib/foto-abdruck.ts`,
+  22 Testbilder (`tests/daten/abdruck_v2/`, Erzeuger `tests/daten/abdruck_v2_erzeugen.py`), Tor-Test 0 Bit bei allen.
+  Umsetzung von Schritt 3: Gewichte ganzzahlig 299/587/114 (gleiches Ergebnis wie Fließkomma, aber bitgleiche Summen
+  in Python und JavaScript; Test vergleicht mit der wörtlichen Fließkomma-Fassung). Sonderfälle: Graustufe wird
+  verdreifacht, Alpha verworfen (wie Pillow `convert("RGB")`).

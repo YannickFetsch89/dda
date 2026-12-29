@@ -1,0 +1,138 @@
+"""Tests für scraper/orte/foto_abdruck.py (Plan Fingerabdruck, S1)."""
+import io
+import json
+import pathlib
+import unittest
+from datetime import date
+
+from PIL import Image
+
+from scraper.orte.foto_abdruck import (AbdruckFehler, abdruck_gueltig, abdruck_v2, abstand,
+                                       google_foto_eintrag)
+
+DATEN = pathlib.Path(__file__).resolve().parent / "daten"
+
+
+def _png(w, h, farbe=(128, 128, 128), modus="RGB") -> bytes:
+    puffer = io.BytesIO()
+    Image.new(modus, (w, h), farbe).save(puffer, "PNG")
+    return puffer.getvalue()
+
+
+def _float_referenz(bild: bytes) -> str:
+    """Wörtliche Fassung des Plans (Fließkomma je Pixel) – muss dasselbe ergeben wie die ganzzahlige Rechnung."""
+    im = Image.open(io.BytesIO(bild)).convert("RGB")
+    w, h = im.size
+    px = im.load()
+    xs = [i * w // 17 for i in range(18)]
+    ys = [j * h // 16 for j in range(17)]
+    bits = []
+    for r in range(16):
+        m = []
+        for c in range(17):
+            s = n = 0
+            for y in range(ys[r], ys[r + 1]):
+                for x in range(xs[c], xs[c + 1]):
+                    rr, gg, bb = px[x, y]
+                    s += 0.299 * rr + 0.587 * gg + 0.114 * bb
+                    n += 1
+            m.append(s / n)
+        bits += [m[c] > m[c + 1] for c in range(16)]
+    return "".join(format(bits[i] * 8 + bits[i + 1] * 4 + bits[i + 2] * 2 + bits[i + 3], "x") for i in range(0, 256, 4))
+
+
+class AbdruckV2Test(unittest.TestCase):
+    def test_feste_testbilder(self):
+        erwartet = json.loads((DATEN / "abdruck_v2.json").read_text(encoding="utf-8"))["abdruecke"]
+        self.assertGreaterEqual(len(erwartet), 20)
+        for name, hex_ in erwartet.items():
+            with self.subTest(name=name):
+                self.assertEqual(abdruck_v2((DATEN / "abdruck_v2" / name).read_bytes()), {"v": 2, "hex": hex_})
+
+    def test_gleich_wie_fliesskomma(self):
+        for name in ("01-rheinturm-duesseldorf.jpg", "05-restaurant-symposion-derendorf.jpg", "13-julio-altstadt.jpg"):
+            with self.subTest(name=name):
+                bild = (DATEN / "abdruck_v2" / name).read_bytes()
+                self.assertEqual(abdruck_v2(bild)["hex"], _float_referenz(bild))
+
+    def test_bitpackung(self):
+        # nur Spalte 0 hell → in jeder Zeile nur Bit c = 0 → je Zeile „8000“
+        im = Image.new("RGB", (17, 16), (0, 0, 0))
+        for y in range(16):
+            im.putpixel((0, y), (255, 255, 255))
+        puffer = io.BytesIO()
+        im.save(puffer, "PNG")
+        self.assertEqual(abdruck_v2(puffer.getvalue())["hex"], "8000" * 16)
+
+    def test_gleichstand_null(self):
+        self.assertEqual(abdruck_v2(_png(40, 30))["hex"], "0" * 64)
+
+    def test_zu_klein_und_kaputt(self):
+        with self.assertRaisesRegex(AbdruckFehler, "zu klein"):
+            abdruck_v2(_png(16, 16))
+        with self.assertRaisesRegex(AbdruckFehler, "zu klein"):
+            abdruck_v2(_png(17, 15))
+        with self.assertRaisesRegex(AbdruckFehler, "nicht lesbar"):
+            abdruck_v2(b"kein bild")
+        with self.assertRaises(AbdruckFehler):
+            abdruck_v2(b"")
+
+    def test_hochformat_wird_gestreckt(self):
+        self.assertTrue(abdruck_gueltig(abdruck_v2(_png(17, 400))))
+
+    def test_gueltig_und_abstand(self):
+        self.assertTrue(abdruck_gueltig({"v": 2, "hex": "0" * 64}))
+        self.assertFalse(abdruck_gueltig({"v": 1, "hex": "0" * 64}))
+        self.assertFalse(abdruck_gueltig({"v": 2, "hex": "A" * 64}))
+        self.assertFalse(abdruck_gueltig({"v": 2, "hex": "0" * 63}))
+        self.assertFalse(abdruck_gueltig(None))
+        self.assertEqual(abstand({"v": 2, "hex": "f" + "0" * 63}, {"v": 2, "hex": "1" + "0" * 63}), 3)
+        with self.assertRaises(ValueError):
+            abstand({"v": 2, "hex": "0" * 64}, {"v": 1, "hex": "0" * 64})
+
+
+class GoogleFotoEintragTest(unittest.TestCase):
+    BILD = (DATEN / "abdruck_v2" / "13-julio-altstadt.jpg").read_bytes()
+    API = {
+        "name": "places/P1/photos/F1",
+        "widthPx": 4032, "heightPx": 3024,
+        "authorAttributions": [{"displayName": "Anna", "uri": "https://maps.google.com/maps/contrib/1"}],
+        "googleMapsUri": "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1sAbCdEfGh123!2e10!4m2!3m1!1s0x0",
+    }
+
+    def test_aus_places_api(self):
+        e = google_foto_eintrag(self.API, self.BILD, heute=date(2026, 12, 29))
+        self.assertEqual(set(e), {"name", "name_datum", "kennung", "abdruck", "breite", "hoehe", "autor", "autor_url"})
+        self.assertEqual(e["name"], "places/P1/photos/F1")
+        self.assertEqual(e["name_datum"], "2026-12-29")
+        self.assertEqual(e["kennung"], "AbCdEfGh123")
+        self.assertEqual((e["breite"], e["hoehe"]), (4032, 3024))
+        self.assertEqual((e["autor"], e["autor_url"]), ("Anna", "https://maps.google.com/maps/contrib/1"))
+        self.assertTrue(abdruck_gueltig(e["abdruck"]))
+
+    def test_aus_kurzform_und_neu_gebaut(self):
+        kurz = {"name": "places/P1/photos/F2", "kennung": "XyZ12345", "breite": 800, "hoehe": 600,
+                "autor": "Ben", "autor_url": "http://unsicher", "nachweis": "alt", "abdruck": {"v": 1}}
+        e = google_foto_eintrag(kurz, self.BILD)
+        self.assertNotIn("nachweis", e)                  # nie ins alte Objekt gemischt
+        self.assertEqual(e["abdruck"]["v"], 2)
+        self.assertIsNone(e["autor_url"])                 # nur https-Links
+        self.assertEqual(e["name_datum"], date.today().isoformat())
+
+    def test_ohne_kennung(self):
+        api = {**self.API, "googleMapsUri": "https://www.google.com/maps/place/xyz"}
+        self.assertIsNone(google_foto_eintrag(api, self.BILD)["kennung"])
+
+    def test_ohne_bild_kein_eintrag(self):
+        with self.assertRaises(AbdruckFehler):
+            google_foto_eintrag(self.API, None)
+        with self.assertRaises(AbdruckFehler):
+            google_foto_eintrag(self.API, b"kaputt")
+
+    def test_ohne_namen(self):
+        with self.assertRaises(ValueError):
+            google_foto_eintrag({"widthPx": 1}, self.BILD)
+
+
+if __name__ == "__main__":
+    unittest.main()

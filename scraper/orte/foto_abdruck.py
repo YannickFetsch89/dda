@@ -1,0 +1,127 @@
+"""
+foto_abdruck.py – DiesDasDüsseldorf
+
+Fingerabdruck („Abdruck“) eines Google-Fotos, Verfahren v2, und der einzige Bauer eines Google-Foto-Eintrags
+(Plan docs/plan-google-fotos-fingerabdruck-2026-12-29.md, Abschnitt 4 und Schritt S1).
+
+Der Abdruck ist ein 256-Bit-Helligkeitsverlauf (dHash) und wird bei jedem gespeicherten Google-Foto mitgeschrieben:
+google_foto.abdruck = {"v": 2, "hex": "<64 Zeichen>"}. Aus ihm lässt sich das Bild nicht zurückrechnen; das Bild selbst
+wird nie gespeichert. Die Website rechnet mit web/lib/foto-abdruck.ts genau dasselbe (Tor-Test
+tests/test_foto_abdruck.py ↔ web/tests/foto-abdruck.test.ts gegen tests/daten/abdruck_v2.json).
+
+Verfahren v2 (beide Sprachen gleich, ohne Standard-Skalierung von Pillow bzw. sharp):
+  1. Bild: das /media-Bild mit maxWidthPx=400 (Breite begrenzt, Höhe folgt dem Seitenverhältnis).
+  2. RGB-Rohpixel ohne EXIF-Drehung und ohne Farbprofil (Pillow convert("RGB"), sharp ignoreIcc ohne rotate).
+  3. Graustufe je Pixel 0,299 R + 0,587 G + 0,114 B. Gerechnet wird ganzzahlig mit 299/587/114 (Tausendstel), damit
+     die Summen in Python und JavaScript bitgleich sind; das Ergebnis ist dasselbe wie mit Fließkomma ohne Runden.
+  4. Flächenmittel auf 17 × 16 Zellen, Spalte i = Pixel floor(i·W/17) bis ausschließlich floor((i+1)·W/17), Zeile j
+     ebenso mit 16; Mittel = Summe / Anzahl (Fließkomma). Bild schmaler als 17 oder niedriger als 16 → kein Abdruck.
+  5. Bit i = Zelle(r, c) > Zelle(r, c+1), i = r·16 + c; je 4 Bit ein Hex-Zeichen, Bit i ist das höchste (Wert 8).
+"""
+from __future__ import annotations
+
+import io
+from datetime import date
+
+from PIL import Image
+
+from scraper.orte.foto_kennung import foto_kennung
+
+VERSION = 2
+SPALTEN = 17                      # 17 Spalten → 16 Vergleiche je Zeile
+ZEILEN = 16                       # 16 × 16 = 256 Bit
+HEX_LAENGE = 64
+GEWICHTE = (299, 587, 114)        # Graustufe in Tausendstel
+
+
+class AbdruckFehler(ValueError):
+    """Kein Abdruck möglich (Bild fehlt, ist nicht lesbar oder zu klein) – dann wird auch kein Eintrag gebaut."""
+
+
+def _zellgrenzen(laenge: int, teile: int) -> list[int]:
+    return [i * laenge // teile for i in range(teile + 1)]
+
+
+def abdruck_v2(bild: bytes) -> dict:
+    """Abdruck {v: 2, hex} eines Bildes; AbdruckFehler, wenn das nicht geht."""
+    if not bild:
+        raise AbdruckFehler("kein Bild")
+    try:
+        im = Image.open(io.BytesIO(bild))
+        im = im.convert("RGB")        # keine EXIF-Drehung, kein Farbprofil (ImageCms wird nicht benutzt)
+    except Exception as e:  # noqa: BLE001 – jedes Lesefehler-Bild ist für uns „nicht lesbar“
+        raise AbdruckFehler(f"Bild nicht lesbar: {type(e).__name__}") from e
+    w, h = im.size
+    if w < SPALTEN or h < ZEILEN:
+        raise AbdruckFehler("Bild zu klein")
+    roh = im.tobytes()
+    gr, gg, gb = GEWICHTE
+    xs, ys = _zellgrenzen(w, SPALTEN), _zellgrenzen(h, ZEILEN)
+    # Spalte jedes Pixels vorab, dann zeilenweise in die Zellsummen addieren
+    spalte_von = [0] * w
+    for c in range(SPALTEN):
+        for x in range(xs[c], xs[c + 1]):
+            spalte_von[x] = c
+    mittel: list[list[float]] = []
+    for r in range(ZEILEN):
+        summen = [0] * SPALTEN
+        for y in range(ys[r], ys[r + 1]):
+            basis = y * w * 3
+            for x in range(w):
+                p = basis + x * 3
+                summen[spalte_von[x]] += gr * roh[p] + gg * roh[p + 1] + gb * roh[p + 2]
+        hoehe = ys[r + 1] - ys[r]
+        mittel.append([summen[c] / ((xs[c + 1] - xs[c]) * hoehe) for c in range(SPALTEN)])
+    bits = [mittel[r][c] > mittel[r][c + 1] for r in range(ZEILEN) for c in range(SPALTEN - 1)]
+    hex_ = "".join(
+        format(bits[i] * 8 + bits[i + 1] * 4 + bits[i + 2] * 2 + bits[i + 3], "x") for i in range(0, len(bits), 4))
+    return {"v": VERSION, "hex": hex_}
+
+
+def abdruck_gueltig(abdruck) -> bool:
+    """True für {v: 2, hex: 64 Zeichen 0–9a-f}."""
+    if not isinstance(abdruck, dict) or abdruck.get("v") != VERSION:
+        return False
+    h = abdruck.get("hex")
+    return isinstance(h, str) and len(h) == HEX_LAENGE and all(z in "0123456789abcdef" for z in h)
+
+
+def abstand(a: dict, b: dict) -> int:
+    """Anzahl verschiedener Bits zweier gültiger v2-Abdrücke; ValueError bei ungültigen."""
+    if not (abdruck_gueltig(a) and abdruck_gueltig(b)):
+        raise ValueError("ungültiger Abdruck")
+    return bin(int(a["hex"], 16) ^ int(b["hex"], 16)).count("1")
+
+
+def _autor_url(url) -> str | None:
+    return url if isinstance(url, str) and url.startswith("https://") else None
+
+
+def google_foto_eintrag(foto: dict, bild_bytes: bytes | None, heute: date | None = None) -> dict:
+    """Einziger Bauer eines Google-Foto-Eintrags (extras.google_foto, bild_zweit.google_foto, bilder_weitere[n]).
+
+    `foto` ist ein Foto der Places API (photos[i]: name, widthPx, heightPx, authorAttributions, googleMapsUri) oder
+    dessen Kurzform (name, kennung, breite, hoehe, autor, autor_url). `bild_bytes` ist das /media-Bild mit 400 px
+    Breite. Der Eintrag wird immer neu gebaut (nie in ein altes Objekt gemischt); ohne Abdruck gibt es keinen Eintrag,
+    sondern AbdruckFehler.
+    """
+    if not isinstance(foto, dict) or not isinstance(foto.get("name"), str) or not foto["name"]:
+        raise ValueError("Foto ohne Namen")
+    if "widthPx" in foto or "authorAttributions" in foto or "googleMapsUri" in foto:
+        a = (foto.get("authorAttributions") or [{}])[0] or {}
+        kennung, breite, hoehe = foto_kennung(foto), foto.get("widthPx"), foto.get("heightPx")
+        autor, autor_url = a.get("displayName"), a.get("uri")
+    else:
+        kennung, breite, hoehe = foto.get("kennung"), foto.get("breite"), foto.get("hoehe")
+        autor, autor_url = foto.get("autor"), foto.get("autor_url")
+    abdruck = abdruck_v2(bild_bytes or b"")
+    return {
+        "name": foto["name"],
+        "name_datum": (heute or date.today()).isoformat(),
+        "kennung": kennung or None,
+        "abdruck": abdruck,
+        "breite": breite,
+        "hoehe": hoehe,
+        "autor": autor or None,
+        "autor_url": _autor_url(autor_url),
+    }
