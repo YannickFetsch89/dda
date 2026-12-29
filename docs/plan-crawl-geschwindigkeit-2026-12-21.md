@@ -2505,7 +2505,7 @@ nummeriert (AD1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   `logZeit` (Europe/Berlin), `seiteMitZweitemVersuch` (Budget je Pool-Aufruf, Schalter als Argument),
   `ausSupabaseLaden(name, …)` baut die Abfrage je Versuch neu; Warnzeilen der Lader und die Fehlerzeile der
   Magazin-Route mit Uhrzeit. `diagnose.yml`: Zählung je Start-Abschnitt (awk, lokal mit Beispiel-Log geprüft) und die
-  letzten drei Pool-Zeilen. Tests: neu `tests/pool-zweiter-versuch.test.ts` (16), `pool-fehler-takt.test.ts` mit
+  letzten drei Pool-Zeilen. Tests: neu `tests/pool-zweiter-versuch.test.ts` (17), `pool-fehler-takt.test.ts` mit
   gefälschter Uhr (ein erster Gesamtlauf hatte zwei Fehlschläge ohne erkennbare Ursache, danach drei Läufe grün; die
   echten 1-s-Pausen in diesem Test sind seitdem durch die gefälschte Uhr ersetzt). Prüfstand: vitest 1.503 grün, tsc,
   ESLint, `next build` mit Live-Daten grün (205 Seiten, 15 Worker, keine Zeitüberschreitung). Code-Prüfung Anhang AB.
