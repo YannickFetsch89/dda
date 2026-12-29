@@ -535,3 +535,187 @@ B1–B13 sind in Fassung 3 weitgehend eingearbeitet oder entschieden. Blockieren
 wenn der Next-Cache-Schlüssel wirklich die Kennung ist) und N4 (S3 gegen Notbremse 3.000).
 Danach N5–N12 in den Plan, v2 um N6 ergänzen, Reihenfolge S7/S5b vor dem täglichen Schreiben.
 Dann erneut prüfen.
+
+## Nachprüfung (Fassung 4)
+
+Grundlage: Plan Fassung 4 inkl. Abschnitt 6a und Historie, dieser Bericht Abschnitt
+„Nachprüfung (Fassung 3)“, Code im Worktree `fork-orte-guide-935048` (unverändert). Kein Code geändert.
+Next.js 16.4.6 mit `cacheComponents` (`web/package.json` Zeile 20, `web/next.config.ts` Zeile 15).
+
+### 1. Befunde N1–N16
+
+| Befund | Stand in Fassung 4 |
+|---|---|
+| N1 Job setzt „lädt nicht mehr“ | gelöst: Regel 4 und S5, Website schreibt nicht. Rest: `/ort-foto` muss die Markierung vor dem Cache prüfen (M1); alte Grund-Texte (M5). |
+| N2 Übergangsfrist vs. `ortBildUrl` | in Abschnitt 3 und S5 gelöst: normale `/ort-foto`-Adresse bei „nicht mehr unter den 10“, null erst bei „lädt nicht mehr“; „keine Place-ID“ erst nach Job-Prüfung. Widerspruch in der Abnahme (M3). |
+| N3 Cache-Schlüssel Kennung, Name intern | im Plan so beschrieben und in Next 16 umsetzbar (siehe Abschnitt 2). Lücke beim gemerkten Fehlschlag (M1) und beim Lader/`fotoOrt` (M4). |
+| N4 S3 eigene Obergrenze, fortsetzbar | teilweise: Notbremse 3.000 gilt nicht mehr für S3, Fortsetzen über vorhandenen Abdruck steht. Die Formel Bilder × 1,5 widerspricht F1 (M2). |
+| N5 Workflow/SMTP/Probe/Tests | gelöst im Plan (S4). |
+| N6 v2 eindeutig | gelöst: Farbprofil, Mittel ohne Runden, leere Zellen, Bit-Packung, `maxWidthPx` begrenzt die Breite. |
+| N7 Massen-Schutz | gelöst: mindestens 20 und mehr als 5 %, Abbruch bei Notbremse. Abnahme nennt die 20 noch nicht (M8). |
+| N8 Admin `weitere:n` | gelöst im Plan (S4). |
+| N9 Streichfunktion / RLS | gelöst: drei Wege, Tests, RLS als bekanntes Restrisiko wie beim Foto-Namen. `name` und `kennung` müssen bleiben. |
+| N10 Reihenfolge | die Folge in 6a ist die richtige. Zwischenstände sind tragfähig, mit den Resten M1, M2, M5, M6. |
+| N11 Herzschlag | gelöst im Plan (eigene SQL, Wächter-Datei bleibt). |
+| N12 Admin-Kandidaten Place-ID | Route im Plan. Die Admin-Oberfläche sperrt Spielplätze weiter über die Spalte (M6). |
+| N13 Tests/Rückweg | weitgehend. Abnahme-Satz zu „Markierung null“ (M3). |
+| N14 S5c | gelöst: Werkzeuge und Index-Kopplung. `ist_inhaber` liegt in `restaurant_bilder.py` und wird von der Auswahl re-exportiert. |
+| N15 S5d | Link nur Detailseiten, URI aus Kennung und Place-ID. Place-ID-Quelle für Spielplätze fehlt (M7). |
+| N16 Mengengerüst | gelöst: 1.117 Bestand, F1 mit Ziel ≈ 1.900. |
+
+### 2. Die besonders gefragten Punkte
+
+**N1/N2.** Nur der tägliche Job setzt „lädt nicht mehr“, per `/media` des gespeicherten Namens;
+diese Abrufe zählen gegen die Notbremse. Die Website schreibt nicht. In der Übergangsfrist liefern
+`ortBildUrl` und `ortZweitBildUrl` weiter die normale `/ort-foto`-Adresse; `/ort-foto` holt das Foto
+weiter bei Google, solange der Name gilt. Null und 404 ohne Google-Abruf erst bei „lädt nicht mehr“.
+„Keine Place-ID“ wartet, bis der Job den Namen als tot geprüft hat. Eigenes `bild_url` bleibt.
+Das ist widerspruchsfrei – außer dem alten Abnahme-Satz (M3). Der Magazin-Weg läuft über
+`ortBildUrl` (`web/lib/magazin-daten.ts` Zeilen 264–267) und folgt derselben Regel, sobald
+`foto_neu_waehlen` in der Magazin-Abfrage steht.
+
+**N3 / `"use cache"`.** Heute ist `bildQuelle(slug, eigenes, name, hoechstens30Tage)` der Schlüssel
+(`web/app/ort-foto/[slug]/route.ts` Zeilen 99–106 und 123–126). Next 16 nimmt die serialisierbaren
+Argumente in den Schlüssel; Werte aus der umgebenden Funktion würden mitgebunden. Der neue Aufbau
+ist umsetzbar: Argumente Slug, Rolle und Schlüssel (Kennung, sonst Name, sonst eigene Adresse);
+den Foto-Namen in `bildQuelle` über die Lader lesen, nicht aus `GET` schließen. Dann bleibt der
+Name draußen, ein neuer Name derselben Kennung trifft denselben Eintrag, ein getauschtes Foto
+(andere Kennung) bekommt sofort einen neuen. `?v=` und andere Query-Werte bleiben draußen; niemand
+erzwingt von außen neue Google-Abrufe. `bildQuelle` hat schon ein ausdrückliches `cacheLife`
+(Zeilen 103–111). In Next 16 gilt dann die äußere Lebensdauer, auch wenn die inneren Lader kürzer
+cachen (`NORMAL`: revalidate 600 s, expire 3600 s in `web/lib/orte.ts` Zeilen 269–270, ebenso
+Spielplätze und Weihnachtsmärkte). Der Lader muss den Namen nur beim Füllen des Eintrags liefern,
+nicht 30 Tage lang frisch halten. Nach einem Job-Lauf kann der Lader den Namen bis etwa 10 Minuten
+(schlimmstenfalls bis zum Ablauf nach 1 Stunde) alt halten; ein 7 Tage alter Name lädt noch.
+Das reicht für den Erfolgsfall. Es reicht nicht für den gemerkten Fehlschlag (M1).
+„Orte-Lader“ darf nicht nur `ortLaden` heißen: Clubs mit Score unter 7, Spielplätze und
+Weihnachtsmärkte kommen über `fotoOrt` (Route Zeilen 76–84).
+
+**N4.** Eigene Obergrenze und Fortsetzen sind der richtige Schnitt. Die Zahl selbst ist nicht
+schlüssig (M2).
+
+**N6.** v2 ist jetzt eindeutig genug für das Tor „0 Bit, höchstens 2“: RGB ohne EXIF und ohne
+Farbprofil, feste Graustufe als Fließkomma, ganzzahlige Zellgrenzen, Mittel ohne Runden, leere
+Zelle = Fehler, Packung Bit i als höchstes im Nibble, Hex klein.
+
+**N9.** Eine Streichfunktion auf `normalisieren`, Magazin-Abbildung und Admin-Antworten deckt die
+Seiten- und Admin-Wege. `/ort-foto` liest weiter über `normalisieren` und braucht `name` und
+`kennung`. Das RLS-Restrisiko ist richtig beschrieben: `orte_lesen` gibt aktive Zeilen samt
+`extras` frei (`database/schema_orte.sql` Zeilen 65–67), wie heute den Foto-Namen. Die Entscheidung,
+das so zu lassen, ist nachvollziehbar.
+
+**N10.** S1 → S2 → S7 → S5b → S5 → S3 → S4 → S6 ist umsetzbar. S7 vor dem ersten Massen-Schreiben
+hält `lastmod` ruhig. S5b vor S4 verhindert, dass tägliche Namenswechsel die Website erneut
+`/media` kosten. S5b live bei noch wenigen Kennungen ist harmlos: ohne Kennung bleibt der Schlüssel
+der Name, wie heute. S5 vor S3 blendet erst aus, wenn der Grund „lädt nicht mehr“ heißt; die heute
+schon toten Bilder bleiben bis S3 auf dem alten 404-Pfad. S3 vor S4 füllt Abdruck und Kennung,
+bevor der tägliche Job läuft. `namen_erneuern_ort` darf bis S4 nur die Namen tauschen und muss
+Abdruck und Kennung stehen lassen. Schaden droht vor allem, wenn S5b gemerkte Fehlschläge nicht
+löst (M1), S3 an der zu kleinen Obergrenze hängt (M2) oder S5 die alten Gründe nicht kennt (M5).
+
+### Neue Befunde
+
+### M1 · hoch · S5b / `bildQuelle` · gemerkter Fehlschlag überlebt den neuen Namen
+
+Heute ist der Cache-Schlüssel der Foto-Name. Schlägt `/media` fehl, merkt sich `bildQuelle` das
+1–2 Tage (`route.ts` Zeilen 106–111). Schreibt der Job danach einen neuen Namen, ist der Schlüssel
+neu, der nächste Aufruf fragt Google erneut.
+
+Nach S5b ist der Schlüssel die Kennung. Derselbe Fehlschlag bleibt unter derselben Kennung stehen.
+S3 und der tägliche Job schreiben neue Namen, ohne den Next-Cache zu leeren; `revalidateTag` auf
+`ort-foto:<slug>` setzt heute nur die Admin-Bildwahl (`web/app/api/admin/orte/[id]/route.ts`
+Zeilen 223–225). Ein wiederhergestelltes Foto kann bis zu zwei Tage unsichtbar bleiben. Die
+Abnahme „keine 404 außer bei markierten Bildern“ würde das treffen.
+
+Vorschlag: Treffer weiter je Kennung bis 30 Tage merken. Fehlschläge kürzer merken oder an den
+gelesenen Namen binden, sodass ein neuer Name sofort neu fragt. `GET` prüft „lädt nicht mehr“
+vor `bildQuelle`. Test: nach gemerktem Fehlschlag und neuem Namen derselben Kennung kommt wieder
+ein Bild, ohne dass `?v=` den Schlüssel ändert.
+
+### M2 · mittel · S3 Zeilen 167–168 · Obergrenze Bilder × 1,5 liegt unter F1
+
+Nach dem heutigen Bestand: 1.117 × 1,5 ≈ 1.676 `/media`, Deckel höchstens 6.000. F1 rechnet für
+die Erstbefüllung ca. 2.500, höchstens 5.000. Die Spielplatz-Titel und Zusatzbilder haben keine
+Kennung; ohne eindeutigen Fotograf-und-Maße-Treffer braucht S3 das alte Foto, Kandidaten und
+danach den Abdruck vom frischen Namen. 1.676 kann den ersten Lauf abbrechen. Fortsetzen hilft
+nur, wenn dieselbe zu kleine Grenze beim Neustart nicht wieder greift, bevor der Rest durch ist.
+
+Vorschlag: Obergrenze = die neu gezählte F1-Spanne, mindestens 5.000, höchstens 6.000. Die 3.500
+für die spätere Spielplatz-Auswahl bleiben außerhalb von S3.
+
+### M3 · mittel · Abnahme Zeilen 382–383 · „bei Markierung null“ widerspricht der Übergangsfrist
+
+S5 sagt: null erst bei „lädt nicht mehr“. Die Abnahme sagt weiter: `ortBildUrl` /
+`ortZweitBildUrl` / Magazin geben bei Markierung null, und `/ort-foto` fragt bei Markierung nicht
+bei Google. Wer die Abnahme umsetzt, hebt die Übergangsfrist auf.
+
+Vorschlag: Abnahme an S5 angleichen: null und kein Google-Abruf nur bei „lädt nicht mehr“;
+„nicht mehr unter den 10“ behält die `/ort-foto`-Adresse, solange der Name lädt.
+
+### M4 · mittel · S5b Zeilen 261–264 · Lader, Rolle, Weihnachtsmarkt-Frist, kein Abschluss über den Namen
+
+`ortLaden` kennt weder Spielplätze noch Weihnachtsmärkte noch Clubs unter Score 7
+(`fotoOrt` in der Route). `hoechstens30Tage` ist heute ein Argument von `bildQuelle` (Weihnachtsmärkte,
+Plan E12). Fällt es weg, ohne den Typ intern zu lesen, merkt sich die Route Markt-Adressen 45 statt
+30 Tage. Wird der Name in `GET` gelesen und in `bildQuelle` nur verwendet, bindet Next ihn als
+Schlüssel, und S5b spart nichts. `fotoKennung` und `zweitBildQuelle` liefern heute nur den Namen
+(Route Zeilen 87–91, `web/lib/orte.ts` Zeilen 223–227).
+
+Vorschlag: `bildQuelle` lädt über denselben Weg wie `fotoOrt`, liest Rolle und Typ selbst, behält
+ein ausdrückliches `cacheLife`. `GET` übergibt nur Slug, Rolle und Schlüssel aus Serverdaten.
+Tests für Club, Spielplatz, Weihnachtsmarkt und `?bild=zweit`.
+
+### M5 · mittel · S5 / S3 · neue Gründe und heutige Markierungen
+
+Live stehen Gründe wie „Foto nicht mehr bei Google (Kennung fehlt in der Liste)“,
+„kein ähnliches Bild …“ und „altes Foto lädt nicht mehr – Bildvergleich unmöglich“
+(`google_fotos_erneuern.py` Zeilen 76 und 282). S5 knüpft null an „lädt nicht mehr“ und die Frist
+an „nicht mehr unter den 10“. S3 Schritt 6 sagt nur „markieren“. Ohne Zuordnung bleiben die 88
+kaputten Bilder nach S5-Deploy auf dem alten Pfad, oder S5 blendet Übergangs-Fotos aus.
+
+Vorschlag: Alte Gründe auf die neuen abbilden (tot = „lädt nicht mehr“, Kennung weg bzw. kein
+Treffer mit noch gültigem Namen = „nicht mehr unter den 10“). S3 setzt genau diese Texte.
+S5 und die Admin-Übersicht kennen alte und neue Gründe, bis S3 bzw. der erste S4-Lauf sie ersetzt.
+
+### M6 · mittel · S2 / Admin-Oberfläche · Spielplatz-Fotos weiter an `google_place_id` gebunden
+
+Die Kandidaten-Route soll die Place-ID aus der Spalte, sonst aus `extras.spielplatz.google.place_id`
+lesen. Die Bildwahl zeigt Google-Fotos nur bei `!!o.google_place_id`
+(`web/app/admin/orte/[id]/guide-abschnitte.tsx` Zeile 68). Spielplätze speichern die Place-ID in
+den Extras (`pflege.py` Zeilen 302–303). Ohne die Oberfläche bleibt S6 für Spielplätze im Admin tot,
+auch wenn die Route stimmt.
+
+Vorschlag: dieselbe Place-ID-Regel in der Admin-Seite wie in der Kandidaten-Route. S2 nennt die
+Seite ausdrücklich.
+
+### M7 · gering · S5d Zeilen 252–256 · Place-ID für den googleMapsUri-Link
+
+Die URI soll aus Kennung und Place-ID entstehen (`foto_kennung.py` Zeile 9). `DddOrt.google_place_id`
+ist die Spalte. Spielplatz-Detailseiten haben oft nur `extras.spielplatz.google.place_id`.
+
+Vorschlag: S5d liest die Place-ID wie S3. Fehlt sie oder die Kennung, bleibt der Nachweis ohne
+diesen Link.
+
+### M8 · gering · Abnahme Zeile 369 · Massen-Schutz ohne die Mindestzahl 20
+
+Abschnitt 3 nennt „mindestens 20 Bildern und mehr als 5 %“. Die Abnahme sagt nur „> 5 %“.
+
+Vorschlag: Abnahme und Test mit beiden Schwellen.
+
+### M9 · gering · S3 Zeile 163 · Probe ohne Bildabrufe findet Altbilder ohne Kennung nicht sicher
+
+Ohne `/media` kann die Probe Kennung und Place-Details zählen, aber Fotograf-und-Maße ohne
+eindeutigen Treffer und den Bildvergleich nicht zu Ende führen. Der Probenbericht darf Treffer
+ohne Kennung nicht als sicher ausweisen.
+
+Vorschlag: Probe zählt Kennungs-Treffer, fehlende Place-IDs und Bilder ohne Kennung getrennt;
+die Trefferquote ohne Kennung erst im Schreiblauf.
+
+### Gesamturteil Nachprüfung (Fassung 4)
+
+baufähig: **nein**
+
+N1, N2, N5–N9, N11, N13–N16 sind im Plan sachlich gelöst; N3 ist in Next 16 so umsetzbar, N4 und
+N10 in der Richtung richtig, N12 nur zur Hälfte. Blockierend bleibt M1: S5b darf wiederhergestellte
+Fotos nicht hinter einem gemerkten Fehlschlag derselben Kennung festhalten. Dazu M2–M6 in den Plan
+(S3-Grenze, Abnahme, Lader und Admin-Spielplätze, alte Markierungsgründe). Danach erneut prüfen.

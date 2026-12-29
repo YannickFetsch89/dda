@@ -1,6 +1,6 @@
 # Plan: Fingerabdruck für jedes Google-Foto (29.12.2026)
 
-Status: **Fassung 4 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfung zu Fassung 3 (N1–N16) eingearbeitet. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
+Status: **Fassung 5 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden; Nachprüfungen zu Fassung 3 (N1–N16) und Fassung 4 (M1–M9) eingearbeitet. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
 erst nach Freigabe, Schritt für Schritt, mit Cursor-Prüfung vor dem Push.
 Prüfbericht: `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: nein“, B1–B13).
 
@@ -65,6 +65,19 @@ So prüft der Job jedes Bild (Prüfbericht B4):
    Website und `/ort-foto` Google für dieses Bild nicht mehr, die Seite zeigt den Ersatz (S5), gewählt wird von Hand
    im Admin. Bis zum nächsten Lauf liefert `/ort-foto` bei abgelehntem Namen wie heute 404, und `BildImg` zeigt den
    Ersatz (höchstens etwa einen Tag).
+
+**Feste Gründe (M5):** Der Job setzt genau drei Texte: „nicht mehr unter den 10“, „lädt nicht mehr“, „keine
+Place-ID“. Die heute gespeicherten Gründe werden so gelesen, bis S3 bzw. der erste S4-Lauf sie ersetzt:
+
+| Gründe heute (`google_fotos_erneuern.py`) | gilt als |
+|---|---|
+| „Foto nicht mehr bei Google (Kennung fehlt in der Liste)“ | „nicht mehr unter den 10“ |
+| „kein ähnliches Bild …“ | „nicht mehr unter den 10“ |
+| „altes Foto lädt nicht mehr – Bildvergleich unmöglich“ | „lädt nicht mehr“ |
+| jeder andere, unbekannte Text | „nicht mehr unter den 10“ (zeigt das Bild weiter; der Job prüft den Namen) |
+
+Die Zuordnung steht an einer Stelle (Python und TypeScript, mit Test) und wird von S5, Admin-Übersicht und Wochenmail
+genutzt.
 
 **Google-Fotos werden weiterhin nirgends gespeichert.** Bewusst nicht gebaut wird eine Bildkopie als Ersatzanzeige
 (Vorschlag des Auftraggebers vom 29.12.): Ist ein Foto bei Google weg, hat es oft der Urheber gelöscht, dann dürfen
@@ -151,7 +164,9 @@ Die Liste ist vom Prüfbericht gegen den Code bestätigt.
 - Lädt das Foto nicht, wird nicht gespeichert; Meldung „Foto lädt gerade nicht, bitte ein anderes wählen“.
 - Die Kandidaten-Route `web/app/api/admin/orte/[id]/google-fotos/route.ts` liest die Place-ID aus der Spalte
   `google_place_id`, sonst aus `extras.spielplatz.google.place_id` (N12); sonst kann der Admin Spielplatz-Fotos nicht
-  wählen.
+  wählen. Dieselbe Regel gilt in der Admin-Seite: Die Bildwahl zeigt Google-Fotos heute nur bei
+  `!!o.google_place_id` (`web/app/admin/orte/[id]/guide-abschnitte.tsx`), das wird auf die gemeinsame
+  Place-ID-Regel umgestellt (M6). Die Regel steht einmal je Sprache (z. B. `placeIdVon(ort)` in TypeScript), mit Test.
 - Admin-Antworten (Orte-GET, Liste, Cockpit) geben `abdruck` und `name_datum` nicht an den Browser (N9).
 
 **Schreibstellen-Test:** Er durchsucht Python, TypeScript und SQL (`database/*.sql`, SQL-Strings in `scraper/`) nach
@@ -160,12 +175,14 @@ einer kommentierten Ausnahmeliste stehen, etwa die historischen, schon ausgefüh
 
 ### S3 – Erstbefüllung, einmalig (B5, B8)
 
-Werkzeug `scraper/orte/google_fotos_abdruck_nachtrag.py`. Es macht erst eine Probe ohne Bildabrufe; geschrieben wird
+Werkzeug `scraper/orte/google_fotos_abdruck_nachtrag.py`. Es macht erst eine Probe ohne Bildabrufe. Sie zählt
+getrennt: Bilder mit Kennungs-Treffer, Bilder ohne Kennung (Treffer erst im Schreiblauf, nicht als sicher
+ausgewiesen) und Orte ohne Place-ID (M9). Geschrieben wird
 nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem Deploy von S2, S7, S5b und S5**
 (Reihenfolge siehe Abschnitt 6a), damit nicht noch mehr Namen ablaufen.
 
-1. **Neu zählen** und daraus die **eigene Obergrenze von S3** ableiten (N4): Bilder × 1,5, höchstens 6.000
-   Bildabrufe. Die Notbremse des täglichen Jobs (3.000) gilt für S3 nicht. Das Werkzeug arbeitet **fortsetzbar**:
+1. **Neu zählen.** Die **eigene Obergrenze von S3** (N4, M2) ist die neu gezählte F1-Spanne, **mindestens 5.000,
+   höchstens 6.000** Bildabrufe. Die Notbremse des täglichen Jobs (3.000) gilt für S3 nicht. Das Werkzeug arbeitet **fortsetzbar**:
    Bilder, die schon einen Abdruck haben, überspringt es, sodass ein abgebrochener Lauf einfach neu gestartet wird.
    Die Auswahl der neuen Spielplatzbilder (F1, ca. 3.500 Abrufe) gehört nicht zu S3.
 2. **Place-ID** je Ort: die Spalte `google_place_id`, sonst `extras.spielplatz.google.place_id`. Ohne Place-ID wird
@@ -175,7 +192,9 @@ nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem
    sonst über Fotograf und Maße, sonst per Bildvergleich, solange der alte Name lädt (heutige Logik). Dann den
    Abdruck aus dem **frischen** Namen rechnen und den Eintrag neu bauen.
 5. **Schreiben** nur, wenn der gespeicherte Name noch der gelesene ist. Das schützt eine parallele Admin-Wahl.
-6. **Lädt nichts mehr:** markieren. Das sind sicher die 88 bekannten Bilder plus die kaputten Spielplatzbilder.
+6. **Markieren** mit den festen Gründen (Abschnitt 3, M5): Foto lädt nicht → „lädt nicht mehr“ (sicher die 88
+   bekannten Bilder plus die kaputten Spielplatzbilder); Foto lädt, ist aber nicht unter den 10 bzw. ohne Treffer →
+   „nicht mehr unter den 10“. Alte Gründe werden dabei ersetzt.
 7. **Bericht:** Bilder mit Abdruck, markiert je Grund, Abrufe je Art.
 
 ### S4 – Erneuerungs-Job umbauen (B4, B5, B6)
@@ -251,7 +270,8 @@ nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem
   wäre ein größerer Umbau aller Lesewege.
 - **S5d – Link zum Original (Places-Policy, N15):** Die Policy verlangt, dass Nutzer das einzelne Foto auf Google
   Maps über `googleMapsUri` aufrufen können. Die URI wird nicht gespeichert, sondern aus Kennung und Place-ID nach der
-  Vorlage in `foto_kennung.py` gebaut. Der Link kommt in die **Fotonachweise der Detailseiten** (`OrtHero`, Club,
+  Vorlage in `foto_kennung.py` gebaut; die Place-ID nach derselben Regel wie in S3 (Spalte, sonst
+  `extras.spielplatz.google.place_id`). Fehlt Place-ID oder Kennung, bleibt der Nachweis ohne diesen Link (M7). Der Link kommt in die **Fotonachweise der Detailseiten** (`OrtHero`, Club,
   Spielplatz, Weihnachtsmarkt), neben dem Link zum Profil des Fotografen. Karten und Magazin-Ortskarten bleiben ohne
   Link: Laut Policy darf bei Vorschaubildern der Nachweis entfallen, wenn eine größere Fassung erreichbar ist (die
   Detailseite).
@@ -259,10 +279,22 @@ nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`. Es läuft **direkt nach dem
 ### S5b – Website merkt sich die Bildadresse je Kennung
 
 - `/ort-foto`: `bildQuelle` ist eine `"use cache"`-Funktion, deren **Argumente** den Cache-Schlüssel bilden (N3).
-  Neu: Argumente sind Slug, Rolle und **Schlüssel = Kennung** (ohne Kennung: Name; eigenes Bild: Adresse). Der Name
-  ist **kein** Argument mehr; die Funktion liest den aktuellen Namen selbst über den Orte-Lader und ruft Google damit
-  ab. Ein neuer Name für dasselbe Foto trifft so denselben Eintrag und kostet keinen Google-Abruf; die gemerkte
-  Bildadresse wird wie heute nach höchstens 30 Tagen erneuert bzw. sofort verworfen, wenn Google sie ablehnt.
+  Neu: Argumente sind Slug, Rolle und **Schlüssel = Kennung** (ohne Kennung: Name; eigenes Bild: Adresse), alle aus
+  Serverdaten. Der Name ist **kein** Argument und wird auch nicht aus `GET` in die Funktion mitgenommen (sonst bindet
+  Next ihn in den Schlüssel). `bildQuelle` lädt den Ort selbst **über denselben Weg wie `fotoOrt`** (Orte-Lader,
+  Clubs unter Score 7, Spielplätze, Weihnachtsmärkte), liest daraus Rolle, Typ und aktuellen Namen und ruft Google
+  damit ab (M4). Ein neuer Name für dasselbe Foto trifft so denselben Eintrag und kostet keinen Google-Abruf.
+- **Lebensdauer** (ausdrückliches `cacheLife` in `bildQuelle`, der Typ wird intern gelesen, M4):
+  - Treffer: bis 30–45 Tage wie heute, **Weihnachtsmärkte höchstens 30 Tage** (Plan E12, heute Argument
+    `hoechstens30Tage`).
+  - **Fehlschlag: höchstens 1 Stunde** statt heute 1–2 Tage (M1). Unter dem Kennungs-Schlüssel würde ein langer
+    Fehlschlag sonst einen neuen, gültigen Namen derselben Kennung bis zu zwei Tage verdecken. Nach einer
+    Wiederherstellung durch den Job (neuer Name, gleiche Kennung) erscheint das Bild so spätestens nach 1 Stunde
+    wieder. Kosten: Ein totes Bild fragt Google höchstens einmal je Stunde und Rolle, und nur bis der Job es als „lädt
+    nicht mehr“ markiert (höchstens etwa ein Tag, danach S5: 404 ohne Google-Abruf).
+  - Vorübergehender Fehler (Netz, 5xx): 5 Minuten wie heute.
+- `GET` prüft die Markierung „lädt nicht mehr“ **vor** `bildQuelle` und antwortet dann ohne Cache-Zugriff und ohne
+  Google-Abruf mit 404 (M1).
 - `zweitBildQuelle` (`web/lib/orte.ts`) liefert die Kennung aus `bild_zweit.google_foto` mit, damit `?bild=zweit`
   denselben Weg geht.
 - Der Schlüssel kommt nur aus Serverdaten; `?v=` und andere Query-Werte bleiben draußen. Niemand kann von außen neue
@@ -366,7 +398,8 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
     - Ohne Kennung → Vergleich gegen den gespeicherten Abdruck.
   - Rollen `weitere:n`; Place-ID aus `extras.spielplatz.google`.
   - Fälligkeit nach `name_datum` (7 Tage), Notbremse, Alarm „Name zu alt“ (12 Tage).
-  - Massen-Schutz: > 5 % fehlende Kennungen → keine Markierung, Abdruck-Suche, Alarm.
+  - Massen-Schutz: mindestens 20 Bilder **und** > 5 % fehlende Kennungen → keine Markierung, Abdruck-Suche, Alarm;
+    19 Bilder oder ≤ 5 % → normale Markierung (M8).
   - Übergangsfrist: „nicht mehr unter den 10“ bleibt sichtbar, solange der Name lädt; Ablehnung durch Google →
     „lädt nicht mehr“; Kennung wieder da → Markierung weg.
   - `normalisieren` entfernt `abdruck`/`name_datum`; Fotonachweis enthält den googleMapsUri-Link.
@@ -379,8 +412,16 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
   - S3 fortsetzbar: zweiter Start überspringt Bilder mit Abdruck.
   - `/ort-foto`: gleicher Cache-Eintrag bei neuem Namen und gleicher Kennung; neuer Eintrag bei anderer Kennung.
   - S3 überspringt Orte, deren Name sich geändert hat.
-  - `ortBildUrl` / `ortZweitBildUrl` / Magazin geben bei Markierung null; `/ort-foto` fragt bei Markierung nicht bei
-    Google.
+  - `ortBildUrl` / `ortZweitBildUrl` / Magazin geben **nur bei „lädt nicht mehr“** null, und nur dann fragt
+    `/ort-foto` nicht bei Google; bei „nicht mehr unter den 10“ bleibt die normale `/ort-foto`-Adresse, solange der
+    Name lädt (M3).
+  - `/ort-foto` nach gemerktem Fehlschlag und neuem Namen derselben Kennung: spätestens nach 1 Stunde wieder ein Bild,
+    ohne dass `?v=` den Schlüssel ändert (M1).
+  - `bildQuelle` für Ort, Club unter Score 7, Spielplatz, Weihnachtsmarkt (30 Tage) und `?bild=zweit` (M4).
+  - Alte Markierungsgründe werden nach der Tabelle in Abschnitt 3 gelesen (M5).
+  - Admin-Bildwahl zeigt bei einem Spielplatz mit Place-ID nur in den Extras Google-Fotos (M6).
+  - S5d: Link aus Kennung und Place-ID, auch für Spielplätze; ohne eins von beiden kein Link (M7).
+  - S3-Probe ohne Bildabrufe mit getrennten Zahlen (M9).
   - Sitemap-Trigger: Namenswechsel ändert `lastmod` nicht.
 - **Nach S3:** Eine Abfrage zeigt 0 aktive Google-Bilder ohne Abdruck und ohne Markierung.
 - **Nach zwei Wochen täglicher Läufe:** keine Markierung „altes Foto lädt nicht mehr“, kein Alarm „Name zu alt“. Markierungen gibt es nur noch für
@@ -425,6 +466,11 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
 > in `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` und gegen den Code: Ist jeder Befund N1–N16
 > sachlich gelöst? Neue Befunde als M1, M2 …; Ergebnis als „Nachprüfung (Fassung 4)“ an den Bericht anhängen, mit
 > „baufähig: ja/nein“.
+
+## Anhang E – Prompt für die Nachprüfung (Fassung 5)
+
+> Prüfe Fassung 5 gegen „Nachprüfung (Fassung 4)“ (M1–M9) im Bericht und gegen den Code. Neue Befunde als K1, K2 …;
+> Ergebnis als „Nachprüfung (Fassung 5)“ an den Bericht anhängen, mit „baufähig: ja/nein“.
 
 ## Historie
 
@@ -477,3 +523,13 @@ täglichen Namenswechseln) → **S5** (Anzeige, vor massenhaften Markierungen) �
   - N14: S5c-Werkzeuge, Index-Kopplung.
   - N15: Link nur auf Detailseiten, aus Kennung und Place-ID gebaut.
   - N16: Mengengerüst erklärt.
+- 29.12.2026: Nachprüfung zu Fassung 4 „baufähig: nein“ (M1–M9). Fassung 5:
+  - M1: Fehlschlag unter dem Kennungs-Schlüssel nur noch 1 Stunde; `GET` prüft „lädt nicht mehr“ vor dem Cache.
+  - M2: S3-Obergrenze = F1-Spanne, mindestens 5.000, höchstens 6.000.
+  - M3: Abnahme an die Übergangsfrist angeglichen.
+  - M4: `bildQuelle` lädt über den `fotoOrt`-Weg, liest Typ und Rolle selbst, Weihnachtsmärkte 30 Tage.
+  - M5: drei feste Gründe, Tabelle für die heutigen Gründe.
+  - M6: Admin-Seite mit gemeinsamer Place-ID-Regel.
+  - M7: S5d mit derselben Place-ID-Regel, sonst kein Link.
+  - M8: Massen-Schutz in der Abnahme mit beiden Schwellen.
+  - M9: S3-Probe zählt getrennt.
