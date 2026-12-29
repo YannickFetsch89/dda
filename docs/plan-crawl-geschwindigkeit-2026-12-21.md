@@ -2232,3 +2232,7 @@ Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, 
   noindex-Seite“. **AC3:** Zeitgeber-Test prüft `unref` beider Zeitgeber und den 6-Stunden-Takt. Web-Tests 1.450 grün,
   ESLint ohne Befund, Trockenlauf A–N grün, `next build` grün (ohne „Dynamic filesystem access“, ohne Aufräum-Zeile).
   Nachprüfung: Anhang Y.
+- **29.12.2026 – Cursor-Nachprüfung Code Etappe A2** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md`,
+  Stand 568d89d, „pushfähig: ja“): AC1–AC3 erledigt, keine neuen Befunde. Präzisierung übernommen: Next schreibt die
+  `.html` einer Laufzeit-Seite mit `writeFile`, nicht per Umbenennen – Kommentar in `eintragLoeschen` angepasst (nur
+  Kommentar). Push wartet auf die Freigabe des Auftraggebers.

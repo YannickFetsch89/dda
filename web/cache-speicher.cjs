@@ -171,7 +171,7 @@ async function regelFuer(datei, mtimeMs, jetzt) {
  * Dateien. Gibt die freigegebenen Bytes zurück, oder null, wenn der Eintrag stehen blieb.
  * Die Größen werden VOR der letzten Prüfung gemessen; Prüfung (Datei-Zeit unverändert) und Löschen der `.html` folgen
  * synchron aufeinander, ohne dass dazwischen anderer Code dieses Prozesses läuft (Cursor AC1). Übrig bleibt nur ein
- * Umbenennen, das der Thread-Pool genau in diesem Augenblick abschließt – dann fehlt dem neuen Eintrag die `.html`, und
+ * Schreiben der `.html` (Next nutzt writeFile), das der Thread-Pool genau in diesem Augenblick abschließt – dann fehlt dem neuen Eintrag die `.html`, und
  * der nächste Abruf erzeugt ihn neu. Danach wird vor dem Rest noch einmal geprüft, dass keine neue `.html` entstand.
  */
 async function eintragLoeschen(html, mtimeMs) {
