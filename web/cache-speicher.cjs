@@ -159,26 +159,37 @@ async function enthaeltNoindex(datei) {
 /** Welche Regel trifft? null = bleibt. */
 async function regelFuer(datei, mtimeMs, jetzt) {
   const alter = jetzt - mtimeMs;
+  // noindex zuerst, damit auch alte noindex-Seiten im Log als „noindex“ zählen (Cursor AC2)
+  if (alter > NOINDEX_FRIST_MS && (await enthaeltNoindex(datei))) return "noindex";
   if (alter > ABGELAUFEN_MS) return "abgelaufen";
   if (alter > NICHT_ERNEUERT_MS) return "nichtErneuert";
-  if (alter > NOINDEX_FRIST_MS && (await enthaeltNoindex(datei))) return "noindex";
   return null;
 }
 
 /**
  * Einen Eintrag löschen (E19): `.html` zuerst – danach sieht get() auf der Platte keinen Eintrag mehr –, dann die übrigen
- * Dateien. Vor jedem Schritt prüfen, dass keine Erneuerung dazwischen war. Gibt die freigegebenen Bytes zurück, oder
- * null, wenn der Eintrag stehen blieb.
+ * Dateien. Gibt die freigegebenen Bytes zurück, oder null, wenn der Eintrag stehen blieb.
+ * Die Größen werden VOR der letzten Prüfung gemessen; Prüfung (Datei-Zeit unverändert) und Löschen der `.html` folgen
+ * synchron aufeinander, ohne dass dazwischen anderer Code dieses Prozesses läuft (Cursor AC1). Übrig bleibt nur ein
+ * Umbenennen, das der Thread-Pool genau in diesem Augenblick abschließt – dann fehlt dem neuen Eintrag die `.html`, und
+ * der nächste Abruf erzeugt ihn neu. Danach wird vor dem Rest noch einmal geprüft, dass keine neue `.html` entstand.
  */
 async function eintragLoeschen(html, mtimeMs) {
   const basis = html.slice(0, -".html".length);
-  const vorher = await fs.promises.stat(/*turbopackIgnore: true*/ html).catch(() => null);
-  if (!vorher || vorher.mtimeMs !== mtimeMs) return null; // inzwischen erneuert oder schon weg
   const dateien = [`${basis}.meta`, `${basis}${RSC_SUFFIX}`];
-  let bytes = vorher.size;
+  let bytes = 0;
   for (const d of dateien) bytes += (await fs.promises.stat(/*turbopackIgnore: true*/ d).catch(() => ({ size: 0 }))).size;
   bytes += await ordnerGroesse(`${basis}.segments`);
-  await fs.promises.unlink(/*turbopackIgnore: true*/ html);
+  // Ab hier synchron: letzte Prüfung und Löschen der .html ohne Unterbrechung
+  let vorher;
+  try {
+    vorher = fs.statSync(/*turbopackIgnore: true*/ html);
+  } catch {
+    return null; // schon weg
+  }
+  if (vorher.mtimeMs !== mtimeMs) return null; // inzwischen erneuert
+  fs.unlinkSync(/*turbopackIgnore: true*/ html);
+  bytes += vorher.size;
   // Hat eine gleichzeitige Erneuerung schon eine neue .html geschrieben, gehören die übrigen Dateien ihr
   if (fs.existsSync(/*turbopackIgnore: true*/ html)) return null;
   for (const d of dateien) await fs.promises.rm(/*turbopackIgnore: true*/ d, { force: true });

@@ -1723,6 +1723,29 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-
 „pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang Y – Nachprüfung für Cursor (Etappe A2, Befunde AC1–AC3)
+
+```
+Du prüfst nach, ob die Befunde deiner Code-Prüfung erledigt sind. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a, Branch claude/sitemap-indexierung-5db25a. Antworte auf
+Deutsch. Lies deinen Bericht docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md und im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md den Historie-Eintrag „29.12.2026 – Cursor-Code-Prüfung Etappe A2“.
+Geändert seit 153bf4f (git diff 153bf4f): web/cache-speicher.cjs (regelFuer, eintragLoeschen),
+web/tests/cache-speicher-aufraeumen.test.ts.
+
+Prüfe je Befund AC1–AC3, ob er erledigt ist (erledigt / teilweise / offen, mit Begründung), besonders:
+1. AC1: Größen vor der letzten Prüfung gemessen, dann statSync und unlinkSync der .html ohne Unterbrechung durch
+   anderen Code dieses Prozesses; ist das verbleibende Fenster (Umbenennen im Thread-Pool genau dazwischen) richtig
+   beschrieben und folgenlos? Deckt der neue Test „Erneuerung während der Größenmessung“ den Fall?
+2. AC2: noindex vor R3/R2 – Folgen für die Laufzeit (8 KB lesen auch bei alten Seiten) vertretbar?
+3. AC3: prüft der Zeitgeber-Test jetzt unref beider Zeitgeber und den 6-Stunden-Takt?
+4. Neue Fehler durch die Änderung (z. B. synchrones Werfen in eintragLoeschen, Zählung, Logzeile)?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md: je AC-Befund der
+Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2200,3 +2223,12 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-
   gelöscht, übrige und Tag-Datei vorhanden. Nach Neustart: noindex-Seite und 8-Tage-Seite erst `MISS`, dann `HIT`;
   frische Seite, Startmenge und `/impressum` `STALE` (über 10 min alt), dann `HIT`. Nächster Schritt: Cursor-Code-Prüfung
   (Anhang X).
+- **29.12.2026 – Cursor-Code-Prüfung Etappe A2** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a2-code-2026-12-29.md`,
+  „pushfähig: nein“; AC1 mittel, AC2/AC3 niedrig). **AC1:** `eintragLoeschen` misst die Größen jetzt vor der letzten
+  Prüfung; Prüfung (`statSync`, Datei-Zeit unverändert) und Löschen der `.html` (`unlinkSync`) folgen synchron
+  aufeinander, ohne dass anderer Code des Prozesses dazwischen läuft. Restfenster nur noch ein Umbenennen, das der
+  Thread-Pool genau in diesem Augenblick abschließt (folgenlos, der nächste Abruf erzeugt den Eintrag neu). Neuer Test
+  „Erneuerung während der Größenmessung“. **AC2:** `noindex` wird vor R3/R2 geprüft und gezählt; Test „alte
+  noindex-Seite“. **AC3:** Zeitgeber-Test prüft `unref` beider Zeitgeber und den 6-Stunden-Takt. Web-Tests 1.450 grün,
+  ESLint ohne Befund, Trockenlauf A–N grün, `next build` grün (ohne „Dynamic filesystem access“, ohne Aufräum-Zeile).
+  Nachprüfung: Anhang Y.

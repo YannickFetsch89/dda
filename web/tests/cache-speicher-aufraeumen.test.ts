@@ -178,9 +178,9 @@ describe("Aufräumen des Seiten-Speichers", () => {
   it("E19: neue .html zwischen Löschen und Rest – die übrigen Dateien bleiben der Erneuerung", async () => {
     const pfad = "event/musik/vorbei-2026-11-18";
     await eintrag(pfad, NOINDEX, 60 * MIN);
-    const echt = fs.promises.unlink.bind(fs.promises);
-    vi.spyOn(fs.promises, "unlink").mockImplementation(async (p) => {
-      await echt(p);
+    const echt = fs.unlinkSync.bind(fs);
+    vi.spyOn(fs, "unlinkSync").mockImplementation((p) => {
+      echt(p);
       fs.writeFileSync(String(p), INDEX); // gleichzeitige Erneuerung schreibt die Seite neu
     });
     expect(await lauf()).toMatchObject({ geloescht: 0, bleiben: 1 });
@@ -201,12 +201,31 @@ describe("Aufräumen des Seiten-Speichers", () => {
     expect(await da(pfad)).toBe(true);
   });
 
+  it("AC1: Erneuerung während der Größenmessung – Eintrag bleibt ganz", async () => {
+    const pfad = "event/musik/vorbei-2026-11-22";
+    await eintrag(pfad, NOINDEX, 60 * MIN);
+    const echt = fs.promises.readdir.bind(fs.promises);
+    vi.spyOn(fs.promises, "readdir").mockImplementation((async (p: fs.PathLike, o?: unknown) => {
+      if (String(p).endsWith(".segments")) fs.utimesSync(htmlDatei(pfad), new Date(), new Date());
+      return echt(p, o as never);
+    }) as typeof fs.promises.readdir);
+    expect(await lauf()).toMatchObject({ geloescht: 0, bleiben: 1 });
+    expect(reste(pfad)).toEqual([".html", ".meta", ".rsc", ".segments"]);
+    expect(await da(pfad)).toBe(true);
+  });
+
+  it("AC2: alte noindex-Seite zählt als noindex, nicht unter 7 Tage oder abgelaufen", async () => {
+    await eintrag("event/musik/vorbei-2026-10-01", NOINDEX, 20 * TAG);
+    await eintrag("event/musik/vorbei-2026-11-01", NOINDEX, 8 * TAG);
+    expect(await lauf()).toMatchObject({ geloescht: 2, noindex: 2, nichtErneuert: 0, abgelaufen: 0 });
+  });
+
   it("Fehler beim Löschen: Warnung, der Lauf geht weiter", async () => {
     await eintrag("event/musik/a-2026-11-20", NOINDEX, 60 * MIN);
     await eintrag("event/musik/b-2026-11-20", NOINDEX, 60 * MIN);
-    const echt = fs.promises.unlink.bind(fs.promises);
+    const echt = fs.unlinkSync.bind(fs);
     let erster = true;
-    vi.spyOn(fs.promises, "unlink").mockImplementation(async (p) => {
+    vi.spyOn(fs, "unlinkSync").mockImplementation((p) => {
       if (erster) {
         erster = false;
         throw new Error("EPERM test");
@@ -239,19 +258,30 @@ describe("Aufräumen des Seiten-Speichers", () => {
     expect(M.aufraeumenErlaubt(ctx({ flushToDisk: false }), {})).toBe("ohne Platte");
   });
 
-  it("Zeitgeber: im Build keiner, im Website-Prozess genau einer (unref, 15 Minuten)", () => {
+  it("Zeitgeber: im Build keiner, im Website-Prozess genau einer – 15 Minuten, dann alle 6 Stunden, beide unref", async () => {
     fs.writeFileSync(path.join(ordner, "BUILD_ID"), "x");
     const timeout = vi.spyOn(globalThis, "setTimeout");
+    const intervall = vi.spyOn(globalThis, "setInterval");
     const vorher = process.env.NEXT_PHASE;
+    const erst = () => timeout.mock.calls.map((c, i) => ({ c, r: timeout.mock.results[i] })).filter((x) => x.c[1] === 15 * MIN);
     try {
       process.env.NEXT_PHASE = "phase-production-build";
       new M(ctx());
-      expect(timeout.mock.calls.filter((c) => c[1] === 15 * MIN)).toHaveLength(0);
+      expect(erst()).toHaveLength(0);
       delete process.env.NEXT_PHASE;
       new M(ctx());
       new M(ctx()); // zweiter Speicher im selben Prozess: kein zweiter Zeitgeber
-      const zeitgeber = timeout.mock.calls.filter((c) => c[1] === 15 * MIN);
+      const zeitgeber = erst();
       expect(zeitgeber).toHaveLength(1);
+      expect((zeitgeber[0].r.value as NodeJS.Timeout).hasRef()).toBe(false);
+      // Erster Lauf: startet den 6-Stunden-Takt, ebenfalls unref
+      (zeitgeber[0].c[0] as () => void)();
+      const takt = intervall.mock.calls.findIndex((c) => c[1] === 6 * 60 * MIN);
+      expect(takt).toBeGreaterThanOrEqual(0);
+      const t = intervall.mock.results[takt].value as NodeJS.Timeout;
+      expect(t.hasRef()).toBe(false);
+      clearInterval(t);
+      await vi.waitFor(() => expect(log).toHaveBeenCalledWith(expect.stringMatching(/^Seiten-Speicher aufgeräumt/)));
     } finally {
       if (vorher === undefined) delete process.env.NEXT_PHASE;
       else process.env.NEXT_PHASE = vorher;
