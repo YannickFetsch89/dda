@@ -10,23 +10,30 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
   Seiten-Speicher `web/cache-speicher.cjs` (E15, behebt einen Next-16.4.6-Fehler mit `.rsc`, hält verworfene Tags über
   Neustarts). Admin-Routen verwerfen nur betroffene Seiten (`web/lib/admin/seiten-verwerfen.ts`, E5). Pool nach
   Lesefehler nur 30/60/120 s (E16). Beispieldaten-Hinweis entfernt.
-- **Kein Schalter.** Rückweg: Commit zurücknehmen und deployen. Nach einem Next-Update schlägt
+- **Live seit 29.12.2026 (Etappe A2, 5f33c01, Plan Abschnitt 9):** Der Seiten-Speicher räumt sich selbst auf
+  (15 min nach jedem Start, dann alle 6 h; noindex-Seiten, 7 Tage nicht erneuerte, abgelaufene; vorgerenderte Seiten
+  mit Datei unter `server/app` bleiben). Logzeile „Seiten-Speicher aufgeräumt: …“ im Website-Log. `deploy.yml` löscht
+  nach erfolgreichem Umschalten `server/route-cache` des inaktiven Ordners. Schalter `AUFRAEUMEN_AKTIV` in
+  `web/cache-speicher.cjs` (Rückweg: `false` + Deploy); für den Deploy-Schritt Rückweg = Schritt entfernen + Deploy.
+- **Kein Schalter** für Etappe A. Rückweg: Commit zurücknehmen und deployen. Nach einem Next-Update schlägt
   `web/tests/cache-speicher.test.ts` fehl, wenn sich die Annahmen des Seiten-Speichers ändern. Dann vor dem Deploy prüfen.
 - **Prüfungen:** Cursor `docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a-2026-12-22.md` und Nachprüfungen 1–3
   („pushfähig: ja“). Live-Nachprüfung durch Claude in der Historie vom 23./24.12.
 
-## Offen (Stand 29.12.2026, Cursor-Live-Prüfung LV1–LV8)
+## Offen (Stand 29.12.2026, nach Etappe A2)
 
 1. **Abnahme Gruppe 1, Admin-Teil** (Plan Abschnitt 7): Admin-Änderung an einem Event, Kategorie-Wechsel, Ablehnen und
    Wiederherstellen, `zuordnung_loesen`, Magazin-Korrektur. Braucht den Auftraggeber.
 2. **Neustart ohne Deploy** (LV8): vorher eine Seite `HIT`, nach „Website wird gestartet“ erneut abrufen; Website-Log
    auf „`.rsc` … nicht geschrieben“ und „Seiten-Speicher: … übernommen“ (LV6) prüfen.
-3. **Nach dem nächsten Deploy** (LV2): Startmenge sofort `HIT`, eine benannte Laufzeit-Adresse erst voll, dann `HIT`.
+3. **Erster Aufräumlauf im Website-Log ansehen** (Etappe A2): beim nächsten Deploy oder per Diagnose-Job die Zeilen
+   „Seiten-Speicher aufgeräumt: …“ lesen; nach einer Woche Größe des aktiven Ordners im Deploy-Log (Ziel unter 2 GB).
+   Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
 4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
    nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.
 5. **Search Console:** URL-Prüfung „Live-Test“ einer Guide-Seite (Karte gesperrt, Seite trotzdem vollständig).
-6. **Platz auf dem Server** (L2/LV4): freien Platz in der Timme-Oberfläche ablesen (`df` liefert nichts). Aufräumregel
-   für den inaktiven Seitenordner unter den Bedingungen aus LV4 im Plan zu Etappe B.
+6. **Platz auf dem Server:** freien Platz nur in der Timme-Oberfläche (laut Auftraggeber ≈ 20 GB am 29.12.); `df` und
+   `stat -f` liefern auf dem Server nichts. Aufräumen ist seit Etappe A2 live.
 7. **Etappe C, Vorwärmen** (E11): nach jedem Deploy vorwärmen braucht eine neue Entscheidung gegen F4 (LV5).
 8. **Etappe B:** Gruppen 2–4 (Orte, Guides, Reihen), Fehlerbehandlung `reiheLaden`, Einzel-Lader Clubs, Spielplätze,
    Weihnachtsmärkte.

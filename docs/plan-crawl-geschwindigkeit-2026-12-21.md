@@ -2236,3 +2236,11 @@ Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, 
   Stand 568d89d, „pushfähig: ja“): AC1–AC3 erledigt, keine neuen Befunde. Präzisierung übernommen: Next schreibt die
   `.html` einer Laufzeit-Seite mit `writeFile`, nicht per Umbenennen – Kommentar in `eintragLoeschen` angepasst (nur
   Kommentar). Push wartet auf die Freigabe des Auftraggebers.
+- **29.12.2026 – Etappe A2 live** (Push 5f33c01 nach Freigabe des Auftraggebers, Deploy 13:08–13:09). Deploy-Log:
+  Umgeschaltet `.next-b` → `.next-a`, „Website antwortet“, „Gespeicherte Seiten im inaktiven Ordner .next-b gelöscht
+  (40M)“, keine Fehlerzeilen. Der 3,5-GB-Stand aus L3 war schon vorher weg: Der Deploy 1a53646 einer anderen Sitzung
+  (11:37) hatte in `.next-b` gebaut. Ordner vor diesem Deploy: `.next-a` 496 MB, `.next-b` 523 MB. **Freier Platz:**
+  auch die Ersatzwege (`df -Ph`, `stat -f`) liefern auf dem Server nichts („nicht ermittelbar“); bleibt die
+  Timme-Oberfläche (laut Auftraggeber ≈ 20 GB frei). Live-Probe gleich danach: Startmenge (zwei Adressen), `/impressum`
+  und `/heute` sofort `HIT`; zwei Laufzeit-Seiten erst `MISS` (349/521 ms) mit voller Seite, dann `HIT`. Erster
+  Aufräumlauf ≈ 13:24 im Website-Log (nur über Deploy- oder Diagnose-Job sichtbar), Prüfung beim nächsten Deploy.
