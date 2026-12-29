@@ -106,6 +106,33 @@ class AusstellungenTest(unittest.TestCase):
         self.assertEqual(len(ergebnis), 1)
         self.assertEqual(ergebnis[0]["quelle_name"], g.QUELLE_NAME)
 
+    def test_visit_zeile_beim_speichern_uebernommen(self):
+        # Cursor-Prüfung Schritt 2 (Befund niedrig): die gespeicherte Visit-Zeile wird übernommen, keine zweite Zeile
+        from unittest import mock
+        from database import client
+        from tests.test_uhrzeit_verlegt_2026_12_10 import FakeDb, sichtbar
+        visit = {"id": "v", "titel": "Ruth Weber: Souvenir - Objekte zu Goethe", "datum": "2026-12-13",
+                 "datum_bis": "2027-02-07", "ende_offen": False, "uhrzeit": None, "ort": "Goethe-Museum/Schloss Jägerhof",
+                 "kategorie": "kultur", "quelle_name": "VisitDüsseldorf", "slug": "ruth-weber-souvenir-2026-12-13",
+                 "quelle_url": "https://www.visitduesseldorf.de/event/ruth-weber-souvenir", "abgelehnt": False,
+                 "redaktion_felder": None, "erstellt_am": "2026-12-14T05:00:00+00:00",
+                 "quellen": [{"name": "VisitDüsseldorf", "url": "https://www.visitduesseldorf.de/event/ruth-weber-souvenir",
+                              "rang": 3, "zuletzt": "2026-12-28T05:00:00+00:00"}]}
+        db = FakeDb([visit])
+        haus = {k: v for k, v in self.laufzeiten[1].items()}
+        tagesbestand = lambda _db, datum, _cache: [dict(z) for z in db.tabellen["events"] if z["datum"] == datum]  # noqa: E731
+        with mock.patch.object(client, "get_supabase_client", return_value=db), \
+                mock.patch.object(client, "_tagesbestand", side_effect=tagesbestand), \
+                mock.patch.object(client, "_ende_spalte_pruefen", lambda _db: client._ENDE_SPALTE.update(da=True)), \
+                mock.patch.object(client, "_spalte_pruefen", lambda *a, **k: True), \
+                mock.patch.object(client.time, "sleep"):
+            for _ in range(2):   # zweiter Lauf legt keine weitere Zeile an
+                client.events_speichern([dict(haus)])
+        zeilen = sichtbar(db)
+        self.assertEqual([(z["id"], z["quelle_name"], z["slug"], z["datum_bis"]) for z in zeilen],
+                         [("v", g.QUELLE_NAME, "ruth-weber-souvenir-2026-12-13", "2027-02-07")])
+        self.assertEqual(zeilen[0]["quelle_url"], haus["quelle_url"])
+
 
 class ScrapeTest(unittest.TestCase):
     def test_bilder_der_ausstellungen(self):

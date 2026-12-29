@@ -4,7 +4,9 @@
 Cursor-Prüfung des Plans 23.12. „baufertig: nein“ (7 Befunde, Anhang C), am 29.12. eingearbeitet; **Nachprüfung
 29.12. „baufertig: ja“** (Befunde 8–9 niedrig, eingearbeitet). Bau am 29.12. gestartet: **Schritt 1 (GHH) gebaut**,
 Cursor-Prüfung „pushfähig: ja“ (`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt1-2026-12-29.md`; Befund niedrig
-– Test für `scrape()` – behoben). **Schritt 2 (Goethe) gebaut**, Cursor-Prüfung offen. Bau-Notizen Anhang D. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
+– Test für `scrape()` – behoben). **Schritt 2 (Goethe) gebaut**, Cursor „pushfähig: ja“
+(`docs/cursor-pruefung-ausstellungen-haeuser-2-schritt2-2026-12-29.md`; Befund niedrig – Speichertest – behoben).
+Bau-Notizen Anhang D. Gebaut wird erst danach; je Haus Tests mit Gegenprobe, Push nur nach Rückfrage
 (Push = Deploy).
 
 Herkunft: `docs/plan-ausstellungen-2026-12-10.md` (1.2, Q1 ausgelassen) und `docs/plan-scraper-nachlauf-2026-12-22.md`
@@ -202,3 +204,4 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 - 29.12.2026: Bau gestartet. Schritt 1 (Gerhart-Hauptmann-Haus) gebaut: Liste `/ausstellung`, `_NICHT_TERMIN` ohne „ausstellung“, Tests mit Gegenprobe (Anhang D, D1–D3). Cursor-Prüfung offen.
 - 29.12.2026: Cursor-Prüfung Schritt 1 „pushfähig: ja“; Befund (niedrig, `scrape()` ohne Test) mit `ScrapeTest` (Liste erreichbar/nicht erreichbar) behoben.
 - 29.12.2026: Schritt 2 (Goethe-Museum) gebaut: Zeiträume werden Laufzeiten (uhrzeit None, Fenster E1), Bild aus `og:image`; E3 Ruth Weber greift über `deduplizieren`/`bester_treffer` (D4–D5). Cursor-Prüfung offen.
+- 29.12.2026: Cursor-Prüfung Schritt 2 „pushfähig: ja“; Befund (niedrig, Übernahme der Visit-Zeile nur in `deduplizieren` getestet) mit Speichertest (FakeDb, zwei Läufe) behoben.
