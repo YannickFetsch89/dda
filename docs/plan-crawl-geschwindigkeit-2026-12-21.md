@@ -2253,3 +2253,13 @@ Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, 
   gleichzeitige Arbeit an der Tabelle `events` aus einer anderen Sitzung). Das Aufräumen greift nicht auf die Datenbank
   zu. Damit Aufräumläufe und Pool-Fehler künftig sichtbar sind: `diagnose.yml` zeigt zusätzlich die letzten zehn
   „Seiten-Speicher“-Zeilen mit Zeilennummer, die Zahl der Pool-Fehler und die Zeilenzahl des Logs (nur lesen).
+- **29.12.2026 – Doku-Deploy b269c40 (14:04–14:05) und erweiterte Diagnose (14:06).** Deploy: `.next-a` → `.next-b`,
+  „Gespeicherte Seiten im inaktiven Ordner .next-a gelöscht (65M)“. Diagnose: **erster Aufräumlauf im Log** (Zeile 16626,
+  nach dem Start 13:09:24, also ≈ 13:24): „Seiten-Speicher aufgeräumt: 0 Einträge (noindex 0, 7 Tage 0, abgelaufen 0),
+  0.0 MB frei, 37 bleiben, geschützt 29, 0.0 s“ – 15 Minuten nach dem Deploy gab es noch nichts zu löschen; erwartet.
+  Tag-Datei je Start übernommen (14 Tags, LV6). **Pool-Fehler:** 1.708 Zeilen „Event-Pool nicht ladbar“/„Events konnten
+  nicht geladen werden“ im ganzen Log (seit Beginn des Logs, alle Zeiträume), davon drei Lade-Warnungen zwischen 13:09
+  und 14:05 (Zeilen 16627, 16869, 16885), jeweils Supabase „statement timeout“. Gegenmessung 14:07: Abfrage des Pools in
+  vier Seiten 0,16–1,58 s. Kein Zusammenhang mit dem Aufräumen (nur Dateien, 0,0 s). Die gelegentlichen
+  Zeitüberschreitungen der Datenbank sind ein eigener Befund außerhalb von A2 (Vorschlag: Ursache und Dauer der
+  Pool-Abfrage untersuchen – Index, Spaltenumfang, Zeitgrenze der Rolle).
