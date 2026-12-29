@@ -22,7 +22,7 @@
   - `heute` kommt wie bisher aus dem Pool, unter `cacheLife("seite")`.
 - `web/lib/schalter.ts`: `TITEL_VORLAGE_NEU = true`. Rückweg: aus + Deploy.
 - Tests: `web/tests/event-titel.test.ts` mit 34 Tests, darunter die Testtabellen aus E3 und E4 des Plans. Volle vitest-Suite
-  1.467 grün (vor dem letzten Zusatz), tsc und eslint sauber.
+  1.468 grün, tsc und eslint sauber.
 
 ## Stichprobe gegen Live-Daten (nur lesend, 1.000 kommende Events, `heute` = 29.12.2026)
 
