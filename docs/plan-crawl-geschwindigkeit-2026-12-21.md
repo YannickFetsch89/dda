@@ -943,7 +943,7 @@ jedem Deploy ≈ 0,5 GB statt bis zu 3,5 GB.
 
 **Fragen an den Auftraggeber (entschieden 29.12.):** Q-A2-1 R2 mit 7 Tagen – ja. Q-A2-2 E20 mitbauen – ja.
 
-## 10. Etappe A3 – Zweiter Versuch bei Zeitüberschreitung der Datenbank (Entwurf 29.12.2026, überarbeitet nach Cursor AZ1–AZ6, nicht freigegeben)
+## 10. Etappe A3 – Zweiter Versuch bei Zeitüberschreitung der Datenbank (Entwurf 29.12.2026, überarbeitet nach Cursor AZ1–AZ6, Cursor „baubar: ja“, Bau nicht freigegeben)
 
 **Anlass:** Befund aus der Diagnose vom 29.12. (Historie „Untersuchung der Pool-Zeitüberschreitungen“). Die Pool-Abfrage
 (`ausSupabaseLaden` in `web/lib/daten.ts`, 3.019 Events in vier Abrufen: 1.000 + 1.000 + 1.000 + 19 Zeilen, die großen je ≈ 2 MB; Cursor AZ3) braucht nach einer
@@ -986,7 +986,10 @@ zuordnen. Kein Eingriff in Datenbank, Rollen oder Abfrage-Form.
   die schon geladenen Seiten. Realistisch (gemessene Werte): 2–3 s abgebrochen + 1 s + 0,3 s + 3 × 0,3 s ≈ 5 s.
   Vergleich mit den Grenzen: Magazin-Job wartet 30 s auf `/api/magazin/auswahl` (`pipeline/magazin.py`,
   `AUSWAHL_TIMEOUT`), Social-Route 90 s, Cache-Füllung von Next 54 s, Vorrendern einer Seite 60 s – alle über 16 s, der
-  Magazin-Pool braucht deshalb keine eigene Grenze. Bei Erfolg im zweiten Versuch sieht der Besucher ≈ 4–5 s statt
+  Magazin-Pool braucht deshalb keine eigene Grenze. Ausnahme (Cursor BA1, niedrig): `magazinPoolLaden` zählt ab
+  `von`; die automatischen Fenster haben drei Abrufe, ein von Hand nachgeholter Lauf ab 1.12. aber sechs (≈ 22 s
+  schlechtester Fall), ab 1.11. acht (≈ 28 s) – knapp unter den 30 s des Magazin-Jobs. Die Regel des zweiten Versuchs
+  ändert daran nur die 4 s; für nachgeholte Läufe weit zurück gilt das schon heute. Kein Eingriff in A3. Bei Erfolg im zweiten Versuch sieht der Besucher ≈ 4–5 s statt
   Beispieldaten/500. Zusätzliche Last: eine Abfrage je Pool-Aufruf und Zeitüberschreitung, keine Schleife. Können
   zweite Versuche mehrerer Prozesse (Build-Worker, Website, Magazin) in dieselbe Sekunde fallen, verlängert das eine
   knappe Lage um höchstens einen Abruf je Prozess; innerhalb eines Prozesses führt `"use cache"` gleichzeitige
@@ -2459,3 +2462,6 @@ AZ1–AZ6 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BA1,
   in der Historie „Untersuchung der Pool-Zeitüberschreitungen“ ist so zu lesen); AZ4 zwei Testfälle ergänzt; AZ5
   Schalter als Argument der Hilfsfunktion; AZ6 `vergangeneWochenendEvents` unter „bewusst nicht“ mit Grund. Q-A3-1
   angepasst. Nachprüfung Anhang AA.
+- **29.12.2026 – Cursor-Nachprüfung Plan A3** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a3-plan-2026-12-29.md`):
+  AZ1–AZ6 erledigt, neu BA1 (niedrig, nachgeholte Magazin-Läufe mit sechs bis acht Abrufen ≈ 22–28 s) als Hinweis in
+  E23 aufgenommen. „Plan baubar: ja“. Bau wartet auf Freigabe des Auftraggebers und Q-A3-1 bis Q-A3-3.
