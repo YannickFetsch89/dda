@@ -330,8 +330,9 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   `docs/handoff/crawl-geschwindigkeit.md`, Cursor-Nachprüfung 3 „pushfähig: ja“): Event-Seiten werden gespeichert (erster
   Abruf ≈ 0,4–0,6 s, danach 20–90 ms von außen); eigener Seiten-Speicher `web/cache-speicher.cjs`; Admin verwirft nur
   betroffene Seiten; Pool nach Lesefehler nur ≈ 1 min (vorher 10 min „Event nicht gefunden“ nach Deploys);
-  Beispieldaten-Hinweis entfernt. Kein Schalter, Rückweg = Commit zurücknehmen + Deploy. Offen: Admin-Teil der Abnahme,
-  seltener Abruf (144/300 ms gegen Ziel 150 ms), Etappen B und C.
+  Beispieldaten-Hinweis entfernt. Kein Schalter, Rückweg = Commit zurücknehmen + Deploy. Cursor-Live-Prüfung 29.12. „verlässlich: ja“.
+  Offen: Admin-Teil der Abnahme, Neustart- und Deploy-Probe, seltener Abruf (Server ≈ 100 ms Median, Entscheidung zum
+  Ziel 150 ms offen), Platz auf dem Server, Etappen B und C (Handoff).
 - **19.12.: Highlights im Ausblick live, Schalter `HIGHLIGHTS_AKTIV` an** (Plan `docs/plan-ausblick-highlights-2026-12-18.md`,
   Handoff `docs/handoff/ausblick-highlights.md`, Cursor `docs/cursor-pruefung-ausblick-highlights-2026-12-19.md`
   „pushfähig: ja“): SQL, Nachlauf Bekanntheit, Frankreichfest-SQL erledigt, Sätze der Datenschutzerklärung vom Anwalt
