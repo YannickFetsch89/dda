@@ -3,6 +3,8 @@
 // zählen einmal, wie die Zeilen der Liste). Ändert sich der Pool, ändert sich der Satz.
 import { MONATE, WT_KURZ, wochentag } from "./datum";
 import { nachBeliebtheit } from "./ableitungen";
+import { versalienUmschreiben } from "./event-titel";
+import { anzeigeTitel } from "./termine";
 import { kategorie } from "./kategorien";
 import type { DddEvent } from "./typen";
 
@@ -106,6 +108,11 @@ export function wochenendSeitenTitel(fr: string, so: string): string {
   const [, ms, ts] = so.split("-").map(Number);
   const von = mf === ms ? `${tf}.` : `${tf}.${mf}.`;
   return `Wochenende in Düsseldorf – Tipps für ${von}–${ts}.${ms}.`;
+}
+
+/** Name eines Höhepunkts: Anzeige-Titel, Großbuchstaben-Titel in normaler Schreibweise (Auftraggeber 29.12., wie E4). */
+export function hoehepunktName(e: Pick<DddEvent, "titel" | "ort">): string {
+  return versalienUmschreiben(anzeigeTitel(e.titel, e.ort));
 }
 
 /** Höhepunkte eines Tages: bis zu drei nicht abgesagte Events der Liste, nach Beliebtheit (Bild, Score). */

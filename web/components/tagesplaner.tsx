@@ -7,8 +7,7 @@ import { TAGESZEITEN, ersteUhrzeitIn, filtern, istKostenlos, nachZeit, tageszeit
 import { WT_LANG, plusTage, tagMonat, wochentag } from "@/lib/datum";
 import { jsonLdText } from "@/lib/json-ld";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
-import { datumText, hoehepunkte, standText, tagesSatz } from "@/lib/tagestext";
-import { anzeigeTitel } from "@/lib/termine";
+import { datumText, hoehepunktName, hoehepunkte, standText, tagesSatz } from "@/lib/tagestext";
 import { EventsUmschalter } from "@/components/events-umschalter";
 
 const SITE_URL = process.env.SITE_URL ?? "https://diesdas.events";
@@ -116,7 +115,7 @@ export async function Tagesplaner({ tag: tagProp, tageVoraus, pfad }: { tag?: st
               <span key={e.id}>
                 {i > 0 && (i === spitze.length - 1 ? " und " : ", ")}
                 <Link href={eventPfad(e)} className="link">
-                  {anzeigeTitel(e.titel, e.ort)}
+                  {hoehepunktName(e)}
                 </Link>
               </span>
             ))}

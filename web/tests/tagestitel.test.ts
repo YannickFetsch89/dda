@@ -1,6 +1,6 @@
 // Seitentitel /heute, /morgen, /wochenende und Höhepunkte (Plan docs/plan-search-console-befunde-2026-12-29.md, Schritt 3, E6)
 import { describe, expect, it } from "vitest";
-import { hoehepunkte, tagKurzMitPunkt, tagSeitenTitel, wochenendSeitenTitel } from "@/lib/tagestext";
+import { hoehepunktName, hoehepunkte, tagKurzMitPunkt, tagSeitenTitel, wochenendSeitenTitel } from "@/lib/tagestext";
 import { ev } from "./hilfen";
 
 describe("Seitentitel mit Datum (E6)", () => {
@@ -36,5 +36,13 @@ describe("hoehepunkte (E6)", () => {
   });
   it("leere Liste → keine Höhepunkte", () => {
     expect(hoehepunkte([])).toEqual([]);
+  });
+});
+
+describe("hoehepunktName (Auftraggeber 29.12.)", () => {
+  it("Großbuchstaben-Titel in normaler Schreibweise, gemischte bleiben", () => {
+    expect(hoehepunktName({ titel: "BERNARDA ALBAS HAUS", ort: "Schauspielhaus" })).toBe("Bernarda Albas Haus");
+    expect(hoehepunktName({ titel: "Fiesta Salsa", ort: "zakk" })).toBe("Fiesta Salsa");
+    expect(hoehepunktName({ titel: "AC/DC TRIBUTE", ort: "zakk" })).toBe("AC/DC Tribute");
   });
 });
