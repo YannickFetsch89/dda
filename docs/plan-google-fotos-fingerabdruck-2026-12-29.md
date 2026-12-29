@@ -45,8 +45,11 @@ So prüft der Job jedes Bild (Prüfbericht B4):
 1. **Gespeicherte Kennung steht in der heutigen Google-Liste:** Es ist dasselbe Foto. Ist der gespeicherte Name älter
    als 7 Tage, wird der neue eingetragen (mit Datum `name_datum`); Kennung und Abdruck bleiben. Das kostet keinen
    Bildabruf (Fotoliste kostenlos, siehe Abschnitt 7), und die Website merkt sich die Bildadresse je Kennung (S5b).
-2. **Gespeicherte Kennung fehlt in der Liste:** Das Foto steht nicht mehr unter Googles 10 Fotos. Es wird markiert,
-   wie heute. Kein Bildvergleich, denn der fände sonst womöglich ein ähnliches, aber anderes Foto desselben Ortes.
+2. **Gespeicherte Kennung fehlt in der Liste:** Das Foto steht nicht mehr unter Googles 10 Fotos. Es wird markiert
+   (Grund „nicht mehr unter den 10“), wie heute; **angezeigt wird es weiter, solange der zuletzt eingetragene Name noch
+   lädt** (Übergangsfrist, S5) – das sind nach der täglichen Erneuerung meist noch 1–2 Wochen, genug für den Austausch.
+   Taucht die Kennung in einem späteren Lauf wieder auf, nimmt der Job die Markierung von selbst zurück und trägt den
+   neuen Namen ein. Kein Bildvergleich, denn der fände sonst womöglich ein ähnliches, aber anderes Foto desselben Ortes.
    Ein Abdruck-Treffer wird im Bericht als Hinweis genannt, nicht eingetragen.
    **Massen-Schutz:** Fehlen in einem Lauf bei mehr als 5 % der Bilder mit Kennung die Kennungen (z. B. weil Google das
    Format von `googleMapsUri` ändert), markiert der Job **nichts**. Er sucht diese Bilder dann über den gespeicherten
@@ -54,8 +57,8 @@ So prüft der Job jedes Bild (Prüfbericht B4):
 3. **Keine Kennung gespeichert** (Altbilder, nach S3 nur noch Ausnahmen): Die heutigen Fotos werden geladen und mit dem
    **gespeicherten** Abdruck verglichen. Das alte Foto muss dafür nicht mehr laden. Bei einem eindeutigen Treffer
    werden der neue Name, die Kennung und der Abdruck eingetragen, sonst wird markiert.
-4. **Markiert:** Website und `/ort-foto` fragen Google für dieses Bild nicht mehr. Die Seite zeigt den Ersatz (S5),
-   gewählt wird von Hand.
+4. **Lädt nicht mehr** (Name abgelaufen oder Foto gelöscht, Grund „lädt nicht mehr“): Website und `/ort-foto` fragen
+   Google für dieses Bild nicht mehr, die Seite zeigt den Ersatz (S5), gewählt wird von Hand im Admin.
 
 **Google-Fotos werden weiterhin nirgends gespeichert.** Bewusst nicht gebaut wird eine Bildkopie als Ersatzanzeige
 (Vorschlag des Auftraggebers vom 29.12.): Ist ein Foto bei Google weg, hat es oft der Urheber gelöscht, dann dürfen
@@ -179,10 +182,14 @@ ablaufen.
 - `foto_neu_waehlen` in `EXTRAS_FELDER` (`web/lib/orte.ts`) **und** in die eigene Orte-Abfrage des Magazins
   (`web/lib/magazin-daten.ts`). Dazu ein Eintrag im `ausgenommen`-Satz des Sitemap-Tests: Die Markierung ändert keinen
   sichtbaren Inhalt.
-- `ortBildUrl` / `ortZweitBildUrl` geben **null** zurück, solange eine Markierung für die Rolle gilt, also der
-  gespeicherte Name noch der markierte ist. Ein eigenes `bild_url` bleibt unberührt.
-- `/ort-foto` antwortet bei gültiger Markierung ohne Google-Abruf mit 404 (alle Zweige: Orte, Clubs, Spielplätze,
-  Weihnachtsmärkte).
+- **Übergangsfrist** (Auftraggeber 29.12.): Ein Bild mit Grund „nicht mehr unter den 10“ wird weiter angezeigt, solange
+  sein zuletzt eingetragener Name lädt. Das ist ein noch gültiger Name aus der Places API, keine Kopie und kein Abruf
+  an der API vorbei. Lehnt Google ihn ab, setzt `/ort-foto` den Grund auf „lädt nicht mehr“ (wie heute
+  `adresseVerwerfen`, höchstens 1×/Stunde je Ort).
+- `ortBildUrl` / `ortZweitBildUrl` geben **null** zurück, solange eine Markierung „lädt nicht mehr“ für die Rolle gilt,
+  also der gespeicherte Name noch der markierte ist. Ein eigenes `bild_url` bleibt unberührt.
+- `/ort-foto` antwortet bei Markierung „lädt nicht mehr“ ohne Google-Abruf mit 404 (alle Zweige: Orte, Clubs,
+  Spielplätze, Weihnachtsmärkte).
 - **Folgen** (laut Prüfbericht bestätigt):
   - Spielplatz und Weihnachtsmarkt zeigen ihr Typ-Ersatzbild.
   - Guide-Karten zeigen den Platzhalter wie bei Orten ohne Bild.
@@ -190,10 +197,20 @@ ablaufen.
   - Meta, OG und JSON-LD ohne Bild.
   - Magazin-Ortskarten ohne Foto.
   - Social-Folien sind nicht betroffen.
-- **F5:** Fällt nur das Titelbild weg, entfällt heute der ganze Hero samt Essenskreis (`OrtHero`). Vorschlag: Steht
-  ein Essensbild bereit, rückt es als Hauptbild in den Hero.
+- **F5 (entschieden 29.12.):** Fällt das Titelbild weg, rückt das Essensbild **nicht** nach; der Hero entfällt wie
+  heute (`OrtHero`).
 - **Schalter:** `FOTO_MARKIERUNG_AUSBLENDEN` in `web/lib/schalter.ts`. Aus = heutiges Verhalten.
-- **Mail bei neuen Ausfällen (F3):** nach dem Job-Lauf über den vorhandenen Mail-Weg der Lauf-Warnungen.
+- **Wochenmail (F3, entschieden 29.12.):** einmal je Woche (montags nach dem Lauf) an **hallo@diesdas.events**: neue
+  Markierungen der Woche je Grund (Ort, Rolle, Link in den Admin), offene Markierungen gesamt, Übergangsfristen, die
+  bald enden. Über den vorhandenen Mail-Weg der Lauf-Warnungen.
+- **Admin-Übersicht:** Liste „Foto neu wählen“ (vorhandener Filter und Cockpit) mit Rolle (Titel/Essen/Zusatz n),
+  Grund, Datum und „noch sichtbar bis ca.“; ein Klick führt zur Bildwahl. Die Fotos tauscht der Admin zeitnah.
+- **Abdruck bleibt intern:** `google_foto` steht in `EXTRAS_FELDER`; `normalisieren` (`web/lib/orte.ts`) entfernt
+  `abdruck` und `name_datum` aus `google_foto` und `bild_zweit`, damit sie nie in Seiten-Daten oder ans Browser-JSON
+  gelangen. Test dafür.
+- **S5d – Link zum Original (Places-Policy):** Die Policy verlangt, dass Nutzer das einzelne Foto auf Google Maps über
+  `googleMapsUri` aufrufen können. Der Fotonachweis bekommt diesen Link (aus der gespeicherten Kennung bzw. dem
+  mitgespeicherten `googleMapsUri` gebaut); der Link zum Profil des Fotografen bleibt.
 
 ### S5b – Website merkt sich die Bildadresse je Kennung
 
@@ -235,24 +252,35 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
     ca. 3.500 (≈ 25 $).
   - Laufend: Job fast keine Bildabrufe; Website ca. 2.000 im Monat mit S5b (≈ 7 $ nach Freikontingent).
 - **F2 – Takt (entschieden 29.12.):** täglich, Namen älter als 7 Tage erneuern (S4).
-- **F3 – Mails** (neue Ausfälle, „Name zu alt“, Massen-Schutz, Notbremse): Vorschlag an den Empfänger der
-  Lauf-Warnungen des Scrapers. Offen: Empfänger bestätigen.
+- **F3 – Mails (entschieden 29.12.):** Wochenmail an hallo@diesdas.events plus Admin-Übersicht (S5). Vorschlag: Die
+  drei Systemalarme („Name zu alt“, Massen-Schutz, Notbremse) gehen **sofort** an dieselbe Adresse, weil sie viele
+  Bilder auf einmal betreffen können.
 - **F4 – Spielplätze:** Sie gehören zum Bereich der Spielplatz-Sitzung. Die Änderungen an `scraper/spielplaetze/*`,
   auch der Wegfall von `namen_erneuern_ort`, werden mit ihr abgestimmt (Hinweis vor Baubeginn), gebaut wird auf diesem
   Branch. Der Auftraggeber hat die Aufnahme am 29.12. ausdrücklich gewünscht.
-- **F5 – Hero ohne Titelbild:** Essensbild rückt nach (Vorschlag) oder kein Hero wie heute.
-- **F6 – Rechtliche Einschätzung (B9):** Der Abdruck ist keine Bildkopie, wird aber aus den Pixeln des Google-Fotos
-  gerechnet und dauerhaft gespeichert. Die Google-Bedingungen regeln das nicht ausdrücklich; eine enge Lesart kann es
-  als abgeleiteten Inhalt sehen.
-  - Er wird nur intern in `extras` gespeichert, nie öffentlich ausgegeben (nicht in `EXTRAS_FELDER`, nicht in
-    Admin-Listen).
-  - Vor dem Bau wird die aktuelle Places-Policy gelesen und das Ergebnis im Plan vermerkt. Die Entscheidung liegt
-    beim Auftraggeber.
+- **F5 – Hero ohne Titelbild (entschieden 29.12.):** kein Nachrücken des Essensbilds.
+- **F6 – Rechtliche Einschätzung (B9), Places-Policy gelesen am 29.12.2026** (Places API Policies, Google Maps Platform
+  Terms §3.2.3, Service Specific Terms, EEA-Fassungen; keine Rechtsberatung):
+  - Dauerhaft speichern darf man ausdrücklich nur die **Place-ID** (Koordinaten 30 Tage). Foto-Namen, Bildadressen und
+    Bilder nennt keine Ausnahme; es gilt das allgemeine Verbot „no caching … except as expressly permitted“. Das Projekt
+    speichert Foto-Namen schon heute (Entscheidung des Auftraggebers).
+  - **Fingerabdrücke** nennt keine Seite. Am nächsten liegen „pre-fetch, index, store … Google Maps Content“ und „create
+    content based on Google Maps Content“ (§3.2.3 a/c). Eine enge Lesart kann eine Abdruck-Sammlung als Index sehen.
+    Abmilderung: nur intern, nicht rückrechenbar, nie ausgegeben (S5 „Abdruck bleibt intern“).
+  - **Scraping** von Google Maps ist ausdrücklich verboten („export, extract, or otherwise scrape“).
+  - **Anzeige:** Urheber immer nennen, Nutzer müssen das Foto auf Google Maps aufrufen können (googleMapsUri) → S5d.
+  - **EEA-Konten** (Rechnungsadresse im EWR, Integration nach dem 08.07.2025): Places-Inhalte außer Place-ID und
+    Koordinaten nur für eine Liste erlaubter Zwecke; ein Stadtführer steht nicht darauf, Fotos werden nicht eigens
+    genannt. Das betrifft die Google-Fotos im Guide insgesamt, nicht erst den Abdruck; es war Thema der Redaktionsplanung
+    (Nachtrag G, 11.12.2026: Google-Fotos mit Nachweis im Guide und in Magazin-Ortskarten) und bleibt Entscheidung des
+    Auftraggebers.
+  - **Offen:** Entscheidung des Auftraggebers, den Abdruck unter diesen Umständen zu speichern.
 
 ## 8. Schalter und Rückweg (B10)
 
 - **Job und S3:** GitHub-Variable `GOOGLE_FOTOS_ERNEUERN`, wie heute; ohne sie wird nur geprüft.
 - **S5b:** Schalter `FOTO_CACHE_JE_KENNUNG` (`web/lib/schalter.ts`); aus = Schlüssel wieder der Name.
+- **S5d:** ohne eigenen Schalter (reine Ergänzung des Nachweises).
 - **Anzeige S5:** `FOTO_MARKIERUNG_AUSBLENDEN` (`web/lib/schalter.ts`).
 - **Rückweg:**
   - Schalter aus + Deploy.
@@ -276,6 +304,10 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   - Rollen `weitere:n`; Place-ID aus `extras.spielplatz.google`.
   - Fälligkeit nach `name_datum` (7 Tage), Notbremse, Alarm „Name zu alt“ (12 Tage).
   - Massen-Schutz: > 5 % fehlende Kennungen → keine Markierung, Abdruck-Suche, Alarm.
+  - Übergangsfrist: „nicht mehr unter den 10“ bleibt sichtbar, solange der Name lädt; Ablehnung durch Google →
+    „lädt nicht mehr“; Kennung wieder da → Markierung weg.
+  - `normalisieren` entfernt `abdruck`/`name_datum`; Fotonachweis enthält den googleMapsUri-Link.
+  - Wochenmail: Inhalt und Empfänger hallo@diesdas.events.
   - `/ort-foto`: gleicher Cache-Eintrag bei neuem Namen und gleicher Kennung; neuer Eintrag bei anderer Kennung.
   - S3 überspringt Orte, deren Name sich geändert hat.
   - `ortBildUrl` / `ortZweitBildUrl` / Magazin geben bei Markierung null; `/ort-foto` fragt bei Markierung nicht bei
@@ -313,7 +345,9 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
 > `web/app/ort-foto/[slug]/route.ts` (bleibt die Sicherung „getauschtes Foto = neuer Eintrag“ und „niemand kann von außen
 > Google-Abrufe erzwingen“ erhalten? was passiert bei Bildern ohne Kennung, bei `?bild=zweit`, bei Clubs/Spielplätzen/
 > Weihnachtsmärkten?); S5c Sortierung nach Betriebsfotos; Kostenrechnung in F1; Sitemap-`lastmod` (S7) bei täglichen
-> Namenswechseln. (4) Fehlt eine Schreibstelle, ein Test, ein Schalter oder ein Rückweg? Neue Befunde als N1, N2 …;
+> Namenswechseln; Übergangsfrist für Fotos „nicht mehr unter den 10“ (Regel 2, S5) und automatische Rücknahme der
+> Markierung; Wochenmail und Admin-Übersicht (F3); `abdruck` darf nie in Seiten-Daten gelangen (`EXTRAS_FELDER` enthält
+> `google_foto`); S5d googleMapsUri-Link im Fotonachweis; F6-Zusammenfassung der Places-Policy. (4) Fehlt eine Schreibstelle, ein Test, ein Schalter oder ein Rückweg? Neue Befunde als N1, N2 …;
 > Ergebnis als Abschnitt „Nachprüfung (Fassung 3)“ unten an den Bericht anhängen, mit „baufähig: ja/nein“.
 
 ## Historie
@@ -343,3 +377,9 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   - S5b: Bildadresse je Kennung statt je Name merken (laufende Kosten ≈ 7 $/Monat statt ≈ 50 $).
   - S5c: Betriebsfotos bevorzugen.
   - Grenze von 10 Fotos je Ort in der Places API vermerkt.
+- 29.12.2026 (Nachtrag zu Fassung 3): F5 entschieden (kein Nachrücken), F3 entschieden (Wochenmail an
+  hallo@diesdas.events, Admin-Übersicht), Übergangsfrist für Fotos „nicht mehr unter den 10“ mit noch gültigem Namen
+  und automatischer Rücknahme, Abdruck aus Seiten-Daten entfernen, S5d Link zum Original, Places-Policy in F6
+  zusammengefasst. Vorschlag des Auftraggebers, verdrängte Fotos per Abdruck auf Google Maps zu suchen und vorübergehend
+  von dort zu holen, nicht aufgenommen: Scraping ist in den Bedingungen ausdrücklich verboten und verstößt gegen die
+  Projektregel zu robots.txt; die Übergangsfrist deckt den Zweck ab.
