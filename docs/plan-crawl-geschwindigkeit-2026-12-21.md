@@ -1910,3 +1910,34 @@ nichts, führe keine schreibenden Aktionen auf der Website oder in der Datenbank
   ist von hier nicht einsehbar. Vor Etappe B klären: freier Platz (Timme-Oberfläche oder `df -h ~` im Deploy-Log), dazu
   ggf. eine Aufräumregel im Deploy (Seitenordner `server/route-cache` des **nicht** aktiven Ordners leeren; er wird beim
   nächsten Build ohnehin neu angelegt). Nicht beschlossen.
+- **29.12.2026 – Cursor-Prüfung des Live-Stands** (`docs/cursor-pruefung-crawl-geschwindigkeit-live-etappe-a-2026-12-24.md`,
+  „Live-Betrieb verlässlich: ja“, LV1–LV8: vier mittel, vier niedrig, keiner verlangt eine Code-Änderung).
+  **LV1, seltener Abruf zerlegt** (29.12., von außen über den Anschluss des Messrechners, je Abruf neue Verbindung mit
+  curl, Spalten DNS / TCP / TLS / „Server“ = TLS fertig bis erstes Byte, also eine Laufzeit plus Serverzeit).
+  Zehn zufällige Event-Adressen aus `events` und `ausblick` (Startwert 4711, ohne die ersten 60), alle `STALE`:
+  „Server“ 113–326 ms (Median ≈ 150 ms), TCP-Aufbau als Maß der Laufzeit 34–132 ms. Zweiter Abruf `HIT`: „Server“
+  78–132 ms. `robots.txt`: „Server“ 87–116 ms. Gesamt bis zum ersten Byte mit neuer Verbindung: auch `robots.txt`
+  250–380 ms. Folgerung: Mit Verbindungsaufbau erreicht von diesem Anschluss **keine** Adresse 150 ms, auch keine
+  statische Datei. Das Ziel aus Abschnitt 3 und 7 ist nur als Zeit auf bestehender Verbindung messbar. Ohne die Laufzeit
+  braucht der Server für den seltenen Abruf ≈ 20–260 ms (Median ≈ 100 ms), für `HIT` ≈ 0–60 ms. Der Mehraufwand passt zur
+  kalten Proxy-Prüfung (Merker 10 min) und zum Lesen von der Platte. Eine Messung auf dem Server selbst (gegen
+  127.0.0.1:3847, Vorschlag LV1) braucht SSH; das hat nur der Deploy-Job. Liegt dem Auftraggeber zur Entscheidung vor.
+  **LV2:** Die zwei `MISS` vom 24.12. bleiben Beleg für den kalten ersten Abruf. Der Abnahmepunkt „nach einem weiteren
+  Deploy“ gilt erst als erfüllt, wenn nach dem nächsten Deploy die Startmenge sofort `HIT` ist und eine benannte
+  Laufzeit-Adresse beim ersten Abruf voll und beim zweiten `HIT` kommt. Die Bewertung „Erfüllt“ vom 24.12. ist damit
+  zurückgenommen.
+  **LV3:** Offen-Liste ergänzt um seltenen Abruf, Vorwärmen (Etappe C) und den Search-Console-Live-Test einer
+  Guide-Seite (Karte).
+  **LV4 (zu L2):** `df -h` im Deploy-Log liefert auf dem Server keine Ausgabe. Den freien Platz zeigt nur die
+  Timme-Oberfläche (Auftraggeber). Ein Aufräumen des inaktiven Seitenordners ist nur sicher: in `deploy.yml` nach
+  erfolgreichem Umschalten und Antwortprüfung, nur `server/route-cache` des dann inaktiven Ordners, nie `cache/`
+  (Tag-Datei), nie `BUILD_ID` oder `server/app` (Rückfall-Ordner), nicht in `website.sh`. Gehört in den Plan zu Etappe B.
+  **LV5 (zu L1):** Vorwärmen nach jedem Deploy widerspricht F4/E11. Braucht eine neue Entscheidung bei Etappe C (gleiche
+  `concurrency`-Gruppe wie der Deploy, Start nach Umschalten, Abbruch bei neuem Deploy, eine Anfrage gleichzeitig).
+  **LV6:** Tag-Datei je Build-Ordner, beim Ordnerwechsel lädt der Prozess die Tags des Vorlebens; 15 Tage begrenzen sie,
+  neue Seiten sind jünger. Beim nächsten Blick ins Website-Log die Zeile „Seiten-Speicher: … übernommen“ und die
+  Dateigröße notieren.
+  **LV7:** Die erste `STALE`-Antwort kann Rahmenzahlen von vor der Erneuerung zeigen (Stichprobe: 116/20/19/21/5 statt
+  118/20/14/26/4). Folge von `stale-while-revalidate` (E4), Uhrzeit- und Tagestexte rechnet ohnehin der Browser (E3).
+  Bekannt, keine Änderung.
+  **LV8:** Neustart ohne Deploy bleibt offen; dabei im Website-Log auf „`.rsc` … nicht geschrieben“ achten.
