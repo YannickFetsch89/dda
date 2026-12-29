@@ -31,6 +31,7 @@ from pipeline.quellen_rang import (
     AGGREGATOR, HAUS, QUELLEN_FELD, quellen_der_zeile, quellen_eintrag, quellen_rang, quellen_vereinigen, rang_gespeichert,
 )
 from pipeline.slug_generator import slug_fuer_event, slug_mit_suffix
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 
 load_dotenv()
 
@@ -549,8 +550,27 @@ def _url_norm(url: str) -> str:
 
 
 def _titel_norm(titel: str) -> str:
-    """Titel für den Vergleich: klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern."""
-    return " ".join(re.findall(r"[a-z0-9]+", (titel or "").lower().translate(_UMLAUTE)))
+    """Titel für den Vergleich: ohne unsichtbare Zeichen, klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern."""
+    return " ".join(re.findall(r"[a-z0-9]+", ohne_unsichtbare(titel or "").lower().translate(_UMLAUTE)))
+
+
+_TITEL_ROH = "_titel_roh"  # Titel der Quelle vor der Bereinigung (internes Feld, wird nicht gespeichert)
+
+
+def _unsichtbare_entfernen(event: dict) -> None:
+    """
+    Titel und Beschreibung ohne U+00AD, U+200B, U+FEFF (pipeline/unsichtbare_zeichen). Im Titel fallen dabei
+    entstandene doppelte Leerzeichen weg; die Beschreibung behält ihre Absätze. Der alte Titel bleibt in _titel_roh
+    für Schritt 0: abgleich_titel einer Redaktionsänderung kann das Zeichen noch tragen (Cursor-Prüfung, Befund 1).
+    """
+    titel = event.get("titel")
+    if isinstance(titel, str):
+        sauber = ohne_unsichtbare(titel)
+        if sauber != titel:
+            event[_TITEL_ROH] = titel
+            event["titel"] = re.sub(r" {2,}", " ", sauber).strip() or titel
+    if isinstance(event.get("beschreibung"), str):
+        event["beschreibung"] = ohne_unsichtbare(event["beschreibung"])
 
 
 def _termin_schluessel(event: dict) -> Optional[tuple[str, str, str]]:
@@ -763,6 +783,11 @@ def events_speichern(events: list[dict]) -> dict:
     tagesbestand: dict[str, list[dict]] = {}  # Datum → gespeicherte Events (für den Ähnlichkeitsabgleich)
     spannen_cache: dict = {}  # laufende Ausstellungen (Rückfall für Rausgegangen-Tageskopien, Plan Ausstellungen 4.4)
     kopien = 0
+    # Unsichtbare Zeichen (U+00AD, U+200B, U+FEFF) vor jedem Abgleich entfernen – sonst fände Schritt 1
+    # (.eq("titel", …)) die bereinigte Zeile nicht, und der Slug-Schritt schriebe den alten Titel zurück
+    # (Plan Search-Console-Befunde 2026-12-29, Schritt 1); vor _lauf_zeiten, das die Titel schon liest (Befund 2)
+    for event in events:
+        _unsichtbare_entfernen(event)
     # Geänderte Uhrzeiten (10.12.2026): nur Seiten, für die die Quelle in diesem Lauf genau eine Uhrzeit liefert
     einzel = {k for k, zeiten in _lauf_zeiten(events).items() if len(zeiten) == 1 and None not in zeiten}
     from datetime import date as _date
@@ -801,6 +826,10 @@ def events_speichern(events: list[dict]) -> dict:
             try:
                 # Schritt 0: Event, das die Redaktion umbenannt oder verschoben hat (abgleich_* = Werte der Quelle)
                 bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"), datensatz)
+                if bestehendes is None and event.get(_TITEL_ROH):
+                    # abgleich_titel aus der Zeit vor der Bereinigung (bis die SQL ihn bereinigt hat, Befund 1)
+                    bestehendes = _abgleich_redaktion(db, event[_TITEL_ROH], datum, ort, event.get("uhrzeit"),
+                                                      datensatz)
 
                 # Schritt 1: Prüfen ob Event bereits in DB vorhanden – gleicher Titel + Datum + Ort und
                 # gleiche Uhrzeit (oder bei einem fehlt sie). Andere Uhrzeit = weiterer Termin am selben Tag.
@@ -814,9 +843,15 @@ def events_speichern(events: list[dict]) -> dict:
                         .execute()
                     )
                     neue_zeit = _uhrzeit_hhmm(event.get("uhrzeit"))
+                    # Zeilen derselben Art (Laufzeit/Termin) zuerst: Gibt es die Ausstellung schon, darf die Ausnahme
+                    # D12d nicht die Vernissage-Zeile derselben Seite nehmen – sie würde zur zweiten Laufzeit mit
+                    # gleichem Titel, Tag und Ort (Fehler 23505 „Schepp und Scheiern“, Maxhaus, 25./28.12.2026)
+                    neu_lang = _ist_laufzeit(event)
+                    kandidaten = sorted(treffer.data or [],
+                                        key=lambda z: _ist_laufzeit({**z, "datum": datum}) != neu_lang)
                     bestehendes = next(
                         (
-                            z for z in (treffer.data or [])
+                            z for z in kandidaten
                             if (neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit))
                             # datum steht nicht in der Abgleich-Select – es ist der gesuchte Tag
                             and not _laufzeit_und_termin({**z, "datum": datum}, event)

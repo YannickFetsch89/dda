@@ -126,5 +126,63 @@ class BeimSpeichern(unittest.TestCase):
         self.assertEqual(sichtbar(db)[0]["uhrzeit_hinweis"], "Vorstellungen u. a. 19.30 Uhr")
 
 
+# Zeitfenster-Ausstellung (Cursor-Prüfung D12–D14, Befund 1): Tageskopien anderer Quellen gehören in die Laufzeit
+TITANIC_URL = "https://www.visitduesseldorf.de/event/titanic-eine-immersive-reise-b0fca5d857"
+
+
+def titanic(**extra):
+    return {"titel": "Titanic: Eine Immersive Reise", "datum": "2026-12-02", "datum_bis": "2027-04-04", "uhrzeit": None,
+            "uhrzeit_hinweis": "Zeitfenster-Tickets", "ort": "Story Hall", "kategorie": "kultur",
+            "quelle_name": "VisitDüsseldorf", "_scraper": "VisitDüsseldorf", "quelle_url": TITANIC_URL, **extra}
+
+
+def kopie(quelle="Kulturportal Düsseldorf", datum="2027-04-10", **extra):
+    return vorstellung(quelle, "Titanic: Eine Immersive Reise | Düsseldorf | Story Hall", datum=datum, uhrzeit="10:00",
+                       ort="Story Hall", **extra)
+
+
+class Zeitfenster(BeimSpeichern):
+    def test_im_lauf_eine_zeile_hinweis_bleibt(self):
+        ergebnis = deduplizieren([kopie(datum="2027-01-05"), kopie("PRINZ.de Düsseldorf", "2027-01-06"), titanic()])
+        self.assertEqual(len(ergebnis), 1)
+        self.assertEqual(ergebnis[0]["uhrzeit_hinweis"], "Zeitfenster-Tickets")
+        self.assertIsNone(ergebnis[0]["uhrzeit"])
+
+    def test_gespeichert_keine_neue_tageszeile(self):
+        # Tag ohne ausgeblendete Visit-Tageszeile: vorher entstand eine neue sichtbare Kopie
+        zeile_t = {**{k: v for k, v in titanic().items() if k != "_scraper"}, "id": "t", "slug": "titanic",
+                   "ende_offen": False, "abgelehnt": False, "redaktion_felder": None,
+                   "erstellt_am": "2026-12-25T05:00:00+00:00", "quellen": []}
+        db = FakeDb([zeile_t])
+        self.speichern(db, [kopie(datum="2027-02-10")])
+        zeilen = sichtbar(db)
+        self.assertEqual([(z["id"], z["uhrzeit"], z["uhrzeit_hinweis"]) for z in zeilen],
+                         [("t", None, "Zeitfenster-Tickets")])
+
+    def test_rausgegangen_kopie(self):
+        # Cursor-Nachprüfung D12–D14: Rausgegangen mit Ort „Story Hall Düsseldorf“ – im Lauf und beim Speichern
+        rg = dict(kopie("Rausgegangen", "2027-01-07"), titel="Titanic: Eine Immersive Reise", ort="Story Hall Düsseldorf",
+                  quelle_url="https://rausgegangen.de/events/titanic-eine-immersive-reise-0/")
+        ergebnis = deduplizieren([dict(rg), titanic()])
+        self.assertEqual(len(ergebnis), 1)
+        self.assertEqual(ergebnis[0]["uhrzeit_hinweis"], "Zeitfenster-Tickets")
+        zeile_t = {**{k: v for k, v in titanic().items() if k != "_scraper"}, "id": "t", "slug": "titanic",
+                   "ende_offen": False, "abgelehnt": False, "redaktion_felder": None,
+                   "erstellt_am": "2026-12-25T05:00:00+00:00", "quellen": []}
+        db = FakeDb([zeile_t])
+        self.speichern(db, [dict(rg, datum="2027-02-11")])
+        self.assertEqual([(z["id"], z["uhrzeit"]) for z in sichtbar(db)], [("t", None)])
+
+    def test_hinweis_wie_im_scraper(self):
+        from pipeline.deduplication import HINWEIS_ZEITFENSTER
+        from scraper.tier1.visitduesseldorf import HINWEIS_ZEITFENSTER as VISIT
+        self.assertEqual(HINWEIS_ZEITFENSTER, VISIT)
+
+    def test_gewoehnliche_ausstellung_nicht(self):
+        # Ohne Zeitfenster-Hinweis (Öffnungszeiten) bleibt ein Termin mit Uhrzeit getrennt (D14 Plan Ausstellungen)
+        ergebnis = deduplizieren([kopie(datum="2027-01-05"), titanic(uhrzeit_hinweis="Di–So 10–18 Uhr")])
+        self.assertEqual(len(ergebnis), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
