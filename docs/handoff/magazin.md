@@ -62,8 +62,8 @@ geht vor).
   `database/magazin_darts_korrektur_2026-12-11.sql` ausgeführt (kam mit CRLF an → `magazin_darts_zeilenenden_2026-12-11.sql`; Generatoren künftig mit `replace(…, chr(13), '')`); Silvester neu angelegt (in Prüfung).
 
 - 29.12.: **Regel saisonale Adresse ohne Jahr** (Plan Redaktion Anhang I). Offen: Silvester von
-  `silvester-in-duesseldorf-2026` auf `silvester-in-duesseldorf` umstellen, mit Weiterleitung; Zeitpunkt mit dem
-  Auftraggeber abstimmen (Vorschlag Anfang Januar 2027).
+  `silvester-in-duesseldorf-2026` auf `silvester-in-duesseldorf` umstellen, mit Weiterleitung – **entschieden: Anfang
+  Januar 2027** (Auftraggeber 29.12.); Jahreszahl hochzählen verworfen.
 
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).

@@ -1179,4 +1179,10 @@ E10). Der Auftraggeber will sie als Regel aufnehmen und bei den jeweils relevant
   `silvester-in-duesseldorf`. Die alte Adresse bekommt eine dauerhafte Weiterleitung. Der Zeitpunkt wird mit dem
   Auftraggeber abgestimmt. Vorschlag: Anfang Januar 2027, nach dem Silvester-Höhepunkt, damit Google die
   Weiterleitung nicht mitten in den stärksten Tagen verarbeiten muss.
+  **Entschieden (Auftraggeber 29.12.2026): Anfang Januar 2027 umstellen.** Eine Jahreszahl, die jedes Jahr hochgezählt
+  wird (…-2026 → …-2027), wurde erwogen und verworfen: Sie bringt jedes Jahr eine neue Adresse und mit der Zeit eine
+  Kette von Weiterleitungen. Die Jahreszahl wirkt über Seitentitel und Überschrift.
+  Umsetzung: Weiterleitung von der alten auf die neue Adresse; den Slug ändert ein SQL des Auftraggebers. Die Reihenfolge
+  wird so gewählt, dass die alte Adresse nie ins Leere führt. Die Pfad-Prüfung im Proxy kennt nur vorhandene Slugs, das
+  ist dabei zu berücksichtigen. Titel und Inhalt bleiben bis zur Saison 2027 unverändert.
 - **Weihnachtsmarkt-Guide und -Beitrag:** Sie erfüllen die Regel schon. Ihre Adressen haben keine Jahreszahl.
