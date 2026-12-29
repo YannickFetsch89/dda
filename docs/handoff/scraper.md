@@ -143,6 +143,12 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
+   **29.12. Search-Console-Plan Schritt 1 (unsichtbare Zeichen)** auf dem Branch, nicht live, Cursor-Prüfung offen
+   (Plan `docs/plan-search-console-befunde-2026-12-29.md`, liegt bei der Reihen-JSON-LD-Sitzung): gemeinsame Hilfe
+   `pipeline/unsichtbare_zeichen.ohne_unsichtbare` (U+00AD, U+200B, U+FEFF) am Einstieg von `events_speichern` (Titel,
+   Beschreibung), in `beschreibung_quellen` beim Schreiben und in den Normalisierern (`deduplication._woerter`/`titel_norm`,
+   `client._titel_norm`, `beschreibung_quellen._woerter`, `ortsnamen.schluessel`, `ort_zuordnung.woerter`; nicht
+   `clubs_profil`). Nach dem Deploy: `database/unsichtbare_zeichen_2026-12-29.sql`, dann `python -m pipeline.dubletten_sql`.
    **29.12. Titanic-SQL ausgeführt** (Kontrolle ok: eine Zeile 02.12.–04.04., „ausstellungen“). Nachtrag D12–D14 **live
    seit 29.12.** (Cursor-Nachprüfung „pushfähig: ja“, Deploy 52498892306): (a) Schritt 1 nimmt Treffer derselben Art zuerst (23505 behoben),
    (b) Visit-Sonderöffnungstage (≥ 4 Stunden bis Schluss) gehören zur Laufzeit + SQL `visit_sonderoeffnung_2026-12-29.sql`

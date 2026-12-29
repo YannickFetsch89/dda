@@ -31,6 +31,7 @@ from pipeline.quellen_rang import (
     AGGREGATOR, HAUS, QUELLEN_FELD, quellen_der_zeile, quellen_eintrag, quellen_rang, quellen_vereinigen, rang_gespeichert,
 )
 from pipeline.slug_generator import slug_fuer_event, slug_mit_suffix
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 
 load_dotenv()
 
@@ -549,8 +550,22 @@ def _url_norm(url: str) -> str:
 
 
 def _titel_norm(titel: str) -> str:
-    """Titel für den Vergleich: klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern."""
-    return " ".join(re.findall(r"[a-z0-9]+", (titel or "").lower().translate(_UMLAUTE)))
+    """Titel für den Vergleich: ohne unsichtbare Zeichen, klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern."""
+    return " ".join(re.findall(r"[a-z0-9]+", ohne_unsichtbare(titel or "").lower().translate(_UMLAUTE)))
+
+
+def _unsichtbare_entfernen(event: dict) -> None:
+    """
+    Titel und Beschreibung ohne U+00AD, U+200B, U+FEFF (pipeline/unsichtbare_zeichen). Im Titel fallen dabei
+    entstandene doppelte Leerzeichen weg; die Beschreibung behält ihre Absätze.
+    """
+    titel = event.get("titel")
+    if isinstance(titel, str):
+        sauber = ohne_unsichtbare(titel)
+        if sauber != titel:
+            event["titel"] = re.sub(r" {2,}", " ", sauber).strip() or titel
+    if isinstance(event.get("beschreibung"), str):
+        event["beschreibung"] = ohne_unsichtbare(event["beschreibung"])
 
 
 def _termin_schluessel(event: dict) -> Optional[tuple[str, str, str]]:
@@ -770,6 +785,10 @@ def events_speichern(events: list[dict]) -> dict:
     uhrzeit_verlegt_anzahl = 0
 
     for event in events:
+        # Unsichtbare Zeichen (U+00AD, U+200B, U+FEFF) vor jedem Abgleich entfernen – sonst fände Schritt 1
+        # (.eq("titel", …)) die bereinigte Zeile nicht, und der Slug-Schritt schriebe den alten Titel zurück
+        # (Plan Search-Console-Befunde 2026-12-29, Schritt 1)
+        _unsichtbare_entfernen(event)
         # Server-seitige Felder, noch nicht existierende DB-Spalten und interne Felder ("_scraper") entfernen
         datensatz = {
             k: v for k, v in event.items()

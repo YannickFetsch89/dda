@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 from pipeline.ortsnamen import einheitlicher_name
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 
 logger = logging.getLogger(__name__)
 
@@ -54,8 +55,9 @@ _NICHT_IM_AUSNAHME = re.compile(r"\b(sondern|aber|dafuer)\b")
 
 
 def woerter(text: Optional[str]) -> list[str]:
-    """Kleinbuchstaben, Umlaute ausgeschrieben, nur Buchstaben/Ziffern (gleich wie in clubs_profil)."""
-    t = (text or "").lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
+    """Ohne unsichtbare Zeichen, Kleinbuchstaben, Umlaute ausgeschrieben, nur Buchstaben/Ziffern (wie clubs_profil,
+    das als lokales Werkzeug ohne die Bereinigung bleibt – Plan Search-Console-Befunde Schritt 1)."""
+    t = ohne_unsichtbare(text or "").lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
     return re.findall(r"[a-z0-9]+", t)
 
 
