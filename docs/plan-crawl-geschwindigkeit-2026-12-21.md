@@ -2263,3 +2263,26 @@ Stand, neue Befunde nummeriert (AD1, …) mit Schwere, Fundstelle, Begründung, 
   vier Seiten 0,16–1,58 s. Kein Zusammenhang mit dem Aufräumen (nur Dateien, 0,0 s). Die gelegentlichen
   Zeitüberschreitungen der Datenbank sind ein eigener Befund außerhalb von A2 (Vorschlag: Ursache und Dauer der
   Pool-Abfrage untersuchen – Index, Spaltenumfang, Zeitgrenze der Rolle).
+- **29.12.2026 – Untersuchung der Pool-Zeitüberschreitungen** (Auftrag des Auftraggebers; Hinweis von ihm: zur selben
+  Zeit liefen evtl. Deploys oder SQL). Ohne Zugang zu den Datenbank-Statistiken (kein Token in `secrets/supabase.env`
+  für `inspect db`), daher von außen mit dem Lese-Schlüssel der Website gemessen, Pool-Abfrage exakt nachgestellt
+  (gleiche Spalten, Filter, Sortierung, 1000er-Seiten; 3.019 Events = 3 Seiten à ≈ 2 MB):
+  | Lage | Seite 1 | Pool gesamt |
+  |---|---|---|
+  | nach ≈ 20 min ohne eigene Abfrage | 2,08 s | 3,0 s |
+  | nach 4 min ohne Abfrage (nur kurze Spalten) | 0,85 s | – |
+  | gleich danach (warm) | 0,18–0,45 s | 0,6–0,9 s |
+  | 8 bzw. 15 Pools gleichzeitig | – | 1,3–3,5 s, keine Fehler |
+  Kleine Abfrage (`select id limit 1`) auch kalt 0,04–0,11 s; die Verzögerung liegt also in der Ausführung der großen
+  Abfrage (Daten nicht im Speicher der Datenbank), nicht in Verbindung oder Übertragung. Die Zeitgrenze der Rolle `anon`
+  ist 3 s je Anweisung (Befund aus dem Spike, 21.12.). Folgerung: Die erste Pool-Abfrage nach einer Pause liegt schon
+  ohne fremde Last bei ≈ 2 s; kommt Last hinzu (SQL im Editor, Scraper, Magazin-Job, Build eines Deploys, Neustart mit
+  vielen gleichzeitigen Ladern), reißt sie die 3 s. Deploys selbst haben heute keine Fehlerzeile während des Builds
+  erzeugt (Deploy-Log „Neue Fehlerzeilen … 0“ bei allen sechs Deploys); zeitlich eingrenzen lässt sich der Rest nicht,
+  weil Next die Warnungen ohne Uhrzeit schreibt. RLS blendet abgelehnte Events für `anon` aus (Zählung 13.658 mit und
+  ohne `abgelehnt=eq.false`).
+  **Vorschlag (nicht beschlossen):** (a) Ein zweiter Versuch nach ≈ 1 s bei „statement timeout“ in den Pool-Ladern
+  (zweiter Lauf trifft warme Daten, ≈ 0,3 s); (b) Uhrzeit in den Warnzeilen der Lader; (c) Diagnose zählt Pool-Fehler je
+  Start-Abschnitt; (d) Auftraggeber sieht im Supabase-Dashboard (Reports → Database, Query Performance) nach Last um
+  13:24–14:00 oder legt ein CLI-Token an. Nicht empfohlen: die Zeitgrenze von `anon` anheben (der Schlüssel ist
+  öffentlich, längere Abfragen von außen würden möglich).

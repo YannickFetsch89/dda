@@ -30,7 +30,9 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
    Diagnose (`diagnose.yml`) zeigt die letzten zehn „Seiten-Speicher“-Zeilen. Nach einer Woche ohne Deploy Größe des
    aktiven Ordners im Deploy-Log ansehen (Ziel unter 2 GB).
 3a. **Pool-Zeitüberschreitungen der Datenbank** (29.12.): gelegentlich „statement timeout“ beim Laden des Event-Pools
-   (1.708 Zeilen im ganzen Log, drei Lade-Warnungen zwischen 13:09 und 14:05). E16 fängt es ab; Ursache offen.
+   (1.708 Zeilen im ganzen Log, drei Lade-Warnungen zwischen 13:09 und 14:05). E16 fängt es ab. Untersucht 29.12.: erste
+   Pool-Abfrage nach einer Pause ≈ 2 s (Zeitgrenze `anon` 3 s), warm 0,2–0,3 s; Last von außen reißt die Grenze.
+   Vorschlag in der Plan-Historie (zweiter Versuch, Uhrzeit in Warnzeilen, Diagnose je Start); Entscheidung offen.
    Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
 4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
    nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.
