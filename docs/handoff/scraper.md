@@ -148,7 +148,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    `pipeline/unsichtbare_zeichen.ohne_unsichtbare` (U+00AD, U+200B, U+FEFF) am Einstieg von `events_speichern` (Titel,
    Beschreibung), in `beschreibung_quellen` beim Schreiben und in den Normalisierern (`deduplication._woerter`/`titel_norm`,
    `client._titel_norm`, `beschreibung_quellen._woerter`, `ortsnamen.schluessel`, `ort_zuordnung.woerter`; nicht
-   `clubs_profil`). Nach dem Deploy: `database/unsichtbare_zeichen_2026-12-29.sql`, dann `python -m pipeline.dubletten_sql`.
+   `clubs_profil`), in `_url_woerter` und `quellen_nachziehen`; Schritt 0 sucht zusätzlich mit dem alten Titel
+   (`abgleich_titel` mit Zeichen). Cursor 29.12. „pushfähig: nein“ (Befunde 1–4,
+   `docs/cursor-pruefung-unsichtbare-zeichen-2026-12-29.md`), alle behoben, Nachprüfung offen. Nach dem Deploy:
+   `database/unsichtbare_zeichen_2026-12-29.sql` (auch `abgleich_titel`), dann `python -m pipeline.dubletten_sql`.
    **29.12. Titanic-SQL ausgeführt** (Kontrolle ok: eine Zeile 02.12.–04.04., „ausstellungen“). Nachtrag D12–D14 **live
    seit 29.12.** (Cursor-Nachprüfung „pushfähig: ja“, Deploy 52498892306): (a) Schritt 1 nimmt Treffer derselben Art zuerst (23505 behoben),
    (b) Visit-Sonderöffnungstage (≥ 4 Stunden bis Schluss) gehören zur Laufzeit + SQL `visit_sonderoeffnung_2026-12-29.sql`

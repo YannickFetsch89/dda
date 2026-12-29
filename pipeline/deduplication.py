@@ -339,7 +339,8 @@ _URL_FUELLWORTE = {
 
 
 def _url_woerter(text: str) -> set[str]:
-    woerter = re.split(r"[^a-z0-9]+", (text or "").lower().translate(_URL_WORT_UMLAUT))
+    # Ohne unsichtbare Zeichen: „NEIN\u00adhorn“ zerfiele sonst in „nein“ + „horn“ (Search-Console-Plan, Befund 2)
+    woerter = re.split(r"[^a-z0-9]+", ohne_unsichtbare(text or "").lower().translate(_URL_WORT_UMLAUT))
     return {w for w in woerter if len(w) >= 4 and w not in _URL_FUELLWORTE and not w.isdigit()}
 
 

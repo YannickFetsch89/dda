@@ -4,7 +4,8 @@ import unittest
 from database import client
 from pipeline import beschreibung_quellen, deduplication, ort_zuordnung, ortsnamen
 from pipeline.unsichtbare_zeichen import ohne_unsichtbare
-from tests.test_uhrzeit_verlegt_2026_12_10 import FakeDb, event, sichtbar, speichern, zeile
+from pipeline.quellen_nachziehen import _neu_aus_treffer
+from tests.test_uhrzeit_verlegt_2026_12_10 import TAG, FakeDb, event, sichtbar, speichern, zeile
 
 NEINHORN = "Das NEINhorn"
 NORMALISIERER = {
@@ -36,6 +37,20 @@ class Normalisierer(unittest.TestCase):
                     self.assertEqual(norm(variante), norm(NEINHORN))
 
 
+class Adressen(unittest.TestCase):
+    def test_url_woerter_und_eigene_seite(self):
+        # Cursor-Befund 2: „NEIN\u00adhorn“ zerfiel in „nein“ + „horn“ und traf …/das-neinhorn/ nicht
+        self.assertEqual(deduplication._url_woerter("Das NEIN\u00adhorn"), deduplication._url_woerter(NEINHORN))
+        self.assertTrue(deduplication.url_ist_eigen("https://www.dhaus.de/programm/a-z/das-neinhorn/",
+                                                    "Das NEIN\u00adhorn"))
+
+
+class QuellenNachziehen(unittest.TestCase):
+    def test_bereinigt(self):
+        neu = _neu_aus_treffer({"titel": "Das NEIN\u00adhorn", "beschreibung": "Ein\u200b Stück", "_x": 1}, True)
+        self.assertEqual((neu["titel"], neu["beschreibung"]), (NEINHORN, "Ein Stück"))
+
+
 class Deduplizierung(unittest.TestCase):
     def test_schauspielhaus_und_rausgegangen(self):
         ort = "Düsseldorfer Schauspielhaus"
@@ -57,6 +72,23 @@ class BeimSpeichern(unittest.TestCase):
         self.assertEqual(zeilen[0]["titel"], NEINHORN)
         self.assertNotIn("\u00ad", zeilen[0].get("beschreibung") or "")
         self.assertNotIn("\u200b", zeilen[0].get("beschreibung") or "")
+
+    def test_schritt_0_mit_altem_abgleich_titel(self):
+        # Cursor-Befunde 1/4: Redaktion hat Titel und Uhrzeit geändert, abgleich_titel trägt noch U+00AD
+        db = FakeDb([zeile("a", "11:00", "das-neinhorn", titel="Das Neinhorn – Familienvorstellung",
+                           redaktion_felder=["titel", "uhrzeit"], abgleich_titel="Das NEIN\u00adhorn",
+                           abgleich_datum=TAG, abgleich_uhrzeit="10:00", abgleich_ort="CASTELLO Düsseldorf")])
+        speichern(db, [event("10:00", titel="Das NEIN\u00adhorn")])
+        zeilen = sichtbar(db)
+        self.assertEqual([(z["id"], z["titel"], z["uhrzeit"]) for z in zeilen],
+                         [("a", "Das Neinhorn – Familienvorstellung", "11:00")])
+
+    def test_schritt_0_mit_bereinigtem_abgleich_titel(self):
+        db = FakeDb([zeile("a", "11:00", "das-neinhorn", titel="Das Neinhorn – Familienvorstellung",
+                           redaktion_felder=["titel", "uhrzeit"], abgleich_titel=NEINHORN,
+                           abgleich_datum=TAG, abgleich_uhrzeit="10:00", abgleich_ort="CASTELLO Düsseldorf")])
+        speichern(db, [event("10:00", titel="Das NEIN\u00adhorn")])
+        self.assertEqual([z["id"] for z in sichtbar(db)], ["a"])
 
     def test_neue_zeile_sauber(self):
         db = FakeDb([])

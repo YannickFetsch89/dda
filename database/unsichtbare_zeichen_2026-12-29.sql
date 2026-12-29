@@ -1,6 +1,8 @@
 -- unsichtbare_zeichen_2026-12-29.sql – DiesDasDüsseldorf
 -- Plan Search-Console-Befunde 2026-12-29, Schritt 1 (Befund 3): U+00AD (weicher Trennstrich), U+200B (Nullbreite-
--- Leerzeichen) und U+FEFF aus events.titel und events.beschreibung entfernen. Slugs bleiben, die Adressen ändern sich nicht.
+-- Leerzeichen) und U+FEFF aus events.titel, events.beschreibung und events.abgleich_titel entfernen. Slugs bleiben, die
+-- Adressen ändern sich nicht. abgleich_titel ist der Titel der Quelle bei einer Redaktionsänderung; der Scraper vergleicht
+-- ihn in Schritt 0 mit dem bereinigten Titel (Cursor-Prüfung der Umsetzung, Befund 1).
 --
 -- REIHENFOLGE (verbindlich): erst NACH dem Deploy des Scraper-Codes ausführen (sonst schreibt der nächste Lauf die
 -- Zeichen wieder), danach den Dubletten-Nachlauf: python -m pipeline.dubletten_sql
@@ -35,6 +37,11 @@ SELECT 'Beschreibungen', null,
        count(*), count(*) FILTER (WHERE e.datum >= current_date OR e.datum_bis >= current_date), 0
 FROM public.events e
 WHERE translate(e.beschreibung, U&'\00AD\200B\FEFF', '') <> e.beschreibung
+UNION ALL
+SELECT 'Abgleich-Titel (Redaktion)', null,
+       count(*), count(*) FILTER (WHERE e.datum >= current_date OR e.datum_bis >= current_date), 0
+FROM public.events e
+WHERE translate(e.abgleich_titel, U&'\00AD\200B\FEFF', '') <> e.abgleich_titel
 ORDER BY 1, 2;
 
 -- ── Teil 2: ausführen ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -63,6 +70,11 @@ WHERE e.id = r.id AND r.nr = 1 AND r.neu <> ''
 UPDATE public.events SET beschreibung = translate(beschreibung, U&'\00AD\200B\FEFF', '')
 WHERE translate(beschreibung, U&'\00AD\200B\FEFF', '') <> beschreibung;
 
+-- Abgleich-Titel wie der Titel (ohne Unique-Schlüssel, also ohne Kollisionswächter)
+UPDATE public.events
+SET abgleich_titel = btrim(regexp_replace(translate(abgleich_titel, U&'\00AD\200B\FEFF', ''), ' {2,}', ' ', 'g'))
+WHERE translate(abgleich_titel, U&'\00AD\200B\FEFF', '') <> abgleich_titel;
+
 COMMIT;
 
 -- ── Kontrolle ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -82,4 +94,9 @@ SELECT 'Alle Zeilen ohne Zeichen (auch vergangene/ausgeblendete)',
        CASE WHEN count(*) = 0 THEN 'ok' ELSE count(*) || ' übrig (Kollisionen bleiben stehen) – Teil 1 ansehen' END
 FROM public.events
 WHERE translate(titel, U&'\00AD\200B\FEFF', '') <> titel
-   OR translate(beschreibung, U&'\00AD\200B\FEFF', '') <> beschreibung;
+   OR translate(beschreibung, U&'\00AD\200B\FEFF', '') <> beschreibung
+UNION ALL
+SELECT 'Abgleich-Titel ohne Zeichen',
+       CASE WHEN count(*) = 0 THEN 'ok' ELSE count(*) || ' noch mit Zeichen – bitte ansehen' END
+FROM public.events
+WHERE translate(abgleich_titel, U&'\00AD\200B\FEFF', '') <> abgleich_titel;
