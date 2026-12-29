@@ -349,6 +349,12 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   unter `subEvent`/`superEvent` (Google prüft sie als Events, auch reine `@id`-Verweise; Rich-Results-Test). Korrektur:
   `subEvent` entfällt, `superEvent` wieder mit `@type: EventSeries` + `@id` (Prüfbericht, Nachtrag). Danach Validierung
   neu starten; Befund 3 (empfohlene Felder, nur Warnungen) später.
+- **29.12.: Search-Console-Befunde** (Analyse `docs/analyse-search-console-2026-12-23.md`, Plan
+  `docs/plan-search-console-befunde-2026-12-29.md` freigegeben): Schritt 2 gebaut – Seitentitel der Eventseiten
+  „Titel · Datum · Ort“ (`web/lib/event-titel.ts`, Schalter `TITEL_VORLAGE_NEU`, Open Graph behält den kurzen Titel,
+  Cursor `docs/cursor-pruefung-event-titel-2026-12-29.md` „pushfähig: ja“). Schritt 1 (unsichtbare Zeichen) beim
+  Scraper-Fork; offen: Schritte 3–7, Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
+  denselben Tagen live nehmen (Plan E1).
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
