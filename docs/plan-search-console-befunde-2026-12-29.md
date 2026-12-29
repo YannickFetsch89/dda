@@ -409,6 +409,11 @@ Schritt 2).
   Schauspielhaus ← VisitDüsseldorf, meist wegen des Visit-Orts „D'haus im Central“). Die Ausführung durch den
   Auftraggeber steht aus. **Abnahme offen:** `/reihe/das-neinhorn-central-1` zeigt das Zeichen live weiter im Titel,
   weil `reihen.titel` nicht in der SQL war (geprüft 29.12. per anon-Lesezugriff). An den Scraper-Fork zurückgegeben.
+- 29.12.2026: **Schritt 1 abgenommen.** Nachtrags-SQL `database/unsichtbare_zeichen_reihen_2026-12-29.sql` (15 Reihen,
+  reihen.titel/ort) und der Dubletten-Nachlauf (21 Paare, 301 stichprobenartig geprüft) wurden vom Auftraggeber
+  ausgeführt. Live-Prüfung: Der `<title>` von `/reihe/das-neinhorn-central-1` lautet „Das NEINhorn – alle Termine“.
+  Die drei verbleibenden U+00AD im HTML stehen absichtlich in „Weihnachts­märkte“ der Kategorie-Navigation (Trennhilfe).
+  Die Code-Absicherung in `reihen_zuordnen` (Scraper-Fork 041f949) geht mit dem nächsten Scraper-Push live.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
