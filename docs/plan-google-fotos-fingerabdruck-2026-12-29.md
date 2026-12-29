@@ -1,6 +1,6 @@
 # Plan: Fingerabdruck für jedes Google-Foto (29.12.2026)
 
-Status: **Fassung 3 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). Wartet auf Nachprüfung und Freigabe.** Gebaut wird
+Status: **Fassung 3 – Befunde der Cursor-Prüfung eingearbeitet, dazu Entscheidungen des Auftraggebers vom 29.12. (Deckel weg, täglicher Lauf, Bildadresse je Kennung, Absicherungen). F1–F6 entschieden. Wartet auf Nachprüfung und Freigabe.** Gebaut wird
 erst nach Freigabe, Schritt für Schritt, mit Cursor-Prüfung vor dem Push.
 Prüfbericht: `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: nein“, B1–B13).
 
@@ -252,9 +252,9 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
     ca. 3.500 (≈ 25 $).
   - Laufend: Job fast keine Bildabrufe; Website ca. 2.000 im Monat mit S5b (≈ 7 $ nach Freikontingent).
 - **F2 – Takt (entschieden 29.12.):** täglich, Namen älter als 7 Tage erneuern (S4).
-- **F3 – Mails (entschieden 29.12.):** Wochenmail an hallo@diesdas.events plus Admin-Übersicht (S5). Vorschlag: Die
-  drei Systemalarme („Name zu alt“, Massen-Schutz, Notbremse) gehen **sofort** an dieselbe Adresse, weil sie viele
-  Bilder auf einmal betreffen können.
+- **F3 – Mails (entschieden 29.12.):** Wochenmail an hallo@diesdas.events plus Admin-Übersicht (S5). Die drei
+  Systemalarme („Name zu alt“, Massen-Schutz, Notbremse) gehen **sofort** an dieselbe Adresse, weil sie viele Bilder
+  auf einmal betreffen können (vom Auftraggeber angenommen am 29.12.).
 - **F4 – Spielplätze:** Sie gehören zum Bereich der Spielplatz-Sitzung. Die Änderungen an `scraper/spielplaetze/*`,
   auch der Wegfall von `namen_erneuern_ort`, werden mit ihr abgestimmt (Hinweis vor Baubeginn), gebaut wird auf diesem
   Branch. Der Auftraggeber hat die Aufnahme am 29.12. ausdrücklich gewünscht.
@@ -274,7 +274,7 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
     genannt. Das betrifft die Google-Fotos im Guide insgesamt, nicht erst den Abdruck; es war Thema der Redaktionsplanung
     (Nachtrag G, 11.12.2026: Google-Fotos mit Nachweis im Guide und in Magazin-Ortskarten) und bleibt Entscheidung des
     Auftraggebers.
-  - **Offen:** Entscheidung des Auftraggebers, den Abdruck unter diesen Umständen zu speichern.
+  - **Entschieden 29.12.:** Der Auftraggeber entscheidet, den Abdruck zu speichern (nur intern, wie beschrieben).
 
 ## 8. Schalter und Rückweg (B10)
 
@@ -365,7 +365,7 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   - B6: wöchentlicher Takt mit Deckel, `startpunkt` und Timeout.
   - B7: Markierung sichtbar für Website, Magazin und `/ort-foto`.
   - B8: Obergrenze und Schreibbedingung in S3.
-  - B9: als F6 offen.
+  - B9: als F6 geführt, am 29.12. entschieden (Abdruck wird gespeichert).
   - B10: Schalter, Rückweg, Testliste.
   - B13: Sitemap-Trigger nur über die Kennung.
   - Neu entdeckt: 13 Spielplätze ohne Place-ID.
@@ -383,3 +383,5 @@ Die 88 kaputten Restaurantbilder, die kaputten Spielplatzbilder und die 7 fehlen
   zusammengefasst. Vorschlag des Auftraggebers, verdrängte Fotos per Abdruck auf Google Maps zu suchen und vorübergehend
   von dort zu holen, nicht aufgenommen: Scraping ist in den Bedingungen ausdrücklich verboten und verstößt gegen die
   Projektregel zu robots.txt; die Übergangsfrist deckt den Zweck ab.
+- 29.12.2026: F3 Systemalarme sofort (angenommen), F6 entschieden: Abdruck wird gespeichert. Alle Entscheidungen
+  F1–F6 getroffen; F4 (Hinweis an die Spielplatz-Sitzung) erfolgt vor Baubeginn.
