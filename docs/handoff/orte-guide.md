@@ -131,6 +131,12 @@ Stand 09.12.2026:
   4 Hochformate, 2 Panoramen, Graustufe, PNG mit Alpha; neu erzeugen mit `python -m tests.daten.abdruck_v2_erzeugen`),
   Python ↔ TypeScript **0 Bit** Abweichung bei allen. Graustufe ganzzahlig mit 299/587/114, damit die Summen in beiden
   Sprachen exakt gleich sind (Test: gleich wie die Fließkomma-Fassung). ≈ 0,06 s je Bild in Python.
+- **Cursor-Prüfung S1** (`docs/cursor-pruefung-fingerabdruck-s1-2026-12-29.md`, „pushfähig: ja“, S1-1–S1-4 niedrig)
+  eingearbeitet: Tor verlangt jetzt gleichen Hex-Wert (0 Bit); zwei weitere Testbilder (`23-icc.jpg` mit
+  farbänderndem Profil, `24-exif6.jpg` mit EXIF-Drehung, beide als „scharf“ geprüft); CMYK und 16 Bit lehnen beide
+  Fassungen ab (Python über den Pillow-Modus; ein 16-Bit-RGB-PNG liest Pillow als 8 Bit, die Website lehnt es ab –
+  Google liefert so etwas nicht); neu `google_foto_namenswechsel(alt, foto)` für S4 (neuer Name, Abdruck übernommen,
+  nur bei gleicher Kennung).
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

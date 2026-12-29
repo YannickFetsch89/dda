@@ -580,3 +580,6 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   Umsetzung von Schritt 3: Gewichte ganzzahlig 299/587/114 (gleiches Ergebnis wie Fließkomma, aber bitgleiche Summen
   in Python und JavaScript; Test vergleicht mit der wörtlichen Fließkomma-Fassung). Sonderfälle: Graustufe wird
   verdreifacht, Alpha verworfen (wie Pillow `convert("RGB")`).
+- 29.12.2026: Cursor-Prüfung S1 „pushfähig: ja“ (`docs/cursor-pruefung-fingerabdruck-s1-2026-12-29.md`), S1-1–S1-4
+  eingearbeitet: Tor auf 0 Bit, Testbilder mit Farbprofil und EXIF-Drehung, CMYK/16 Bit abgelehnt, zusätzlicher Bauer
+  `google_foto_namenswechsel` für den reinen Namenswechsel in S4 (Abdruck bleibt, nur bei gleicher Kennung).

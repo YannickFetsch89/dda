@@ -51,11 +51,16 @@ export async function abdruckV2(bild: Uint8Array | Buffer): Promise<Abdruck> {
   if (!bild || bild.length === 0) throw new AbdruckFehler("kein Bild");
   let data: Buffer;
   let info: OutputInfo;
+  const optionen = { ignoreIcc: true, autoOrient: false, limitInputPixels: 50_000_000 } as const;
   try {
-    ({ data, info } = await sharp(bild, { ignoreIcc: true, autoOrient: false, limitInputPixels: 50_000_000 })
-      .raw()
-      .toBuffer({ resolveWithObject: true }));
+    // CMYK und 16 Bit wandeln Pillow und sharp verschieden → in beiden Sprachen ablehnen (Cursor S1-3, S1-4)
+    const meta = await sharp(bild, optionen).metadata();
+    if (meta.space === "cmyk" || (meta.depth && meta.depth !== "uchar" && meta.depth !== "char")) {
+      throw new AbdruckFehler(`Bild nicht lesbar: Farbmodell ${meta.space}/${meta.depth} nicht unterstützt`);
+    }
+    ({ data, info } = await sharp(bild, optionen).raw().toBuffer({ resolveWithObject: true }));
   } catch (e) {
+    if (e instanceof AbdruckFehler) throw e;
     throw new AbdruckFehler(`Bild nicht lesbar: ${(e as Error).name}`);
   }
   const { width: w, height: h, channels: k } = info;

@@ -17,6 +17,9 @@ Verfahren v2 (beide Sprachen gleich, ohne Standard-Skalierung von Pillow bzw. sh
   4. Flächenmittel auf 17 × 16 Zellen, Spalte i = Pixel floor(i·W/17) bis ausschließlich floor((i+1)·W/17), Zeile j
      ebenso mit 16; Mittel = Summe / Anzahl (Fließkomma). Bild schmaler als 17 oder niedriger als 16 → kein Abdruck.
   5. Bit i = Zelle(r, c) > Zelle(r, c+1), i = r·16 + c; je 4 Bit ein Hex-Zeichen, Bit i ist das höchste (Wert 8).
+
+Eingang ist das /media-JPEG von Google (8 Bit, RGB). CMYK- und 16-Bit-Bilder werden in beiden Sprachen abgelehnt, weil
+Pillow und sharp sie verschieden nach RGB wandeln (Cursor-Prüfung S1-3, S1-4).
 """
 from __future__ import annotations
 
@@ -32,6 +35,8 @@ SPALTEN = 17                      # 17 Spalten → 16 Vergleiche je Zeile
 ZEILEN = 16                       # 16 × 16 = 256 Bit
 HEX_LAENGE = 64
 GEWICHTE = (299, 587, 114)        # Graustufe in Tausendstel
+# Modi, die Pillow und sharp gleich nach 8-Bit-RGB bringen (Grau verdreifacht, Alpha verworfen, Palette aufgelöst)
+ERLAUBTE_MODI = {"RGB", "RGBA", "RGBX", "L", "LA", "P", "PA", "1"}
 
 
 class AbdruckFehler(ValueError):
@@ -48,9 +53,13 @@ def abdruck_v2(bild: bytes) -> dict:
         raise AbdruckFehler("kein Bild")
     try:
         im = Image.open(io.BytesIO(bild))
-        im = im.convert("RGB")        # keine EXIF-Drehung, kein Farbprofil (ImageCms wird nicht benutzt)
+        modus = im.mode
+        if modus in ERLAUBTE_MODI:
+            im = im.convert("RGB")    # keine EXIF-Drehung, kein Farbprofil (ImageCms wird nicht benutzt)
     except Exception as e:  # noqa: BLE001 – jedes Lesefehler-Bild ist für uns „nicht lesbar“
         raise AbdruckFehler(f"Bild nicht lesbar: {type(e).__name__}") from e
+    if modus not in ERLAUBTE_MODI:
+        raise AbdruckFehler(f"Bild nicht lesbar: Farbmodell {modus} nicht unterstützt")
     w, h = im.size
     if w < SPALTEN or h < ZEILEN:
         raise AbdruckFehler("Bild zu klein")
@@ -97,6 +106,14 @@ def _autor_url(url) -> str | None:
     return url if isinstance(url, str) and url.startswith("https://") else None
 
 
+def _foto_felder(foto: dict) -> tuple:
+    """(kennung, breite, hoehe, autor, autor_url) aus einem Foto der Places API oder seiner Kurzform."""
+    if "widthPx" in foto or "authorAttributions" in foto or "googleMapsUri" in foto:
+        a = (foto.get("authorAttributions") or [{}])[0] or {}
+        return foto_kennung(foto), foto.get("widthPx"), foto.get("heightPx"), a.get("displayName"), a.get("uri")
+    return foto.get("kennung"), foto.get("breite"), foto.get("hoehe"), foto.get("autor"), foto.get("autor_url")
+
+
 def google_foto_eintrag(foto: dict, bild_bytes: bytes | None, heute: date | None = None) -> dict:
     """Einziger Bauer eines Google-Foto-Eintrags (extras.google_foto, bild_zweit.google_foto, bilder_weitere[n]).
 
@@ -107,19 +124,39 @@ def google_foto_eintrag(foto: dict, bild_bytes: bytes | None, heute: date | None
     """
     if not isinstance(foto, dict) or not isinstance(foto.get("name"), str) or not foto["name"]:
         raise ValueError("Foto ohne Namen")
-    if "widthPx" in foto or "authorAttributions" in foto or "googleMapsUri" in foto:
-        a = (foto.get("authorAttributions") or [{}])[0] or {}
-        kennung, breite, hoehe = foto_kennung(foto), foto.get("widthPx"), foto.get("heightPx")
-        autor, autor_url = a.get("displayName"), a.get("uri")
-    else:
-        kennung, breite, hoehe = foto.get("kennung"), foto.get("breite"), foto.get("hoehe")
-        autor, autor_url = foto.get("autor"), foto.get("autor_url")
+    kennung, breite, hoehe, autor, autor_url = _foto_felder(foto)
     abdruck = abdruck_v2(bild_bytes or b"")
     return {
         "name": foto["name"],
         "name_datum": (heute or date.today()).isoformat(),
         "kennung": kennung or None,
         "abdruck": abdruck,
+        "breite": breite,
+        "hoehe": hoehe,
+        "autor": autor or None,
+        "autor_url": _autor_url(autor_url),
+    }
+
+
+def google_foto_namenswechsel(alt: dict, foto: dict, heute: date | None = None) -> dict:
+    """Neuer Eintrag für dasselbe Foto unter neuem Namen (Erneuerungs-Job S4, Kennung in der Liste gefunden).
+
+    Ohne Bildabruf: Der Abdruck des alten Eintrags wird übernommen, alles andere kommt frisch aus `foto` (Places API
+    oder Kurzform, wie bei google_foto_eintrag). Erlaubt nur, wenn der alte Eintrag einen gültigen Abdruck hat und die
+    Kennung beider übereinstimmt – sonst ValueError (dann muss das Bild über google_foto_eintrag neu gebaut werden).
+    """
+    if not isinstance(alt, dict) or not abdruck_gueltig(alt.get("abdruck")):
+        raise ValueError("alter Eintrag ohne gültigen Abdruck")
+    if not isinstance(foto, dict) or not isinstance(foto.get("name"), str) or not foto["name"]:
+        raise ValueError("Foto ohne Namen")
+    kennung, breite, hoehe, autor, autor_url = _foto_felder(foto)
+    if not kennung or kennung != alt.get("kennung"):
+        raise ValueError("Kennung stimmt nicht überein")
+    return {
+        "name": foto["name"],
+        "name_datum": (heute or date.today()).isoformat(),
+        "kennung": kennung,
+        "abdruck": dict(alt["abdruck"]),
         "breite": breite,
         "hoehe": hoehe,
         "autor": autor or None,

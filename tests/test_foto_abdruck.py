@@ -8,7 +8,7 @@ from datetime import date
 from PIL import Image
 
 from scraper.orte.foto_abdruck import (AbdruckFehler, abdruck_gueltig, abdruck_v2, abstand,
-                                       google_foto_eintrag)
+                                       google_foto_eintrag, google_foto_namenswechsel)
 
 DATEN = pathlib.Path(__file__).resolve().parent / "daten"
 
@@ -50,7 +50,8 @@ class AbdruckV2Test(unittest.TestCase):
                 self.assertEqual(abdruck_v2((DATEN / "abdruck_v2" / name).read_bytes()), {"v": 2, "hex": hex_})
 
     def test_gleich_wie_fliesskomma(self):
-        for name in ("01-rheinturm-duesseldorf.jpg", "05-restaurant-symposion-derendorf.jpg", "13-julio-altstadt.jpg"):
+        # Alle Tor-Bilder: die ganzzahlige Rechnung ist maßgeblich, die wörtliche Fließkomma-Fassung ergibt dasselbe
+        for name in sorted(p.name for p in (DATEN / "abdruck_v2").iterdir()):
             with self.subTest(name=name):
                 bild = (DATEN / "abdruck_v2" / name).read_bytes()
                 self.assertEqual(abdruck_v2(bild)["hex"], _float_referenz(bild))
@@ -76,6 +77,26 @@ class AbdruckV2Test(unittest.TestCase):
             abdruck_v2(b"kein bild")
         with self.assertRaises(AbdruckFehler):
             abdruck_v2(b"")
+
+    def test_cmyk_und_16_bit_abgelehnt(self):
+        puffer = io.BytesIO()
+        Image.new("CMYK", (40, 30), (10, 20, 30, 40)).save(puffer, "JPEG")
+        with self.assertRaisesRegex(AbdruckFehler, "nicht unterstützt"):
+            abdruck_v2(puffer.getvalue())
+        puffer = io.BytesIO()
+        Image.new("I;16", (40, 30), 1000).save(puffer, "PNG")
+        with self.assertRaisesRegex(AbdruckFehler, "nicht unterstützt"):
+            abdruck_v2(puffer.getvalue())
+
+    def test_profil_und_exif_werden_nicht_angewendet(self):
+        # Abdruck = Pixel, wie sie in der Datei stehen (ohne Profil, ohne Drehung)
+        for name in ("23-icc.jpg", "24-exif6.jpg"):
+            with self.subTest(name=name):
+                bild = (DATEN / "abdruck_v2" / name).read_bytes()
+                im = Image.open(io.BytesIO(bild))
+                ohne = io.BytesIO()
+                Image.frombytes("RGB", im.size, im.convert("RGB").tobytes()).save(ohne, "PNG")
+                self.assertEqual(abdruck_v2(bild), abdruck_v2(ohne.getvalue()))
 
     def test_hochformat_wird_gestreckt(self):
         self.assertTrue(abdruck_gueltig(abdruck_v2(_png(17, 400))))
@@ -132,6 +153,31 @@ class GoogleFotoEintragTest(unittest.TestCase):
     def test_ohne_namen(self):
         with self.assertRaises(ValueError):
             google_foto_eintrag({"widthPx": 1}, self.BILD)
+
+
+class NamenswechselTest(unittest.TestCase):
+    ALT = {"name": "places/P1/photos/ALT", "name_datum": "2026-12-01", "kennung": "AbCdEfGh123",
+           "abdruck": {"v": 2, "hex": "ab" * 32}, "breite": 800, "hoehe": 600, "autor": "Anna", "autor_url": None,
+           "fremd": "weg"}
+
+    def test_uebernimmt_abdruck_sonst_frisch(self):
+        e = google_foto_namenswechsel(self.ALT, GoogleFotoEintragTest.API, heute=date(2026, 12, 29))
+        self.assertEqual(e["name"], "places/P1/photos/F1")
+        self.assertEqual(e["name_datum"], "2026-12-29")
+        self.assertEqual(e["abdruck"], {"v": 2, "hex": "ab" * 32})
+        self.assertEqual((e["breite"], e["autor_url"]), (4032, "https://maps.google.com/maps/contrib/1"))
+        self.assertNotIn("fremd", e)
+        e["abdruck"]["hex"] = "00" * 32
+        self.assertEqual(self.ALT["abdruck"]["hex"], "ab" * 32)       # Kopie, nicht dasselbe Objekt
+
+    def test_nur_mit_abdruck_und_gleicher_kennung(self):
+        with self.assertRaises(ValueError):
+            google_foto_namenswechsel({**self.ALT, "abdruck": None}, GoogleFotoEintragTest.API)
+        with self.assertRaises(ValueError):
+            google_foto_namenswechsel({**self.ALT, "kennung": "AnderesFoto1"}, GoogleFotoEintragTest.API)
+        ohne = {**GoogleFotoEintragTest.API, "googleMapsUri": ""}
+        with self.assertRaises(ValueError):
+            google_foto_namenswechsel(self.ALT, ohne)
 
 
 if __name__ == "__main__":
