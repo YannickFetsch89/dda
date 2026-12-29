@@ -3,6 +3,7 @@
 // und verweisen auf kommende Events.
 import { nachBeliebtheit } from "./ableitungen";
 import { basisTitel, norm } from "./termine";
+import { WT_KURZ, wochentag } from "./datum";
 import type { DddEvent } from "./typen";
 
 /**
@@ -105,4 +106,49 @@ export function kommendeEmpfehlungen(e: DddEvent, kandidaten: DddEvent[], heute:
     ergebnis.push(...auffuellen.slice(0, MAX_EMPFEHLUNGEN - ergebnis.length));
   }
   return ergebnis;
+}
+
+// ---------- Nächster Termin (Plan Search-Console-Befunde, Schritt 4, E7) ----------
+
+/** Wohin der Hinweis auf einer vergangenen Eventseite führt: derselbe Reihe, sonst derselbe Ort, sonst nichts. */
+export type NaechsterTermin = { art: "reihe" | "ort"; e: DddEvent } | null;
+
+/** Erster Tag, an dem das Event ab heute stattfindet (laufende mehrtägige Events: heute). */
+const abHeute = (x: Pick<DddEvent, "datum">, heute: string) => (x.datum < heute ? heute : x.datum);
+
+/** Frühester Termin: Tag ab heute, dann eintägige vor mehrtägigen, dann Uhrzeit (ohne Uhrzeit zuletzt). */
+function nachFruehestem(heute: string) {
+  return (a: DddEvent, b: DddEvent) =>
+    abHeute(a, heute).localeCompare(abHeute(b, heute)) ||
+    Number(!!a.datum_bis && a.datum_bis > a.datum) - Number(!!b.datum_bis && b.datum_bis > b.datum) ||
+    (a.uhrzeit ?? "99").localeCompare(b.uhrzeit ?? "99");
+}
+
+/**
+ * Nächster Termin für den Hinweis „hat bereits stattgefunden“ (E7): zuerst derselbe Reihen-Slug, dann derselbe Ort
+ * (gleicherOrt, nur mit aussagekräftigem Ortsschlüssel), jeweils nicht abgesagt und nicht abgelaufen, frühester Termin.
+ * Gesucht wird nur in den übergebenen Kandidaten (der Pool der Seite, 60 Tage) – keine eigene Abfrage. Liegt der nächste
+ * Reihentermin dahinter, greift der Ort oder nichts.
+ */
+export function naechsterTermin(e: DddEvent, kandidaten: DddEvent[], heute: string): NaechsterTermin {
+  const kommend = kandidaten.filter((x) => x.id !== e.id && !x.abgesagt && !istAbgelaufen(x, heute));
+  const sortierung = nachFruehestem(heute);
+  if (e.reihe) {
+    const reihe = kommend.filter((x) => x.reihe?.slug === e.reihe!.slug).sort(sortierung);
+    if (reihe.length) return { art: "reihe", e: reihe[0] };
+  }
+  if (ortSchluessel(e.ort)) {
+    const ort = kommend.filter((x) => gleicherOrt(e.ort, x.ort)).sort(sortierung);
+    if (ort.length) return { art: "ort", e: ort[0] };
+  }
+  return null;
+}
+
+/** „Sa 16.1.“ bzw. „läuft bis 11.4.“ / „ab Sa 16.1.“ für mehrtägige Termine. */
+export function terminZeit(x: Pick<DddEvent, "datum" | "datum_bis" | "uhrzeit" | "ende_offen">, heute: string): string {
+  const mehrtaegig = !!x.datum_bis && x.datum_bis > x.datum;
+  const tag = (d: string) => `${WT_KURZ[wochentag(d)]} ${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.`;
+  if (mehrtaegig && x.datum <= heute) return x.ende_offen ? "läuft gerade" : `läuft bis ${Number(x.datum_bis!.slice(8, 10))}.${Number(x.datum_bis!.slice(5, 7))}.`;
+  if (mehrtaegig) return `ab ${tag(x.datum)}`;
+  return `${tag(x.datum)}${x.uhrzeit ? `, ${x.uhrzeit} Uhr` : ""}`;
 }

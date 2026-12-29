@@ -135,3 +135,77 @@ describe("kommendeEmpfehlungen", () => {
     expect(kommendeEmpfehlungen(alt, laufend, HEUTE).map((e) => e.id)).toEqual(["ausstellung"]);
   });
 });
+
+// ---------- Nächster Termin (Plan Search-Console-Befunde, Schritt 4, E7) ----------
+import { naechsterTermin, terminZeit } from "@/lib/abgelaufen";
+import { ev as evN } from "./hilfen";
+
+describe("naechsterTermin (E7)", () => {
+  const H = "2027-01-10";
+  const alt = evN({ id: "alt", titel: "Jazz Brunch", ort: "zakk", datum: "2027-01-03", reihe: { slug: "jazz-brunch-zakk", titel: "Jazz Brunch" } });
+  it("zuerst derselbe Reihen-Slug, frühester Termin", () => {
+    const k = [
+      evN({ id: "r2", titel: "Jazz Brunch", ort: "zakk", datum: "2027-01-24", reihe: { slug: "jazz-brunch-zakk", titel: "Jazz Brunch" } }),
+      evN({ id: "r1", titel: "Jazz Brunch", ort: "zakk", datum: "2027-01-17", reihe: { slug: "jazz-brunch-zakk", titel: "Jazz Brunch" } }),
+      evN({ id: "o1", titel: "Anderes", ort: "zakk", datum: "2027-01-11" }),
+    ];
+    expect(naechsterTermin(alt, k, H)).toEqual({ art: "reihe", e: k[1] });
+  });
+  it("Reihentermin abgesagt oder nicht im Pool (hinter Tag 60) → gleicher Ort", () => {
+    const k = [
+      evN({ id: "r1", titel: "Jazz Brunch", ort: "zakk", datum: "2027-01-17", abgesagt: true, reihe: { slug: "jazz-brunch-zakk", titel: "Jazz Brunch" } }),
+      evN({ id: "o2", titel: "Konzert", ort: "ZAKK Düsseldorf", datum: "2027-01-12", uhrzeit: "20:00" }),
+      evN({ id: "o1", titel: "Lesung", ort: "zakk", datum: "2027-01-12", uhrzeit: "19:00" }),
+      evN({ id: "x", titel: "Woanders", ort: "Tonhalle", datum: "2027-01-10" }),
+    ];
+    const n = naechsterTermin(alt, k, H);
+    expect(n?.art).toBe("ort");
+    expect(n?.e.id).toBe("o1");
+  });
+  it("keins von beiden → null (Hinweis zeigt /entdecken)", () => {
+    expect(naechsterTermin(alt, [evN({ id: "x", ort: "Tonhalle", datum: "2027-01-12" })], H)).toBeNull();
+  });
+  it("allgemeiner Ort („Düsseldorf“) verknüpft nicht", () => {
+    const e = evN({ id: "a", ort: "Düsseldorf", datum: "2027-01-03" });
+    expect(naechsterTermin(e, [evN({ id: "b", ort: "Düsseldorf", datum: "2027-01-12" })], H)).toBeNull();
+  });
+  it("abgelaufene Kandidaten zählen nicht, laufende mehrtägige schon", () => {
+    const e = evN({ id: "a", ort: "K20", datum: "2026-12-01" });
+    const k = [
+      evN({ id: "vorbei", ort: "K20", datum: "2027-01-05" }),
+      evN({ id: "laeuft", ort: "K20", datum: "2026-11-01", datum_bis: "2027-04-11" }),
+      evN({ id: "spaeter", ort: "K20", datum: "2027-01-20" }),
+    ];
+    expect(naechsterTermin(e, k, H)?.e.id).toBe("laeuft");
+  });
+});
+
+describe("terminZeit", () => {
+  const H = "2027-01-10";
+  it("eintägig mit und ohne Uhrzeit, mehrtägig, laufend", () => {
+    expect(terminZeit({ datum: "2027-01-16", datum_bis: null, uhrzeit: "20:00" }, H)).toBe("Sa 16.1., 20:00 Uhr");
+    expect(terminZeit({ datum: "2027-01-16", datum_bis: null, uhrzeit: null }, H)).toBe("Sa 16.1.");
+    expect(terminZeit({ datum: "2027-01-16", datum_bis: "2027-02-01", uhrzeit: null }, H)).toBe("ab Sa 16.1.");
+    expect(terminZeit({ datum: "2026-11-01", datum_bis: "2027-04-11", uhrzeit: null }, H)).toBe("läuft bis 11.4.");
+    expect(terminZeit({ datum: "2026-11-01", datum_bis: "2027-04-11", uhrzeit: null, ende_offen: true }, H)).toBe("läuft gerade");
+  });
+});
+
+describe("Hinweis mit nächstem Termin (E7)", () => {
+  const H = "2027-01-10";
+  it("Reihe: „Nächster Termin“ mit Link auf den Termin", () => {
+    const x = evN({ id: "r1", titel: "Jazz Brunch", kategorie: "musik", slug: "jazz-brunch-2027-01-17", datum: "2027-01-17", uhrzeit: "11:00" });
+    const html = renderToStaticMarkup(<AbgelaufenHinweis abgelaufen naechster={{ art: "reihe", e: x }} heute={H} />);
+    expect(html).toContain("Nächster Termin:");
+    expect(html).toContain('href="/event/musik/jazz-brunch-2027-01-17"');
+    expect(html).toContain("So 17.1., 11:00 Uhr");
+    expect(html).not.toContain('href="/entdecken"');
+  });
+  it("Ort: Titel des nächsten Events und Datum", () => {
+    const x = evN({ id: "o1", titel: "Lesung im zakk", ort: "zakk", kategorie: "kultur", slug: "lesung", datum: "2027-01-12" });
+    const html = renderToStaticMarkup(<AbgelaufenHinweis abgelaufen naechster={{ art: "ort", e: x }} heute={H} />);
+    expect(html).toContain("Als Nächstes am selben Ort:");
+    expect(html).toContain("Lesung im zakk");
+    expect(html).toContain("(Di 12.1.)");
+  });
+});
