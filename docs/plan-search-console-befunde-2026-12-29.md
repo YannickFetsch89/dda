@@ -1,6 +1,6 @@
 # Plan: Befunde der Search-Console-Analyse umsetzen
 
-**Stand:** 29.12.2026, Entscheidungen F1–F6 vom Auftraggeber beantwortet, zur Cursor-Prüfung
+**Stand:** 29.12.2026, Entscheidungen F1–F6 beantwortet, Cursor-Befunde 1–9 eingearbeitet (Anhang B), zur Nachprüfung
 **Grundlage:** `docs/analyse-search-console-2026-12-23.md` (Befunde 1–9)
 **Sitzung/Branch:** Reihen-JSON-LD-Fork, `claude/reihen-jsonld`. Der Scraper-Schritt liegt im Scraper-Fork (siehe 3).
 
@@ -41,16 +41,45 @@ dahinter wie bisher die Marke: `… · dies.das.düsseldorf`. Nur der Seitentite
 ändert sich, nicht die sichtbare Überschrift.
 - Keine Stadt im Titel (F1, Auftraggeber 29.12.), auch nicht Neuss oder Ratingen. Der Ortsname reicht; die Stadt steht
   auf der Seite und im JSON-LD (`addressLocality`).
-- Mehrtägige Events: `4.12.–11.4.`
-- Länge: Ist der fertige Titel ohne Marke länger als 60 Zeichen, fällt zuerst der Ort weg, dann wird der Eventtitel gekürzt.
+- **Datum** wie auf der Seite (Cursor-Befund 1):
+  - eintägig `4.12.`;
+  - mehrtägig `4.12.–11.4.`;
+  - bei `ende_offen` nur `ab 4.12.`, nie das vorläufige `datum_bis` (die Seite nennt es auch nicht);
+  - liegt der Beginn (bzw. das Ende eines laufenden mehrtägigen Events) nicht im Jahr des Pool-Tags (`heute`), kommt das
+    Jahr dazu: `4.1.2027`. Der Titel kann bis zum Neuladen der Seite um den Jahreswechsel bis zu 14 Tage ein überzähliges
+    oder fehlendes Jahr zeigen; das ist hinnehmbar, weil Datum und Ort weiter stimmen.
+- **Ort:**
+  - nur anhängen, wenn `anzeigeTitel` ihn nicht schon enthält (Vergleich klein, ohne Satzzeichen und Umlaute, auch mitten
+    im Titel);
+  - nennt der Ortsname selbst „online“ (`ortIstOnline`), steht `Online` statt des Ortsnamens;
+  - ein Saal, der nur im Titel „digital“ heißt, bleibt Ort (wie `ableitungen.ts` es heute schon unterscheidet).
+- **Abgesagt:** `Abgesagt: <Titel> · 4.12. · <Ort>`, damit das Suchergebnis nicht wie ein stattfindender Termin wirkt.
+- Länge: Ist der fertige Titel ohne Marke länger als 60 Zeichen, fällt zuerst der Ort weg, dann wird der Eventtitel gekürzt
+  (an einer Wortgrenze, mit „…“). Datum und „Abgesagt:“ fallen nie weg.
 - Der Titel wird nicht erfunden, nur zusammengesetzt (Datenregel „nie aus dem Titel erfunden“ bleibt).
+- **Nur `<title>`:** `seitenMetadaten` (`web/lib/seo.ts`) übernimmt den Titel heute auch in `openGraph.title` und
+  `twitter.title`. Für Eventseiten wird das getrennt: Open Graph und Twitter behalten den kurzen Titel (`anzeigeTitel`),
+  weil geteilte Links ohne Datum besser lesbar sind (Cursor-Befund 9).
 
-**E4 – Versalien (F2, freigegeben 29.12.):** Steht ein Eventtitel komplett in Großbuchstaben und hat er mehr als vier Buchstaben, bekommt
-nur `<title>` (nicht H1, nicht die Datenbank) eine Schreibweise mit großen Anfangsbuchstaben. Beispiel: „BULLE
-WINTERMARKT“ → „Bulle Wintermarkt“.
-- Abkürzungen bis drei Buchstaben bleiben groß („DJ“, „K20“, „DEG“).
-- Gemischte Titel („STEREOPHONIC – Live“) bleiben unverändert.
-- Ein Test sichert typische Fälle ab.
+**E4 – Versalien (F2, freigegeben 29.12.):** Nur `<title>` (nicht H1, nicht Open Graph, nicht die Datenbank) bekommt bei
+Titeln in Großbuchstaben eine normale Schreibweise. Beispiel: „BULLE WINTERMARKT“ → „Bulle Wintermarkt“.
+Regeln (überarbeitet nach Cursor-Befund 2):
+- **Wann:** Der Titel enthält keinen Kleinbuchstaben und mindestens fünf Buchstaben insgesamt. Gemischte Titel
+  („STEREOPHONIC – Live“) bleiben unverändert.
+- **Wie:** Wortweise. Trenner (Leerzeichen, `–`, `-`, `/`, `:`, `&`, Klammern) bleiben, wie sie sind. Jedes Wort bekommt
+  einen großen Anfangsbuchstaben und sonst Kleinbuchstaben, auch Artikel und kurze Wörter („DAS NEINHORN“ → „Das
+  Neinhorn“). Deutsche Groß- und Kleinschreibung (Nomen vs. Verben) lässt sich so nicht treffen; großer Anfangsbuchstabe
+  je Wort ist die bewusste, einheitliche Lösung.
+- **Bleibt groß:**
+  - Wörter mit Ziffer („K20“, „3D“);
+  - Wörter mit innerem Punkt oder Schrägstrich („K.I.Z“, „AC/DC“), weil sie fast immer Abkürzungen oder Bandnamen sind;
+  - römische Zahlen aus I, V, X (bis „XX“): „LUDWIG II“ → „Ludwig II“;
+  - eine feste Liste in `web/lib/` (z. B. `DJ`, `MC`, `DEG`, `NRW`, `ZDF`, `WDR`, `USA`, `UK`, `EU`, `KI`, `XXL`,
+    `TV`, `VIP`), die bei Bedarf ergänzt wird.
+- **Bewusst hingenommen:** Bandnamen, die absichtlich groß geschrieben werden („KISS“, „ABBA“, „SDP“), werden im
+  Seitentitel umgeschrieben, wenn sie nicht auf der Liste stehen. Die Seite selbst zeigt sie weiter wie in der Quelle.
+- **Tests:** „BULLE WINTERMARKT“, „DAS NEINHORN“, „AC/DC TRIBUTE“, „K.I.Z – LIVE“, „DJ SET MIT DJ KOZE“, „LUDWIG II“,
+  „KISS“ (vier Buchstaben, ein Wort → bleibt), „ABBA GOLD“, „STEREOPHONIC – Live“ (gemischt → bleibt), „K20 FÜHRUNG“.
 
 **E5 – Lokale und Orte: kein „Düsseldorf“ im Titel (F1, Auftraggeber 29.12.).** Die Namen der Lokale sind bewusst
 vereinheitlicht: Zusätze wie „Restaurant“ oder „Düsseldorf“ wurden entfernt. Sie kommen auch nicht über den Seitentitel
@@ -62,8 +91,11 @@ Titel; sie werden hier nicht umgesetzt.
 - Titel `Veranstaltungen heute in Düsseldorf – Mi., 23.12.`
 - Sichtbar: Die Überschrift bleibt. Darunter steht eine Unterzeile mit Wochentag, Datum und Anzahl, z. B. „Mittwoch, 30. Dezember · 85 Events
   in Düsseldorf“. Der vorhandene Tages-Satz wird um zwei, drei Höhepunkte erweitert.
-- `metadata` wird dafür zu `generateMetadata` mit dem Tag aus dem Event-Pool, wie bei `/tag/[datum]`, ohne
-  `new Date()` beim Rendern.
+- `metadata` wird dafür zu `generateMetadata`. Titel, Unterzeile und Liste lesen **denselben** `eventPoolLaden()` und
+  nehmen dessen `heute`. Es gibt kein eigenes `cacheLife` für die Metadaten, insbesondere nicht das 14-Tage-Profil
+  `seite` der Eventseiten. So sind alle drei gleich alt: nach Mitternacht höchstens bis zum nächsten Pool-Takt
+  (`revalidate` 600 s, spätestens `expire` 3600 s). `/tag/[datum]` dient nur als Muster für den Datumstext; dort kommt der
+  Titel aus der Adresse (Cursor-Befund 3).
 - `/morgen` und `/wochenende` bekommen dasselbe Muster.
 - Die Startseite bleibt die Markenseite mit unverändertem Titel.
 
@@ -73,7 +105,15 @@ Titel; sie werden hier nicht umgesetzt.
 2. den nächsten Termin am selben Ort,
 3. sonst `/entdecken`.
 
-Die Daten liegen auf der Seite schon vor (Reihe, Nachbarn). Es entsteht keine zusätzliche Datenbankabfrage, wenn es sich vermeiden lässt.
+Gesucht wird nur im Pool, den die vergangene Seite ohnehin lädt (60 Tage nach vorn, `web/lib/abgelaufen.ts`). Es entsteht
+keine neue Datenbankabfrage. Die heutigen Empfehlungen (`kommendeEmpfehlungen`) sind verwandte Events, nicht zuverlässig
+der nächste Termin derselben Reihe oder desselben Orts. Deshalb kommt eine eigene Auswahl dazu:
+- zuerst derselbe `reihe`-Slug,
+- dann derselbe Ort (normalisierter Ortsname),
+- jeweils nicht abgesagt, frühester Termin.
+
+Liegt der nächste Reihentermin hinter Tag 60, wird er nicht gefunden; dann greift Stufe 2 oder 3. Das ist bewusst so und
+im Test abgebildet (Cursor-Befund 6).
 
 **E8 – Sammelseiten für wiederkehrende Formate (F4, Variante A freigegeben 29.12.; vor dem Bau eigener Teilplan mit
 Mockups):** Variante A sind Themenabschnitte auf vorhandenen
@@ -93,8 +133,11 @@ feste Adresse ohne Jahreszahl. Zur neuen Saison werden nur Jahreszahl und Inhalt
 - **Weihnachtsmärkte:** bereits erfüllt, geprüft am 29.12. Die 18 Adressen `/guides/weihnachtsmaerkte/<slug>` enthalten
   keine Jahreszahl. Die Seiten bleiben nach dem Abschalten von `WEIHNACHTSMAERKTE_VERLINKT` erreichbar und in der Sitemap
   (`web/lib/schalter.ts`, Plan Weihnachtsmärkte E10). Sie bleiben indexierbar, weil `aktuelleSaison` die jüngste Saison
-  liefert, auch wenn sie vorbei ist (`web/lib/weihnachtsmaerkte.ts:148`). Zur Saison 2027 wird nur eine neue Saison
-  unter derselben Seite ergänzt. Der Event-Name im JSON-LD trägt das Jahr (`${o.name} ${s.jahr}`), die Adresse nicht.
+  liefert, auch wenn sie vorbei ist (`web/lib/weihnachtsmaerkte.ts:148`), solange Beschreibung und eine Saison mit
+  Zeitraum und Wochenzeiten da sind. Die Sitemap enthält nur Seiten mit `istIndexierbar` (`web/lib/sitemap-gruppen.ts`),
+  nicht jede erreichbare Adresse. Zur Saison 2027 wird nur eine neue Saison unter derselben Seite ergänzt. Während einer
+  laufenden Saison trägt der Event-Name im JSON-LD das Jahr (`${o.name} ${s.jahr}`); nach dem Ende der Saison gibt es dort
+  kein Event mehr (`web/lib/weihnachtsmaerkte-json-ld.ts`). Die Adresse hat in keinem Fall ein Jahr (Cursor-Befund 8).
 
 ## 4. Antworten des Auftraggebers (29.12.2026)
 
@@ -122,19 +165,33 @@ feste Adresse ohne Jahreszahl. Zur neuen Saison werden nur Jahreszahl und Inhalt
 ### Schritt 1 – Unsichtbare Zeichen in Titeln (Scraper-Fork)
 
 - **Zentrale Bereinigung:** U+00AD (weicher Trennstrich), U+200B (Nullbreite-Leerzeichen) und U+FEFF aus `titel` und
-  `beschreibung` entfernen. Das geschieht zentral vor dem Speichern, nicht nur im Schauspielhaus-Scraper, damit künftige
-  Quellen mit abgedeckt sind. Die genaue Stelle legt der Scraper-Fork fest; in Frage kommen die gemeinsame
-  Normalisierung und `database/client.py`.
-- **Dublettenvergleich:** `pipeline/deduplication.py: titel_norm` zerlegt „nein\u00adhorn“ heute in „nein horn“. Das
-  Zeichen muss vor dem Vergleich entfernt werden. Test: „Das NEIN\u00adhorn“ und „Das NEINhorn“ ergeben denselben
-  Schlüssel. In `pipeline/reihen_zuordnen.py:49` ist das schon gelöst und kann als Muster dienen.
-- **Bestand:** `database/titel_unsichtbare_zeichen_2026-12-xx.sql` (wiederholbar, mit Kontrollblock). Es entfernt die
-  Zeichen aus `events.titel`. Slugs bleiben unverändert, die Adressen ändern sich also nicht.
-- **Prüfen:** Entstehen nach der Bereinigung Dubletten (Schauspielhaus + Rausgegangen am selben Tag)? Dann den
-  Dubletten-Nachlauf einmal laufen lassen, wie im Scraper-Fork üblich.
+  `beschreibung` entfernen. Das geschieht zentral, **bevor** gegen den Bestand abgeglichen und geschrieben wird, nicht nur
+  im Schauspielhaus-Scraper. Sonst findet der erste Speicherabgleich (`.eq("titel", titel)`) die Zeile nicht, und der
+  Slug-Schritt, der U+00AD schon verwirft, schreibt den unbereinigten Titel zurück (Cursor-Befund 4). Die genaue Stelle
+  legt der Scraper-Fork fest, in Frage kommt der Einstieg in `database/client.py` vor dem Abgleich.
+- **Vergleichsschlüssel:** Dieselbe Bereinigung kommt in alle Normalisierer, die heute mit `[a-z0-9]+` zerlegen:
+  - `pipeline/deduplication.py`: `_woerter` (Z. 107, darüber `titel_kern`, `_titel_passt`, `bester_treffer`) und
+    `titel_norm` (Z. 406);
+  - `database/client.py`: `_titel_norm` (Z. 551).
+  - weitere Stellen mit demselben Muster, die der Scraper-Fork prüft: `pipeline/beschreibung_quellen.py:67`,
+    `pipeline/ortsnamen.py:110`, `pipeline/ort_zuordnung.py:59` (Ortsnamen; dort ist U+00AD seltener, die Bereinigung
+    schadet aber nicht).
 
-**Abnahme:** Kein kommendes Event enthält U+00AD (Abfrage aus der Analyse). Der Seitentitel `/reihe/das-neinhorn-…`
-enthält das Zeichen nicht mehr. Die Python-Tests sind grün.
+  Am besten über eine gemeinsame Hilfsfunktion. Muster: `pipeline/reihen_zuordnen.py:49`. Test: „Das NEIN\u00adhorn“ und
+  „Das NEINhorn“ ergeben in allen drei denselben Schlüssel.
+- **Reihenfolge (verbindlich):**
+  1. Code deployen (Scraper-Fork, nach Cursor-Prüfung).
+  2. Erst danach führt der Auftraggeber `database/unsichtbare_zeichen_<datum>.sql` aus. Sie ist wiederholbar, hat einen
+     Kontrollblock und bereinigt `events.titel` **und** `events.beschreibung`. Slugs bleiben unverändert, die Adressen
+     ändern sich also nicht. Läuft die SQL vorher, kann der nächste Scraper-Lauf die Zeichen wieder schreiben.
+  3. Dann den Dubletten-Nachlauf `python -m pipeline.dubletten_sql` laufen lassen. Zeilen, die erst durch die Bereinigung
+     gleich werden (z. B. Schauspielhaus + Rausgegangen am selben Tag), führt er zusammen.
+
+**Abnahme:** Kein kommendes Event enthält U+00AD, U+200B oder U+FEFF in `titel` oder `beschreibung` (Abfrage aus der
+Analyse, um `beschreibung` erweitert). Der Seitentitel `/reihe/das-neinhorn-…` enthält das Zeichen nicht mehr. Der
+Dubletten-Nachlauf meldet seine Zusammenführungen. Die Python-Tests sind grün.
+**Rückweg:** Code: Revert. Die SQL entfernt nur unsichtbare Zeichen und braucht keinen Rückweg. Zusammenführungen des
+Nachlaufs werden wie sonst über den Admin geprüft.
 
 ### Schritt 2 – Titel-Vorlagen (Befund 4)
 
@@ -142,23 +199,30 @@ enthält das Zeichen nicht mehr. Die Python-Tests sind grün.
   Bausteine kommen als reine Funktion in `web/lib/` (z. B. `seitenTitelEvent(e)`) mit Tests: kurz/lang, mehrtägig,
   Neuss/Ratingen, Versalien, Abkürzungen, `ende_offen`, abgesagt („Abgesagt: …“ vorn, F1).
 - **Lokale:** keine Änderung (E5).
-- **H1 der Filterseiten:** Guides-Stadtteilseiten (`/guides/clubs/stadtteil/altstadt` → H1 „Clubs in der Altstadt“,
-  heute nur „Clubs“). Nur die H1 ändert sich, nicht die Gestaltung.
-- **Nicht ändern:** Open-Graph- und Social-Titel. Sie bleiben beim kurzen Titel, weil Social-Folien eigene Texte haben.
+- ~~H1 der Filterseiten~~ entfällt: Die Guide-Stadtteilseiten haben schon „Clubs in der Altstadt“ als H1 und Titel
+  (`web/components/guide-stadtteil.tsx`, Cursor-Befund 7).
+- **Nicht ändern:** Open-Graph- und Twitter-Titel. Sie bleiben beim kurzen Titel, `seitenMetadaten` wird dafür um einen
+  getrennten Social-Titel ergänzt (E3, Cursor-Befund 9).
+- **Schalter:** `TITEL_VORLAGE_NEU` in `web/lib/schalter.ts` wird mit diesem Schritt neu angelegt (an). Aus heißt: der
+  bisherige Titel `anzeigeTitel`.
 
 **Abnahme:**
 - vitest grün.
-- Stichprobe von 20 Seiten je Typ live: Titel nach Vorlage, höchstens etwa 60 Zeichen ohne Marke, kein doppeltes „Düsseldorf“.
+- Stichprobe von 20 Eventseiten live, darunter mehrtägig, `ende_offen`, abgesagt, Online, Neuss/Ratingen, Versalien:
+  Titel nach Vorlage, höchstens etwa 60 Zeichen ohne Marke, kein doppelter Ort, `og:title` unverändert kurz.
 - Nach 14 Tagen: CTR der Eventseiten auf Position 1–10 im Vergleich zu den 28 Tagen vor dem Deploy (ohne Tracker-Anfragen).
+
+**Rückweg:** Schalter `TITEL_VORLAGE_NEU` aus + Deploy.
 
 ### Schritt 3 – `/heute`, `/morgen`, `/wochenende` (Befund 6)
 
 - Titel und H1 nach E6. Der Tages-Satz (`Tagesplaner`) wird erweitert um Anzahl, Höhepunkte (vorhandene Bekanntheit/Score)
   und den Hinweis auf „heute Abend“ und „kostenlos“ (Sprungmarken auf vorhandene Filter, keine neuen Adressen).
-- `generateMetadata` liest den Tag aus dem gecachten Pool. Zu prüfen ist das Zusammenspiel mit `cacheComponents` und dem
-  Revalidierungstakt: Der Titel darf nach Mitternacht höchstens so lange alt sein wie die Liste selbst.
+- Cache-Regel nach E6: ein gemeinsamer Pool für Titel, Unterzeile und Liste, kein eigenes `cacheLife`.
 
-**Abnahme:** Live zeigt der Titel den richtigen Wochentag (Test kurz nach Mitternacht). Die Liste ist unverändert.
+**Abnahme:** Kurz nach Mitternacht und eine Stunde danach live geprüft: Titel, Unterzeile und Liste zeigen jeweils
+denselben Tag, nach spätestens einer Stunde den neuen. Die Liste ist sonst unverändert.
+**Rückweg:** Revert des Commits; `/heute` hat dann wieder das feste `metadata`.
 Nach 4 Wochen: Position der Anfragen „heute / veranstaltung heute / was ist los“ (Basis: Ø-Position 42).
 
 ### Schritt 4 – Vergangene Eventseiten führen weiter (Befund 1, Teil)
@@ -167,7 +231,10 @@ Nach 4 Wochen: Position der Anfragen „heute / veranstaltung heute / was ist lo
   oder „Demnächst im zakk: …“.
 - Gilt bis zum `noindex` nach 30 Tagen (unverändert).
 
-**Abnahme:** Drei Fälle live: Reihe mit nächstem Termin, Ort mit nächstem Termin, keins von beiden. Tests für die Auswahl.
+**Abnahme:** Drei Fälle live, jeweils mit Termin innerhalb der 60 Tage des geladenen Pools: Reihe mit nächstem Termin,
+Ort mit nächstem Termin, keins von beiden. Tests für die Auswahl, auch für „Reihentermin erst nach Tag 60“ und „nächster
+Termin abgesagt“.
+**Rückweg:** Revert; der Hinweis verlinkt dann wieder nur `/entdecken`.
 
 ### Schritt 5 – Interne Links auf kommende Events (Befund 1, Teil)
 
@@ -176,7 +243,13 @@ Nach 4 Wochen: Position der Anfragen „heute / veranstaltung heute / was ist lo
 - **Vorher prüfen:** Wie viele Guide-Lokale haben überhaupt kommende Events (Zuordnung Ort ↔ Lokal)? Unter etwa 20
   lohnt der Schritt nicht. Er entfällt dann und wird in der Historie vermerkt.
 
-**Abnahme:** Stichprobe live. Die Seiten bleiben schnell (TTFB wie vorher).
+- **Cache:** Die Guide-Detailseiten gehören zu Gruppe 2 von Etappe B im Plan Crawl-Geschwindigkeit (E13). Wird
+  Etappe B vorher umgesetzt, liegen diese Seiten im Seitenspeicher. Der Block braucht dann den Sammel-Tag `events` und die
+  dort festgelegte Regel für gespeicherte Seiten, sonst zeigt er veraltete Termine (Cursor-Befund 5). Siehe Abschnitt 6.
+
+**Abnahme:** Stichprobe live. Die Seiten bleiben schnell (TTFB wie vorher). Nach einer Event-Änderung im Admin zeigt der
+Block den neuen Stand.
+**Rückweg:** Revert; die Seiten sind dann wie vorher.
 
 ### Schritt 6 – Sammelabschnitte für wiederkehrende Formate (Befund 5)
 
@@ -197,6 +270,7 @@ Gebaut wird erst nach Freigabe des Teilplans durch den Auftraggeber und nach Cur
 
 **Abnahme:** Abschnitte live, interne Links vorhanden. Nach 4 Wochen: Position für „nachtwächter… düsseldorf“
 (Basis: 25–60, bis zu 21 Seiten) und Zahl der Seiten, die Google je Anfrage probiert.
+**Rückweg:** Legt der Teilplan 6a fest (voraussichtlich Revert oder Schalter je Abschnitt).
 
 ### Schritt 7 – `/ausblick` verschlanken (Befund 9)
 
@@ -205,6 +279,7 @@ Gebaut wird erst nach Freigabe des Teilplans durch den Auftraggeber und nach Cur
 - Danach die Startseite (460 KB) und `/heute` (310 KB) mit derselben Messung prüfen, nur bei klarem Gewinn mit umsetzen.
 
 **Abnahme:** `/ausblick` unter 500 KB HTML (ungezippt). Filter und Highlights funktionieren unverändert. vitest grün.
+**Rückweg:** Revert; die Seite ist dann wieder groß, aber funktionsgleich.
 
 ### Schritt 8 – Wiederholung am 10.01.2027
 
@@ -225,17 +300,23 @@ Sitemap-Fork abzustimmen, dem `tools/statistik.py` gehört.
 3. **Schritt 2** zuerst im Code: größter Hebel, wenig Risiko.
 4. **Schritt 3**, danach **4**.
 5. **Schritt 6** nach Freigabe von F4.
-6. **Schritt 5** nur nach der Zählung.
+6. **Schritt 5** nur nach der Zählung. Und entweder **vor** Etappe B des Plans Crawl-Geschwindigkeit, oder danach mit den
+   Cache-Tags der Guide-Details (Sammel-Tag `events`); das wird vor dem Bau mit dem Sitemap-Fork abgestimmt.
 7. **Schritt 7** nach F5.
 8. **Schritt 8** am 10.01.2027, unabhängig vom Stand.
 
 Schritt 2 sollte nicht in denselben Tagen live gehen wie große Änderungen aus dem Plan Crawl-Geschwindigkeit, damit Effekte zuzuordnen sind (E1).
+Schritt 1 hat eine feste Reihenfolge in sich: Code, dann SQL, dann Dubletten-Nachlauf.
 
 ## 7. Risiken
 
 - **Titeländerungen:** Google schreibt Titel teils selbst um. Kurzfristig können Positionen schwanken. Gegenmittel:
-  Messung nach 14 Tagen. Rückweg: alte Vorlage per Schalter `TITEL_VORLAGE_NEU` in `web/lib/schalter.ts`.
-- **Datum im Titel von `/heute`:** Ein veralteter Titel nach Mitternacht wirkt unseriös. Deshalb der Test in Schritt 3.
+  Messung nach 14 Tagen. Rückweg: alte Vorlage per Schalter `TITEL_VORLAGE_NEU` in `web/lib/schalter.ts` (neu in
+Schritt 2).
+- **Datum im Titel von `/heute`:** Ein veralteter Titel nach Mitternacht wirkt unseriös. Deshalb die gemeinsame
+  Cache-Regel (E6) und der Test in Schritt 3.
+- **Versalien:** Absichtlich groß geschriebene Bandnamen werden im Seitentitel umgeschrieben (E4, hingenommen; Liste
+  ergänzbar).
 - **Sammelabschnitte:** Eigener Text ist Redaktionsarbeit. Ohne Text bringt der Abschnitt wenig. Der Umfang je Format
   ist klein zu halten (2–3 Sätze).
 - **Bestandskorrektur der Titel (Schritt 1):** Kann Dubletten sichtbar machen. Deshalb der Nachlauf.
@@ -247,6 +328,11 @@ Schritt 2 sollte nicht in denselben Tagen live gehen wie große Änderungen aus 
 - 29.12.2026: F1 beantwortet: kein „Düsseldorf“ in Titeln. E5 auf „unverändert“ gesetzt, E3 ohne Stadt.
 - 29.12.2026: F1b–F6 beantwortet (Abschnitt 4). E10 neu (Saison-Adressen). Schritt 6 mit vorgeschaltetem Teilplan und
   Mockups (6a). F6 an den Magazin-Fork weitergegeben. Weihnachtsmärkte geprüft, die Regel ist dort schon erfüllt.
+- 29.12.2026: Cursor-Prüfung des Plans (Stand 6a62f47, „freigabefähig: nein“, 9 Befunde) eingearbeitet:
+  E3 Sonderfälle (ende_offen, Jahr, abgesagt, Ort doppelt, Online, Social-Titel getrennt); E4 Regeln neu (wortweise,
+  Trenner, Liste, römische Zahlen); E6 gemeinsamer Pool ohne eigenes cacheLife; Schritt 1 alle Normalisierer, feste
+  Reihenfolge Code → SQL (Titel + Beschreibung) → `pipeline.dubletten_sql`; Abhängigkeit Schritt 5 ↔ Etappe B; E7 an den
+  geladenen Pool gebunden; H1-Punkt in Schritt 2 gestrichen; E10 präzisiert; Rückweg je Schritt. Nachprüfung: Anhang B.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
@@ -272,4 +358,27 @@ Prüffragen:
 6. E10: Stimmt die Aussage, dass Weihnachtsmarkt-Seiten nach der Saison erreichbar, in der Sitemap und indexierbar
    bleiben (Schalter, istIndexierbar, aktuelleSaison, sitemap-gruppen.ts)?
 7. Fehlen Abnahmekriterien, Risiken oder ein Rückweg je Schritt?
+```
+
+## Anhang B – Nachprüfauftrag für Cursor (nach Befunden 1–9)
+
+```
+Prüfe im Repo YannickFetsch89/dda (Worktree wizardly-panini-3df358, Branch claude/reihen-jsonld, nur lokal) die
+überarbeitete Fassung von docs/plan-search-console-befunde-2026-12-29.md. Deine erste Prüfung (Stand 6a62f47,
+„freigabefähig: nein“) hatte 9 Befunde; die Einarbeitung steht im Plan in der Historie (letzter Eintrag 29.12.).
+Antworte auf Deutsch, Befunde nach Schwere (hoch/mittel/niedrig), am Ende „freigabefähig: ja/nein“.
+
+Prüffragen:
+1. Sind die Befunde 1–9 vollständig und sachlich richtig eingearbeitet (E3, E4, E6, E7, E10, Schritte 1–7, Abschnitte 6
+   und 7)? Wo nicht, was fehlt?
+2. E3: Ist die Jahresregel (Jahr, wenn nicht im Jahr des Pool-Tags) mit dem 14-Tage-Profil der Eventseite vertretbar?
+   Ist „Ort enthalten“ (klein, ohne Satzzeichen/Umlaute, auch mitten im Titel) eindeutig genug, oder entstehen
+   Fehlgriffe bei kurzen Ortsnamen (z. B. „zakk“, „KIT“, „FFT“)?
+3. E4: Sind die Regeln widerspruchsfrei (Schwelle „keine Kleinbuchstaben und ≥ 5 Buchstaben“ vs. Einwort-Titel wie
+   „KISS“; Wörter mit Ziffer, Punkt, Schrägstrich; römische Zahlen bis XX, z. B. „MIX“ oder „XL“ fälschlich als Zahl)?
+4. E6: Reicht „gleicher eventPoolLaden, kein eigenes cacheLife“, damit generateMetadata unter cacheComponents nicht
+   länger gecacht wird als die Liste? Gibt es eine Stelle, an der /heute ein anderes Profil erbt?
+5. Schritt 1: Ist die Reihenfolge Code → SQL (Titel + Beschreibung) → python -m pipeline.dubletten_sql richtig und
+   vollständig? Fehlt ein weiterer Normalisierer mit [a-z0-9]+-Muster?
+6. Hat jetzt jeder Schritt einen Rückweg und eine prüfbare Abnahme?
 ```
