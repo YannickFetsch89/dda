@@ -1,6 +1,7 @@
 // Magazin: Daten laden (Plan 3.1, T10). Öffentliche Seiten lesen mit dem anon-Schlüssel über die View
 // magazin_oeffentlich (nur veröffentlichte Beiträge, nur öffentliche Spalten). Nur die Entwurfs-Vorschau liest mit dem
 // Service-Schlüssel (vorschauLaden, ohne Cache).
+import { fotoIntern } from "@/lib/foto-intern";
 import { cacheLife, cacheTag } from "next/cache";
 import { heuteBerlin } from "./datum";
 import { mitSpalten, normalisieren, type Zeile } from "./daten";
@@ -297,7 +298,7 @@ export async function orteFuerSlugs(slugs: string[]): Promise<MagazinOrt[]> {
       slug: o.slug,
       bild_url: o.bild_url ?? null,
       bild_attribution: o.bild_attribution ?? null,
-      extras: { foto_version: o.foto_version, bild_link: o.bild_link, google_foto: o.google_foto },
+      extras: { foto_version: o.foto_version, bild_link: o.bild_link, google_foto: fotoIntern(o.google_foto) },
     });
     const pfad = ortZiel(o.slug, o);
     // /ort-foto liefert nur für im Guide sichtbare Orte – ohne Ortsseite also kein Proxy-Bild (sonst kaputtes Bild)

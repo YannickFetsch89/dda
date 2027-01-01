@@ -48,6 +48,7 @@ from dotenv import load_dotenv
 load_dotenv(Path("web/.env.local"))
 load_dotenv()
 
+from scraper.orte.foto_abdruck import AbdruckFehler, abdruck_gueltig, eintrag_laden  # noqa: E402
 from scraper.orte.foto_kennung import foto_kennung  # noqa: E402
 from scraper.orte.ortsbilder import abrufen, umwandeln  # noqa: E402
 from scraper.orte.restaurant_bilder import ALLE, ERGEBNIS, TYPEN, VORSCHAU, auswaehlen, ist_inhaber, vorschau_speichern  # noqa: E402
@@ -383,15 +384,25 @@ def google_links_reparieren() -> int:
     return 0
 
 
+def google_eintrag(foto: dict) -> dict:
+    """Google-Foto laden und den Eintrag mit Abdruck bauen (Plan Fingerabdruck S2); RuntimeError, wenn es nicht lädt
+    (z. B. Name aus einer älteren Kandidaten-Datei schon abgelaufen)."""
+    try:
+        with httpx.Client(timeout=30) as c:
+            return eintrag_laden(c, os.environ["GOOGLE_PLACES_API_KEY"], foto)
+    except (AbdruckFehler, ValueError):
+        raise RuntimeError("Google-Foto lädt gerade nicht, bitte neu laden oder ein anderes wählen") from None
+
+
 def bild_daten(k: dict) -> dict:
     if k["quelle"] == "website":
         seite = k.get("seite") or ""
         return {"art": "eigen", "bild_url": k["url"], "nachweis": (k.get("nachweis") or "")[:200],
                 "link": seite if seite.startswith("https://") else None}
-    autor_url = k.get("autor_url") if (k.get("autor_url") or "").startswith("https://") else None
-    # kennung immer mitschreiben (auch leer, ältere Kandidaten-Dateien haben keine) – nie eine alte stehen lassen
-    return {"art": "google", "google_foto": {"name": k["google_foto"], "kennung": k.get("kennung"), "breite": k.get("breite"), "hoehe": k.get("hoehe"),
-                                             "autor": k.get("autor"), "autor_url": autor_url}, "nachweis": (k.get("autor") or "")[:200]}
+    # Eintrag immer neu gebaut (Kennung auch leer, nie eine alte stehen lassen), mit name_datum und Abdruck
+    foto = {"name": k["google_foto"], "kennung": k.get("kennung"), "breite": k.get("breite"), "hoehe": k.get("hoehe"),
+            "autor": k.get("autor"), "autor_url": k.get("autor_url")}
+    return {"art": "google", "google_foto": google_eintrag(foto), "nachweis": (k.get("autor") or "")[:200]}
 
 
 def ort_speichern(client, e: dict, wahl: dict, bisher: dict | None) -> str:
@@ -420,6 +431,9 @@ def ort_speichern(client, e: dict, wahl: dict, bisher: dict | None) -> str:
                     extras.pop(f, None)
                 else:
                     extras[f] = alt[f]
+            gf = extras.get("google_foto")
+            if isinstance(gf, dict) and gf.get("name") and not abdruck_gueltig(gf.get("abdruck")):
+                extras["google_foto"] = google_eintrag(gf)   # früherer Stand ohne Abdruck → neu bauen
             vormerkung_loeschen(e["id"], "titel")
         else:
             kt = link_kandidat(wahl["tl"], e) if t == "link" else k[t]

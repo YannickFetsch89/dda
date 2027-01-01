@@ -1,6 +1,7 @@
 // Admin-Bereich – Orte-Liste mit Suche und Filtern (Plan Admin-Dashboard 4.7, Stufe 3a). Liest mit dem Admin-Token;
 // die Policy orte_admin_lesen zeigt Admins auch inaktive Orte. extras nur in Teilen (dort liegen auch große
 // Google-Rohdaten, siehe lib/orte.ts).
+import { fotoIntern } from "@/lib/foto-intern";
 import { fotoMarkierungen, instagramKandidaten, instagramOffen, OHNE_TEXT_FILTER, ORT_FILTER, istOrtTyp, ortHatText, ortWert, type OrtFilter } from "@/lib/admin/orte";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
         zweit_name,
         bild_url: rest.bild_url,
       });
+      rest.google_foto = fotoIntern(rest.google_foto);   // Abdruck bleibt intern (N9)
       return { ...rest, hat_text: ortHatText(rest.typ, hat_text, sp_text), wert: ortWert(rest), foto_neu: fotos.offen, foto_erledigt: fotos.erledigt, instagram_offen: instagramOffen(rest.instagram, ig_kandidaten),
         // Instagram-Spalte der Liste: Vorschläge nur, solange kein Handle gesetzt ist
         ig_kandidaten: instagramOffen(rest.instagram, ig_kandidaten) ? instagramKandidaten(ig_kandidaten) : [] };

@@ -19,7 +19,7 @@ import { stadtteilName } from "@/lib/stadtteile";
 import { symbolbild } from "@/lib/symbolbild";
 import { eventBildUrl } from "@/lib/bilder";
 import { anzeigeTitel, termineAmTag, terminSchluessel } from "@/lib/termine";
-import { istAbgelaufen, kommendeEmpfehlungen, ortSchluessel } from "@/lib/abgelaufen";
+import { istAbgelaufen, kommendeEmpfehlungen, naechsterTermin, ortSchluessel } from "@/lib/abgelaufen";
 import { eventJsonLd, jsonLdText } from "@/lib/json-ld";
 import { AbgelaufenHinweis } from "@/components/abgelaufen-hinweis";
 import { BeschreibungText } from "@/components/beschreibung-text";
@@ -121,6 +121,8 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
   // Abgelaufen: Seite bleibt (HTTP 200, indexierbar), zeigt aber einen Hinweis und kommende Events
   const abgelaufen = istAbgelaufen(e, heute);
   const empfehlungen = abgelaufen ? kommendeEmpfehlungen(e, pool.events, heute) : [];
+  // Nächster Termin derselben Reihe oder am selben Ort für den Hinweis (Plan Search-Console-Befunde, Schritt 4, E7)
+  const naechster = abgelaufen ? naechsterTermin(e, pool.events, heute) : null;
   // „Weitere Events an diesem Ort“ nur, wenn die Suche dort auch kommende Events findet (keine leere Seite)
   const ortHatMehr =
     !!ortSchluessel(e.ort) &&
@@ -199,7 +201,7 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
           <div style={{ display: "flex", flexDirection: "column", gap: 28, minWidth: 0 }}>
             <header>
               <Krumen teile={krumen} />
-              <AbgelaufenHinweis abgelaufen={abgelaufen} />
+              <AbgelaufenHinweis abgelaufen={abgelaufen} naechster={naechster} heute={heute} />
               {abgelaufen && (kategoriePfad(e.kategorie) || stadtteilPfad(e.stadtteil)) && (
                 <p className="abgelaufen-links">
                   {kategoriePfad(e.kategorie) && (

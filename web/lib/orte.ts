@@ -1,5 +1,6 @@
 // Datenzugriff für Orte (Restaurants, Cafés etc.)
 // Analog zu daten.ts – cached per "use cache" und cacheLife.
+import { extrasIntern } from "@/lib/foto-intern";
 import { cacheLife, cacheTag } from "next/cache";
 import { leseClient } from "./supabase-server";
 import { lokalesBild } from "./bilder";
@@ -92,9 +93,10 @@ export function tagsAufbereiten(tags: string[], extras: Record<string, unknown>)
 }
 
 export function normalisieren(z: Zeile): DddOrt {
-  const extras: Record<string, unknown> = Object.fromEntries(
+  // Abdruck und name_datum der Google-Fotos bleiben intern (lib/foto-intern.ts, Plan Fingerabdruck N9)
+  const extras: Record<string, unknown> = extrasIntern(Object.fromEntries(
     EXTRAS_FELDER.map((k) => [k, z[`x_${k}`]]).filter(([, v]) => v !== null && v !== undefined),
-  );
+  ));
   const tags = Array.isArray(z.tags) ? z.tags.filter((t): t is string => typeof t === "string") : [];
   return {
     id: String(z.id),

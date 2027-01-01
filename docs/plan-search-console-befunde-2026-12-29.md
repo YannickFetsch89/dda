@@ -418,6 +418,18 @@ Schritt 2).
   Zusätzlich auf Wunsch des Auftraggebers: In der Höhepunkte-Zeile werden Titel in Großbuchstaben wie nach E4 in normale
   Schreibweise gebracht (`hoehepunktName`). Am selben Tag ging Etappe A2 des Crawl-Plans live (13:10). Die Wirkung von
   Schritt 3 ist über die Anfragen „heute“, „morgen“ und „wochenende“ getrennt messbar.
+- 29.12.2026: **Schritt 4 live**. Vergangene Eventseiten führen zum nächsten Termin derselben Reihe, sonst zum nächsten
+  Event am selben Ort, sonst zu /entdecken (`naechsterTermin`, nur im geladenen 60-Tage-Pool). Cursor
+  `docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md`: ein Befund mittel und zwei niedrig, eingearbeitet. Treffpunkte
+  gelten nur bei gleichem Treffpunkt, Ausweichorte („nicht im zakk“) nie als derselbe Ort; Datum wie auf den Karten.
+  Nachprüfung „pushfähig: ja“.
+- 01.01.2027: **Schritt 7 live**, Weg 1 „nur kürzen“ (Entscheidung des Auftraggebers 01.01.: optisch nichts ändern).
+  Die Karten der Liste gehen als fertige Daten an eine Client-Liste (`kartenDaten`, `KarteAnsicht`,
+  `components/ausblick-liste.tsx`). Die Kategoriefarben an Bild und Schild stehen als Klasse `kat-<slug>` statt inline.
+  `/ausblick` 1,46 MB → 804 KB (−45 %), Startseite 439 → 405 KB. **Abweichung von der Abnahme:** „unter 500 KB“ ist mit
+  Weg 1 nicht erreichbar, weil das sichtbare HTML aller 453 Karten bleibt. Nachladen späterer Monate (Weg 2) nur, wenn
+  sich das nach dem 10.01. als nötig zeigt. Cursor `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`: keine
+  Befunde, „pushfähig: ja“.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 

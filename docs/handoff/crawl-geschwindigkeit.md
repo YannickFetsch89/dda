@@ -26,8 +26,13 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
    Wiederherstellen, `zuordnung_loesen`, Magazin-Korrektur. Braucht den Auftraggeber.
 2. **Neustart ohne Deploy** (LV8): vorher eine Seite `HIT`, nach „Website wird gestartet“ erneut abrufen; Website-Log
    auf „`.rsc` … nicht geschrieben“ und „Seiten-Speicher: … übernommen“ (LV6) prüfen.
-3. **Erster Aufräumlauf im Website-Log ansehen** (Etappe A2): beim nächsten Deploy oder per Diagnose-Job die Zeilen
-   „Seiten-Speicher aufgeräumt: …“ lesen; nach einer Woche Größe des aktiven Ordners im Deploy-Log (Ziel unter 2 GB).
+3. **Aufräumen beobachten** (Etappe A2): erster Lauf am 29.12. ≈ 13:24 im Log (0 gelöscht, 37 bleiben). Die
+   Diagnose (`diagnose.yml`) zeigt die letzten zehn „Seiten-Speicher“-Zeilen. Nach einer Woche ohne Deploy Größe des
+   aktiven Ordners im Deploy-Log ansehen (Ziel unter 2 GB).
+3a. **Pool-Zeitüberschreitungen der Datenbank** (29.12.): gelegentlich „statement timeout“ beim Laden des Event-Pools
+   (1.708 Zeilen im ganzen Log, drei Lade-Warnungen zwischen 13:09 und 14:05). E16 fängt es ab. Untersucht 29.12.: erste
+   Pool-Abfrage nach einer Pause ≈ 2 s (Zeitgrenze `anon` 3 s), warm 0,2–0,3 s; Last von außen reißt die Grenze.
+   Vorschlag in der Plan-Historie (zweiter Versuch, Uhrzeit in Warnzeilen, Diagnose je Start); Entscheidung offen.
    Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
 4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
    nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.

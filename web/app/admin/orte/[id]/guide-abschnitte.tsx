@@ -7,6 +7,7 @@ import {
   clubStand,
   codeBestaetigbar,
   fokusAusKlick,
+  placeIdVon,
   PRUEF_CODE_TEXT,
   spielplatzFreischaltbar,
   spielplatzSperren,
@@ -65,7 +66,7 @@ export function BildAbschnitt({ o, ausfuehren, laeuft }: { o: GuideOrt; ausfuehr
   const [eigene, setEigene] = useState<string[] | null>(null);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const bild = aktuellesBild(o);
-  const googleErlaubt = o.typ !== "spielstaette" && !!o.google_place_id;
+  const googleErlaubt = o.typ !== "spielstaette" && !!placeIdVon(o);   // auch Place-ID in extras.spielplatz (M6)
   const markierungen = fotoMarkierungen({ markierung: o.foto_neu_waehlen, titel_name: o.google_foto?.name, zweit_name: o.zweit_name, bild_url: o.bild_url }).offen;
   const personenHinweis =
     o.typ === "spielplatz" ? "Nur Fotos ohne erkennbare Personen (Kinder!)." : o.typ === "weihnachtsmarkt" ? "Nur Fotos ohne erkennbare Gesichter (W4)." : null;
