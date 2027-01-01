@@ -19,7 +19,7 @@ import { jsonLdText } from "@/lib/json-ld";
 import { lokalesBild, ortBildFokus, sichereUrl, slugDekodieren } from "@/lib/orte";
 import { ROBOTS_INDEX, seitenAlternates } from "@/lib/seo";
 import {
-  ORTE_BASIS, artInfo, artVon, entfernung, indexierbar, ortSeitePfad, profil, saalEvents, stadtVon,
+  ORTE_BASIS, artInfo, artVon, entfernung, indexierbar, ortSeitePfad, profil, programmTeilen, saalEvents, stadtVon,
 } from "@/lib/spielstaetten";
 import {
   kinderVon, ortZeileAbfragen, programmLaden, spielstaetteLaden, spielstaettenLaden, type Spielstaette,
@@ -143,13 +143,11 @@ async function Programm({ stand, searchParams }: { stand: Stand; searchParams: P
     );
   }
   const events = eigeneEvents(stand, programm.events, saal);
-  const laeufer = events.filter((e) => e.datum_bis && e.datum_bis > e.datum);
-  const alleTermine = events.filter((e) => !(e.datum_bis && e.datum_bis > e.datum));
   // Nahe Termine wie bisher (höchstens 60 Karten), alles hinter Tag 60 eingeklappt als „Ausblick“, nach Monaten
-  // (Plan Quellen-Ausbau 6.1) – die Kappung auf 60 verschluckt den Ausblick nicht
+  // (Plan Quellen-Ausbau 6.1) – die Kappung auf 60 verschluckt den Ausblick nicht. Laufzeiten: begonnene unter „Läuft
+  // gerade“, kommende bis Tag 60 unter „Eröffnet bald“, spätere im Ausblick (programmTeilen)
   const grenze = plusTage(programm.heute, 60);
-  const termine = alleTermine.filter((e) => e.datum <= grenze);
-  const ausblick = alleTermine.filter((e) => e.datum > grenze);
+  const { laufend: laeufer, bald, termine, ausblick } = programmTeilen(events, programm.heute, grenze);
   const pfad = ortSeitePfad(stand.ort.slug);
   return (
     <section className="gd-abschnitt" id="programm">
@@ -176,12 +174,20 @@ async function Programm({ stand, searchParams }: { stand: Stand; searchParams: P
           </div>
         </>
       )}
+      {bald.length > 0 && (
+        <>
+          <h3 className="os-unterkopf">Eröffnet bald</h3>
+          <div className="raster" role="list">
+            {bald.map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
+          </div>
+        </>
+      )}
       {termine.length > 0 ? (
         <div className="raster" role="list">
           {termine.slice(0, 60).map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
         </div>
       ) : (
-        !laeufer.length && <p className="muted">Gerade keine kommenden Termine in unserem Kalender.</p>
+        !laeufer.length && !bald.length && <p className="muted">Gerade keine kommenden Termine in unserem Kalender.</p>
       )}
       {termine.length > 60 && <p className="muted">… und {termine.length - 60} weitere Termine in den nächsten 60 Tagen.</p>}
       {ausblick.length > 0 && (

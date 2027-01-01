@@ -142,6 +142,23 @@ export function buchstabe(name: string): string {
  * alle, oder nach Saal-Filter (`saal` = Saal-ID, „haus“ = Events ohne erkennbaren Saal, d. h. mit der Haus-ID).
  * Events eines Saals erscheinen nie auf einem anderen Haus: das Programm enthält nur Haus- und Kinder-IDs.
  */
+/**
+ * Programm einer Ortsseite aufteilen: „Läuft gerade“ (Laufzeit, schon begonnen), „Eröffnet bald“ (Laufzeit, beginnt bis
+ * `grenze`), Termine bis `grenze`, danach Ausblick. Eine Laufzeit nach `grenze` landet im Ausblick nach ihrem Beginn.
+ * Vorher stand jede Laufzeit unter „Läuft gerade“, auch „Diary“ mit Beginn 16.02. (Abnahme Häuser-Plan 2, 01.01.2027).
+ */
+export function programmTeilen<T extends { datum: string; datum_bis: string | null }>(events: T[], heute: string, grenze: string): {
+  laufend: T[]; bald: T[]; termine: T[]; ausblick: T[];
+} {
+  const istLaufzeit = (e: T) => !!e.datum_bis && e.datum_bis > e.datum;
+  return {
+    laufend: events.filter((e) => istLaufzeit(e) && e.datum <= heute),
+    bald: events.filter((e) => istLaufzeit(e) && e.datum > heute && e.datum <= grenze),
+    termine: events.filter((e) => !istLaufzeit(e) && e.datum <= grenze),
+    ausblick: events.filter((e) => e.datum > grenze),
+  };
+}
+
 export function saalEvents(ort: { id: string; parentId: string | null }, events: DddEvent[], saal: string | null): DddEvent[] {
   if (ort.parentId || saal === "haus") return events.filter((e) => e.ort_id === ort.id);
   if (saal) return events.filter((e) => e.ort_id === saal);
