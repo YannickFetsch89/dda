@@ -1142,7 +1142,7 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 - Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
   vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
-## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, nicht freigegeben)
+## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10 und AH1–AH6, nicht freigegeben)
 
 **Anlass:** Stufe 1 (Abschnitt 11) ist nicht abgenommen (Historie 01.01.2027 „Index angelegt, Prüfskript nachher“):
 `events_datum_bis_idx` steht, aber für die erste Seite (`limit 1000 offset 0`) und im generischen Plan wählt der Planer
@@ -1183,8 +1183,9 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
   **Der Versatz (`range`) beginnt in jedem Teil bei 0** und wächst je Teil um 1.000; nur die Seitennummer in den
   Log-Zeilen zählt über beide Teile fort (AG1). Gemeinsam für beide Teile: dieselbe Spaltenwahl samt Rückfallregel
   (`variante` bleibt über die Teile erhalten), ein gemeinsames Budget für den zweiten Versuch (E22: höchstens einer je
-  Pool-Aufruf), **höchstens 21 Anfragen je Aufruf** über beide Teile (heute 20 Seiten; die Teilung braucht höchstens
-  eine Anfrage mehr, AG10). Die Log-Zeilen bleiben im Wortlaut, den `diagnose.yml` zählt („`<Name>`: Zeitüberschreitung
+  Pool-Aufruf), **höchstens 21 Seiten je Aufruf** über beide Teile (heute 20; die Teilung braucht höchstens eine
+  Seite mehr, AG10). Spalten-Rückfall und zweiter Versuch holen dieselbe Seite erneut und zählen wie heute nicht als
+  weitere Seite (AH5). Die Log-Zeilen bleiben im Wortlaut, den `diagnose.yml` zählt („`<Name>`: Zeitüberschreitung
   bei Seite n“, „zweiter Versuch erfolgreich“). Der Fernpool (`fern = true`) hat schon eine untere Grenze
   (`datum >= heute`) und bleibt unverändert. Ein Request mehr je Pool (L), dafür liest keine Seite mehr die
   Vergangenheit.
@@ -1192,7 +1193,7 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
   gleich geteilt – L′ `abgelehnt = false and ort_id is not null and datum < heute and datum_bis >= heute`, K′
   `abgelehnt = false and ort_id is not null and datum >= heute` (ohne Obergrenze wie heute, AG6) –, Sortierung beider
   Teile `datum, id` statt `id` (die Funktion zählt nur je Ort, die Reihenfolge dient allein dem stabilen Blättern).
-  Versatz je Teil ab 0, höchstens 50 Anfragen über L′ und K′ zusammen, Seitengröße 1.000 wie heute (AG7).
+  Versatz je Teil ab 0, höchstens 50 Seiten über L′ und K′ zusammen, Seitengröße 1.000 wie heute (AG7).
   Fehlerbehandlung wie heute (ein Fehler → leere Zählung, kurzer Cache).
 - **E33 Nicht geändert:** `reihen.ts` (filtert auf `reihe_id`, eigener Index), `programmLaden` (`ort_id in (…)`),
   `vergangeneWochenendEvents` (Freitag als Grenze, 10 min Cache, wenige Aufrufe), Admin-Listen
@@ -1213,8 +1214,12 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
   - (b) Teil K fest: `datum >= heute and datum <= bis`, `offset 0` und `offset 2000`;
   - (c) generisch (AG2): L mit `datum < $1::date and datum_bis >= $1::date … limit $2 offset $3`; K mit
     `datum >= $1::date and datum <= $2::date … limit $3 offset $4`;
-  - (d) L′ und K′ (`select ort_id`, `ort_id is not null`) je fest (`offset 0`) und generisch (L′ wie L ohne
-    Obergrenze: `$1`, `limit $2`, `offset $3`; K′ `datum >= $1::date … limit $2 offset $3`) (AG4).
+  - (d) L′ und K′ (`select ort_id`, `ort_id is not null`) je fest (`offset 0`) und generisch (L′ `datum < $1::date
+    and datum_bis >= $1::date … limit $2 offset $3`; K′ `datum >= $1::date … limit $2 offset $3`) (AG4, AH6).
+  Annäherung an PostgREST (AH4): PostgREST bereitet jeden Filterwert als eigenen Parameter vor (auch `abgelehnt`
+  aus `.eq`, beide Datumswerte von L getrennt); das Skript nimmt wie in Stufe 1 ein `$n` je Datumswert, `abgelehnt =
+  false` und `ort_id is not null` als Text, `limit`/`offset` als Parameter. Diese Form hat in Stufe 1 den Weg der
+  Website gezeigt (gleicher Plan wie der feste Lauf mit `offset 0`).
   Jede feste Abfrage läuft zweimal hintereinander; gewertet wird der zweite Lauf (AG5), der erste steht zur Info
   daneben. Erst wenn die Pläne die Abnahme erfüllen, wird gebaut; ändert sich dabei nichts am Plan, ohne weitere
   Plan-Runde.
@@ -1234,17 +1239,23 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
    `pg_stat_statements` (neue Abfragetexte bekommen eigene Einträge).
 
 **Abnahme:**
-- Prüfskript: erste Zeile „anon“ / „false“ mit den vier Zählungen. Für alle Pläne gilt: **kein Zugriff auf `events`,
-  der Zeilen mit `datum < heute` außerhalb von Z_bis liest** – also kein `Seq Scan`, kein Index- oder Bitmap-Scan auf
-  `idx_events_datum` ohne untere Grenze, kein Scan über `events_pkey` mit Filter (AG3, AG4). Im Einzelnen (fest im
-  zweiten Lauf und generisch):
-  - L und L′: Zugriff über `events_datum_bis_idx`; gelesene Zeilen ≤ Z_bis + 10 % (AG5).
-  - K: Zugriff über `idx_events_datum` (oder Bitmap darauf) mit **beiden** Grenzen im `Index Cond`/`Recheck Cond`;
-    gelesene Zeilen ≤ (Versatz + 1.000) + 10 %, höchstens Z_K + 10 %.
-  - K′: untere Grenze `datum >= heute`/`$1` im Zugriff; gelesene Zeilen ≤ Z_ab + 10 % (Obergrenze entfällt, AG4).
-  - Zeiten (zweiter Lauf) zur Info: erwartet L/L′ < 20 ms, K/K′ je Seite < 100 ms; über 300 ms → Befund in die
-    Historie, gebaut wird trotzdem nur, wenn die Zeilenregeln erfüllt sind und die Zeit erklärbar ist.
-  Verfehlt ein Plan eine Zeilenregel, wird nicht gebaut; Ergebnis in die Historie und neuer Vorschlag.
+- Prüfskript: erste Zeile „anon“ / „false“ mit den vier Zählungen. Für **alle** Pläne (fest und generisch) gilt:
+  **kein Zugriff auf `events`, der Zeilen mit `datum < heute` außerhalb von Z_bis liest** – also kein `Seq Scan`, kein
+  Index- oder Bitmap-Scan auf `idx_events_datum` ohne untere Grenze, kein Scan über `events_pkey` mit Filter (AG3,
+  AG4). Dazu je Teil:
+  - L und L′: Zugriff über `events_datum_bis_idx`.
+  - K: Zugriff über `idx_events_datum` (geordnet oder als Bitmap) mit **beiden** Grenzen im `Index Cond`/`Recheck
+    Cond`.
+  - K′: untere Grenze `datum >= heute`/`$1` im Zugriff (eine Obergrenze gibt es nicht, AG4).
+  **Zeilengrenzen nur für den zweiten Lauf der festen Abfragen** (der generische Plan hat keine Ist-Zeilen, AH1):
+  - L und L′: gelesene Zeilen ≤ Z_bis + 10 % (AG5).
+  - K (`offset 0` und `offset 2000`): gelesene Zeilen ≤ Z_K + 10 % (AH2: erlaubt den geordneten Scan, der den letzten
+    Tag der Seite nachliest, ebenso den Bitmap-Scan, der alle Treffer von K liest und danach sortiert).
+  - K′: gelesene Zeilen ≤ Z_ab + 10 %.
+  Der Bau hängt **allein** an diesen Zugriffs- und Zeilenregeln. Verfehlt ein Plan eine davon, wird nicht gebaut;
+  Ergebnis in die Historie und neuer Vorschlag. Zeiten des zweiten Laufs stehen nur zur Info (erwartet L/L′ < 20 ms,
+  K/K′ je Seite < 100 ms); über 300 ms wird als Befund in die Historie geschrieben, ohne den Bau aufzuhalten (AH3). Die
+  Zeitprüfung für den Betrieb ist die Messung von außen nach dem Deploy.
 - Tests: geteilter und alter Weg liefern am Beispielbestand dieselbe Liste in derselben Reihenfolge.
 - Von außen (die Zeitprüfung für den Betrieb): erste Seite nach Pause < 0,5 s, ganzer Pool < 1,5 s, 15 gleichzeitige
   Pools ohne Fehler, keiner über 3 s; `kommendeJeOrt` kalt < 0,5 s.
@@ -2261,6 +2272,8 @@ Prüfe:
 Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-plan-2027-01-01.md: je
 Befund AG1–AG10 „erledigt“ oder „offen“ mit Begründung, neue Befunde als AH1, … mit Schwere. Am Ende genau eine Zeile
 „Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+(Runde 2: Bericht nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-plan-2-2027-01-01.md, je Befund
+AH1–AH6, neue als AI1, ….)
 ```
 
 ## Historie
@@ -2939,3 +2952,9 @@ Befund AG1–AG10 „erledigt“ oder „offen“ mit Begründung, neue Befunde 
   L′/K′; AG7 50 Anfragen über L′/K′; AG8 Zahlen getrennt (Z_L 58, Z_bis 98), `laeuft_noch_filter` als Python-Hilfe,
   Policy-Verzicht an die Messung gebunden; AG9 Gleichheit bei unverändertem Bestand; AG10 höchstens 21 Anfragen je
   Pool. Nachprüfung Anhang AG.
+- **01.01.2027 – Cursor-Nachprüfung Plan Stufe 2** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-plan-2027-01-01.md`,
+  „Plan baubar: nein“; AG1–AG10 angekommen) eingearbeitet: AH1 Zeilengrenzen nur für den zweiten festen Lauf, generisch
+  Zugriffsweg und Grenzen im `Index Cond`; AH2 K-Grenze einheitlich Z_K + 10 % (geordneter Scan und Bitmap-Scan
+  zulässig); AH3 Bau allein an Zugriffs- und Zeilenregeln, Zeit über 300 ms nur Befund; AH4 Annäherung an die
+  PostgREST-Parameter festgehalten; AH5 „21 Seiten“, Rückfall und zweiter Versuch zählen nicht; AH6 `$1::date` in (d).
+  Zweite Nachprüfung: Anhang AG, Bericht nach `…-stufe2-plan-2-2027-01-01.md`.
