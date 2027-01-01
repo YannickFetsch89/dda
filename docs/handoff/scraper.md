@@ -144,7 +144,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
    **29.12. Häuser-Plan 2 Schritte 1–3 + Reihen-Bereinigung live** (Push d7eeb91, Deploy 52545251954 success).
-   Wirkt ab dem nächsten Scraper-Lauf (vermutlich 31.12.); danach Schritt 5 (Aufräum-SQL E3/E3b). Schritt 4:
+   Lauf 31.12. ausgewertet (Plan D9): alle 8 Hausausstellungen da; Schritt 5 SQL
+   `database/ausstellungen_haeuser_aufraeumen_2027-01-01.sql` (Taras-Kopien, Wachhaus #24 musik→kultur) geschrieben, nicht
+   ausgeführt. Nachfrage offen: Kategorisierung darf Laufzeit-Zeilen der Häuser umstellen (Wachhaus #24). Schritt 4:
    `database/ausstellungen_von_hand_2026-12-23.sql` (OSLM 4, LVR Entgrenzungen) ausgeführt 29.12. (5× ok), live geprüft.
    Wiedervorlage LVR „Entgrenzungen“ (Ende offen, datum_bis 31.12.2027): Ende Juni 2027.
    **29.12. Häuser-Plan 2 Bau gestartet:** Schritt 1 GHH auf dem Branch (Ausstellungsliste, Eröffnungen als Termine),
