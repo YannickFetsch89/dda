@@ -143,6 +143,10 @@ Stand 09.12.2026:
   nicht; danach lehnt sie Google-Bilder ohne Abdruck ab). Lokale Werkzeuge (Bild-Auswahlseite, Nachwahl,
   Spielplatz-Pflege, SQL-Erzeuger) laden das gewählte Foto jetzt einmal mit 400 px – braucht `GOOGLE_PLACES_API_KEY`.
   Schreibstellen-Test `tests/test_foto_schreibstellen.py` meldet jede neue, nicht eingeordnete Schreibstelle.
+- **Cursor-Prüfung S2** (`docs/cursor-pruefung-fingerabdruck-s2-2026-12-29.md`, „pushfähig: ja“, S2-1–S2-4 niedrig)
+  am 01.01.2027 eingearbeitet (Protokoll ohne Abdruck, Place-ID-Regel in Python gleich streng, Randtests,
+  Trockenlauf von `ort_nachladen.py` ohne Fotoabruf). Nächster Schritt laut Reihenfolge: S7 (vorher Sitemap-Sitzung
+  informieren).
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

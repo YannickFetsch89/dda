@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import time
 from datetime import date
 
@@ -170,14 +171,24 @@ def google_foto_namenswechsel(alt: dict, foto: dict, heute: date | None = None) 
     }
 
 
+PLACE_ID = re.compile(r"^[A-Za-z0-9_-]{10,300}$")
+
+
+def _place_id(wert) -> str | None:
+    wert = wert.strip() if isinstance(wert, str) else ""
+    return wert if PLACE_ID.fullmatch(wert) else None
+
+
 def place_id_von(ort: dict) -> str | None:
-    """Place-ID eines Ortes: Spalte google_place_id, sonst extras.spielplatz.google.place_id (Spielplätze)."""
-    pid = (ort or {}).get("google_place_id")
-    if isinstance(pid, str) and pid.strip():
-        return pid.strip()
-    sp = (((ort or {}).get("extras") or {}).get("spielplatz") or {}).get("google") or {}
-    pid = sp.get("place_id") if isinstance(sp, dict) else None
-    return pid.strip() if isinstance(pid, str) and pid.strip() else None
+    """Place-ID eines Ortes: Spalte google_place_id, sonst extras.spielplatz.google.place_id (Spielplätze).
+    Gleiche Regel wie placeIdVon in web/lib/admin/guides.ts: nur Werte nach PLACE_ID, eine ungültige Spalte fällt auf
+    die Spielplatz-ID zurück."""
+    spalte = _place_id((ort or {}).get("google_place_id"))
+    if spalte:
+        return spalte
+    sp = ((ort or {}).get("extras") or {}).get("spielplatz")
+    google = sp.get("google") if isinstance(sp, dict) else None
+    return _place_id(google.get("place_id")) if isinstance(google, dict) else None
 
 
 def bild_laden(c: httpx.Client, key: str, name: str, versuche: int = 3) -> bytes | None:

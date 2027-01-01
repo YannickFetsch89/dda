@@ -180,5 +180,27 @@ class NamenswechselTest(unittest.TestCase):
             google_foto_namenswechsel(self.ALT, ohne)
 
 
+class PlaceIdTest(unittest.TestCase):
+    """Gleiche Regel wie placeIdVon in web/lib/admin/guides.ts (Cursor S2-2)."""
+
+    def test_spalte_vor_extras(self):
+        from scraper.orte.foto_abdruck import place_id_von
+        sp = {"spielplatz": {"google": {"place_id": "ChIJextras123"}}}
+        self.assertEqual(place_id_von({"google_place_id": "ChIJspalte123", "extras": sp}), "ChIJspalte123")
+        self.assertEqual(place_id_von({"google_place_id": None, "extras": sp}), "ChIJextras123")
+        self.assertEqual(place_id_von({"google_place_id": "  ", "extras": sp}), "ChIJextras123")
+
+    def test_ungueltig_oder_leer(self):
+        from scraper.orte.foto_abdruck import place_id_von
+        self.assertIsNone(place_id_von({}))
+        self.assertIsNone(place_id_von(None))
+        self.assertIsNone(place_id_von({"google_place_id": "kurz"}))
+        self.assertIsNone(place_id_von({"extras": {"spielplatz": {"google": {"place_id": "a/b"}}}}))
+        self.assertIsNone(place_id_von({"extras": {"spielplatz": "x"}}))
+        # ungültige Spalte fällt auf die Spielplatz-ID zurück (wie TypeScript)
+        self.assertEqual(place_id_von({"google_place_id": "a/b", "extras": {"spielplatz": {"google": {"place_id": "ChIJextras123"}}}}),
+                         "ChIJextras123")
+
+
 if __name__ == "__main__":
     unittest.main()

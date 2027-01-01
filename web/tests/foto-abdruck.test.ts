@@ -3,7 +3,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { ABRUF_BREITE, abdruckAbstand, abdruckAusRgb, abdruckGueltig, abdruckV2, abdruckVonGoogle, AbdruckFehler } from "@/lib/foto-abdruck";
-import { extrasIntern, fotoIntern } from "@/lib/foto-intern";
+import { extrasIntern, fotoIntern, tiefIntern } from "@/lib/foto-intern";
 
 // Tor-Test (Plan Fingerabdruck, S1): TypeScript gegen die von Python erzeugten Abdrücke derselben Testbilder.
 const DATEN = path.resolve(__dirname, "../../tests/daten");
@@ -117,5 +117,19 @@ describe("fotoIntern / extrasIntern (N9)", () => {
     expect((x.bild_zweit as { nachweis: string }).nachweis).toBe("A");
     expect((x.bilder_weitere as unknown[])[1]).toEqual({ art: "eigen", bild_url: "/ort-bilder/x.webp" });
     expect(x.kueche).toBe("x");
+  });
+});
+
+describe("tiefIntern (Admin-Protokoll, Cursor S2-1)", () => {
+  it("bereinigt google_foto in jeder Tiefe, lässt Rest stehen", () => {
+    const g = { name: "places/A/photos/B", abdruck: { v: 2, hex: "a".repeat(64) }, name_datum: "2026-12-29" };
+    const x = tiefIntern({ vorher: { google_foto: g, bild_url: null }, p_bild: { art: "google", google_foto: g }, liste: [{ google_foto: g }], abdruck: "bleibt" }) as Record<string, unknown>;
+    const text = JSON.stringify(x);
+    expect(text).not.toContain("a".repeat(64));
+    expect(text).not.toContain("name_datum");
+    expect(text).toContain("places/A/photos/B");
+    expect(x.abdruck).toBe("bleibt");   // nur unter google_foto
+    expect(tiefIntern(null)).toBeNull();
+    expect(tiefIntern("x")).toBe("x");
   });
 });

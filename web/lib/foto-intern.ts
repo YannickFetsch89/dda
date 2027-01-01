@@ -26,3 +26,15 @@ export function extrasIntern(extras: Record<string, unknown>): Record<string, un
   if (Array.isArray(aus.bilder_weitere)) aus.bilder_weitere = aus.bilder_weitere.map((b) => bildIntern(b));
   return aus;
 }
+
+/**
+ * Beliebiger JSON-Wert (z. B. vorher/nachher im Admin-Protokoll): jedes Objekt unter einem Schlüssel google_foto wird
+ * bereinigt, egal wie tief (admin_ort_bild_setzen legt das ganze google_foto bzw. p_bild ab; Cursor S2-1).
+ */
+export function tiefIntern(wert: unknown): unknown {
+  if (Array.isArray(wert)) return wert.map((w) => tiefIntern(w));
+  if (!wert || typeof wert !== "object") return wert;
+  return Object.fromEntries(
+    Object.entries(wert as Record<string, unknown>).map(([k, v]) => [k, k === "google_foto" ? fotoIntern(tiefIntern(v)) : tiefIntern(v)]),
+  );
+}

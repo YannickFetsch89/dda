@@ -82,6 +82,14 @@ describe("POST aktion bild, art google", () => {
     expect(((await r.json()) as { fehler: string }).fehler).toBe("Foto lädt gerade nicht, bitte ein anderes wählen.");
     expect(z.rpcs).toEqual([]);
   });
+  it("ohne Schlüssel → 503, kein Abruf, nichts gespeichert", async () => {
+    delete process.env.GOOGLE_PLACES_API_KEY;
+    z.body = { aktion: "bild", bild: { art: "google", google_foto: { name: NAME } } };
+    const { POST } = await import("@/app/api/admin/orte/[id]/route");
+    expect((await POST(anfrage(), ctx(O1))).status).toBe(503);
+    expect(z.geladen).toEqual([]);
+    expect(z.rpcs).toEqual([]);
+  });
   it("ungültiger Foto-Name → 400 ohne Abruf", async () => {
     z.body = { aktion: "bild", bild: { art: "google", google_foto: { name: "https://x" } } };
     const { POST } = await import("@/app/api/admin/orte/[id]/route");

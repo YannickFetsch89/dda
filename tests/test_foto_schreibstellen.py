@@ -53,7 +53,10 @@ PY_NAMEN_MUTATION = {"scraper/spielplaetze/pflege.py": "def namen_erneuern_ort("
 TS_SCHREIBT = re.compile(r"\.(update|insert|upsert)\(|\.rpc\(")
 TS_SCHLUESSEL = re.compile(r"google_foto|bild_zweit|bilder_weitere")
 TS_SCHREIBER = {"web/app/api/admin/orte/[id]/route.ts": "abdruckVonGoogle("}
-TS_NUR_LESEN = {"web/lib/admin/cockpit.ts": "liest nur Namen für die Markierungs-Übersicht"}
+TS_NUR_LESEN = {
+    # .rpc( kommt dort für andere Zwecke vor; Fotos liest es nur als Namen (->>name)
+    "web/lib/admin/cockpit.ts": "liest nur Namen für die Markierungs-Übersicht",
+}
 
 SQL_DATUM = re.compile(r"_(\d{4}-\d{2}-\d{2})(?:_[a-z])?\.sql$")
 SQL_STICHTAG = "2026-12-29"
@@ -113,6 +116,8 @@ class TypeScriptSchreibstellenTest(unittest.TestCase):
                     gefunden.add(_rel(p))
         offen = gefunden - set(TS_SCHREIBER) - set(TS_NUR_LESEN)
         self.assertFalse(offen, f"Neue TS-Schreibstelle ohne Einordnung: {sorted(offen)}")
+        veraltet = (set(TS_SCHREIBER) | set(TS_NUR_LESEN)) - gefunden
+        self.assertFalse(veraltet, f"TS-Liste veraltet: {sorted(veraltet)}")
         for datei, aufruf in TS_SCHREIBER.items():
             with self.subTest(datei=datei):
                 self.assertIn(aufruf, (WURZEL / datei).read_text(encoding="utf-8"))

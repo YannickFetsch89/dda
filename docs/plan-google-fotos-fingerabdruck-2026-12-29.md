@@ -607,3 +607,9 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   - Schreibstellen-Test `tests/test_foto_schreibstellen.py`: Python/TypeScript/SQL je Datei eingeordnet (Baustein,
     Ausnahme mit Grund, nur lesen); roh gebaute Einträge verboten; ab dem 29.12. datierte SQL mit `google_foto` muss
     den Abdruck kennen. Ausnahmen bis S4: `google_fotos_erneuern.py`, `namen_erneuern_ort`.
+- 01.01.2027: Cursor-Prüfung S2 „pushfähig: ja“ (`docs/cursor-pruefung-fingerabdruck-s2-2026-12-29.md`), S2-1–S2-4
+  (niedrig) eingearbeitet: Admin-Protokoll gibt `abdruck`/`name_datum` unter `google_foto` nicht mehr an den Browser
+  (`tiefIntern`, gespeichert bleibt alles); `place_id_von` mit derselben Zeichenregel wie `placeIdVon` (ungültige
+  Spalte fällt auf die Spielplatz-ID zurück), mit Test; Weihnachtsmarkt-SQL-Erzeuger mit Ladefehler-Test, Admin-
+  Bildwahl mit 503-Test, Schreibstellen-Test meldet auch veraltete TypeScript-Einträge; `ort_nachladen.py --trocken`
+  lädt kein Foto mehr.

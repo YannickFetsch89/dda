@@ -284,6 +284,16 @@ class GoogleLaufTest(unittest.TestCase):
         self.assertIn("'bild_fokus', '40%'", sql)
         self.assertIn("-- x: kein Foto", sql)
 
+    def test_foto_sql_laedt_nicht(self):
+        from scraper.orte.foto_abdruck import AbdruckFehler
+
+        def kaputt(f):
+            raise AbdruckFehler("Foto lädt nicht")
+        sql = self.gl.sql_aus_sichtung({"bilk-arcaden": {"foto": 0, "grund": "x"}},
+                                       {"bilk-arcaden": [{"name": "places/a/photos/b", "autor": "Max"}]}, "2026-12-29", laden=kaputt)
+        self.assertNotIn("UPDATE", sql)
+        self.assertIn("-- bilk-arcaden: Foto lädt nicht mehr", sql)
+
 
 class ScoreRandfaelleTest(unittest.TestCase):
     """Cursor-Check Stufe 1b: n = 0 und „teilweise“ exakt prüfen."""
