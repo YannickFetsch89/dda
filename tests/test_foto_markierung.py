@@ -7,7 +7,6 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from scraper.orte import foto_markierung as fm  # noqa: E402
-from scraper.orte import google_fotos_erneuern as ge  # noqa: E402
 
 UNTER = fm.NICHT_UNTER_DEN_10
 LAEDT = fm.LAEDT_NICHT_MEHR
@@ -16,7 +15,7 @@ LAEDT = fm.LAEDT_NICHT_MEHR
 class GrundTabelleTest(unittest.TestCase):
     def test_je_zeile_ein_beispiel(self):
         zeilen = [
-            (ge.NICHT_MEHR_BEI_GOOGLE, UNTER),
+            ("Foto nicht mehr bei Google (Kennung fehlt in der Liste)", UNTER),   # Text des Zwei-Wochen-Jobs
             ("kein ähnliches Bild (bester Abstand 110)", UNTER),
             ("keine Kandidaten", UNTER),
             ("mehrere ähnliche Bilder (Abstände 12/15)", UNTER),
@@ -24,7 +23,7 @@ class GrundTabelleTest(unittest.TestCase):
             (None, UNTER),
             ("", UNTER),
             ("altes Foto lädt nicht mehr – Bildvergleich unmöglich", LAEDT),
-            (ge.GRENZE, UNTER),
+            ("Grenze für Bildvergleiche erreicht", UNTER),
             ("ganz neuer Text", UNTER),
             ("nicht mehr unter den 10", UNTER),
             ("lädt nicht mehr (HTTP 404)", LAEDT),

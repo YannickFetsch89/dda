@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
-import { FOTO_ROLLE_TEXT, ORT_TYPEN, type FotoMarkierung, type InstagramKandidat } from "@/lib/admin/orte";
+import { fotoRolleText, ORT_TYPEN, type FotoMarkierung, type InstagramKandidat } from "@/lib/admin/orte";
 import { LAEDT_NICHT_MEHR } from "@/lib/foto-markierung";
 import { InstagramZelle } from "./instagram-zelle";
 
@@ -197,7 +197,7 @@ function Liste() {
                     {o.foto_neu.map((m) => (
                       // Klick führt zur Bildwahl auf der Ortsseite (Plan Fingerabdruck S5, Admin-Übersicht)
                       <Link key={m.rolle} href={`/admin/orte/${o.id}#bild`} className="admin-marke-klein admin-marke-klein--warnung" title={`${m.grund}${m.datum ? ` (Lauf vom ${deDatum(m.datum)})` : ""}`}>
-                        {FOTO_ROLLE_TEXT[m.rolle]} neu wählen · {m.art}
+                        {fotoRolleText(m.rolle)} neu wählen · {m.art}
                         {m.art === LAEDT_NICHT_MEHR ? " (nicht mehr sichtbar)" : m.sichtbar_bis ? ` (sichtbar bis ca. ${deDatum(m.sichtbar_bis)})` : ""}
                       </Link>
                     ))}

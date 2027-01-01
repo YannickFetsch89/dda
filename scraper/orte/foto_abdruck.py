@@ -171,6 +171,33 @@ def google_foto_namenswechsel(alt: dict, foto: dict, heute: date | None = None) 
     }
 
 
+DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def google_foto_abdruck_nachtrag(alt: dict, bild_bytes: bytes | None) -> dict:
+    """Eintrag desselben Fotos unter seinem bisherigen Namen, nur mit Abdruck dazu (Erstbefüllung S3).
+
+    Für Bilder, die markiert werden, deren gespeicherter Name aber noch lädt: So hat auch ein markiertes Bild einen
+    Abdruck, und der tägliche Job kann es später darüber wiederfinden (Plan Abschnitt 3, Regel 3). Name, Kennung, Maße
+    und Urheber bleiben; `name_datum` bleibt das bisherige (fehlt es, bleibt es leer – der Name ist nicht von heute).
+    AbdruckFehler, wenn das Bild keinen Abdruck ergibt.
+    """
+    if not isinstance(alt, dict) or not isinstance(alt.get("name"), str) or not alt["name"]:
+        raise ValueError("Foto ohne Namen")
+    kennung, breite, hoehe, autor, autor_url = _foto_felder(alt)
+    datum = alt.get("name_datum")
+    return {
+        "name": alt["name"],
+        "name_datum": datum if isinstance(datum, str) and DATUM.fullmatch(datum) else None,
+        "kennung": kennung or None,
+        "abdruck": abdruck_v2(bild_bytes or b""),
+        "breite": breite,
+        "hoehe": hoehe,
+        "autor": autor or None,
+        "autor_url": _autor_url(autor_url),
+    }
+
+
 PLACE_ID = re.compile(r"^[A-Za-z0-9_-]{10,300}$")
 
 
@@ -191,24 +218,36 @@ def place_id_von(ort: dict) -> str | None:
     return _place_id(google.get("place_id")) if isinstance(google, dict) else None
 
 
-def bild_laden(c: httpx.Client, key: str, name: str, versuche: int = 3) -> bytes | None:
-    """Das /media-Bild eines Google-Fotos mit 400 px Breite (nur im Speicher). None, wenn es nicht lädt."""
+ENDGUELTIG = (400, 403, 404, 410)   # Google lehnt den Namen ab (abgelaufen, gelöscht) – kein Zufall
+
+
+def bild_laden_status(c: httpx.Client, key: str, name: str, versuche: int = 3) -> tuple[bytes | None, bool]:
+    """Das /media-Bild (400 px, nur im Speicher) → (Bytes oder None, endgültig).
+
+    endgültig = True nur, wenn Google den Namen ablehnt (400/403/404/410). Netzfehler, 5xx, 429 nach allen Versuchen
+    oder eine leere Antwort sind vorübergehend (False): Daraus darf niemand „lädt nicht mehr“ schließen (Cursor S3-1).
+    """
     for versuch in range(versuche):
         try:
             r = c.get(f"https://places.googleapis.com/v1/{name}/media", params={"maxWidthPx": ABRUF_BREITE},
                       headers={"X-Goog-Api-Key": key}, follow_redirects=True, timeout=30)
         except httpx.HTTPError as e:
             logger.warning("Foto nicht geladen: %s", type(e).__name__)
-            return None
+            return None, False
         if r.status_code == 429 and versuch + 1 < versuche:
             time.sleep(2 ** (versuch + 1))
             continue
-        if r.status_code != 200 or not r.content:
-            if r.status_code not in (400, 403, 404, 410):
-                logger.warning("Foto nicht geladen: HTTP %s", r.status_code)
-            return None
-        return r.content
-    return None
+        if r.status_code == 200 and r.content:
+            return r.content, True
+        if r.status_code not in ENDGUELTIG:
+            logger.warning("Foto nicht geladen: HTTP %s", r.status_code)
+        return None, r.status_code in ENDGUELTIG
+    return None, False
+
+
+def bild_laden(c: httpx.Client, key: str, name: str, versuche: int = 3) -> bytes | None:
+    """Das /media-Bild eines Google-Fotos mit 400 px Breite (nur im Speicher). None, wenn es nicht lädt."""
+    return bild_laden_status(c, key, name, versuche)[0]
 
 
 def eintrag_laden(c: httpx.Client, key: str, foto: dict, heute: date | None = None) -> dict:

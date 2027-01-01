@@ -17,7 +17,7 @@ import type { NextRequest } from "next/server";
 import { bildAntwort, bildHolen } from "@/lib/bild-proxy";
 import { clubLaden } from "@/lib/clubs-daten";
 import { istSichtbarerClub } from "@/lib/clubs";
-import { cacheSchluessel, rollenQuelle, type Rolle } from "@/lib/ort-foto-quelle";
+import { cacheSchluessel, FEHLSCHLAG_PROFIL, rollenQuelle, type Rolle } from "@/lib/ort-foto-quelle";
 import { lokalesBild, ortLaden, slugDekodieren, titelGoogleFotoWeg, zweitGoogleWeg } from "@/lib/orte";
 import { spielplatzLaden } from "@/lib/spielplaetze-daten";
 import { leseClient } from "@/lib/supabase-server";
@@ -65,7 +65,8 @@ async function googleFotoAdresse(name: string, slug: string): Promise<Ergebnis> 
       { headers: { "X-Goog-Api-Key": key } },
     );
     if (!antwort.ok) {
-      // 400/403/404: Foto-Name abgelaufen o.ä. → erneuert der Job scraper/orte/google_fotos_erneuern.py (alle 2 Wochen)
+      // 400/403/404: Foto-Name abgelaufen o.ä. → der tägliche Job scraper/orte/google_fotos_erneuern.py trägt den neuen
+      // Namen ein oder markiert „lädt nicht mehr“ (dann antwortet GET ohne Google-Abruf mit 404)
       console.warn(`Ort-Foto für '${slug}' nicht geladen: HTTP ${antwort.status}`);
       return { adresse: null, voruebergehend: antwort.status === 429 || antwort.status >= 500 };
     }
@@ -138,13 +139,10 @@ async function bildQuelle(slug: string, rolle: Rolle, schluessel: string): Promi
   const hoechstens30Tage = ort?.typ === "weihnachtsmarkt";
   if (ergebnis.adresse) cacheLife(hoechstens30Tage ? { stale: TAG, revalidate: 20 * TAG, expire: 30 * TAG } : { stale: TAG, revalidate: 30 * TAG, expire: 45 * TAG });
   else if (ergebnis.voruebergehend) cacheLife({ stale: 60, revalidate: 300, expire: 600 });
-  // Dauerhaft kein Foto: bis S4 wie bisher 1–2 Tage (Plan K3/L2); S4 stellt auf { stale: 60, revalidate: 300, expire: 3600 } um
-  else cacheLife(FEHLSCHLAG);
+  // Dauerhaft kein Foto: höchstens 1 Stunde (Plan S5b/M1, ab S4) – ein neuer Name derselben Kennung erscheint dann bald
+  else cacheLife(FEHLSCHLAG_PROFIL);
   return { adresse: ergebnis.adresse, google: true };
 }
-
-/** Fehlschlag-Profil (Plan S5b): bis zum Website-Deploy von S4 wie bisher, danach 1 Stunde. */
-const FEHLSCHLAG = { stale: 3600, revalidate: TAG, expire: 2 * TAG };
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/ort-foto/[slug]">) {
   const slug = slugDekodieren((await ctx.params).slug);

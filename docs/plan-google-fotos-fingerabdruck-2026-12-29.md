@@ -665,3 +665,136 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   der ausgeblendeten Bilder und das früheste „sichtbar bis ca.“ der übrigen (`fotoCockpit`, `fotoCockpitHinweis`).
   Link zum Original zusätzlich mit drei Kennungen aus der Datenbank geprüft (beide Formate `CIABIh…` und `CIHM0og…`,
   ein Titel- und ein Essensbild): Foto und Ortsname stimmen.
+- 01.01.2027: S5 + S5b + S5d live (35e79e2, Deploy ok). Live geprüft: Fotonachweise mit Link „auf Google Maps“
+  (bei zwei Bildern „Hauptfoto“, „Foto rechts“), `/ort-foto` Titel und `?bild=zweit` liefern Bilder, kein `abdruck` im
+  HTML. Nächster Schritt: S3.
+- 01.01.2027: S3 gebaut (nicht ausgeführt, Cursor-Prüfung steht aus): `scraper/orte/google_fotos_abdruck_nachtrag.py`,
+  Tests `tests/test_google_fotos_abdruck_nachtrag.py` (18, ganze Läufe gegen nachgebildete Datenbank und Places API mit
+  echten Testbildern). Rollen titel, zweit, `weitere:n`; Bilder mit Abdruck werden übersprungen (fortsetzbar);
+  Obergrenze 6.000 /media (`--grenze`, höchstens 6.000), Abbruch nach dem letzten vollständigen Ort; `--nur <slugs>`
+  für einen ersten kleinen Lauf. Schreiben nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`, PATCH mit Bedingung
+  je Rolle (auch `extras->bilder_weitere->n->google_foto->>name`, per Lese-Abfrage geprüft).
+  **Probe 01.01.2027** (764 Fotolisten, keine Bildabrufe): 1.117 Bilder an 777 Orten ohne Abdruck (wie Abschnitt 5);
+  645 Kennung in der Liste (sicher), 9 Kennung fehlt (→ Markierung, Grund je nach Laden), 107 ohne Kennung mit
+  eindeutigem Fotograf + Maßen, 343 ohne Kennung mit Bildvergleich, 13 Spielplätze ohne Place-ID. Höchstens
+  **2.645 /media-Abrufe** (≈ 19 $ vor Freikontingent), also deutlich unter der Spanne 5.000–6.000.
+  **Zwei Ergänzungen zum Plantext, offen benannt:**
+  1. **Zwei Schreibschritte** bei Titel- und Essensbildern ohne bisherige Kennung mit neuem Namen: erst Kennung und
+     Abdruck unter dem alten Namen, dann der neue Name. Grund: Der Sitemap-Trigger von S7 vergleicht über die
+     Kennung nur, wenn beide Seiten eine haben – in einem Schritt sähe er einen neuen Namen und machte die Seite
+     „frisch“. Zusatzbilder stehen nicht im Trigger und brauchen das nicht.
+  2. **Markierte Bilder, deren Name noch lädt, bekommen ihren Abdruck** (neuer Baustein
+     `google_foto_abdruck_nachtrag`, Name und `name_datum` bleiben). Das ist kein zusätzlicher Abruf: Das alte Foto
+     wird für die Wahl des Grunds ohnehin geladen. So gilt Abschnitt 3 („kein Bild ohne Abdruck, außer es kann keins
+     bekommen“), und S4 kann ein solches Bild über den Abdruck wiederfinden.
+  **Zeitplan:** Der alte Zwei-Wochen-Job läuft am **11.01.2027** wieder. Er würde „lädt nicht mehr“ bei Bildern mit
+  Kennung durch seinen alten Grund „Foto nicht mehr bei Google …“ ersetzen (gilt als „nicht mehr unter den 10“) und
+  Namen ohne `name_datum` erneuern. S4 sollte deshalb vor dem 11.01. live sein, sonst die GitHub-Variable
+  `GOOGLE_FOTOS_ERNEUERN` bis dahin auf 0.
+- 01.01.2027: Cursor-Prüfung S3 „ausführbar: nein“ (`docs/cursor-pruefung-fingerabdruck-s3-2027-01-01.md`),
+  S3-1–S3-4 eingearbeitet:
+  - S3-1 (mittel): Neuer Lader `bild_laden_status` (`foto_abdruck.py`) unterscheidet „Google lehnt den Namen ab“
+    (400/403/404/410, endgültig) von Netzfehler, 5xx, 429 und leerer Antwort (vorübergehend). Nur endgültig führt zu
+    „lädt nicht mehr“; vorübergehend beim alten Foto, beim neuen Foto oder bei einem Vergleichskandidaten lässt das
+    Bild in diesem Lauf unverändert (Bericht „unverändert (Google gerade nicht erreichbar)“), ein Neustart holt es nach.
+  - S3-2 (mittel): Ein Bild nach Schritt 1 ohne Schritt 2 (Abdruck und Kennung da, `name_datum` leer, keine Markierung
+    für dieses Foto) gilt beim Neustart als offen und bekommt den neuen Namen über `google_foto_namenswechsel` – ohne
+    Bildabruf, in einem Schritt (beide Seiten mit Kennung, Sitemap bleibt ruhig).
+  - S3-3: Die Probe nennt auch die Bilder mit fehlender Kennung namentlich.
+  - S3-4: Tests für die Schalter in `main`, Abbruch nach Schritt 1 mit Neustart, vorübergehende Ladefehler (altes,
+    neues Foto, Kandidat) gegen endgültige. Dabei gefunden und behoben: `i not in (False, None)` übersprang Index 0
+    (0 == False in Python).
+  Probe mit der neuen Fassung wiederholt: unverändert 1.117 Bilder, höchstens 2.645 /media; 22 würden markiert
+  (13 ohne Place-ID, 9 mit fehlender Kennung, jetzt namentlich).
+- 01.01.2027: Cursor-Nachprüfung S3 „ausführbar: ja“; N3-1 und N3-2 (niedrig) eingearbeitet: Schritt 1 lässt
+  `name_datum` immer leer (auch wenn das Ausgangsfoto eins hatte), damit ein Neustart einen abgebrochenen Schritt 2
+  sicher erkennt; Tabellentest für `bild_laden_status` (200, leere 200, 400/403/404/410, 401, 5xx, 429 mit drei
+  Versuchen, Netzfehler) und Probe-Test prüft die Namensliste. Ausführung: erst `--nur` mit 2–3 Slugs, dann alle;
+  steht danach „unverändert (Google gerade nicht erreichbar)“ im Bericht, erneut starten, bis der Zähler fehlt.
+- 01.01.2027: **Erster Schreiblauf mit 3 Orten** (Freigabe des Auftraggebers): Café Isabella (Titel- und Essensbild
+  über Kennung) und Las Campanitas (Fotograf + Maße, zwei Schritte) richtig geschrieben. Beim Spielplatz Am Haferkamp
+  **Fehler gefunden:** Schritt 2 prüfte die alten Namen aller Rollen, obwohl Schritt 1 das Zusatzbild schon
+  umbenannt hatte – Bedingung passte nicht, Schritt 2 unterblieb (Titelbild mit Kennung und Abdruck unter dem alten
+  Namen, also der Zustand aus S3-2, den ein Neustart heilt). Behoben: Jeder Schritt prüft die Namen des vorigen
+  Standes. Dazu: Bilder, die dieses Werkzeug mit genau „lädt nicht mehr“ markiert hat, gelten beim Neustart nicht
+  mehr als offen (sonst je Neustart ein /media-Abruf); Markierungen mit alten Texten des Zwei-Wochen-Jobs prüft S3
+  weiter einmal neu. Tests: gemischter Ort (zwei Schritte + umbenanntes Zweit- und Zusatzbild), Neustart ohne Kosten.
+- 01.01.2027: **S3 ausgeführt** (alle Orte, nach dem 3-Orte-Lauf): 1.111 offene Bilder, 774 Orte geschrieben, keine
+  vorübergehenden Fehler, kein Ort „inzwischen geändert“, kein Neustart nötig. Abdruck gefunden: 643 über die
+  Kennung, 106 über Fotograf + Maße, 152 per Bildvergleich (alle Nicht-Treffer mit bestem Abstand ≥ 101, also weit
+  über der Schwelle 24 – kein Grenzfall). Markiert: 158 „lädt nicht mehr“ (altes Foto lädt nicht, meist abgelaufene
+  Namen ohne `name_datum`), 39 „nicht mehr unter den 10“ (mit Abdruck unter dem alten Namen; 9 Kennung fehlt, 30 kein
+  ähnliches Bild), 13 „keine Place-ID“. Abrufe: 1.800 /media (749 neu, 349 alt, 702 Vergleich) statt höchstens
+  2.645, 761 Place Details. Sitemap: 224 Bilder in zwei Schritten, danach nur 2 Orte mit neuem `inhalt_geaendert_am`
+  (Cigköftem, Rubens – vermutlich geänderter Urheber bei Google, zählt nach S7 bewusst mit). Stand danach: nur die
+  13 Spielplätze ohne Place-ID ohne Abdruck (kann keinen bekommen). Markierungen je Typ: Spielplatz 43 Titel + 10
+  Zusatzbilder „lädt nicht mehr“, 2 Titel „nicht mehr unter den 10“; Restaurant 11 + 39, Café 7 + 20, Kneipe 11 + 9,
+  Imbiss 1 + 8 (Titel + Essensbild „lädt nicht mehr“). Diese Bilder zeigt die Website seit S5 nicht mehr; sie haben
+  auch vorher nicht geladen. **Nächster Schritt S4 vor dem 11.01.** (alter Job).
+- 01.01.2027: **S4 gebaut** (nicht live, Cursor-Prüfung steht aus):
+  - `scraper/orte/google_fotos_erneuern.py` neu geschrieben: täglicher Job mit den Regeln 1–4, Massen-Schutz,
+    Notbremse 3.000 /media, Sicherheitsnetz, Sofortalarmen, Wochenmail und Herzschlag. Er erbt Lese-, Lade- und
+    Schreibwege von der Erstbefüllung (`Nachtrag`: frisches Lesen, Bedingung je Rolle, zwei Schritte, Obergrenze,
+    vorübergehende Fehler). Die gemeinsamen Hilfen stehen in `scraper/orte/google_fotos_gemeinsam.py`.
+    `laufwoche`, `deckel_je_lauf`, `startpunkt`, `vergleiche_erlaubt`, `--zeitplan` und dHash v1 sind entfallen.
+  - Rollen titel, zweit und `weitere:n`, Spielplätze eingeschlossen (`AUSGESCHLOSSEN` nur noch Spielstätten).
+  - Workflow `google-fotos.yml`: Cron täglich 04:30 UTC, `timeout-minutes` 60, SMTP-Secrets wie `scrape.yml`.
+  - Website: Fehlschlag-Profil von `/ort-foto` jetzt `{ stale: 60, revalidate: 300, expire: 3600 }`
+    (`FEHLSCHLAG_PROFIL` in `web/lib/ort-foto-quelle.ts`, Lauf-Test in `web/tests/ort-foto-route.test.ts`).
+  - Admin (N8): `fotoMarkierungen` kennt `weitere:n` über `weitereNamen(extras.bilder_weitere)`. Orte-Liste,
+    Ortsseite und Cockpit laden dafür die Zusatzbilder; an den Browser gehen nur die Namen. `fotoRolleText` ersetzt
+    `FOTO_ROLLE_TEXT`.
+  - `scraper/spielplaetze/pflege.py`: `--namen-erneuern` entfällt mit `namen_erneuern_ort`, `namen_erneuern`,
+    `neuer_name`, `website_hauptbild`, `bild_waehlen`, `bild_abstand`, `vorschau_bytes` und `foto_merkmal`, die nur
+    dafür da waren (F4; Spielplatz-Sitzung vorab informiert). Schreibstellen-Test: Der Job steht in keiner
+    Ausnahmeliste mehr, `PY_NAMEN_MUTATION` ist leer.
+    Der Reiter „Bild abgelaufen“ der Pflegeseite (`bild_abgelaufen`) fragt auf Hinweis der Spielplatz-Sitzung jetzt
+    die Markierung `foto_neu_waehlen.titel` ab, nicht mehr den Namensvergleich mit den lokal geladenen Fotos. Die
+    tragen die Namen vom 13.12.; nach der ersten täglichen Erneuerung hätte der Reiter fast jeden Platz fälschlich
+    gemeldet.
+  - SQL `database/job_herzschlag_2027-01-01.sql` (Tabelle `job_herzschlag`, nur service_role, 4 Kontrollzeilen).
+    Der Job läuft auch ohne die Tabelle.
+  - Tests: `tests/test_google_fotos_erneuern.py` ersetzt die Tests des Zwei-Wochen-Jobs (N5). Die Tests für
+    Kennung, Fotograf/Maße, `foto_schreiben` und `foto_behalten` bleiben. Neu sind 47 Tests: Regeln, ganze Läufe,
+    Massen-Schutz 19/20 und 5 %, Notbremse, Alarme, Wochenmail, Herzschlag, Probe, Schalter. Vitest kommt dazu für
+    `weitere:n` und das Fehlschlag-Profil. Python 1.661 und Vitest 1.623 grün.
+  - **Probe gegen die Live-Daten** (nur Lesen, keine Bildabrufe): 974 aktive Orte, 764 Fotolisten, 1.117 Bilder.
+    Davon 906 mit frischem Namen (S3 hat heute geschrieben), 159 „lädt nicht mehr“ (nur gezählt), 13 ohne Place-ID,
+    0 neu fehlende Kennungen. Ein Schreiblauf bräuchte 39 /media für die Übergangsfristen (die 39 Bilder „nicht mehr
+    unter den 10“ aus S3). Der tägliche Lauf kostet also etwa 764 Details-Abrufe (Fotoliste, frei) plus 40 /media;
+    erneuerte Namen kommen ab dem 8. Tag dazu, ohne /media.
+  - **Abweichungen vom Plantext, offen benannt:**
+    1. **Regel 3:** Schon markierte Bilder ohne Kennung werden nicht jeden Tag neu verglichen, nur nach Regel 4
+       geprüft (1 /media am Tag). Sonst kosteten die rund 30 solchen Bilder von S3 etwa 300 /media am Tag.
+    2. **Hinweis bei Regel 2:** nur beim ersten Fehlen und nur unter den Fotos desselben Fotografen. So kostet er wenig
+       und wiederholt sich nicht täglich.
+    3. **Massen-Schutz** zählt nur *neu* fehlende Kennungen (Bilder ohne geltende Markierung). Bereits markierte Bilder
+       würden sonst die Schwelle dauerhaft anheben.
+    4. **Wochenmail** montags; fällt der Montagslauf aus, holt der nächste Lauf sie nach (Datum im Herzschlag).
+    5. **Anstoß per pg_cron** (im Plan „optional“) ist nicht gebaut. Die SQL legt nur die Tabelle an.
+    6. **Sicherheitsnetz** nutzt den Weg der Erstbefüllung (`bild_bearbeiten`). Bei einem Bild ohne Abdruck und ohne
+       Kennung muss dafür das alte Foto noch laden, anders geht es nicht.
+  - **Live-Reihenfolge:** (1) Auftraggeber führt `database/job_herzschlag_2027-01-01.sql` aus – **erledigt 01.01.,
+    4× „ok“**. (2) Push = Deploy: Website (Fehlschlag-Profil, Admin) und Workflow gehen zusammen live, der nächste
+    geplante Lauf ist schon der neue Job. **Vor dem 11.01.** (sonst liefe dort noch der alte Job). Die GitHub-Variable
+    `GOOGLE_FOTOS_ERNEUERN` bleibt 1. (3) Ersten Lauf von Hand starten („schreiben“) und den Bericht prüfen.
+- 01.01.2027: **Cursor-Prüfung S4** (`docs/cursor-pruefung-fingerabdruck-s4-2027-01-01.md`, „pushfähig: nein“), Befunde
+  eingearbeitet:
+  - **S4-1 (mittel)** – PATCH ohne Namensbedingung beim bloßen Entfernen einer Markierung; außerdem prüfte die
+    Bedingung nur die geänderten Rollen, ein parallel gewähltes Bild einer anderen Rolle wäre überschrieben worden.
+    Neu: `foto_bedingung` in `google_fotos_abdruck_nachtrag.py` setzt bei jedem Schritt die Namen **aller** Rollen als
+    Bedingung. Das sind Titel, Essensbild, jedes Zusatzbild und die Stelle nach dem letzten (`is.null`), damit ein
+    angehängtes Zusatzbild auffällt. Zwei Tests für den Wettlauf zwischen frischem Lesen und PATCH; mit dem alten
+    Schreibweg scheitern beide.
+    Rest-Risiko: Ändert jemand im selben Augenblick ein anderes Feld in `extras`, etwa einen Text, fällt das nicht auf.
+    Das Fenster sind Millisekunden, wie bisher bei der Pflegeseite.
+  - **S4-2 (niedrig)** – Die Probe bricht beim Hinweis-Abruf nicht mehr ab. Sie zählt jetzt „Probe: würde markieren
+    (Kennung fehlt)“ und die Übergangsfrist mit. Dazu ein Test.
+  - **S4-3 (niedrig)** – `docs/handoff/spielplatz-guide.md` auf den täglichen Job und den neuen Reiter umgestellt.
+  - Python 1.664 grün.
+- 01.01.2027: **Cursor-Nachprüfung S4** „pushfähig: ja“. Beide niedrigen Restpunkte sind eingearbeitet:
+  - **N4-1:** Die Stelle nach dem letzten Zusatzbild wird jetzt als ganzer Eintrag geprüft
+    (`extras->bilder_weitere->n=is.null`, live per GET bestätigt). So fällt auch ein angehängtes eigenes Bild auf.
+    Dazu ein Test.
+  - **N4-2:** Den Rest im Spielplatz-Handoff (alter Job-Ausschluss, „--namen-erneuern wiederholen“) habe ich
+    umgestellt.

@@ -34,20 +34,21 @@ PY_ROH = re.compile(
 PY_SCHREIBER = {
     "scraper/orte/bilder_nachwahl.py": "eintrag_laden(",
     "scraper/orte/google_fotos_pruefen.py": "eintrag_laden(",
+    # Erstbefüllung S3: neuer Eintrag über google_foto_eintrag, markierte Bilder über google_foto_abdruck_nachtrag
+    "scraper/orte/google_fotos_abdruck_nachtrag.py": "google_foto_eintrag(",
     "scraper/orte/google_places.py": "eintrag_laden(",
     "scraper/orte/restaurant_bilder_auswahl.py": "eintrag_laden(",
     "scraper/spielplaetze/google_abgleich.py": "eintrag_laden(",
     "scraper/spielplaetze/pflege.py": "eintrag_laden(",
     "scraper/weihnachtsmaerkte/google_lauf.py": "eintrag_laden(",
 }
-# Datei → Grund. Bis S4: Namenswechsel ändert nur den Namen eines bestehenden Eintrags (Abdruck bleibt stehen);
-# ab S4 läuft er über google_foto_namenswechsel. Dann diese Einträge entfernen (der Test meldet, wenn sie veralten).
+# Datei → Grund. Der tägliche Job (google_fotos_erneuern.py) schreibt seit S4 über schreiben_ort der Erstbefüllung
+# (Einträge aus google_foto_eintrag / google_foto_namenswechsel) und steht deshalb in keiner Liste.
 PY_AUSNAHMEN = {
-    "scraper/orte/google_fotos_erneuern.py": "Namenswechsel des Erneuerungs-Jobs – bis S4 (dann google_foto_namenswechsel)",
     "scraper/orte/restaurant_bilder.py": "nur Kandidatenliste für die lokale Auswahlseite, schreibt nicht in die Datenbank",
 }
-# Schreibt per Mutation (g["name"] = neu), vom Muster nicht erfasst – bis S4 dokumentiert
-PY_NAMEN_MUTATION = {"scraper/spielplaetze/pflege.py": "def namen_erneuern_ort("}
+# Schreibt per Mutation (g["name"] = neu), vom Muster nicht erfasst – seit S4 keine mehr (namen_erneuern_ort entfallen)
+PY_NAMEN_MUTATION: dict[str, str] = {}
 
 # TypeScript: Dateien, die die Schlüssel nennen UND in die Datenbank schreiben
 TS_SCHREIBT = re.compile(r"\.(update|insert|upsert)\(|\.rpc\(")
@@ -106,6 +107,14 @@ class PythonSchreibstellenTest(unittest.TestCase):
         for datei, stelle in PY_NAMEN_MUTATION.items():
             with self.subTest(datei=datei):
                 self.assertIn(stelle, (WURZEL / datei).read_text(encoding="utf-8"))
+
+    def test_job_nutzt_die_bausteine(self):
+        """S4: Der tägliche Job baut Einträge nur über die Bausteine und schreibt über schreiben_ort der Erstbefüllung."""
+        job = (WURZEL / "scraper/orte/google_fotos_erneuern.py").read_text(encoding="utf-8")
+        for aufruf in ("google_foto_namenswechsel(", "google_foto_eintrag(", "self.schreiben_versuchen("):
+            self.assertIn(aufruf, job)
+        self.assertNotIn(".patch(", job)
+        self.assertNotIn("namen_erneuern_ort", (WURZEL / "scraper/spielplaetze/pflege.py").read_text(encoding="utf-8"))
 
 
 class TypeScriptSchreibstellenTest(unittest.TestCase):

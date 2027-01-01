@@ -17,7 +17,7 @@ import {
   type SpielplatzStand,
   type WmStand,
 } from "@/lib/admin/guides";
-import { FOTO_ROLLE_TEXT, fotoMarkierungen } from "@/lib/admin/orte";
+import { fotoMarkierungen, fotoRolleText } from "@/lib/admin/orte";
 import { LAEDT_NICHT_MEHR } from "@/lib/foto-markierung";
 
 export interface GuideOrt {
@@ -43,6 +43,7 @@ export interface GuideOrt {
   spielplatz: (SpielplatzStand & { redaktion?: string[] | null }) | null;
   foto_neu_waehlen?: unknown;
   zweit_name?: string | null;
+  weitere_namen?: (string | null)[];
 }
 
 export type Ausfuehren = (body: Record<string, unknown>, okText: string) => Promise<boolean>;
@@ -68,7 +69,7 @@ export function BildAbschnitt({ o, ausfuehren, laeuft }: { o: GuideOrt; ausfuehr
   const [hinweis, setHinweis] = useState<string | null>(null);
   const bild = aktuellesBild(o);
   const googleErlaubt = o.typ !== "spielstaette" && !!placeIdVon(o);   // auch Place-ID in extras.spielplatz (M6)
-  const markierungen = fotoMarkierungen({ markierung: o.foto_neu_waehlen, titel_name: o.google_foto?.name, zweit_name: o.zweit_name, bild_url: o.bild_url }).offen;
+  const markierungen = fotoMarkierungen({ markierung: o.foto_neu_waehlen, titel_name: o.google_foto?.name, zweit_name: o.zweit_name, bild_url: o.bild_url, weitere_namen: o.weitere_namen }).offen;
   const personenHinweis =
     o.typ === "spielplatz" ? "Nur Fotos ohne erkennbare Personen (Kinder!)." : o.typ === "weihnachtsmarkt" ? "Nur Fotos ohne erkennbare Gesichter (W4)." : null;
 
@@ -133,12 +134,16 @@ export function BildAbschnitt({ o, ausfuehren, laeuft }: { o: GuideOrt; ausfuehr
       )}
       {markierungen.map((m) => (
         <p key={m.rolle} className="admin-hinweis-gelb" role="status">
-          {FOTO_ROLLE_TEXT[m.rolle]} neu wählen ({m.art}): Der Foto-Job hat es{m.datum ? ` am ${m.datum.split("-").reverse().join(".")}` : ""} nicht sicher
+          {fotoRolleText(m.rolle)} neu wählen ({m.art}): Der Foto-Job hat es{m.datum ? ` am ${m.datum.split("-").reverse().join(".")}` : ""} nicht sicher
           wiedergefunden ({m.grund}).{" "}
           {m.art === LAEDT_NICHT_MEHR
             ? "Es lädt nicht mehr und ist auf der Website ausgeblendet."
             : `Es bleibt sichtbar, bis Google den Namen ablaufen lässt${m.sichtbar_bis ? ` (ca. bis ${m.sichtbar_bis.split("-").reverse().join(".")})` : ""}.`}{" "}
-          {m.rolle === "titel" ? "Neues Foto unten über „Google-Fotos laden“ wählen." : "Neu wählen mit scraper/orte/bilder_nachwahl.py --zweit <slug> (lokal)."}
+          {m.rolle === "titel"
+            ? "Neues Foto unten über „Google-Fotos laden“ wählen."
+            : m.rolle === "zweit"
+              ? "Neu wählen mit scraper/orte/bilder_nachwahl.py --zweit <slug> (lokal)."
+              : "Neu wählen auf der Spielplatz-Pflegeseite (scraper/spielplaetze/pflege.py, lokal)."}
         </p>
       ))}
       {personenHinweis && <p className="admin-unterzeile">{personenHinweis}</p>}

@@ -98,7 +98,7 @@ Stand 09.12.2026:
 - Otto's Skybar (8,3), Zum goldenen Fass (7,6), Im Dom (7,0) freigeschaltet, Texte Otto's/Fass neu; Titel Fass und Im Dom
   von der eigenen Website, Essensbilder aller drei über `bilder_nachwahl.py` (Port 3652, Titel/zweites Bild je Ort,
   Website-Bilder, eigene Adresse; Google-Adressen gesperrt).
-- Erneuerungs-Job `google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml`: alle 2 Wochen montags ab 14.12.2026,
+- (Stand vor S4, ab dem S4-Deploy überholt: täglicher Job, siehe Fingerabdruck S4 oben) Erneuerungs-Job `google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml`: alle 2 Wochen montags ab 14.12.2026,
   Bildvergleich höchstens 1.000 /media je Monat, läuft erst mit GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1` (nicht gesetzt).
   Markiert unauflösbare Fälle in `extras.foto_neu_waehlen` {datum, grund, name}; Admin zeigt sie (Orte-Liste mit
   Filter „Foto neu wählen“, Hinweis im Bild-Abschnitt, Cockpit-Aufgabe), solange das markierte Foto noch gespeichert ist.
@@ -158,7 +158,22 @@ Stand 09.12.2026:
   zeigt Art und „sichtbar bis ca.“. Drei Abweichungen vom Plan (Historie 01.01.): Foto-Stand in `bildQuelle` direkt
   aus der DB (sonst erbt der Eintrag den Sammel-Tag `orte`), Link nur aus der Kennung (mit Place-ID zeigt Google kein
   Foto), Wochenmail erst mit S4. Cursor S5 „pushfähig: ja“, S5-1/S5-2 eingearbeitet (Lauf-Test für `GET`,
-  Cockpit rot bei ausgeblendeten Bildern). Danach: S3.
+  Cockpit rot bei ausgeblendeten Bildern). **Live 01.01.** (35e79e2, Deploy ok, live geprüft). Danach: S3.
+- **S3 gebaut 01.01.** (nicht ausgeführt, Cursor-Prüfung steht aus): `scraper/orte/google_fotos_abdruck_nachtrag.py`.
+  Probe: 1.117 Bilder, 645 sicher über die Kennung, 450 ohne Kennung (107 Fotograf + Maße, 343 Bildvergleich),
+  9 Kennung fehlt, 13 ohne Place-ID; höchstens 2.645 /media. Ausführung lokal mit `GOOGLE_FOTOS_ERNEUERN=1` in der
+  Umgebung, erst `--nur <2–3 Slugs> --schreiben`, dann alle. Vor dem 11.01. (alter Job) S4 live oder Variable auf 0.
+  Cursor S3 „ausführbar: nein“ → S3-1–S3-4 eingearbeitet (vorübergehende Ladefehler markieren nicht, abgebrochener
+  Schritt 2 wird beim Neustart ohne Bildabruf nachgeholt, Probe nennt fehlende Kennungen, Tests); Nachprüfung
+  „ausführbar: ja“, N3-1/N3-2 eingearbeitet. **Ausgeführt 01.01.** (Fehler in Schritt 2 beim 3-Orte-Lauf gefunden
+  und behoben, 8fc04d2): 901 Abdrücke gefunden, 39 mit Abdruck „nicht mehr unter den 10“, 158 „lädt nicht mehr“,
+  13 „keine Place-ID“; 1.800 /media; Sitemap ruhig (2 Orte). Markierte Bilder stehen im Admin (Cockpit rot).
+  Nächster Schritt: S4, vor dem 11.01. live (sonst `GOOGLE_FOTOS_ERNEUERN` auf 0).
+- **S4 gebaut 01.01.** (nicht live, Cursor-Prüfung steht aus): täglicher Job `google_fotos_erneuern.py` (Regeln 1–4,
+  Massen-Schutz, Notbremse 3.000, Alarme und Wochenmail an hallo@, Herzschlag `job_herzschlag`), Workflow täglich
+  04:30 UTC, `/ort-foto` Fehlschlag 1 Stunde, Admin kennt `weitere:n`, `pflege.py --namen-erneuern` entfallen.
+  Live: SQL `database/job_herzschlag_2027-01-01.sql` ausgeführt (01.01., 4× „ok“); offen Cursor-Prüfung, Push vor dem
+  11.01., ersten Lauf von Hand.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

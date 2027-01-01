@@ -38,8 +38,8 @@ Nutzung (im Repo-Stamm oder in einem Worktree, Python aus C:/Claude_DDD/.venv):
   python -m scraper.spielplaetze.pflege --google-alle [--trocken]   → Google-Fotos aller aktiven Plätze vorab laden
                                                                      (kostet; --trocken nennt nur Zahl und Kosten)
   python -m scraper.spielplaetze.pflege --haken-aus-db              → „✓ gespeichert“ aus der Datenbank wiederherstellen
-  python -m scraper.spielplaetze.pflege --namen-erneuern [--trocken] → abgelaufene Google-Fotonamen (Haupt- und weitere
-                                       Bilder) über Urheber + Bildgröße auf die mit --google-alle geladenen umstellen
+Google-Fotonamen erneuert seit Plan Fingerabdruck S4 nur noch der tägliche Job scraper/orte/google_fotos_erneuern.py
+(Haupt- und Zusatzbilder, über Kennung und Abdruck); --namen-erneuern ist entfallen.
 Die Daten (Fotos, Kandidaten, Protokoll) liegen im data-Ordner des Haupt-Checkouts (bei Worktrees über git ermittelt,
 z. B. C:/Claude_DDD/data), sonst in ./data (oder --daten <Pfad zum data-Ordner>). Schlüssel (SUPABASE_URL,
 SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY) kommen aus .env bzw. web/.env.local hier oder im Haupt-Checkout.
@@ -799,134 +799,6 @@ def wahl_lesen(roh: dict) -> dict:
     return wahl
 
 
-def foto_merkmal(g: dict) -> tuple:
-    """Woran ein Google-Foto trotz neuem Namen erkennbar ist: Urheber und Bildgröße."""
-    return ((g.get("autor") or "").strip(), g.get("breite"), g.get("hoehe"))
-
-
-BILD_GLEICH = 12.0      # mittlere Grauwert-Abweichung (0–255) auf 16×16, bis zu der zwei Bilder als gleich gelten
-BILD_ABSTAND = 8.0      # so viel klarer muss der beste Treffer sein als der zweitbeste
-
-
-def bild_abstand(a: bytes, b: bytes) -> float:
-    """Grober Bildvergleich: beide Bilder auf 16×16 Graustufen, mittlere Abweichung je Pixel (0 = gleich)."""
-    import io
-    from PIL import Image
-    werte = []
-    for daten in (a, b):
-        with Image.open(io.BytesIO(daten)) as bild:
-            werte.append(list(bild.convert("L").resize((16, 16)).getdata()))
-    return sum(abs(x - y) for x, y in zip(*werte)) / 256
-
-
-def bild_waehlen(referenz: bytes, kandidaten: list[tuple[str, bytes]]) -> str | None:
-    """Name des Kandidaten, der dem Referenzbild klar am ähnlichsten ist, sonst None."""
-    abstaende = []
-    for name, daten in kandidaten:
-        try:
-            abstaende.append((bild_abstand(referenz, daten), name))
-        except Exception:  # noqa: BLE001 – unlesbare Vorschau zählt nicht
-            continue
-    abstaende.sort()
-    if not abstaende or abstaende[0][0] > BILD_GLEICH:
-        return None
-    if len(abstaende) > 1 and abstaende[1][0] - abstaende[0][0] < BILD_ABSTAND:
-        return None
-    return abstaende[0][1]
-
-
-def vorschau_bytes(k: dict) -> bytes | None:
-    datei = DATEN / k["vorschau"] if k.get("vorschau") else None
-    return datei.read_bytes() if datei and datei.is_file() else None
-
-
-def neuer_name(alt: dict, frisch: list[dict], referenz: bytes | None = None) -> str | None:
-    """Neuer Google-Fotoname zu einem gespeicherten Foto: frisch geladene Fotos mit gleichem Urheber und gleicher Größe;
-    bei mehreren entscheidet der Bildvergleich mit `referenz` (heutiges Bild der Website). Sonst None (neu wählen)."""
-    if not alt.get("name"):
-        return None
-    merkmal = foto_merkmal(alt)
-    if not merkmal[0] or not merkmal[1]:
-        return None
-    treffer = [k for k in frisch if foto_merkmal(k) == merkmal]
-    if len(treffer) == 1:
-        return treffer[0]["name"]
-    if len(treffer) > 1 and referenz:
-        return bild_waehlen(referenz, [(k["name"], b) for k in treffer if (b := vorschau_bytes(k))])
-    return None
-
-
-def namen_erneuern_ort(ort: dict, frisch: list[dict], gueltig: set | None = None,
-                       haupt_bild: bytes | None = None) -> tuple[dict | None, dict]:
-    """Abgelaufene Google-Fotonamen (Hauptbild, weitere Bilder) eines Platzes erneuern. `gueltig`: Namen, die Google
-    nachweislich noch ausliefert (z. B. geladene Bestand-Vorschau); `haupt_bild`: heutiges Hauptbild der Website für den
-    Bildvergleich. Gibt (neue extras oder None, Zähler) zurück."""
-    x = json.loads(json.dumps(ort.get("extras") or {}))
-    namen = {k["name"] for k in frisch} | set(gueltig or ())
-    zahl = {"erneuert": 0, "gueltig": 0, "fehlt": 0}
-    fotos = []
-    if x.get("google_foto") and not ort.get("bild_url"):
-        fotos.append((x["google_foto"], haupt_bild))
-    fotos += [(b["google_foto"], None) for b in x.get("bilder_weitere") or [] if b.get("art") == "google" and b.get("google_foto")]
-    for g, referenz in fotos:
-        if g.get("name") in namen:
-            zahl["gueltig"] += 1
-            continue
-        neu = neuer_name(g, frisch, referenz)
-        if neu:
-            g["name"] = neu
-            zahl["erneuert"] += 1
-        else:
-            zahl["fehlt"] += 1
-    if not zahl["erneuert"]:
-        return None, zahl
-    x["foto_version"] = int(x.get("foto_version") or 0) + 1
-    return x, zahl
-
-
-def website_hauptbild(ort: dict, frisch: list[dict]) -> bytes | None:
-    """Heutiges Hauptbild von der eigenen Website (kostenlos; zeigt oft noch die zwischengespeicherte Google-Adresse) –
-    nur geholt, wenn der Bildvergleich gebraucht wird (abgelaufener Name, mehrere gleich große Fotos desselben Urhebers)."""
-    g = (ort.get("extras") or {}).get("google_foto") or {}
-    if ort.get("bild_url") or not g.get("name") or any(k["name"] == g["name"] for k in frisch):
-        return None
-    if sum(1 for k in frisch if foto_merkmal(k) == foto_merkmal(g)) < 2:
-        return None
-    try:
-        r = httpx.get(f"https://diesdas.events/ort-foto/{ort['slug']}", timeout=30, follow_redirects=True)
-        time.sleep(1)
-    except Exception as f:  # noqa: BLE001
-        logger.warning("%s: heutiges Hauptbild nicht ladbar (%s)", ort["slug"], type(f).__name__)
-        return None
-    return r.content if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/") else None
-
-
-def namen_erneuern() -> int:
-    """Gespeicherte Google-Fotonamen aller Plätze auf die frisch geladenen umstellen (Google lässt Namen ablaufen; die
-    Website zeigt dann kein Bild). Braucht vorher --google-alle. Mit --trocken nur zählen."""
-    nachgeladen = json_lesen(pfad_nachgeladen(), {})
-    client, summe, fehlen = db(), {"erneuert": 0, "gueltig": 0, "fehlt": 0}, []
-    for o in orte_laden(frisch=True):
-        if o["id"] not in nachgeladen:
-            continue
-        gueltig = {k["name"] for k in bestand_kandidaten(o) if bestand_datei(o["id"], k["name"]).is_file()}
-        extras, zahl = namen_erneuern_ort(o, nachgeladen[o["id"]], gueltig, website_hauptbild(o, nachgeladen[o["id"]]))
-        for k in summe:
-            summe[k] += zahl[k]
-        if zahl["fehlt"]:
-            fehlen.append(f"{o['slug']} ({zahl['fehlt']})")
-        if extras is None or TROCKEN:
-            continue
-        vorher = stand(o)
-        client.table("orte").update({"extras": extras}).eq("id", o["id"]).execute()
-        protokollieren({"ort_id": o["id"], "slug": o["slug"], "aktion": "namen", "vorher": vorher, "nachher": stand({**o, "extras": extras})})
-    logger.info("Google-Fotonamen%s: %d erneuert, %d noch gültig, %d ohne Zuordnung", " (TROCKEN)" if TROCKEN else "",
-                summe["erneuert"], summe["gueltig"], summe["fehlt"])
-    if fehlen:
-        logger.info("Ohne Zuordnung (Bild auf der Pflegeseite neu wählen): %s", ", ".join(fehlen))
-    return 0
-
-
 PFLEGE_START = "2026-12-02"   # erster Tag der Pflegeseite
 
 
@@ -1182,13 +1054,17 @@ def abschnitt(o: dict, kand: list[dict], gespeichert: dict | None, vorgemerkt: d
 </section>"""
 
 
-def bild_abgelaufen(o: dict, kand: dict) -> bool:
-    """Hauptbild ist ein Google-Foto, dessen Name unter den frisch geladenen Fotos fehlt (Google hat ihn ablaufen lassen,
-    --namen-erneuern fand keine eindeutige Zuordnung). Nur bei Plätzen, deren Fotos schon geladen sind."""
-    g = (o.get("extras") or {}).get("google_foto") or {}
-    liste = kand.get(o["id"]) or []
-    return (bool(o.get("aktiv") and g.get("name") and not o.get("bild_url") and any(k.get("nachgeladen") for k in liste))
-            and not any(k["name"] == g["name"] for k in liste))
+def bild_abgelaufen(o: dict, kand: dict | None = None) -> bool:
+    """Hauptbild ist ein Google-Foto, das der tägliche Foto-Job (scraper/orte/google_fotos_erneuern.py) zum Neuwählen
+    markiert hat (extras.foto_neu_waehlen.titel: „lädt nicht mehr“, „nicht mehr unter den 10“, „keine Place-ID“).
+    Die Markierung gilt nur für das gespeicherte Foto (gleicher Name oder Markierung ohne Namen). Seit S4 kein
+    Namensvergleich mit den lokal geladenen Fotos mehr: Der Job erneuert die Namen täglich, die lokalen Dateien tragen
+    alte Namen. `kand` bleibt für alte Aufrufer und wird nicht mehr gebraucht."""
+    ex = o.get("extras") or {}
+    g = ex.get("google_foto") or {}
+    m = (ex.get("foto_neu_waehlen") or {}).get("titel") if isinstance(ex.get("foto_neu_waehlen"), dict) else None
+    return (bool(o.get("aktiv") and g.get("name") and not o.get("bild_url") and isinstance(m, dict))
+            and m.get("name") in (None, g["name"]))
 
 
 def liste_fuer(reiter: str, orte: list[dict], auswahl: dict, suche: str, kand: dict | None = None) -> list[dict]:
@@ -1476,7 +1352,6 @@ def main():
     p.add_argument("--daten", help="Pfad zum data-Ordner (Standard: data des Haupt-Checkouts, sonst ./data)")
     p.add_argument("--google-alle", action="store_true", help="Google-Fotos aller aktiven Plätze vorab laden (kostet)")
     p.add_argument("--haken-aus-db", action="store_true", help="„✓ gespeichert“ aus der Datenbank wiederherstellen")
-    p.add_argument("--namen-erneuern", action="store_true", help="abgelaufene Google-Fotonamen auf die frisch geladenen umstellen")
     p.add_argument("--trocken", action="store_true", help="nichts schreiben (Test)")
     args = p.parse_args()
     TROCKEN = args.trocken
@@ -1488,8 +1363,6 @@ def main():
         return google_alle()
     if args.haken_aus_db:
         return haken_wiederherstellen()
-    if args.namen_erneuern:
-        return namen_erneuern()
     if args.nach_deploy:
         return nach_deploy()
     if args.zurueck:
