@@ -209,7 +209,7 @@ class LaufTest(unittest.TestCase):
         lauf(w)
         self.assertEqual(len(w.patches), 2)
         (b1, s1), (b2, s2) = w.patches
-        self.assertEqual(b1, b2)                                  # beide Schritte mit Bedingung „alter Name“
+        self.assertEqual(b1, b2)                                  # Schritt 1 ließ den Namen, also gleiche Bedingung
         g1, g2 = s1["extras"]["google_foto"], s2["extras"]["google_foto"]
         # Schritt 1: alter Name, aber schon Kennung und Abdruck; Schritt 2: neuer Name
         self.assertEqual((g1["name"], g1["kennung"]), (f"places/{PID}/photos/alt", "KENNUNGaaa1"))
@@ -430,6 +430,50 @@ class NachbesserungTest(unittest.TestCase):
             self.assertEqual(aufrufe[-1][4], 6000)
         finally:
             na.Nachtrag = echt
+
+
+class GemischtTest(unittest.TestCase):
+    """Erster Schreiblauf 01.01.: zwei Schritte für das Titelbild, ein Schritt für ein anderes Bild im selben Ort."""
+
+    def setUp(self):
+        na.PAUSE = 0
+
+    def test_zwei_schritte_mit_umbenanntem_zweitbild(self):
+        w = Welt([ort("1", {"google_foto": gespeichert("alt"),
+                            "bild_zweit": {"art": "google", "google_foto": gespeichert("z-alt", kennung="KENNUNGzzz1")},
+                            "bilder_weitere": [{"art": "google", "google_foto": gespeichert("w-alt", kennung="KENNUNGwww1")}]})],
+                 {PID: [roh("neu", "KENNUNGaaa1"), roh("z-neu", "KENNUNGzzz1"), roh("w-neu", "KENNUNGwww1")]},
+                 {f"places/{PID}/photos/alt": BILD_A, f"places/{PID}/photos/neu": BILD_A, f"places/{PID}/photos/z-neu": BILD_B,
+                  f"places/{PID}/photos/w-neu": BILD_C})
+        n, _ = lauf(w)
+        self.assertEqual(len(w.patches), 2)
+        (b1, _), (b2, _) = w.patches
+        self.assertEqual(b2["extras->bild_zweit->google_foto->>name"], f"eq.places/{PID}/photos/z-neu")
+        self.assertEqual(b2["extras->bilder_weitere->0->google_foto->>name"], f"eq.places/{PID}/photos/w-neu")
+        self.assertEqual(b1["extras->google_foto->>name"], b2["extras->google_foto->>name"])
+        ex = w.orte["1"]["extras"]
+        self.assertEqual(ex["google_foto"]["name"], f"places/{PID}/photos/neu")
+        self.assertEqual(ex["google_foto"]["name_datum"], "2027-01-02")
+        self.assertEqual(ex["bild_zweit"]["google_foto"]["name"], f"places/{PID}/photos/z-neu")
+        self.assertEqual(n.ergebnis["zwei Schritte (Sitemap-lastmod)"], 1)
+        # Neustart: nichts mehr offen
+        w.patches, w.media = [], []
+        lauf(w)
+        self.assertEqual((w.patches, w.media), ([], []))
+
+    def test_laedt_nicht_mehr_kostet_beim_neustart_nichts(self):
+        w = Welt([ort("1", {"google_foto": gespeichert("alt", kennung="KENNUNGaaa1")})], {PID: [roh("x", "KENNUNGbbb1")]}, {})
+        lauf(w)
+        self.assertEqual(w.orte["1"]["extras"]["foto_neu_waehlen"]["titel"]["grund"], "lädt nicht mehr")
+        w.patches, w.media, w.details = [], [], 0
+        lauf(w)
+        self.assertEqual((w.patches, w.media, w.details), ([], [], 0))
+
+    def test_alter_grund_des_zwei_wochen_jobs_wird_neu_geprueft(self):
+        alt = f"places/{PID}/photos/alt"
+        o = ort("1", {"google_foto": gespeichert("alt"),
+                      "foto_neu_waehlen": {"titel": {"name": alt, "grund": "altes Foto lädt nicht mehr – bitte neu wählen"}}})
+        self.assertIn("titel", na.bilder_offen(o))
 
 
 class LaderTest(unittest.TestCase):

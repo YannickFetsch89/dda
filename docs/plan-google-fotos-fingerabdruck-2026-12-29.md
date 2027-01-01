@@ -711,3 +711,11 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   sicher erkennt; Tabellentest für `bild_laden_status` (200, leere 200, 400/403/404/410, 401, 5xx, 429 mit drei
   Versuchen, Netzfehler) und Probe-Test prüft die Namensliste. Ausführung: erst `--nur` mit 2–3 Slugs, dann alle;
   steht danach „unverändert (Google gerade nicht erreichbar)“ im Bericht, erneut starten, bis der Zähler fehlt.
+- 01.01.2027: **Erster Schreiblauf mit 3 Orten** (Freigabe des Auftraggebers): Café Isabella (Titel- und Essensbild
+  über Kennung) und Las Campanitas (Fotograf + Maße, zwei Schritte) richtig geschrieben. Beim Spielplatz Am Haferkamp
+  **Fehler gefunden:** Schritt 2 prüfte die alten Namen aller Rollen, obwohl Schritt 1 das Zusatzbild schon
+  umbenannt hatte – Bedingung passte nicht, Schritt 2 unterblieb (Titelbild mit Kennung und Abdruck unter dem alten
+  Namen, also der Zustand aus S3-2, den ein Neustart heilt). Behoben: Jeder Schritt prüft die Namen des vorigen
+  Standes. Dazu: Bilder, die dieses Werkzeug mit genau „lädt nicht mehr“ markiert hat, gelten beim Neustart nicht
+  mehr als offen (sonst je Neustart ein /media-Abruf); Markierungen mit alten Texten des Zwei-Wochen-Jobs prüft S3
+  weiter einmal neu. Tests: gemischter Ort (zwei Schritte + umbenanntes Zweit- und Zusatzbild), Neustart ohne Kosten.

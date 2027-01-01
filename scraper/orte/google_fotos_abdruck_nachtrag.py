@@ -102,7 +102,17 @@ def bilder_offen(o: dict) -> dict[str, dict]:
         if isinstance(b, dict) and b.get("art") == "google" and isinstance(b.get("google_foto"), dict) and b["google_foto"].get("name"):
             bilder[f"weitere:{i}"] = b["google_foto"]
     markierung = ex.get("foto_neu_waehlen") if isinstance(ex.get("foto_neu_waehlen"), dict) else {}
-    return {r: g for r, g in bilder.items() if not abdruck_gueltig(g.get("abdruck")) or schritt2_offen(r, g, markierung)}
+    return {r: g for r, g in bilder.items()
+            if (not abdruck_gueltig(g.get("abdruck")) and not laedt_nicht_mehr_markiert(r, g, markierung))
+            or schritt2_offen(r, g, markierung)}
+
+
+def laedt_nicht_mehr_markiert(rolle: str, g: dict, markierung: dict) -> bool:
+    """Schon mit dem festen Grund „lädt nicht mehr“ markiert (von diesem Werkzeug): kann keinen Abdruck bekommen, ein
+    Neustart soll dafür nicht erneut /media abrufen. Alte Gründe des Zwei-Wochen-Jobs („altes Foto lädt nicht mehr …“)
+    zählen nicht – solche Bilder prüft S3 einmal neu, sie können sich über Kennung oder Fotograf + Maße auflösen."""
+    m = markierung.get(rolle) if isinstance(markierung, dict) else None
+    return isinstance(m, dict) and m.get("name") in (None, g.get("name")) and m.get("grund") == LAEDT_NICHT_MEHR
 
 
 def schritt2_offen(rolle: str, g: dict, markierung: dict) -> bool:
@@ -349,17 +359,21 @@ class Nachtrag:
                 stand["foto_neu_waehlen"] = markierung
             else:
                 stand.pop("foto_neu_waehlen", None)
-        bedingung = {"id": f"eq.{o['id']}", "select": "id"}
-        for rolle in aenderungen:
-            bedingung[spalte_name(rolle)] = f"eq.{alt[rolle]['name']}"
         schritte = [zwischen, ende] if zwischen != ende else [ende]
+        vorher = ex                      # Stand, gegen den der jeweilige Schritt prüft
         for n, stand in enumerate(schritte, 1):
+            # Bedingung je Rolle: der Name, der gerade gespeichert sein muss – für Schritt 2 also der aus Schritt 1
+            # (Rollen ohne zwei Schritte tragen dort schon den neuen Namen; Fehler im ersten Schreiblauf 01.01.)
+            bedingung = {"id": f"eq.{o['id']}", "select": "id"}
+            for rolle in aenderungen:
+                bedingung[spalte_name(rolle)] = f"eq.{name_von(vorher, rolle)}"
             r = self.c.patch(f"{self.sb_url}/rest/v1/orte", params=bedingung, json={"extras": stand},
                              headers={**self.sb(), "Prefer": "return=representation"})
             r.raise_for_status()
             if len(r.json()) != 1:
                 logger.info("%s: Foto inzwischen neu gewählt – Schritt %d nicht geschrieben", o["slug"], n)
                 return False
+            vorher = stand
         self.ergebnis["zwei Schritte (Sitemap-lastmod)"] += len(schritte) == 2
         return True
 
