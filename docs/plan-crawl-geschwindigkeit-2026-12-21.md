@@ -1053,6 +1053,50 @@ wie der neue Seitentitel live gehen darf (Q-A3-3).
   Alternativ siehst du im Dashboard unter Reports → Database nach.
 - Q-A3-3: Live in denselben Tagen wie der neue Seitentitel – ja oder warten?
 
+## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, nicht freigegeben)
+
+**Anlass:** Abfrageplan der ersten Pool-Seite (Auftraggeber im SQL-Editor, 01.01.2027, `explain (analyze, buffers)`):
+`Index Scan using idx_events_datum` nur mit `datum <= heute + 60`; die Bedingung `datum >= heute OR datum_bis >= heute`
+kann kein Index tragen, sie wird als Filter geprüft. Die Datenbank liest deshalb **alle Events seit Beginn der
+Sammlung** bis zum Fenster-Ende: 10.373 Zeilen gelesen, 9.370 verworfen, 1.003 behalten, **1,64 s**, obwohl alles im
+Speicher lag (`shared hit=10432`, kein Lesen von der Platte). Der Rest des Plans ist billig (Reihen-Join 0,04 ms je
+Zeile, Sortierung 0,1 s). Jeder Tag neuer Vergangenheit macht die Abfrage langsamer: Tabelle 15.087 Zeilen (35 MB,
+Datenbank 95 MB, `shared_buffers` 224 MB – kleine Recheneinheit), Statistik seit 27.10.2026. Das erklärt die ≈ 2 s nach
+einer Pause und die Zeitüberschreitungen unter Last besser als „Daten nicht im Speicher“ (Historie 29.12. – insoweit
+überholt). Dieselbe Bedingung steht in der `ort_id`-Abfrage (Mittel 316 ms) und in Admin-Abfragen.
+Scraper-Abfragen mit `quelle_name = …` (Mittel 1,0–1,3 s, Höchstwert 5,3 s, `service_role` ohne Zeitgrenze) haben keinen
+Index auf `quelle_name` und lesen ebenfalls die ganze Tabelle.
+
+**Ziel:** Die Pool-Abfrage liest nur die Events, die sie braucht (≈ 3.000 statt ≈ 10.000+), erste Seite deutlich unter
+0,5 s auch unter Last; die Scraper-Abfragen entlasten die Datenbank. Kein Code-Eingriff in Stufe 1.
+
+**Entscheidungen (Vorschlag):**
+- **E27 Stufe 1 – zwei Indizes, nur SQL** (`database/events_indizes_pool_2027-01-01.sql`, führt der Auftraggeber aus):
+  - `events_datum_bis_idx` auf `(datum_bis) where datum_bis is not null`. Damit kann Postgres die ODER-Bedingung als
+    `BitmapOr` aus `idx_events_datum` (`datum >= heute`) und diesem Index (`datum_bis >= heute`) lesen statt die ganze
+    Vergangenheit; danach sortiert es ≈ 4.500 Zeilen im Speicher (heute schon 0,1 s).
+  - `events_quelle_name_datum_idx` auf `(quelle_name, datum)` für die Scraper-Abfragen (`quelle_name = …` mit
+    `datum >= …`).
+  - danach `analyze public.events`, Kontrollblock mit „ok“-Zeilen (Indizes vorhanden) und zum Vergleich derselbe
+    Abfrageplan wie oben.
+  - Ohne `concurrently`: Der SQL-Editor führt das Skript in einem Block aus, `create index concurrently` geht dort
+    nicht. Der Aufbau sperrt Schreiben auf `events` kurz (bei 35 MB unter einer Sekunde), Lesen nicht. Ausführen, wenn
+    kein Scraper-Lauf läuft. Wiederholbar (`if not exists`).
+  - Kosten: zwei kleine Indizes (je etwa 0,5 MB), Schreiben minimal langsamer.
+- **E28 Stufe 2 – nur falls Stufe 1 nicht greift** (der Planer wählt den `BitmapOr` nicht oder die Abfrage bleibt über
+  0,5 s): erzeugte Spalte `datum_ende = greatest(datum, datum_bis)` mit Index `(datum_ende, datum)` und im Code der
+  Filter `datum_ende >= heute` statt des ODER (eigene Freigabe, Cursor-Prüfung, Spalten-Rückfallregel). Nicht Teil
+  dieser Freigabe.
+- **E29 Rückweg:** `drop index if exists …` (im Kopf der SQL-Datei). Am Code ändert sich nichts.
+
+**Schritte:** 1. SQL-Datei schreiben (Cursor-Prüfung des Plans vorher). 2. Auftraggeber führt sie aus und schickt den
+neuen Abfrageplan. 3. Messung von außen wie am 29.12. (kalt nach Pause, warm, 15 gleichzeitig). 4. Nach einigen Tagen
+Diagnose: Zahl der zweiten Versuche (A3) und der Lade-Fehler.
+
+**Abnahme:** Abfrageplan nutzt den neuen Index (`Bitmap Index Scan on events_datum_bis_idx` oder ähnlich), „Rows
+Removed by Filter“ klein; Ausführung erste Seite < 300 ms im Editor; von außen erste Seite nach Pause < 0,5 s;
+Diagnose nach einigen Tagen ohne „Events konnten nicht geladen“.
+
 ## Anhang A – Prüfauftrag für Cursor (Plan, Runde 1)
 
 Ergebnis: `docs/cursor-pruefung-crawl-geschwindigkeit-plan-2026-12-21.md` (P1–P13, „umsetzungsreif: nein“), eingearbeitet
@@ -1944,6 +1988,29 @@ nummeriert (AD1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
 „pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang AC – Cursor-Prüfung des Plans Etappe A4 (Index für die Pool-Abfrage)
+
+```
+Du prüfst einen Plan-Abschnitt, keinen Code. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md (SQL-Regeln), im
+Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 10 (A3) und 11 (A4) sowie die Historie ab „01.01.2027 –
+Datenbank-Statistik“, dazu web/lib/daten.ts (ausSupabaseLaden, Orte-Abfrage mit ort_id), die Abfragen auf events mit
+quelle_name in pipeline/ und database/client.py, und die vorhandenen Index-Definitionen in database/*.sql.
+
+Prüfe:
+1. Ist die Deutung des Abfrageplans richtig (Index nur mit datum <= heute+60, ODER als Filter, ganze Vergangenheit
+   gelesen)? Wird Postgres mit events_datum_bis_idx die ODER-Bedingung als BitmapOr lesen, auch über PostgREST
+   (Parameter, RLS der Rolle anon, LIMIT/OFFSET, ORDER BY datum, id)? Gibt es eine bessere Stufe 1 ohne Code?
+2. Ist (quelle_name, datum) der richtige Index für die Scraper-Abfragen? Welche weiteren häufigen Abfragen auf events
+   profitieren oder leiden?
+3. Ist „ohne concurrently im SQL-Editor“ richtig und das Risiko (Schreibsperre) richtig eingeschätzt?
+4. Sind E28 (Stufe 2), E29 (Rückweg), Abnahme und Messung ausreichend?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-plan-2027-01-01.md: Befunde nummeriert
+(AE1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2533,3 +2600,8 @@ nummeriert (AD1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   (vermutlich Scan mit Sortierung, lange Texte wie `beschreibung`, Daten nicht im Speicher); die Scraper-Abfragen auf
   `quelle_name` belasten die Datenbank zusätzlich. Nächster Schritt: Abfrageplan (`explain (analyze, buffers)`) der
   Pool-Seite und Größe/Speicher der Datenbank lesen, dann über Indizes entscheiden (eigener Plan-Schritt, nichts gebaut).
+- **01.01.2027 – Abfrageplan und Etappe A4 entworfen.** Statistik seit 27.10.2026, Datenbank 95 MB, `events` 35 MB /
+  15.087 Zeilen, `shared_buffers` 224 MB. Abfrageplan der ersten Pool-Seite: Index auf `datum` nur mit der Obergrenze,
+  ODER-Bedingung als Filter, 10.373 Zeilen gelesen, 9.370 verworfen, 1,64 s bei vollem Speichertreffer – Ursache der
+  langsamen ersten Seite ist das Lesen der ganzen Vergangenheit, nicht die Platte. Abschnitt 11 (E27–E29), Prüfauftrag
+  Anhang AC. Nicht freigegeben, nichts gebaut.
