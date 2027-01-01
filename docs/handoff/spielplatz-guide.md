@@ -55,9 +55,8 @@ Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
   Test alle Treffer mit Abstand 0,0, der zweitbeste ≥ 53). Geschrieben wird nur `…google_foto.name` und `foto_version`,
   protokolliert als Aktion „namen“. **Trockenlauf 13.12.: 193 erneuert, 14 noch gültig, 62 ohne Zuordnung.**
   **Live ausgeführt 13.12. (OK des Auftraggebers): 192 Namen bei 187 Plätzen erneuert, 14 gültig, 63 ohne Zuordnung.**
-  Die Orte-Sitzung hat einen eigenen Foto-Job für Restaurants, Bars und Clubs (live seit 09.12.). Er nimmt Spielplätze
-  bewusst aus, für Spielplätze bleibt dieses Skript zuständig. Google lässt die Namen wieder ablaufen, deshalb
-  gelegentlich `--google-alle` (nur noch für neue Plätze) bzw. einen frischen Abruf und `--namen-erneuern` wiederholen.
+  Damals nahm der Foto-Job der Orte-Sitzung Spielplätze aus; seit S4 schließt er sie ein, ein Wiederholen von Hand
+  entfällt. `--google-alle` bleibt nur für neue Plätze (Fotos für die Auswahl auf der Pflegeseite).
 - Reiter **„Bild abgelaufen“**: seit S4 Plätze, deren Google-Hauptbild der tägliche Job markiert hat
   (`extras.foto_neu_waehlen.titel`: „lädt nicht mehr“, „nicht mehr unter den 10“, „keine Place-ID“); vorher der
   Namensvergleich mit den lokal geladenen Fotos. Dort das Hauptbild von Hand neu wählen. Weitere Bilder ohne Vorschau bleiben beim

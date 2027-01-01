@@ -792,3 +792,9 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
     (Kennung fehlt)“ und die Übergangsfrist mit. Dazu ein Test.
   - **S4-3 (niedrig)** – `docs/handoff/spielplatz-guide.md` auf den täglichen Job und den neuen Reiter umgestellt.
   - Python 1.664 grün.
+- 01.01.2027: **Cursor-Nachprüfung S4** „pushfähig: ja“. Beide niedrigen Restpunkte sind eingearbeitet:
+  - **N4-1:** Die Stelle nach dem letzten Zusatzbild wird jetzt als ganzer Eintrag geprüft
+    (`extras->bilder_weitere->n=is.null`, live per GET bestätigt). So fällt auch ein angehängtes eigenes Bild auf.
+    Dazu ein Test.
+  - **N4-2:** Den Rest im Spielplatz-Handoff (alter Job-Ausschluss, „--namen-erneuern wiederholen“) habe ich
+    umgestellt.

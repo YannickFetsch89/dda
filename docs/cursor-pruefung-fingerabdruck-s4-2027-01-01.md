@@ -205,3 +205,101 @@ S4-1 ist mittel. Deshalb so nicht pushen.
 Hand starten und den Bericht prüfen.
 
 pushfähig: **nein**
+
+---
+
+## Nachprüfung
+
+Grundlage: dieser Bericht (S4-1–S4-3), Plan-Historie 01.01.2027 „Cursor-Prüfung S4 … eingearbeitet“,
+Commit `4ead3de` auf `claude/fork-orte-guide-935048` (Eltern `49d8eba`). Diff: `foto_bedingung` und
+`schreiben_ort` in `google_fotos_abdruck_nachtrag.py`, Probe-Zähler und `hinweis_suchen` in
+`google_fotos_erneuern.py`, Tests, Plan, Handoff Spielplatz, dazu dieser Bericht und der Prüf-Prompt.
+Kein Anwendungscode geändert. S4 selbst nicht geschrieben.
+
+Tests: `python -m unittest discover -s tests` → **1664 ok** (vorher 1661). Website in diesem Commit
+unverändert.
+
+Die Probe habe ich am 01.01.2027 mit `4ead3de` erneut laufen lassen (nur Fotolisten, kein `/media`,
+nichts geschrieben). Zusätzlich nur lesend gegen die Live-Datenbank: PostgREST-GET mit denselben
+`is.null`- und `eq.`-Filtern wie `foto_bedingung`.
+
+### S4-1 bis S4-3
+
+**S4-1 · mittel · eingearbeitet.** `foto_bedingung` (`google_fotos_abdruck_nachtrag.py` Z. 153–163)
+setzt bei jedem Schritt `id` plus den Namen jeder Rolle: Titel, Essensbild, jedes Zusatzbild und die
+Stelle nach dem letzten. Fehlt ein Google-Name, steht `is.null`. `schreiben_ort` ruft das für jeden
+PATCH (Z. 391–394), auch wenn nur eine veraltete Markierung wegfällt. Schritt 2 prüft den Stand nach
+Schritt 1; bei unverändertem Namen sind beide Bedingungen gleich (`test_ohne_kennung_fotograf_und_masse_zwei_schritte`).
+Nach dem gemischten Lauf stehen in Schritt 2 die schon neuen Namen von Essens- und Zusatzbild
+(`test_zwei_schritte_mit_umbenanntem_zweitbild`).
+
+Live trägt PostgREST `is.null` auf den verschachtelten Pfaden `extras->google_foto->>name`,
+`extras->bild_zweit->google_foto->>name` und `extras->bilder_weitere->n->google_foto->>name`.
+Die volle Bedingung traf je eine Zeile ohne Essensbild und ohne Zusatzbilder (395 solche Orte),
+mit Essensbild (527), einen Spielplatz mit vier Zusatzbildern und einen Ort ohne `google_foto`
+(255 aktive). `is.null` auf einem vorhandenen Namen traf 0 Zeilen. `bilder_nachwahl.py` nutzt
+denselben Filter schon im Betrieb. PATCH und GET werten dieselben Filter aus.
+
+Tests: `test_nur_markierung_entfernen_ueberschreibt_keine_parallele_neuwahl` (Haken `nach_lesen`:
+Admin-Name bleibt, kein Patch, Zähler „Orte nicht geschrieben“). `test_namenswechsel_ueberschreibt_kein_parallel_gewaehltes_essensbild`
+(Essensbild bleibt, Titel bleibt der alte). Die Mock-Welt wertet `is.null` wie fehlenden Namen.
+
+Schritt 2 bleibt erreichbar. Nachgestellt mit dem Job: eigenes Titelbild (nur Essensbild ohne Kennung)
+→ zwei Patches, Titel `is.null`, neuer Name am Essensbild. Leeres `bilder_weitere` → zwei Patches,
+Stelle 0 `is.null`, beide Bedingungen gleich. Live gibt es kein leeres Array; fehlendes
+`bilder_weitere` trifft `is.null` auf Stelle 0.
+
+**S4-2 · niedrig · eingearbeitet.** `hinweis_suchen` fängt `ProbeAbruf` (Z. 360). Bei erstem Fehlen
+zählt die Probe „Probe: würde markieren (Kennung fehlt)“ (Z. 328–329) und ruft danach `uebergang`.
+Dessen `ProbeAbruf` zählt die Übergangsfrist. Test
+`test_probe_zaehlt_nach_hinweis_auch_markierung_und_uebergang`: kein `/media`, kein Patch, Hinweis 1,
+Markierungszähler 1, Übergangsfrist 1.
+
+Live-Probe: dieselben 974 Orte, 764 Fotolisten, 905 frische Namen, 159 „lädt nicht mehr“, 13 ohne
+Place-ID, 1 neu fehlende Kennung, 1 Hinweis. Neu: **40** Übergangsfristen (vorher 39) und der
+Markierungszähler **1**. Die eine Kennung, die heute zum ersten Mal fehlt, zählt die Probe jetzt
+vollständig mit.
+
+**S4-3 · niedrig · teilweise.** Der Absatz beginnt mit „`--namen-erneuern` gibt es nicht mehr“ und
+nennt den täglichen Job. Der Reiter „Bild abgelaufen“ liest `foto_neu_waehlen.titel`. Rest siehe
+N4-2.
+
+### Neue Befunde
+
+### N4-1 · niedrig · `foto_bedingung` Z. 157–162, `schreiben_ort` Z. 395 · Angeheftetes eigenes Zusatzbild fällt im PATCH-Fenster nicht auf
+
+Die Stelle nach dem letzten Zusatzbild prüft nur den Google-Namen. Ein eigenes Bild hat keinen.
+Nachgestellt: zwischen frischem Lesen und PATCH ein eigenes Bild anhängen → ein Patch, das neue
+eigene Bild ist weg. Ein angehängtes Google-Bild fällt auf (0 Patches, Liste bleibt bei 2).
+
+Das Fenster sind Millisekunden, dieselbe Klasse wie die in der Historie genannten Textfelder in
+`extras`. Die Pflegeseite speichert eigene Zusatzbilder; ein Treffer in diesem Fenster wäre ein
+verlorener Klick.
+
+Vorschlag: die nächste Stelle zusätzlich auf fehlendes Element prüfen, etwa `bilder_weitere->n`
+`is.null`, oder nur die geänderten Foto-Felder schreiben. Test: eigenes Bild im Fenster bleibt.
+
+### N4-2 · niedrig · `docs/handoff/spielplatz-guide.md` Z. 58–60 · alter Pflege-Weg steht noch als Anweisung
+
+Nach dem historischen Block steht weiter, der Zwei-Wochen-Job nehme Spielplätze aus, für
+Spielplätze bleibe dieses Skript zuständig, und man solle `--namen-erneuern` wiederholen. Wer den
+Absatz bis zum Ende liest, findet die entfallene Anweisung.
+
+Vorschlag: die drei Sätze streichen oder als Stand vor S4 kennzeichnen.
+
+### Was trägt
+
+- Jeder PATCH von S3 und S4 prüft die Namen aller Foto-Rollen; nur Markierung entfernen schreibt
+  ohne diese Namen nicht mehr.
+- Live-`is.null` auf den verschachtelten JSON-Pfaden; Schritt 2 bei eigenem Titelbild und ohne
+  Zusatzbilder.
+- Die beiden neuen Wettlauf-Tests und der Probe-Test zu S4-2.
+- Probe ohne `/media` und ohne Schreiben; nach dem Hinweis zählt sie Markierung und Übergangsfrist.
+
+N4-1 und N4-2 sowie der Rest von S4-3 sind niedrig. Offene Punkte hoch oder mittel: keine.
+
+`database/job_herzschlag_2027-01-01.sql` bleibt ausgeführt (4× „ok“). Push vor dem 11.01., sonst
+liefe der alte Zwei-Wochen-Job. Nach dem Push den ersten Schreiblauf von Hand starten und den
+Bericht prüfen.
+
+pushfähig: **ja**

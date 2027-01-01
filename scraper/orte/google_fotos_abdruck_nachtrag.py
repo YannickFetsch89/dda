@@ -155,11 +155,13 @@ def foto_bedingung(ort_id: str, stand: dict) -> dict[str, str]:
     müssen noch so stehen wie in `stand`. Sonst hat Admin oder Pflegeseite inzwischen gespeichert, und der PATCH würde
     dessen Wahl mit dem gelesenen Stand überschreiben (Cursor S4-1) – dann schreibt er nichts."""
     weitere = stand.get("bilder_weitere")
-    rollen = ["titel", "zweit"] + [f"weitere:{i}" for i in range((len(weitere) if isinstance(weitere, list) else 0) + 1)]
+    n = len(weitere) if isinstance(weitere, list) else 0
     bedingung = {"id": f"eq.{ort_id}", "select": "id"}
-    for rolle in rollen:
+    for rolle in ["titel", "zweit"] + [f"weitere:{i}" for i in range(n)]:
         name = name_von(stand, rolle)
         bedingung[spalte_name(rolle)] = f"eq.{name}" if name is not None else "is.null"
+    # Stelle nach dem letzten Zusatzbild: ganz leer – so fällt auch ein angehängtes eigenes Bild auf (Cursor N4-1)
+    bedingung[f"extras->bilder_weitere->{n}"] = "is.null"
     return bedingung
 
 

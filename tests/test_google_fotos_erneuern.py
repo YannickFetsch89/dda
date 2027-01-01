@@ -171,7 +171,7 @@ class Regel1Test(Grundlage):
         self.assertEqual((g["name"], g["name_datum"], g["kennung"], g["abdruck"]), (f"places/{PID}/photos/neu", "2027-01-04", "KENNUNGaaa1", A2))
         self.assertNotIn("foto_fokus", g)                      # Eintrag neu gebaut
         self.assertEqual(w.patches[0][0], {"extras->google_foto->>name": f"eq.places/{PID}/photos/alt", "extras->bild_zweit->google_foto->>name": "is.null",
-                                     "extras->bilder_weitere->0->google_foto->>name": "is.null"})
+                                     "extras->bilder_weitere->0": "is.null"})
         self.assertEqual(len(w.patches), 1)                     # ein Schritt (beide mit Kennung)
 
     def test_name_frisch_bleibt(self):
@@ -388,6 +388,14 @@ class SchutzTest(Grundlage):
         self.assertEqual(w.patches, [])
         self.assertEqual(extras(w)["bild_zweit"]["google_foto"]["name"], f"places/{PID}/photos/essen")
         self.assertEqual(extras(w)["google_foto"]["name"], f"places/{PID}/photos/alt")   # morgen neuer Versuch
+
+    def test_angehaengtes_eigenes_zusatzbild_wird_nicht_ueberschrieben(self):
+        """Cursor N4-1: Zwischen Lesen und PATCH hängt die Pflegeseite ein eigenes Zusatzbild an."""
+        w = JobWelt([ort("1", {"google_foto": mit("alt")})], {PID: [roh("neu", "KENNUNGaaa1")]}, {})
+        w.nach_lesen = lambda o: o["extras"].update(bilder_weitere=[{"art": "eigen", "bild_url": "/e.webp"}])
+        lauf(w)
+        self.assertEqual(w.patches, [])
+        self.assertEqual(extras(w)["bilder_weitere"], [{"art": "eigen", "bild_url": "/e.webp"}])
 
     def test_parallele_neuwahl_wird_nicht_ueberschrieben(self):
         w = JobWelt([ort("1", {"google_foto": mit("alt")})], {PID: [roh("neu", "KENNUNGaaa1")]}, {})

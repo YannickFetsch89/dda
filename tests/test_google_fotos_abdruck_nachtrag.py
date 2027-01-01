@@ -202,7 +202,7 @@ class LaufTest(unittest.TestCase):
         self.assertEqual(len(w.patches), 1)                      # Kennung schon da → ein Schritt
         bedingung, neu = w.patches[0]
         self.assertEqual(bedingung, {"extras->google_foto->>name": f"eq.places/{PID}/photos/alt", "extras->bild_zweit->google_foto->>name": "is.null",
-                                     "extras->bilder_weitere->0->google_foto->>name": "is.null"})   # alle Rollen (S4-1)
+                                     "extras->bilder_weitere->0": "is.null"})   # alle Rollen (S4-1, N4-1)
         g = neu["extras"]["google_foto"]
         self.assertEqual((g["name"], g["kennung"], g["name_datum"]), (f"places/{PID}/photos/neu", "KENNUNGaaa1", "2027-01-02"))
         self.assertEqual(g["abdruck"], fa.abdruck_v2(BILD_A))
@@ -282,7 +282,7 @@ class LaufTest(unittest.TestCase):
         self.assertEqual(bedingung, {"extras->google_foto->>name": "is.null", "extras->bild_zweit->google_foto->>name": "is.null",
                                      "extras->bilder_weitere->0->google_foto->>name": "is.null",
                                      "extras->bilder_weitere->1->google_foto->>name": f"eq.places/{PID}/photos/w",
-                                     "extras->bilder_weitere->2->google_foto->>name": "is.null"})
+                                     "extras->bilder_weitere->2": "is.null"})
         self.assertEqual(neu["extras"]["bilder_weitere"][1]["google_foto"]["name"], f"places/{PID}/photos/w2")
         self.assertEqual(neu["extras"]["bilder_weitere"][0], {"art": "eigen", "bild_url": "/a.webp"})
 
