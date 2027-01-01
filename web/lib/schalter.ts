@@ -41,12 +41,6 @@ export const INSTAGRAM_URL = "https://www.instagram.com/dies.das.duesseldorf";
 export const FACEBOOK_URL = "https://www.facebook.com/dies.das.duesseldorf";
 
 /**
- * Sitemap aufgeteilt (Plan docs/plan-sitemap-indexierung-2026-12-11.md, E10)? Aus: /sitemap.xml liefert die bisherige
- * Sitemap unverändert (lib/sitemap-alt.ts). An: /sitemap.xml ist ein Sitemap-Index auf die zehn Teil-Sitemaps
- * /sitemaps/<gruppe>.xml. Die Teil-Sitemaps werden in beiden Stellungen ausgeliefert (bei aus verweist nur nichts auf
- * sie), damit sie vor dem Umlegen live geprüft und gezählt werden können (Schritt 7). Rückweg: aus + Deploy.
- */
-/**
  * Push-Mitteilungen der App (Plan docs/plan-app-2026-11-25.md, Schritt 5, P3)? Aus: /api/app/push-geraet*,
  * /api/konto/push-geraet und PATCH /api/konto/merkliste/[id] antworten 404, Abmelden und Auskunft lesen push_geraete
  * und geplant_am nicht, die Seite „Mitteilungen“, der Kasten „Wochenend-Tipps aufs Handy?“ und das Fenster „Wann willst
@@ -59,8 +53,6 @@ export const APP_PUSH = true; // an seit 16.12.2026 (Plan App Schritt 5, Schritt
 // Rundgang durch die App beim ersten Kaltstart und aus dem Profil (Plan App-Erlebnis 2f, R7). Aus: kein Rundgang, kein
 // Punkt im Profil, Konto-Hinweis wie bisher direkt nach der Startanimation.
 export const APP_RUNDGANG = true;
-
-export const SITEMAP_AUFGETEILT = true; // an seit 13.12.2026 (Auftraggeber: „Ja, Schalter an“)
 
 // Highlights im Ausblick (Plan docs/plan-ausblick-highlights-2026-12-18.md, E16, 7b): zweigeteilte Seite /ausblick
 // (Sprungleiste, Highlights auf dunkler Bühne, Liste), Startseiten-Box aus den Stadt-Highlights (E17). Aus: Ausblick wie bisher (ab heute, E2).

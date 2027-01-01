@@ -3134,3 +3134,9 @@ nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   erster/zweiter Abruf: /, /heute, /ausblick, /entdecken, /orte, /kategorie/musik, /magazin 0,13–0,43 s; /morgen
   1,57 → 0,14 s (gespeicherte Seite war abgelaufen, neu gebaut); /wochenende 1,99 → 0,31 s (dynamische Seite, `no-store`,
   wird bei jedem Abruf gebaut – Kandidat für Etappe B). Offen: Diagnose nach einigen Tagen.
+- **01.01.2027 – Diagnose 19:15** (diagnose.yml, Lauf 53178952039): Alle Starts des Tages (12:16 bis 19:06) gehören zu
+  Deploys, einen Neustart ohne Deploy (LV8) gab es seit dem 29.12. nicht. Seit dem A4-Deploy (Starts 15:07, 15:19,
+  19:06): zweiter Versuch 0, Zeitüberschreitung Event-Pool / Fernpool / Magazin-Pool je 0, nicht geladen 0; die letzte
+  Zeitüberschreitung steht um 14:48 (vor dem Deploy). Aufräumen (A2) läuft 15 min nach jedem Start, zuletzt „0 Einträge
+  … 49 bleiben, geschützt 37, 0,0 s“; gelöscht hat es bisher nie etwas, weil jeder Deploy den Speicher neu beginnt (der
+  älteste Eintrag ist jünger als 7 Tage). Verworfene Tags werden bei jedem Start übernommen (9–28, LV6).

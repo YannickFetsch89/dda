@@ -1,5 +1,5 @@
-// Teil-Sitemaps /sitemaps/<gruppe>.xml (Plan docs/plan-sitemap-indexierung-2026-12-11.md, E2, E9, E10, E11). In beiden
-// Stellungen des Schalters SITEMAP_AUFGETEILT erreichbar (bei aus verweist nur nichts auf sie). Ladefehler → 503 mit
+// Teil-Sitemaps /sitemaps/<gruppe>.xml (Plan docs/plan-sitemap-indexierung-2026-12-11.md, E2, E9, E11), verlinkt aus dem
+// Sitemap-Index /sitemap.xml. Ladefehler → 503 mit
 // Retry-After (Google behält dann die zuletzt gelesene Fassung), korrekt leere Gruppe → 200, unbekannte Gruppe → 404.
 // Außerhalb des Proxy-Matchers (keine Bremse), nicht in ROBOTS_GESPERRT.
 import { connection } from "next/server";

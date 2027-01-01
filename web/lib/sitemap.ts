@@ -28,21 +28,16 @@ export interface SitemapEintrag {
   url: string;
   lastmod?: Date;
   bilder?: string[];
-  /** Nur die alte Sitemap (Schalter aus) schreibt changefreq und priority; die Teil-Sitemaps nie (E6) */
-  changefreq?: string;
-  priority?: number;
 }
 
-/** Einträge im Format der Next.js-Metadatei umwandeln; `altangaben` = changefreq/priority behalten (nur alte Sitemap). */
-export function ausMetadaten(liste: MetadataRoute.Sitemap, altangaben: boolean): SitemapEintrag[] {
+/** Einträge im Format der Next.js-Metadatei umwandeln; changefreq und priority fallen weg (E6). */
+export function ausMetadaten(liste: MetadataRoute.Sitemap): SitemapEintrag[] {
   return liste.map((e) => {
     const lastmod = e.lastModified === undefined ? undefined : new Date(e.lastModified);
     return {
       url: e.url,
       ...(lastmod && !Number.isNaN(lastmod.getTime()) ? { lastmod } : {}),
       ...(e.images?.length ? { bilder: e.images } : {}),
-      ...(altangaben && e.changeFrequency ? { changefreq: e.changeFrequency } : {}),
-      ...(altangaben && e.priority !== undefined ? { priority: e.priority } : {}),
     };
   });
 }
@@ -66,8 +61,6 @@ export function urlsetXml(eintraege: SitemapEintrag[]): string {
     for (const b of e.bilder ?? []) z.push("<image:image>", `<image:loc>${esc(b)}</image:loc>`, "</image:image>");
     const lastmod = zeit(e.lastmod);
     if (lastmod) z.push(`<lastmod>${lastmod}</lastmod>`);
-    if (e.changefreq) z.push(`<changefreq>${esc(e.changefreq)}</changefreq>`);
-    if (e.priority !== undefined) z.push(`<priority>${e.priority}</priority>`);
     z.push("</url>");
   }
   z.push("</urlset>");

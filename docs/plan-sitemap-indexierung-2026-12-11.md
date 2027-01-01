@@ -4,7 +4,7 @@
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
 Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht), Cursor-Prüfung des Codes eingearbeitet, Nachprüfung 13.12.: „deployreif: ja“ –
 **live, Schalter an seit 13.12.2026** (Schritt 7 Punkt 1–4 erledigt) – offen: Search Console (Abschnitt 8,
-Auftraggeber), Aufräumen ab 27.12.2026, Kontrolle am 10.01.2027 ·
+Auftraggeber), Aufräumen gebaut 01.01.2027 (Cursor-Prüfung und Push offen), Kontrolle am 10.01.2027 ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -666,6 +666,16 @@ Alle Fragen sind beantwortet (12.12.2026):
   Termine in CLAUDE.md: Aufräumen (alter Sitemap-Code, Schalter) frühestens 27.12.2026 bei zwei Wochen ohne Befund;
   Kontrolle `EVENTS_NAH_TAGE` und Indexierung je Teil-Sitemap am 10.01.2027.
 
+- 01.01.2027: **Aufräumen (Schritt 7 Punkt 6)** auf Wunsch des Auftraggebers („alten Sitemap-Code bitte entfernen“),
+  19 Tage nach dem Umlegen ohne Befund: `web/lib/sitemap-alt.ts` gelöscht, Schalter `SITEMAP_AUFGETEILT` aus
+  `web/lib/schalter.ts` entfernt, `/sitemap.xml` liefert nur noch den Index. `ausMetadaten` ohne Parameter `altangaben`,
+  `SitemapEintrag` und `urlsetXml` ohne `changefreq`/`priority` (schrieb nur die alte Sitemap). Tests: der Block „Schalter
+  aus“ entfällt; „dauerhafte Seiten wie bisher“ verglich die Teil-Sitemaps mit der alten Sitemap und prüft jetzt gegen
+  die feste Liste `DAUERHAFT` (genau deren bisheriger Stand, 35 Adressen der Attrappe) plus ausdrücklich: dünne
+  Spielplätze, Weihnachtsmärkte ohne Zeiten und Häuser ohne kommende Events stehen nirgends. vitest 1.679 grün, tsc
+  sauber, eslint ohne Befund, Build mit Live-Daten 205 Seiten. Lokal gestartet: Index und alle zehn Teil-Sitemaps mit
+  genau denselben Adresszahlen wie live (10 / 22 / 14 / 22 / 742 / 18 / 239 / 23 / 307 / 1.441 / 678). Rückweg ab jetzt:
+  Commit zurücknehmen + Deploy. Code-Prüfung Cursor Anhang G.
 ---
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
@@ -896,4 +906,32 @@ Prüfe nur: Sind C1–C3 und die Testlücke MAGAZIN_VERLINKT korrekt behoben, oh
 Hänge das Ergebnis als Abschnitt „Nachprüfung 13.12.2026“ an docs/cursor-pruefung-sitemap-code-2026-12-12.md an, Befunde
 wie bisher (C4, …), am Ende genau eine Zeile „deployreif: ja“ oder „deployreif: nein“. Ändere keinen Code und keinen
 Plan, committe nichts.
+```
+
+## Anhang G – Prüfauftrag für Cursor (Code, Aufräumen Schritt 7 Punkt 6)
+
+```
+Du prüfst Code, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md und im Plan
+docs/plan-sitemap-indexierung-2026-12-11.md E6, E10, Schritt 7 und die Historie vom 01.01.2027. Zu prüfen ist der
+letzte Commit (git show HEAD -- web/): alte Sitemap web/lib/sitemap-alt.ts und Schalter SITEMAP_AUFGETEILT entfernt,
+web/app/sitemap.xml/route.ts, web/app/sitemaps/[datei]/route.ts, web/lib/sitemap.ts, web/lib/sitemap-gruppen.ts,
+web/lib/schalter.ts, Tests web/tests/sitemap.test.ts und web/tests/ganztaegig-ausstellungen.test.ts.
+
+Prüfe:
+1. Liefert /sitemap.xml genau wie bisher bei Schalter an den Index (Inhalt, Kopfzeilen, Fehlerverhalten), und bleiben
+   die Teil-Sitemaps unverändert (keine changefreq/priority, lastmod, Bilder, 503/404/200 wie E9/E11)?
+2. Verweist noch etwas auf die alte Sitemap, den Schalter oder ausMetadaten mit zwei Argumenten (Code, Tests, Workflows,
+   Skripte)? Sind durch das Entfernen Funktionen nur noch tot (ungenutzt exportiert)?
+3. Prüft web/tests/sitemap.test.ts nach dem Umbau nicht weniger als vorher? Insbesondere: Ersetzt die feste Liste
+   DAUERHAFT den früheren Vergleich mit der alten Sitemap sachlich richtig, und fehlt eine Prüfung aus dem entfallenen
+   Block „Schalter aus“, die für die Teil-Sitemaps noch gilt?
+4. Sonstige Fehler oder Widersprüche zu CLAUDE.md?
+
+Stand: vitest 1.679 grün, tsc sauber, eslint ohne Befund, Build mit Live-Daten grün; lokal gestartet gleiche
+Adresszahlen je Teil-Sitemap wie live.
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-sitemap-aufraeumen-2027-01-01.md: Befunde nummeriert (G1, …) mit
+Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile „pushfähig: ja“ oder
+„pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```

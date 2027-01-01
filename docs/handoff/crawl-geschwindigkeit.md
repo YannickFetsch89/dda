@@ -60,5 +60,5 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
 
 ## Termine aus der Sitemap-Arbeit
 
-- ab 27.12.2026: bei zwei Wochen ohne Befund `web/lib/sitemap-alt.ts` und Schalter `SITEMAP_AUFGETEILT` entfernen.
+- Alter Sitemap-Code und Schalter `SITEMAP_AUFGETEILT` am 01.01.2027 entfernt (Plan Sitemap Historie, Cursor Anhang G).
 - 10.01.2027: Indexierung je Teil-Sitemap in der Search Console notieren, `EVENTS_NAH_TAGE` (60) prüfen.
