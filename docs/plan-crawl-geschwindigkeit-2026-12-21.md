@@ -1053,7 +1053,7 @@ wie der neue Seitentitel live gehen darf (Q-A3-3).
   Alternativ siehst du im Dashboard unter Reports → Database nach.
 - Q-A3-3: Live in denselben Tagen wie der neue Seitentitel – ja oder warten?
 
-## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7, BE1–BE5 und CE1–CE3, nicht freigegeben)
+## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7, BE1–BE5, CE1–CE3, DE1, Cursor „baubar: ja“, nicht freigegeben)
 
 **Anlass:** Abfrageplan der ersten Pool-Seite (Auftraggeber im SQL-Editor, 01.01.2027, `explain (analyze, buffers)`,
 als Eigentümer, also ohne RLS): `Index Scan using idx_events_datum` nur mit `datum <= heute + 60`; die Bedingung
@@ -1114,7 +1114,8 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
    Editor nur das Ergebnis der letzten Anweisung zeigt und `set local role` eine Transaktion braucht, läuft alles in
    einem `do`-Block: Rolle per `set_config('role', 'anon', true)` wechseln, als erste Ausgabezeile `current_user` und
    `public.ist_admin()` festhalten (muss „anon“ / „false“ sein, sonst zählt der Lauf nicht), dann die Pläne per
-   `for zeile in execute 'explain …'` an eine Textvariable anhängen, am Ende `reset role` und den Text mit
+   `for zeile in execute 'explain …'` an eine Textvariable anhängen (die Kontrollzeile ist deren erste Zeile, jede
+   Planzeile wird mit Zeilenumbruch angehängt, DE1), am Ende `reset role` und den Text mit
    `set_config('a4.plan', text, false)` ablegen; die letzte Anweisung liest ihn mit
    `select unnest(string_to_array(current_setting('a4.plan'), E'\n')) as zeile`. **Keine Temp-Tabelle** (CE1): so
    braucht weder `anon` ein Schreibrecht noch `postgres` nach `reset role` ein Leserecht; die eigene Einstellung
@@ -2713,3 +2714,7 @@ CE1, ….) Am Ende genau eine Zeile
   sind mit `abgelehnt = false` und dem ODER gezählt wie auf der Website (Abfrage im Chat vom 01.01.); die 1.224 sind die
   abgelehnten. CE3: Abnahme für `kommendeJeOrt` an gelesene Zeilen und Zeit gebunden, nicht an den Indexnamen.
   Dritte Nachprüfung: Prompt Anhang AD, Bericht nach `…-a4-plan-3-2027-01-01.md`, Befunde CE1–CE3, neue als DE1, ….
+- **01.01.2027 – Dritte Cursor-Nachprüfung Plan A4** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-plan-3-2027-01-01.md`):
+  CE1–CE3 erledigt, Prüfskript trägt (Platzhalter `a4.plan` mit `PGC_USERSET`, für `postgres` setz- und lesbar; an der
+  Datenbank bleibt nichts verändert), neu DE1 (niedrig, Kontrollzeile als erste Zeile, Zeilenumbruch) eingearbeitet.
+  „Plan baubar: ja“. Bau wartet auf Freigabe des Auftraggebers.
