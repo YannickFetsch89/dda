@@ -6,7 +6,7 @@ Bereich Scraper. Anlass: Auftraggeber am 01.01.2027 mit zwei Beispielen
 selbst online macht, per App oder Ähnlichem, deshalb jederzeit machbar.“ Entscheidung am selben Tag: **Weg B – eine
 Dauerzeile je Tour** (statt nur die Anzeige zu reparieren).
 
-Stand: **freigegeben 01.01.2027** (Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen). Schritte 1–3 gebaut (Anhang D), Cursor-Prüfung offen.
+Stand: **freigegeben 01.01.2027** (Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen). Schritte 1–3 live 01.01.2027 (aa28357). Schritt 5 SQL gebaut, Ausführung offen.
 
 ## 1. Befund (Bestand 01.01.2027, anon gelesen)
 
@@ -118,3 +118,4 @@ Folgt mit dem Bau.
   Antworten auf Q1–Q3.
 - 01.01.2027: Freigabe durch den Auftraggeber: Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen. Bau beginnt.
 - 01.01.2027: Schritte 1–3 gebaut (Anhang D1–D6), Python-Tests 1.626, Web-Tests 1.586 grün, Gegenproben rot. Cursor-Prüfung offen.
+- 01.01.2027: Cursor-Prüfung Schritte 1–3 (docs/cursor-pruefung-dauerangebote-und-d13-2027-01-01.md) „pushfähig: ja“ ohne Befund; live gepusht (aa28357, Deploy 53127032921 success). Schritt 5: `database/dauerangebote_aufraeumen_2027-01-01.sql` gebaut (16 URL-Stämme als feste Liste, Stamm-Ausdruck wie `url_stamm`; Bestand vorab gelesen: 397 sichtbare 00:00-Zeilen, alle mit Slug, kein Unique-Konflikt).
