@@ -1,6 +1,6 @@
 # Teilplan: Sammelabschnitte für wiederkehrende Touren (Search-Console-Plan, Schritt 6a)
 
-**Stand:** 01.01.2027, vom Auftraggeber freigegeben (S1–S5 wie vorgeschlagen), Cursor-Prüfung des Plans steht aus. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
+**Stand:** 01.01.2027, Fassung 2. Freigegeben sind S1–S5 wie vorgeschlagen, die Befunde SA1–SA9 der Cursor-Prüfung sind eingearbeitet, die Nachprüfung steht aus. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
 E8, F4 Variante A). Gebaut wird erst nach Freigabe durch den Auftraggeber und nach der Cursor-Prüfung.
 
 ## 1. Anlass
@@ -14,29 +14,37 @@ E8, F4 Variante A). Gebaut wird erst nach Freigabe durch den Auftraggeber und na
 Variante A (F4, freigegeben 29.12.): Themenabschnitte auf der vorhandenen Kategorieseite `/kategorie/stadtfuehrung`.
 Es entsteht keine neue Adresse, und die Seite gewinnt eigenen Inhalt.
 
-## 2. Bestand (Datenbank, 01.01.2027, alle kommenden Termine der Kategorie Stadtführung)
+## 2. Bestand (Datenbank, 01.01.2027, Kategorie Stadtführung, nicht abgelehnt)
 
-1.168 kommende Stadtführungen, davon in den nächsten 60 Tagen 623.
+- 1.168 kommende Stadtführungen (Startdatum ab heute), dazu eine noch laufende.
+- Davon beginnen 623 in den nächsten 60 Tagen (bis 02.03.2027).
 
-| Format | Kommende Termine | Touren (Titel) | Anbieter/Quelle | Treffpunkt(e) | Preis |
-|---|---|---|---|---|---|
-| Nachtwächter-Führung | 88 bis 30.04. | 2 (Altstadt, Kaiserswerth), 2 Reihen | VisitDüsseldorf | Eingang Kunstakademie; Denkmal in Kaiserswerth | 22 € |
-| Krimitour | 154 bis 24.04. | „Die Krimitour Düsseldorf“ (149) + 5 einzelne True-Crime-/Krimi-Touren | VisitDüsseldorf, Rausgegangen | vor der Neanderkirche (149) | ab 5 € (Hauptour 24 €) |
-| Altbier- und Brauhaus-Touren | 374 bis 30.04. | Altbier-Safari (171), Altstadt und Altbier Tour (120), Kneipen-Kult-Tour (74), Brauhaustour (5), Pub Crawl, Craftbeer | VisitDüsseldorf, Auf ins Viertel, PRINZ, Rausgegangen | Burgplatz, Heinrich-Heine-Allee, Bolkerstraße | ab 23 € |
-| Kulinarische Touren | 168 bis 30.04. | Flingern kulinarisch (120), Carlstadt (17), Little Tokyo (16), Kulinarische Seele (8), XFood, Moveat | VisitDüsseldorf, Auf ins Viertel, PRINZ | Flingern, Carlsplatz, Immermannstraße | verschieden |
-| *(nicht im ersten Schritt)* Japanviertel | 24 + 16 | Streifzug Little Tokyo, Manga & Mochi | VisitDüsseldorf | Immermannstraße | – |
+**Maßgeblich ist das 60-Tage-Fenster des Pools** (`eventPoolLaden`, gebündelte Einträge wie in der Liste), weil die
+Seite nur diesen Pool liest (Abschnitt 6). Die Zahlen aller kommenden Termine stehen nur zur Einordnung daneben.
 
-Erkennung über Titelmuster, nur in der Kategorie Stadtführung (Treffer oben mit genau diesen Mustern):
+| Format | Einträge im Pool (60 Tage, gebündelt) | alle kommenden (roh) | Touren im Pool (Einträge) | ab-Preis im Pool |
+|---|---|---|---|---|
+| Nachtwächter-Führung | 43 | 88 | Nachtwächter-Führung, Eingang Kunstakademie (39) · Kaiserswerth (4) | 22 € |
+| Krimitour | 66 | 154 | Die Krimitour Düsseldorf (61) · 5 einzelne Krimi-/True-Crime-Touren (je 1) | 5 € |
+| Altbier- und Brauhaus-Touren | 146 | 375 | Altstadt und Altbier Tour (61) · Altbier-Safari (52) · Kneipen-Kult-Tour (23) · Brauhaustour (5) · Night Pub Crawl (2) · Altstadt Kneipentour, PubCrawl Weekend Pass, Altbier-Craftbeer-Tour (je 1) | 15 € |
+| Kulinarische Touren | 77 | 152 | Flingern kulinarisch (61) · XFood Tour Flingern (5) · Carlstadt – Genuss (5) · Düsseldorfs kulinarische Seele (4) · Kulturklüngels Kulinarische Asienreise, Moveat Food-Hopping (je 1) | 35 € |
+| *(später, S2)* Japanviertel | Streifzug Little Tokyo 24 · Manga & Mochi 7 | 56 · 16 | – | – |
 
-| Format | Anker | Muster (ohne Groß-/Kleinschreibung) |
-|---|---|---|
-| Nachtwächter-Führung | `#nachtwaechter` | `nachtw(ä|a)chter` |
-| Krimitour | `#krimitour` | `krimi` oder `true crime` |
-| Altbier- und Brauhaus-Touren | `#altbier-touren` | `altbier`, `brauhaus`, `kneipen-kult`, `kneipentour`, `pub crawl` |
-| Kulinarische Touren | `#kulinarische-touren` | `kulinar`, `food tour`/`foodtour`, `genuss`, `mochi` |
+Erkennung über den **Titel**, nur in der Kategorie Stadtführung. Die Reihen tragen denselben Titel wie ihre Termine, ein
+eigenes Reihenmuster (Hauptplan Schritt 6) ist im heutigen Bestand nicht nötig. Die Treffer oben entstehen genau mit
+diesen Mustern:
 
-Ein Termin gehört zum ersten passenden Format in dieser Reihenfolge (eine Altstadt-Kneipentour mit „Krimi“ im Titel wäre
-also Krimitour). Die Liste steht als Konstante im Code (E8).
+| Format | Anker | Muster (ohne Groß-/Kleinschreibung) | ausgenommen |
+|---|---|---|---|
+| Nachtwächter-Führung | `#nachtwaechter` | `nachtw(ä\|a\|ae)chter` | – |
+| Krimitour | `#krimitour` | `krimi`, `true crime` | – |
+| Altbier- und Brauhaus-Touren | `#altbier-touren` | `altbier`, `brauhaus`, `kneipen-?kult`, `kneipentour`, `pub ?crawl` | – |
+| Kulinarische Touren | `#kulinarische-touren` | `kulinar`, `food[ -]?(tour\|hopping)`, `genuss` | `little tokyo`, `klein-tokio`, `japan`, `mochi` (Japanviertel, S2) |
+
+- Ein Termin gehört zum ersten passenden Format in dieser Reihenfolge. Im heutigen Bestand trifft kein Titel zwei
+  Formate.
+- Keine Krimi-Lesung liegt in dieser Kategorie. „Genuss“ trifft nur die Carlstadt-Tour.
+- Die Liste steht als Konstante im Code (E8). Tests mit den Titeln oben.
 
 ## 3. Entwurf
 
@@ -44,60 +52,140 @@ also Krimitour). Die Liste steht als Konstante im Code (E8).
 
 Neu zwischen Feinfilter und der bisherigen Liste:
 
-1. **„Beliebte Touren“:** eine Chip-Zeile mit Sprunglinks zu den vier Abschnitten.
-2. **Je Format ein Abschnitt:**
-   - Überschrift (h2) „Nachtwächter-Führung in Düsseldorf“ usw. Hier mit „in Düsseldorf“, weil genau das gesucht wird.
-     F1 gilt für Event- und Lokaltitel, nicht für diese Überschriften.
-   - Zwei, drei Sätze **redaktioneller Text** (Entwürfe in Abschnitt 4), fest im Code, nur aus den Beschreibungen der
-     Anbieter abgeleitet und nichts erfunden.
-   - **Faktenzeile**, automatisch aus den kommenden Terminen des Formats berechnet:
-     - Treffpunkt(e): nur die, die mindestens 20 % der Termine stellen, höchstens zwei;
-     - Preis „ab …“ aus dem kleinsten Preis;
-     - häufigste Uhrzeiten (höchstens zwei);
-     - Zahl der Termine und letzter Termin.
-   - **Die nächsten vier Termine** als Listenzeilen wie in der Liste darunter, **höchstens ein Termin je Tour**. Sonst
-     zeigt „Krimitour“ an einem Tag vier Nebentouren und nicht die Hauptour (im Mockup zu sehen).
-   - **Link „Alle Termine …“:** Hat das Format eine Reihe mit mindestens der Hälfte der Termine, führt er auf die
-     Reihenseite (Nachtwächter, Krimitour). Sonst führt er auf `/entdecken` mit dem passenden Feinfilter.
-3. Darunter eine Überschrift „Alle Stadtführungen der nächsten 30 Tage“ und die **unveränderte bisherige Liste**.
+1. **„Beliebte Touren“:** Chip-Zeile mit Sprunglinks zu den Abschnitten, die gerade gezeigt werden.
+2. **Je Format ein Abschnitt**, wenn das Format im Pool **mindestens 3 Einträge** hat:
+   - Überschrift (h2) „Nachtwächter-Führung in Düsseldorf“ usw. Das „in Düsseldorf“ steht hier bewusst, weil genau das
+     gesucht wird. F1 gilt für Event- und Lokaltitel, nicht für diese Überschriften.
+   - Zwei, drei Sätze **redaktioneller Text** (Abschnitt 4), fest im Code, nur aus den Beschreibungen der Anbieter.
+   - **Faktenzeile**, berechnet aus den Einträgen des Formats im Pool (Regeln R1–R3).
+   - **Bis zu vier Terminzeilen** im Stil der Liste darunter (Regel R4).
+   - **Links „Alle Termine: …“** auf die Reihenseiten der größten Touren (Regel R5).
+3. Darunter die Überschrift „Alle Stadtführungen der nächsten 30 Tage“ und die **unveränderte bisherige Liste**.
 
-Ein Format ohne kommende Termine fällt samt Sprunglink weg, es gibt keinen leeren Abschnitt.
+**Regeln** (reine Funktionen, je Regel Tests):
+
+- **Grundlage:** die Einträge des 60-Tage-Pools (`pool.events`, gebündelt wie die Liste: ein Eintrag je Tour, Tag und
+  Ort), Kategorie stadtfuehrung, nicht abgesagt, nicht vorbei.
+  - Fernpool und 30-Tage-Liste zählen nicht.
+  - **Tour** = Slug der Reihe des Eintrags, ohne Reihe der Titel (klein, ohne Rand-Leerzeichen).
+- **R1 – Preis:** „ab X €“ mit dem kleinsten Betrag des Formats.
+  - Beträge sind alle Zahlen vor „€“ im Preistext („12,00 €“ → 12, „36,50 €“ → 36,50, „12–20 €“ → 12).
+  - Leerer Preis, „keine Preisangabe“ und Texte ohne Betrag zählen nicht.
+  - Enthält ein Preistext „kostenlos“, „frei“ oder „0 €“, heißt es „auch kostenlos“.
+  - Ohne verwertbaren Preis fehlt die Angabe.
+  - Anzeige ohne „,00“: 15 €, 36,50 €.
+- **R2 – Touren:** „N Touren“, wenn das Format mehr als eine Tour hat.
+- **R3 – Termine:** „N Termine in den nächsten 60 Tagen“ (Einträge im Pool).
+- **Nicht in der Faktenzeile:**
+  - Treffpunkt und Uhrzeit. Sie gehören zur einzelnen Tour und stehen in den Terminzeilen. Bei mehreren Touren wären
+    sie irreführend (SA2).
+  - Uhrzeiten 00:00 spielen damit keine Rolle. Die Terminzeilen zeigen wie die Liste nur den Tag.
+- **R4 – Terminzeilen:**
+  - Je Tour zählt ihr nächster Eintrag.
+  - Die Touren werden sortiert nach der Zahl ihrer Einträge (absteigend). Bei Gleichstand gilt der frühere nächste
+    Eintrag, dann der Titel (A–Z).
+  - Die ersten vier Touren werden gezeigt, nach Datum und Uhrzeit sortiert.
+  - So steht die Haupttour immer dabei, und keine Tour steht doppelt. Bei der Krimitour zeigte die reine Datumsfolge
+    vier Nebentouren vom 01.01.
+- **R5 – Links „Alle Termine“:**
+  - Verlinkt werden bis zu drei Touren mit Reihe und mindestens 2 Einträgen, in der Reihenfolge von R4.
+  - Linktext ist der Reihentitel bis zum ersten „ | “.
+  - Ohne solche Tour gibt es keinen Link.
+  - Das ersetzt die Halbregel und den Feinfilter-Link aus Fassung 1 (SA3). Beispiele:
+    - Nachtwächter verlinkt Altstadt und Kaiserswerth.
+    - Krimitour verlinkt nur die Krimitour.
+    - Altbier verlinkt Altstadt und Altbier Tour, Altbier-Safari und Kneipen-Kult-Tour.
+    - Kulinarisch verlinkt Flingern, XFood und Carlstadt.
+
+**Verhältnis zur Reihenseite:** Der Abschnitt ist der Einstieg zum Format, etwa „Nachtwächter-Führung in Düsseldorf“
+mit beiden Touren, Text und Faktenzeile. Die Reihenseite `/reihe/<slug>` bleibt die volle Terminliste einer Tour, Titel
+„… – alle Termine“. Beide verlinken sich gegenseitig: der Abschnitt über R5, die Reihe über ihre Termine und deren
+Rückverweis (3.2). Welche Seite Google für die Suche nimmt, zeigt die Messung (Abnahme). Die Terminzeilen wiederholen
+Termine der Liste auf derselben Adresse. Das ist kein zweites Dokument und hinnehmbar.
 
 ### 3.2 Eventseite (Rückverweis)
 
 Unter „Alle Termine dieser Reihe“ steht ein zweiter Link im selben Stil: „Mehr über Nachtwächter-Führungen in
-Düsseldorf →“ auf `/kategorie/stadtfuehrung#nachtwaechter`. Er steht nur bei Terminen, die einem Format zugeordnet sind
-und deren Format gerade einen Abschnitt hat.
+Düsseldorf →“ auf `/kategorie/stadtfuehrung#nachtwaechter`. Er erscheint nur, wenn beides zutrifft:
+
+- Der Termin ist einem Format zugeordnet.
+- Das Format hat nach dem **60-Tage-Pool** gerade einen Abschnitt, also mindestens 3 Einträge.
+
+Das gilt auch für Eventseiten ab Tag 61, die zusätzlich den Fernpool laden. Maßgeblich bleibt der 60-Tage-Pool, damit
+der Link nie auf einen Abschnitt zeigt, den die Kategorieseite nicht zeigt (SA7).
+
+Linktexte:
+
+| Format | Linktext |
+|---|---|
+| Nachtwächter-Führung | „Mehr über Nachtwächter-Führungen in Düsseldorf“ |
+| Krimitour | „Mehr über Krimitouren in Düsseldorf“ |
+| Altbier- und Brauhaus-Touren | „Mehr über Altbier- und Brauhaus-Touren in Düsseldorf“ |
+| Kulinarische Touren | „Mehr über kulinarische Touren in Düsseldorf“ |
 
 ### 3.3 Mockups
 
 - `docs/mockups/sammelabschnitte-kategorie.html`
 - `docs/mockups/sammelabschnitte-eventseite.html`
 
-Beide sind aus den Live-Seiten vom 01.01.2027 erzeugt und nutzen das Live-CSS. Die Dateien direkt im Browser öffnen
-(Internet nötig). Handy: Entwicklertools, Gerätebreite 375 px. Die Faktenzeile ist im Mockup von Hand gesetzt, in der
-Umsetzung wird sie berechnet. Die Termine im Mockup sind echte Termine der Live-Liste.
+Die Dateien sind aus den Live-Seiten vom 01.01.2027 erzeugt und nutzen das Live-CSS. Direkt im Browser öffnen
+(Internet nötig), für das Handy die Entwicklertools auf 375 px stellen.
 
-## 4. Textentwürfe (zur Freigabe)
+- **Fassung 2:** Faktenzeilen, Terminzeilen und Links sind mit den Regeln R1–R5 aus den 60-Tage-Daten berechnet, nicht
+  von Hand gesetzt (SA6).
+- **Skripte entfernt:** Dadurch klappt die Kategorie-Leiste im Mockup auf dem Handy nicht ein (103 statt 45 px). Ein
+  Sprung auf `#krimitour` landet dort knapp unter der Leiste.
+  - Auf der Website reicht der vorhandene `scroll-padding-top` (Unterkante der eingeklappten Leiste + 12 px) plus das
+    Innenpolster des Abschnitts.
+  - Das zusätzliche `scroll-margin-top` aus Fassung 1 ist gestrichen, weil es sich mit `scroll-padding-top` addierte
+    (SA8).
+- **Rückverweis im Eventseiten-Mockup:** Er zeigt absichtlich auf die Mockup-Datei. Auf der Website zeigt er auf
+  `/kategorie/stadtfuehrung#…`.
 
-- **Nachtwächter-Führung in Düsseldorf:** „Mit Laterne durch die Altstadt: Bei der Nachtwächter-Führung begleitest du
-  den Nachtwächter auf seinem abendlichen Gang durch Düsseldorfs historisches Zentrum und hörst Anekdoten aus der
-  Stadtgeschichte. Eine eigene Nachtwächter-Führung gibt es in Kaiserswerth, durch die Gassen von Düsseldorfs ältestem
-  Stadtteil.“
-- **Krimitour in Düsseldorf:** „Rätseln statt nur zuhören: Bei der Krimitour Düsseldorf löst du mitten in der Altstadt
-  einen erfundenen Fall. Wer echte Fälle mag, findet True-Crime-Touren, etwa zu Kriminalfällen an der Kö oder auf den
-  Spuren von Peter Kürten.“
+## 4. Texte (Fassung 2, nach SA5 nur mit belegten Aussagen)
+
+- **Nachtwächter-Führung in Düsseldorf:** „Mit Laterne durch die Altstadt: Bei der Nachtwächter-Führung gehst du an der
+  Seite des Nachtwächters durch Düsseldorfs historisches Zentrum, vorbei an Lambertuskirche, Burgplatz und Schlossturm.
+  Eine eigene Nachtwächter-Führung gibt es in Kaiserswerth, durch die Gassen von Düsseldorfs ältestem Stadtteil bis zur
+  Ruine der Kaiserpfalz.“
+- **Krimitour in Düsseldorf:** „Rätseln statt nur zuhören: Bei der Krimitour Düsseldorf erschüttert ein mysteriöser Fall
+  die Altstadt. Ein Schauspieler führt dich zu den entscheidenden Orten, und du befragst Zeugen und Verdächtige – oder
+  schaust einfach zu. Wer echte Fälle mag, findet True-Crime-Touren, etwa zu wahren Kriminalfällen auf der Kö oder zu
+  Peter Kürten.“
 - **Altbier- und Brauhaus-Touren in Düsseldorf:** „Die längste Theke der Welt hat ihre eigenen Führungen: Die
-  Altbier-Safari geht durch die Hausbrauereien der Altstadt, andere Touren verbinden Altbier mit Stadtgeschichte oder
-  ziehen als Kneipen-Kult-Tour durch die ursprüngliche Altstadt.“
-- **Kulinarische Touren in Düsseldorf:** „Probieren statt nur anschauen: Food-Touren führen durch Flingern, rund um den
-  Carlsplatz in der Carlstadt oder durch Little Tokyo. Unterwegs gibt es Kostproben aus den Läden und Lokalen des
-  Viertels.“
+  Altbier-Safari führt zu den fünf Hausbrauereien der Altstadt und lässt dich fünf Altbiere probieren. Die
+  Altstadt-und-Altbier-Tour verbindet Anekdoten und ein paar Brocken Düsseldorfer Platt mit einer Einkehr ins Brauhaus,
+  die Kneipen-Kult-Tour erzählt, wie aus dem Dorf das heutige Kneipenviertel wurde.“
+- **Kulinarische Touren in Düsseldorf:** „Probieren statt nur anschauen: Bei „Flingern kulinarisch“ kehrst du in bis zu
+  fünf internationalen Lokalen ein, mit je einer Kostprobe. Andere Touren führen rund um den Carlsplatz in der Carlstadt
+  oder zu Brauhaus, Bäckerei und Senfladen in der Altstadt.“
 
-Die Fakten stammen aus den Beschreibungen der Anbieter in der Datenbank (Laternenschein, Altstadt-Anekdoten, Kaiserswerth
-als ältester Stadtteil, erfundener Fall „Die Stadt ohne Spuren“, Kö-Kriminalfälle, Peter Kürten, Hausbrauereien,
-Kneipen-Kult-Tour, Flingern/Carlsplatz/Little Tokyo). Nicht belegt und deshalb weggelassen: Dauer, Teilnehmerzahl,
-Sprache.
+Belege aus den gespeicherten Beschreibungen:
+
+| Format | Belegte Aussagen | Quelle (Tour) |
+|---|---|---|
+| Nachtwächter | Schein der Laternen, historisches Zentrum, an der Seite des Nachtwächters, Lambertuskirche/Burgplatz/Schlossturm | Nachtwächter-Führung (Altstadt) |
+| | Düsseldorfs ältester Stadtteil, Gassen, Ruine der Kaiserpfalz | Kaiserswerth |
+| Krimitour | mysteriöser Fall in der Altstadt, Theaterschauspieler, entscheidende Orte, Zeugen und Verdächtige, „mitermitteln oder beobachten“ | Die Krimitour Düsseldorf |
+| | wahre Kriminalfälle an der Kö | Titel der Kö-Tour |
+| | Peter Kürten | Titel der Kürten-Tour |
+| Altbier | fünf Hausbrauereien, fünf Altbiere | Altbier-Safari |
+| | Anekdoten, Düsseldorfer Platt, Brauhaus mit Altbier-Verkostung, längste Theke | Altstadt und Altbier Tour |
+| | vom Dorf zum heutigen Kneipenviertel | Kneipen-Kult-Tour |
+| Kulinarisch | bis zu fünf internationale Lokale, je eine Kostprobe | Flingern |
+| | Carlsplatz | Carlstadt, Titel |
+| | Brauhaus, Bäckerei, Senfladen | Kulinarische Seele |
+
+Gestrichen gegenüber Fassung 1:
+
+- der „erfundene Fall“;
+- Kostproben für alle Touren;
+- Little Tokyo in den kulinarischen Touren (S2);
+- „Anekdoten“ bei der Altstadt-Nachtwächterführung. Das Wort steht nur in der Kaiserswerth-Beschreibung.
+
+**Pflege:** Die Texte nennen einzelne Touren. Fällt eine genannte Tour dauerhaft weg, muss der Text angepasst werden.
+Das wird bei der Wiederholung der Analyse (Hauptplan Schritt 8) und danach vierteljährlich geprüft. Der Abschnitt selbst
+verschwindet erst unter 3 Einträgen.
 
 ## 5. Entscheidungen (freigegeben 01.01.2027, alle wie vorgeschlagen)
 
@@ -109,21 +197,33 @@ Sprache.
 - **S4 – Rückverweis auf den Eventseiten:** ja (Vorschlag), Text wie in 3.2.
 - **S5 – Texte:** Entwürfe aus Abschnitt 4 freigeben oder ändern.
 
+Nach der Cursor-Prüfung geändert und dem Auftraggeber vorgelegt:
+
+- die Texte (SA5);
+- die Faktenzeile ohne Treffpunkt und Uhrzeit (SA2);
+- S3 mit einer festen Tour-Reihenfolge (R4);
+- die Links auf die Reihen statt Halbregel und Feinfilter (SA3).
+
 ## 6. Umsetzung (6b, nach Freigabe)
 
 - **Neue Dateien:**
-  - `web/lib/sammelabschnitte.ts`: Formate als Konstante, Zuordnung, Faktenzeile, Auswahl der Termine, reine Funktionen
-    mit Tests;
-  - `web/components/sammelabschnitte.tsx`.
-- **Kategorieseite:** nur für `stadtfuehrung` und nur aus dem schon geladenen Pool (`eventPoolLaden`), keine neue
-  Abfrage. Für die Faktenzeile zählen die Termine im Pool (60 Tage), nicht das ganze Jahr. Die Zahl heißt deshalb
-  „… Termine in den nächsten 60 Tagen“.
-- **Eventseite:** Der Rückverweis ergibt sich aus Titel und Kategorie des Termins. Ob das Format gerade Termine hat,
-  liefert der Pool der Seite.
-- **Schalter** `SAMMELABSCHNITTE_AKTIV` in `web/lib/schalter.ts`. Rückweg: Schalter aus + Deploy.
-- **Cache:** unverändert. Die Kategorieseite und die Eventseite lesen denselben Pool wie bisher. Erneuert werden sie im
-  bisherigen Takt.
-- **JSON-LD:** unverändert. Die Liste der Kategorieseite bleibt die Quelle.
+  - `web/lib/sammelabschnitte.ts`: Formate als Konstante, Zuordnung, R1–R5, reine Funktionen;
+  - `web/components/sammelabschnitte.tsx`;
+  - Tests `web/tests/sammelabschnitte.test.ts`: Muster mit den Titeln aus Abschnitt 2, Preistexte, Gleichstände,
+    Mindestzahl 3, Linktexte.
+- **Kategorieseite:** nur für `stadtfuehrung`, nur aus dem schon geladenen 60-Tage-Pool, keine neue Abfrage. JSON-LD,
+  noindex-Regel, Feinfilter und Reihen-Chips bleiben unverändert und zählen weiter die 30-Tage-Liste.
+- **Eventseite:** Der Rückverweis ergibt sich aus Titel, Kategorie und dem 60-Tage-Pool (`pool.events`), nie aus dem
+  Fernpool.
+- **Schalter** `SAMMELABSCHNITTE_AKTIV` in `web/lib/schalter.ts`:
+  - beim Bau und bei der lokalen Prüfung `true`;
+  - der Deploy-Commit geht mit `true` live, wie bei `TITEL_VORLAGE_NEU`;
+  - Rückweg: `false` + Deploy.
+- **Cache:** Es gibt keine neue Abfrage und keinen neuen Cache-Eintrag. Beide Seiten hängen weiter am Tag `events` und
+  werden im bisherigen Takt erneuert.
+- **Crawl-Plan:** Etappe A4 (Index) und A5 (Kategorieseiten werfen bei Pool-Fehler) plant der Crawl-Fork auf seinem
+  Branch, auf diesem Branch stehen sie noch nicht. Der Plan hier ändert nichts an der Abfrage und verträgt beide. Nach
+  A5 verschwinden die Abschnitte bei einem Pool-Fehler mit der ganzen Liste, statt leer zu erscheinen.
 - **Cursor-Prüfung** des Codes vor dem Push.
 
 **Abnahme (aus dem Hauptplan):** Abschnitte live, interne Links vorhanden. Nach vier Wochen: Position für
@@ -139,6 +239,21 @@ Biergeschichten …“, „Die Kö: etwas andere Stadtführung …“). Das geh�
 - 01.01.2027: Entwurf mit Bestand, Mockups und Textentwürfen (Fork Reihen-JSON-LD).
 - 01.01.2027: Vom Auftraggeber freigegeben: S1 vor der Liste, S2 vier Formate, S3 vier Zeilen mit höchstens einer je
   Tour, S4 Rückverweis ja, S5 Texte wie Abschnitt 4. Nächster Schritt: Cursor-Prüfung des Plans (Anhang A).
+- 01.01.2027: **Cursor-Prüfung** `docs/cursor-pruefung-sammelabschnitte-plan-2027-01-01.md`: „baufähig: nein“, 5 mittel,
+  4 niedrig. **Fassung 2** arbeitet alles ein:
+  - **SA1:** Alles zählt im 60-Tage-Pool. Die Tabelle in Abschnitt 2 ist neu gemessen.
+  - **SA2:** Regeln R1–R4 festgelegt. Die Faktenzeile enthält nur noch Preis, Touren und Termine, Treffpunkt und Uhrzeit
+    entfallen.
+  - **SA3:** R5 verlinkt die Reihen der größten Touren statt der Halbregel und des Feinfilters. Das Verhältnis zur
+    Reihenseite ist beschrieben.
+  - **SA4:** Die Muster treffen jetzt auch „PubCrawl“, „Kneipenkult“ und „Food-Hopping“. Das Japanviertel ist
+    ausgenommen.
+  - **SA5:** Texte nur mit belegten Aussagen, Belege in Abschnitt 4.
+  - **SA6:** Mockup aus den Regeln berechnet.
+  - **SA7:** Grundstellung des Schalters, 60-Tage-Pool auch auf der Eventseite, Verhältnis zu A4/A5.
+  - **SA8:** `scroll-margin-top` gestrichen, die Abweichung im Mockup ist erklärt.
+  - **SA9:** Zahlen korrigiert, Titel- statt Reihenmuster begründet.
+  - Nächster Schritt: Nachprüfung (Anhang B).
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
@@ -165,4 +280,21 @@ Prüffragen:
    Berührt der Plan den Crawl-Plan (Etappe A4/A5, Seitenspeicher der Eventseiten)?
 6. Mockups: Stil, mobile Darstellung, Barrierefreiheit (Überschriften-Reihenfolge h1 → h2, Sprunglinks, Anker mit
    scroll-margin unter der klebenden Leiste).
+```
+
+## Anhang B – Nachprüfung für Cursor (Fassung 2)
+
+```
+Nachprüfung im Repo YannickFetsch89/dda (Worktree wizardly-panini-3df358, Branch claude/reihen-jsonld, nur lokal):
+Teilplan docs/plan-sammelabschnitte-2027-01-01.md, Fassung 2, und Mockup docs/mockups/sammelabschnitte-kategorie.html
+nach deiner Prüfung docs/cursor-pruefung-sammelabschnitte-plan-2027-01-01.md (SA1–SA9). Nur lesen, nichts ändern.
+Ergänze den Bericht um einen Abschnitt „Nachprüfung Fassung 2“: je Befund erledigt/offen, neue Befunde nach Schwere,
+am Ende „baufähig: ja/nein“. Antworte auf Deutsch.
+
+Schwerpunkte:
+1. Stimmen die Pool-Zahlen in Abschnitt 2 (60 Tage, gebündelt) und treffen die Muster samt Ausnahme genau diese Touren?
+2. Sind R1–R5 eindeutig und testbar, und ergibt das Mockup (Faktenzeilen, Terminzeilen, Links) genau das, was die Regeln
+   aus den Daten vom 01.01.2027 liefern?
+3. Sind alle Aussagen der Texte in Abschnitt 4 durch die gespeicherten Beschreibungen oder Titel gedeckt?
+4. Passt das Verhältnis Abschnitt ↔ Reihenseite und der Rückverweis nur nach dem 60-Tage-Pool?
 ```
