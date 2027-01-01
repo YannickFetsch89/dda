@@ -145,8 +145,20 @@ Stand 09.12.2026:
   Schreibstellen-Test `tests/test_foto_schreibstellen.py` meldet jede neue, nicht eingeordnete Schreibstelle.
 - **Cursor-Prüfung S2** (`docs/cursor-pruefung-fingerabdruck-s2-2026-12-29.md`, „pushfähig: ja“, S2-1–S2-4 niedrig)
   am 01.01.2027 eingearbeitet (Protokoll ohne Abdruck, Place-ID-Regel in Python gleich streng, Randtests,
-  Trockenlauf von `ort_nachladen.py` ohne Fotoabruf). Nächster Schritt laut Reihenfolge: S7 (vorher Sitemap-Sitzung
-  informieren).
+  Trockenlauf von `ort_nachladen.py` ohne Fotoabruf).
+- **01.01.2027: S1+S2 live** (039a877; SQL `orte_foto_abdruck_2026-12-29.sql` vorher ausgeführt, 6× ok).
+- **S7 ausgeführt 01.01.** (SQL 16× ok): `database/sitemap_lastmod_fotos_2027-01-01.sql` –
+  Sitemap-lastmod zählt Fotos nur noch bei anderem Foto (Kennung), nicht bei neuem Namen/Abdruck. Muss vor S3
+  ausgeführt sein. Sitemap-Sitzung informiert. Danach: S5+S5b (ein Deploy).
+  Cursor S7 „ausführbar: ja“, S7-1–S7-3 eingearbeitet (Urheber/Link zählen mit, 16 Kontrollzeilen, Website-Test
+  `web/tests/sitemap-zuordnung.test.ts` liest die neue Fassung).
+- **S5 + S5b + S5d gebaut 01.01.** (nicht gepusht, Cursor-Prüfung steht aus; kein SQL nötig): Markierung „lädt nicht
+  mehr“ blendet das Google-Foto aus (Schalter `FOTO_MARKIERUNG_AUSBLENDEN`), `/ort-foto` merkt sich die Bildadresse je
+  Kennung (`FOTO_CACHE_JE_KENNUNG`), Fotonachweise der Detailseiten verlinken das Original bei Google Maps, Admin
+  zeigt Art und „sichtbar bis ca.“. Drei Abweichungen vom Plan (Historie 01.01.): Foto-Stand in `bildQuelle` direkt
+  aus der DB (sonst erbt der Eintrag den Sammel-Tag `orte`), Link nur aus der Kennung (mit Place-ID zeigt Google kein
+  Foto), Wochenmail erst mit S4. Cursor S5 „pushfähig: ja“, S5-1/S5-2 eingearbeitet (Lauf-Test für `GET`,
+  Cockpit rot bei ausgeblendeten Bildern). Danach: S3.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

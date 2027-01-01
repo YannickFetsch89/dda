@@ -18,6 +18,7 @@ import {
   type WmStand,
 } from "@/lib/admin/guides";
 import { FOTO_ROLLE_TEXT, fotoMarkierungen } from "@/lib/admin/orte";
+import { LAEDT_NICHT_MEHR } from "@/lib/foto-markierung";
 
 export interface GuideOrt {
   id: string;
@@ -102,7 +103,7 @@ export function BildAbschnitt({ o, ausfuehren, laeuft }: { o: GuideOrt; ausfuehr
   }
 
   return (
-    <section className="admin-karte">
+    <section className="admin-karte" id="bild">
       <h2>Bild</h2>
       <p>
         {o.bild_url ? `Eigenes Bild: ${o.bild_url}` : o.google_foto?.name ? `Google-Foto${o.bild_attribution ? ` von ${o.bild_attribution}` : ""}` : "Kein Bild."}
@@ -132,8 +133,11 @@ export function BildAbschnitt({ o, ausfuehren, laeuft }: { o: GuideOrt; ausfuehr
       )}
       {markierungen.map((m) => (
         <p key={m.rolle} className="admin-hinweis-gelb" role="status">
-          {FOTO_ROLLE_TEXT[m.rolle]} neu wählen: Der Foto-Job hat es{m.datum ? ` am ${m.datum.split("-").reverse().join(".")}` : ""} nicht sicher
-          wiedergefunden ({m.grund}). Es bleibt, bis Google den Namen ablaufen lässt.{" "}
+          {FOTO_ROLLE_TEXT[m.rolle]} neu wählen ({m.art}): Der Foto-Job hat es{m.datum ? ` am ${m.datum.split("-").reverse().join(".")}` : ""} nicht sicher
+          wiedergefunden ({m.grund}).{" "}
+          {m.art === LAEDT_NICHT_MEHR
+            ? "Es lädt nicht mehr und ist auf der Website ausgeblendet."
+            : `Es bleibt sichtbar, bis Google den Namen ablaufen lässt${m.sichtbar_bis ? ` (ca. bis ${m.sichtbar_bis.split("-").reverse().join(".")})` : ""}.`}{" "}
           {m.rolle === "titel" ? "Neues Foto unten über „Google-Fotos laden“ wählen." : "Neu wählen mit scraper/orte/bilder_nachwahl.py --zweit <slug> (lokal)."}
         </p>
       ))}

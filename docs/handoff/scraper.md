@@ -143,6 +143,17 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
+   **29.12. Häuser-Plan 2 Schritte 1–3 + Reihen-Bereinigung live** (Push d7eeb91, Deploy 52545251954 success).
+   Lauf 31.12. ausgewertet (Plan D9): alle 8 Hausausstellungen da; Schritt 5 SQL
+   `database/ausstellungen_haeuser_aufraeumen_2027-01-01.sql` (Taras-Kopien, Wachhaus #24 musik→kultur) ausgeführt
+   (Cursor „ausführbar: ja“, Kontrolle 4× ok, live geprüft 01.01.). D10 (Kategorie-Schutz Haus-Ausstellungen,
+   `pipeline/categorizer.ist_haus_ausstellung`) und D11 (Ortsseite: „Läuft gerade“ nur begonnene Laufzeiten,
+   „Eröffnet bald“ bis Tag 60, `web/lib/spielstaetten.programmTeilen`) live 01.01.2027 (df23acf, mit D12: Apollo-Spielzeiten
+   ausgenommen). D13 (Ortsseite: oben „Ausstellungen“ mit Pille „Läuft gerade“/„Eröffnet bald“, darunter „Nächste
+   Events“) gebaut, nicht live. Offen: Cursor D13, Schritt 6 Abnahme; im nächsten Scraper-Lauf Logzeile „Kategorie bleibt kultur (Ausstellung
+   eines Hauses)“ ansehen. Schritt 4:
+   `database/ausstellungen_von_hand_2026-12-23.sql` (OSLM 4, LVR Entgrenzungen) ausgeführt 29.12. (5× ok), live geprüft.
+   Wiedervorlage LVR „Entgrenzungen“ (Ende offen, datum_bis 31.12.2027): Ende Juni 2027.
    **29.12. Häuser-Plan 2 Bau gestartet:** Schritt 1 GHH auf dem Branch (Ausstellungsliste, Eröffnungen als Termine),
    Cursor „pushfähig: ja“; E3 Taras Polataiko (Visit-Laufzeit ab 19.11.) → Aufräum-SQL in Schritt 5. Schritt 2 Goethe
    gebaut (2 Ausstellungen, Bild aus og:image; Ruth Weber übernimmt die Visit-Zeile ohne SQL), Cursor „pushfähig: ja“.

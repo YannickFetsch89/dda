@@ -89,7 +89,8 @@ async function EntdeckenInhalt({ searchParams }: Pick<PageProps<"/entdecken">, "
   const fern = zeitraumFern || p.q?.trim() ? await fernPoolLaden() : null;
   const quellEvents = zeitraumFern && fern ? [...pool.events, ...fern.events] : pool.events;
 
-  const basisFilter = { von: z.von, bis: z.bis, mitLanglaeufern: true, suche: p.q, thema: p.thema };
+  // Dauerangebote nur bei einer Suche (Plan Dauerangebote Q2), nicht in der Zeitraum-Liste
+  const basisFilter = { von: z.von, bis: z.bis, mitLanglaeufern: true, mitDauerangeboten: !!p.q?.trim(), suche: p.q, thema: p.thema };
   // Unterkategorie nur, wenn sie zur gewählten Kategorie gehört
   const unter = p.kategorie ? kategorie(p.kategorie).unterkategorien.find((u) => u.slug === p.unter) : undefined;
   const ohneUnter = filtern(quellEvents, { ...basisFilter, kategorie: p.kategorie, stadtteil: p.stadtteil, bezirk: bezirk?.nr, preis, tageszeit: tz });

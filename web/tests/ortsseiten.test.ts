@@ -182,6 +182,25 @@ describe("Cursor-Komplettprüfung 20.11.", () => {
     expect(saalEvents({ id: "haus", parentId: null }, programm, null)).toHaveLength(3);
   });
 
+  it("Programm: Ausstellungen mit Status oben (jeder Beginn), alles andere unter „Nächste Events“ (D13)", async () => {
+    const { programmTeilen } = await import("@/lib/spielstaetten");
+    const ev = (id: string, datum: string, datum_bis: string | null = null, mehr: Record<string, unknown> = {}) =>
+      ({ id, titel: id, kategorie: "kultur", datum, datum_bis, unterkategorie: datum_bis ? "ausstellungen" : "vortraege", ...mehr }) as unknown as import("@/lib/typen").DddEvent;
+    const programm = [
+      ev("taras", "2026-11-20", "2027-01-29"), ev("vortrag", "2027-01-18"), ev("diary", "2027-02-16", "2027-03-29"),
+      ev("nachbarn", "2027-03-03", "2027-03-31"), ev("konzert", "2027-04-10"), ev("heute-auf", "2027-01-01", "2027-01-31"),
+      ev("offen", "2026-12-04", "2027-12-31", { ende_offen: true }),
+      ev("spielzeit", "2026-10-23", "2027-01-10", { unterkategorie: "comedy" }),
+      ev("zwei-tage", "2027-03-20", "2027-03-21", { kategorie: "food", unterkategorie: "maerkte" }),
+    ];
+    const t = programmTeilen(programm, "2027-01-01", "2027-03-02");
+    expect(t.ausstellungen.map((a) => `${a.e.id}:${a.status}`)).toEqual([
+      "taras:laeuft", "heute-auf:laeuft", "offen:laeuft", "diary:bald", "nachbarn:bald",
+    ]);
+    expect(t.termine.map((e) => e.id)).toEqual(["vortrag", "spielzeit"]);
+    expect(t.ausblick.map((e) => e.id)).toEqual(["konzert", "zwei-tage"]);
+  });
+
   it("Proxy: scheitert die Zielabfrage einer Weiterleitung (Timeout), gilt „weiter“ – kein 308 auf /orte", async () => {
     const { pfadPruefen, speicherLeeren } = await import("@/lib/pfad-pruefung");
     speicherLeeren();

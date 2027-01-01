@@ -144,7 +144,7 @@ describe("Foto-Markierungen des Erneuerungs-Jobs (09.12.2026)", () => {
 
   it("gilt, solange das markierte Foto noch gespeichert ist", () => {
     const r = fotoMarkierungen({ markierung: m("titel", "places/a/photos/1"), titel_name: "places/a/photos/1", zweit_name: null, bild_url: null });
-    expect(r.offen).toEqual([{ rolle: "titel", datum: "2026-12-14", grund: "kein ähnliches Bild (bester Abstand 110)" }]);
+    expect(r.offen).toEqual([{ rolle: "titel", datum: "2026-12-14", grund: "kein ähnliches Bild (bester Abstand 110)", art: "nicht mehr unter den 10", sichtbar_bis: "2026-12-28" }]);
     expect(r.erledigt).toBe(0);
   });
 
@@ -171,5 +171,13 @@ describe("Foto-Markierungen des Erneuerungs-Jobs (09.12.2026)", () => {
     expect(r.offen[1].grund).toHaveLength(200);
     expect(fotoMarkierungen({ markierung: null, titel_name: "t", zweit_name: null, bild_url: null })).toEqual({ offen: [], erledigt: 0 });
     expect(fotoMarkierungen({ markierung: ["titel"], titel_name: "t", zweit_name: null, bild_url: null })).toEqual({ offen: [], erledigt: 0 });
+  });
+
+  it("„lädt nicht mehr“: Art aus der Grund-Tabelle, ohne „sichtbar bis“ (Plan Fingerabdruck S5)", () => {
+    const r = fotoMarkierungen({
+      markierung: { titel: { name: "t", datum: "2026-12-14", grund: "altes Foto lädt nicht mehr – Bildvergleich unmöglich" } },
+      titel_name: "t", zweit_name: null, bild_url: null,
+    });
+    expect(r.offen).toEqual([{ rolle: "titel", datum: "2026-12-14", grund: "altes Foto lädt nicht mehr – Bildvergleich unmöglich", art: "lädt nicht mehr", sichtbar_bis: null }]);
   });
 });

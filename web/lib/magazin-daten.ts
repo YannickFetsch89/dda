@@ -282,7 +282,7 @@ export async function orteFuerSlugs(slugs: string[]): Promise<MagazinOrt[]> {
     .from("orte")
     .select(
       "slug, name, typ, aktiv, qualitaets_score, stadtteil, bild_url, bild_attribution, foto_version:extras->foto_version, " +
-        "bild_link:extras->bild_link, google_foto:extras->google_foto, " +
+        "bild_link:extras->bild_link, google_foto:extras->google_foto, foto_neu_waehlen:extras->foto_neu_waehlen, " +
         "club:extras->club, club_score:extras->club_score, " +
         "club_freigegeben:extras->club_freigegeben, auch_club:extras->auch_club, kein_club:extras->kein_club, " +
         "freigeschaltet_am:extras->spielplatz->>freigeschaltet_am, wm_freigeschaltet_am:extras->weihnachtsmarkt->>freigeschaltet_am",
@@ -292,13 +292,14 @@ export async function orteFuerSlugs(slugs: string[]): Promise<MagazinOrt[]> {
     console.error(`Magazin: eingebettete Orte konnten nicht geladen werden: ${error.message}`);
     return [];
   }
-  type Roh = OrtKopf & { slug: string; name: string; bild_url?: string | null; bild_attribution?: string | null; foto_version?: unknown; bild_link?: unknown; google_foto?: unknown };
+  type Roh = OrtKopf & { slug: string; name: string; bild_url?: string | null; bild_attribution?: string | null; foto_version?: unknown; bild_link?: unknown; google_foto?: unknown; foto_neu_waehlen?: unknown };
   return ((data ?? []) as unknown as Roh[]).map((o) => {
     const foto = magazinOrtFoto({
       slug: o.slug,
       bild_url: o.bild_url ?? null,
       bild_attribution: o.bild_attribution ?? null,
-      extras: { foto_version: o.foto_version, bild_link: o.bild_link, google_foto: fotoIntern(o.google_foto) },
+      // foto_neu_waehlen: bei „lädt nicht mehr“ kein Google-Bild (Plan Fingerabdruck S5, wie im Guide)
+      extras: { foto_version: o.foto_version, bild_link: o.bild_link, google_foto: fotoIntern(o.google_foto), foto_neu_waehlen: o.foto_neu_waehlen },
     });
     const pfad = ortZiel(o.slug, o);
     // /ort-foto liefert nur für im Guide sichtbare Orte – ohne Ortsseite also kein Proxy-Bild (sonst kaputtes Bild)

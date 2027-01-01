@@ -1,7 +1,7 @@
 // Event-Listen und Indexierungsregeln der Landingpages – eine Quelle für Seiten, Sitemap und Eventseite
 // (Feinschliff-Roadmap Nov. 2026). Gleiches Fenster überall: die nächsten LANDING_TAGE Tage, gebündelt, ohne Langläufer.
 import { filtern, nachZeit } from "./ableitungen";
-import { BUEHNE_UNTERKATEGORIEN, istLanglaeufer, plusTage } from "./datum";
+import { BUEHNE_UNTERKATEGORIEN, istDauerangebot, istLanglaeufer, plusTage } from "./datum";
 import { AUSSTELLUNGEN_TEXTE, KOSTENLOS_TEXTE, UNTERKATEGORIE_TEXTE } from "./landing-texte";
 import { LANDING_TAGE, MIN_EINTRAEGE, unterkategorieGueltig } from "./landing";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
@@ -11,7 +11,10 @@ function fenster(pool: EventPool) {
 }
 
 export function kategorieEvents(pool: EventPool, kategorie: KategorieSlug): DddEvent[] {
-  return filtern(pool.events, { ...fenster(pool), kategorie }).sort(nachZeit);
+  // Dauerangebote (Plan Dauerangebote Q2) stehen auf der Kategorieseite, aber hinter den Terminen – ihr Beginn liegt
+  // in der Vergangenheit und stünde sonst jeden Tag oben
+  const alle = filtern(pool.events, { ...fenster(pool), kategorie, mitDauerangeboten: true }).sort(nachZeit);
+  return [...alle.filter((e) => !istDauerangebot(e)), ...alle.filter((e) => istDauerangebot(e))];
 }
 
 export function unterkategorieEvents(pool: EventPool, kategorie: KategorieSlug, unter: string): DddEvent[] {

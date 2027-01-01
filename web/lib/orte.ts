@@ -1,6 +1,8 @@
 // Datenzugriff für Orte (Restaurants, Cafés etc.)
 // Analog zu daten.ts – cached per "use cache" und cacheLife.
 import { extrasIntern } from "@/lib/foto-intern";
+import { fotoLaedtNichtMehr } from "@/lib/foto-markierung";
+import { FOTO_MARKIERUNG_AUSBLENDEN } from "@/lib/schalter";
 import { cacheLife, cacheTag } from "next/cache";
 import { leseClient } from "./supabase-server";
 import { lokalesBild } from "./bilder";
@@ -55,6 +57,8 @@ export const EXTRAS_FELDER = [
   "bild_zweit",
   // Dauerhaft geschlossen (Datum): Club-Seite mit Hinweis, aus Listen und Sitemap raus (lib/clubs.ts istGeschlossen)
   "dauerhaft_geschlossen",
+  // Markierung des Foto-Jobs (Plan Fingerabdruck S5): bei „lädt nicht mehr“ kein Google-Bild (ortBildUrl, /ort-foto)
+  "foto_neu_waehlen",
 ];
 export const SPALTEN_MIT_EXTRAS = `${SPALTEN}, ${EXTRAS_FELDER.map((k) => `x_${k}:extras->${k}`).join(", ")}`;
 
@@ -130,11 +134,30 @@ export function normalisieren(z: Zeile): DddOrt {
   };
 }
 
-/** Google-Foto-Infos aus extras (nur Name und Urheber, nie eine URL mit API-Key). */
+/** Google-Foto-Infos aus extras (nur Name, Kennung und Urheber, nie eine URL mit API-Key). */
 interface GoogleFoto {
   name?: string;
+  kennung?: string | null;
   autor?: string | null;
   autor_url?: string | null;
+}
+
+const KENNUNG = /^[A-Za-z0-9_-]{8,200}$/;
+
+/**
+ * Link auf genau dieses Foto bei Google Maps (Places-Policy, Plan S5d): aus der festen Kennung gebaut, wie Google sie
+ * im googleMapsUri liefert (scraper/orte/foto_kennung.py). Getestet 01.01.2027: Der Link nur mit Kennung öffnet das Foto
+ * samt Ortsname; mit angehängter Place-ID zeigt Google „kein Nutzerfoto“. Ohne Kennung: null.
+ */
+export function googleFotoLink(kennung: unknown): string | null {
+  return typeof kennung === "string" && KENNUNG.test(kennung)
+    ? `https://www.google.com/maps/place//data=!3m4!1e2!3m2!1s${kennung}!2e10`
+    : null;
+}
+
+/** Titelbild ist ein Google-Foto mit Markierung „lädt nicht mehr“ und der Schalter ist an (S5). */
+function titelGoogleWeg(o: DddOrt): boolean {
+  return FOTO_MARKIERUNG_AUSBLENDEN && fotoLaedtNichtMehr(o.extras?.foto_neu_waehlen, "titel", googleFoto(o)?.name ?? null);
 }
 
 function googleFoto(o: DddOrt): GoogleFoto | null {
@@ -156,8 +179,16 @@ export function ortBildUrl(o: DddOrt): string | null {
   if (lokal) return `${lokal}${v}`;
   // Sonst immer über den eigenen Server – auch ein eigenes bild_url kann auf einem fremden Server liegen
   const eigenesBild = !!o.bild_url && !o.bild_url.includes("key=");
-  if (!(eigenesBild || googleFoto(o)) || !o.slug) return null;
+  // Google-Foto, das laut Job nicht mehr lädt: kein Bild (Ersatz wie ohne Bild, S5); „nicht mehr unter den 10“ bleibt
+  if (!(eigenesBild || (googleFoto(o) && !titelGoogleWeg(o))) || !o.slug) return null;
   return `/ort-foto/${encodeURIComponent(o.slug)}${v}`;
+}
+
+/** Link zum Original bei Google Maps für den Fotonachweis der Detailseiten (S5d) – nur beim angezeigten Google-Foto. */
+export function ortGoogleFotoLink(o: DddOrt): string | null {
+  if (o.bild_url && !o.bild_url.includes("key=")) return null;
+  const foto = googleFoto(o);
+  return foto && !titelGoogleWeg(o) ? googleFotoLink(foto.kennung) : null;
 }
 
 /**
@@ -207,7 +238,7 @@ interface ZweitBild {
   bild_url?: unknown;
   nachweis?: unknown;
   link?: unknown;
-  google_foto?: { name?: unknown; autor_url?: unknown } | null;
+  google_foto?: { name?: unknown; kennung?: unknown; autor_url?: unknown } | null;
 }
 
 /** Nur echte Google-Ressourcennamen („places/<id>/photos/<id>“) – wie in der Route /ort-foto. */
@@ -222,11 +253,28 @@ function zweitBild(o: DddOrt): ZweitBild | null {
  * Bildquelle des zweiten Bildes für die Route /ort-foto/[slug]?bild=zweit: eigene Adresse oder Google-Fotoname.
  * Eigene Adressen mit „key=“ und ungültige Google-Namen zählen nicht.
  */
-export function zweitBildQuelle(o: DddOrt): { eigenes: string | null; google: string | null } {
+export function zweitBildQuelle(o: DddOrt): { eigenes: string | null; google: string | null; kennung: string | null } {
   const z = zweitBild(o);
-  if (typeof z?.bild_url === "string" && z.bild_url && !z.bild_url.includes("key=")) return { eigenes: z.bild_url, google: null };
+  if (typeof z?.bild_url === "string" && z.bild_url && !z.bild_url.includes("key=")) return { eigenes: z.bild_url, google: null, kennung: null };
   const name = z?.google_foto?.name;
-  return { eigenes: null, google: typeof name === "string" && GOOGLE_FOTO_NAME.test(name) ? name : null };
+  const kennung = z?.google_foto?.kennung;
+  return {
+    eigenes: null,
+    google: typeof name === "string" && GOOGLE_FOTO_NAME.test(name) ? name : null,
+    // Kennung für den Bild-Cache (S5b) und den Link zum Original (S5d)
+    kennung: typeof kennung === "string" && KENNUNG.test(kennung) ? kennung : null,
+  };
+}
+
+/** Zweites Bild ist ein Google-Foto mit Markierung „lädt nicht mehr“ und der Schalter ist an (S5). */
+export function zweitGoogleWeg(o: DddOrt): boolean {
+  const q = zweitBildQuelle(o);
+  return FOTO_MARKIERUNG_AUSBLENDEN && !q.eigenes && fotoLaedtNichtMehr(o.extras?.foto_neu_waehlen, "zweit", q.google);
+}
+
+/** Titelbild: wie titelGoogleWeg, für die Route /ort-foto. */
+export function titelGoogleFotoWeg(o: DddOrt): boolean {
+  return !(o.bild_url && !o.bild_url.includes("key=")) && titelGoogleWeg(o);
 }
 
 /**
@@ -241,18 +289,21 @@ export function ortZweitBildUrl(o: DddOrt): string | null {
   const lokal = lokalesBild(typeof z.bild_url === "string" ? z.bild_url : null);
   if (lokal) return v ? `${lokal}?${v}` : lokal;
   const quelle = zweitBildQuelle(o);
-  if (!(quelle.eigenes || quelle.google) || !o.slug) return null;
+  if (!(quelle.eigenes || (quelle.google && !zweitGoogleWeg(o))) || !o.slug) return null;
   return `/ort-foto/${encodeURIComponent(o.slug)}?bild=zweit${v ? `&${v}` : ""}`;
 }
 
 /** Bildnachweis des zweiten Bildes: Text und Link (eigen: link, Google: Urheber-Seite), Link nur https. */
-export function ortZweitNachweis(o: DddOrt): { text: string; link: string | null } | null {
+export function ortZweitNachweis(o: DddOrt): { text: string; link: string | null; original: string | null } | null {
   const z = zweitBild(o);
   const text = typeof z?.nachweis === "string" ? z.nachweis.trim() : "";
   if (!z || !text) return null;
   const roh = z.art === "google" ? z.google_foto?.autor_url : z.link;
   const link = sichereUrl(roh);
-  return { text, link: link && link.startsWith("https://") ? link : null };
+  const q = zweitBildQuelle(o);
+  // Link zum Original bei Google Maps (S5d) nur beim Google-Foto
+  const original = !q.eigenes && q.google ? googleFotoLink(q.kennung) : null;
+  return { text, link: link && link.startsWith("https://") ? link : null, original };
 }
 
 /** Nur http(s)-Links aus der Datenbank nach außen geben (keine data:-, javascript:- oder //-Adressen). */

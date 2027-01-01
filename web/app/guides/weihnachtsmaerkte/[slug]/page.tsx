@@ -19,7 +19,8 @@ import { kurzBeschreibung } from "@/lib/beschreibung";
 import { brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
 import { jsonLdText } from "@/lib/json-ld";
 import { inStadtteil } from "@/lib/landing";
-import { orteLaden, ortBildAutorUrl, ortBildFokus, ortBildUrl, slugDekodieren } from "@/lib/orte";
+import { GoogleOriginal } from "@/components/google-original";
+import { orteLaden, ortBildAutorUrl, ortBildFokus, ortBildUrl, ortGoogleFotoLink, slugDekodieren } from "@/lib/orte";
 import { seitenMetadaten } from "@/lib/seo";
 import { stadtteilName } from "@/lib/stadtteile";
 import type { DddOrt } from "@/lib/typen";
@@ -228,6 +229,7 @@ export default async function WeihnachtsmarktDetail(props: Props) {
           <span className="gd-detail__credit">
             Foto:{" "}
             {autorUrl ? <a href={autorUrl} target="_blank" rel="noopener noreferrer">{ort.bild_attribution}</a> : ort.bild_attribution}
+            <GoogleOriginal link={ortGoogleFotoLink(ort)} />
           </span>
         )}
       </div>

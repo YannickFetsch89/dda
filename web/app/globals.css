@@ -375,6 +375,15 @@ html[data-app="ios"] { --leiste-unten: 20px; }
 .badge--tipp .icon { font-size: 15px; }
 .badge--gratis { background: var(--ddd-free-bg); color: var(--ddd-free-fg); padding: 5px 10px; }
 .bild .badge { position: absolute; top: 10px; left: 10px; }
+/* Kategorie + Status nebeneinander (Ortsseite „Ausstellungen“, Häuser-Plan 2 D13) */
+.bild .pillen { position: absolute; top: 10px; left: 10px; right: 52px; display: flex; flex-wrap: wrap; gap: 6px; }
+.bild .pillen .badge { position: static; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.badge--status { color: #fff; font-weight: 700; }
+/* Kontrast weiß auf Grün 5,1 : 1, auf Orange 5,0 : 1 (Cursor D13: #d9730d hatte nur 3,3 : 1) */
+.badge--laeuft { background: #2e7d32; }
+.badge--bald { background: #b45309; }
+/* Sehr schmale Kacheln (320 px): Pillen etwas kleiner, damit „Eröffnet bald“ nicht ins Herz läuft (Cursor D13) */
+@media (max-width: 359px) { .bild .pillen .badge { font-size: 10px; padding: 3px 7px 3px 6px; } }
 .katlabel { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--k-deep); }
 :root[data-theme="dark"] .katlabel { color: var(--k); }
 .katlabel .icon { font-size: 14px; }

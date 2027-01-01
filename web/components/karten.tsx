@@ -137,9 +137,13 @@ type Variante = "standard" | "reihe" | "grid" | "rang";
 
 /** grund: kleine Zeile unter der Karte, z. B. die Begründung eines persönlichen Vorschlags (Mein Bereich 3.3) */
 /** mitKategorie: data-kategorie am <article> für den Kategorie-Filter im Browser (/ausblick, Plan Sitemap-Indexierung 6a) */
-export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund, mitKategorie = false }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean }) {
-  return <KarteAnsicht d={kartenDaten(e, heute)} variante={variante} rang={rang} gross={gross} grund={grund} mitKategorie={mitKategorie} />;
+export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund, mitKategorie = false, status }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean; status?: KartenStatus }) {
+  return <KarteAnsicht d={kartenDaten(e, heute)} variante={variante} rang={rang} gross={gross} grund={grund} mitKategorie={mitKategorie} status={status} />;
 }
+
+/** Zweite Pille neben der Kategorie (Ortsseite, Abschnitt „Ausstellungen“, Häuser-Plan 2 D13) */
+export type KartenStatus = "laeuft" | "bald";
+const STATUS_TEXT: Record<KartenStatus, string> = { laeuft: "Läuft gerade", bald: "Eröffnet bald" };
 
 /**
  * Alles, was eine Event-Karte zeigt, fertig berechnet (Texte, Pfad, Bild). Klein genug für die Props einer
@@ -172,12 +176,19 @@ export function kartenDaten(e: DddEvent, heute: string): KartenDaten {
   return d;
 }
 
-export function KarteAnsicht({ d, variante = "standard", rang, gross = false, grund, mitKategorie = false }: { d: KartenDaten; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean }) {
+export function KarteAnsicht({ d, variante = "standard", rang, gross = false, grund, mitKategorie = false, status }: { d: KartenDaten; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean; status?: KartenStatus }) {
   const klassen = ["karte", variante !== "standard" && `karte--${variante}`, gross && "karte--gross"].filter(Boolean).join(" ");
   return (
     <article className={klassen} role="listitem" data-kategorie={mitKategorie ? d.bild.kategorie : undefined}>
       <BildAnsicht d={d.bild}>
-        {variante !== "reihe" && <KatBadge slug={d.bild.kategorie} />}
+        {status ? (
+          <span className="pillen">
+            {variante !== "reihe" && <KatBadge slug={d.bild.kategorie} />}
+            <span className={`badge badge--status badge--${status}`}>{STATUS_TEXT[status]}</span>
+          </span>
+        ) : (
+          variante !== "reihe" && <KatBadge slug={d.bild.kategorie} />
+        )}
         {rang !== undefined && <span className="rang">{rang}</span>}
       </BildAnsicht>
       <HerzButton id={d.id} titel={d.titel} laufzeit={d.laufzeit} />

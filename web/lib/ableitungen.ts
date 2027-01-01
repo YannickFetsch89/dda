@@ -170,13 +170,15 @@ export interface Filter {
   /** Unterkategorie (Slug) – nur zusammen mit kategorie sinnvoll */
   unter?: string;
   mitLanglaeufern?: boolean;
+  /** Dauerangebote mitnehmen (Plan Dauerangebote Q2: nur Kategorieseiten und Suche) */
+  mitDauerangeboten?: boolean;
 }
 
 export function filtern(events: DddEvent[], f: Filter): DddEvent[] {
   const suche = f.suche?.trim();
   const thema = f.thema ? THEMEN.find((t) => t.name === f.thema) : undefined;
   return events.filter((e) => {
-    if (!findetStatt(e, f.von, f.bis, f.mitLanglaeufern)) return false;
+    if (!findetStatt(e, f.von, f.bis, f.mitLanglaeufern, f.mitDauerangeboten)) return false;
     if (f.kategorie && e.kategorie !== f.kategorie) return false;
     if (f.unter && e.unterkategorie !== f.unter) return false;
     if (f.stadtteil) {

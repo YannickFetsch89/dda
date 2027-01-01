@@ -125,6 +125,8 @@ export function ganztaegigAnzeigen(e: Partial<DddEvent>): boolean {
  * Zeitfenster (uhrzeit_hinweis, z. B. Öffnungszeiten) an der Stelle von „ganztägig“ (Vorrang 4.7, Befund 26).
  */
 export function metaZeile(e: DddEvent, heute: string): string {
+  // Dauerangebot: kein Tag, keine Uhrzeit (Plan Dauerangebote E7)
+  if (istDauerangebot(e)) return `${DAUER_HINWEIS} · Ende offen`;
   const zeit = e.uhrzeit || e.uhrzeiten ? null : e.uhrzeit_hinweis || (ganztaegigAnzeigen(e) ? "ganztägig" : null);
   // Ende offen: das gespeicherte Ende ist vorläufig und wird nicht gezeigt (Plan Ausstellungen 4.8)
   const ende = e.datum_bis && e.datum_bis > e.datum && e.datum <= heute
@@ -270,11 +272,25 @@ export function kostenlosKennzahl(z: Zeitraum, heute: string): string {
   return `kostenlos ${zeitraumImSatz(z)}`;
 }
 
+/** Hinweis statt Uhrzeit bei jederzeit machbaren Touren (Plan Dauerangebote, Q1; pipeline/dauerangebote.HINWEIS) */
+export const DAUER_HINWEIS = "jederzeit";
+
+/**
+ * Dauerangebot (Plan Dauerangebote 2027-01-01): jederzeit machbare Tour als eine Zeile mit Laufzeit, Hinweis
+ * „jederzeit“ und ohne Uhrzeit. Steht nicht in Tageslisten und Empfehlungen (Q2), nur auf Kategorieseiten, in der
+ * Suche, auf Orts- und Eventseite (findetStatt mit mitDauerangeboten).
+ */
+export function istDauerangebot(e: Pick<DddEvent, "uhrzeit" | "uhrzeit_hinweis" | "datum" | "datum_bis">): boolean {
+  return (e.uhrzeit_hinweis ?? "").trim() === DAUER_HINWEIS && !e.uhrzeit && !!e.datum_bis && e.datum_bis > e.datum;
+}
+
 /**
  * Findet das Event im Zeitraum statt? Langläufer (> 7 Tage) zählen in Tagesansichten
- * nur am Starttag, sonst würden Ausstellungen jede Tagesliste füllen.
+ * nur am Starttag, sonst würden Ausstellungen jede Tagesliste füllen. Dauerangebote nur mit `mitDauerangeboten`
+ * (dann an jedem Tag ihrer Laufzeit).
  */
-export function findetStatt(e: DddEvent, von: string, bis: string, mitLanglaeufern = false): boolean {
+export function findetStatt(e: DddEvent, von: string, bis: string, mitLanglaeufern = false, mitDauerangeboten = false): boolean {
+  if (istDauerangebot(e)) return mitDauerangeboten && e.datum <= bis && e.datum_bis! >= von;
   if (istLanglaeufer(e) && !mitLanglaeufern) return e.datum >= von && e.datum <= bis;
   const ende = e.datum_bis ?? e.datum;
   return e.datum <= bis && ende >= von;
