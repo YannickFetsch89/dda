@@ -119,3 +119,4 @@ Folgt mit dem Bau.
 - 01.01.2027: Freigabe durch den Auftraggeber: Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen. Bau beginnt.
 - 01.01.2027: Schritte 1–3 gebaut (Anhang D1–D6), Python-Tests 1.626, Web-Tests 1.586 grün, Gegenproben rot. Cursor-Prüfung offen.
 - 01.01.2027: Cursor-Prüfung Schritte 1–3 (docs/cursor-pruefung-dauerangebote-und-d13-2027-01-01.md) „pushfähig: ja“ ohne Befund; live gepusht (aa28357, Deploy 53127032921 success). Schritt 5: `database/dauerangebote_aufraeumen_2027-01-01.sql` gebaut (16 URL-Stämme als feste Liste, Stamm-Ausdruck wie `url_stamm`; Bestand vorab gelesen: 397 sichtbare 00:00-Zeilen, alle mit Slug, kein Unique-Konflikt).
+- 01.01.2027: Cursor-Prüfung der SQL (docs/cursor-pruefung-dauerangebote-sql-2027-01-01.md) „ausführbar: ja“, keine Befunde (Stamm-Ausdruck an allen 3.854 Rausgegangen-Adressen gleich wie url_stamm).
