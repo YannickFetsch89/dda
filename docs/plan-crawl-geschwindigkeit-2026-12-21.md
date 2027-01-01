@@ -1168,7 +1168,8 @@ der Abnahme beziehen sich auf diese Zählungen (E36).
 - **E30 Teilen statt neuer Spalte** (ersetzt E28): Die ODER-Bedingung zerfällt in zwei disjunkte Teile, die zusammen
   genau die heutige Menge sind:
   - **Teil L „laufend“:** `abgelehnt = false and datum < heute and datum_bis >= heute` (Z_L, über
-    `events_datum_bis_idx`, der alle Z_bis Zeilen liefert; die mit `datum >= heute` fallen in der Nachprüfung weg);
+    `events_datum_bis_idx`, der alle Zeilen mit `datum_bis >= heute` einschließlich der abgelehnten liefert, also
+    Z_bis\*; die mit `datum >= heute` und die abgelehnten verwirft der Filter; Zeilengrenze Z_bis\* + 10 %, AK3);
   - **Teil K „kommend“:** `abgelehnt = false and datum >= heute and datum <= bis` (Z_K, Bereich im Datumsindex mit
     unterer und oberer Grenze).
   Beweis der Gleichheit: Die heutige Bedingung ist `(datum >= h or datum_bis >= h) and datum <= bis`. Für `datum >= h`
@@ -1255,7 +1256,9 @@ der Abnahme beziehen sich auf diese Zählungen (E36).
    `pg_stat_statements` (neue Abfragetexte bekommen eigene Einträge).
 
 **Abnahme:**
-- Prüfskript: erste Zeile „anon“ / „false“ mit den Zählungen und `plan_cache_mode`. Für alle **festen** Pläne und
+- Prüfskript: erste Zeile „anon“ / „false“ mit den Zählungen und `plan_cache_mode`; davor die Rolle der Sternzählungen
+  und der Eigentümer von `public.events` – beide müssen gleich sein (im Editor `postgres`), sonst zählen die
+  Sternzahlen nicht (AK2). Für alle **festen** Pläne und
   den **Echt-Test (e)** gilt (die generischen Pläne (c)/(d) nur zur Info, E36):
   **kein Zugriff auf `events`, der Zeilen mit `datum < heute` außerhalb von Z_bis liest** – also kein `Seq Scan`, kein
   Index- oder Bitmap-Scan auf `idx_events_datum` ohne untere Grenze, kein Scan über `events_pkey` mit Filter (AG3,
@@ -1264,7 +1267,8 @@ der Abnahme beziehen sich auf diese Zählungen (E36).
   - K: Zugriff über `idx_events_datum` (geordnet oder als Bitmap) mit **beiden** Grenzen im `Index Cond`/`Recheck
     Cond`.
   - K′: untere Grenze `datum >= heute`/`$1` im Zugriff (eine Obergrenze gibt es nicht, AG4).
-  **Zeilengrenzen nur für den zweiten Lauf der festen Abfragen** (der generische Plan hat keine Ist-Zeilen, AH1):
+  **Zeilengrenzen für den zweiten Lauf der festen Abfragen und für den Echt-Test (e)**; die generischen Pläne (c)/(d)
+  haben keine Ist-Zeilen und bleiben zur Info (AH1, AK1):
   - L und L′: gelesene Zeilen ≤ Z_bis\* + 10 % (AG5, E36).
   - K (`offset 0` und `offset 2000`): gelesene Zeilen ≤ Z_K\* + 10 % (AH2: erlaubt den geordneten Scan, der den letzten
     Tag der Seite nachliest, ebenso den Bitmap-Scan, der alle Treffer von K liest und danach sortiert).
@@ -2342,6 +2346,8 @@ Prüfe:
 Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-echttest-2027-01-01.md: Befunde
 nummeriert (AK1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
 „ausführbar: ja“ oder „ausführbar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+(Runde 2: Bericht nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-echttest-2027-01-01.md, je
+Befund AK1–AK3, neue als AL1, ….)
 ```
 
 ## Historie
@@ -3052,3 +3058,7 @@ nummeriert (AK1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   einschließlich abgelehnter (Z_bis\*, Z_K\*, Z_ab\*, als Eigentümer gezählt) – behebt den Fehlschlag von K offset 2000,
   der nur an den 532 abgelehnten im Fenster lag; für L/L′ entscheidet statt des generischen Plans der Echt-Test (e) mit
   vorbereiteter Anweisung nach sechs Ausführungen. Prüfskript erweitert, Cursor-Prüfung Anhang AI.
+- **01.01.2027 – Cursor-Prüfung Echt-Test** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-echttest-2027-01-01.md`,
+  „ausführbar: nein“ nur wegen AK1) eingearbeitet: AK1 Zeilengrenzen gelten für den zweiten festen Lauf und (e), nur
+  (c)/(d) zur Info; AK2 Kontrollzeile nennt die Rolle der Sternzählungen und den Eigentümer von `events`; AK3 E30 nennt
+  Z_bis\* als Lesemenge des Index.

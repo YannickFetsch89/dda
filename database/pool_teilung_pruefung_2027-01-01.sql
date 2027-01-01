@@ -51,6 +51,8 @@ DECLARE
   fest     boolean[];
   z_l int; z_bis int; z_k int; z_ab int;
   s_bis int; s_k int; s_ab int;      -- dieselben Zählungen einschließlich abgelehnter (als Eigentümer)
+  s_rolle  text;                     -- Rolle der Sternzählungen
+  s_eigner text;                     -- Eigentümer von public.events
   vn       text;
   vorb     text[];                   -- PREPARE-Texte für (e)
   aufruf   text[];                   -- Parameter für EXECUTE in (e)
@@ -62,7 +64,9 @@ DECLARE
   zeile    text;
   ausgabe  text;
 BEGIN
-  -- Zählungen als Eigentümer (ohne RLS, mit abgelehnten) – vor dem Rollenwechsel
+  -- Zählungen als Eigentümer (ohne RLS, mit abgelehnten) – vor dem Rollenwechsel; Rolle und Eigentümer festhalten (AK2)
+  s_rolle := current_user;
+  SELECT t.tableowner INTO s_eigner FROM pg_tables t WHERE t.schemaname = 'public' AND t.tablename = 'events';
   SELECT count(*) INTO s_bis FROM public.events e WHERE e.datum_bis >= heute;
   SELECT count(*) INTO s_k   FROM public.events e WHERE e.datum >= heute AND e.datum <= bis;
   SELECT count(*) INTO s_ab  FROM public.events e WHERE e.datum >= heute;
@@ -80,6 +84,8 @@ BEGIN
           || ' · plan_cache_mode ' || current_setting('plan_cache_mode')
           || ' · heute ' || heute || ' · bis ' || bis
           || ' · Z_L ' || z_l || ' · Z_bis ' || z_bis || ' · Z_K ' || z_k || ' · Z_ab ' || z_ab
+          || ' · Sternzählungen als ' || s_rolle || ', Eigentümer events ' || coalesce(s_eigner, '?')
+          || CASE WHEN s_rolle = s_eigner THEN ' (ok)' ELSE ' (UNGLEICH – Sternzahlen zählen nicht)' END
           || ' · mit abgelehnten: Z_bis* ' || s_bis || ' · Z_K* ' || s_k || ' · Z_ab* ' || s_ab
           || ' · Grenzen +10 %: Z_bis* ' || floor(s_bis * 1.1) || ' · Z_K* ' || floor(s_k * 1.1)
           || ' · Z_ab* ' || floor(s_ab * 1.1);
