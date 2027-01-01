@@ -325,6 +325,8 @@ class Job(Nachtrag):
                 return None, BLEIBT, "lädt nicht mehr", None
             if m is None:
                 self.hinweis_suchen(alt, heute)
+                if not self.schreiben:                            # Probe: Markierung mitzählen (S4-2)
+                    self.ergebnis["Probe: würde markieren (Kennung fehlt)"] += 1
             return self.uebergang(alt, "Kennung fehlt in der Liste")
 
         # Regel 3: keine Kennung gespeichert, aber ein Abdruck
@@ -355,7 +357,7 @@ class Job(Nachtrag):
         for j in pool:
             try:
                 b = self.laden(heute[j]["name"], "Hinweis")
-            except Voruebergehend:
+            except (Voruebergehend, ProbeAbruf):   # Probe: Abruf ist gezählt, Regel 4 danach trotzdem zählen (S4-2)
                 return
             if b:
                 try:

@@ -170,7 +170,8 @@ class Regel1Test(Grundlage):
         self.assertEqual((code, w.media), (0, []))
         self.assertEqual((g["name"], g["name_datum"], g["kennung"], g["abdruck"]), (f"places/{PID}/photos/neu", "2027-01-04", "KENNUNGaaa1", A2))
         self.assertNotIn("foto_fokus", g)                      # Eintrag neu gebaut
-        self.assertEqual(w.patches[0][0], {"extras->google_foto->>name": f"eq.places/{PID}/photos/alt"})
+        self.assertEqual(w.patches[0][0], {"extras->google_foto->>name": f"eq.places/{PID}/photos/alt", "extras->bild_zweit->google_foto->>name": "is.null",
+                                     "extras->bilder_weitere->0->google_foto->>name": "is.null"})
         self.assertEqual(len(w.patches), 1)                     # ein Schritt (beide mit Kennung)
 
     def test_name_frisch_bleibt(self):
@@ -245,6 +246,15 @@ class Regel2Test(Grundlage):
         w.media = []
         j, _, _ = lauf(w, heute=DIENSTAG)
         self.assertEqual((j.hinweise, w.media), ([], [f"places/{PID}/photos/alt"]))      # am nächsten Tag nur Regel 4
+
+    def test_probe_zaehlt_nach_hinweis_auch_markierung_und_uebergang(self):
+        """Cursor S4-2: Die Probe bricht beim Hinweis-Abruf nicht ab, sondern zählt Markierung und Übergangsfrist mit."""
+        w = self.welt(fotos=[roh("aehnlich", "KENNUNGccc1")], bilder={})
+        j, _, _ = lauf(w, schreiben=False)
+        self.assertEqual((w.media, w.patches), ([], []))
+        self.assertEqual(j.abrufe["Schreiblauf bräuchte /media Hinweis"], 1)
+        self.assertEqual(j.ergebnis["Probe: würde markieren (Kennung fehlt)"], 1)
+        self.assertEqual(j.ergebnis["Probe: bräuchte Bildabruf (Übergangsfrist)"], 1)
 
 
 # ── Regel 3: ohne Kennung ────────────────────────────────────────────────────────────────────
@@ -355,6 +365,29 @@ class SchutzTest(Grundlage):
         j, _, _ = lauf(w)
         self.assertNotIn("foto_neu_waehlen", extras(w))
         self.assertEqual(j.ergebnis["Markierung erledigt (entfernt)"], 2)
+
+    def test_nur_markierung_entfernen_ueberschreibt_keine_parallele_neuwahl(self):
+        """Cursor S4-1: Der Job entfernt nur eine veraltete Markierung; zwischen frischem Lesen und PATCH wählt der
+        Admin ein neues Titelfoto. Der PATCH darf den gelesenen (alten) Stand nicht zurückschreiben."""
+        w = JobWelt([ort("1", {"google_foto": mit("neu-gewaehlt", datum="2027-01-03"),
+                               "foto_neu_waehlen": {"titel": {"name": "places/x/photos/alt", "grund": "x"}}})],
+                    {PID: [roh("neu-gewaehlt", "KENNUNGaaa1")]}, {})
+        w.nach_lesen = lambda o: o["extras"].update(google_foto=mit("admin", kennung="KENNUNGzzz1"))
+        j, code, _ = lauf(w)
+        self.assertEqual(code, 0)
+        self.assertEqual(extras(w)["google_foto"]["name"], f"places/{PID}/photos/admin")
+        self.assertEqual(w.patches, [])
+        self.assertEqual(j.ergebnis["Orte nicht geschrieben (inzwischen geändert)"], 1)
+
+    def test_namenswechsel_ueberschreibt_kein_parallel_gewaehltes_essensbild(self):
+        """S4-1, andere Rolle: Der Job erneuert den Titel, der Admin wählt gleichzeitig ein neues Essensbild."""
+        w = JobWelt([ort("1", {"google_foto": mit("alt")})], {PID: [roh("neu", "KENNUNGaaa1")]}, {})
+        zweit = {"art": "google", "google_foto": mit("essen", kennung="KENNUNGeee1"), "nachweis": "E"}
+        w.nach_lesen = lambda o: o["extras"].update(bild_zweit=zweit)
+        lauf(w)
+        self.assertEqual(w.patches, [])
+        self.assertEqual(extras(w)["bild_zweit"]["google_foto"]["name"], f"places/{PID}/photos/essen")
+        self.assertEqual(extras(w)["google_foto"]["name"], f"places/{PID}/photos/alt")   # morgen neuer Versuch
 
     def test_parallele_neuwahl_wird_nicht_ueberschrieben(self):
         w = JobWelt([ort("1", {"google_foto": mit("alt")})], {PID: [roh("neu", "KENNUNGaaa1")]}, {})

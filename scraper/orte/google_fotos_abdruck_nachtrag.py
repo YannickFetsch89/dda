@@ -150,6 +150,19 @@ def spalte_name(rolle: str) -> str:
     return f"extras->bilder_weitere->{int(rolle.split(':')[1])}->google_foto->>name"
 
 
+def foto_bedingung(ort_id: str, stand: dict) -> dict[str, str]:
+    """PATCH-Bedingung: alle Foto-Namen des Orts (Titel, Essensbild, jedes Zusatzbild und die Stelle nach dem letzten)
+    müssen noch so stehen wie in `stand`. Sonst hat Admin oder Pflegeseite inzwischen gespeichert, und der PATCH würde
+    dessen Wahl mit dem gelesenen Stand überschreiben (Cursor S4-1) – dann schreibt er nichts."""
+    weitere = stand.get("bilder_weitere")
+    rollen = ["titel", "zweit"] + [f"weitere:{i}" for i in range((len(weitere) if isinstance(weitere, list) else 0) + 1)]
+    bedingung = {"id": f"eq.{ort_id}", "select": "id"}
+    for rolle in rollen:
+        name = name_von(stand, rolle)
+        bedingung[spalte_name(rolle)] = f"eq.{name}" if name is not None else "is.null"
+    return bedingung
+
+
 def name_von(ex: dict, rolle: str) -> str | None:
     """Gespeicherter Foto-Name einer Rolle in extras (None, wenn die Rolle kein Google-Foto mehr hat)."""
     if rolle == "titel":
@@ -376,11 +389,9 @@ class Nachtrag:
         schritte = [zwischen, ende] if zwischen != ende else [ende]
         vorher = ex                      # Stand, gegen den der jeweilige Schritt prüft
         for n, stand in enumerate(schritte, 1):
-            # Bedingung je Rolle: der Name, der gerade gespeichert sein muss – für Schritt 2 also der aus Schritt 1
-            # (Rollen ohne zwei Schritte tragen dort schon den neuen Namen; Fehler im ersten Schreiblauf 01.01.)
-            bedingung = {"id": f"eq.{o['id']}", "select": "id"}
-            for rolle in aenderungen:
-                bedingung[spalte_name(rolle)] = f"eq.{name_von(vorher, rolle)}"
+            # Bedingung über alle Foto-Rollen: die Namen, die gerade gespeichert sein müssen – für Schritt 2 also die aus
+            # Schritt 1 (Fehler im ersten Schreiblauf 01.01.). Gilt auch, wenn nur eine Markierung wegfällt (S4-1).
+            bedingung = foto_bedingung(o["id"], vorher)
             r = self.c.patch(f"{self.sb_url}/rest/v1/orte", params=bedingung, json={"extras": stand},
                              headers={**self.sb(), "Prefer": "return=representation"})
             r.raise_for_status()

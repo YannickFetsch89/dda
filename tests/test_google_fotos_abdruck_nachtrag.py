@@ -64,7 +64,8 @@ class Welt:
         self.patches: list[tuple[dict, dict]] = []
         self.media: list[str] = []
         self.details = 0
-        self.vor_patch = None    # Haken: ändert die Zeile zwischen Lesen und Schreiben (parallele Admin-Wahl)
+        self.vor_patch = None    # Haken: ändert die Zeile vor dem frischen Lesen (parallele Admin-Wahl)
+        self.nach_lesen = None   # Haken: ändert die Zeile NACH dem frischen Lesen, vor dem PATCH (Cursor S4-1)
         self.patch_scheitert: set[int] = set()   # Nummern der PATCH-Aufrufe (ab 1), die mit 500 scheitern
         self.patch_nr = 0
         self.fehler503: set[str] = set()          # Foto-Namen, deren /media gerade 503 liefert
@@ -79,7 +80,11 @@ class Welt:
                     if self.vor_patch:
                         self.vor_patch(o)
                         self.vor_patch = None
-                    return httpx.Response(200, json=[{"extras": json.loads(json.dumps(o["extras"]))}])
+                    antwort = httpx.Response(200, json=[{"extras": json.loads(json.dumps(o["extras"]))}])
+                    if self.nach_lesen:
+                        self.nach_lesen(o)
+                        self.nach_lesen = None
+                    return antwort
                 return httpx.Response(200, json=[json.loads(json.dumps(o)) for o in self.orte.values()])
             if req.method == "PATCH":
                 self.patch_nr += 1
@@ -87,7 +92,7 @@ class Welt:
                     return httpx.Response(500)
                 o = self.orte[q.pop("id").removeprefix("eq.")]
                 q.pop("select", None)
-                if all(pfad_wert(o, k) == v.removeprefix("eq.") for k, v in q.items()):
+                if all(pfad_wert(o, k) is None if v == "is.null" else pfad_wert(o, k) == v.removeprefix("eq.") for k, v in q.items()):
                     neu = json.loads(req.content)
                     o.update(neu)
                     self.patches.append((q, neu))
@@ -196,7 +201,8 @@ class LaufTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(len(w.patches), 1)                      # Kennung schon da → ein Schritt
         bedingung, neu = w.patches[0]
-        self.assertEqual(bedingung, {"extras->google_foto->>name": f"eq.places/{PID}/photos/alt"})
+        self.assertEqual(bedingung, {"extras->google_foto->>name": f"eq.places/{PID}/photos/alt", "extras->bild_zweit->google_foto->>name": "is.null",
+                                     "extras->bilder_weitere->0->google_foto->>name": "is.null"})   # alle Rollen (S4-1)
         g = neu["extras"]["google_foto"]
         self.assertEqual((g["name"], g["kennung"], g["name_datum"]), (f"places/{PID}/photos/neu", "KENNUNGaaa1", "2027-01-02"))
         self.assertEqual(g["abdruck"], fa.abdruck_v2(BILD_A))
@@ -272,7 +278,11 @@ class LaufTest(unittest.TestCase):
         w = Welt([ort("1", ex, pid=None, typ="spielplatz")], {PID: [roh("w2", "KENNUNGwww1")]}, {f"places/{PID}/photos/w2": BILD_B})
         lauf(w)
         bedingung, neu = w.patches[0]
-        self.assertEqual(bedingung, {"extras->bilder_weitere->1->google_foto->>name": f"eq.places/{PID}/photos/w"})
+        # alle Foto-Rollen in der Bedingung (S4-1): Titel/Essensbild leer, Zusatzbild 0 eigenes, 1 Google, Stelle 2 frei
+        self.assertEqual(bedingung, {"extras->google_foto->>name": "is.null", "extras->bild_zweit->google_foto->>name": "is.null",
+                                     "extras->bilder_weitere->0->google_foto->>name": "is.null",
+                                     "extras->bilder_weitere->1->google_foto->>name": f"eq.places/{PID}/photos/w",
+                                     "extras->bilder_weitere->2->google_foto->>name": "is.null"})
         self.assertEqual(neu["extras"]["bilder_weitere"][1]["google_foto"]["name"], f"places/{PID}/photos/w2")
         self.assertEqual(neu["extras"]["bilder_weitere"][0], {"art": "eigen", "bild_url": "/a.webp"})
 

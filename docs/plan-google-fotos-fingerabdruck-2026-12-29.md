@@ -778,3 +778,17 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
     4× „ok“**. (2) Push = Deploy: Website (Fehlschlag-Profil, Admin) und Workflow gehen zusammen live, der nächste
     geplante Lauf ist schon der neue Job. **Vor dem 11.01.** (sonst liefe dort noch der alte Job). Die GitHub-Variable
     `GOOGLE_FOTOS_ERNEUERN` bleibt 1. (3) Ersten Lauf von Hand starten („schreiben“) und den Bericht prüfen.
+- 01.01.2027: **Cursor-Prüfung S4** (`docs/cursor-pruefung-fingerabdruck-s4-2027-01-01.md`, „pushfähig: nein“), Befunde
+  eingearbeitet:
+  - **S4-1 (mittel)** – PATCH ohne Namensbedingung beim bloßen Entfernen einer Markierung; außerdem prüfte die
+    Bedingung nur die geänderten Rollen, ein parallel gewähltes Bild einer anderen Rolle wäre überschrieben worden.
+    Neu: `foto_bedingung` in `google_fotos_abdruck_nachtrag.py` setzt bei jedem Schritt die Namen **aller** Rollen als
+    Bedingung. Das sind Titel, Essensbild, jedes Zusatzbild und die Stelle nach dem letzten (`is.null`), damit ein
+    angehängtes Zusatzbild auffällt. Zwei Tests für den Wettlauf zwischen frischem Lesen und PATCH; mit dem alten
+    Schreibweg scheitern beide.
+    Rest-Risiko: Ändert jemand im selben Augenblick ein anderes Feld in `extras`, etwa einen Text, fällt das nicht auf.
+    Das Fenster sind Millisekunden, wie bisher bei der Pflegeseite.
+  - **S4-2 (niedrig)** – Die Probe bricht beim Hinweis-Abruf nicht mehr ab. Sie zählt jetzt „Probe: würde markieren
+    (Kennung fehlt)“ und die Übergangsfrist mit. Dazu ein Test.
+  - **S4-3 (niedrig)** – `docs/handoff/spielplatz-guide.md` auf den täglichen Job und den neuen Reiter umgestellt.
+  - Python 1.664 grün.
