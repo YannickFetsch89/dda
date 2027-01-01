@@ -2994,3 +2994,15 @@ nummeriert (AJ1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
 - **01.01.2027 – Cursor-Prüfung Prüfskript Stufe 2** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-skript-2027-01-01.md`):
   „ausführbar: ja“; AJ1 (niedrig, Grenzen mit `ceil` eine Zeile zu großzügig) eingearbeitet: `floor`. Ausführung durch
   den Auftraggeber steht aus.
+- **01.01.2027 – Prüfskript Stufe 2 ausgeführt** (Auftraggeber): Kontrollzeile „anon“ / „false“, Z_L 58, Z_bis 98,
+  Z_K 2.923, Z_ab 5.108 (Grenzen 107 / 3.215 / 5.618). Zweiter Lauf: (a) L über `events_datum_bis_idx`, gelesen
+  58 + 43 = 101 ≤ 107, 0,3 ms ✓. (b) K offset 0: `idx_events_datum` mit beiden Grenzen, gelesen 1.026 + 205 = 1.231,
+  5 ms ✓; offset 2000: beide Grenzen, gelesen 2.923 + 532 = 3.455 **> 3.215** ✗ – die 532 verworfenen sind die
+  abgelehnten Events im Fenster, die Z_K (als `anon` gezählt) nicht enthält; der Zugriff liest genau das Fenster, 12 ms.
+  (c) K generisch ✓ (beide Grenzen); **L generisch ✗**: `Index Scan using idx_events_datum` mit `datum < $1` – liest im
+  generischen Plan die Vergangenheit (geschätzt 1.457 Zeilen, weil `datum_bis >= $1` ohne Wert mit 1/3 geschätzt
+  wird). (d) L′ fest ✓ (26 + 75 = 101), K′ fest ✓ (1.022 + 910 = 1.932 ≤ 5.618, 2 ms), K′ generisch ✓,
+  **L′ generisch ✗** (wie L). Nach der Abnahmeregel: **nicht bauen**, neuer Vorschlag. Einordnung: Der generische Plan
+  von L kostet geschätzt 907 gegen ≈ 180 für den festen Plan; PostgreSQL nimmt den generischen Plan einer vorbereiteten
+  Anweisung nur, wenn er nicht teurer geschätzt ist als die bisherigen festen – für L also voraussichtlich nie. Das ist
+  eine Annahme, keine Messung.
