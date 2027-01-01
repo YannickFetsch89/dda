@@ -42,3 +42,19 @@ Im Bestand ist „Club Tropicana“ (16.04.–11.07.2027, ohne Uhrzeit) schon ni
 D11 setzt „Eröffnet bald“ bis Tag 60 (`web/app/orte/[slug]/page.tsx:149`, `web/lib/spielstaetten.ts:156`). `/ausstellungen` nimmt kommende Ausstellungen nur in den nächsten `LANDING_TAGE` Tagen, also bis heute + 29 (`web/lib/landing.ts:12`, `web/lib/landing-listen.ts:58–64`). Die Aufteilung nach Beginn stimmt, der Zeitraum nicht. Eine Ausstellung mit Beginn an Tag 31 bis 60 steht auf der Ortsseite unter „Eröffnet bald“ und fehlt auf `/ausstellungen`, bis sie in das 30-Tage-Fenster rückt. Auf der Ortsseite geht sie nicht verloren.
 
 ## pushfähig: nein
+
+## Nachprüfung
+
+Geprüft am 01.01.2027 auf `claude/fork-scraper-6874a2`, Commit `6814600`, gegen die Befunde 1–2 oben und Plan-Anhang D D12. Kein Code geändert. `tests.test_haus_ausstellung_kategorie` lief grün (7 Tests). `import pipeline.categorizer` und `import pipeline.deduplication` liefen in beiden Reihenfolgen ohne Zirkel.
+
+**Befund 1 ist behoben.** `ist_haus_ausstellung` verlangt zusätzlich, dass `quelle_name` nicht in `SPIELZEIT_HAEUSER` steht (`pipeline/categorizer.py:207`). Die Menge enthält nur „Roncalli's Apollo Varieté“ (`pipeline/deduplication.py:443`), denselben Namen wie der Scraper (`scraper/tier2/apollo_variete.py:39`). Eine neue Apollo-Spielzeit mit Kategorie kultur, ohne Uhrzeit und mit `datum_bis` nach `datum` ist damit keine Haus-Ausstellung. Die Kategorisierung schreibt die KI-Kategorie wieder (`pipeline/categorizer.py:353–354`). Der Test „Spielzeit Apollo“ erwartet `ist_haus_ausstellung` falsch (`tests/test_haus_ausstellung_kategorie.py:28`), `test_spielzeit_wird_korrigiert` erwartet im Update `kategorie` musik (`:64–67`).
+
+Wachhaus #24 bleibt geschützt: Quelle „Insel Hombroich“, `test_haus_ausstellung` bleibt wahr (`tests/test_haus_ausstellung_kategorie.py:17–18`). Eine Zeitfenster-Ausstellung eines Hauses bleibt ebenfalls geschützt. D12 nimmt nur `SPIELZEIT_HAEUSER` aus, nicht den Hinweis „Zeitfenster-Tickets“. Eine kultur-Laufzeit ohne Uhrzeit von „Kunstpalast Düsseldorf“ mit diesem Hinweis ergibt weiter wahr; dieselbe Laufzeit von VisitDüsseldorf bleibt wegen Rang 3 außerhalb des Schutzes. `ist_spielzeit` würde beide über den Hinweis als Spielzeit sehen (`pipeline/deduplication.py:454–463`), der Kategorie-Schutz tut das nicht.
+
+Der neue Import ist `from pipeline.deduplication import SPIELZEIT_HAEUSER` (`pipeline/categorizer.py:18`). `deduplication.py` importiert `ortsnamen`, `stadtteil_mapper`, `unsichtbare_zeichen` und `quellen_rang` (`pipeline/deduplication.py:20–23`), nicht `categorizer`. `database/client.py` importiert `deduplication` (`:16`), `categorizer` holt von dort nur `get_supabase_client` (`pipeline/categorizer.py:16`).
+
+**Befund 2 bleibt als bewusste Abweichung, die Begründung in D12 trägt.** Die Ortsseite setzt `grenze` auf heute + 60 für Termine, „Eröffnet bald“ und den Ausblick (`web/app/orte/[slug]/page.tsx:149`, `web/lib/spielstaetten.ts:156–158`). `/ausstellungen` nimmt kommende Ausstellungen nur bis heute + `LANDING_TAGE` − 1 (`web/lib/landing.ts:12`, `web/lib/landing-listen.ts:58`). Würde „Eröffnet bald“ auf der Ortsseite bei 30 Tagen enden, während Termine und Ausblick bei 60 bleiben, fiele eine Laufzeit mit Beginn an Tag 31–60 in keine der vier Listen: nicht „Läuft gerade“, nicht „Eröffnet bald“, kein Termin, noch nicht im Ausblick. Dieselbe Grenze wie die übrigen Termine der Ortsseite vermeidet diese Lücke. Auf der Ortsseite geht die Laufzeit nicht verloren; auf `/ausstellungen` erscheint sie erst im 30-Tage-Fenster.
+
+Die beiden Befunde der ersten Prüfung sind damit erledigt. Kein neuer Befund.
+
+**pushfähig: ja**
