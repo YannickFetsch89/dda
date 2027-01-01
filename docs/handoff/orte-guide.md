@@ -165,7 +165,10 @@ Stand 09.12.2026:
   Umgebung, erst `--nur <2–3 Slugs> --schreiben`, dann alle. Vor dem 11.01. (alter Job) S4 live oder Variable auf 0.
   Cursor S3 „ausführbar: nein“ → S3-1–S3-4 eingearbeitet (vorübergehende Ladefehler markieren nicht, abgebrochener
   Schritt 2 wird beim Neustart ohne Bildabruf nachgeholt, Probe nennt fehlende Kennungen, Tests); Nachprüfung
-  „ausführbar: ja“, N3-1/N3-2 eingearbeitet. Schreiblauf nach Freigabe.
+  „ausführbar: ja“, N3-1/N3-2 eingearbeitet. **Ausgeführt 01.01.** (Fehler in Schritt 2 beim 3-Orte-Lauf gefunden
+  und behoben, 8fc04d2): 901 Abdrücke gefunden, 39 mit Abdruck „nicht mehr unter den 10“, 158 „lädt nicht mehr“,
+  13 „keine Place-ID“; 1.800 /media; Sitemap ruhig (2 Orte). Markierte Bilder stehen im Admin (Cockpit rot).
+  Nächster Schritt: S4, vor dem 11.01. live (sonst `GOOGLE_FOTOS_ERNEUERN` auf 0).
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

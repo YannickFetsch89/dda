@@ -719,3 +719,15 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   Standes. Dazu: Bilder, die dieses Werkzeug mit genau „lädt nicht mehr“ markiert hat, gelten beim Neustart nicht
   mehr als offen (sonst je Neustart ein /media-Abruf); Markierungen mit alten Texten des Zwei-Wochen-Jobs prüft S3
   weiter einmal neu. Tests: gemischter Ort (zwei Schritte + umbenanntes Zweit- und Zusatzbild), Neustart ohne Kosten.
+- 01.01.2027: **S3 ausgeführt** (alle Orte, nach dem 3-Orte-Lauf): 1.111 offene Bilder, 774 Orte geschrieben, keine
+  vorübergehenden Fehler, kein Ort „inzwischen geändert“, kein Neustart nötig. Abdruck gefunden: 643 über die
+  Kennung, 106 über Fotograf + Maße, 152 per Bildvergleich (alle Nicht-Treffer mit bestem Abstand ≥ 101, also weit
+  über der Schwelle 24 – kein Grenzfall). Markiert: 158 „lädt nicht mehr“ (altes Foto lädt nicht, meist abgelaufene
+  Namen ohne `name_datum`), 39 „nicht mehr unter den 10“ (mit Abdruck unter dem alten Namen; 9 Kennung fehlt, 30 kein
+  ähnliches Bild), 13 „keine Place-ID“. Abrufe: 1.800 /media (749 neu, 349 alt, 702 Vergleich) statt höchstens
+  2.645, 761 Place Details. Sitemap: 224 Bilder in zwei Schritten, danach nur 2 Orte mit neuem `inhalt_geaendert_am`
+  (Cigköftem, Rubens – vermutlich geänderter Urheber bei Google, zählt nach S7 bewusst mit). Stand danach: nur die
+  13 Spielplätze ohne Place-ID ohne Abdruck (kann keinen bekommen). Markierungen je Typ: Spielplatz 43 Titel + 10
+  Zusatzbilder „lädt nicht mehr“, 2 Titel „nicht mehr unter den 10“; Restaurant 11 + 39, Café 7 + 20, Kneipe 11 + 9,
+  Imbiss 1 + 8 (Titel + Essensbild „lädt nicht mehr“). Diese Bilder zeigt die Website seit S5 nicht mehr; sie haben
+  auch vorher nicht geladen. **Nächster Schritt S4 vor dem 11.01.** (alter Job).
