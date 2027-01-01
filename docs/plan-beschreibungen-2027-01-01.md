@@ -14,8 +14,8 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
 „freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
-(Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Freigabe durch
-den Auftraggeber offen.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+(Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Plan vom
+Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 gebaut, Cursor-Prüfung offen (Abschnitt 8).** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -463,6 +463,51 @@ Offen oder neu sind die folgenden, eingearbeitet als „Fassung 4“:
 | 17 `quellen_nachziehen` entfernt `**` nicht | niedrig | E9 (gleiche Funktion in `_anreicherungs_update_bauen`) |
 | 12 (Hinweis) `setUTCFullYear` am 29.02. | – | E10 (Tag auf Monatsende begrenzen, Test) |
 
+## 8. Umsetzung
+
+### Schritt 0 – Cockpit-Kachel (gebaut 01.01.2027, Cursor-Prüfung offen)
+
+- **SQL** `database/beschreibung_zahlen_2027-01-01.sql`:
+  - Spalte `events.beschreibung_vorjahr` (boolean, not null, Standard false);
+  - Funktion `admin_beschreibung_zahlen()` mit den Rechten wie `admin_cockpit_zahlen`;
+  - Teil 1 zeigt Leerzeichen-Texte, Termine nach heute + 2 Jahre und Texte mit `**`, erwartet jeweils 0;
+  - Kontrollblock mit drei „ok“-Zeilen.
+- **Cockpit:**
+  - `web/lib/admin/beschreibung-zahlen.ts` liest die Antwort und erkennt eine fehlende Funktion (PGRST202/42883 →
+    „SQL ausstehend“). Daraus entstehen die Links und der Eintrag „Events ohne Beschreibung (7 Tage)“.
+  - `web/lib/admin/cockpit.ts` ruft die Funktion auf, `web/app/admin/cockpit.tsx` zeigt die Kachel neben „nächste
+    7 Tage“.
+- **Eventliste:** Filter `ohne_beschreibung`, also `beschreibung.is.null` oder `beschreibung.eq.` (in `LISTEN_FILTER`,
+  der Route und den Chips). Der Kopf der Liste nennt das Jahr, wenn `von` und `bis` in verschiedenen Jahren liegen.
+- **Live-Probe, lesend mit anon, 01.01.:** Die Listenregel zählt 5.163 sichtbare künftige Termine bis heute + 2 Jahre,
+  davon 2.118 ohne Text. Das passt zu den Befunden in Abschnitt 1.
+- **Tests:** `web/tests/admin-beschreibung-zahlen.test.ts` (15 Tests); Web gesamt 1.696 grün, ESLint ohne neue
+  Warnung, `tsc` ohne neue Fehler.
+
+**D1 – Grenzdaten aus der Funktion statt TypeScript-Rechnung (Abweichung von E10, Fassungen 3/4).** Die Funktion gibt
+`heute`, `bis` (heute + 2 Jahre) und `bis_7` (heute + 6) mit zurück. Die Website baut die Links nur daraus und
+rechnet selbst nicht. So gibt es nur eine Rechnung, die in PostgreSQL. Die Falle mit `setUTCFullYear` am 29.02. kann
+deshalb nicht auftreten. Der Test hält fest, dass der Link am 29.02.2028 das Datum der Funktion übernimmt
+(2030-02-28). Ohne Funktion gibt es keine Zahl und keinen Link, also auch kein eigenes Datum.
+
+**Prompt für die Cursor-Prüfung von Schritt 0:**
+
+```
+Prüfe Schritt 0 des Plans docs/plan-beschreibungen-2027-01-01.md (Abschnitt 8, E10 mit Fassungen 2–4) auf Branch
+claude/fork-scraper-6874a2. Kein Code ändern.
+Dateien: database/beschreibung_zahlen_2027-01-01.sql, web/lib/admin/beschreibung-zahlen.ts, web/lib/admin/cockpit.ts,
+web/app/admin/cockpit.tsx, web/lib/admin/events.ts (LISTEN_FILTER), web/app/api/admin/events/route.ts,
+web/app/admin/events/liste.tsx, web/tests/admin-beschreibung-zahlen.test.ts.
+- SQL: Rechte wie database/admin_cockpit_2026-11-23.sql (definer, search_path, ist_admin(), REVOKE PUBLIC/anon, GRANT
+  authenticated)? Wiederholbar? Ist ADD COLUMN … NOT NULL DEFAULT false auf events unbedenklich? Prüft der
+  Kontrollblock das Richtige?
+- Zählen Funktion und Liste (filter=ohne_beschreibung, von/bis aus der Funktion) dieselben Zeilen: abgelehnt = false,
+  datum ≤ bis, datum ≥ heute oder datum_bis ≥ heute, null oder ''? Verträgt sich das zweite .or() mit dem Datums-.or()?
+- D1: Links aus den Grenzdaten der Funktion statt eigener Rechnung – ist das dicht, auch am 29.02.?
+- Cockpit: Bleibt es heil, wenn die Funktion fehlt (PGRST202/42883) oder einen anderen Fehler liefert?
+Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
@@ -478,3 +523,4 @@ Offen oder neu sind die folgenden, eingearbeitet als „Fassung 4“:
 - 01.01.2027: Dritte Cursor-Nachprüfung „freigabefähig: ja“. Befunde 14–17 geschlossen; Befund 18 (niedrig): ein kurzer
   übernommener Satz mit höchstens 3 anderen Wörtern neben einer echten Namensliste kann bestehen, etwa „Es spielen Anna
   Schmidt und Peter Wolf.“ Das ist das in E2, Fassung 4, benannte Restrisiko, es bleibt so.
+- 01.01.2027: Auftraggeber gibt den Plan frei („Ja, Schritt 0“). Schritt 0 gebaut (Abschnitt 8), Cursor-Prüfung offen.

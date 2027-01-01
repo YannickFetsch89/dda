@@ -36,6 +36,7 @@ interface Antwort {
 
 const FILTER: { wert: string; text: string }[] = [
   { wert: "ohne_bild", text: "ohne Bild" },
+  { wert: "ohne_beschreibung", text: "ohne Beschreibung" },
   { wert: "ohne_stadtteil", text: "ohne Stadtteil" },
   { wert: "ohne_adresse", text: "ohne Adresse" },
   { wert: "ohne_ort_id", text: "ohne Ortszuordnung" },
@@ -45,8 +46,8 @@ const FILTER: { wert: string; text: string }[] = [
   { wert: "abgelehnt", text: "abgelehnt (ausgeblendet)" },
 ];
 
-function datumKurz(iso: string): string {
-  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+function datumKurz(iso: string, mitJahr = false): string {
+  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${mitJahr ? iso.slice(0, 4) : ""}`;
 }
 
 function Liste() {
@@ -107,7 +108,7 @@ function Liste() {
     <>
       <h1>Events</h1>
       <p className="admin-unterzeile">
-        {daten ? `${daten.gesamt.toLocaleString("de-DE")} Events vom ${datumKurz(daten.von)} bis ${datumKurz(daten.bis)}` : "Wird geladen …"}
+        {daten ? `${daten.gesamt.toLocaleString("de-DE")} Events vom ${datumKurz(daten.von, daten.von.slice(0, 4) !== daten.bis.slice(0, 4))} bis ${datumKurz(daten.bis, daten.von.slice(0, 4) !== daten.bis.slice(0, 4))}` : "Wird geladen …"}
       </p>
 
       <form className="admin-karte admin-filterleiste" onSubmit={suchen} key={params.toString()}>
