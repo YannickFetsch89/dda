@@ -139,9 +139,9 @@ export interface SammelAbschnitt {
   links: SammelLink[];
 }
 
-/** Einträge, die für die Abschnitte zählen: Kategorie, ab heute, nicht abgesagt. */
+/** Einträge, die für die Abschnitte zählen: Kategorie, nicht vorbei (wie istAbgelaufen, SC1), nicht abgesagt. */
 function kommendeEintraege(pool: Pick<EventPool, "events" | "heute">): DddEvent[] {
-  return pool.events.filter((e) => e.kategorie === SAMMEL_KATEGORIE && !e.abgesagt && e.datum >= pool.heute);
+  return pool.events.filter((e) => e.kategorie === SAMMEL_KATEGORIE && !e.abgesagt && (e.datum_bis ?? e.datum) >= pool.heute);
 }
 
 /** Einen Abschnitt aus den Einträgen eines Formats berechnen. */

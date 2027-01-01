@@ -150,6 +150,12 @@ describe("sammelAbschnitte und Rückverweis (nur 60-Tage-Pool)", () => {
   it("Abschnitte erst ab drei Einträgen; abgesagte, vergangene und fremde zählen nicht", () => {
     expect(sammelAbschnitte(pool).map((a) => a.format.anker)).toEqual(["nachtwaechter"]);
   });
+  it("noch laufende Einträge zählen mit (SC1)", () => {
+    const laufend = tour("Die Krimitour Düsseldorf", "2026-12-30", { datum_bis: "2027-01-02" });
+    const p = { heute: HEUTE, events: [...pool.events, laufend] };
+    expect(sammelAbschnitte(p).map((a) => a.format.anker)).toEqual(["nachtwaechter", "krimitour"]);
+    expect(sammelRueckverweis(krimi[0], p)?.pfad).toBe("/kategorie/stadtfuehrung#krimitour");
+  });
   it("Rückverweis nur, wenn das Format gerade einen Abschnitt hat", () => {
     expect(sammelRueckverweis(nacht[0], pool)).toEqual({
       pfad: "/kategorie/stadtfuehrung#nachtwaechter",

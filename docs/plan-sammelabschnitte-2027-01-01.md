@@ -271,6 +271,11 @@ Biergeschichten …“, „Die Kö: etwas andere Stadtführung …“). Das geh�
   - Einbau in `app/kategorie/[slug]/page.tsx` und `app/event/[kategorie]/[slug]/page.tsx`;
   - Schalter `SAMMELABSCHNITTE_AKTIV` (an), CSS in `globals.css`.
   - Nächster Schritt: Cursor-Prüfung des Codes (Anhang C).
+- 01.01.2027: **Cursor-Prüfung des Codes** `docs/cursor-pruefung-sammelabschnitte-code-2027-01-01.md`: „pushfähig: ja“,
+  ein Befund niedrig.
+  - **SC1:** „Nicht vorbei“ war als Startdatum ab heute umgesetzt. Jetzt gilt `(datum_bis ?? datum) >= heute` wie bei
+    `istAbgelaufen`, mit Test.
+  - Am 01.01. ändert das nichts an der Seite: Der einzige laufende Eintrag trifft kein Muster.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
