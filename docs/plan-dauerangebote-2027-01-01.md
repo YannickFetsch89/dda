@@ -6,7 +6,7 @@ Bereich Scraper. Anlass: Auftraggeber am 01.01.2027 mit zwei Beispielen
 selbst online macht, per App oder Ähnlichem, deshalb jederzeit machbar.“ Entscheidung am selben Tag: **Weg B – eine
 Dauerzeile je Tour** (statt nur die Anzeige zu reparieren).
 
-Stand: **freigegeben 01.01.2027** (Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen). Schritte 1–3 live 01.01.2027 (aa28357), Schritt 5 SQL ausgeführt (5× ok). D7 (Block „Jederzeit machbar“) gebaut, nicht live.
+Stand: **freigegeben 01.01.2027** (Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen). Schritte 1–3 live 01.01.2027 (aa28357), Schritt 5 SQL ausgeführt (5× ok). D7 (Block „Jederzeit machbar“) live. Offen: Schritt 6 (Lauf), Schritt 7 (Abnahme).
 
 ## 1. Befund (Bestand 01.01.2027, anon gelesen)
 
@@ -123,3 +123,4 @@ Folgt mit dem Bau.
 - 01.01.2027: Cursor-Prüfung der SQL (docs/cursor-pruefung-dauerangebote-sql-2027-01-01.md) „ausführbar: ja“, keine Befunde (Stamm-Ausdruck an allen 3.854 Rausgegangen-Adressen gleich wie url_stamm).
 - 01.01.2027: Schritt 5 SQL vom Auftraggeber ausgeführt, Kontrolle 5× ok (16 Dauerzeilen, 365 Weiterleitungen). Live geprüft: Eventseite Kö-Tour „Jederzeit“/„Ende offen“, alte Tagesadressen 301 auf die Dauerzeile, KIT „Geschlossen“ 410, Tour nicht mehr auf /heute. Lücke: auf /kategorie/stadtfuehrung fehlten die Touren (max 80) → D7 gebaut.
 - 01.01.2027: Cursor-Prüfung D7 (docs/cursor-pruefung-dauerangebote-d7-2027-01-01.md) „pushfähig: ja“, Befund niedrig behoben: Bei nur Touren (z. B. /kategorie/outdoor/touren) kein Leer-Hinweis mehr, Satz der Unterkategorie „… ein Angebot, das du jederzeit machen kannst“, Link „mit Filtern“ auf /entdecken nur, wenn es Termine gibt (dort zeigt /entdecken Touren nur bei einer Suche).
+- 01.01.2027: D7 live (1e3bd80, mit den Sammelabschnitten vom Hauptbranch gemergt, Deploy 53134304615 success). Live geprüft: /kategorie/stadtfuehrung mit Block „Jederzeit machbar“, /kategorie/outdoor/touren mit Satz „… ein Angebot, das du jederzeit machen kannst“ ohne Leer-Hinweis.
