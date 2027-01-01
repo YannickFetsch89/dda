@@ -8,7 +8,7 @@ import { eventLuecken, scraperAmpel, tokenAmpel, workflowAmpel, type Ampel, type
 import { letzterLauf } from "./github";
 import { warnungenBerechnen, type ErgebnisZeile, type LaufZeile, type Warnung } from "./warnregeln";
 import { ticketLinkKennzahl } from "../tickets";
-import { fotoMarkierungen, instagramOffen } from "./orte";
+import { fotoCockpit, fotoCockpitHinweis, instagramOffen, weitereNamen } from "./orte";
 
 export interface Aufgabe {
   schluessel: string;
@@ -143,12 +143,12 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
     sicher(async () => {
       const { data, error } = await db
         .from("orte")
-        .select("bild_url, markierung:extras->foto_neu_waehlen, titel_name:extras->google_foto->>name, zweit_name:extras->bild_zweit->google_foto->>name")
+        .select("bild_url, markierung:extras->foto_neu_waehlen, titel_name:extras->google_foto->>name, zweit_name:extras->bild_zweit->google_foto->>name, bilder_weitere:extras->bilder_weitere")
         .eq("aktiv", true)
         .not("extras->foto_neu_waehlen", "is", null)
         .limit(2000);
       if (error) throw new Error(error.message);
-      return (data ?? []).filter((z) => fotoMarkierungen(z).offen.length > 0).length;
+      return fotoCockpit((data ?? []).map(({ bilder_weitere, ...z }) => ({ ...z, weitere_namen: weitereNamen(bilder_weitere) })));
     }, null),
     // Instagram-Kandidaten (scraper/orte/instagram_handles.py) ohne gesetztes Handle – auch inaktive Orte (Spielstätten
     // mit Events sind nicht immer aktiv), Plan docs/plan-orte-instagram-2026-12-16.md 4.4
@@ -200,10 +200,11 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
     {
       schluessel: "foto_neu",
       titel: "Orte: Foto neu wählen",
-      anzahl: fotoNeu,
-      farbe: fotoNeu === null ? "grau" : fotoNeu ? "gelb" : "gruen",
+      anzahl: fotoNeu?.orte ?? null,
+      // Rot, sobald ein Bild auf der Website schon fehlt („lädt nicht mehr“, Plan Fingerabdruck S5)
+      farbe: fotoNeu === null ? "grau" : fotoNeu.ausgeblendet ? "rot" : fotoNeu.orte ? "gelb" : "gruen",
       link: "/admin/orte?filter=foto_neu",
-      hinweis: fotoNeu ? "Foto-Job fand das gewählte Bild nicht sicher wieder" : undefined,
+      hinweis: fotoNeu?.orte ? fotoCockpitHinweis(fotoNeu) : undefined,
     },
     {
       schluessel: "instagram_pruefen",

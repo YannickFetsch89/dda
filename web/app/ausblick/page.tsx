@@ -9,7 +9,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AusblickFilter } from "@/components/ausblick-filter";
-import { EventKarte, Icon, Leer } from "@/components/karten";
+import { Icon, kartenDaten, Leer } from "@/components/karten";
+import { AusblickListe } from "@/components/ausblick-liste";
 import { ausblickKategorien, ausblickLaden, ausblickMonate, termineHinweis } from "@/lib/ausblick";
 import { monatName } from "@/lib/datum";
 import { jsonLdText } from "@/lib/json-ld";
@@ -133,27 +134,18 @@ export default async function Ausblick() {
               kategorien={kategorien.map((k) => ({ slug: k.slug, name: kategorieInfo(k.slug).name }))}
               monate={monate.map((g) => ({ schluessel: g.schluessel, kategorien: zaehlen(g.termine) }))}
             >
-              {monate.map((g) => {
-                // Mit Abschnittsüberschrift darüber sind die Monate h3 (7b U6)
-                const Ueberschrift = highlights ? "h3" : "h2";
-                return (
-                  <section
-                    key={g.schluessel}
-                    className="sektion"
-                    aria-labelledby={`ab-${g.schluessel}`}
-                    data-monat={g.schluessel}
-                  >
-                    <div className="sektionskopf">
-                      <Ueberschrift className="d" id={`ab-${g.schluessel}`}>{g.monat}</Ueberschrift>
-                    </div>
-                    <div className="raster" role="list">
-                      {g.termine.map((e) => (
-                        <EventKarte key={e.id} e={e} heute={heute} variante="grid" mitKategorie grund={termineHinweis(nachEvent.get(e.id)!) ?? undefined} />
-                      ))}
-                    </div>
-                  </section>
-                );
-              })}
+              {/* Karten als kleine Datensätze an eine Client-Liste (Plan Search-Console-Befunde, Schritt 7, E9) */}
+              <AusblickListe
+                ueberschrift={highlights ? "h3" : "h2"}
+                monate={monate.map((g) => ({
+                  schluessel: g.schluessel,
+                  monat: g.monat,
+                  karten: g.termine.map((e) => {
+                    const grund = termineHinweis(nachEvent.get(e.id)!);
+                    return grund ? { ...kartenDaten(e, heute), grund } : kartenDaten(e, heute);
+                  }),
+                }))}
+              />
             </AusblickFilter>
           ) : (
             <div className="sektion">

@@ -14,22 +14,23 @@ describe("Essensbild (bild_zweit)", () => {
   it("eigenes Bild als lokale Datei: direkt, mit ?v= aus foto_version", () => {
     const o = ort({ foto_version: 3, bild_zweit: { art: "eigen", bild_url: "/ort-bilder/restaurants/cafe-casa-nata-bakery-feinkost-derendorf-essen.webp", nachweis: "casanata.de", link: "https://casanata.de/" } });
     expect(ortZweitBildUrl(o)).toBe("/ort-bilder/restaurants/cafe-casa-nata-bakery-feinkost-derendorf-essen.webp?v=3");
-    expect(ortZweitNachweis(o)).toEqual({ text: "casanata.de", link: "https://casanata.de/" });
+    expect(ortZweitNachweis(o)).toEqual({ text: "casanata.de", link: "https://casanata.de/", original: null });
   });
 
   it("eigenes Bild auf fremdem Server: nur über den eigenen Server, nie direkt", () => {
     const o = ort({ bild_zweit: { art: "eigen", bild_url: "https://example.com/bild.jpg", nachweis: "example.com", link: "http://example.com/" } });
     expect(ortZweitBildUrl(o)).toBe("/ort-foto/cafe-casa-nata-bakery-feinkost-derendorf?bild=zweit");
-    expect(zweitBildQuelle(o)).toEqual({ eigenes: "https://example.com/bild.jpg", google: null });
+    expect(zweitBildQuelle(o)).toEqual({ eigenes: "https://example.com/bild.jpg", google: null, kennung: null });
     // Link nur mit https
-    expect(ortZweitNachweis(o)).toEqual({ text: "example.com", link: null });
+    expect(ortZweitNachweis(o)).toEqual({ text: "example.com", link: null, original: null });
   });
 
   it("Google-Foto: über den eigenen Server, Urheber-Link aus google_foto.autor_url", () => {
     const o = ort({ foto_version: 2, bild_zweit: { art: "google", google_foto: { name: NAME, autor: "Anna", autor_url: "https://maps.google.com/x" }, nachweis: "Anna" } });
     expect(ortZweitBildUrl(o)).toBe("/ort-foto/cafe-casa-nata-bakery-feinkost-derendorf?bild=zweit&v=2");
-    expect(zweitBildQuelle(o)).toEqual({ eigenes: null, google: NAME });
-    expect(ortZweitNachweis(o)).toEqual({ text: "Anna", link: "https://maps.google.com/x" });
+    expect(zweitBildQuelle(o)).toEqual({ eigenes: null, google: NAME, kennung: null });
+    // ohne Kennung kein Link zum Original (S5d)
+    expect(ortZweitNachweis(o)).toEqual({ text: "Anna", link: "https://maps.google.com/x", original: null });
   });
 
   it("fehlt oder ungültig: kein Bild, kein Nachweis", () => {

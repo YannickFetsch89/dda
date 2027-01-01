@@ -423,6 +423,30 @@ Schritt 2).
   `docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md`: ein Befund mittel und zwei niedrig, eingearbeitet. Treffpunkte
   gelten nur bei gleichem Treffpunkt, Ausweichorte („nicht im zakk“) nie als derselbe Ort; Datum wie auf den Karten.
   Nachprüfung „pushfähig: ja“.
+- 01.01.2027: **Schritt 7 live**, Weg 1 „nur kürzen“ (Entscheidung des Auftraggebers 01.01.: optisch nichts ändern).
+  Die Karten der Liste gehen als fertige Daten an eine Client-Liste (`kartenDaten`, `KarteAnsicht`,
+  `components/ausblick-liste.tsx`). Die Kategoriefarben an Bild und Schild stehen als Klasse `kat-<slug>` statt inline.
+  `/ausblick` 1,46 MB → 804 KB (−45 %), Startseite 439 → 405 KB. **Abweichung von der Abnahme:** „unter 500 KB“ ist mit
+  Weg 1 nicht erreichbar, weil das sichtbare HTML aller 453 Karten bleibt. Nachladen späterer Monate (Weg 2) nur, wenn
+  sich das nach dem 10.01. als nötig zeigt. Cursor `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`: keine
+  Befunde, „pushfähig: ja“.
+- 01.01.2027: **Schritt 5 entfällt, weil er schon erfüllt ist.**
+  - Die Detailseiten der Guides (Restaurants & Cafés, Kneipen & Bars, Clubs) zeigen bereits „Nächste Events hier“
+    (`components/ort-programm.tsx`, über `events.ort_id`, Plan Locations 3.2/3.9) und „Events in der Nähe“. Live geprüft
+    an `/guides/kneipen-bars/pitcher-flingern` (35 Termine).
+  - Vorprüfung: 20 Guide-Lokale haben in den nächsten 60 Tagen zugeordnete Events, 16 davon mit Qualitätswert ≥ 7.
+    Fast alle sind Clubs und Musikkneipen.
+  - Es bleibt kein Baustein übrig.
+- 01.01.2027: **Schritt 6a: Teilplan `docs/plan-sammelabschnitte-2027-01-01.md`** mit Bestand, Mockups
+  (`docs/mockups/sammelabschnitte-*.html`) und Textentwürfen, zur Freigabe.
+- 01.01.2027: **Schritt 6 live** (Deploy 6635b3a).
+  - Auf `/kategorie/stadtfuehrung` stehen vier Sammelabschnitte: Nachtwächter, Krimitour, Altbier/Brauhaus,
+    Kulinarisch.
+  - Die Eventseiten dieser Touren verweisen zurück auf ihren Abschnitt.
+  - Schalter `SAMMELABSCHNITTE_AKTIV`.
+  - Cursor: Plan „baufähig: ja“ nach zwei Runden, Code „pushfähig: ja“, SC1 behoben. Danach die Anpassung an die
+    Dauerangebote.
+  - Die Wirkung misst Schritt 8 bzw. die Vier-Wochen-Abnahme im Teilplan.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 

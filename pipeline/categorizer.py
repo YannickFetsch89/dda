@@ -15,6 +15,8 @@ from dotenv import load_dotenv
 
 from database.client import get_supabase_client
 from pipeline.gebiet import REISE_QUELLEN
+from pipeline.deduplication import SPIELZEIT_HAEUSER
+from pipeline.quellen_rang import HAUS, quellen_rang
 
 load_dotenv()
 
@@ -188,6 +190,24 @@ WIEDERKEHREND: ja/nein{format_reise}"""
         return None, None, None, None
 
 
+def ist_haus_ausstellung(event: dict) -> bool:
+    """True für eine Ausstellung, die ein Haus selbst als Laufzeit liefert: Kultur, Rang HAUS, mehrtägig, ohne Uhrzeit.
+
+    Ihre Kategorie stellt die KI nicht um (Plan Ausstellungen Häuser 2, D10): Bei „Wachhaus #24: Lillith
+    Sachsenhauser“ (Insel Hombroich) hielt sie den Namen ohne Beschreibung für eine Musikerin und stellte auf musik.
+    Nicht für Spielzeiten (SPIELZEIT_HAEUSER, z.B. Apollo Varieté): Der Scraper legt sie als kultur an, die KI ordnet die
+    Show richtig ein („Camden Chaos“ → musik, „Club Tropicana“ → nightlife; Cursor-Prüfung D10, Befund mittel).
+    """
+    bis, von = event.get("datum_bis"), event.get("datum")
+    return (
+        (event.get("kategorie") or "").strip().lower() == "kultur"
+        and bool(bis) and bool(von) and str(bis)[:10] > str(von)[:10]
+        and not event.get("uhrzeit")
+        and quellen_rang(event) == HAUS
+        and (event.get("quelle_name") or "").strip() not in SPIELZEIT_HAEUSER
+    )
+
+
 def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int:
     """
     Lädt Events mit status='neu' aus Supabase und kategorisiert sie mit Claude Haiku.
@@ -225,7 +245,7 @@ def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int
             bis = min(von + seite, limit) - 1
             ergebnis = (
                 db.table("events")
-                .select("id, titel, ort, datum, datum_bis, preis, kategorie, redaktion_felder, quelle_name")
+                .select("id, titel, ort, datum, datum_bis, uhrzeit, preis, kategorie, redaktion_felder, quelle_name, quelle_url")
                 .eq("status", "neu")
                 .is_("beschreibung", "null")
                 # Nächste Events zuerst, vergangene nicht mehr kategorisieren; id als zweiter Schlüssel,
@@ -252,7 +272,7 @@ def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int
             rest = min(seite, limit - len(events))
             teil = (
                 db.table("events")
-                .select("id, titel, ort, datum, datum_bis, preis, kategorie, redaktion_felder, quelle_name")
+                .select("id, titel, ort, datum, datum_bis, uhrzeit, preis, kategorie, redaktion_felder, quelle_name, quelle_url")
                 .eq("status", "neu")
                 .is_("beschreibung", "null")
                 .lt("datum", heute)
@@ -327,7 +347,10 @@ def kategorisieren(limit: int = 10, max_sekunden: Optional[float] = None) -> int
             # Feldschutz (Plan Admin-Dashboard 4.4 Teil A, Cursor-Prüfung 4): eine von der Redaktion gesetzte Kategorie
             # bleibt; Beschreibung und ist_wiederkehrend kommen trotzdem.
             geschuetzt = "kategorie" in (event.get("redaktion_felder") or [])
-            if kategorie and kategorie != event.get("kategorie") and not geschuetzt:
+            if kategorie and kategorie != event.get("kategorie") and not geschuetzt and ist_haus_ausstellung(event):
+                logger.info("Kategorie bleibt kultur (Ausstellung eines Hauses), KI schlug '%s' vor: '%s'",
+                            kategorie, titel)
+            elif kategorie and kategorie != event.get("kategorie") and not geschuetzt:
                 aktualisierung["kategorie"] = kategorie
                 logger.info(
                     "Kategorie korrigiert: '%s' → '%s' für Event '%s'",

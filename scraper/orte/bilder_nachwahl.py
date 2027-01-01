@@ -43,6 +43,7 @@ import httpx
 from dotenv import dotenv_values
 from PIL import Image
 
+from scraper.orte.foto_abdruck import AbdruckFehler, eintrag_laden, place_id_von
 from scraper.orte.google_fotos_auswahl import HUB, art_label, info
 from scraper.orte.google_fotos_pruefen import ORDNER, PAUSE, fotos_heute, protokoll
 
@@ -126,7 +127,8 @@ def laden(titel: list[str], zweit: list[str]) -> None:
                     o = ort_lesen(c, slug)
                     if not o:
                         continue
-                    g = fotos_heute(c, ENV["g_key"], o["google_place_id"]) if o.get("google_place_id") else []
+                    pid = place_id_von(o)       # Spalte, sonst extras.spielplatz.google.place_id (K6)
+                    g = fotos_heute(c, ENV["g_key"], pid) if pid else []
                     time.sleep(PAUSE)
                     cache[slug] = (o, [info(f) for f in (g or [])], website_bilder(c, o.get("webseite")))
                 o, g, w = cache[slug]
@@ -236,13 +238,20 @@ def speichern(c: httpx.Client, k: dict, wert: str | None, eigene: str | None) ->
         return "Auswahl ungültig"
     art, b = quelle
     link = b.get("seite") if (b.get("seite") or "").startswith("https://") else None
+    eintrag = None
+    if art == "google":
+        try:
+            eintrag = eintrag_laden(c, ENV["g_key"], b)     # mit Kennung, name_datum und Abdruck (Plan S2)
+        except (AbdruckFehler, ValueError):
+            return "Foto lädt gerade nicht, bitte ein anderes wählen"
+    gesp_alt = (ex.get("google_foto") or {}).get("name") if k["rolle"] == "titel" else \
+        ((ex.get("bild_zweit") or {}).get("google_foto") or {}).get("name")
     if k["rolle"] == "titel":
         ex.pop("bild_fokus", None)
         ex["foto_manuell"] = date.today().isoformat()
         ex["foto_version"] = int(ex.get("foto_version") or 0) + 1
         if art == "google":
-            autor_url = b.get("autor_url") if (b.get("autor_url") or "").startswith("https://") else None
-            ex["google_foto"] = {**{x: b.get(x) for x in ("name", "kennung", "breite", "hoehe", "autor")}, "autor_url": autor_url}
+            ex["google_foto"] = eintrag
             ex.pop("bild_link", None)
             neu.update(bild_url=None, bild_attribution=(b.get("autor") or "")[:200] or None)
         else:
@@ -253,19 +262,22 @@ def speichern(c: httpx.Client, k: dict, wert: str | None, eigene: str | None) ->
             neu.update(bild_url=b["url"], bild_attribution=b.get("host"))
     else:
         if art == "google":
-            autor_url = b.get("autor_url") if (b.get("autor_url") or "").startswith("https://") else None
-            ex["bild_zweit"] = {"art": "google", "nachweis": (b.get("autor") or "")[:200],
-                                "google_foto": {**{x: b.get(x) for x in ("name", "kennung", "breite", "hoehe", "autor")}, "autor_url": autor_url}}
+            ex["bild_zweit"] = {"art": "google", "nachweis": (b.get("autor") or "")[:200], "google_foto": eintrag}
         else:
             ex["bild_zweit"] = {kk: v for kk, v in {"art": "eigen", "bild_url": b["url"], "nachweis": b.get("host"),
                                                     "link": link}.items() if v}
     neu["extras"] = ex
+    # nur schreiben, wenn das Foto der Rolle noch das gelesene ist (parallele Admin-Wahl, Plan S2)
+    pfad = "extras->google_foto->>name" if k["rolle"] == "titel" else "extras->bild_zweit->google_foto->>name"
+    bedingung = {pfad: f"eq.{gesp_alt}" if gesp_alt else "is.null"}
     try:
-        r = c.patch(f"{ENV['sb_url']}/rest/v1/orte", params={"id": f"eq.{o['id']}", "select": "id"}, json=neu,
-                    headers={**sb_headers(), "Prefer": "return=representation"})
+        r = c.patch(f"{ENV['sb_url']}/rest/v1/orte", params={"id": f"eq.{o['id']}", "select": "id", **bedingung},
+                    json=neu, headers={**sb_headers(), "Prefer": "return=representation"})
         r.raise_for_status()
     except httpx.HTTPError as e:
         return f"Schreiben fehlgeschlagen: {e}"
+    if len(r.json() or []) != 1:
+        return "Bild wurde inzwischen anderweitig geändert – bitte neu laden"
     protokoll({"aktion": f"nachwahl_{k['rolle']}", "id": o["id"], "slug": k["slug"], "rolle": k["rolle"],
                "alt": {"bild_url": o.get("bild_url"), "google_foto": (o.get("extras") or {}).get("google_foto"),
                        "bild_zweit": (o.get("extras") or {}).get("bild_zweit")},

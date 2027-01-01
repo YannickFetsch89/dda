@@ -18,7 +18,8 @@ import { eventPoolLaden } from "@/lib/daten";
 import { brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
 import { jsonLdText } from "@/lib/json-ld";
 import { guideStadtteilPfad, inStadtteil, kanonischerStadtteil, stadtteilPfad } from "@/lib/landing";
-import { naheCafesLaden, orteLaden, ortBildAutorUrl, ortBildFokus, ortBildUrl, slugDekodieren, type NaheCafe } from "@/lib/orte";
+import { GoogleOriginal } from "@/components/google-original";
+import { naheCafesLaden, orteLaden, ortBildAutorUrl, ortBildFokus, ortBildUrl, ortGoogleFotoLink, slugDekodieren, type NaheCafe } from "@/lib/orte";
 import { seitenMetadaten } from "@/lib/seo";
 import {
   EXTRAS, GERAETE, NEBENGERAETE, entfernungM, entfernungText, extraWert, groesseText, nachbarn, ortIndexierbar, saisonHinweis,
@@ -271,6 +272,7 @@ export default async function SpielplatzDetail(props: Props) {
           <span className="gd-detail__credit">
             Foto:{" "}
             {autorUrl ? <a href={autorUrl} target="_blank" rel="noopener noreferrer">{ort.bild_attribution}</a> : ort.bild_attribution}
+            <GoogleOriginal link={ortGoogleFotoLink(ort)} />
           </span>
         )}
       </div>

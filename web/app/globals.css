@@ -375,6 +375,15 @@ html[data-app="ios"] { --leiste-unten: 20px; }
 .badge--tipp .icon { font-size: 15px; }
 .badge--gratis { background: var(--ddd-free-bg); color: var(--ddd-free-fg); padding: 5px 10px; }
 .bild .badge { position: absolute; top: 10px; left: 10px; }
+/* Kategorie + Status nebeneinander (Ortsseite „Ausstellungen“, Häuser-Plan 2 D13) */
+.bild .pillen { position: absolute; top: 10px; left: 10px; right: 52px; display: flex; flex-wrap: wrap; gap: 6px; }
+.bild .pillen .badge { position: static; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.badge--status { color: #fff; font-weight: 700; }
+/* Kontrast weiß auf Grün 5,1 : 1, auf Orange 5,0 : 1 (Cursor D13: #d9730d hatte nur 3,3 : 1) */
+.badge--laeuft { background: #2e7d32; }
+.badge--bald { background: #b45309; }
+/* Sehr schmale Kacheln (320 px): Pillen etwas kleiner, damit „Eröffnet bald“ nicht ins Herz läuft (Cursor D13) */
+@media (max-width: 359px) { .bild .pillen .badge { font-size: 10px; padding: 3px 7px 3px 6px; } }
 .katlabel { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--k-deep); }
 :root[data-theme="dark"] .katlabel { color: var(--k); }
 .katlabel .icon { font-size: 14px; }
@@ -1522,6 +1531,8 @@ a.gd-hub:hover .gd-hub__motiv { transform: scale(1.05); }
 .reihe__abschnitt h2 { margin-bottom: 12px; }
 .reihe__termine .zeile__zeit { width: 72px; }
 .reihen-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-weight: 600; }
+/* Rückverweis auf den Sammelabschnitt (Teilplan Sammelabschnitte 3.2): eigene Zeile unter „Alle Termine dieser Reihe“ */
+.reihen-link--sammel { display: flex; width: fit-content; }
 
 /* ---------- Entdecken: Kalender im Datumsfilter ---------- */
 .kalender__tag--gewaehlt { background: var(--ddd-gold); color: var(--ddd-navy); font-weight: 700; }
@@ -1805,6 +1816,16 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 /* Landingpages Kategorie/Stadtteil/Guide-Stadtteil, /ueber (SEO-/GEO-Plan Phase B) */
 .landing h1 { margin: 6px 0 12px; }
 .landing__text { max-width: 68ch; margin: 0 0 10px; line-height: 1.55; }
+/* Sammelabschnitte für wiederkehrende Touren (Teilplan docs/plan-sammelabschnitte-2027-01-01.md); Sprungmarken
+   landen über html { scroll-padding-top } unter den klebenden Leisten, kein eigenes scroll-margin (SA8) */
+.sa-sprung { margin: 20px 0 8px; }
+.sa-sprung h2 { font: 700 15px var(--font-sans); margin: 0 0 8px; color: var(--ddd-text); }
+.sa { border-top: 1px solid var(--ddd-border); padding-top: 28px; margin-top: 28px; }
+.sa h2 { margin: 0 0 10px; }
+.sa__fakten { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin: 6px 0 16px; color: var(--k-deep); }
+.sa__fakten span { display: inline-flex; align-items: center; gap: 6px; }
+.sa__mehr { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.sa-liste-titel { margin: 36px 0 0; }
 .landing .tagesatz { margin-top: 6px; }
 .landing .filterleiste { margin-top: 14px; flex-wrap: wrap; }
 .landing__links h2 { font-size: 22px; margin-bottom: 10px; }

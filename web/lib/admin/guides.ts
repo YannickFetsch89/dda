@@ -22,6 +22,21 @@ export function fotoKennung(googleMapsUri: unknown): string | null {
   return typeof googleMapsUri === "string" ? (KENNUNG_IN_LINK.exec(googleMapsUri)?.[1] ?? null) : null;
 }
 
+/**
+ * Place-ID eines Ortes (wie place_id_von in scraper/orte/foto_abdruck.py): Spalte google_place_id, sonst bei
+ * Spielplätzen extras.spielplatz.google.place_id. `spielplatz` ist extras.spielplatz (im Admin als eigene Spalte gelesen).
+ */
+export function placeIdVon(o: { google_place_id?: unknown; spielplatz?: unknown; extras?: unknown }): string | null {
+  const spalte = typeof o.google_place_id === "string" ? o.google_place_id.trim() : "";
+  if (spalte && PLACE_ID.test(spalte)) return spalte;
+  const sp = (o.spielplatz ?? (o.extras as { spielplatz?: unknown } | null | undefined)?.spielplatz) as
+    | { google?: { place_id?: unknown } }
+    | null
+    | undefined;
+  const pid = typeof sp?.google?.place_id === "string" ? sp.google.place_id.trim() : "";
+  return pid && PLACE_ID.test(pid) ? pid : null;
+}
+
 /** Kandidaten aus der Antwort der Places API (photos mit authorAttributions), höchstens 10 */
 export function googleKandidaten(antwort: unknown): GoogleFoto[] {
   const fotos = (antwort as { photos?: unknown })?.photos;

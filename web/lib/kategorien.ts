@@ -57,6 +57,22 @@ export function kategorieAusDb(wert: string | null | undefined): KategorieSlug {
   return NACH_SLUG.has(w) ? (w as KategorieSlug) : "sonstiges";
 }
 
+/**
+ * CSS-Klasse mit denselben Variablen wie katStil, für Karten-Bild und Kategorie-Schild. Spart je Karte zwei
+ * Inline-Stile (/ausblick mit 450 Karten, Plan Search-Console-Befunde, Schritt 7). Die Regeln schreibt katKlassenCss()
+ * einmal je Seite in den Kopf (app/layout.tsx).
+ */
+export function katKlasse(slug: string): string {
+  return `kat-${kategorie(slug).slug}`;
+}
+
+/** Regeln zu katKlasse für alle Kategorien, aus denselben Farben wie katStil. */
+export function katKlassenCss(): string {
+  return [...KATEGORIEN, SONSTIGES]
+    .map((k) => `.kat-${k.slug}{--k:${k.farbe};--k-on:${k.aufFarbe};--k-tint:${k.tint};--k-deep:${k.deep}}`)
+    .join("");
+}
+
 /** CSS-Variablen für alle kategoriefarbigen Elemente. */
 export function katStil(slug: string): CSSProperties {
   const k = kategorie(slug);
