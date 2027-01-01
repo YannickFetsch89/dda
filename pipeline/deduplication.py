@@ -231,7 +231,23 @@ def _titel_ohne_ort_passt(a: dict, b: dict) -> bool:
     if len(titel_a) < 2 or len(titel_b) < 2:
         return False
     klein, gross = sorted((titel_a, titel_b), key=len)
-    return klein <= gross
+    return all(_wort_enthalten(w, gross) for w in klein)
+
+
+# Kürzestes Wort, das als Ende eines zusammengesetzten Worts zählt („Food“ in „XFood“, „Tour“ wäre Füllwort)
+_KOMPOSITUM_MIN = 4
+
+
+def _wort_enthalten(wort: str, menge: set[str]) -> bool:
+    """
+    Wort in der Menge – oder als Ende eines zusammengesetzten Worts („food“ ⊂ „xfood“, „markt“ ⊂ „weihnachtsmarkt“).
+    01.01.2027: VisitDüsseldorf „Flingern kulinarisch – Die Food Tour“ und PRINZ „XFood Tour – Flingern kulinarisch |
+    Adventure World Tours“, täglich 15:00 am Bahnhof Flingern, blieben getrennt. Nur in _titel_ohne_ort_passt (dort
+    gelten gleicher Tag, passender Ort, Uhrzeitregeln und je Titel mindestens zwei Kernwörter), nicht in _titel_passt.
+    """
+    if wort in menge:
+        return True
+    return len(wort) >= _KOMPOSITUM_MIN and any(len(v) > len(wort) and v.endswith(wort) for v in menge)
 
 
 def _genitiv_angleichen(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
