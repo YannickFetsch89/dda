@@ -1053,7 +1053,7 @@ wie der neue Seitentitel live gehen darf (Q-A3-3).
   Alternativ siehst du im Dashboard unter Reports → Database nach.
 - Q-A3-3: Live in denselben Tagen wie der neue Seitentitel – ja oder warten?
 
-## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7, BE1–BE5, CE1–CE3, DE1, Cursor „baubar: ja“, nicht freigegeben)
+## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7, BE1–BE5, CE1–CE3, DE1, Cursor „baubar: ja“, freigegeben 01.01.2027, SQL geschrieben, nicht ausgeführt)
 
 **Anlass:** Abfrageplan der ersten Pool-Seite (Auftraggeber im SQL-Editor, 01.01.2027, `explain (analyze, buffers)`,
 als Eigentümer, also ohne RLS): `Index Scan using idx_events_datum` nur mit `datum <= heute + 60`; die Bedingung
@@ -2080,6 +2080,31 @@ CE1, ….) Am Ende genau eine Zeile
 „Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang AE – Prüfung für Cursor (Etappe A4, SQL-Dateien)
+
+```
+Du prüfst zwei SQL-Dateien, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md (SQL-Regeln), im
+Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 11 (Etappe A4) und die Historie ab „Schritt 0
+ausgeführt“, dazu database/auth_rollen.sql (Policy „Events lesen“, ist_admin), web/lib/daten.ts (SPALTEN_VARIANTEN,
+ausSupabaseLaden, TAGE_VORAUS) und web/lib/spielstaetten-daten.ts (kommendeJeOrt). Zu prüfen:
+database/events_index_pruefung_2027-01-01.sql und database/events_index_datum_bis_2027-01-01.sql.
+
+Prüfe:
+1. Prüfskript: Läuft es im Supabase-SQL-Editor (PostgreSQL 17.6, Rolle postgres ohne Superuser) als Ganzes durch?
+   Wechselt set_config('role','anon',true) im DO-Block wirklich die Rolle (Kontrollzeile), greift damit die RLS, und
+   kommt die Rolle per EXECUTE 'RESET ROLE' zurück? Bildet (a)/(b)/(c) die Abfragen der Website ab (Spalten, Filter,
+   Sortierung, limit/offset, Parameter-Typen im generischen Plan)? Ändert es wirklich nichts?
+2. Index-Datei: richtig und wiederholbar? lock_timeout sinnvoll gesetzt und zurückgesetzt? Kontrollblock korrekt
+   (auch wenn der Index fehlt: kein Abbruch der Kontrolle), Rückweg im Kopf? Passt der Teilindex
+   (WHERE datum_bis IS NOT NULL) zur Bedingung datum_bis >= $1, damit der Planer ihn nutzen darf?
+3. Widersprüche zum Plan Abschnitt 11 oder zu CLAUDE.md?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-sql-2027-01-01.md: Befunde nummeriert
+(AF1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„ausführbar: ja“ oder „ausführbar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2718,3 +2743,8 @@ CE1, ….) Am Ende genau eine Zeile
   CE1–CE3 erledigt, Prüfskript trägt (Platzhalter `a4.plan` mit `PGC_USERSET`, für `postgres` setz- und lesbar; an der
   Datenbank bleibt nichts verändert), neu DE1 (niedrig, Kontrollzeile als erste Zeile, Zeilenumbruch) eingearbeitet.
   „Plan baubar: ja“. Bau wartet auf Freigabe des Auftraggebers.
+- **01.01.2027 – Etappe A4 freigegeben und SQL geschrieben** (Auftraggeber: „Ja, freigegeben“):
+  `database/events_index_pruefung_2027-01-01.sql` (nur lesen: DO-Block als `anon`, Kontrollzeile, Pläne (a) Pool
+  offset 0/2000, (b) generischer Plan `$1`–`$4`, (c) `kommendeJeOrt`, Ausgabe über `a4.plan`) und
+  `database/events_index_datum_bis_2027-01-01.sql` (Teilindex `events_datum_bis_idx`, `lock_timeout` 5 s, `analyze`,
+  Kontrollblock, Rückweg im Kopf). Cursor-Prüfung Anhang AE. Nicht ausgeführt.
