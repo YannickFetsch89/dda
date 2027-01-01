@@ -221,7 +221,9 @@ def _titel_ohne_ort_passt(a: dict, b: dict) -> bool:
     Plan Scraper-Nachlauf 2026-12-22, E3: Titel passen, wenn man die Wörter der Ortsnamen beider Zeilen und Städte/
     Stadtteile streicht. PRINZ schreibt „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“, VisitDüsseldorf
     „Leise rieselt der Schmäh - Wiener Kaffeehaus …“ – gleicher Tag, gleiche Zeit, aber unter 75 % gleiche Wörter.
-    Streng: je Titel bleiben mindestens 2 Kernwörter, und es gilt nur Gleichheit oder Teilmenge. Nur für die
+    Streng: je Titel bleiben mindestens 2 Kernwörter, und jedes Kernwort des kürzeren Titels steht im längeren – gleich
+    oder als Ende eines zusammengesetzten Worts (_wort_enthalten, „Food“ ~ „XFood“). Bei gleich vielen Kernwörtern
+    reicht eine der beiden Richtungen, damit das Ergebnis nicht von der Reihenfolge abhängt. Nur für die
     Dubletten-Prüfung (aehnliches_event: gleicher Tag, passender Ort, Uhrzeitregeln), nicht in _titel_passt – die
     Adress-Ergänzung prüft keinen Ort.
     """
@@ -230,8 +232,29 @@ def _titel_ohne_ort_passt(a: dict, b: dict) -> bool:
     titel_b = titel_kern(b.get("titel") or "") - ort
     if len(titel_a) < 2 or len(titel_b) < 2:
         return False
+    def gedeckt(klein: set[str], gross: set[str]) -> bool:
+        return all(_wort_enthalten(w, gross) for w in klein)
+
+    if len(titel_a) == len(titel_b):
+        return gedeckt(titel_a, titel_b) or gedeckt(titel_b, titel_a)
     klein, gross = sorted((titel_a, titel_b), key=len)
-    return klein <= gross
+    return gedeckt(klein, gross)
+
+
+# Kürzestes Wort, das als Ende eines zusammengesetzten Worts zählt („Food“ in „XFood“, „Tour“ wäre Füllwort)
+_KOMPOSITUM_MIN = 4
+
+
+def _wort_enthalten(wort: str, menge: set[str]) -> bool:
+    """
+    Wort in der Menge – oder als Ende eines zusammengesetzten Worts („food“ ⊂ „xfood“, „markt“ ⊂ „weihnachtsmarkt“).
+    01.01.2027: VisitDüsseldorf „Flingern kulinarisch – Die Food Tour“ und PRINZ „XFood Tour – Flingern kulinarisch |
+    Adventure World Tours“, täglich 15:00 am Bahnhof Flingern, blieben getrennt. Nur in _titel_ohne_ort_passt (dort
+    gelten gleicher Tag, passender Ort, Uhrzeitregeln und je Titel mindestens zwei Kernwörter), nicht in _titel_passt.
+    """
+    if wort in menge:
+        return True
+    return len(wort) >= _KOMPOSITUM_MIN and any(len(v) > len(wort) and v.endswith(wort) for v in menge)
 
 
 def _genitiv_angleichen(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
