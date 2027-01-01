@@ -171,6 +171,33 @@ def google_foto_namenswechsel(alt: dict, foto: dict, heute: date | None = None) 
     }
 
 
+DATUM = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def google_foto_abdruck_nachtrag(alt: dict, bild_bytes: bytes | None) -> dict:
+    """Eintrag desselben Fotos unter seinem bisherigen Namen, nur mit Abdruck dazu (Erstbefüllung S3).
+
+    Für Bilder, die markiert werden, deren gespeicherter Name aber noch lädt: So hat auch ein markiertes Bild einen
+    Abdruck, und der tägliche Job kann es später darüber wiederfinden (Plan Abschnitt 3, Regel 3). Name, Kennung, Maße
+    und Urheber bleiben; `name_datum` bleibt das bisherige (fehlt es, bleibt es leer – der Name ist nicht von heute).
+    AbdruckFehler, wenn das Bild keinen Abdruck ergibt.
+    """
+    if not isinstance(alt, dict) or not isinstance(alt.get("name"), str) or not alt["name"]:
+        raise ValueError("Foto ohne Namen")
+    kennung, breite, hoehe, autor, autor_url = _foto_felder(alt)
+    datum = alt.get("name_datum")
+    return {
+        "name": alt["name"],
+        "name_datum": datum if isinstance(datum, str) and DATUM.fullmatch(datum) else None,
+        "kennung": kennung or None,
+        "abdruck": abdruck_v2(bild_bytes or b""),
+        "breite": breite,
+        "hoehe": hoehe,
+        "autor": autor or None,
+        "autor_url": _autor_url(autor_url),
+    }
+
+
 PLACE_ID = re.compile(r"^[A-Za-z0-9_-]{10,300}$")
 
 

@@ -668,3 +668,26 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
 - 01.01.2027: S5 + S5b + S5d live (35e79e2, Deploy ok). Live geprüft: Fotonachweise mit Link „auf Google Maps“
   (bei zwei Bildern „Hauptfoto“, „Foto rechts“), `/ort-foto` Titel und `?bild=zweit` liefern Bilder, kein `abdruck` im
   HTML. Nächster Schritt: S3.
+- 01.01.2027: S3 gebaut (nicht ausgeführt, Cursor-Prüfung steht aus): `scraper/orte/google_fotos_abdruck_nachtrag.py`,
+  Tests `tests/test_google_fotos_abdruck_nachtrag.py` (18, ganze Läufe gegen nachgebildete Datenbank und Places API mit
+  echten Testbildern). Rollen titel, zweit, `weitere:n`; Bilder mit Abdruck werden übersprungen (fortsetzbar);
+  Obergrenze 6.000 /media (`--grenze`, höchstens 6.000), Abbruch nach dem letzten vollständigen Ort; `--nur <slugs>`
+  für einen ersten kleinen Lauf. Schreiben nur mit `--schreiben` und `GOOGLE_FOTOS_ERNEUERN=1`, PATCH mit Bedingung
+  je Rolle (auch `extras->bilder_weitere->n->google_foto->>name`, per Lese-Abfrage geprüft).
+  **Probe 01.01.2027** (764 Fotolisten, keine Bildabrufe): 1.117 Bilder an 777 Orten ohne Abdruck (wie Abschnitt 5);
+  645 Kennung in der Liste (sicher), 9 Kennung fehlt (→ Markierung, Grund je nach Laden), 107 ohne Kennung mit
+  eindeutigem Fotograf + Maßen, 343 ohne Kennung mit Bildvergleich, 13 Spielplätze ohne Place-ID. Höchstens
+  **2.645 /media-Abrufe** (≈ 19 $ vor Freikontingent), also deutlich unter der Spanne 5.000–6.000.
+  **Zwei Ergänzungen zum Plantext, offen benannt:**
+  1. **Zwei Schreibschritte** bei Titel- und Essensbildern ohne bisherige Kennung mit neuem Namen: erst Kennung und
+     Abdruck unter dem alten Namen, dann der neue Name. Grund: Der Sitemap-Trigger von S7 vergleicht über die
+     Kennung nur, wenn beide Seiten eine haben – in einem Schritt sähe er einen neuen Namen und machte die Seite
+     „frisch“. Zusatzbilder stehen nicht im Trigger und brauchen das nicht.
+  2. **Markierte Bilder, deren Name noch lädt, bekommen ihren Abdruck** (neuer Baustein
+     `google_foto_abdruck_nachtrag`, Name und `name_datum` bleiben). Das ist kein zusätzlicher Abruf: Das alte Foto
+     wird für die Wahl des Grunds ohnehin geladen. So gilt Abschnitt 3 („kein Bild ohne Abdruck, außer es kann keins
+     bekommen“), und S4 kann ein solches Bild über den Abdruck wiederfinden.
+  **Zeitplan:** Der alte Zwei-Wochen-Job läuft am **11.01.2027** wieder. Er würde „lädt nicht mehr“ bei Bildern mit
+  Kennung durch seinen alten Grund „Foto nicht mehr bei Google …“ ersetzen (gilt als „nicht mehr unter den 10“) und
+  Namen ohne `name_datum` erneuern. S4 sollte deshalb vor dem 11.01. live sein, sonst die GitHub-Variable
+  `GOOGLE_FOTOS_ERNEUERN` bis dahin auf 0.

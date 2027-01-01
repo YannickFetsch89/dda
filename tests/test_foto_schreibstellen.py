@@ -34,6 +34,8 @@ PY_ROH = re.compile(
 PY_SCHREIBER = {
     "scraper/orte/bilder_nachwahl.py": "eintrag_laden(",
     "scraper/orte/google_fotos_pruefen.py": "eintrag_laden(",
+    # Erstbefüllung S3: neuer Eintrag über google_foto_eintrag, markierte Bilder über google_foto_abdruck_nachtrag
+    "scraper/orte/google_fotos_abdruck_nachtrag.py": "google_foto_eintrag(",
     "scraper/orte/google_places.py": "eintrag_laden(",
     "scraper/orte/restaurant_bilder_auswahl.py": "eintrag_laden(",
     "scraper/spielplaetze/google_abgleich.py": "eintrag_laden(",

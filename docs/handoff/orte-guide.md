@@ -159,6 +159,10 @@ Stand 09.12.2026:
   aus der DB (sonst erbt der Eintrag den Sammel-Tag `orte`), Link nur aus der Kennung (mit Place-ID zeigt Google kein
   Foto), Wochenmail erst mit S4. Cursor S5 „pushfähig: ja“, S5-1/S5-2 eingearbeitet (Lauf-Test für `GET`,
   Cockpit rot bei ausgeblendeten Bildern). **Live 01.01.** (35e79e2, Deploy ok, live geprüft). Danach: S3.
+- **S3 gebaut 01.01.** (nicht ausgeführt, Cursor-Prüfung steht aus): `scraper/orte/google_fotos_abdruck_nachtrag.py`.
+  Probe: 1.117 Bilder, 645 sicher über die Kennung, 450 ohne Kennung (107 Fotograf + Maße, 343 Bildvergleich),
+  9 Kennung fehlt, 13 ohne Place-ID; höchstens 2.645 /media. Ausführung lokal mit `GOOGLE_FOTOS_ERNEUERN=1` in der
+  Umgebung, erst `--nur <2–3 Slugs> --schreiben`, dann alle. Vor dem 11.01. (alter Job) S4 live oder Variable auf 0.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der
