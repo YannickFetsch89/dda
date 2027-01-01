@@ -16,16 +16,25 @@ function client() {
   const kette = () => {
     const eq: Record<string, unknown> = {};
     let lte: string | null = null;
+    let lt: string | null = null; // Teil L der geteilten Pool-Abfrage: datum < heute (Plan A4 Stufe 2)
+    let gteDatum: string | null = null; // Teil K / Fernpool: datum ≥ …
     const k: Record<string, unknown> = {};
-    for (const m of ["select", "or", "gte", "not", "order"]) k[m] = () => k;
+    for (const m of ["select", "or", "not", "order"]) k[m] = () => k;
     k.eq = (f: string, w: unknown) => ((eq[f] = w), k);
     k.lte = (_f: string, w: string) => ((lte = w), k);
+    k.lt = (_f: string, w: string) => ((lt = w), k);
+    k.gte = (f: string, w: string) => (f === "datum" && (gteDatum = w), k);
     const sichtbar = (r: Record<string, unknown>) => eq.abgelehnt === undefined || r.abgelehnt === eq.abgelehnt;
     k.range = async (von: number) => {
       if (z.fehler) return { data: null, error: { message: "Zeitgrenze" } };
       const heute = heuteBerlin();
       const treffer = z.zeilen.filter(
-        (r) => sichtbar(r) && (String(r.datum) >= heute || String(r.datum_bis ?? "") >= heute) && (!lte || String(r.datum) <= lte),
+        (r) =>
+          sichtbar(r) &&
+          (String(r.datum) >= heute || String(r.datum_bis ?? "") >= heute) &&
+          (!lte || String(r.datum) <= lte) &&
+          (!lt || String(r.datum) < lt) &&
+          (!gteDatum || String(r.datum) >= gteDatum),
       );
       return { data: von === 0 ? treffer : [], error: null };
     };
