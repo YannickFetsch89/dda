@@ -1,6 +1,6 @@
 # Teilplan: Sammelabschnitte für wiederkehrende Touren (Search-Console-Plan, Schritt 6a)
 
-**Stand:** 01.01.2027, Fassung 2a. Freigegeben sind S1–S5. Die Änderungen aus Fassung 2 muss der Auftraggeber noch freigeben. Die Befunde SA1–SA9, SB1 und SB2 der Cursor-Prüfung sind eingearbeitet. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
+**Stand:** 01.01.2027, Fassung 2a. Freigegeben sind S1–S5 und die Änderungen aus Fassung 2. Die Befunde SA1–SA9, SB1 und SB2 der Cursor-Prüfung sind eingearbeitet. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
 E8, F4 Variante A). Gebaut wird erst nach Freigabe durch den Auftraggeber und nach der Cursor-Prüfung.
 
 ## 1. Anlass
@@ -264,7 +264,13 @@ Biergeschichten …“, „Die Kö: etwas andere Stadtführung …“). Das geh�
     Beträge.
   - **SB2:** Die Japan-Zeile ist jetzt gebündelt, Streifzug 15 statt 24.
   - **R4:** „Früherer nächster Eintrag“ heißt ausdrücklich Datum und Uhrzeit.
-  - Die Freigabe der inhaltlichen Änderungen aus Fassung 2 durch den Auftraggeber steht aus.
+- 01.01.2027: **Schlussprüfung Fassung 2a** (Bericht): SB1 und SB2 erledigt, kein neuer Befund, „baufähig: ja“. Der
+  Auftraggeber hat die Schlussprüfung beauftragt und damit die Änderungen aus Fassung 2 angenommen.
+- 01.01.2027: **6b gebaut** (lokal, nicht gepusht):
+  - `web/lib/sammelabschnitte.ts`, `web/components/sammelabschnitte.tsx`, Tests `web/tests/sammelabschnitte.test.tsx`;
+  - Einbau in `app/kategorie/[slug]/page.tsx` und `app/event/[kategorie]/[slug]/page.tsx`;
+  - Schalter `SAMMELABSCHNITTE_AKTIV` (an), CSS in `globals.css`.
+  - Nächster Schritt: Cursor-Prüfung des Codes (Anhang C).
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
@@ -308,4 +314,30 @@ Schwerpunkte:
    aus den Daten vom 01.01.2027 liefern?
 3. Sind alle Aussagen der Texte in Abschnitt 4 durch die gespeicherten Beschreibungen oder Titel gedeckt?
 4. Passt das Verhältnis Abschnitt ↔ Reihenseite und der Rückverweis nur nach dem 60-Tage-Pool?
+```
+
+## Anhang C – Prüfauftrag für Cursor (Code 6b)
+
+```
+Prüfe im Repo YannickFetsch89/dda (Worktree wizardly-panini-3df358, Branch claude/reihen-jsonld, nur lokal, nicht
+gepusht) die Umsetzung von Schritt 6b aus docs/plan-sammelabschnitte-2027-01-01.md (Fassung 2a, baufähig laut
+docs/cursor-pruefung-sammelabschnitte-plan-2027-01-01.md). Nur lesen, nichts ändern. Bericht:
+docs/cursor-pruefung-sammelabschnitte-code-2027-01-01.md, Befunde nach Schwere (hoch/mittel/niedrig), am Ende
+„pushfähig: ja/nein“. Antworte auf Deutsch.
+
+Dateien: web/lib/sammelabschnitte.ts, web/components/sammelabschnitte.tsx, web/tests/sammelabschnitte.test.tsx,
+web/app/kategorie/[slug]/page.tsx, web/app/event/[kategorie]/[slug]/page.tsx, web/lib/schalter.ts
+(SAMMELABSCHNITTE_AKTIV), web/app/globals.css (.sa*, .reihen-link--sammel). Diff: git diff HEAD~1.
+
+Prüffragen:
+1. Setzt der Code die Regeln R1–R5, die Mindestzahl 3, die Muster samt Ausnahme und die Reihenfolge der Formate genau
+   wie im Plan um? Stimmen die Texte wörtlich mit Abschnitt 4 überein?
+2. Nur 60-Tage-Pool: Die Kategorieseite und der Rückverweis der Eventseite nutzen pool.events (nie den Fernpool), keine
+   neue Abfrage, kein neuer Cache-Eintrag. Was passiert bei Beispieldaten (pool.quelle ≠ "supabase")?
+3. Bleiben JSON-LD, noindex-Regel, Feinfilter, Reihen-Chips und die Liste der Kategorieseite unverändert? Andere
+   Kategorien ohne Änderung?
+4. HTML und Barrierefreiheit: Überschriftenfolge, eindeutige ids, Sprunglinks, Landepunkt unter der klebenden Leiste
+   (mobil und ab 1200 px), kein seitliches Überlaufen bei 375 px.
+5. Schalter aus: verschwinden Abschnitte, Listenüberschrift und Rückverweis vollständig?
+6. Reichen die Tests (Muster mit echten Titeln, Preistexte inkl. istKostenlos, Gleichstände, R5, Komponente)?
 ```

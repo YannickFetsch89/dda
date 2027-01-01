@@ -71,3 +71,8 @@ export const HIGHLIGHTS_AKTIV = true;
 // E3/E4, lib/event-titel.ts). Aus: bisheriger Titel (anzeigeTitel). Open Graph und Twitter behalten in beiden Fällen den
 // kurzen Titel. Rückweg: aus + Deploy.
 export const TITEL_VORLAGE_NEU = true;
+
+// Sammelabschnitte für wiederkehrende Touren auf /kategorie/stadtfuehrung und Rückverweis auf deren Eventseiten
+// (Teilplan docs/plan-sammelabschnitte-2027-01-01.md, lib/sammelabschnitte.ts). Geht mit an live (Teilplan 6, SA7).
+// Aus: Kategorie- und Eventseite wie bisher. Rückweg: aus + Deploy.
+export const SAMMELABSCHNITTE_AKTIV = true;

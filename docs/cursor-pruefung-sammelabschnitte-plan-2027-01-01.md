@@ -130,3 +130,35 @@ Maßstab unverändert: „baufähig: ja“ nur ohne offenen Befund hoch oder mit
 SA1 und SA3–SA8 sind eingearbeitet. Die Pool-Zahlen der vier Formate, die Muster, die Texte und der Rückverweis tragen. SA2 und SA9 bleiben offen. Vor der Freigabe muss R1 sagen, wann ein Preis kostenlos ist, und zwar so, dass „5,00 €“ und „15,00 €“ Beträge bleiben. Die Japan-Zahl ist die kleinere Lücke.
 
 baufähig: nein
+
+## Schlussprüfung Fassung 2a
+
+Geprüft am 01.01.2027, nur gelesen. Stand `b2e566f` auf `claude/reihen-jsonld`, Worktree `wizardly-panini-3df358`. Plan `docs/plan-sammelabschnitte-2027-01-01.md`, Fassung 2a. Geprüft sind nur SB1, SB2 und ob die Änderung etwas Neues erzeugt. Die Datenbank ist erneut nur gelesen, Pool bis 02.03.2027, gebündelt. Code unverändert. Nicht committet.
+
+Maßstab unverändert: „baufähig: ja“ nur ohne offenen Befund hoch oder mittel.
+
+### SB1 · erledigt
+
+R1 stuft einen Eintrag genau dann als kostenlos ein, wenn `istKostenlos` in `web/lib/ableitungen.ts` das tut. Die Funktion verlangt unter anderem den ganzen Preis „0 €“ oder „0,00 €“. „5,00 €“, „15,00 €“ und „20 €“ sind danach keine kostenlosen Preise. Kostenlose Einträge zählen nicht als Betrag; gibt es mindestens einen, kommt „auch kostenlos“ hinzu.
+
+Im Pool vom 01.01.2027 ist keiner der vier Formate kostenlos. Nachtwächter 43, Krimitour 66, Altbier 146, Kulinarisch 77. Die Preise sind Beträge, leer oder „keine Preisangabe“. `istKostenlos` trifft „5,00 €“, „15,00 €“ und „20 €“ nicht, „0 €“ und „kostenlos“ schon. Im selben Pool gibt es kostenlose Stadtführungen, etwa St. Andreas und „After Work im Landtag“; keines der Muster nimmt sie in die vier Formate. Das Mockup zeigt weiter „ab 22 €“, „ab 5 €“, „ab 15 €“ und „ab 35 €“, ohne „auch kostenlos“.
+
+### SB2 · erledigt
+
+Die Japan-Zeile nennt in der gebündelten Spalte Streifzug Little Tokyo 15 und Manga & Mochi 7. Nachgezählt: 15 und 7. Die Rohzahlen 56 und 16 stehen weiter in der Spalte aller kommenden Termine.
+
+### SA2 und SA9
+
+Beide waren nur wegen SB1 und SB2 offen. Mit der neuen R1 und der gebündelten Japan-Zahl sind sie erledigt.
+
+### Neu
+
+Die Änderung an R4 („früherer nächster Eintrag“ heißt Datum, dann Uhrzeit) schreibt die Lesart fest, nach der das Mockup schon sortiert. Ein neuer Widerspruch entsteht daraus nicht.
+
+Kein neuer Befund.
+
+### Ergebnis der Schlussprüfung
+
+SB1 und SB2 sind eingearbeitet. SA2 und SA9 sind damit erledigt. Die Freigabe der inhaltlichen Änderungen aus Fassung 2 durch den Auftraggeber steht im Plan weiter aus; das ist keine Lücke der Regeln.
+
+baufähig: ja
