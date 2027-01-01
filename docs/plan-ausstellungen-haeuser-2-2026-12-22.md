@@ -227,3 +227,4 @@ Bericht nach docs/cursor-pruefung-ausstellungen-haeuser-2-plan-2026-12-23.md, Be
 - 01.01.2027: D10 gebaut (Kategorie-Schutz für Haus-Ausstellungen), Suite grün (1.582), Cursor-Prüfung offen. Abnahme: Ortsseite zeigt künftige Ausstellungen unter „Läuft gerade“ (Website, Nachfrage an den Auftraggeber).
 - 01.01.2027: D11 gebaut (Ortsseite „Läuft gerade“ / „Eröffnet bald“), Web-Tests grün (1.493), Cursor-Prüfung D10 + D11 offen.
 - 01.01.2027: Cursor D10/D11 „nein“ → D12 (Spielzeiten aus D10 ausgenommen, Grenze 60 Tage bewusst), Nachprüfung offen.
+- 01.01.2027: Cursor-Nachprüfung D10–D12 „pushfähig: ja“; live (Push df23acf, Deploy 53120392240 success). Live geprüft: GHH „Läuft gerade“ Taras, „Eröffnet bald“ Diary, Ausblick „Nicht gegeneinander …“; OSLM „Läuft gerade“ Ans Licht + Da kommst, „Eröffnet bald“ Das gemalte Staunen + Zerbrechliche Kunstwerke. D10/D12 wirken ab dem nächsten Scraper-Lauf. Offen: Schritt 6 Abnahme durch den Auftraggeber.
