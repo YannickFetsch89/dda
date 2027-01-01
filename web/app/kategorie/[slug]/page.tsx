@@ -8,6 +8,7 @@ import { EventListe, JsonLd, Krumen, LinkChips } from "@/components/landing";
 import { Icon } from "@/components/karten";
 import { unterkategorienZaehlen } from "@/lib/ableitungen";
 import { eventPoolLaden } from "@/lib/daten";
+import { istDauerangebot } from "@/lib/datum";
 import { KATEGORIEN, kategorie, katStil } from "@/lib/kategorien";
 import { KATEGORIE_TEXTE } from "@/lib/landing-texte";
 import { SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
@@ -112,7 +113,8 @@ export default async function KategorieSeite({ params }: Props) {
       )}
 
       <EventListe events={events} heute={pool.heute} leer={`Gerade keine ${k.name}-Events in den nächsten ${LANDING_TAGE} Tagen.`} />
-      {events.length > 0 && (
+      {/* /entdecken zeigt Dauerangebote nur bei einer Suche (Plan Dauerangebote Q2) – bei nur Touren liefe der Link ins Leere */}
+      {events.some((e) => !istDauerangebot(e)) && (
         <p>
           <Link href={`/entdecken?kategorie=${slug}&datum=alle`} className="link">
             Alle {k.name}-Events mit Filtern <Icon name="arrow_forward" />

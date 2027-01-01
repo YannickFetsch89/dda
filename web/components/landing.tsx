@@ -51,6 +51,7 @@ export function LinkChips({ titel, links }: { titel: string; links: { name: stri
  * Kommende Events: die ersten als Karten, der Rest als kompakte Zeilen (wenig HTML, alles als Text).
  * Dauerangebote (Plan Dauerangebote, D7) stehen darunter in einem eigenen Block „Jederzeit machbar“ und zählen nicht
  * gegen `max` – sonst fielen sie auf Seiten mit vielen Terminen weg, und die Zeile zeigte ihren Beginn als Termin.
+ * Der Leer-Hinweis kommt nur, wenn es weder Termine noch Dauerangebote gibt (Cursor D7).
  */
 export function EventListe({ events, heute, karten = 8, max = 80, leer }: { events: DddEvent[]; heute: string; karten?: number; max?: number; leer: string }) {
   const termine = events.filter((e) => !istDauerangebot(e));
@@ -59,7 +60,7 @@ export function EventListe({ events, heute, karten = 8, max = 80, leer }: { even
   const rest = termine.slice(karten, max);
   return (
     <>
-      {termine.length === 0 ? (
+      {events.length === 0 ? (
         <div className="sektion">
           <Leer titel={leer}>
             <Link href="/heute" className="link">

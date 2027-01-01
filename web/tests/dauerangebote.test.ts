@@ -49,8 +49,9 @@ describe("Dauerangebote", () => {
     expect(html).toContain("Kö-Tour");
     expect(html.indexOf("Kö-Tour")).toBeGreaterThan(html.indexOf("Jederzeit machbar"));
     const nurTour = renderToStaticMarkup(createElement(EventListe, { events: [tour("kö", { titel: "Kö-Tour" })], heute: HEUTE, leer: "Gerade keine Termine" }));
-    expect(nurTour).toContain("Gerade keine Termine");
+    expect(nurTour).not.toContain("Gerade keine Termine"); // Cursor D7: kein Leer-Hinweis über der Tour
     expect(nurTour).toContain("Kö-Tour");
+    expect(renderToStaticMarkup(createElement(EventListe, { events: [], heute: HEUTE, leer: "Gerade keine Termine" }))).toContain("Gerade keine Termine");
     const ohne = renderToStaticMarkup(createElement(EventListe, { events: viele.slice(0, 3), heute: HEUTE, leer: "leer" }));
     expect(ohne).not.toContain("Jederzeit machbar");
   });
