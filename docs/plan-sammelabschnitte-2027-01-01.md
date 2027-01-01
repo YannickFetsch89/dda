@@ -284,6 +284,12 @@ Biergeschichten …“, „Die Kö: etwas andere Stadtführung …“). Das geh�
     Titel sortiert. Die Terminzeile zeigt „jederzeit“ statt eines Datums. Dazu ein Test.
   - Ohne SC1 wären sie ganz weggefallen.
   - Der Konflikt in `lib/schalter.ts` war nur ein Nebeneinander neuer Schalter.
+- 01.01.2027: **Live** (Deploy 6635b3a auf Freigabe des Auftraggebers „Ja, deployen“).
+  - `/kategorie/stadtfuehrung` zeigt die vier Abschnitte mit 43/66/146/77 Terminen und die Listenüberschrift.
+  - Die Nachtwächter-Eventseite verweist auf `#nachtwaechter`.
+  - Konsole ohne Fehler.
+  - Offen: Abnahme nach vier Wochen (Position „nachtwächter… düsseldorf“, Seiten je Anfrage) und die Texte
+    vierteljährlich prüfen.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 

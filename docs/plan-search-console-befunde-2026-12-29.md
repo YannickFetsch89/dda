@@ -439,6 +439,14 @@ Schritt 2).
   - Es bleibt kein Baustein übrig.
 - 01.01.2027: **Schritt 6a: Teilplan `docs/plan-sammelabschnitte-2027-01-01.md`** mit Bestand, Mockups
   (`docs/mockups/sammelabschnitte-*.html`) und Textentwürfen, zur Freigabe.
+- 01.01.2027: **Schritt 6 live** (Deploy 6635b3a).
+  - Auf `/kategorie/stadtfuehrung` stehen vier Sammelabschnitte: Nachtwächter, Krimitour, Altbier/Brauhaus,
+    Kulinarisch.
+  - Die Eventseiten dieser Touren verweisen zurück auf ihren Abschnitt.
+  - Schalter `SAMMELABSCHNITTE_AKTIV`.
+  - Cursor: Plan „baufähig: ja“ nach zwei Runden, Code „pushfähig: ja“, SC1 behoben. Danach die Anpassung an die
+    Dauerangebote.
+  - Die Wirkung misst Schritt 8 bzw. die Vier-Wochen-Abnahme im Teilplan.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
