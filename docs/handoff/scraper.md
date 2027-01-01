@@ -149,7 +149,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    (Cursor „ausführbar: ja“, Kontrolle 4× ok, live geprüft 01.01.). D10 (Kategorie-Schutz Haus-Ausstellungen,
    `pipeline/categorizer.ist_haus_ausstellung`) und D11 (Ortsseite: „Läuft gerade“ nur begonnene Laufzeiten,
    „Eröffnet bald“ bis Tag 60, `web/lib/spielstaetten.programmTeilen`) live 01.01.2027 (df23acf, mit D12: Apollo-Spielzeiten
-   ausgenommen). Offen: Schritt 6 Abnahme; im nächsten Scraper-Lauf Logzeile „Kategorie bleibt kultur (Ausstellung
+   ausgenommen). D13 (Ortsseite: oben „Ausstellungen“ mit Pille „Läuft gerade“/„Eröffnet bald“, darunter „Nächste
+   Events“) gebaut, nicht live. Offen: Cursor D13, Schritt 6 Abnahme; im nächsten Scraper-Lauf Logzeile „Kategorie bleibt kultur (Ausstellung
    eines Hauses)“ ansehen. Schritt 4:
    `database/ausstellungen_von_hand_2026-12-23.sql` (OSLM 4, LVR Entgrenzungen) ausgeführt 29.12. (5× ok), live geprüft.
    Wiedervorlage LVR „Entgrenzungen“ (Ende offen, datum_bis 31.12.2027): Ende Juni 2027.

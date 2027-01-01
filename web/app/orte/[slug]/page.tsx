@@ -143,67 +143,65 @@ async function Programm({ stand, searchParams }: { stand: Stand; searchParams: P
     );
   }
   const events = eigeneEvents(stand, programm.events, saal);
-  // Nahe Termine wie bisher (höchstens 60 Karten), alles hinter Tag 60 eingeklappt als „Ausblick“, nach Monaten
-  // (Plan Quellen-Ausbau 6.1) – die Kappung auf 60 verschluckt den Ausblick nicht. Laufzeiten: begonnene unter „Läuft
-  // gerade“, kommende bis Tag 60 unter „Eröffnet bald“, spätere im Ausblick (programmTeilen)
+  // Oben „Ausstellungen“ mit Status-Pille, darunter „Nächste Events“ (Abnahme Häuser-Plan 2, D13): nahe Termine wie
+  // bisher (höchstens 60 Karten), alles hinter Tag 60 eingeklappt als „Ausblick“, nach Monaten (Plan Quellen-Ausbau
+  // 6.1) – die Kappung auf 60 verschluckt den Ausblick nicht
   const grenze = plusTage(programm.heute, 60);
-  const { laufend: laeufer, bald, termine, ausblick } = programmTeilen(events, programm.heute, grenze);
+  const { ausstellungen, termine, ausblick } = programmTeilen(events, programm.heute, grenze);
   const pfad = ortSeitePfad(stand.ort.slug);
+  const anzahl = termine.length + ausblick.length;
   return (
-    <section className="gd-abschnitt" id="programm">
-      <div className="gd-abschnitt__kopf">
-        <h2 className="d">Nächste Events</h2>
-        <span className="muted">{events.length ? `${events.length} Termine` : ""}</span>
-      </div>
-      {stand.kinder.length > 0 && !stand.ort.parentId && (
-        <nav className="os-saele" aria-label="Nach Saal filtern">
-          <Link href={`${pfad}#programm`} className={`gd-chip${!saal ? " gd-chip--an" : ""}`} scroll={false}>Alle</Link>
-          {stand.kinder.map((k) => (
-            <Link key={k.id} href={`${pfad}?saal=${k.id}#programm`} className={`gd-chip${saal === k.id ? " gd-chip--an" : ""}`} scroll={false}>
-              {k.name.replace(`${stand.ort.name} – `, "")}
-            </Link>
-          ))}
-          <Link href={`${pfad}?saal=haus#programm`} className={`gd-chip${saal === "haus" ? " gd-chip--an" : ""}`} scroll={false}>Haus allgemein</Link>
-        </nav>
-      )}
-      {laeufer.length > 0 && (
-        <>
-          <h3 className="os-unterkopf">Läuft gerade</h3>
-          <div className="raster" role="list">
-            {laeufer.map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
+    <>
+      {ausstellungen.length > 0 && (
+        <section className="gd-abschnitt" id="ausstellungen">
+          <div className="gd-abschnitt__kopf">
+            <h2 className="d">Ausstellungen</h2>
+            <span className="muted">{ausstellungen.length === 1 ? "1 Ausstellung" : `${ausstellungen.length} Ausstellungen`}</span>
           </div>
-        </>
-      )}
-      {bald.length > 0 && (
-        <>
-          <h3 className="os-unterkopf">Eröffnet bald</h3>
           <div className="raster" role="list">
-            {bald.map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
+            {ausstellungen.map(({ e, status }) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" status={status} />)}
           </div>
-        </>
+        </section>
       )}
-      {termine.length > 0 ? (
-        <div className="raster" role="list">
-          {termine.slice(0, 60).map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
+      <section className="gd-abschnitt" id="programm">
+        <div className="gd-abschnitt__kopf">
+          <h2 className="d">Nächste Events</h2>
+          <span className="muted">{anzahl ? `${anzahl} Termine` : ""}</span>
         </div>
-      ) : (
-        !laeufer.length && !bald.length && <p className="muted">Gerade keine kommenden Termine in unserem Kalender.</p>
-      )}
-      {termine.length > 60 && <p className="muted">… und {termine.length - 60} weitere Termine in den nächsten 60 Tagen.</p>}
-      {ausblick.length > 0 && (
-        <details className="os-ausblick">
-          <summary className="os-unterkopf">Ausblick ({ausblick.length} {ausblick.length === 1 ? "Termin" : "Termine"} später im Jahr)</summary>
-          {nachMonat(ausblick).map((g) => (
-            <div key={g.monat}>
-              <h3 className="os-unterkopf">{g.monat}</h3>
-              <div className="raster" role="list">
-                {g.termine.map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
+        {stand.kinder.length > 0 && !stand.ort.parentId && (
+          <nav className="os-saele" aria-label="Nach Saal filtern">
+            <Link href={`${pfad}#programm`} className={`gd-chip${!saal ? " gd-chip--an" : ""}`} scroll={false}>Alle</Link>
+            {stand.kinder.map((k) => (
+              <Link key={k.id} href={`${pfad}?saal=${k.id}#programm`} className={`gd-chip${saal === k.id ? " gd-chip--an" : ""}`} scroll={false}>
+                {k.name.replace(`${stand.ort.name} – `, "")}
+              </Link>
+            ))}
+            <Link href={`${pfad}?saal=haus#programm`} className={`gd-chip${saal === "haus" ? " gd-chip--an" : ""}`} scroll={false}>Haus allgemein</Link>
+          </nav>
+        )}
+        {termine.length > 0 ? (
+          <div className="raster" role="list">
+            {termine.slice(0, 60).map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
+          </div>
+        ) : (
+          !ausblick.length && <p className="muted">{ausstellungen.length ? "Gerade keine weiteren Termine in unserem Kalender." : "Gerade keine kommenden Termine in unserem Kalender."}</p>
+        )}
+        {termine.length > 60 && <p className="muted">… und {termine.length - 60} weitere Termine in den nächsten 60 Tagen.</p>}
+        {ausblick.length > 0 && (
+          <details className="os-ausblick">
+            <summary className="os-unterkopf">Ausblick ({ausblick.length} {ausblick.length === 1 ? "Termin" : "Termine"} später im Jahr)</summary>
+            {nachMonat(ausblick).map((g) => (
+              <div key={g.monat}>
+                <h3 className="os-unterkopf">{g.monat}</h3>
+                <div className="raster" role="list">
+                  {g.termine.map((e) => <EventKarte key={e.id} e={e} heute={programm.heute} variante="grid" />)}
+                </div>
               </div>
-            </div>
-          ))}
-        </details>
-      )}
-    </section>
+            ))}
+          </details>
+        )}
+      </section>
+    </>
   );
 }
 
