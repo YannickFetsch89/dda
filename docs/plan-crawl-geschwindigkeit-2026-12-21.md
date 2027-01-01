@@ -1142,7 +1142,7 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 - Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
   vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
-## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, nicht freigegeben)
+## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, freigegeben 01.01.2027, Prüfskript geschrieben)
 
 **Anlass:** Stufe 1 (Abschnitt 11) ist nicht abgenommen (Historie 01.01.2027 „Index angelegt, Prüfskript nachher“):
 `events_datum_bis_idx` steht, aber für die erste Seite (`limit 1000 offset 0`) und im generischen Plan wählt der Planer
@@ -2276,6 +2276,32 @@ Befund AG1–AG10 „erledigt“ oder „offen“ mit Begründung, neue Befunde 
 AH1–AH6, neue als AI1, ….)
 ```
 
+## Anhang AH – Prüfung für Cursor (Etappe A4 Stufe 2, Prüfskript)
+
+```
+Du prüfst eine SQL-Datei, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md (SQL-Regeln), im
+Plan docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 12 (E30–E35, Abnahme), database/auth_rollen.sql (Policy
+„Events lesen“, ist_admin), web/lib/daten.ts (SPALTEN_VARIANTEN, ausSupabaseLaden, poolGrenzen),
+web/lib/spielstaetten-daten.ts (kommendeJeOrt) und das Muster database/events_index_pruefung_2027-01-01.sql
+(lief am 01.01. zweimal fehlerfrei). Zu prüfen: database/pool_teilung_pruefung_2027-01-01.sql.
+
+Prüfe:
+1. Läuft die Datei im Supabase-SQL-Editor (PostgreSQL 17.6, Rolle postgres ohne Superuser) als Ganzes durch
+   (Arrays im DO-Block, count(*) als anon, zwei Läufe je fester Abfrage, EXPLAIN (GENERIC_PLAN) mit $1::date und
+   $n::bigint per EXECUTE ohne USING, RESET ROLE, a4.teilung)? Ändert sie wirklich nichts?
+2. Entsprechen (a)–(d) genau Teil L, K, L′, K′ aus E30/E32 (Filter, abgelehnt = false, ort_id IS NOT NULL,
+   Obergrenze nur bei K, Sortierung datum, id, Spalten und Reihen-Join wie die Website) und die generischen Formen
+   E35 (c)/(d)?
+3. Stimmen die Zählungen Z_L, Z_bis, Z_K, Z_ab und die Grenzen +10 % in der Kontrollzeile mit den Begriffen der
+   Abnahme überein? Lässt sich die Abnahme aus der Ausgabe eindeutig ablesen?
+4. Widersprüche zum Plan Abschnitt 12 oder zu CLAUDE.md?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-skript-2027-01-01.md: Befunde
+nummeriert (AJ1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„ausführbar: ja“ oder „ausführbar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2961,3 +2987,7 @@ AH1–AH6, neue als AI1, ….)
 - **01.01.2027 – Zweite Cursor-Nachprüfung Plan Stufe 2** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-plan-2-2027-01-01.md`):
   AH1–AH6 erledigt, neu AI1 (niedrig, Test nannte noch „21 Anfragen“) eingearbeitet. „Plan baubar: ja“. Wartet auf
   Freigabe des Auftraggebers; danach Schritt 1 (Prüfskript).
+- **01.01.2027 – Stufe 2 freigegeben, Prüfskript geschrieben** (Auftraggeber: „Ja, freigegeben“):
+  `database/pool_teilung_pruefung_2027-01-01.sql` (nur lesen; Kontrollzeile mit Z_L, Z_bis, Z_K, Z_ab und den Grenzen
+  +10 %; (a) L, (b) K offset 0/2000, (c) L/K generisch, (d) L′/K′ fest und generisch; feste Abfragen zweimal, gewertet
+  der zweite Lauf; Ausgabe über `a4.teilung`). Cursor-Prüfung Anhang AH. Nicht ausgeführt, kein Code.
