@@ -116,6 +116,38 @@ Stand 09.12.2026:
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
   `foto_manuell`, eigenes Titelbild) und setzt nur bei Orten ohne Bild Googles erstes Foto (`foto_behalten`).
 
+## Fingerabdruck für jedes Google-Foto (Auftrag 29.12.2026)
+
+- Anlass: 88 kaputte Restaurant-Bilder (alle Google-Fotos ohne Kennung), Spielplätze ebenso betroffen. Plan
+  `docs/plan-google-fotos-fingerabdruck-2026-12-29.md` (Fassung 6a), Cursor-Bericht
+  `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: ja“ nach Fassung 6). F1–F6 entschieden:
+  Monatsdeckel weg, täglicher Lauf, Wochenmail und Sofortalarme an hallo@diesdas.events, kein Nachrücken des
+  Essensbilds, Abdruck wird gespeichert; Übergangsfrist statt Google-Maps-Scraping (abgelehnt).
+- Reihenfolge: S1 → S2 → S7 → S5+S5b → S3 → S4 (direkt nach S3) → S6. Vor Änderungen an `scraper/spielplaetze/*` die
+  Spielplatz-Sitzung informieren (F4), vor S7 die Sitemap-Sitzung.
+- **S1 gebaut 29.12.** (nicht gepusht, Cursor-Prüfung steht aus): `scraper/orte/foto_abdruck.py` (`abdruck_v2`,
+  `abstand`, `abdruck_gueltig`, `google_foto_eintrag` als einziger Bauer), `web/lib/foto-abdruck.ts` (gleiche
+  Rechnung, sharp nur zum Dekodieren). Tor-Test: 22 Testbilder in `tests/daten/abdruck_v2/` (eigene Bilder, 400 px,
+  4 Hochformate, 2 Panoramen, Graustufe, PNG mit Alpha; neu erzeugen mit `python -m tests.daten.abdruck_v2_erzeugen`),
+  Python ↔ TypeScript **0 Bit** Abweichung bei allen. Graustufe ganzzahlig mit 299/587/114, damit die Summen in beiden
+  Sprachen exakt gleich sind (Test: gleich wie die Fließkomma-Fassung). ≈ 0,06 s je Bild in Python.
+- **Cursor-Prüfung S1** (`docs/cursor-pruefung-fingerabdruck-s1-2026-12-29.md`, „pushfähig: ja“, S1-1–S1-4 niedrig)
+  eingearbeitet: Tor verlangt jetzt gleichen Hex-Wert (0 Bit); zwei weitere Testbilder (`23-icc.jpg` mit
+  farbänderndem Profil, `24-exif6.jpg` mit EXIF-Drehung, beide als „scharf“ geprüft); CMYK und 16 Bit lehnen beide
+  Fassungen ab (Python über den Pillow-Modus; ein 16-Bit-RGB-PNG liest Pillow als 8 Bit, die Website lehnt es ab –
+  Google liefert so etwas nicht); neu `google_foto_namenswechsel(alt, foto)` für S4 (neuer Name, Abdruck übernommen,
+  nur bei gleicher Kennung).
+- **S2 gebaut 29.12.** (nicht gepusht, Cursor-Prüfung steht aus): alle Schreibstellen über `eintrag_laden` bzw.
+  im Admin über `abdruckVonGoogle` (Liste und Einzelheiten: Plan, Historie 29.12.). **Vor dem Deploy** muss der
+  Auftraggeber `database/orte_foto_abdruck_2026-12-29.sql` ausführen (sonst speichert die alte Funktion den Abdruck
+  nicht; danach lehnt sie Google-Bilder ohne Abdruck ab). Lokale Werkzeuge (Bild-Auswahlseite, Nachwahl,
+  Spielplatz-Pflege, SQL-Erzeuger) laden das gewählte Foto jetzt einmal mit 400 px – braucht `GOOGLE_PLACES_API_KEY`.
+  Schreibstellen-Test `tests/test_foto_schreibstellen.py` meldet jede neue, nicht eingeordnete Schreibstelle.
+- **Cursor-Prüfung S2** (`docs/cursor-pruefung-fingerabdruck-s2-2026-12-29.md`, „pushfähig: ja“, S2-1–S2-4 niedrig)
+  am 01.01.2027 eingearbeitet (Protokoll ohne Abdruck, Place-ID-Regel in Python gleich streng, Randtests,
+  Trockenlauf von `ort_nachladen.py` ohne Fotoabruf). Nächster Schritt laut Reihenfolge: S7 (vorher Sitemap-Sitzung
+  informieren).
+
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der
 Häuser sammeln, über Meta Business Discovery abgleichen, im Admin bestätigen → `orte.instagram` (Social nutzt das Feld

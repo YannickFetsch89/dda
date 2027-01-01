@@ -151,9 +151,15 @@ class Kennung(unittest.TestCase):
                     def json(self): return [{"id": "1"}]
                 return A()
         extras = {"google_foto": {"name": "alt", "kennung": "KENNUNG_ALT", "foto_fokus": "x"}}
-        self.assertTrue(foto_schreiben(Client(), "https://x", "k", "1", "titel", "alt", _foto("neu"), extras))
+        neu = {**_foto("neu"), "kennung": None, "abdruck": {"v": 2, "hex": "0" * 64}}
+        self.assertTrue(foto_schreiben(Client(), "https://x", "k", "1", "titel", "alt", neu, extras))
         self.assertIsNone(gesendet["extras"]["google_foto"]["kennung"])
         self.assertEqual(gesendet["extras"]["google_foto"]["name"], "neu")
+        self.assertNotIn("foto_fokus", gesendet["extras"]["google_foto"])   # Eintrag ersetzt, nicht gemischt
+
+    def test_foto_schreiben_nur_mit_abdruck(self):
+        with self.assertRaises(ValueError):
+            foto_schreiben(None, "https://x", "k", "1", "titel", "alt", _foto("neu"), {})
 
 
 def _gueltig(j, m, d) -> bool:
