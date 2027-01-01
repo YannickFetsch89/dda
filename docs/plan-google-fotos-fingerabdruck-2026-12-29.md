@@ -731,3 +731,50 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   Zusatzbilder „lädt nicht mehr“, 2 Titel „nicht mehr unter den 10“; Restaurant 11 + 39, Café 7 + 20, Kneipe 11 + 9,
   Imbiss 1 + 8 (Titel + Essensbild „lädt nicht mehr“). Diese Bilder zeigt die Website seit S5 nicht mehr; sie haben
   auch vorher nicht geladen. **Nächster Schritt S4 vor dem 11.01.** (alter Job).
+- 01.01.2027: **S4 gebaut** (nicht live, Cursor-Prüfung steht aus):
+  - `scraper/orte/google_fotos_erneuern.py` neu geschrieben: täglicher Job mit den Regeln 1–4, Massen-Schutz,
+    Notbremse 3.000 /media, Sicherheitsnetz, Sofortalarmen, Wochenmail und Herzschlag. Er erbt Lese-, Lade- und
+    Schreibwege von der Erstbefüllung (`Nachtrag`: frisches Lesen, Bedingung je Rolle, zwei Schritte, Obergrenze,
+    vorübergehende Fehler). Die gemeinsamen Hilfen stehen in `scraper/orte/google_fotos_gemeinsam.py`.
+    `laufwoche`, `deckel_je_lauf`, `startpunkt`, `vergleiche_erlaubt`, `--zeitplan` und dHash v1 sind entfallen.
+  - Rollen titel, zweit und `weitere:n`, Spielplätze eingeschlossen (`AUSGESCHLOSSEN` nur noch Spielstätten).
+  - Workflow `google-fotos.yml`: Cron täglich 04:30 UTC, `timeout-minutes` 60, SMTP-Secrets wie `scrape.yml`.
+  - Website: Fehlschlag-Profil von `/ort-foto` jetzt `{ stale: 60, revalidate: 300, expire: 3600 }`
+    (`FEHLSCHLAG_PROFIL` in `web/lib/ort-foto-quelle.ts`, Lauf-Test in `web/tests/ort-foto-route.test.ts`).
+  - Admin (N8): `fotoMarkierungen` kennt `weitere:n` über `weitereNamen(extras.bilder_weitere)`. Orte-Liste,
+    Ortsseite und Cockpit laden dafür die Zusatzbilder; an den Browser gehen nur die Namen. `fotoRolleText` ersetzt
+    `FOTO_ROLLE_TEXT`.
+  - `scraper/spielplaetze/pflege.py`: `--namen-erneuern` entfällt mit `namen_erneuern_ort`, `namen_erneuern`,
+    `neuer_name`, `website_hauptbild`, `bild_waehlen`, `bild_abstand`, `vorschau_bytes` und `foto_merkmal`, die nur
+    dafür da waren (F4; Spielplatz-Sitzung vorab informiert). Schreibstellen-Test: Der Job steht in keiner
+    Ausnahmeliste mehr, `PY_NAMEN_MUTATION` ist leer.
+    Der Reiter „Bild abgelaufen“ der Pflegeseite (`bild_abgelaufen`) fragt auf Hinweis der Spielplatz-Sitzung jetzt
+    die Markierung `foto_neu_waehlen.titel` ab, nicht mehr den Namensvergleich mit den lokal geladenen Fotos. Die
+    tragen die Namen vom 13.12.; nach der ersten täglichen Erneuerung hätte der Reiter fast jeden Platz fälschlich
+    gemeldet.
+  - SQL `database/job_herzschlag_2027-01-01.sql` (Tabelle `job_herzschlag`, nur service_role, 4 Kontrollzeilen).
+    Der Job läuft auch ohne die Tabelle.
+  - Tests: `tests/test_google_fotos_erneuern.py` ersetzt die Tests des Zwei-Wochen-Jobs (N5). Die Tests für
+    Kennung, Fotograf/Maße, `foto_schreiben` und `foto_behalten` bleiben. Neu sind 47 Tests: Regeln, ganze Läufe,
+    Massen-Schutz 19/20 und 5 %, Notbremse, Alarme, Wochenmail, Herzschlag, Probe, Schalter. Vitest kommt dazu für
+    `weitere:n` und das Fehlschlag-Profil. Python 1.661 und Vitest 1.623 grün.
+  - **Probe gegen die Live-Daten** (nur Lesen, keine Bildabrufe): 974 aktive Orte, 764 Fotolisten, 1.117 Bilder.
+    Davon 906 mit frischem Namen (S3 hat heute geschrieben), 159 „lädt nicht mehr“ (nur gezählt), 13 ohne Place-ID,
+    0 neu fehlende Kennungen. Ein Schreiblauf bräuchte 39 /media für die Übergangsfristen (die 39 Bilder „nicht mehr
+    unter den 10“ aus S3). Der tägliche Lauf kostet also etwa 764 Details-Abrufe (Fotoliste, frei) plus 40 /media;
+    erneuerte Namen kommen ab dem 8. Tag dazu, ohne /media.
+  - **Abweichungen vom Plantext, offen benannt:**
+    1. **Regel 3:** Schon markierte Bilder ohne Kennung werden nicht jeden Tag neu verglichen, nur nach Regel 4
+       geprüft (1 /media am Tag). Sonst kosteten die rund 30 solchen Bilder von S3 etwa 300 /media am Tag.
+    2. **Hinweis bei Regel 2:** nur beim ersten Fehlen und nur unter den Fotos desselben Fotografen. So kostet er wenig
+       und wiederholt sich nicht täglich.
+    3. **Massen-Schutz** zählt nur *neu* fehlende Kennungen (Bilder ohne geltende Markierung). Bereits markierte Bilder
+       würden sonst die Schwelle dauerhaft anheben.
+    4. **Wochenmail** montags; fällt der Montagslauf aus, holt der nächste Lauf sie nach (Datum im Herzschlag).
+    5. **Anstoß per pg_cron** (im Plan „optional“) ist nicht gebaut. Die SQL legt nur die Tabelle an.
+    6. **Sicherheitsnetz** nutzt den Weg der Erstbefüllung (`bild_bearbeiten`). Bei einem Bild ohne Abdruck und ohne
+       Kennung muss dafür das alte Foto noch laden, anders geht es nicht.
+  - **Live-Reihenfolge:** (1) Auftraggeber führt `database/job_herzschlag_2027-01-01.sql` aus (kann auch danach
+    kommen). (2) Push = Deploy: Website (Fehlschlag-Profil, Admin) und Workflow gehen zusammen live, der nächste
+    geplante Lauf ist schon der neue Job. **Vor dem 11.01.** (sonst liefe dort noch der alte Job). Die GitHub-Variable
+    `GOOGLE_FOTOS_ERNEUERN` bleibt 1. (3) Ersten Lauf von Hand starten („schreiben“) und den Bericht prüfen.

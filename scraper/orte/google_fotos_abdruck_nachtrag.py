@@ -64,7 +64,7 @@ from scraper.orte.foto_abdruck import (
     place_id_von,
 )
 from scraper.orte.foto_markierung import KEINE_PLACE_ID, LAEDT_NICHT_MEHR, NICHT_UNTER_DEN_10
-from scraper.orte.google_fotos_erneuern import foto_info, gleiche_masse, nach_kennung, vom_fotografen
+from scraper.orte.google_fotos_gemeinsam import foto_info, gleiche_masse, nach_kennung, vom_fotografen
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -198,6 +198,17 @@ def zweischritt(rolle: str, alt: dict, eintrag: dict) -> bool:
         and eintrag.get("name") != alt.get("name")
 
 
+def zwischeneintrag(rolle: str, alt: dict, eintrag: dict, bild: bytes) -> dict | None:
+    """Erster von zwei Schreibschritten (nur wenn zweischritt): dasselbe Foto mit Kennung und Abdruck, aber noch unter
+    dem alten Namen. name_datum bleibt immer leer – daran erkennt ein Neustart einen abgebrochenen Schritt 2
+    (schritt2_offen, Cursor N3-1). Sonst None."""
+    if not zweischritt(rolle, alt, eintrag):
+        return None
+    return google_foto_abdruck_nachtrag(
+        {**{k: eintrag[k] for k in ("kennung", "breite", "hoehe", "autor", "autor_url")},
+         "name": alt["name"], "name_datum": None}, bild)
+
+
 # ── Lauf ─────────────────────────────────────────────────────────────────────────────────────
 
 class Nachtrag:
@@ -209,6 +220,7 @@ class Nachtrag:
         self.ergebnis = Counter()
         self.markiert: list[str] = []
         self.heute = date.today()
+        self.geschrieben: dict[str, dict] = {}   # Ort-ID → extras nach dem Schreiben (Bericht, Alarme des Jobs)
 
     def sb(self) -> dict:
         return {"apikey": self.sb_key, "Authorization": f"Bearer {self.sb_key}"}
@@ -320,14 +332,7 @@ class Nachtrag:
             if not bild:
                 raise AbdruckFehler("neues Foto lädt nicht")
             eintrag = google_foto_eintrag(heute[wahl]["roh"], bild, heute=self.heute)
-            zwischen = None
-            if zweischritt(rolle, alt, eintrag):
-                # Schritt 1: dasselbe Foto mit Kennung und Abdruck, aber noch unter dem alten Namen. name_datum bleibt
-                # immer leer – daran erkennt ein Neustart einen abgebrochenen Schritt 2 (schritt2_offen, Cursor N3-1)
-                zwischen = google_foto_abdruck_nachtrag(
-                    {**{k: eintrag[k] for k in ("kennung", "breite", "hoehe", "autor", "autor_url")},
-                     "name": alt["name"], "name_datum": None}, bild)
-            return eintrag, None, wie, zwischen
+            return eintrag, None, wie, zwischeneintrag(rolle, alt, eintrag, bild)
         # Kennung fehlt in der Liste: lädt der alte Name noch, bleibt das Bild (Übergangsfrist) und bekommt den Abdruck
         alt_bild = self.laden(alt["name"], "altes Foto")
         if not alt_bild:
@@ -337,8 +342,10 @@ class Nachtrag:
         except AbdruckFehler:
             return {}, LAEDT_NICHT_MEHR, f"{wie}, altes Foto nicht lesbar", None
 
-    def schreiben_ort(self, o: dict, aenderungen: dict[str, tuple], alt: dict[str, dict]) -> bool:
-        """extras frisch lesen; nur ändern, wenn die gespeicherten Namen noch die gelesenen sind. Ggf. zwei Schritte."""
+    def schreiben_ort(self, o: dict, aenderungen: dict[str, tuple], alt: dict[str, dict], weg: tuple | list = ()) -> bool:
+        """extras frisch lesen; nur ändern, wenn die gespeicherten Namen noch die gelesenen sind. Ggf. zwei Schritte.
+        `weg`: Rollen, deren Markierung veraltet ist (Foto neu gewählt, Bild entfernt) – entfernt, wenn sie auch im
+        frischen Stand nicht mehr zum gespeicherten Foto passt (Erneuerungs-Job S4)."""
         r = self.c.get(f"{self.sb_url}/rest/v1/orte", params={"select": "extras", "id": f"eq.{o['id']}"}, headers=self.sb())
         r.raise_for_status()
         ex = dict(r.json()[0]["extras"] or {})
@@ -354,11 +361,18 @@ class Nachtrag:
                 ende = eintrag_setzen(ende, rolle, eintrag)
                 zwischen = eintrag_setzen(zwischen, rolle, zwischeneintrag or eintrag)
             markierung = markierung_setzen(markierung, rolle, grund, name_alt, self.heute)
+        for rolle in weg:
+            m = markierung.get(rolle)
+            if rolle not in aenderungen and isinstance(m, dict) and (name_von(ex, rolle) is None or m.get("name") not in (None, name_von(ex, rolle))):
+                markierung.pop(rolle)
         for stand in (zwischen, ende):
             if markierung:
                 stand["foto_neu_waehlen"] = markierung
             else:
                 stand.pop("foto_neu_waehlen", None)
+        if ende == ex:
+            self.geschrieben[o["id"]] = ex
+            return True                  # nichts zu ändern
         schritte = [zwischen, ende] if zwischen != ende else [ende]
         vorher = ex                      # Stand, gegen den der jeweilige Schritt prüft
         for n, stand in enumerate(schritte, 1):
@@ -375,6 +389,7 @@ class Nachtrag:
                 return False
             vorher = stand
         self.ergebnis["zwei Schritte (Sitemap-lastmod)"] += len(schritte) == 2
+        self.geschrieben[o["id"]] = ende
         return True
 
     def ausfuehren(self) -> int:
@@ -440,9 +455,9 @@ class Nachtrag:
         self.bericht(n_bilder, media_hoechstens, abgebrochen)
         return 1 if abgebrochen or self.ergebnis["Fotoliste fehlgeschlagen (Bilder)"] > n_bilder // 2 else 0
 
-    def schreiben_versuchen(self, o: dict, aenderungen: dict, bilder: dict) -> None:
+    def schreiben_versuchen(self, o: dict, aenderungen: dict, bilder: dict, weg: tuple | list = ()) -> None:
         try:
-            ok = self.schreiben_ort(o, aenderungen, {r: bilder[r] for r in aenderungen})
+            ok = self.schreiben_ort(o, aenderungen, {r: bilder[r] for r in aenderungen}, weg)
             self.ergebnis["Orte geschrieben" if ok else "Orte nicht geschrieben (inzwischen geändert)"] += 1
         except (httpx.HTTPError, IndexError, KeyError) as e:
             logger.warning("Schreiben für %s fehlgeschlagen: %s", o["slug"], type(e).__name__)

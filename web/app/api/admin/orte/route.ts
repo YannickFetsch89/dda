@@ -2,7 +2,7 @@
 // die Policy orte_admin_lesen zeigt Admins auch inaktive Orte. extras nur in Teilen (dort liegen auch große
 // Google-Rohdaten, siehe lib/orte.ts).
 import { fotoIntern } from "@/lib/foto-intern";
-import { fotoMarkierungen, instagramKandidaten, instagramOffen, OHNE_TEXT_FILTER, ORT_FILTER, istOrtTyp, ortHatText, ortWert, type OrtFilter } from "@/lib/admin/orte";
+import { fotoMarkierungen, weitereNamen, instagramKandidaten, instagramOffen, OHNE_TEXT_FILTER, ORT_FILTER, istOrtTyp, ortHatText, ortWert, type OrtFilter } from "@/lib/admin/orte";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 
 const SEITE = 50;
@@ -15,6 +15,8 @@ const LISTEN_SPALTEN =
   "sp_text:extras->spielplatz->beschreibung, " +
   // Markierungen des Foto-Erneuerungs-Jobs (lib/admin/orte.ts fotoMarkierungen)
   "foto_markierung:extras->foto_neu_waehlen, zweit_name:extras->bild_zweit->google_foto->>name, " +
+  // Zusatzbilder (Spielplätze): nur für die Namen, gehen nicht an den Browser (Abdruck bleibt intern, N9)
+  "bilder_weitere:extras->bilder_weitere, " +
   // Instagram-Kandidaten (Plan docs/plan-orte-instagram-2026-12-16.md, 4.4; höchstens 5 kleine Einträge)
   "instagram, ig_kandidaten:extras->instagram_kandidaten";
 
@@ -49,12 +51,13 @@ export async function GET(request: Request) {
     if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
     // Den Text selbst braucht die Liste nicht, nur ob es ihn gibt
     const orte = (data ?? []).map((z) => {
-      const { hat_text, sp_text, foto_markierung, zweit_name, ig_kandidaten, ...rest } = z as unknown as Record<string, unknown> & { typ: string };
+      const { hat_text, sp_text, foto_markierung, zweit_name, bilder_weitere, ig_kandidaten, ...rest } = z as unknown as Record<string, unknown> & { typ: string };
       const fotos = fotoMarkierungen({
         markierung: foto_markierung,
         titel_name: (rest.google_foto as { name?: unknown } | null)?.name,
         zweit_name,
         bild_url: rest.bild_url,
+        weitere_namen: weitereNamen(bilder_weitere),
       });
       rest.google_foto = fotoIntern(rest.google_foto);   // Abdruck bleibt intern (N9)
       return { ...rest, hat_text: ortHatText(rest.typ, hat_text, sp_text), wert: ortWert(rest), foto_neu: fotos.offen, foto_erledigt: fotos.erledigt, instagram_offen: instagramOffen(rest.instagram, ig_kandidaten),

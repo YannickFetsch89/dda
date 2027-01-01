@@ -1,6 +1,6 @@
 // Tests zu Stufe 3a (Plan docs/plan-admin-dashboard-2026-11-23.md, 4.7): Stammdaten, Texte, öffentlicher Pfad
 import { describe, expect, it, vi } from "vitest";
-import { aenderungen, fotoMarkierungen, oeffentlicherPfad, ortHatText, ortKopf, ortWert, stammdatenPruefen, STADTTEILE, textPruefen, wertText } from "@/lib/admin/orte";
+import { aenderungen, fotoCockpit, fotoMarkierungen, fotoRolleText, oeffentlicherPfad, weitereNamen, ortHatText, ortKopf, ortWert, stammdatenPruefen, STADTTEILE, textPruefen, wertText } from "@/lib/admin/orte";
 
 const QUELLE = "https://de.wikipedia.org/wiki/Capitol_Theater_(Düsseldorf)";
 const TEXT = "Das **Capitol Theater** ist eine Bühne für Musicals und Shows. ".repeat(5);
@@ -179,5 +179,29 @@ describe("Foto-Markierungen des Erneuerungs-Jobs (09.12.2026)", () => {
       titel_name: "t", zweit_name: null, bild_url: null,
     });
     expect(r.offen).toEqual([{ rolle: "titel", datum: "2026-12-14", grund: "altes Foto lädt nicht mehr – Bildvergleich unmöglich", art: "lädt nicht mehr", sichtbar_bis: null }]);
+  });
+
+  it("Zusatzbilder weitere:n (Plan S4, N8): gelten über die Namen aus bilder_weitere", () => {
+    const weitere = [
+      { art: "eigen", bild_url: "/ort-bilder/x.webp" },
+      { art: "google", google_foto: { name: "places/a/photos/w1", abdruck: { v: 2, hex: "0".repeat(64) } } },
+      { art: "google", google_foto: { name: "places/a/photos/w2" } },
+    ];
+    expect(weitereNamen(weitere)).toEqual([null, "places/a/photos/w1", "places/a/photos/w2"]);
+    expect(weitereNamen(null)).toEqual([]);
+    const markierung = {
+      "weitere:2": { name: "places/a/photos/w2", datum: "2027-01-01", grund: "lädt nicht mehr" },
+      "weitere:1": { name: "places/a/photos/w1", datum: "2027-01-01", grund: "nicht mehr unter den 10" },
+      "weitere:0": { name: "places/a/photos/alt", grund: "lädt nicht mehr" },   // Bild inzwischen eigenes → erledigt
+      "weitere:x": { name: "y" },                                                  // unbekannte Rolle: ignoriert
+    };
+    const r = fotoMarkierungen({ markierung, titel_name: null, zweit_name: null, bild_url: null, weitere_namen: weitereNamen(weitere) });
+    expect(r.offen.map((o) => [o.rolle, o.art])).toEqual([["weitere:1", "nicht mehr unter den 10"], ["weitere:2", "lädt nicht mehr"]]);
+    expect(r.erledigt).toBe(1);
+    // ohne Namen (alte Aufrufer) zählen Zusatz-Markierungen nicht als offen
+    expect(fotoMarkierungen({ markierung, titel_name: null, zweit_name: null, bild_url: null }).offen).toEqual([]);
+    expect(fotoCockpit([{ markierung, titel_name: null, zweit_name: null, bild_url: null, weitere_namen: weitereNamen(weitere) }]))
+      .toEqual({ orte: 1, ausgeblendet: 1, sichtbar_bis: "2027-01-15" });
+    expect(["titel", "zweit", "weitere:0", "weitere:3"].map((r) => fotoRolleText(r as never))).toEqual(["Titelbild", "Essens-/Getränkebild", "Zusatzbild 1", "Zusatzbild 4"]);
   });
 });

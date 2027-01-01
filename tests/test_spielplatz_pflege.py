@@ -327,60 +327,20 @@ class NeuaufbauTest(unittest.TestCase):
         self.assertEqual([o["id"] for o in p.google_offen([self.ort, ohne, aus], {})], ["z1"])
         self.assertEqual(p.google_offen([self.ort], {"z1": []}), [])
 
-    def test_namen_erneuern(self):
-        frisch = [{"name": "places/A/photos/neu", "breite": 1600, "hoehe": 900, "autor": "Anna"},
-                  {"name": "places/A/photos/b", "breite": 800, "hoehe": 600, "autor": "Ben"}]
-        ort = {**self.ort, "bild_url": None, "extras": {**self.ort["extras"], "foto_version": 2,
-                                                         "google_foto": {"name": "places/A/photos/b-alt", "breite": 800, "hoehe": 600, "autor": "Ben"}}}
-        extras, zahl = p.namen_erneuern_ort(ort, frisch)
-        self.assertEqual(zahl, {"erneuert": 2, "gueltig": 0, "fehlt": 0})
-        self.assertEqual(extras["google_foto"]["name"], "places/A/photos/b")
-        self.assertEqual(extras["bilder_weitere"][0]["google_foto"]["name"], "places/A/photos/neu")
-        self.assertEqual(extras["bilder_weitere"][1], self.ort["extras"]["bilder_weitere"][1])   # eigenes Bild bleibt
-        self.assertEqual(extras["foto_version"], 3)
-        self.assertEqual(ort["extras"]["google_foto"]["name"], "places/A/photos/b-alt")         # Eingabe unverändert
-
-    def test_namen_gueltig_oder_ohne_zuordnung(self):
-        # gültig über die Bestand-Vorschau, Hauptbild ohne Treffer (zwei gleiche Kandidaten) → nichts schreiben
-        frisch = [{"name": "x1", "breite": 10, "hoehe": 10, "autor": "C"}, {"name": "x2", "breite": 10, "hoehe": 10, "autor": "C"}]
-        ort = {**self.ort, "bild_url": None, "extras": {**self.ort["extras"],
-                                                         "google_foto": {"name": "alt", "breite": 10, "hoehe": 10, "autor": "C"}}}
-        extras, zahl = p.namen_erneuern_ort(ort, frisch, {"places/A/photos/alt"})
-        self.assertIsNone(extras)
-        self.assertEqual(zahl, {"erneuert": 0, "gueltig": 1, "fehlt": 1})
-        # eigenes Hauptbild (bild_url) → google_foto wird nicht angefasst
-        self.assertEqual(p.namen_erneuern_ort({**ort, "bild_url": "/x.webp"}, frisch, {"places/A/photos/alt"})[1]["fehlt"], 0)
-
-    def test_bildvergleich_bei_gleich_grossen_fotos(self):
-        import io
-        from PIL import Image
-
-        def bild(farbe, links=None):
-            b = Image.new("RGB", (400, 300), farbe)
-            if links:
-                b.paste(links, (0, 0, 200, 300))
-            puffer = io.BytesIO()
-            b.save(puffer, "JPEG")
-            return puffer.getvalue()
-        hell, dunkel, mitte = bild((230, 230, 230)), bild((20, 20, 20)), bild((230, 230, 230), (20, 20, 20))
-        for name, daten in (("a", hell), ("b", dunkel)):
-            datei = p.DATEN / "v" / f"{name}.jpg"
-            datei.parent.mkdir(parents=True, exist_ok=True)
-            datei.write_bytes(daten)
-        frisch = [{"name": n, "breite": 400, "hoehe": 300, "autor": "C", "vorschau": f"v/{n}.jpg"} for n in ("a", "b")]
-        alt = {"name": "alt", "breite": 400, "hoehe": 300, "autor": "C"}
-        self.assertIsNone(p.neuer_name(alt, frisch))                       # ohne Referenz mehrdeutig
-        self.assertEqual(p.neuer_name(alt, frisch, dunkel), "b")
-        self.assertIsNone(p.bild_waehlen(mitte, [("a", hell), ("b", dunkel)]))   # keins klar ähnlich genug
-
     def test_reiter_bild_abgelaufen(self):
-        ort = {"id": "z1", "aktiv": True, "bild_url": None, "extras": {"google_foto": {"name": "alt"}}}
-        geladen = {"z1": [{"name": "neu", "nachgeladen": True}]}
-        self.assertTrue(p.bild_abgelaufen(ort, geladen))
-        self.assertFalse(p.bild_abgelaufen(ort, {"z1": [{"name": "alt", "nachgeladen": True}]}))   # Name gültig
-        self.assertFalse(p.bild_abgelaufen(ort, {}))                                                # noch nicht geladen
-        self.assertFalse(p.bild_abgelaufen({**ort, "bild_url": "/x.webp"}, geladen))               # eigenes Hauptbild
-        self.assertEqual(p.liste_fuer("abgelaufen", [ort], {}, "", geladen), [ort])
+        # S4: Markierung des täglichen Jobs statt Namensvergleich mit lokal geladenen Fotos
+        mark = {"titel": {"name": "alt", "datum": "2027-01-01", "grund": "lädt nicht mehr"}}
+        ort = {"id": "z1", "aktiv": True, "bild_url": None, "extras": {"google_foto": {"name": "alt"}, "foto_neu_waehlen": mark}}
+        self.assertTrue(p.bild_abgelaufen(ort, {}))                                                  # ohne lokale Fotos
+        self.assertTrue(p.bild_abgelaufen(ort, {"z1": [{"name": "alt", "nachgeladen": True}]}))
+        ohne = {**ort, "extras": {"google_foto": {"name": "neu"}}}
+        self.assertFalse(p.bild_abgelaufen(ohne, {"z1": [{"name": "alt", "nachgeladen": True}]}))   # erneuert, lokal alt
+        self.assertFalse(p.bild_abgelaufen({**ort, "extras": {**ort["extras"], "google_foto": {"name": "neu"}}}))  # neu gewählt
+        self.assertTrue(p.bild_abgelaufen({**ort, "extras": {**ort["extras"], "foto_neu_waehlen": {"titel": {"grund": "keine Place-ID"}}}}))
+        self.assertFalse(p.bild_abgelaufen({**ort, "extras": {**ort["extras"], "foto_neu_waehlen": {"weitere:0": mark["titel"]}}}))
+        self.assertFalse(p.bild_abgelaufen({**ort, "bild_url": "/x.webp"}))                          # eigenes Hauptbild
+        self.assertFalse(p.bild_abgelaufen({**ort, "aktiv": False}))
+        self.assertEqual(p.liste_fuer("abgelaufen", [ort, ohne], {}, "", {}), [ort])
 
     def test_daten_wurzel(self):
         haupt = Path(self.tmp.name)

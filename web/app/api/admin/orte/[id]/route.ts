@@ -18,7 +18,7 @@
 // POST { aktion: "instagram", instagram, handle? }    → admin_ort_instagram (uebernehmen, verwerfen, alle_verwerfen)
 import { revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { aenderungen, instagramHandle, KAPAZITAET_FELDER, OHNE_KAPAZITAET, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen } from "@/lib/admin/orte";
+import { aenderungen, instagramHandle, KAPAZITAET_FELDER, OHNE_KAPAZITAET, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen, weitereNamen } from "@/lib/admin/orte";
 import { FOTO_NAME } from "@/lib/admin/guides";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
@@ -42,6 +42,7 @@ const SPALTEN =
   "unterart:extras->unterart, vorher_typ:extras->vorher_typ, weihnachtsmarkt:extras->weihnachtsmarkt, " +
   "spielplatz:extras->spielplatz, ddd_wertung:extras->ddd_wertung, " +
   "foto_neu_waehlen:extras->foto_neu_waehlen, zweit_name:extras->bild_zweit->google_foto->>name, " +
+  "bilder_weitere_roh:extras->bilder_weitere, " +
   "instagram_kandidaten:extras->instagram_kandidaten, instagram_verworfen:extras->instagram_verworfen";
 
 // Ortsgröße (database/ausblick_highlights_2026-12-18.sql); fehlen die Spalten noch, lädt der Admin ohne sie
@@ -114,6 +115,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/orte/[
     if (!data) return adminAntwort(404, { fehler: "Nicht gefunden." }, setCookies);
     const ort = data as unknown as OrtZeile;
     ort.google_foto = fotoIntern(ort.google_foto);   // Abdruck und name_datum bleiben intern (Plan Fingerabdruck N9)
+    // Zusatzbilder nur als Namen (Markierungen weitere:n, Plan S4); die Einträge selbst gehen nicht an den Browser
+    ort.weitere_namen = weitereNamen(ort.bilder_weitere_roh);
+    delete ort.bilder_weitere_roh;
     const heute = heuteBerlin(new Date());
     const vergangene = new URL(request.url).searchParams.get("vergangene") === "1";
     const eventAbfrage = db

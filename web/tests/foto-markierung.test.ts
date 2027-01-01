@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fotoLaedtNichtMehr, markierungArt, markierungGilt, sichtbarBisCa } from "@/lib/foto-markierung";
 import { magazinOrtFoto } from "@/lib/magazin-daten";
-import { cacheSchluessel, rollenQuelle } from "@/lib/ort-foto-quelle";
+import { cacheSchluessel, FEHLSCHLAG_PROFIL, rollenQuelle } from "@/lib/ort-foto-quelle";
 import { EXTRAS_FELDER, googleFotoLink, ortBildUrl, ortGoogleFotoLink, ortZweitBildUrl, ortZweitNachweis, titelGoogleFotoWeg, zweitGoogleWeg } from "@/lib/orte";
 import type { DddOrt } from "@/lib/typen";
 
@@ -143,8 +143,9 @@ describe("S5b: Cache-Schlüssel je Kennung", () => {
     const rumpf = route.slice(route.indexOf("async function bildQuelle("), route.indexOf("export async function GET"));
     expect(rumpf).toContain("await fotoStand(slug)");
     expect(rumpf).not.toMatch(/ortLaden|clubLaden|spielplatzLaden|weihnachtsmarktLaden|fotoOrt\(/);
-    // Fehlschlag-Profil bis S4 wie bisher (K3, L2)
-    expect(route).toMatch(/const FEHLSCHLAG = \{ stale: 3600, revalidate: TAG, expire: 2 \* TAG \}/);
+    // Fehlschlag-Profil ab S4: höchstens 1 Stunde (K2, K3, L2; Lauf-Test in ort-foto-route.test.ts)
+    expect(rumpf).toContain("cacheLife(FEHLSCHLAG_PROFIL)");
+    expect(FEHLSCHLAG_PROFIL).toEqual({ stale: 60, revalidate: 300, expire: 3600 });
   });
 });
 

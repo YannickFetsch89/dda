@@ -260,7 +260,7 @@ export const OHNE_TEXT_FILTER =
  * Neuwahl ist sie erledigt, und der nächste Lauf entfernt sie. Art des Grunds nach der festen Tabelle
  * (lib/foto-markierung.ts, Plan Fingerabdruck Abschnitt 3): bei „lädt nicht mehr“ ist das Bild auf der Website weg (S5).
  */
-export type FotoRolle = "titel" | "zweit";
+export type FotoRolle = "titel" | "zweit" | `weitere:${number}`;
 export interface FotoMarkierung {
   rolle: FotoRolle;
   datum: string | null;
@@ -270,27 +270,47 @@ export interface FotoMarkierung {
   sichtbar_bis: string | null;
 }
 
-export const FOTO_ROLLE_TEXT: Record<FotoRolle, string> = { titel: "Titelbild", zweit: "Essens-/Getränkebild" };
+/** Anzeigetext einer Rolle: Titelbild, Essens-/Getränkebild, Zusatzbild n (Spielplätze, extras.bilder_weitere[n-1]). */
+export function fotoRolleText(rolle: FotoRolle): string {
+  if (rolle === "titel") return "Titelbild";
+  if (rolle === "zweit") return "Essens-/Getränkebild";
+  return `Zusatzbild ${Number(rolle.split(":")[1]) + 1}`;
+}
+
+/** Foto-Namen der Zusatzbilder (extras.bilder_weitere) je Index; null, wo kein Google-Foto steht. */
+export function weitereNamen(bilderWeitere: unknown): (string | null)[] {
+  if (!Array.isArray(bilderWeitere)) return [];
+  return bilderWeitere.map((b) => {
+    const e = b && typeof b === "object" ? (b as { art?: unknown; google_foto?: { name?: unknown } | null }) : null;
+    return e?.art === "google" && typeof e.google_foto?.name === "string" ? e.google_foto.name : null;
+  });
+}
 
 export function fotoMarkierungen(z: {
   markierung: unknown;
   titel_name: unknown;
   zweit_name: unknown;
   bild_url: unknown;
+  /** Namen aus weitereNamen(extras.bilder_weitere) – Markierungen weitere:n des täglichen Jobs (Plan S4, N8) */
+  weitere_namen?: (string | null)[];
 }): { offen: FotoMarkierung[]; erledigt: number } {
   const m = z.markierung && typeof z.markierung === "object" && !Array.isArray(z.markierung) ? (z.markierung as Record<string, unknown>) : {};
   // Titel: ein eigenes Bild (bild_url ohne „key=“) geht auf der Website vor – dann zählt das Google-Foto nicht
   const eigenesTitelbild = typeof z.bild_url === "string" && z.bild_url !== "" && !z.bild_url.includes("key=");
-  const aktuell: Record<FotoRolle, string | null> = {
+  const aktuell: Record<string, string | null> = {
     titel: !eigenesTitelbild && typeof z.titel_name === "string" ? z.titel_name : null,
     zweit: typeof z.zweit_name === "string" ? z.zweit_name : null,
   };
+  (z.weitere_namen ?? []).forEach((name, i) => (aktuell[`weitere:${i}`] = name));
+  const weitere = Object.keys(m)
+    .filter((r): r is `weitere:${number}` => /^weitere:\d{1,2}$/.test(r))
+    .sort((a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1]));
   const offen: FotoMarkierung[] = [];
   let erledigt = 0;
-  for (const rolle of ["titel", "zweit"] as const) {
+  for (const rolle of ["titel", "zweit", ...weitere] as FotoRolle[]) {
     const e = m[rolle];
     if (!e || typeof e !== "object") continue;
-    const g = markierungGilt(m, rolle, aktuell[rolle]);
+    const g = markierungGilt(m, rolle, aktuell[rolle] ?? null);
     if (!g) {
       erledigt++;
       continue;

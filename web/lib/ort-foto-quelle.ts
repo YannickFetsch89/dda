@@ -5,6 +5,14 @@ import { FOTO_CACHE_JE_KENNUNG } from "@/lib/schalter";
 import type { DddOrt } from "@/lib/typen";
 
 export type Rolle = "titel" | "zweit";
+
+/**
+ * Cache-Profil von /ort-foto, wenn Google für den gespeicherten Namen kein Bild liefert (Plan Fingerabdruck S5b, M1/K2/K3):
+ * seit S4 höchstens 1 Stunde (vorher 1–2 Tage). Unter dem Kennungs-Schlüssel würde ein langer Fehlschlag sonst einen neuen,
+ * gültigen Namen derselben Kennung verdecken; ein totes Bild fragt Google höchstens einmal je Stunde und Rolle, bis der
+ * tägliche Job es als „lädt nicht mehr“ markiert (danach 404 ohne Google-Abruf). Next verlangt expire > revalidate.
+ */
+export const FEHLSCHLAG_PROFIL = { stale: 60, revalidate: 300, expire: 3600 } as const;
 export type Quelle = { eigenes: string | null; google: string | null; kennung: string | null };
 const KENNUNG = /^[A-Za-z0-9_-]{8,200}$/;
 

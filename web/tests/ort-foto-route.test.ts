@@ -13,9 +13,10 @@ const z = vi.hoisted(() => ({
   geholt: [] as string[],
   ausblenden: true,
   jeKennung: true,
+  profile: [] as unknown[],
 }));
 
-vi.mock("next/cache", () => ({ revalidateTag: () => {}, cacheLife: () => {}, cacheTag: () => {} }));
+vi.mock("next/cache", () => ({ revalidateTag: () => {}, cacheLife: (p: unknown) => z.profile.push(p), cacheTag: () => {} }));
 vi.mock("@/lib/schalter", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   get FOTO_MARKIERUNG_AUSBLENDEN() { return z.ausblenden; },
@@ -60,7 +61,7 @@ function ortMit(extras: Record<string, unknown>): Record<string, unknown> {
 const aufruf = (query = "") => GET(new NextRequest(`https://diesdas.events/ort-foto/the-eight${query}`), { params: Promise.resolve({ slug: "the-eight" }) } as never);
 
 beforeEach(() => {
-  Object.assign(z, { ort: null, stand: null, standGelesen: 0, google: [], geholt: [], ausblenden: true, jeKennung: true });
+  Object.assign(z, { ort: null, stand: null, standGelesen: 0, google: [], geholt: [], ausblenden: true, jeKennung: true, profile: [] });
   process.env.GOOGLE_PLACES_API_KEY = "test-schluessel";
   vi.stubGlobal("fetch", async (url: string) => {
     z.google.push(String(url));
@@ -134,6 +135,17 @@ describe("GET /ort-foto (Lauf)", () => {
     expect((await aufruf()).status).toBe(404);
     z.stand = z.ort;
     expect((await aufruf()).status).toBe(200);
+  });
+
+  it("Google lehnt den Namen ab: Fehlschlag höchstens 1 Stunde gemerkt (S4, Plan M1/K2)", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      z.google.push(String(url));
+      return new Response("{}", { status: 400 });
+    });
+    z.ort = ortMit({ google_foto: { name: NAME, kennung: KENNUNG } });
+    z.stand = z.ort;
+    expect((await aufruf()).status).toBe(404);
+    expect(z.profile).toEqual([{ stale: 60, revalidate: 300, expire: 3600 }]);
   });
 
   it("unbekannter Ort: 404 ohne Stand und ohne Google", async () => {
