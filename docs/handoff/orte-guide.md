@@ -145,8 +145,11 @@ Stand 09.12.2026:
   Schreibstellen-Test `tests/test_foto_schreibstellen.py` meldet jede neue, nicht eingeordnete Schreibstelle.
 - **Cursor-Prüfung S2** (`docs/cursor-pruefung-fingerabdruck-s2-2026-12-29.md`, „pushfähig: ja“, S2-1–S2-4 niedrig)
   am 01.01.2027 eingearbeitet (Protokoll ohne Abdruck, Place-ID-Regel in Python gleich streng, Randtests,
-  Trockenlauf von `ort_nachladen.py` ohne Fotoabruf). Nächster Schritt laut Reihenfolge: S7 (vorher Sitemap-Sitzung
-  informieren).
+  Trockenlauf von `ort_nachladen.py` ohne Fotoabruf).
+- **01.01.2027: S1+S2 live** (039a877; SQL `orte_foto_abdruck_2026-12-29.sql` vorher ausgeführt, 6× ok).
+- **S7 gebaut 01.01.** (nicht ausgeführt, Cursor-Prüfung steht aus): `database/sitemap_lastmod_fotos_2027-01-01.sql` –
+  Sitemap-lastmod zählt Fotos nur noch bei anderem Foto (Kennung), nicht bei neuem Namen/Abdruck. Muss vor S3
+  ausgeführt sein. Sitemap-Sitzung informiert. Danach: S5+S5b (ein Deploy).
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

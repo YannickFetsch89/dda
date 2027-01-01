@@ -613,3 +613,13 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   Spalte fällt auf die Spielplatz-ID zurück), mit Test; Weihnachtsmarkt-SQL-Erzeuger mit Ladefehler-Test, Admin-
   Bildwahl mit 503-Test, Schreibstellen-Test meldet auch veraltete TypeScript-Einträge; `ort_nachladen.py --trocken`
   lädt kein Foto mehr.
+- 01.01.2027: SQL `orte_foto_abdruck_2026-12-29.sql` vom Auftraggeber ausgeführt (6× ok); S1+S2 live (039a877, Deploy
+  ok, Ortsseite liefert Google-Foto, kein Abdruck im HTML).
+- 01.01.2027: S7 gebaut (nicht ausgeführt, Cursor-Prüfung steht aus): `database/sitemap_lastmod_fotos_2027-01-01.sql`.
+  Die Trigger-Funktion `orte_inhalt_geaendert` vergleicht `google_foto` und `bild_zweit` über die neuen
+  Hilfsfunktionen `google_foto_gleich` (beide mit Kennung → Kennung, sonst Name) und `bild_zweit_gleich` (alles außer
+  `google_foto` gleich und Foto nach derselben Regel gleich); Name, Abdruck, `name_datum` und Maße zählen nicht mehr.
+  Alles andere wie am 12.12. (Test `SitemapTriggerTest` vergleicht die Listen beider Fassungen). Kontrollblock mit
+  9 Fallprüfungen in der Datenbank + 3 Strukturprüfungen. Bekannt bis S4: `namen_erneuern_ort` erhöht
+  `foto_version` und zählt darüber weiter. Sitemap-Sitzung informiert. Schreibstellen-Test erkennt SQL-Schreiben jetzt
+  am Muster `jsonb_build_object('google_foto', …)` statt am bloßen Vorkommen.
