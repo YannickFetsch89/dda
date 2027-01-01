@@ -100,6 +100,17 @@ def _datum_parsen(datum_text: str) -> Optional[str]:
     return None
 
 
+# Plan Dauerangebote (docs/plan-dauerangebote-2027-01-01.md): „00:00 Uhr“ steht bei Rausgegangen für „keine Uhrzeit“
+# (E1) – bei jederzeit machbaren Touren ebenso wie bei Weinabenden. Party und Musik ausgenommen: dort kann Mitternacht
+# echt sein. Die Zeile bekommt den Merker DAUER_KANDIDAT (E2, wird nicht gespeichert; Auswertung in
+# pipeline/dauerangebote.py beim Speichern).
+MITTERNACHT = "00:00"
+MITTERNACHT_ECHT = {"nightlife", "musik"}
+DAUER_KANDIDAT = "_dauer_kandidat"
+# Schließhinweise statt Events (E9; KIT „Geschlossen“ 24.12./31.12.2026)
+_KEIN_EVENT = re.compile(r"^\s*geschlossen\s*[.!]?\s*$", re.IGNORECASE)
+
+
 def _uhrzeit_parsen(datum_text: str) -> Optional[str]:
     if "|" not in datum_text:
         return None
@@ -235,7 +246,7 @@ def _event_aus_karte(karte, heute: date) -> Optional[dict]:
         if not titel_el:
             return None
         titel = titel_el.get_text(strip=True)
-        if not titel:
+        if not titel or _KEIN_EVENT.match(titel):
             return None
 
         datum_el = karte.select_one("[data-testid='event-tile-datetime']")
@@ -272,7 +283,11 @@ def _event_aus_karte(karte, heute: date) -> Optional[dict]:
             if img_tag:
                 bild_url = img_tag.get("src")
 
-        return {
+        dauer_kandidat = uhrzeit == MITTERNACHT and kategorie not in MITTERNACHT_ECHT
+        if dauer_kandidat:
+            uhrzeit = None
+
+        event = {
             "titel": titel,
             "datum": datum,
             "uhrzeit": uhrzeit,
@@ -289,6 +304,9 @@ def _event_aus_karte(karte, heute: date) -> Optional[dict]:
             "ist_wiederkehrend": False,
             "status": "neu",
         }
+        if dauer_kandidat:
+            event[DAUER_KANDIDAT] = True
+        return event
     except Exception as e:
         logger.error("Fehler beim Parsen einer Event-Karte: %s", str(e))
         return None

@@ -143,13 +143,24 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
+   **01.01.2027 Dauerangebote Schritte 1–3 live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, aa28357, Cursor
+   „pushfähig: ja“): Rausgegangen „00:00“ = keine Uhrzeit (außer Musik/Nightlife), jederzeit machbare Touren als eine
+   Dauerzeile („jederzeit“, Ende offen, +14 Tage je Sichtung; `pipeline/dauerangebote.py`, `database/client._dauerangebot_speichern`),
+   nicht in Tageslisten/Empfehlungen, aber auf Kategorieseiten, in der Suche, Orts- und Eventseite. Schritt 5 SQL
+   `database/dauerangebote_aufraeumen_2027-01-01.sql` (16 Touren, 365 Kopien → 301, KIT „Geschlossen“ gone, einmalige
+   00:00 → null) ausgeführt 01.01. (5× ok), live geprüft. D7 (Block „Jederzeit machbar“ auf Kategorieseiten, vorher
+   von max 80 abgeschnitten, Cursor „pushfähig: ja“) live 01.01. (1e3bd80, Deploy 53134304615), Website abgenommen 01.01. Offen: Schritt 6 Logzeilen „Dauerangebot erkannt/verlängert“ im Lauf ansehen
+   (Oberkassel, Gerresheim, „Immer der Düssel nach“ sollten erkannt werden); Schritt 7 Abnahme.
    **29.12. Häuser-Plan 2 Schritte 1–3 + Reihen-Bereinigung live** (Push d7eeb91, Deploy 52545251954 success).
    Lauf 31.12. ausgewertet (Plan D9): alle 8 Hausausstellungen da; Schritt 5 SQL
    `database/ausstellungen_haeuser_aufraeumen_2027-01-01.sql` (Taras-Kopien, Wachhaus #24 musik→kultur) ausgeführt
    (Cursor „ausführbar: ja“, Kontrolle 4× ok, live geprüft 01.01.). D10 (Kategorie-Schutz Haus-Ausstellungen,
-   `pipeline/categorizer.ist_haus_ausstellung`) gebaut, nicht live. D11 (Ortsseite: „Läuft gerade“ nur begonnene Laufzeiten,
-   „Eröffnet bald“ bis Tag 60, `web/lib/spielstaetten.programmTeilen`) gebaut, nicht live. Offen: Cursor D10 + D11,
-   Push, danach Schritt 6 Abnahme. Nachfrage offen: Kategorisierung darf Laufzeit-Zeilen der Häuser umstellen (Wachhaus #24). Schritt 4:
+   `pipeline/categorizer.ist_haus_ausstellung`) und D11 (Ortsseite: „Läuft gerade“ nur begonnene Laufzeiten,
+   „Eröffnet bald“ bis Tag 60, `web/lib/spielstaetten.programmTeilen`) live 01.01.2027 (df23acf, mit D12: Apollo-Spielzeiten
+   ausgenommen). D13 (Ortsseite: oben „Ausstellungen“ mit Pille „Läuft gerade“/„Eröffnet bald“, darunter „Nächste
+   Events“) live 01.01.2027 (aa28357, Deploy 53127032921 success; Cursor „pushfähig: ja“, Orange #b45309, schmale Pillen
+   unter 360 px). Schritt 6 abgenommen 01.01. Offen: im nächsten Scraper-Lauf Logzeile „Kategorie bleibt kultur (Ausstellung
+   eines Hauses)“ ansehen. Schritt 4:
    `database/ausstellungen_von_hand_2026-12-23.sql` (OSLM 4, LVR Entgrenzungen) ausgeführt 29.12. (5× ok), live geprüft.
    Wiedervorlage LVR „Entgrenzungen“ (Ende offen, datum_bis 31.12.2027): Ende Juni 2027.
    **29.12. Häuser-Plan 2 Bau gestartet:** Schritt 1 GHH auf dem Branch (Ausstellungsliste, Eröffnungen als Termine),

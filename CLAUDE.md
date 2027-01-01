@@ -361,8 +361,13 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   Schritt 4 live: Vergangene Eventseiten führen zum nächsten Termin der Reihe oder am selben Ort (Cursor
   `docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md`). 01.01.: Schritt 7 live – `/ausblick` 1,46 MB → 804 KB bei
   gleichem Aussehen (Karten als Daten, Kategoriefarben als Klasse `kat-<slug>`; Cursor
-  `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`). Offen: Schritte 5 und 6, Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
+  `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`). Schritt 5 entfällt (Guide-Seiten zeigen schon „Nächste Events hier“). 01.01.: Schritt 6 live – Sammelabschnitte für Touren auf `/kategorie/stadtfuehrung` mit Rückverweis von den Eventseiten (Teilplan `docs/plan-sammelabschnitte-2027-01-01.md`, Schalter `SAMMELABSCHNITTE_AKTIV`). Offen: Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
   denselben Tagen live nehmen (Plan E1).
+- **01.01.2027: Dauerangebote live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, Cursor „pushfähig: ja“): jederzeit
+  machbare Rausgegangen-Touren (Smartphone-Stadtführungen, Escape the City …) als eine Zeile „jederzeit · Ende offen“
+  statt täglicher 00:00-Kopien; nicht in Tageslisten und Empfehlungen, auf Kategorieseiten im Block „Jederzeit
+  machbar“. Aufräum-SQL ausgeführt (16 Touren, 365 Kopien → 301). Ortsseiten der Häuser: oben „Ausstellungen“ mit Pille
+  „Läuft gerade“/„Eröffnet bald“, darunter „Nächste Events“ (Häuser-Plan 2 D13). Offen: Lauf am 03.01. auswerten.
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis

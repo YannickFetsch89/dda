@@ -5,12 +5,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventListe, JsonLd, Krumen, LinkChips } from "@/components/landing";
+import { SammelAbschnitte } from "@/components/sammelabschnitte";
 import { Icon } from "@/components/karten";
 import { unterkategorienZaehlen } from "@/lib/ableitungen";
 import { eventPoolLaden } from "@/lib/daten";
+import { istDauerangebot } from "@/lib/datum";
 import { KATEGORIEN, kategorie, katStil } from "@/lib/kategorien";
 import { KATEGORIE_TEXTE } from "@/lib/landing-texte";
-import { SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { SAMMELABSCHNITTE_AKTIV, SPIELPLAETZE_VERLINKT, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { SAMMEL_KATEGORIE, sammelAbschnitte } from "@/lib/sammelabschnitte";
 import { LANDING_TAGE, MIN_EINTRAEGE, kategorieGueltig, unterkategoriePfad } from "@/lib/landing";
 import { kategorieEvents, unterkategorieIndexierbar } from "@/lib/landing-listen";
 import { eventListeJsonLd } from "@/lib/listen-json-ld";
@@ -87,6 +90,10 @@ export default async function KategorieSeite({ params }: Props) {
   }
   const reihenLinks = [...reihen.values()].sort((a, b) => b.anzahl - a.anzahl).slice(0, 8);
 
+  // Sammelabschnitte (Teilplan Sammelabschnitte 3.1): nur Stadtführung, nur aus dem 60-Tage-Pool, keine neue Abfrage
+  const abschnitte =
+    SAMMELABSCHNITTE_AKTIV && slug === SAMMEL_KATEGORIE && pool.quelle === "supabase" ? sammelAbschnitte(pool) : [];
+
   const krumen = [{ name: "Start", pfad: "/" }, { name: k.name, pfad }];
   const jsonLd = eventListeJsonLd(SITE_URL, `${k.name} in Düsseldorf`, krumen, events);
 
@@ -111,8 +118,13 @@ export default async function KategorieSeite({ params }: Props) {
         </div>
       )}
 
+      <SammelAbschnitte abschnitte={abschnitte} />
+      {abschnitte.length > 0 && events.length > 0 && (
+        <h2 className="d sa-liste-titel">Alle Stadtführungen der nächsten {LANDING_TAGE} Tage</h2>
+      )}
       <EventListe events={events} heute={pool.heute} leer={`Gerade keine ${k.name}-Events in den nächsten ${LANDING_TAGE} Tagen.`} />
-      {events.length > 0 && (
+      {/* /entdecken zeigt Dauerangebote nur bei einer Suche (Plan Dauerangebote Q2) – bei nur Touren liefe der Link ins Leere */}
+      {events.some((e) => !istDauerangebot(e)) && (
         <p>
           <Link href={`/entdecken?kategorie=${slug}&datum=alle`} className="link">
             Alle {k.name}-Events mit Filtern <Icon name="arrow_forward" />

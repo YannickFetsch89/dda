@@ -1,5 +1,6 @@
 // Ortsseiten /orte (Plan docs/plan-locations-2026-11-18.md, Abschnitt 3.8–3.13): reine Hilfen ohne Datenzugriff.
 // Eine Spielstätte ist eine `orte`-Zeile mit typ = 'spielstaette'; ihr Profil liegt in extras.spielstaette.
+import { istAusstellung } from "./landing-listen";
 import type { DddEvent, DddOrt } from "./typen";
 
 export const ORTE_BASIS = "/orte";
@@ -142,20 +143,32 @@ export function buchstabe(name: string): string {
  * alle, oder nach Saal-Filter (`saal` = Saal-ID, „haus“ = Events ohne erkennbaren Saal, d. h. mit der Haus-ID).
  * Events eines Saals erscheinen nie auf einem anderen Haus: das Programm enthält nur Haus- und Kinder-IDs.
  */
+/** Status-Pille einer Ausstellung auf der Ortsseite */
+export type AusstellungStatus = "laeuft" | "bald";
+
 /**
- * Programm einer Ortsseite aufteilen: „Läuft gerade“ (Laufzeit, schon begonnen), „Eröffnet bald“ (Laufzeit, beginnt bis
- * `grenze`), Termine bis `grenze`, danach Ausblick. Eine Laufzeit nach `grenze` landet im Ausblick nach ihrem Beginn.
- * Vorher stand jede Laufzeit unter „Läuft gerade“, auch „Diary“ mit Beginn 16.02. (Abnahme Häuser-Plan 2, 01.01.2027).
+ * Programm einer Ortsseite aufteilen (Abnahme Häuser-Plan 2, D11/D13): oben „Ausstellungen“ (istAusstellung wie auf
+ * /ausstellungen, jede mit Status „läuft gerade“ oder „eröffnet bald“, unabhängig vom Beginn), darunter „Nächste
+ * Events“: alle übrigen Zeilen – auch Spielzeiten und Zweitagesevents – bis `grenze` als Termine, danach Ausblick.
+ * Reihenfolge wie /ausstellungen: laufende (bald endende zuerst, „Ende offen“ dahinter), dann kommende nach Beginn.
  */
-export function programmTeilen<T extends { datum: string; datum_bis: string | null }>(events: T[], heute: string, grenze: string): {
-  laufend: T[]; bald: T[]; termine: T[]; ausblick: T[];
+export function programmTeilen(events: DddEvent[], heute: string, grenze: string): {
+  ausstellungen: { e: DddEvent; status: AusstellungStatus }[]; termine: DddEvent[]; ausblick: DddEvent[];
 } {
-  const istLaufzeit = (e: T) => !!e.datum_bis && e.datum_bis > e.datum;
+  const titel = (a: DddEvent, b: DddEvent) => a.titel.localeCompare(b.titel, "de");
+  const schau = events.filter((e) => istAusstellung(e));
+  const laufend = schau
+    .filter((e) => e.datum <= heute)
+    .sort((a, b) => Number(!!a.ende_offen) - Number(!!b.ende_offen) || a.datum_bis!.localeCompare(b.datum_bis!) || titel(a, b));
+  const bald = schau.filter((e) => e.datum > heute).sort((a, b) => a.datum.localeCompare(b.datum) || titel(a, b));
+  const rest = events.filter((e) => !istAusstellung(e));
   return {
-    laufend: events.filter((e) => istLaufzeit(e) && e.datum <= heute),
-    bald: events.filter((e) => istLaufzeit(e) && e.datum > heute && e.datum <= grenze),
-    termine: events.filter((e) => !istLaufzeit(e) && e.datum <= grenze),
-    ausblick: events.filter((e) => e.datum > grenze),
+    ausstellungen: [
+      ...laufend.map((e) => ({ e, status: "laeuft" as const })),
+      ...bald.map((e) => ({ e, status: "bald" as const })),
+    ],
+    termine: rest.filter((e) => e.datum <= grenze),
+    ausblick: rest.filter((e) => e.datum > grenze),
   };
 }
 

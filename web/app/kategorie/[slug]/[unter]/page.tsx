@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { EventListe, JsonLd, Krumen, LinkChips } from "@/components/landing";
 import { Icon } from "@/components/karten";
 import { eventPoolLaden } from "@/lib/daten";
+import { istDauerangebot } from "@/lib/datum";
 import { kategorie, katStil } from "@/lib/kategorien";
 import { LANDING_TAGE, kategoriePfad, unterkategorieGueltig, unterkategoriePfad } from "@/lib/landing";
 import { unterkategorieEvents, unterkategorieIndexierbar, unterkategorieText } from "@/lib/landing-listen";
@@ -59,7 +60,10 @@ export default async function UnterkategorieSeite({ params }: Props) {
       ? null
       : events.length === 0
         ? `In den nächsten ${LANDING_TAGE} Tagen ist in Düsseldorf in diesem Bereich noch nichts eingetragen.`
-        : `In den nächsten ${LANDING_TAGE} Tagen ${events.length === 1 ? "steht" : "stehen"} in Düsseldorf ${events.length === 1 ? "ein Termin" : `${events.length} Termine`} aus dem Bereich ${u.name} an.`;
+        : events.every(istDauerangebot)
+          // Nur jederzeit machbare Touren, keine Termine (Plan Dauerangebote D7, Cursor-Befund)
+          ? `Aus dem Bereich ${u.name} ${events.length === 1 ? "gibt es in Düsseldorf ein Angebot, das du jederzeit machen kannst" : `gibt es in Düsseldorf ${events.length} Angebote, die du jederzeit machen kannst`}.`
+          : `In den nächsten ${LANDING_TAGE} Tagen ${events.length === 1 ? "steht" : "stehen"} in Düsseldorf ${events.length === 1 ? "ein Termin" : `${events.length} Termine`} aus dem Bereich ${u.name} an.`;
 
   // Geschwister: andere Unterkategorien derselben Kategorie, nur die indexierbaren als eigene Seite
   const geschwister = k.unterkategorien
@@ -81,7 +85,8 @@ export default async function UnterkategorieSeite({ params }: Props) {
       {satz && <p className="tagesatz">{satz}</p>}
 
       <EventListe events={events} heute={pool.heute} leer={`Gerade keine Termine aus dem Bereich ${u.name} in den nächsten ${LANDING_TAGE} Tagen.`} />
-      {events.length > 0 && (
+      {/* /entdecken zeigt Dauerangebote nur bei einer Suche (Plan Dauerangebote Q2) – bei nur Touren liefe der Link ins Leere */}
+      {events.some((e) => !istDauerangebot(e)) && (
         <p>
           <Link href={`/entdecken?kategorie=${kat}&unter=${u.slug}&datum=alle`} className="link">
             Alle Termine aus dem Bereich {u.name} mit Filtern <Icon name="arrow_forward" />
