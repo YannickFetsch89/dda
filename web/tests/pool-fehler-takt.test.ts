@@ -10,7 +10,19 @@ const { cacheLife, zustand } = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ cacheLife, cacheTag: () => {} }));
 vi.mock("@/lib/supabase-server", () => ({ leseClient: () => zustand.client, dienstClient: () => null }));
 
-import { eventPoolLaden, fernPoolLaden, POOL_FEHLER_TAKT } from "@/lib/daten";
+import { eventPoolLaden, fernPoolLaden, POOL_FEHLER_TAKT, POOL_WARTEN_MS } from "@/lib/daten";
+
+/** Seit Etappe A3 wartet der Lader vor dem zweiten Versuch POOL_WARTEN_MS – mit gefälschter Uhr ohne echte Pause. */
+async function mitUhr<T>(lauf: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers();
+  try {
+    const p = lauf();
+    await vi.advanceTimersByTimeAsync(POOL_WARTEN_MS * 3);
+    return await p;
+  } finally {
+    vi.useRealTimers();
+  }
+}
 
 const NORMAL = { stale: 300, revalidate: 600, expire: 3600 };
 const NORMAL_FERN = { stale: 300, revalidate: 900, expire: 3600 };
@@ -18,7 +30,7 @@ const NORMAL_FERN = { stale: 300, revalidate: 900, expire: 3600 };
 /** Supabase-Abfragekette: jede Methode gibt die Kette zurück, `range` liefert die Antwort. */
 function client(antwort: { data: unknown; error: unknown }) {
   const kette: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "or", "gte", "not", "lte", "order"]) kette[m] = () => kette;
+  for (const m of ["select", "eq", "or", "gte", "not", "lte", "lt", "order"]) kette[m] = () => kette;
   kette.range = async () => antwort;
   return { from: () => kette };
 }
@@ -41,7 +53,7 @@ describe("Pool-Lader: Takt nach Fehler", () => {
 
   it("Zeitgrenze: Beispieldaten mit kurzem Takt", async () => {
     zustand.client = client({ data: null, error: ZEITGRENZE });
-    const pool = await eventPoolLaden();
+    const pool = await mitUhr(() => eventPoolLaden());
     expect(pool.quelle).toBe("beispiel");
     expect(pool.fehler).toContain("statement timeout");
     expect(cacheLife).toHaveBeenCalledTimes(1);
@@ -64,7 +76,7 @@ describe("Pool-Lader: Takt nach Fehler", () => {
 
   it("Fernpool-Fehler: leer mit kurzem Takt", async () => {
     zustand.client = client({ data: null, error: ZEITGRENZE });
-    const pool = await fernPoolLaden();
+    const pool = await mitUhr(() => fernPoolLaden());
     expect(pool.events).toEqual([]);
     expect(pool.fehler).toContain("statement timeout");
     expect(cacheLife).toHaveBeenLastCalledWith(POOL_FEHLER_TAKT);

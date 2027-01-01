@@ -9,18 +9,23 @@
 //     Treffer 30 Tage · dauerhaft kein Foto 1 Tag · vorübergehender Fehler 5 Minuten
 //   Lehnt Google eine gecachte Bildadresse ab (abgelaufen), wird sie verworfen (max. 1×/Stunde je Ort).
 // - ?bild=zweit: zweites Bild (Essen & Getränke, extras.bild_zweit) nach denselben Regeln (Restaurants & Cafés, 27.11.2026).
+// - Plan docs/plan-google-fotos-fingerabdruck-2026-12-29.md: Der Cache-Schlüssel ist die feste Foto-Kennung (S5b,
+//   Schalter FOTO_CACHE_JE_KENNUNG) – ein neuer Name desselben Fotos kostet keinen Google-Abruf. Fotos mit Markierung
+//   „lädt nicht mehr“ antworten sofort 404, ohne Cache und ohne Google (S5, Schalter FOTO_MARKIERUNG_AUSBLENDEN).
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import type { NextRequest } from "next/server";
 import { bildAntwort, bildHolen } from "@/lib/bild-proxy";
 import { clubLaden } from "@/lib/clubs-daten";
 import { istSichtbarerClub } from "@/lib/clubs";
-import { lokalesBild, ortLaden, slugDekodieren, zweitBildQuelle } from "@/lib/orte";
+import { cacheSchluessel, FEHLSCHLAG_PROFIL, rollenQuelle, type Rolle } from "@/lib/ort-foto-quelle";
+import { lokalesBild, ortLaden, slugDekodieren, titelGoogleFotoWeg, zweitGoogleWeg } from "@/lib/orte";
 import { spielplatzLaden } from "@/lib/spielplaetze-daten";
+import { leseClient } from "@/lib/supabase-server";
+import type { DddOrt } from "@/lib/typen";
 import { weihnachtsmarktLaden } from "@/lib/weihnachtsmaerkte-daten";
 
 const FOTO_BREITE = 1200;
-// Nur echte Ressourcennamen zulassen ("places/<id>/photos/<id>"), nichts anderes an Google weiterreichen
-const FOTO_NAME = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
+// Nur echte Ressourcennamen gehen an Google (rollenQuelle in lib/ort-foto-quelle.ts prüft sie)
 const TAG = 24 * 3600;
 
 type Ergebnis = { adresse: string | null; voruebergehend?: boolean };
@@ -60,7 +65,8 @@ async function googleFotoAdresse(name: string, slug: string): Promise<Ergebnis> 
       { headers: { "X-Goog-Api-Key": key } },
     );
     if (!antwort.ok) {
-      // 400/403/404: Foto-Name abgelaufen o.ä. → erneuert der Job scraper/orte/google_fotos_erneuern.py (alle 2 Wochen)
+      // 400/403/404: Foto-Name abgelaufen o.ä. → der tägliche Job scraper/orte/google_fotos_erneuern.py trägt den neuen
+      // Namen ein oder markiert „lädt nicht mehr“ (dann antwortet GET ohne Google-Abruf mit 404)
       console.warn(`Ort-Foto für '${slug}' nicht geladen: HTTP ${antwort.status}`);
       return { adresse: null, voruebergehend: antwort.status === 429 || antwort.status >= 500 };
     }
@@ -83,48 +89,74 @@ async function fotoOrt(slug: string) {
     ?? (await spielplatzLaden(slug)) ?? (await weihnachtsmarktLaden(slug));
 }
 
-/** Welches Foto gilt gerade? Eigenes Bild, sonst gültiger Google-Fotoname, sonst keins. */
-function fotoKennung(ort: Awaited<ReturnType<typeof fotoOrt>>): { eigenes: string | null; google: string | null } {
-  if (ort?.bild_url && !ort.bild_url.includes("key=")) return { eigenes: ort.bild_url, google: null };
-  const foto = ort?.extras?.google_foto as { name?: unknown } | undefined;
-  return { eigenes: null, google: typeof foto?.name === "string" && FOTO_NAME.test(foto.name) ? foto.name : null };
+/**
+ * Foto-Stand eines Ortes direkt aus der Datenbank, ohne eigenen Cache. Nur für bildQuelle: Ein gecachter Lader
+ * (ortLaden & Co.) würde seine Tags an den Foto-Eintrag vererben – dann machte jede Admin-Änderung an irgendeinem Ort
+ * (Tag „orte“) alle Foto-Einträge alt, und jeder kostete wieder einen Google-Abruf. Ob der Ort gezeigt werden darf,
+ * prüft GET vorher über fotoOrt (Plan S5b, Abweichung vom Plantext „derselbe Weg wie fotoOrt“, Historie 01.01.2027).
+ */
+async function fotoStand(slug: string): Promise<DddOrt | null> {
+  const client = leseClient();
+  if (!client) return null;
+  try {
+    const { data, error } = await client
+      .from("orte")
+      .select("slug,typ,bild_url,google_foto:extras->google_foto,bild_zweit:extras->bild_zweit")
+      .eq("aktiv", true)
+      .eq("slug", slug)
+      .maybeSingle();
+    if (error || !data) return null;
+    const z = data as { slug: string; typ: DddOrt["typ"]; bild_url: string | null; google_foto: unknown; bild_zweit: unknown };
+    return { slug: z.slug, typ: z.typ, bild_url: z.bild_url, extras: { google_foto: z.google_foto, bild_zweit: z.bild_zweit } } as unknown as DddOrt;
+  } catch (err) {
+    console.warn(`Foto-Stand für '${slug}' nicht gelesen: ${err instanceof Error ? err.message : err}`);
+    return null;
+  }
 }
 
 /**
- * Bildquelle eines Ortes: { adresse, google } – gecached nach Ergebnis (siehe Kopfkommentar).
- * Schlüssel ist das gerade gespeicherte Foto selbst (Google-Fotoname bzw. eigene Bildadresse): Ein getauschtes Foto
- * bekommt sofort einen eigenen Eintrag statt bis zu 30 Tage die gemerkte Adresse des alten. ?v= aus der URL zählt dafür
- * nicht – so kann niemand von außen neue Einträge und damit Google-Abrufe erzwingen (Cursor-Prüfung 16.11.2026).
+ * Bildquelle eines Ortes: { adresse, google } – gecached nach Ergebnis (siehe Kopfkommentar). Genau drei Argumente
+ * (Plan K4): Slug, Rolle, Schlüssel. Den aktuellen Namen liest die Funktion selbst (fotoStand), damit er nicht Teil
+ * des Cache-Schlüssels wird. Passt der gelesene Stand nicht mehr zum Schlüssel (Foto gerade getauscht, Lesefehler),
+ * gibt es kurz kein Bild statt einer falschen Adresse.
  */
-async function bildQuelle(slug: string, eigenes: string | null, google: string | null, hoechstens30Tage = false): Promise<{ adresse: string | null; google: boolean }> {
+async function bildQuelle(slug: string, rolle: Rolle, schluessel: string): Promise<{ adresse: string | null; google: boolean }> {
   "use cache";
   cacheTag(fotoTag(slug));
-  if (eigenes) {
-    cacheLife({ stale: 3600, revalidate: TAG, expire: 7 * TAG });
-    return { adresse: eigenes, google: false };
+  const ort = await fotoStand(slug);
+  const q = rollenQuelle(ort, rolle);
+  if (cacheSchluessel(q) !== schluessel) {
+    cacheLife({ stale: 60, revalidate: 300, expire: 600 });
+    return { adresse: null, google: false };
   }
-  const ergebnis: Ergebnis = google ? await googleFotoAdresse(google, slug) : { adresse: null };
+  if (q.eigenes) {
+    cacheLife({ stale: 3600, revalidate: TAG, expire: 7 * TAG });
+    return { adresse: q.eigenes, google: false };
+  }
+  const ergebnis: Ergebnis = q.google ? await googleFotoAdresse(q.google, slug) : { adresse: null };
   // Genau ein cacheLife-Aufruf je Durchlauf, abhängig vom Ergebnis
   // Weihnachtsmärkte: gemerkte Google-Bildadresse höchstens 30 Tage (Plan Weihnachtsmärkte E12); übrige Hubs: Folgepunkt
+  const hoechstens30Tage = ort?.typ === "weihnachtsmarkt";
   if (ergebnis.adresse) cacheLife(hoechstens30Tage ? { stale: TAG, revalidate: 20 * TAG, expire: 30 * TAG } : { stale: TAG, revalidate: 30 * TAG, expire: 45 * TAG });
   else if (ergebnis.voruebergehend) cacheLife({ stale: 60, revalidate: 300, expire: 600 });
-  else cacheLife({ stale: 3600, revalidate: TAG, expire: 2 * TAG });
+  // Dauerhaft kein Foto: höchstens 1 Stunde (Plan S5b/M1, ab S4) – ein neuer Name derselben Kennung erscheint dann bald
+  else cacheLife(FEHLSCHLAG_PROFIL);
   return { adresse: ergebnis.adresse, google: true };
 }
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/ort-foto/[slug]">) {
   const slug = slugDekodieren((await ctx.params).slug);
   const ort = slug ? await fotoOrt(slug) : null;
-  const zweit = req.nextUrl.searchParams.get("bild") === "zweit";
-  const zweitQuelle = zweit && ort ? zweitBildQuelle(ort) : null;
+  const rolle: Rolle = req.nextUrl.searchParams.get("bild") === "zweit" ? "zweit" : "titel";
+  const quelleJetzt = rollenQuelle(ort, rolle);
   // Bild aus web/public (z. B. vom Veranstalter): direkt dorthin verweisen, nicht durch den Proxy holen
-  const lokal = lokalesBild(zweit ? zweitQuelle?.eigenes : ort?.bild_url);
+  const lokal = lokalesBild(quelleJetzt.eigenes);
   if (lokal) return new Response(null, { status: 308, headers: { Location: lokal, "Cache-Control": `public, max-age=${TAG}` } });
-  const kennung = !slug ? null : zweit ? zweitQuelle : fotoKennung(ort);
+  // „lädt nicht mehr“ (nur der Job setzt das): ohne Cache-Zugriff und ohne Google-Abruf 404 (S5, Plan M1/K1)
+  if (ort && (rolle === "zweit" ? zweitGoogleWeg(ort) : titelGoogleFotoWeg(ort))) return bildAntwort(null, TAG);
+  const schluessel = slug ? cacheSchluessel(quelleJetzt) : null;
   // Ohne Foto gar nicht erst in den Cache bzw. zu Google
-  const quelle = slug && kennung && (kennung.eigenes || kennung.google)
-    ? await bildQuelle(slug, kennung.eigenes, kennung.google, ort?.typ === "weihnachtsmarkt")
-    : null;
+  const quelle = slug && schluessel ? await bildQuelle(slug, rolle, schluessel) : null;
   // Google-Fotos nur durchreichen (nicht auf der Platte speichern), eigene Bilder cachen
   if (!slug || !quelle?.adresse) return bildAntwort(null, TAG);
   const { bild, status } = await bildHolen(quelle.adresse, !quelle.google);

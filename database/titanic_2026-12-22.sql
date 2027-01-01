@@ -43,45 +43,112 @@ WHERE k.abgelehnt = false AND k.id <> l.id
 GROUP BY k.quelle_name;
 
 -- ── Teil 2: ausführen ───────────────────────────────────────────────────────────────────────────────────────────────
+-- Ohne temporäre Tabelle: jede Anweisung bestimmt Laufzeit und Tageszeilen selbst (WITH …), damit es egal ist, ob der
+-- Editor Teil 2 als Ganzes oder Anweisung für Anweisung ausführt. Darum wird erst ganz am Ende ausgeblendet (die
+-- Tageszeilen werden über abgelehnt = false gefunden).
 BEGIN;
 
-CREATE TEMP TABLE titanic_laufzeit ON COMMIT DROP AS
-SELECT l.id, l.datum, l.datum_bis,
-       '/event/' || CASE WHEN lower(l.kategorie) = 'family' THEN 'familie' ELSE lower(l.kategorie) END || '/' || l.slug AS ziel
-FROM public.events l
-WHERE l.abgelehnt = false AND l.quelle_name = 'VisitDüsseldorf'
-  AND l.quelle_url = 'https://www.visitduesseldorf.de/event/titanic-eine-immersive-reise-b0fca5d857'
-  AND l.datum_bis > l.datum AND l.uhrzeit IS NULL
-ORDER BY l.datum, l.erstellt_am LIMIT 1;
-
-CREATE TEMP TABLE titanic_kopie ON COMMIT DROP AS
-SELECT k.id, k.slug, k.datum,
-       '/event/' || CASE WHEN lower(k.kategorie) = 'family' THEN 'familie' ELSE lower(k.kategorie) END || '/' || k.slug AS pfad
-FROM public.events k, titanic_laufzeit l
-WHERE k.abgelehnt = false AND k.id <> l.id
-  AND k.quelle_name IN ('VisitDüsseldorf', 'PRINZ.de Düsseldorf', 'Kulturportal Düsseldorf')
-  AND lower(k.titel) LIKE 'titanic: eine immersive reise%'
-  AND (k.datum_bis IS NULL OR k.datum_bis <= k.datum) AND k.datum <= l.datum_bis;
-
+WITH titanic_laufzeit AS (
+  SELECT l.id, l.datum, l.datum_bis,
+         '/event/' || CASE WHEN lower(l.kategorie) = 'family' THEN 'familie' ELSE lower(l.kategorie) END || '/' || l.slug AS ziel
+  FROM public.events l
+  WHERE l.abgelehnt = false AND l.quelle_name = 'VisitDüsseldorf'
+    AND l.quelle_url = 'https://www.visitduesseldorf.de/event/titanic-eine-immersive-reise-b0fca5d857'
+    AND l.datum_bis > l.datum AND l.uhrzeit IS NULL
+  ORDER BY l.datum, l.erstellt_am LIMIT 1
+),
+titanic_kopie AS (
+  SELECT k.id, k.slug, k.datum,
+         '/event/' || CASE WHEN lower(k.kategorie) = 'family' THEN 'familie' ELSE lower(k.kategorie) END || '/' || k.slug AS pfad
+  FROM public.events k, titanic_laufzeit l
+  WHERE k.abgelehnt = false AND k.id <> l.id
+    AND k.quelle_name IN ('VisitDüsseldorf', 'PRINZ.de Düsseldorf', 'Kulturportal Düsseldorf')
+    AND lower(k.titel) LIKE 'titanic: eine immersive reise%'
+    AND (k.datum_bis IS NULL OR k.datum_bis <= k.datum) AND k.datum <= l.datum_bis
+)
 UPDATE public.events e SET datum = k.frueh
 FROM (SELECT min(datum) AS frueh FROM titanic_kopie) k, titanic_laufzeit l
 WHERE e.id = l.id AND k.frueh < e.datum AND NOT ('datum' = ANY (COALESCE(e.redaktion_felder, '{}')));
 
+WITH titanic_laufzeit AS (
+  SELECT l.id, l.datum, l.datum_bis,
+         '/event/' || CASE WHEN lower(l.kategorie) = 'family' THEN 'familie' ELSE lower(l.kategorie) END || '/' || l.slug AS ziel
+  FROM public.events l
+  WHERE l.abgelehnt = false AND l.quelle_name = 'VisitDüsseldorf'
+    AND l.quelle_url = 'https://www.visitduesseldorf.de/event/titanic-eine-immersive-reise-b0fca5d857'
+    AND l.datum_bis > l.datum AND l.uhrzeit IS NULL
+  ORDER BY l.datum, l.erstellt_am LIMIT 1
+)
 UPDATE public.events e SET unterkategorie = 'ausstellungen'
 FROM titanic_laufzeit l
 WHERE e.id = l.id AND e.unterkategorie IS DISTINCT FROM 'ausstellungen'
   AND NOT ('unterkategorie' = ANY (COALESCE(e.redaktion_felder, '{}')));
 
-UPDATE public.events e SET abgelehnt = true FROM titanic_kopie k WHERE e.id = k.id;
-
+WITH titanic_laufzeit AS (
+  SELECT l.id, l.datum, l.datum_bis,
+         '/event/' || CASE WHEN lower(l.kategorie) = 'family' THEN 'familie' ELSE lower(l.kategorie) END || '/' || l.slug AS ziel
+  FROM public.events l
+  WHERE l.abgelehnt = false AND l.quelle_name = 'VisitDüsseldorf'
+    AND l.quelle_url = 'https://www.visitduesseldorf.de/event/titanic-eine-immersive-reise-b0fca5d857'
+    AND l.datum_bis > l.datum AND l.uhrzeit IS NULL
+  ORDER BY l.datum, l.erstellt_am LIMIT 1
+),
+titanic_kopie AS (
+  SELECT k.id, k.slug, k.datum,
+         '/event/' || CASE WHEN lower(k.kategorie) = 'family' THEN 'familie' ELSE lower(k.kategorie) END || '/' || k.slug AS pfad
+  FROM public.events k, titanic_laufzeit l
+  WHERE k.abgelehnt = false AND k.id <> l.id
+    AND k.quelle_name IN ('VisitDüsseldorf', 'PRINZ.de Düsseldorf', 'Kulturportal Düsseldorf')
+    AND lower(k.titel) LIKE 'titanic: eine immersive reise%'
+    AND (k.datum_bis IS NULL OR k.datum_bis <= k.datum) AND k.datum <= l.datum_bis
+)
 INSERT INTO public.event_seo_entscheidungen (event_id, slug, aktion, ziel)
 SELECT k.id, k.slug, 'weiterleiten', l.ziel FROM titanic_kopie k, titanic_laufzeit l
 ON CONFLICT (event_id) DO UPDATE SET aktion = 'weiterleiten', ziel = EXCLUDED.ziel, entschieden_am = now();
 
--- Ketten auflösen: Weiterleitungen auf eine jetzt ausgeblendete Tageszeile zeigen direkt auf die Laufzeit
+-- Ketten auflösen: Weiterleitungen auf eine Tageszeile zeigen direkt auf die Laufzeit
+WITH titanic_laufzeit AS (
+  SELECT l.id, l.datum, l.datum_bis,
+         '/event/' || CASE WHEN lower(l.kategorie) = 'family' THEN 'familie' ELSE lower(l.kategorie) END || '/' || l.slug AS ziel
+  FROM public.events l
+  WHERE l.abgelehnt = false AND l.quelle_name = 'VisitDüsseldorf'
+    AND l.quelle_url = 'https://www.visitduesseldorf.de/event/titanic-eine-immersive-reise-b0fca5d857'
+    AND l.datum_bis > l.datum AND l.uhrzeit IS NULL
+  ORDER BY l.datum, l.erstellt_am LIMIT 1
+),
+titanic_kopie AS (
+  SELECT k.id, k.slug, k.datum,
+         '/event/' || CASE WHEN lower(k.kategorie) = 'family' THEN 'familie' ELSE lower(k.kategorie) END || '/' || k.slug AS pfad
+  FROM public.events k, titanic_laufzeit l
+  WHERE k.abgelehnt = false AND k.id <> l.id
+    AND k.quelle_name IN ('VisitDüsseldorf', 'PRINZ.de Düsseldorf', 'Kulturportal Düsseldorf')
+    AND lower(k.titel) LIKE 'titanic: eine immersive reise%'
+    AND (k.datum_bis IS NULL OR k.datum_bis <= k.datum) AND k.datum <= l.datum_bis
+)
 UPDATE public.event_seo_entscheidungen x SET ziel = l.ziel, entschieden_am = now()
 FROM titanic_kopie k, titanic_laufzeit l
 WHERE x.aktion = 'weiterleiten' AND x.ziel = k.pfad AND x.event_id <> k.id;
+
+-- Zuletzt ausblenden
+WITH titanic_laufzeit AS (
+  SELECT l.id, l.datum, l.datum_bis,
+         '/event/' || CASE WHEN lower(l.kategorie) = 'family' THEN 'familie' ELSE lower(l.kategorie) END || '/' || l.slug AS ziel
+  FROM public.events l
+  WHERE l.abgelehnt = false AND l.quelle_name = 'VisitDüsseldorf'
+    AND l.quelle_url = 'https://www.visitduesseldorf.de/event/titanic-eine-immersive-reise-b0fca5d857'
+    AND l.datum_bis > l.datum AND l.uhrzeit IS NULL
+  ORDER BY l.datum, l.erstellt_am LIMIT 1
+),
+titanic_kopie AS (
+  SELECT k.id, k.slug, k.datum,
+         '/event/' || CASE WHEN lower(k.kategorie) = 'family' THEN 'familie' ELSE lower(k.kategorie) END || '/' || k.slug AS pfad
+  FROM public.events k, titanic_laufzeit l
+  WHERE k.abgelehnt = false AND k.id <> l.id
+    AND k.quelle_name IN ('VisitDüsseldorf', 'PRINZ.de Düsseldorf', 'Kulturportal Düsseldorf')
+    AND lower(k.titel) LIKE 'titanic: eine immersive reise%'
+    AND (k.datum_bis IS NULL OR k.datum_bis <= k.datum) AND k.datum <= l.datum_bis
+)
+UPDATE public.events e SET abgelehnt = true FROM titanic_kopie k WHERE e.id = k.id;
 
 COMMIT;
 

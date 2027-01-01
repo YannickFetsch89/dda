@@ -66,3 +66,22 @@ export const SITEMAP_AUFGETEILT = true; // an seit 13.12.2026 (Auftraggeber: „
 // (Sprungleiste, Highlights auf dunkler Bühne, Liste), Startseiten-Box aus den Stadt-Highlights (E17). Aus: Ausblick wie bisher (ab heute, E2).
 // Deploy mit Schalter aus, an nach der Abnahme (Plan Schritt 8): angeschaltet 19.12.2026 (Auftraggeber).
 export const HIGHLIGHTS_AKTIV = true;
+
+// Seitentitel der Eventseiten „Titel · Datum · Ort“ (Plan docs/plan-search-console-befunde-2026-12-29.md, Schritt 2,
+// E3/E4, lib/event-titel.ts). Aus: bisheriger Titel (anzeigeTitel). Open Graph und Twitter behalten in beiden Fällen den
+// kurzen Titel. Rückweg: aus + Deploy.
+export const TITEL_VORLAGE_NEU = true;
+
+// Sammelabschnitte für wiederkehrende Touren auf /kategorie/stadtfuehrung und Rückverweis auf deren Eventseiten
+// (Teilplan docs/plan-sammelabschnitte-2027-01-01.md, lib/sammelabschnitte.ts). Geht mit an live (Teilplan 6, SA7).
+// Aus: Kategorie- und Eventseite wie bisher. Rückweg: aus + Deploy.
+export const SAMMELABSCHNITTE_AKTIV = true;
+
+// Google-Fotos mit Markierung „lädt nicht mehr“ (Plan docs/plan-google-fotos-fingerabdruck-2026-12-29.md, S5): kein Bild
+// auf der Website (Ersatz wie bei Orten ohne Bild), /ort-foto antwortet 404 ohne Google-Abruf. Fotos „nicht mehr unter
+// den 10“ bleiben sichtbar (Übergangsfrist). Aus: Markierungen ändern nichts an der Anzeige. Rückweg: aus + Deploy.
+export const FOTO_MARKIERUNG_AUSBLENDEN = true;
+
+// /ort-foto merkt sich die Google-Bildadresse je Foto-Kennung statt je Foto-Name (Plan S5b): Ein neuer Name desselben
+// Fotos kostet keinen Google-Abruf. Aus: Schlüssel wieder der Name. Rückweg: aus + Deploy.
+export const FOTO_CACHE_JE_KENNUNG = true;

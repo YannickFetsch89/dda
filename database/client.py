@@ -30,7 +30,9 @@ from pipeline.deduplication import (
 from pipeline.quellen_rang import (
     AGGREGATOR, HAUS, QUELLEN_FELD, quellen_der_zeile, quellen_eintrag, quellen_rang, quellen_vereinigen, rang_gespeichert,
 )
+from pipeline import dauerangebote
 from pipeline.slug_generator import slug_fuer_event, slug_mit_suffix
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 
 load_dotenv()
 
@@ -489,6 +491,72 @@ def laufzeit_derselben_seite(bestand: list[dict], neu: dict) -> Optional[dict]:
     return min(treffer, key=lambda z: (str(z.get("datum"))[:10], str(z.get("erstellt_am") or "")))
 
 
+# Merker des Rausgegangen-Scrapers (scraper/tier1/rausgegangen.DAUER_KANDIDAT) – hier als Text, damit der Speicherpfad
+# den Scraper (Playwright) nicht importiert
+_DAUER_KANDIDAT = "_dauer_kandidat"
+_DAUER_SPALTEN = ("id,titel,datum,datum_bis,uhrzeit,uhrzeit_hinweis,ort,quelle_url,abgelehnt,redaktion_felder,"
+                  "ende_offen,erstellt_am,bild_url,preis")
+DAUER_RUECKBLICK_TAGE = 60
+
+
+def _dauerbestand(db: Client, cache: dict) -> list[dict]:
+    """
+    Rausgegangen-Zeilen für die Dauerangebote (Plan Dauerangebote E2–E4), einmal je Lauf: alle Dauerzeilen (auch
+    abgelaufene – kommt das Angebot wieder, lebt die Zeile wieder auf) und Tageszeilen ohne Laufzeit der letzten
+    DAUER_RUECKBLICK_TAGE Tage ohne Uhrzeit oder mit 00:00 (Bestand vor E1).
+    """
+    if "dauer" not in cache:
+        from datetime import date as _date, timedelta as _td
+        zeilen: dict[str, dict] = {}
+        abfragen = [
+            lambda: db.table("events").select(_DAUER_SPALTEN).eq("quelle_name", "Rausgegangen")
+            .eq("uhrzeit_hinweis", dauerangebote.HINWEIS),
+            lambda: db.table("events").select(_DAUER_SPALTEN).eq("quelle_name", "Rausgegangen")
+            .gte("datum", (_date.today() - _td(days=DAUER_RUECKBLICK_TAGE)).isoformat())
+            .is_("datum_bis", "null").or_("uhrzeit.is.null,uhrzeit.eq.00:00:00"),
+        ]
+        for abfrage in abfragen:
+            von = 0
+            while True:
+                teil = abfrage().order("id").range(von, von + 999).execute().data or []
+                for z in teil:
+                    zeilen[z["id"]] = z
+                if len(teil) < 1000:
+                    break
+                von += 1000
+        cache["dauer"] = list(zeilen.values())
+    return cache["dauer"]
+
+
+def _dauerangebot_speichern(db: Client, datensatz: dict, cache: dict) -> Optional[str]:
+    """
+    Plan Dauerangebote E3/E4: Rausgegangen-Kachel mit „00:00“ in eine bestehende Dauerzeile (verlängern) oder eine
+    frühere Tageszeile desselben URL-Stamms (wird zur Dauerzeile). Rückgabe „verlaengert“, „erkannt“ oder None (erste
+    Sichtung oder Fehler → normaler Speicherweg, Tageszeile ohne Uhrzeit).
+    """
+    try:
+        bestand = _dauerbestand(db, cache)
+    except Exception as e:
+        logger.warning("Dauerangebote: Bestand nicht ladbar (%s) – '%s' als Tageszeile", str(e),
+                       (datensatz.get("titel") or "")[:40])
+        return None
+    dauer, frueher = dauerangebote.passende(bestand, datensatz)
+    zeile = dauer or frueher
+    if zeile is None:
+        return None
+    update = dauerangebote.update_bauen(zeile, datensatz, umwandeln=dauer is None)
+    if update:
+        db.table("events").update(update).eq("id", zeile["id"]).execute()
+        zeile.update(update)
+    if dauer is None:
+        logger.warning("Dauerangebot erkannt: '%s' (%s, Zeile vom %s bis %s)", (datensatz.get("titel") or "")[:50],
+                       datensatz.get("ort"), str(zeile.get("datum"))[:10], str(zeile.get("datum_bis"))[:10])
+        return "erkannt"
+    logger.info("Dauerangebot verlängert: '%s' bis %s", (datensatz.get("titel") or "")[:50],
+                str(zeile.get("datum_bis"))[:10])
+    return "verlaengert"
+
+
 def _laufzeit_seite_update(bestehendes: dict, neu: dict) -> dict:
     """
     E2: Beginn und Ende der wiedererkannten Laufzeit. Der Beginn wandert nie nach hinten (nur ein früherer wird
@@ -549,8 +617,27 @@ def _url_norm(url: str) -> str:
 
 
 def _titel_norm(titel: str) -> str:
-    """Titel für den Vergleich: klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern."""
-    return " ".join(re.findall(r"[a-z0-9]+", (titel or "").lower().translate(_UMLAUTE)))
+    """Titel für den Vergleich: ohne unsichtbare Zeichen, klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern."""
+    return " ".join(re.findall(r"[a-z0-9]+", ohne_unsichtbare(titel or "").lower().translate(_UMLAUTE)))
+
+
+_TITEL_ROH = "_titel_roh"  # Titel der Quelle vor der Bereinigung (internes Feld, wird nicht gespeichert)
+
+
+def _unsichtbare_entfernen(event: dict) -> None:
+    """
+    Titel und Beschreibung ohne U+00AD, U+200B, U+FEFF (pipeline/unsichtbare_zeichen). Im Titel fallen dabei
+    entstandene doppelte Leerzeichen weg; die Beschreibung behält ihre Absätze. Der alte Titel bleibt in _titel_roh
+    für Schritt 0: abgleich_titel einer Redaktionsänderung kann das Zeichen noch tragen (Cursor-Prüfung, Befund 1).
+    """
+    titel = event.get("titel")
+    if isinstance(titel, str):
+        sauber = ohne_unsichtbare(titel)
+        if sauber != titel:
+            event[_TITEL_ROH] = titel
+            event["titel"] = re.sub(r" {2,}", " ", sauber).strip() or titel
+    if isinstance(event.get("beschreibung"), str):
+        event["beschreibung"] = ohne_unsichtbare(event["beschreibung"])
 
 
 def _termin_schluessel(event: dict) -> Optional[tuple[str, str, str]]:
@@ -762,7 +849,14 @@ def events_speichern(events: list[dict]) -> dict:
     fehler = 0
     tagesbestand: dict[str, list[dict]] = {}  # Datum → gespeicherte Events (für den Ähnlichkeitsabgleich)
     spannen_cache: dict = {}  # laufende Ausstellungen (Rückfall für Rausgegangen-Tageskopien, Plan Ausstellungen 4.4)
+    dauer_cache: dict = {}  # Rausgegangen-Dauerangebote (Plan Dauerangebote)
+    dauer_erkannt = 0
     kopien = 0
+    # Unsichtbare Zeichen (U+00AD, U+200B, U+FEFF) vor jedem Abgleich entfernen – sonst fände Schritt 1
+    # (.eq("titel", …)) die bereinigte Zeile nicht, und der Slug-Schritt schriebe den alten Titel zurück
+    # (Plan Search-Console-Befunde 2026-12-29, Schritt 1); vor _lauf_zeiten, das die Titel schon liest (Befund 2)
+    for event in events:
+        _unsichtbare_entfernen(event)
     # Geänderte Uhrzeiten (10.12.2026): nur Seiten, für die die Quelle in diesem Lauf genau eine Uhrzeit liefert
     einzel = {k for k, zeiten in _lauf_zeiten(events).items() if len(zeiten) == 1 and None not in zeiten}
     from datetime import date as _date
@@ -795,12 +889,30 @@ def events_speichern(events: list[dict]) -> dict:
         datum = event.get("datum", "?")
         ort = event.get("ort", "?")
 
+        # Plan Dauerangebote: jederzeit machbare Tour (Rausgegangen „00:00“) → eine Zeile statt einer je Lauf. Ein
+        # Fehler beim Schreiben fällt auf den normalen Weg zurück (Tageszeile ohne Uhrzeit)
+        if event.get(_DAUER_KANDIDAT) and _ENDE_SPALTE["da"]:
+            try:
+                dauer_ergebnis = _dauerangebot_speichern(db, datensatz, dauer_cache)
+            except Exception as e:
+                logger.warning("Dauerangebot nicht speicherbar (%s) – '%s' als Tageszeile", str(e), titel[:40])
+                dauer_ergebnis = None
+            if dauer_ergebnis:
+                duplikate += 1
+                angereichert += 1
+                dauer_erkannt += dauer_ergebnis == "erkannt"
+                continue
+
         # Ein abgerissener HTTP/2-Strom (ConnectionTerminated) trifft je Lauf etwa ein Event; ein zweiter Versuch
         # geht über eine neue Verbindung. Landete der erste Versuch doch in der Datenbank, findet Schritt 1 ihn.
         for versuch in (1, 2):
             try:
                 # Schritt 0: Event, das die Redaktion umbenannt oder verschoben hat (abgleich_* = Werte der Quelle)
                 bestehendes = _abgleich_redaktion(db, titel, datum, ort, event.get("uhrzeit"), datensatz)
+                if bestehendes is None and event.get(_TITEL_ROH):
+                    # abgleich_titel aus der Zeit vor der Bereinigung (bis die SQL ihn bereinigt hat, Befund 1)
+                    bestehendes = _abgleich_redaktion(db, event[_TITEL_ROH], datum, ort, event.get("uhrzeit"),
+                                                      datensatz)
 
                 # Schritt 1: Prüfen ob Event bereits in DB vorhanden – gleicher Titel + Datum + Ort und
                 # gleiche Uhrzeit (oder bei einem fehlt sie). Andere Uhrzeit = weiterer Termin am selben Tag.
@@ -814,9 +926,15 @@ def events_speichern(events: list[dict]) -> dict:
                         .execute()
                     )
                     neue_zeit = _uhrzeit_hhmm(event.get("uhrzeit"))
+                    # Zeilen derselben Art (Laufzeit/Termin) zuerst: Gibt es die Ausstellung schon, darf die Ausnahme
+                    # D12d nicht die Vernissage-Zeile derselben Seite nehmen – sie würde zur zweiten Laufzeit mit
+                    # gleichem Titel, Tag und Ort (Fehler 23505 „Schepp und Scheiern“, Maxhaus, 25./28.12.2026)
+                    neu_lang = _ist_laufzeit(event)
+                    kandidaten = sorted(treffer.data or [],
+                                        key=lambda z: _ist_laufzeit({**z, "datum": datum}) != neu_lang)
                     bestehendes = next(
                         (
-                            z for z in (treffer.data or [])
+                            z for z in kandidaten
                             if (neue_zeit is None or _uhrzeit_hhmm(z.get("uhrzeit")) in (None, neue_zeit))
                             # datum steht nicht in der Abgleich-Select – es ist der gesuchte Tag
                             and not _laufzeit_und_termin({**z, "datum": datum}, event)
@@ -979,6 +1097,9 @@ def events_speichern(events: list[dict]) -> dict:
         logger.info("Geänderte Uhrzeiten: %d Termine auf die neue Uhrzeit der Quelle umgestellt", uhrzeit_verlegt_anzahl)
     if kopien:
         logger.info("Rausgegangen-Tageskopien: %d in gespeicherte Ausstellungen gemischt (Plan Ausstellungen 4.4)", kopien)
+    if dauer_cache:
+        logger.info("Dauerangebote: %d neu erkannt, %d Dauerzeilen im Bestand (Plan Dauerangebote)", dauer_erkannt,
+                    sum(1 for z in dauer_cache.get("dauer", []) if dauerangebote.ist_dauerzeile(z)))
     return {
         "gespeichert": gespeichert, "duplikate": duplikate, "angereichert": angereichert,
         "fehler": fehler, "neu_pro_quelle": neu_pro_quelle,

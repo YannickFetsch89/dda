@@ -8,7 +8,8 @@ import { eventLuecken, scraperAmpel, tokenAmpel, workflowAmpel, type Ampel, type
 import { letzterLauf } from "./github";
 import { warnungenBerechnen, type ErgebnisZeile, type LaufZeile, type Warnung } from "./warnregeln";
 import { ticketLinkKennzahl } from "../tickets";
-import { fotoMarkierungen, instagramOffen } from "./orte";
+import { fotoCockpit, fotoCockpitHinweis, instagramOffen, weitereNamen } from "./orte";
+import { beschreibungAufgabe, beschreibungStand, type BeschreibungStand } from "./beschreibung-zahlen";
 
 export interface Aufgabe {
   schluessel: string;
@@ -33,6 +34,8 @@ export interface CockpitDaten {
     nurRausgegangen: { anzahl: number; von: number } | null;
     /** Kommende Events (60 Tage) mit Ticket-Link des Hauses, davon partnerfähig je Anbieter (Plan Quellen-Ausbau P1/P2) */
     ticketLinks: ReturnType<typeof ticketLinkKennzahl> | null;
+    /** Künftige Termine ohne Beschreibung, aus admin_beschreibung_zahlen() (Plan Beschreibungen E10) */
+    beschreibung: BeschreibungStand;
   };
   luecken: EventLuecken | null;
 }
@@ -105,7 +108,7 @@ async function trennungAmpel(): Promise<Ampel> {
 
 export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
   const jetzt = new Date();
-  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung, social, fotoNeu, instagramPruefen] = await Promise.all([
+  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung, social, fotoNeu, instagramPruefen, beschreibung] = await Promise.all([
     sicher(() => scraperLaden(db), null),
     sicher(() => eventPoolLaden(), null),
     sicher(async () => {
@@ -143,12 +146,12 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
     sicher(async () => {
       const { data, error } = await db
         .from("orte")
-        .select("bild_url, markierung:extras->foto_neu_waehlen, titel_name:extras->google_foto->>name, zweit_name:extras->bild_zweit->google_foto->>name")
+        .select("bild_url, markierung:extras->foto_neu_waehlen, titel_name:extras->google_foto->>name, zweit_name:extras->bild_zweit->google_foto->>name, bilder_weitere:extras->bilder_weitere")
         .eq("aktiv", true)
         .not("extras->foto_neu_waehlen", "is", null)
         .limit(2000);
       if (error) throw new Error(error.message);
-      return (data ?? []).filter((z) => fotoMarkierungen(z).offen.length > 0).length;
+      return fotoCockpit((data ?? []).map(({ bilder_weitere, ...z }) => ({ ...z, weitere_namen: weitereNamen(bilder_weitere) })));
     }, null),
     // Instagram-Kandidaten (scraper/orte/instagram_handles.py) ohne gesetztes Handle – auch inaktive Orte (Spielstätten
     // mit Events sind nicht immer aktiv), Plan docs/plan-orte-instagram-2026-12-16.md 4.4
@@ -161,6 +164,13 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
       if (error) throw new Error(error.message);
       return (data ?? []).filter((z) => instagramOffen(z.instagram, z.kandidaten) > 0).length;
     }, null),
+    // Events ohne Beschreibung (Plan docs/plan-beschreibungen-2027-01-01.md, E10): alle künftigen Termine als Zeilen,
+    // über eine SQL-Funktion; fehlt sie noch, zeigt das Cockpit „SQL ausstehend“
+    sicher(async (): Promise<BeschreibungStand> => {
+      const { data, error } = await db.rpc("admin_beschreibung_zahlen");
+      if (error) console.error("Cockpit: admin_beschreibung_zahlen fehlgeschlagen:", error.code, error.message);
+      return beschreibungStand(data, error);
+    }, { art: "fehler" } as BeschreibungStand),
   ]);
 
   const warnungen = scraper ? warnungenBerechnen(scraper.laeufe, scraper.ergebnisse, jetzt) : [];
@@ -200,10 +210,11 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
     {
       schluessel: "foto_neu",
       titel: "Orte: Foto neu wählen",
-      anzahl: fotoNeu,
-      farbe: fotoNeu === null ? "grau" : fotoNeu ? "gelb" : "gruen",
+      anzahl: fotoNeu?.orte ?? null,
+      // Rot, sobald ein Bild auf der Website schon fehlt („lädt nicht mehr“, Plan Fingerabdruck S5)
+      farbe: fotoNeu === null ? "grau" : fotoNeu.ausgeblendet ? "rot" : fotoNeu.orte ? "gelb" : "gruen",
       link: "/admin/orte?filter=foto_neu",
-      hinweis: fotoNeu ? "Foto-Job fand das gewählte Bild nicht sicher wieder" : undefined,
+      hinweis: fotoNeu?.orte ? fotoCockpitHinweis(fotoNeu) : undefined,
     },
     {
       schluessel: "instagram_pruefen",
@@ -235,6 +246,7 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
         ? luecken.tageOhneTipp.slice(0, 5).map((t) => `${t.slice(8, 10)}.${t.slice(5, 7)}.`).join(", ") + (luecken.tageOhneTipp.length > 5 ? " …" : "")
         : undefined,
     },
+    beschreibungAufgabe(beschreibung),
     { schluessel: "ohne_bild", titel: "Events ohne Bild (7 Tage)", anzahl: luecken?.ohneBild ?? null, farbe: luecken ? (luecken.ohneBild ? "gelb" : "gruen") : "grau", link: "/admin/events?filter=ohne_bild" },
     { schluessel: "ohne_stadtteil", titel: "Events ohne Stadtteil (7 Tage)", anzahl: luecken?.ohneStadtteil ?? null, farbe: luecken ? (luecken.ohneStadtteil ? "gelb" : "gruen") : "grau", link: "/admin/events?filter=ohne_stadtteil" },
     { schluessel: "ohne_adresse", titel: "Events ohne Adresse (7 Tage)", anzahl: luecken?.ohneAdresse ?? null, farbe: luecken ? (luecken.ohneAdresse ? "gelb" : "gruen") : "grau", link: "/admin/events?filter=ohne_adresse" },
@@ -260,6 +272,7 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
       konten: zahlen?.konten ?? null,
       nurRausgegangen,
       ticketLinks: pool && pool.quelle === "supabase" ? ticketLinkKennzahl(pool.alle.filter((e) => !e.abgesagt)) : null,
+      beschreibung,
     },
     luecken,
   };

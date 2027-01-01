@@ -37,6 +37,8 @@ export async function GET(request: Request) {
     if (filter.includes("abgesagt")) q = q.eq("abgesagt", true);
     if (filter.includes("nicht_empfehlen")) q = q.eq("nicht_empfehlen", true);
     if (filter.includes("ohne_bild")) q = q.is("bild_url", null);
+    // Dieselbe Regel wie admin_beschreibung_zahlen(): null oder leer, ohne btrim (Plan Beschreibungen E10)
+    if (filter.includes("ohne_beschreibung")) q = q.or("beschreibung.is.null,beschreibung.eq.");
     if (filter.includes("ohne_stadtteil")) q = q.is("stadtteil", null);
     if (filter.includes("ohne_adresse")) q = q.is("adresse", null);
     if (filter.includes("ohne_ort_id")) q = q.is("ort_id", null);

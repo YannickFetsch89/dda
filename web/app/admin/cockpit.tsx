@@ -2,6 +2,7 @@
 // Cockpit: Ampeln, Warnungen der Scraper-Läufe, „Zu erledigen“ und Kennzahlen. Daten aus /api/admin/cockpit.
 import { useCallback, useEffect, useState } from "react";
 import type { CockpitDaten } from "@/lib/admin/cockpit";
+import { beschreibungAnteil, beschreibungLink } from "@/lib/admin/beschreibung-zahlen";
 
 const ANBIETER_TEXT: Record<string, string> = {
   eventim: "Eventim", reservix: "Reservix", adticket: "ADticket", ticketmaster: "Ticketmaster", tiqets: "Tiqets", getyourguide: "GetYourGuide",
@@ -20,6 +21,30 @@ function zeit(iso: string | null): string {
 
 function zahl(n: number | null): string {
   return n === null ? "–" : n.toLocaleString("de-DE");
+}
+
+/** Kachel „ohne Beschreibung“ (Plan Beschreibungen E10): Zahl verlinkt auf die Eventliste für denselben Zeitraum */
+function BeschreibungKachel({ stand }: { stand: CockpitDaten["kennzahlen"]["beschreibung"] }) {
+  if (stand.art !== "ok") {
+    return (
+      <div>
+        <strong>–</strong>
+        <span>ohne Beschreibung{stand.art === "sql_fehlt" ? " – SQL ausstehend" : ""}</span>
+      </div>
+    );
+  }
+  const z = stand.zahlen;
+  return (
+    <div>
+      <strong>
+        <a href={beschreibungLink(z, "alle")}>{zahl(z.ohne)}</a>
+      </strong>
+      <span>
+        ohne Beschreibung – von {zahl(z.gesamt)} ({beschreibungAnteil(z)} %), davon nächste 60 Tage: {zahl(z.ohne60)}
+        {z.kurz ? ` · + ${zahl(z.kurz)} sehr kurz` : ""}
+      </span>
+    </div>
+  );
 }
 
 export function Cockpit() {
@@ -66,6 +91,7 @@ export function Cockpit() {
           <section aria-label="Kennzahlen" className="admin-kennzahlen">
             <div><strong>{zahl(daten.kennzahlen.eventsHeute)}</strong><span>Events heute</span></div>
             <div><strong>{zahl(daten.kennzahlen.events7Tage)}</strong><span>nächste 7 Tage</span></div>
+            <BeschreibungKachel stand={daten.kennzahlen.beschreibung} />
             <div><strong>{zahl(daten.kennzahlen.neuSeitLauf)}</strong><span>neu seit letztem Lauf</span></div>
             <div><strong>{zahl(daten.kennzahlen.konten)}</strong><span>Konten</span></div>
             <div>

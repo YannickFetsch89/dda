@@ -6,19 +6,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleKarte, HerzButton, Reihe, TeilenButton, TeilenLeiste, ZurueckButton } from "@/components/client";
 import { Bild, EventKarte, Icon, KatBadge, MonatsLabel, eventPfad } from "@/components/karten";
-import { WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { SAMMELABSCHNITTE_AKTIV, TITEL_VORLAGE_NEU, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { sammelRueckverweis } from "@/lib/sammelabschnitte";
+import { seitenTitelEvent } from "@/lib/event-titel";
 import { KURZ_MUSTER, WM_BASIS, eintragFuerEvent, wmPfad } from "@/lib/weihnachtsmaerkte";
 import { weihnachtsmaerkteLaden } from "@/lib/weihnachtsmaerkte-daten";
 import { eventEinzelnLaden, eventPoolLaden, fernPoolLaden, istFern } from "@/lib/daten";
 import { eventSeiteTag, eventTag, poolPflicht, slugTag } from "@/lib/seiten-speicher";
 import { eventStartmenge } from "@/lib/sitemap-gruppen";
 import { filtern, istKostenlos, istOnline, nachBeliebtheit } from "@/lib/ableitungen";
-import { ganztaegigAnzeigen, kurzDatum, plusTage, tagLang } from "@/lib/datum";
+import { ganztaegigAnzeigen, istDauerangebot, kurzDatum, plusTage, tagLang } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
 import { symbolbild } from "@/lib/symbolbild";
 import { eventBildUrl } from "@/lib/bilder";
 import { anzeigeTitel, termineAmTag, terminSchluessel } from "@/lib/termine";
-import { istAbgelaufen, kommendeEmpfehlungen, ortSchluessel } from "@/lib/abgelaufen";
+import { istAbgelaufen, kommendeEmpfehlungen, naechsterTermin, ortSchluessel } from "@/lib/abgelaufen";
 import { eventJsonLd, jsonLdText } from "@/lib/json-ld";
 import { AbgelaufenHinweis } from "@/components/abgelaufen-hinweis";
 import { BeschreibungText } from "@/components/beschreibung-text";
@@ -75,12 +77,14 @@ async function eventMetaDaten(slug: string): Promise<Metadata> {
   if (!e) return { title: "Event nicht gefunden" };
   cacheTag(eventTag(e.id), eventSeiteTag(e.id));
   const beschreibung = kurzBeschreibung(e.beschreibung, 160) ?? `${tagLang(e.datum)}${e.uhrzeit ? `, ${e.uhrzeit} Uhr` : ""} · ${e.ort}`;
-  const titel = anzeigeTitel(e.titel, e.ort);
+  const kurz = anzeigeTitel(e.titel, e.ort);
   // Vergangene Events: Seite bleibt (HTTP 200), aber 30 Tage nach dem letzten Event-Tag noindex (Maßnahme 13)
   // „heute“ aus dem gecachten Pool wie /tag/[datum] (kein new Date() beim Rendern)
   const { heute } = poolPflicht(await eventPoolLaden(), "Event-Pool");
   const langeVorbei = (e.datum_bis ?? e.datum) < plusTage(heute, -30);
-  return seitenMetadaten({ pfad: eventPfad(e), titel, beschreibung, bild: eventBildUrl(e) ?? symbolbild(e), noindex: langeVorbei });
+  // <title> „Titel · Datum · Ort“ (Plan Search-Console-Befunde, Schritt 2); geteilte Links behalten den kurzen Titel
+  const titel = TITEL_VORLAGE_NEU ? seitenTitelEvent(e, heute) : kurz;
+  return seitenMetadaten({ pfad: eventPfad(e), titel, socialTitel: kurz, beschreibung, bild: eventBildUrl(e) ?? symbolbild(e), noindex: langeVorbei });
 }
 
 export default async function EventSeite(props: Props) {
@@ -118,6 +122,10 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
   // Abgelaufen: Seite bleibt (HTTP 200, indexierbar), zeigt aber einen Hinweis und kommende Events
   const abgelaufen = istAbgelaufen(e, heute);
   const empfehlungen = abgelaufen ? kommendeEmpfehlungen(e, pool.events, heute) : [];
+  // Nächster Termin derselben Reihe oder am selben Ort für den Hinweis (Plan Search-Console-Befunde, Schritt 4, E7)
+  const naechster = abgelaufen ? naechsterTermin(e, pool.events, heute) : null;
+  // Rückverweis auf den Sammelabschnitt der Kategorieseite: nur nach dem 60-Tage-Pool, nie nach dem Fernpool (Teilplan 3.2)
+  const sammel = SAMMELABSCHNITTE_AKTIV && pool.quelle === "supabase" ? sammelRueckverweis(e, pool) : null;
   // „Weitere Events an diesem Ort“ nur, wenn die Suche dort auch kommende Events findet (keine leere Seite)
   const ortHatMehr =
     !!ortSchluessel(e.ort) &&
@@ -131,7 +139,11 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
   const online = istOnline(e);
   const adresse = e.adresse ?? `${e.ort}, Düsseldorf`;
   // Ende offen: nicht das vorläufige Datum nennen (Plan Ausstellungen 4.8)
-  const zeitText = e.ende_offen
+  // Dauerangebot: kein Beginn als Termin (Plan Dauerangebote E7)
+  const dauer = istDauerangebot(e);
+  const zeitText = dauer
+    ? "Jederzeit"
+    : e.ende_offen
     ? `ab ${tagLang(e.datum, false)} · Ende offen`
     : e.datum_bis && e.datum_bis !== e.datum ? `${tagLang(e.datum, false)} bis ${kurzDatum(e.datum_bis)}` : tagLang(e.datum);
   const pfad = eventPfad(e);
@@ -196,7 +208,7 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
           <div style={{ display: "flex", flexDirection: "column", gap: 28, minWidth: 0 }}>
             <header>
               <Krumen teile={krumen} />
-              <AbgelaufenHinweis abgelaufen={abgelaufen} />
+              <AbgelaufenHinweis abgelaufen={abgelaufen} naechster={naechster} heute={heute} />
               {abgelaufen && (kategoriePfad(e.kategorie) || stadtteilPfad(e.stadtteil)) && (
                 <p className="abgelaufen-links">
                   {kategoriePfad(e.kategorie) && (
@@ -248,7 +260,9 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
                         ? `${e.uhrzeit} Uhr · ${termine.length} Termine an diesem Tag`
                         : e.uhrzeit
                           ? `${e.uhrzeit} Uhr`
-                          : (e.uhrzeit_hinweis ?? (ganztaegigAnzeigen(e) ? "ganztägig" : "Uhrzeit siehe Veranstalter"))}
+                          : dauer
+                            ? "Ende offen"
+                            : (e.uhrzeit_hinweis ?? (ganztaegigAnzeigen(e) ? "ganztägig" : "Uhrzeit siehe Veranstalter"))}
                     </span>
                   </div>
                 </div>
@@ -278,6 +292,11 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
               {e.reihe && (
                 <Link className="link reihen-link" href={`/reihe/${encodeURIComponent(e.reihe.slug)}`}>
                   <Icon name="event_repeat" /> Alle Termine dieser Reihe <Icon name="arrow_forward" />
+                </Link>
+              )}
+              {sammel && (
+                <Link className="link reihen-link reihen-link--sammel" href={sammel.pfad}>
+                  <Icon name="tour" /> {sammel.text} <Icon name="arrow_forward" />
                 </Link>
               )}
               {termine.length > 0 && (

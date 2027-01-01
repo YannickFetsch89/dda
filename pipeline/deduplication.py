@@ -19,6 +19,7 @@ from typing import Optional
 
 from pipeline.ortsnamen import einheitlicher_name, ortsname_vereinheitlichen
 from pipeline.stadtteil_mapper import ALLE_STADTTEILE, PLZ_STADTTEIL
+from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 from pipeline.quellen_rang import HAUS, PORTAL, QUELLEN_FELD, TICKETVERKAUF, quellen_eintrag, quellen_rang, quellen_vereinigen
 
 logger = logging.getLogger(__name__)
@@ -105,8 +106,8 @@ _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 
 
 def _woerter(text: str) -> list[str]:
-    """Kleinschreibung, Umlaute ausgeschrieben, nur Buchstaben/Ziffern als Wörter."""
-    return re.findall(r"[a-z0-9]+", (text or "").lower().translate(_UMLAUTE))
+    """Ohne unsichtbare Zeichen („NEIN\u00adhorn“ = „NEINhorn“), klein, Umlaute ausgeschrieben, nur Buchstaben/Ziffern."""
+    return re.findall(r"[a-z0-9]+", ohne_unsichtbare(text or "").lower().translate(_UMLAUTE))
 
 
 def ort_kern(ort: str) -> set[str]:
@@ -220,7 +221,9 @@ def _titel_ohne_ort_passt(a: dict, b: dict) -> bool:
     Plan Scraper-Nachlauf 2026-12-22, E3: Titel passen, wenn man die Wörter der Ortsnamen beider Zeilen und Städte/
     Stadtteile streicht. PRINZ schreibt „Leise rieselt der Schmäh 2026 – Roncalli’s Apollo Varieté“, VisitDüsseldorf
     „Leise rieselt der Schmäh - Wiener Kaffeehaus …“ – gleicher Tag, gleiche Zeit, aber unter 75 % gleiche Wörter.
-    Streng: je Titel bleiben mindestens 2 Kernwörter, und es gilt nur Gleichheit oder Teilmenge. Nur für die
+    Streng: je Titel bleiben mindestens 2 Kernwörter, und jedes Kernwort des kürzeren Titels steht im längeren – gleich
+    oder als Ende eines zusammengesetzten Worts (_wort_enthalten, „Food“ ~ „XFood“). Bei gleich vielen Kernwörtern
+    reicht eine der beiden Richtungen, damit das Ergebnis nicht von der Reihenfolge abhängt. Nur für die
     Dubletten-Prüfung (aehnliches_event: gleicher Tag, passender Ort, Uhrzeitregeln), nicht in _titel_passt – die
     Adress-Ergänzung prüft keinen Ort.
     """
@@ -229,8 +232,29 @@ def _titel_ohne_ort_passt(a: dict, b: dict) -> bool:
     titel_b = titel_kern(b.get("titel") or "") - ort
     if len(titel_a) < 2 or len(titel_b) < 2:
         return False
+    def gedeckt(klein: set[str], gross: set[str]) -> bool:
+        return all(_wort_enthalten(w, gross) for w in klein)
+
+    if len(titel_a) == len(titel_b):
+        return gedeckt(titel_a, titel_b) or gedeckt(titel_b, titel_a)
     klein, gross = sorted((titel_a, titel_b), key=len)
-    return klein <= gross
+    return gedeckt(klein, gross)
+
+
+# Kürzestes Wort, das als Ende eines zusammengesetzten Worts zählt („Food“ in „XFood“, „Tour“ wäre Füllwort)
+_KOMPOSITUM_MIN = 4
+
+
+def _wort_enthalten(wort: str, menge: set[str]) -> bool:
+    """
+    Wort in der Menge – oder als Ende eines zusammengesetzten Worts („food“ ⊂ „xfood“, „markt“ ⊂ „weihnachtsmarkt“).
+    01.01.2027: VisitDüsseldorf „Flingern kulinarisch – Die Food Tour“ und PRINZ „XFood Tour – Flingern kulinarisch |
+    Adventure World Tours“, täglich 15:00 am Bahnhof Flingern, blieben getrennt. Nur in _titel_ohne_ort_passt (dort
+    gelten gleicher Tag, passender Ort, Uhrzeitregeln und je Titel mindestens zwei Kernwörter), nicht in _titel_passt.
+    """
+    if wort in menge:
+        return True
+    return len(wort) >= _KOMPOSITUM_MIN and any(len(v) > len(wort) and v.endswith(wort) for v in menge)
 
 
 def _genitiv_angleichen(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
@@ -338,7 +362,8 @@ _URL_FUELLWORTE = {
 
 
 def _url_woerter(text: str) -> set[str]:
-    woerter = re.split(r"[^a-z0-9]+", (text or "").lower().translate(_URL_WORT_UMLAUT))
+    # Ohne unsichtbare Zeichen: „NEIN\u00adhorn“ zerfiele sonst in „nein“ + „horn“ (Search-Console-Plan, Befund 2)
+    woerter = re.split(r"[^a-z0-9]+", ohne_unsichtbare(text or "").lower().translate(_URL_WORT_UMLAUT))
     return {w for w in woerter if len(w) >= 4 and w not in _URL_FUELLWORTE and not w.isdigit()}
 
 
@@ -404,8 +429,9 @@ _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 
 
 def titel_norm(titel: str) -> str:
-    """Titel für den Vergleich: klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern (wie database/client)."""
-    return " ".join(re.findall(r"[a-z0-9]+", (titel or "").lower().translate(_UMLAUTE)))
+    """Titel für den Vergleich: ohne unsichtbare Zeichen, klein, Umlaute ausgeschrieben, nur Buchstaben und Ziffern
+    (wie database/client)."""
+    return " ".join(re.findall(r"[a-z0-9]+", ohne_unsichtbare(titel or "").lower().translate(_UMLAUTE)))
 
 
 def spannen_treffer(bestand: list[dict], event: dict, rang=quellen_rang) -> Optional[dict]:
@@ -442,9 +468,22 @@ _VORSTELLUNGEN = "Vorstellungen"
 _HOECHSTENS_ZEITEN = 4
 
 
+# Hinweis einer Zeitfenster-Ausstellung (scraper/tier1/visitduesseldorf.HINWEIS_ZEITFENSTER, Plan Scraper-Nachlauf
+# Schritt 7) – deren Tageskopien anderer Quellen (Kulturportal, PRINZ, Rausgegangen: „Titanic: Eine Immersive Reise |
+# Düsseldorf | …“ zu 10:00) gehören wie Apollo-Vorstellungen in die eine Zeile (Cursor-Prüfung D12–D14, Befund 1).
+HINWEIS_ZEITFENSTER = "Zeitfenster-Tickets"
+
+
 def ist_spielzeit(event: dict) -> bool:
-    """Laufzeit eines Hauses aus SPIELZEIT_HAEUSER (die Uhrzeit zählt nicht)."""
-    return ist_laufzeit(event) and (event.get("quelle_name") or "").strip() in SPIELZEIT_HAEUSER
+    """
+    Laufzeit, in die Vorstellungen/Tageskopien gemischt werden (die Uhrzeit zählt nicht): Haus aus SPIELZEIT_HAEUSER
+    oder Zeitfenster-Ausstellung (Hinweis „Zeitfenster-Tickets“). Ein anderer Hinweis bleibt dabei stehen
+    (vorstellungen_hinweis, database/client._spielzeit_hinweis_update).
+    """
+    if not ist_laufzeit(event):
+        return False
+    return ((event.get("quelle_name") or "").strip() in SPIELZEIT_HAEUSER
+            or (event.get("uhrzeit_hinweis") or "").strip() == HINWEIS_ZEITFENSTER)
 
 
 def _kern_enthalten(spielzeit: dict, vorstellung: dict) -> bool:

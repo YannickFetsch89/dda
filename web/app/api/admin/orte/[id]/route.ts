@@ -9,6 +9,7 @@
 // GET ?vergangene=1 → statt der kommenden die letzten 100 Events (auch alte Zuordnungen lösen, Cursor 3a Befund 4)
 // Stufe 3b (database/admin_guides_2026-11-23.sql):
 // POST { aktion: "bild", bild: {art, google_foto?, bild_url?, bild_attribution?, bild_link?} } → admin_ort_bild_setzen
+//   (bei art google rechnet die Route den Abdruck selbst, database/orte_foto_abdruck_2026-12-29.sql)
 // POST { aktion: "bild_fokus", fokus }                → admin_ort_bild_fokus
 // POST { aktion: "club", club, grund? }               → admin_club_setzen (freigeben, freigabe_entziehen, aus_hub, in_hub)
 // POST { aktion: "wm", wm, wert? }                    → admin_wm_setzen (rang, ausschliessen, einschliessen, freischalten)
@@ -17,11 +18,14 @@
 // POST { aktion: "instagram", instagram, handle? }    → admin_ort_instagram (uebernehmen, verwerfen, alle_verwerfen)
 import { revalidateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { aenderungen, instagramHandle, KAPAZITAET_FELDER, OHNE_KAPAZITAET, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen } from "@/lib/admin/orte";
+import { aenderungen, instagramHandle, KAPAZITAET_FELDER, OHNE_KAPAZITAET, oeffentlicherPfad, ortKopf, stammdatenPruefen, STAMMDATEN_FELDER, textPruefen, weitereNamen } from "@/lib/admin/orte";
+import { FOTO_NAME } from "@/lib/admin/guides";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { eventsVerwerfen, orteVerwerfen, sammelTagNotfall } from "@/lib/admin/seiten-verwerfen";
 import { EVENTS_CACHE_TAG } from "@/lib/daten";
+import { abdruckVonGoogle } from "@/lib/foto-abdruck";
+import { fotoIntern } from "@/lib/foto-intern";
 import { heuteBerlin } from "@/lib/datum";
 import { MIN_QUALITAETS_SCORE } from "@/lib/orte";
 import { orteZwischenspeicherVerwerfen } from "@/lib/pfad-pruefung";
@@ -38,6 +42,7 @@ const SPALTEN =
   "unterart:extras->unterart, vorher_typ:extras->vorher_typ, weihnachtsmarkt:extras->weihnachtsmarkt, " +
   "spielplatz:extras->spielplatz, ddd_wertung:extras->ddd_wertung, " +
   "foto_neu_waehlen:extras->foto_neu_waehlen, zweit_name:extras->bild_zweit->google_foto->>name, " +
+  "bilder_weitere_roh:extras->bilder_weitere, " +
   "instagram_kandidaten:extras->instagram_kandidaten, instagram_verworfen:extras->instagram_verworfen";
 
 // Ortsgröße (database/ausblick_highlights_2026-12-18.sql); fehlen die Spalten noch, lädt der Admin ohne sie
@@ -109,6 +114,10 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/orte/[
     if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
     if (!data) return adminAntwort(404, { fehler: "Nicht gefunden." }, setCookies);
     const ort = data as unknown as OrtZeile;
+    ort.google_foto = fotoIntern(ort.google_foto);   // Abdruck und name_datum bleiben intern (Plan Fingerabdruck N9)
+    // Zusatzbilder nur als Namen (Markierungen weitere:n, Plan S4); die Einträge selbst gehen nicht an den Browser
+    ort.weitere_namen = weitereNamen(ort.bilder_weitere_roh);
+    delete ort.bilder_weitere_roh;
     const heute = heuteBerlin(new Date());
     const vergangene = new URL(request.url).searchParams.get("vergangene") === "1";
     const eventAbfrage = db
@@ -215,9 +224,26 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/orte/
 
     // ---------- Stufe 3b: Bilder ----------
     if (body.aktion === "bild" || body.aktion === "bild_fokus") {
+      let bild: Record<string, unknown> = body.bild && typeof body.bild === "object" ? { ...(body.bild as Record<string, unknown>) } : {};
+      if (body.aktion === "bild" && bild.art === "google") {
+        // Plan Fingerabdruck S2: Der Server lädt das gewählte Foto (400 px) und rechnet den Abdruck selbst – ein Abdruck
+        // aus dem Browser zählt nie. Lädt es nicht, wird nichts gespeichert.
+        const g = bild.google_foto && typeof bild.google_foto === "object" ? { ...(bild.google_foto as Record<string, unknown>) } : {};
+        delete g.abdruck;
+        const name = typeof g.name === "string" ? g.name : "";
+        if (!FOTO_NAME.test(name)) return adminAntwort(400, { fehler: "Ungültiger Foto-Name.", code: "eingabe" }, setCookies);
+        const key = process.env.GOOGLE_PLACES_API_KEY;
+        if (!key) return adminAntwort(503, { fehler: "GOOGLE_PLACES_API_KEY fehlt." }, setCookies);
+        try {
+          g.abdruck = await abdruckVonGoogle(name, key);
+        } catch {
+          return adminAntwort(502, { fehler: "Foto lädt gerade nicht, bitte ein anderes wählen.", code: "foto_laedt_nicht" }, setCookies);
+        }
+        bild = { ...bild, google_foto: g };
+      }
       const { error } =
         body.aktion === "bild"
-          ? await db.rpc("admin_ort_bild_setzen", { p_id: id, p_bild: body.bild && typeof body.bild === "object" ? body.bild : {} })
+          ? await db.rpc("admin_ort_bild_setzen", { p_id: id, p_bild: bild })
           : await db.rpc("admin_ort_bild_fokus", { p_id: id, p_fokus: typeof body.fokus === "string" ? body.fokus : null });
       if (error) return fehler(error);
       cacheLeeren([id], [bisher.slug]);

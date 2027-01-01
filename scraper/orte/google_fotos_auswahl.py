@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, quote, urlparse
 import httpx
 from dotenv import dotenv_values
 
+from scraper.orte.foto_abdruck import AbdruckFehler, eintrag_laden, place_id_von
 from scraper.orte.foto_kennung import foto_kennung
 from scraper.orte.google_fotos_pruefen import ORDNER, PAUSE, foto_schreiben, fotos_heute, orte_laden, protokoll
 
@@ -78,7 +79,7 @@ def laden(probelauf: Path, zusatz: list[str] | None = None) -> None:
                 continue
             ex = o.get("extras") or {}
             gesp = ex.get("google_foto") or {}
-            heute = fotos_heute(c, ENV["g_key"], o["google_place_id"]) or []
+            heute = (fotos_heute(c, ENV["g_key"], place_id_von(o)) or []) if place_id_von(o) else []
             time.sleep(PAUSE)
             sichtbar = None
             if HUB.get(o["typ"]):
@@ -88,7 +89,7 @@ def laden(probelauf: Path, zusatz: list[str] | None = None) -> None:
                     pass
             ZUSTAND["orte"].append({
                 "id": o["id"], "slug": o["slug"], "name": o["name"], "typ": o["typ"], "klasse": e["klasse"],
-                "place_id": o["google_place_id"], "gespeichert": gesp, "heute": [info(f) for f in heute],
+                "place_id": place_id_von(o), "gespeichert": gesp, "heute": [info(f) for f in heute],
                 "kandidaten": kandidaten(gesp, heute) if e["klasse"] in ("mehrdeutig", "bild_defekt") else list(range(min(10, len(heute)))),
                 "sichtbar": sichtbar, "extras": ex})
     ZUSTAND["erledigt"] = erledigt
@@ -257,6 +258,11 @@ def ort_speichern(c: httpx.Client, x: dict, wert: str) -> bool:
     alt = (ex.get("google_foto") or {}).get("name") or ""
     if alt != x["gespeichert"].get("name"):
         logger.warning("%s: Foto wurde inzwischen anderweitig geändert – nicht überschrieben", x["slug"])
+        return False
+    try:
+        neu = eintrag_laden(c, ENV["g_key"], neu)
+    except (AbdruckFehler, ValueError):
+        logger.warning("%s: gewähltes Foto lädt gerade nicht – bitte ein anderes wählen", x["slug"])
         return False
     if not foto_schreiben(c, ENV["sb_url"], ENV["sb_key"], x["id"], "titel", alt, neu, ex, manuell=True):
         return False

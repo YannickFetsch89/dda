@@ -9,6 +9,7 @@ import { aenderungen, stammdatenPruefen, STAMMDATEN_FELDER } from "@/lib/admin/o
 import { protokollieren } from "@/lib/admin/protokoll";
 import { rueckgaengigPlan, type ProtokollEintrag } from "@/lib/admin/rueckgaengig";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
+import { tiefIntern } from "@/lib/foto-intern";
 import { orteZwischenspeicherVerwerfen } from "@/lib/pfad-pruefung";
 
 const SEITE = 50;
@@ -33,7 +34,9 @@ export async function GET(request: Request) {
     if (ziel && UUID.test(ziel)) q = q.eq("ziel_id", ziel.toLowerCase());
     const { data, count, error } = await q.order("zeitpunkt", { ascending: false }).range(seite * SEITE, seite * SEITE + SEITE - 1);
     if (error) return adminAntwort(500, { fehler: error.message, code: "db" }, setCookies);
-    return adminAntwort(200, { seite, proSeite: SEITE, gesamt: count ?? 0, eintraege: data ?? [] }, setCookies);
+    // Abdruck und name_datum der Google-Fotos bleiben intern (Plan Fingerabdruck N9, Cursor S2-1); gespeichert bleibt alles
+    const eintraege = (data ?? []).map((e) => ({ ...e, vorher: tiefIntern(e.vorher), nachher: tiefIntern(e.nachher) }));
+    return adminAntwort(200, { seite, proSeite: SEITE, gesamt: count ?? 0, eintraege }, setCookies);
   });
 }
 

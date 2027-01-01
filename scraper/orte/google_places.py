@@ -46,6 +46,7 @@ from config import (
 )
 from database.client import get_supabase_client
 from pipeline.slug_generator import _slugify
+from scraper.orte.foto_abdruck import AbdruckFehler, eintrag_laden
 from scraper.orte.foto_kennung import foto_kennung
 from pipeline.stadtteil_mapper import stadtteil_ermitteln
 from scraper.orte.imbiss import typ_verfeinern
@@ -217,6 +218,30 @@ def _foto_info(fotos: list[dict]) -> tuple[dict | None, str | None]:
     return info, autor.get("displayName") or "Google"
 
 
+def _foto_eintrag(foto: dict) -> tuple[dict | None, str | None]:
+    """Erstes Google-Foto einmal mit 400 px laden und mit Abdruck eintragen (Plan Fingerabdruck S2).
+    Lädt es nicht, wird kein Foto gesetzt: (None, None)."""
+    try:
+        with httpx.Client(timeout=30) as c:
+            eintrag = eintrag_laden(c, GOOGLE_PLACES_API_KEY, foto)
+    except (AbdruckFehler, ValueError) as e:
+        logger.warning("  Google-Foto lädt nicht (%s) – kein Foto gesetzt", e)
+        return None, None
+    return eintrag, eintrag.get("autor") or "Google"
+
+
+def foto_vervollstaendigen(ort: dict) -> dict:
+    """Vorgemerktes Foto (ort["_foto_roh"], von ort_aus_place(..., foto_laden=False)) erst jetzt laden – nach der
+    Dubletten-Prüfung, damit für schon vorhandene Orte kein Bildabruf entsteht. Gibt den Ort ohne Vormerkung zurück."""
+    roh = ort.pop("_foto_roh", None)
+    if roh:
+        eintrag, attribution = _foto_eintrag(roh)
+        if eintrag:
+            ort["extras"] = {**(ort.get("extras") or {}), "google_foto": eintrag}
+            ort["bild_attribution"] = attribution
+    return ort
+
+
 def _preis_niveau(price_level: str | None) -> str | None:
     """Google priceLevel → unser PreisNiveau."""
     if not price_level:
@@ -264,7 +289,7 @@ _HOTEL_TYPEN = {"hotel", "motel", "lodging", "resort_hotel", "extended_stay_hote
 
 
 def ort_aus_place(place: dict, gewuenschter_typ: str, hotel_erlaubt: bool = False,
-                  bewertung_filtern: bool = True) -> dict | None:
+                  bewertung_filtern: bool = True, foto_laden: bool = True) -> dict | None:
     """
     Konvertiert ein Google Place zu unserem Ort-Dict.
 
@@ -320,15 +345,19 @@ def ort_aus_place(place: dict, gewuenschter_typ: str, hotel_erlaubt: bool = Fals
         "google_bewertungen_anzahl": bewertungen,
         "aktiv": False,  # Wird erst nach Kuration aktiviert
     }
-    ort.update(_detail_felder(place))
+    ort.update(_detail_felder(place, foto_laden=foto_laden))
     # Restaurant oder Schnellimbiss? (Regeln in imbiss.py)
     ort["typ"] = typ_verfeinern({**ort, "extras": {**ort.get("extras", {}), "google_primaertyp": place.get("primaryType")}})
     return ort
 
 
-def _detail_felder(place: dict) -> dict:
+def _detail_felder(place: dict, foto_laden: bool = True) -> dict:
     """
     Wertet die Detail-Felder eines Place aus: Beschreibung, Foto, Ausstattung, Bewertungen.
+
+    Foto (Plan Fingerabdruck S2): mit foto_laden wird das erste Google-Foto gleich geladen und mit Abdruck eingetragen;
+    ohne wird es nur unter "_foto_roh" vorgemerkt (kein Spaltenname – ein Einfügen ohne foto_vervollstaendigen schlägt
+    fehl, statt still ein Foto ohne Abdruck zu speichern).
 
     Returns:
         Teil-Dict für die orte-Tabelle (beschreibung, bild_attribution, tags, extras)
@@ -342,10 +371,14 @@ def _detail_felder(place: dict) -> dict:
         felder["beschreibung"] = editorial["text"]
         extras["google_zusammenfassung"] = editorial["text"]
 
-    foto, attribution = _foto_info(place.get("photos", []))
-    if foto:
-        extras["google_foto"] = foto
-        felder["bild_attribution"] = attribution
+    fotos = place.get("photos") or []
+    if fotos and foto_laden:
+        foto, attribution = _foto_eintrag(fotos[0])
+        if foto:
+            extras["google_foto"] = foto
+            felder["bild_attribution"] = attribution
+    elif fotos:
+        felder["_foto_roh"] = fotos[0]
 
     # Ausstattung → Tags (nur Merkmale, die Google ausdrücklich mit "ja" belegt)
     tags = [tag for feld, tag in _AUSSTATTUNG_TAGS.items() if place.get(feld) is True]
@@ -419,14 +452,14 @@ def alle_orte_suchen(typ: str, limit: int = 0) -> list[dict]:
                 gesehen.add(place_id)
 
                 # Erst mit den Suchdaten filtern, dann nur für passende Orte Details laden (kostet pro Abruf)
-                if not ort_aus_place(place, typ):
+                if not ort_aus_place(place, typ, foto_laden=False):
                     continue
                 try:
                     place = {**place, **place_details(place_id)}
                 except Exception as e:
                     logger.warning("  Details für '%s' nicht geladen: %s", place.get("displayName", {}).get("text", "?"), e)
 
-                ort = ort_aus_place(place, typ)
+                ort = ort_aus_place(place, typ, foto_laden=False)   # Foto erst nach der Dubletten-Prüfung
                 if ort:
                     alle.append(ort)
                     logger.info("  ✓ %s (%s) – ★ %s (%d)", ort["name"], ort["stadtteil"] or "?", ort["google_rating"], ort["google_bewertungen_anzahl"])
@@ -473,7 +506,7 @@ def in_supabase_speichern(orte: list[dict]) -> dict:
             if slug_treffer.data:
                 ort["slug"] = f"{slug}-{gespeichert + 1}"
 
-            db.table("orte").insert(ort).execute()
+            db.table("orte").insert(foto_vervollstaendigen(ort)).execute()
             gespeichert += 1
         except Exception as e:
             fehler += 1
@@ -524,9 +557,11 @@ def bestehende_aktualisieren(dry_run: bool = False) -> dict:
             logger.error("Details für '%s' fehlgeschlagen: %s", ort["name"], e)
             continue
 
-        details = _detail_felder(place)
-        # Vorhandenes Foto nie durch Googles erstes ersetzen (foto_behalten)
-        if foto_behalten(ort):
+        # Vorhandenes Foto nie durch Googles erstes ersetzen (foto_behalten); dann auch nichts laden
+        behalten = foto_behalten(ort)
+        details = _detail_felder(place, foto_laden=not behalten and not dry_run)
+        details.pop("_foto_roh", None)
+        if behalten:
             details["extras"].pop("google_foto", None)
             details.pop("bild_attribution", None)
         update: dict = {

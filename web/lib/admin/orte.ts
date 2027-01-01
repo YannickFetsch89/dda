@@ -1,6 +1,7 @@
 // Admin-Bereich – Orte (Plan Admin-Dashboard 4.7, Stufe 3a): Filter, Stammdaten-Eingaben, Texte, Seitenpfad.
 // Reine Funktionen, getestet in web/tests/admin-orte.test.ts. Schreiben: Stammdaten per UPDATE (Policy
 // orte_admin_aendern), alles mit Weiterleitung oder extras über die Funktionen in database/admin_orte_2026-11-23.sql.
+import { LAEDT_NICHT_MEHR, markierungGilt, sichtbarBisCa, type MarkierungArt } from "@/lib/foto-markierung";
 import { guideZiel, type OrtKopf } from "../pfad-pruefung";
 import { BEZIRKE } from "../stadtteile";
 import type { OrtTyp } from "../typen";
@@ -256,48 +257,96 @@ export const OHNE_TEXT_FILTER =
  * Markierungen des Foto-Erneuerungs-Jobs (scraper/orte/google_fotos_erneuern.py, extras.foto_neu_waehlen): Er setzt sie,
  * wenn er ein gewähltes Google-Foto in Googles heutiger Liste nicht sicher wiederfindet – das Bild bleibt dann, bis sein
  * Name abläuft. Eine Markierung gilt nur, solange das markierte Foto noch das gespeicherte ist (Feld `name`); nach einer
- * Neuwahl ist sie erledigt, und der nächste Lauf entfernt sie.
+ * Neuwahl ist sie erledigt, und der nächste Lauf entfernt sie. Art des Grunds nach der festen Tabelle
+ * (lib/foto-markierung.ts, Plan Fingerabdruck Abschnitt 3): bei „lädt nicht mehr“ ist das Bild auf der Website weg (S5).
  */
-export type FotoRolle = "titel" | "zweit";
+export type FotoRolle = "titel" | "zweit" | `weitere:${number}`;
 export interface FotoMarkierung {
   rolle: FotoRolle;
   datum: string | null;
   grund: string;
+  art: MarkierungArt;
+  /** „noch sichtbar bis ca.“ (Schätzung), null bei „lädt nicht mehr“ oder ohne Datum */
+  sichtbar_bis: string | null;
 }
 
-export const FOTO_ROLLE_TEXT: Record<FotoRolle, string> = { titel: "Titelbild", zweit: "Essens-/Getränkebild" };
+/** Anzeigetext einer Rolle: Titelbild, Essens-/Getränkebild, Zusatzbild n (Spielplätze, extras.bilder_weitere[n-1]). */
+export function fotoRolleText(rolle: FotoRolle): string {
+  if (rolle === "titel") return "Titelbild";
+  if (rolle === "zweit") return "Essens-/Getränkebild";
+  return `Zusatzbild ${Number(rolle.split(":")[1]) + 1}`;
+}
+
+/** Foto-Namen der Zusatzbilder (extras.bilder_weitere) je Index; null, wo kein Google-Foto steht. */
+export function weitereNamen(bilderWeitere: unknown): (string | null)[] {
+  if (!Array.isArray(bilderWeitere)) return [];
+  return bilderWeitere.map((b) => {
+    const e = b && typeof b === "object" ? (b as { art?: unknown; google_foto?: { name?: unknown } | null }) : null;
+    return e?.art === "google" && typeof e.google_foto?.name === "string" ? e.google_foto.name : null;
+  });
+}
 
 export function fotoMarkierungen(z: {
   markierung: unknown;
   titel_name: unknown;
   zweit_name: unknown;
   bild_url: unknown;
+  /** Namen aus weitereNamen(extras.bilder_weitere) – Markierungen weitere:n des täglichen Jobs (Plan S4, N8) */
+  weitere_namen?: (string | null)[];
 }): { offen: FotoMarkierung[]; erledigt: number } {
   const m = z.markierung && typeof z.markierung === "object" && !Array.isArray(z.markierung) ? (z.markierung as Record<string, unknown>) : {};
   // Titel: ein eigenes Bild (bild_url ohne „key=“) geht auf der Website vor – dann zählt das Google-Foto nicht
   const eigenesTitelbild = typeof z.bild_url === "string" && z.bild_url !== "" && !z.bild_url.includes("key=");
-  const aktuell: Record<FotoRolle, string | null> = {
+  const aktuell: Record<string, string | null> = {
     titel: !eigenesTitelbild && typeof z.titel_name === "string" ? z.titel_name : null,
     zweit: typeof z.zweit_name === "string" ? z.zweit_name : null,
   };
+  (z.weitere_namen ?? []).forEach((name, i) => (aktuell[`weitere:${i}`] = name));
+  const weitere = Object.keys(m)
+    .filter((r): r is `weitere:${number}` => /^weitere:\d{1,2}$/.test(r))
+    .sort((a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1]));
   const offen: FotoMarkierung[] = [];
   let erledigt = 0;
-  for (const rolle of ["titel", "zweit"] as const) {
+  for (const rolle of ["titel", "zweit", ...weitere] as FotoRolle[]) {
     const e = m[rolle];
     if (!e || typeof e !== "object") continue;
-    const { name, datum, grund } = e as Record<string, unknown>;
-    const gilt = aktuell[rolle] !== null && (typeof name !== "string" || name === aktuell[rolle]);
-    if (!gilt) {
+    const g = markierungGilt(m, rolle, aktuell[rolle] ?? null);
+    if (!g) {
       erledigt++;
       continue;
     }
-    offen.push({
-      rolle,
-      datum: typeof datum === "string" && /^\d{4}-\d{2}-\d{2}$/.test(datum) ? datum : null,
-      grund: typeof grund === "string" && grund.trim() ? grund.trim().slice(0, 200) : "ohne Angabe",
-    });
+    offen.push({ rolle, datum: g.datum, grund: g.grund, art: g.art, sichtbar_bis: sichtbarBisCa(g.art, g.datum) });
   }
   return { offen, erledigt };
+}
+
+/**
+ * Cockpit-Kachel „Foto neu wählen“ (Plan Fingerabdruck S5, Cursor S5-2): Orte mit geltender Markierung, davon wie viele
+ * Bilder schon ausgeblendet sind („lädt nicht mehr“), und das früheste „sichtbar bis ca.“ der übrigen.
+ */
+export function fotoCockpit(zeilen: Parameters<typeof fotoMarkierungen>[0][]): { orte: number; ausgeblendet: number; sichtbar_bis: string | null } {
+  let orte = 0;
+  let ausgeblendet = 0;
+  let sichtbarBis: string | null = null;
+  for (const z of zeilen) {
+    const offen = fotoMarkierungen(z).offen;
+    if (!offen.length) continue;
+    orte++;
+    for (const m of offen) {
+      if (m.art === LAEDT_NICHT_MEHR) ausgeblendet++;
+      else if (m.sichtbar_bis && (!sichtbarBis || m.sichtbar_bis < sichtbarBis)) sichtbarBis = m.sichtbar_bis;
+    }
+  }
+  return { orte, ausgeblendet, sichtbar_bis: sichtbarBis };
+}
+
+/** Hinweis der Kachel „Foto neu wählen“: ausgeblendete Bilder und frühestes Ende der Übergangsfrist. */
+export function fotoCockpitHinweis(f: { ausgeblendet: number; sichtbar_bis: string | null }): string {
+  const teile = [
+    f.ausgeblendet ? `${f.ausgeblendet} ${f.ausgeblendet === 1 ? "Bild" : "Bilder"} ausgeblendet (lädt nicht mehr)` : "",
+    f.sichtbar_bis ? `übrige sichtbar bis ca. ${f.sichtbar_bis.split("-").reverse().join(".")}` : "",
+  ].filter(Boolean);
+  return teile.length ? teile.join(" · ") : "Foto-Job fand das gewählte Bild nicht sicher wieder";
 }
 
 // ── Instagram-Handles (Plan docs/plan-orte-instagram-2026-12-16.md, 4.4) ─────────────────────────────────────────────

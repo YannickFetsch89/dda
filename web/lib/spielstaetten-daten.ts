@@ -5,7 +5,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { heuteBerlin } from "./datum";
 import { indexierbar, profil } from "./spielstaetten";
-import { mitSpalten, normalisieren as eventNormalisieren } from "./daten";
+import { mitSpalten, normalisieren as eventNormalisieren, POOL_GETEILT } from "./daten";
 import { istSichtbarerClub } from "./clubs";
 import { MIN_QUALITAETS_SCORE, normalisieren, SPALTEN_MIT_EXTRAS, type Zeile, ORTE_CACHE_TAG } from "./orte";
 import { leseClient } from "./supabase-server";
@@ -279,26 +279,49 @@ export function sichtbarerPfad(o: DddOrt): string | null {
  * Kommende Events je ort_id (für Sitemap und Indexierungsregel, Plan 3.1/3.11). `fehler` → leere Zählung, nur kurz
  * gecacht; die Sitemap lässt Ortsseiten dann weg statt sie falsch zu melden.
  */
+/**
+ * Kommende Events je Ort zählen (ohne Cache, exportiert für die Tests). Geteilt wie der Pool (Plan Crawl-Geschwindigkeit,
+ * Etappe A4 Stufe 2, E32): L′ vor heute begonnen und läuft noch, K′ ab heute (ohne Obergrenze), beide nach `datum, id`
+ * (die Funktion zählt nur, die Reihenfolge dient dem stabilen Blättern), Versatz je Teil ab 0, höchstens 50 Seiten
+ * zusammen. Aus = ODER-Abfrage nach `id` wie vor Stufe 2. Fehler werfen.
+ */
+export async function kommendeZaehlen(
+  client: NonNullable<ReturnType<typeof leseClient>>,
+  heute: string,
+  geteilt: boolean = POOL_GETEILT,
+): Promise<Map<string, number>> {
+  const anzahl = new Map<string, number>();
+  const teile = geteilt ? (["laufend", "kommend"] as const) : (["alle"] as const);
+  let seiten = 0;
+  for (const teil of teile) {
+    for (let s = 0; seiten < 50; s++) {
+      const basis = client.from("events").select("ort_id").eq("abgelehnt", false).not("ort_id", "is", null);
+      const abfrage =
+        teil === "laufend" ? basis.lt("datum", heute).gte("datum_bis", heute).order("datum", { ascending: true }).order("id", { ascending: true })
+        : teil === "kommend" ? basis.gte("datum", heute).order("datum", { ascending: true }).order("id", { ascending: true })
+        : basis.or(`datum.gte.${heute},datum_bis.gte.${heute}`).order("id", { ascending: true });
+      const { data, error } = await abfrage.range(s * SEITE, (s + 1) * SEITE - 1);
+      if (error) throw new Error(error.message);
+      seiten += 1;
+      for (const z of (data ?? []) as { ort_id: string }[]) anzahl.set(z.ort_id, (anzahl.get(z.ort_id) ?? 0) + 1);
+      if (!data || data.length < SEITE) break;
+    }
+  }
+  return anzahl;
+}
+
 export async function kommendeJeOrt(): Promise<{ anzahl: Map<string, number>; fehler: boolean }> {
   "use cache";
   cacheTag(ORTE_CACHE_TAG); // Admin-Bereich leert ihn nach Änderungen an Orten (Plan Admin-Dashboard 4.7)
   const heute = heuteBerlin();
   const client = leseClient();
-  const anzahl = new Map<string, number>();
   if (!client) {
     cacheLife(KURZ);
-    return { anzahl, fehler: true };
+    return { anzahl: new Map(), fehler: true };
   }
+  let anzahl: Map<string, number>;
   try {
-    for (let s = 0; s < 50; s++) {
-      const { data, error } = await client
-        .from("events").select("ort_id").eq("abgelehnt", false).not("ort_id", "is", null)
-        .or(`datum.gte.${heute},datum_bis.gte.${heute}`).order("id", { ascending: true })
-        .range(s * SEITE, (s + 1) * SEITE - 1);
-      if (error) throw new Error(error.message);
-      for (const z of (data ?? []) as { ort_id: string }[]) anzahl.set(z.ort_id, (anzahl.get(z.ort_id) ?? 0) + 1);
-      if (!data || data.length < SEITE) break;
-    }
+    anzahl = await kommendeZaehlen(client, heute);
   } catch (err) {
     console.error(`Zählung kommender Events je Ort fehlgeschlagen: ${err instanceof Error ? err.message : err}`);
     cacheLife(KURZ);
