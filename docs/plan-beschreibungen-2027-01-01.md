@@ -15,7 +15,7 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
 „freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
 (Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Plan vom
-Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 gebaut, Cursor „pushfähig: ja“, SQL ausgeführt (Abschnitt 8).** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); weiter mit Schritt 1.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -465,7 +465,7 @@ Offen oder neu sind die folgenden, eingearbeitet als „Fassung 4“:
 
 ## 8. Umsetzung
 
-### Schritt 0 – Cockpit-Kachel (gebaut 01.01.2027, Cursor „pushfähig: ja“, SQL ausgeführt)
+### Schritt 0 – Cockpit-Kachel (live 01.01.2027, Deploy 53185759762)
 
 - **SQL** `database/beschreibung_zahlen_2027-01-01.sql`:
   - Spalte `events.beschreibung_vorjahr` (boolean, not null, Standard false);
@@ -526,3 +526,5 @@ Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde
 - 01.01.2027: Auftraggeber gibt den Plan frei („Ja, Schritt 0“). Schritt 0 gebaut (Abschnitt 8), Cursor-Prüfung offen.
 - 01.01.2027: Cursor-Prüfung Schritt 0 `docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md` „pushfähig: ja“;
   SQL `database/beschreibung_zahlen_2027-01-01.sql` vom Auftraggeber ausgeführt, Kontrollblock 3 × „ok“.
+- 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
+  Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.
