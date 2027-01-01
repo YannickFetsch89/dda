@@ -798,3 +798,5 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
     Dazu ein Test.
   - **N4-2:** Den Rest im Spielplatz-Handoff (alter Job-Ausschluss, „--namen-erneuern wiederholen“) habe ich
     umgestellt.
+- 01.01.2027: **S4 live** (Push e54a16c0 mit dem Hauptstand, Deploy 13:00 UTC erfolgreich). Der nächste geplante Lauf
+  um 04:30 UTC ist der neue tägliche Job. Offen: ersten Schreiblauf von Hand starten und den Bericht prüfen; danach S6.
