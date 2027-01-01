@@ -65,6 +65,9 @@ geht vor).
   `silvester-in-duesseldorf-2026` auf `silvester-in-duesseldorf` umstellen, mit Weiterleitung – **entschieden: Anfang
   Januar 2027** (Auftraggeber 29.12.); Jahreszahl hochzählen verworfen.
 
+- 01.01.2027: **Titelgeschichte** = neuester gültiger Beitrag außer Wochenvorschau (Monats-Tipps zählen, abgelaufenes
+  `gueltig_bis` schließt jede Rubrik aus; Plan Redaktion Anhang J). Damit sind die Januar-Tipps statt Silvester oben.
+
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
 2. **Auftraggeber:** `database/magazin_aufmacher_wochenvorschau_2026-12-10.sql` im SQL-Editor ausführen (setzt `…6ba4`

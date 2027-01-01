@@ -1186,3 +1186,19 @@ E10). Der Auftraggeber will sie als Regel aufnehmen und bei den jeweils relevant
   wird so gewählt, dass die alte Adresse nie ins Leere führt. Die Pfad-Prüfung im Proxy kennt nur vorhandene Slugs, das
   ist dabei zu berücksichtigen. Titel und Inhalt bleiben bis zur Saison 2027 unverändert.
 - **Weihnachtsmarkt-Guide und -Beitrag:** Sie erfüllen die Regel schon. Ihre Adressen haben keine Jahreszahl.
+
+## Anhang J: Nachtrag vom 01.01.2027 – Auswahl der Titelgeschichte
+
+Anlass: Der Auftraggeber hat am 01.01.2027 gemeldet, dass nach Silvester weiter der Silvester-Beitrag Titelgeschichte
+der Magazin-Übersicht war. Gewünscht ist, dass die Monats-Tipps „Top-Events im Januar 2027“ hervorgehoben werden.
+- **Bisher:** Titelgeschichte war der neueste aktuelle Beitrag außerhalb von Wochenvorschau und Monats-Tipps. Als
+  abgelaufen galt nur die Rubrik Saison. Silvester (Rubrik Nachtleben, `gueltig_bis` 01.01.) blieb deshalb
+  Titelgeschichte, bis ein neuerer Beitrag außerhalb der laufenden Rubriken erschien.
+- **Neu (`titelgeschichte` in `web/lib/magazin-uebersicht.ts`):**
+  - Titelgeschichte ist der neueste noch gültige Beitrag außer der Wochenvorschau. Monats-Tipps zählen jetzt mit.
+  - Ein abgelaufenes `gueltig_bis` schließt einen Beitrag jeder Rubrik als Titelgeschichte aus.
+  - Die Wochenvorschau bleibt Lückenfüller.
+  - Liste, Rubrikseiten, Sitemap und Indexierung ändern sich nicht. Silvester bleibt auffindbar (Anhang I).
+- **Folge:** Ein längeres Stück, das nach dem Monatsersten erscheint, wird wieder Titelgeschichte. Erscheint es vor
+  dem Monatsersten, lösen es am 1. die neuen Monats-Tipps ab. Tests in `web/tests/magazin.test.ts`
+  („Titelgeschichte: Monats-Tipps zählen …“).
