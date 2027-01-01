@@ -2758,3 +2758,16 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-
   (b) generischer Plan ebenfalls `idx_events_datum` mit `datum <= $2`, ODER nur als Filter. (c) `kommendeJeOrt`:
   `Index Scan using events_pkey`, erste Seite 1.000 / 3.797 verworfen, 63 ms. Bestätigt die Ursache; weiter mit der
   Index-Datei.
+- **01.01.2027 – Index angelegt, Prüfskript nachher** (Auftraggeber): Kontrollblock alle „ok“, `events_datum_bis_idx`
+  16 kB (nur 85 Zeilen mit `datum_bis >= heute`), ANALYZE 12:04. Kontrollzeile „anon“ / „false“. Ergebnis:
+  **Stufe 1 nicht abgenommen.** (a) offset 0 und (b) generischer Plan unverändert `Index Scan using idx_events_datum`,
+  10.373 gelesen / 9.370 verworfen (jetzt 106 ms, weil warm – derselbe Plan, dieselben Puffer; die 1.560 ms vorher waren
+  der erste Lauf). (a) offset 2000 nutzt jetzt `BitmapOr` (`idx_events_datum` + `events_datum_bis_idx`), 2.988 gelesen,
+  56 ms (vorher 12.688, 150 ms); Sortierung läuft dabei auf die Platte (3,6 MB, breite Zeilen). (c) unverändert
+  `events_pkey`, 16 ms. Ursache: Bei `limit 1000` hält der Planer den geordneten Scan für billiger, weil er annimmt, die
+  Treffer seien gleichmäßig über `datum` verteilt – sie liegen aber alle am Ende. Das ODER verhindert eine untere Grenze
+  im Index. Nach E28/BE5 ist Stufe 2 dran. Vorschlag statt Spalte `datum_ende`: **Abfrage teilen** – (1) laufende
+  `datum < heute and datum_bis >= heute` (heute 85 Zeilen, über den neuen Index), (2) kommende `datum >= heute and
+  datum <= bis`, beide `order by datum, id`, (1) vor (2) aneinandergehängt. Die Mengen sind disjunkt und ergeben genau
+  den heutigen Pool in der heutigen Reihenfolge (alle laufenden haben `datum < heute`). Kein Schema-Eingriff, der Index
+  bleibt (wird gebraucht). Wartet auf Freigabe.
