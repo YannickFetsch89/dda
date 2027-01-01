@@ -13,8 +13,8 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 > haben, wie viele events ohne beschreibung sind“
 
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
-„freigabefähig: nein“ mit fünf offenen bzw. neuen Befunden, eingearbeitet als Fassung 3 (Abschnitt 7). Zweite
-Nachprüfung offen; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+„freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
+(Abschnitt 7). Dritte Nachprüfung offen; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
