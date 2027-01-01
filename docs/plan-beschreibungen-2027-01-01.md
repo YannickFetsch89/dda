@@ -14,7 +14,8 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
 „freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
-(Abschnitt 7). Dritte Nachprüfung offen; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+(Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Freigabe durch
+den Auftraggeber offen.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -474,3 +475,6 @@ Offen oder neu sind die folgenden, eingearbeitet als „Fassung 4“:
   (Abschnitt 7, „Nachprüfung und Fassung 3“).
 - 01.01.2027: Zweite Cursor-Nachprüfung „freigabefähig: nein“ (Befunde 14–17); Fassung 4 arbeitet sie ein
   (Abschnitt 7, „Zweite Nachprüfung und Fassung 4“).
+- 01.01.2027: Dritte Cursor-Nachprüfung „freigabefähig: ja“. Befunde 14–17 geschlossen; Befund 18 (niedrig): ein kurzer
+  übernommener Satz mit höchstens 3 anderen Wörtern neben einer echten Namensliste kann bestehen, etwa „Es spielen Anna
+  Schmidt und Peter Wolf.“ Das ist das in E2, Fassung 4, benannte Restrisiko, es bleibt so.

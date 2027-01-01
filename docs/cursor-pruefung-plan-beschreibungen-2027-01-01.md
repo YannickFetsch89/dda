@@ -230,3 +230,62 @@ Weitere Schreibwege ändern den Sternchen-Stand nicht neu. Die Kategorisierung s
 - Befunde 6/13: Die Schreibwege, die `**` setzen oder aus Meldetexten übernehmen können, stehen in der Liste. Leere Kategorisierung, Dublettenübernahme und Rückgängig setzen keine neuen Sternchen.
 
 freigabefähig: nein
+
+## Dritte Nachprüfung
+
+Geprüft am 01.01.2027 auf `claude/fork-scraper-6874a2`, Commits `f393b72c` und `4df9f29d`, gegen die Befunde 14–17 der zweiten Nachprüfung und Fassung 4 des Plans (`docs/plan-beschreibungen-2027-01-01.md`, Abschnitt 7, „Zweite Nachprüfung und Fassung 4“). Kein Code geändert. Tests, SQL, Pipeline und Datenbank habe ich nicht ausgeführt.
+
+**Ergebnis:** Befunde 14, 15, 16 und 17 sind geschlossen. Ein kurzer übernommener Satz mit höchstens 3 anderen Wörtern bleibt als niedriges Restrisiko. freigabefähig: ja.
+
+### Befund 14 ist für die Sätze der drei Prüfungen geschlossen
+
+Fassung 4 lässt eine Folge mit Namensliste nur zu, wenn außer den Listenwörtern höchstens 3 weitere Wörter aus der Quelle übernommen sind. Sonst zählt die ganze Folge gegen die Grenze 7 (`pipeline/beschreibung_quellen.py:310`). Ein `namen`-Eintrag zählt nur, wenn er wörtlich im Quelltext steht und keines seiner Wörter auf der festen Liste allgemeiner Wörter steht.
+
+| Satz | Ergebnis nach Fassung 4 |
+|---|---|
+| „Die Ausstellung zeigt Werke internationaler Künstler im Ehrenhof“ | keine Liste, 9 Wörter, verworfen |
+| „Die Schau zeigt Malerei, Skulptur und Fotografie im Erdgeschoss.“ | Einträge aus je einem Wort, verworfen |
+| „Bald beginnt die Öffentliche Führung durch das Atelier.“ | keine Liste, verworfen; „Führung“ steht auf der allgemeinen Liste |
+| „Große Ausstellung, Öffentliche Führung“ in einem Satz | „Ausstellung“ und „Führung“ sind allgemeine Wörter, verworfen |
+| „mit Bernhard Bettermann, Nina Petri, Andreas Petri, Friederike Linke“, alle vier in `namen` | 1 anderes Wort, besteht |
+| dieselbe Liste, ein Name fehlt in `namen` | verworfen |
+| „Heute Abend spielen Anna Schmidt, Peter Wolf im Hof.“ | 5 andere Wörter, verworfen |
+| „Mit Bernhard Bettermann und Nina Petri beginnt der Abend im Foyer.“ | 6 andere Wörter, verworfen |
+
+Die Sätze aller drei Prüfungen sind damit verworfen oder, bei der Besetzungsliste, so gewollt bestanden.
+
+Ein kürzerer übernommener Satz kann die 3-Wörter-Grenze noch bestehen. „Es spielen Anna Schmidt und Peter Wolf.“ hat außer den Namen die Wörter „Es“ und „spielen“. Stehen beide Namen in `namen` und im Quelltext, bleibt die Folge unter der Ausnahme. Der Plan nennt das Restrisiko eine Aufzählung und nimmt es in Kauf. Der Satz ist kurz, aber ein Satz. Siehe Befund 18.
+
+Die 40-%-Grenze bleibt. Ein kurzer Text, der fast nur aus der Besetzungsliste besteht, wird weiter verworfen.
+
+### Befund 16 ist geschlossen
+
+`namen` wird nicht mehr blind übernommen. Der Eintrag muss wörtlich im Quelltext stehen. Allgemeine Wörter wie Führung, Ausstellung, Konzert, Lesung, Workshop, Vortrag, Kurs, Markt, Party, Abend, Programm und Bühne nehmen den Eintrag aus der Ausnahme. Eine falsche KI-Angabe kann danach nur noch eine Folge aus mindestens zwei Einträgen zu 2–4 großgeschriebenen Wörtern und höchstens 3 weiteren Wörtern öffnen. Das restliche Risiko steht in Befund 18.
+
+### Befund 15 ist geschlossen
+
+„Eigene Event-Seite“ gilt, wenn `rang_gespeichert(quelle_name, quelle_url)` höchstens 2 ist, `quelle_url` gesetzt ist und der Pfad keine Sammelseite nach `sammel_pfade` ist. Rang 1 ist Haus, Rang 2 Ticketverkauf (`pipeline/quellen_rang.py:29–30`, `:166–170`). Dieselbe Grenze nutzt die Fern-Auswahl schon (`pipeline/beschreibung_quellen.py:650`). Rausgegangen ist Rang 5, auch an der URL erkannt (`pipeline/quellen_rang.py:152–153`, `:168–169`). Unbekannte gespeicherte Namen haben Rang 3 (`:149`, `:170`) und damit keine eigene Seite. `sammel_pfade` markiert Pfade mit verschiedenen Titeln und Pfade, die auf `/` enden (`pipeline/beschreibung_quellen.py:595`). Die Savoy-Startseite endet so (`scraper/tier2/savoy_theater.py:133`). `url_ist_eigen` gilt für E6 bewusst nicht.
+
+Ein Rausgegangen-Termin hat damit keine eigene Seite und fällt unter (b). Übertragen wird nur von einer Serienseite, auf die mindestens zwei Geschwister mit eigener Seite zeigen und kein Geschwister mit eigener Seite auf eine andere. Hat jeder Haustermin seine eigene Seite, wie beim „Jazzfrühschoppen“, wird nichts übertragen. Die Übertragung auf ein anderes Programm bleibt damit gesperrt. Die Tests nennen Rausgegangen ohne eigene Seite, Haus auf Sammelseite und Haus mit Stückseite.
+
+### Befund 17 ist geschlossen
+
+`quellen_nachziehen` baut die Änderung mit `_anreicherungs_update_bauen` (`pipeline/quellen_nachziehen.py:156`, `database/client.py:267`). Fassung 4 entfernt `**` dort mit derselben Funktion wie `client.py` und verlangt einen Test. Die übrigen Schreibwege waren in der zweiten Nachprüfung schon eingeordnet: Scraper über `events_speichern`, `beschreibung_quellen.py` und F1, Redaktion, Meldungen, leere Kategorisierung, Dublettenübernahme und Rückgängig. Mit dem Handweg sind die Schreibwege für `events.beschreibung` abgedeckt.
+
+### Befund 12, Hinweis zum Schaltjahr
+
+Fassung 4 begrenzt den Tag in TypeScript auf den letzten Tag des Zielmonats und prüft 2028-02-29 → 2030-02-28 sowie 2027-01-01 → 2029-01-01. Das schließt die Falle von `setUTCFullYear`.
+
+### Neuer Befund
+
+### Niedrig
+
+**18. E2 lässt einen kurzen übernommenen Satz mit höchstens 3 anderen Wörtern zu.** „Es spielen Anna Schmidt und Peter Wolf.“ besteht, wenn beide Namen in `namen` und im Quelltext stehen. Die Sätze der drei Prüfungen bestehen nicht. Der Plan nimmt Folgen mit höchstens 3 weiteren Wörtern in Kauf.
+
+### Antworten auf die Nachprüffragen
+
+- Befund 14/16: Die Sätze aller drei Prüfungen werden verworfen oder bestehen nur als Besetzungsliste. Ein übernommener Satz mit höchstens 3 anderen Wörtern neben der Namensliste kann noch bestehen (Befund 18). Eintrag im Quelltext und die Liste allgemeiner Wörter schließen die falsche Namensfolge aus den früheren Prüfungen.
+- Befund 15: „Eigene Event-Seite“ ist über Rang 1–2, gesetzte `quelle_url` und `sammel_pfade` eindeutig. Rausgegangen hat keine eigene Seite. (b) überträgt nur von einer gemeinsamen Serienseite und nicht bei Seite je Termin.
+- Befund 17: Mit `quellen_nachziehen` sind die Schreibwege für `events.beschreibung` abgedeckt.
+
+freigabefähig: ja
