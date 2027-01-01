@@ -1,6 +1,6 @@
 # Teilplan: Sammelabschnitte für wiederkehrende Touren (Search-Console-Plan, Schritt 6a)
 
-**Stand:** 01.01.2027, Entwurf zur Freigabe. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
+**Stand:** 01.01.2027, vom Auftraggeber freigegeben (S1–S5 wie vorgeschlagen), Cursor-Prüfung des Plans steht aus. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
 E8, F4 Variante A). Gebaut wird erst nach Freigabe durch den Auftraggeber und nach der Cursor-Prüfung.
 
 ## 1. Anlass
@@ -99,7 +99,7 @@ als ältester Stadtteil, erfundener Fall „Die Stadt ohne Spuren“, Kö-Krimin
 Kneipen-Kult-Tour, Flingern/Carlsplatz/Little Tokyo). Nicht belegt und deshalb weggelassen: Dauer, Teilnehmerzahl,
 Sprache.
 
-## 5. Entscheidungen zur Freigabe
+## 5. Entscheidungen (freigegeben 01.01.2027, alle wie vorgeschlagen)
 
 - **S1 – Position:** die Abschnitte **vor** der langen Liste (Vorschlag, wie im Mockup) oder **danach**. Davor sehen
   Besucher und Google das Thema sofort. Die Liste rutscht auf dem Handy dafür um etwa vier Bildschirmhöhen nach unten.
@@ -137,3 +137,32 @@ Biergeschichten …“, „Die Kö: etwas andere Stadtführung …“). Das geh�
 ## Historie
 
 - 01.01.2027: Entwurf mit Bestand, Mockups und Textentwürfen (Fork Reihen-JSON-LD).
+- 01.01.2027: Vom Auftraggeber freigegeben: S1 vor der Liste, S2 vier Formate, S3 vier Zeilen mit höchstens einer je
+  Tour, S4 Rückverweis ja, S5 Texte wie Abschnitt 4. Nächster Schritt: Cursor-Prüfung des Plans (Anhang A).
+
+## Anhang A – Prüfauftrag für Cursor (Plan)
+
+```
+Prüfe im Repo YannickFetsch89/dda (Worktree wizardly-panini-3df358, Branch claude/reihen-jsonld, nur lokal) den
+Teilplan docs/plan-sammelabschnitte-2027-01-01.md (Schritt 6a aus docs/plan-search-console-befunde-2026-12-29.md,
+Befund 5, E8/F4) samt Mockups docs/mockups/sammelabschnitte-kategorie.html und -eventseite.html. Nur lesen, nichts
+ändern. Bericht: docs/cursor-pruefung-sammelabschnitte-plan-2027-01-01.md. Antworte auf Deutsch, Befunde nach Schwere
+(hoch/mittel/niedrig), am Ende „baufähig: ja/nein“.
+
+Prüffragen:
+1. Stimmen die Zahlen in Abschnitt 2 mit der Datenbank (Kategorie stadtfuehrung, kommende Termine, abgelehnt=false)?
+   Treffen die Titelmuster alle gemeinten Touren und keine falschen (z. B. „Krimi“ in Lesungen, die als Stadtführung
+   eingeordnet sind; „Genuss“ oder „Food“ in anderen Führungen; Nachtwächter in Kaiserswerth)?
+2. Sind die Textentwürfe (Abschnitt 4) durch die Beschreibungen der Anbieter gedeckt, nichts erfunden, Tonfall wie die
+   übrige Website (du, locker, kein Clickbait)?
+3. Passt der Entwurf zum Bestand von web/app/kategorie/[slug]/page.tsx (Liste, Feinfilter, Reihen-Chips, JSON-LD,
+   noindex-Regel) und zur Eventseite (reihen-link)? Entstehen doppelte Inhalte oder Konflikte mit der Reihenseite
+   /reihe/<slug> (gleiche Suchanfrage, zwei Seiten)? Ist die Regel „Link auf die Reihe, wenn sie die Hälfte der
+   Termine stellt“ sinnvoll?
+4. Faktenzeile und Terminauswahl (Abschnitt 3.1): Sind die Regeln eindeutig und testbar (20-%-Regel für Treffpunkte,
+   „ab“-Preis bei Preistexten wie „12,00 €“ oder „keine Preisangabe“, Uhrzeiten 00:00, höchstens ein Termin je Tour)?
+5. Cache und Last: nur der geladene Pool, keine neue Abfrage, Schalter SAMMELABSCHNITTE_AKTIV, Rückweg – vollständig?
+   Berührt der Plan den Crawl-Plan (Etappe A4/A5, Seitenspeicher der Eventseiten)?
+6. Mockups: Stil, mobile Darstellung, Barrierefreiheit (Überschriften-Reihenfolge h1 → h2, Sprunglinks, Anker mit
+   scroll-margin unter der klebenden Leiste).
+```
