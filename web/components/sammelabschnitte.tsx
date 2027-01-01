@@ -4,7 +4,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { Icon, ListenZeile } from "./karten";
-import { tagKurz } from "@/lib/datum";
+import { DAUER_HINWEIS, istDauerangebot, tagKurz } from "@/lib/datum";
 import type { SammelAbschnitt } from "@/lib/sammelabschnitte";
 
 export function SammelAbschnitte({ abschnitte }: { abschnitte: SammelAbschnitt[] }) {
@@ -45,7 +45,7 @@ export function SammelAbschnitte({ abschnitte }: { abschnitte: SammelAbschnitt[]
           </p>
           <div className="reihe__termine">
             {a.zeilen.map((e) => (
-              <ListenZeile key={e.id} e={e} zeit={tagKurz(e.datum)} />
+              <ListenZeile key={e.id} e={e} zeit={istDauerangebot(e) ? DAUER_HINWEIS : tagKurz(e.datum)} />
             ))}
           </div>
           {a.links.length > 0 && (

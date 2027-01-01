@@ -106,6 +106,22 @@ describe("R2–R5 – Abschnitt", () => {
     expect(a.zeilen.map((z) => z.titel)).toEqual(["KI Krimitour", "Krimi-Rallye", "True Crime Kö", "Die Krimitour Düsseldorf"]);
     expect(a.links).toEqual([{ slug: "krimitour", name: "Die Krimitour Düsseldorf" }]);
   });
+  it("R4: Dauerangebote („jederzeit“) stehen hinter den Terminen und zählen als ein Eintrag", () => {
+    const dauer = { uhrzeit: null, uhrzeit_hinweis: "jederzeit", datum_bis: "2027-01-20" };
+    const e = [
+      tour("True Crime Kö", "2026-12-20", dauer),
+      tour("KI Krimitour", "2026-12-28", dauer),
+      tour("Krimi Flingern", "2027-01-09"),
+      tour("Die Krimitour Düsseldorf", "2027-01-05", reihe("krimitour")),
+      tour("Die Krimitour Düsseldorf", "2027-01-06", reihe("krimitour")),
+    ];
+    const a = abschnittBauen(f("krimitour"), e);
+    expect(a.anzahl).toBe(5);
+    expect(a.zeilen.map((z) => z.titel)).toEqual(["Die Krimitour Düsseldorf", "Krimi Flingern", "KI Krimitour", "True Crime Kö"]);
+    const html = renderToStaticMarkup(<SammelAbschnitte abschnitte={[a]} />);
+    expect(html).toContain('<span class="zeile__zeit">jederzeit</span>');
+    expect(html).not.toContain("20.12.");
+  });
   it("R4: Gleichstand nach Datum, dann Uhrzeit, dann Titel", () => {
     const e = [
       tour("B-Tour", "2027-01-03", { uhrzeit: "19:00" }),

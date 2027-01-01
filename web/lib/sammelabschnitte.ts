@@ -3,6 +3,7 @@
 // Reine Funktionen: Zuordnung über den Titel, Faktenzeile (R1–R3), Terminzeilen (R4), Links auf die Reihen (R5).
 // Grundlage ist immer der 60-Tage-Pool (pool.events, gebündelt wie die Liste), nie der Fernpool.
 import { istKostenlos } from "./ableitungen";
+import { istDauerangebot } from "./datum";
 import type { DddEvent, EventPool } from "./typen";
 
 export interface SammelFormat {
@@ -117,7 +118,12 @@ export function preisText(p: SammelPreis): string | null {
   return p.kostenlos ? "kostenlos" : null;
 }
 
+// Termine nach Datum, Uhrzeit, Titel; Dauerangebote („jederzeit“, Plan Dauerangebote) dahinter wie auf der
+// Kategorieseite und untereinander nach Titel – ihr Beginn liegt in der Vergangenheit und sagt nichts über den Termin
 function zeitVergleich(a: DddEvent, b: DddEvent): number {
+  const dauer = Number(istDauerangebot(a)) - Number(istDauerangebot(b));
+  if (dauer) return dauer;
+  if (istDauerangebot(a)) return a.titel.localeCompare(b.titel);
   return a.datum.localeCompare(b.datum) || (a.uhrzeit ?? "99").localeCompare(b.uhrzeit ?? "99") || a.titel.localeCompare(b.titel);
 }
 

@@ -276,6 +276,14 @@ Biergeschichten …“, „Die Kö: etwas andere Stadtführung …“). Das geh�
   - **SC1:** „Nicht vorbei“ war als Startdatum ab heute umgesetzt. Jetzt gilt `(datum_bis ?? datum) >= heute` wie bei
     `istAbgelaufen`, mit Test.
   - Am 01.01. ändert das nichts an der Seite: Der einzige laufende Eintrag trifft kein Muster.
+- 01.01.2027: **Vor dem Deploy main hereingeholt.** Neu dort ist der Plan Dauerangebote (`docs/plan-dauerangebote-2027-01-01.md`):
+  - Jederzeit machbare Rausgegangen-Touren werden zu einer Zeile mit Laufzeit und dem Hinweis „jederzeit“
+    (`istDauerangebot`).
+  - Der Beginn dieser Zeilen liegt in der Vergangenheit.
+  - Anpassung in R4: Dauerangebote zählen als ein Eintrag und stehen hinter den Terminen. Untereinander sind sie nach
+    Titel sortiert. Die Terminzeile zeigt „jederzeit“ statt eines Datums. Dazu ein Test.
+  - Ohne SC1 wären sie ganz weggefallen.
+  - Der Konflikt in `lib/schalter.ts` war nur ein Nebeneinander neuer Schalter.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
