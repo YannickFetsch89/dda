@@ -12,7 +12,7 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 > Ergänzung 01.01.2027: „ich will außerdem auch auf der Startseite des Admins (Cockpit) eine kachel in der übersicbt
 > haben, wie viele events ohne beschreibung sind“
 
-Status: **Entwurf, wartet auf Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Status: **F1–F3 entschieden (01.01.2027), Plan geht in die Cursor-Prüfung; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -126,7 +126,10 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   wie bei „Events ohne Bild (7 Tage)“: „Events ohne Beschreibung (7 Tage)“, gelb ab 1. Die Kachel zeigt den
   Fortschritt dieses Plans und kommt deshalb als erster Schritt.
 
-## 3. Fragen an dich (F = brauche deine Antwort)
+## 3. Fragen an den Auftraggeber (entschieden 01.01.2027: „Ja, wie empfohlen“)
+
+Entschieden: **F1 a** (nur Fett nachtragen), **F2 ja** (Vorjahrestexte ohne Daten), **F3 ja** (zuerst Savoy und FLiN).
+
 
 - **F1 – Fett für die vorhandenen ≈ 3.000 Texte?**
   - Vorschlag a: **Nur Fett nachtragen.** Die KI bekommt den fertigen Text und setzt nur `**`. Der Code prüft, dass der
@@ -200,3 +203,4 @@ Bericht nach docs/cursor-pruefung-plan-beschreibungen-2027-01-01.md, Befunde mit
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
   Probeläufen (Haiku, nichts geschrieben).
 - 01.01.2027: Ergänzung des Auftraggebers: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
+- 01.01.2027: Auftraggeber entscheidet F1 a, F2 ja, F3 ja (wie empfohlen).

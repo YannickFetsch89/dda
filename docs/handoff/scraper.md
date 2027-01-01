@@ -156,7 +156,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 - **01.01.2027: Plan Beschreibungen** (`docs/plan-beschreibungen-2027-01-01.md`, Entwurf, wartet auf Freigabe): 41 %
   der sichtbaren Termine ohne Text; Ursachen U1–U7 (duesseldorf.de fälschlich gesperrt, Namenslisten als Übernahme,
   Vorjahrestexte, Sammelseiten, nie wiederholte Suche, 60-Tage-Fenster, Reihen nur je Quelle), dazu Fettschrift.
-  Fragen F1–F3 an den Auftraggeber. Ergänzung: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
+  F1 a, F2 ja, F3 ja entschieden; Cursor-Prüfung des Plans offen. Ergänzung: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
    **01.01.2027 Dauerangebote Schritte 1–3 live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, aa28357, Cursor
    „pushfähig: ja“): Rausgegangen „00:00“ = keine Uhrzeit (außer Musik/Nightlife), jederzeit machbare Touren als eine
    Dauerzeile („jederzeit“, Ende offen, +14 Tage je Sichtung; `pipeline/dauerangebote.py`, `database/client._dauerangebot_speichern`),
