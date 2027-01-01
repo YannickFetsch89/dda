@@ -1211,8 +1211,9 @@ der Abnahme beziehen sich auf diese Zählungen (E36).
   ODER-Abfrage in Pool und `kommendeJeOrt`. Rückweg: Schalter aus + Deploy, oder Commit zurücknehmen.
 - **E35 Prüfung vor dem Bau:** Die Pläne der Teile lassen sich prüfen, bevor Code entsteht. Eigenes, nur lesendes
   Prüfskript `database/pool_teilung_pruefung_2027-01-01.sql` nach dem Muster von Abschnitt 11 Schritt 2 (`do`-Block als
-  `anon`, Ausgabe über eine Einstellung der Verbindung). Erste Zeile: Rolle, `ist_admin()`, heute, bis und die
-  Zählungen Z_L, Z_bis, Z_K, Z_ab (als `anon` gezählt). Jede Abfrage mit denselben Spalten, dem Reihen-Join (nur Pool),
+  `anon`, Ausgabe über eine Einstellung der Verbindung). Erste Zeile: Rolle, `ist_admin()`, `plan_cache_mode`, heute,
+  bis, die Zählungen Z_L, Z_bis, Z_K, Z_ab (als `anon` gezählt), Rolle der Sternzählungen und Eigentümer von
+  `public.events`, die Sternzahlen Z_bis\*, Z_K\*, Z_ab\* und die Grenzen +10 % (AL2). Jede Abfrage mit denselben Spalten, dem Reihen-Join (nur Pool),
   `abgelehnt = false` und `order by datum, id` wie die Website:
   - (a) Teil L fest: `datum < heute and datum_bis >= heute`, `limit 1000 offset 0`;
   - (b) Teil K fest: `datum >= heute and datum <= bis`, `offset 0` und `offset 2000`;
@@ -1256,8 +1257,8 @@ der Abnahme beziehen sich auf diese Zählungen (E36).
    `pg_stat_statements` (neue Abfragetexte bekommen eigene Einträge).
 
 **Abnahme:**
-- Prüfskript: erste Zeile „anon“ / „false“ mit den Zählungen und `plan_cache_mode`; davor die Rolle der Sternzählungen
-  und der Eigentümer von `public.events` – beide müssen gleich sein (im Editor `postgres`), sonst zählen die
+- Prüfskript: erste Zeile „anon“ / „false“ mit den Zählungen und `plan_cache_mode`; in derselben Zeile die Rolle der
+  Sternzählungen und der Eigentümer von `public.events` (AL1) – beide müssen gleich sein (im Editor `postgres`), sonst zählen die
   Sternzahlen nicht (AK2). Für alle **festen** Pläne und
   den **Echt-Test (e)** gilt (die generischen Pläne (c)/(d) nur zur Info, E36):
   **kein Zugriff auf `events`, der Zeilen mit `datum < heute` außerhalb von Z_bis liest** – also kein `Seq Scan`, kein
@@ -3062,3 +3063,5 @@ Befund AK1–AK3, neue als AL1, ….)
   „ausführbar: nein“ nur wegen AK1) eingearbeitet: AK1 Zeilengrenzen gelten für den zweiten festen Lauf und (e), nur
   (c)/(d) zur Info; AK2 Kontrollzeile nennt die Rolle der Sternzählungen und den Eigentümer von `events`; AK3 E30 nennt
   Z_bis\* als Lesemenge des Index.
+- **01.01.2027 – Cursor-Nachprüfung Echt-Test** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-echttest-2027-01-01.md`):
+  AK1–AK3 erledigt, „ausführbar: ja“; AL1/AL2 (Wortlaut zur Kontrollzeile) eingearbeitet. Ausführung steht aus.
