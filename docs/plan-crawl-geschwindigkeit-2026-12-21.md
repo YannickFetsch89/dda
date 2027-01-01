@@ -2748,3 +2748,7 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-
   offset 0/2000, (b) generischer Plan `$1`–`$4`, (c) `kommendeJeOrt`, Ausgabe über `a4.plan`) und
   `database/events_index_datum_bis_2027-01-01.sql` (Teilindex `events_datum_bis_idx`, `lock_timeout` 5 s, `analyze`,
   Kontrollblock, Rückweg im Kopf). Cursor-Prüfung Anhang AE. Nicht ausgeführt.
+- **01.01.2027 – Cursor-Prüfung der SQL-Dateien A4** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-sql-2027-01-01.md`):
+  „ausführbar: ja“, zwei niedrige Befunde eingearbeitet: AF1 Kopf der Index-Datei verweist auf das Prüfskript und
+  enthält eine Kurzform der Prüfabfrage; AF2 Hinweis, nach Abbruch am `lock_timeout` einmal `RESET lock_timeout;`
+  auszuführen. Ausführung durch den Auftraggeber steht aus.

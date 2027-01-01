@@ -12,6 +12,15 @@
 -- Wartet die Sperre länger als 5 s auf einen offenen Schreiber, bricht die Datei ab (lock_timeout) – dann später
 -- erneut ausführen. Wiederholbar (IF NOT EXISTS). Am Website-Code ändert sich nichts.
 --
+-- Bricht die Datei am lock_timeout ab, bleibt die Einstellung auf dieser Verbindung stehen: dann einmal
+-- RESET lock_timeout; ausführen (oder einen neuen Editor-Tab nehmen), bevor anderes SQL läuft (Cursor AF2).
+--
+-- Prüfabfrage (Plan Schritt 1/2, Cursor AF1): die Pläne vorher/nachher liefert die eigene Datei
+-- database/events_index_pruefung_2027-01-01.sql. Kurzform nur für den Pool-Plan als Eigentümer (ohne RLS):
+--   EXPLAIN (ANALYZE, BUFFERS) SELECT e.id FROM public.events e
+--   WHERE e.abgelehnt = false AND (e.datum >= CURRENT_DATE OR e.datum_bis >= CURRENT_DATE)
+--     AND e.datum <= CURRENT_DATE + 60 ORDER BY e.datum, e.id LIMIT 1000;
+--
 -- Rückweg (E29): DROP INDEX IF EXISTS public.events_datum_bis_idx;
 
 SET lock_timeout = '5s';
