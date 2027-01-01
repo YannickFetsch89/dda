@@ -508,6 +508,95 @@ web/app/admin/events/liste.tsx, web/tests/admin-beschreibung-zahlen.test.ts.
 Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
 ```
 
+### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor-Prüfung offen)
+
+**Prompt für die Cursor-Prüfung von Schritt 1:**
+
+```
+Prüfe Schritt 1 des Plans docs/plan-beschreibungen-2027-01-01.md (Abschnitt 8, E1, E2 mit Fassungen 3/4, E7, F2
+Fassung 2, D2, D3) auf Branch claude/fork-scraper-6874a2. Kein Code ändern.
+Dateien: pipeline/beschreibung_quellen.py, tests/test_beschreibungen_schritt1.py, tests/test_beschreibung_quellen.py.
+- E1: Stimmt robots_regeln/robots_regeln_erlaubt mit der Google-Regel überein (Gruppen, * und $, längster Eintrag,
+  Allow bei Gleichstand, Pfad + Abfrage)? Kann eine gesperrte Adresse von duesseldorf.de durchrutschen?
+- E2: Lässt gueltige_namen/namens_stellen/_gewertete_uebernahmen einen übernommenen Satz durch, der über das
+  Restrisiko (Befund 18) hinausgeht? Fälle: Großbuchstaben in der Quelle (D3), vorangestellte Wörter beim ersten
+  Eintrag (D2), Fettschrift, ein Eintrag fehlt in namen, 40-%-Grenze.
+- F2: Wird ein Vorjahrestext nur im Veranstalter-Weg (vorjahr_erlaubt=True) freigegeben und nie mit Zeitangaben?
+  Wird beschreibung_vorjahr in beiden Schreibwegen richtig gesetzt? Fehlen Muster in vorjahr_verstoesse?
+- E7/D3: Kann das Entfernen von TT-MM-JJJJ-Segmenten und cHash zwei verschiedene Stücke zusammenlegen?
+- Nachbesserung: Bricht die Schleife richtig ab (höchstens 2 Nachbesserungen, Ergebnis der letzten Antwort)?
+Bericht nach docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
+```
+
+Alles in `pipeline/beschreibung_quellen.py`, Tests in `tests/test_beschreibungen_schritt1.py`.
+
+- **E1:**
+  - `duesseldorf.de` ist aus `GESPERRT` und aus `blocked_domains` der Websuche entfernt.
+  - `robots_regeln` liest die Regeln der Gruppe „User-agent: *“, `robots_regeln_erlaubt` prüft `*` und `$` (der
+    längste Eintrag gewinnt, bei Gleichstand Allow, geprüft werden Pfad und Abfrage).
+  - `robots_erlaubt` sperrt, wenn `urllib.robotparser` oder die eigene Prüfung dagegen ist.
+  - Die Tests nutzen die echte robots.txt von duesseldorf.de (`?tx_…`, `?cHash…`, `/typo3/` gesperrt, `/newsdetail/…`
+    und die Allow-Ausnahme unter `/typo3conf/` erlaubt).
+- **E7:** `_seiten_pfad` entfernt auch Segmente `TT-MM-JJJJ` und `TT-MM-JJJJ_HH-MM` sowie den Parameter `cHash`
+  (D3).
+- **E2, Fassungen 3/4:**
+  - `gueltige_namen` prüft die KI-Liste `namen`: wörtlich in der Quelle, 2–4 großgeschriebene Wörter (Namenszusätze
+    wie „von“ klein), kein allgemeines Wort.
+  - `namens_stellen` findet Aufzählungen aus mindestens zwei Einträgen. Jeder Eintrag muss gültig sein, sonst fällt
+    die ganze Aufzählung aus der Ausnahme.
+  - `_gewertete_uebernahmen` zählt eine übernommene Folge mit Namensliste nur mit ihren anderen Wörtern, wenn das
+    höchstens 3 sind. Sonst zählt die ganze Folge. Über 40 % Namenswörter gilt keine Ausnahme.
+  - `laengste_uebernahme` und `zu_lange_uebernahmen` nehmen `namen` als drittes Argument, ohne Argument bleibt alles
+    wie bisher.
+  - Es gibt zwei Nachbesserungen statt einer (`NACHBESSERUNGEN = 2`).
+- **F2:**
+  - Das Schema bekommt `namen` und `vorjahr`, der Prompt Punkt 4 und 5.
+  - `vorjahr_verstoesse` findet Jahreszahl, Datum, Monat, Wochentag und Zeitbezüge („Vorjahr“, „letztes/nächstes/
+    dieses Jahr“, „diesmal“, „erstmals“ …).
+  - Ein Vorjahrestext wird nur freigegeben, wenn `umschreiben(…, vorjahr_erlaubt=True)` aufgerufen wurde, also nur
+    bei Veranstalter-Stücken aus der eigenen Event-Seite, und der Text keine Zeitangabe enthält. Eine Zeitangabe löst
+    zuerst eine Nachbesserung aus.
+  - Geschrieben wird `beschreibung_vorjahr` zusammen mit jeder neuen Beschreibung. Im Rausgegangen-Weg ist es immer
+    false.
+- **Probelauf:** `--probe-veranstalter N --probe-quellen a,b` nimmt gleich viele Stücke je Quelle, auch schon
+  gesuchte, und schreibt nichts (`offene_veranstalter_events(…, auch_gesuchte=True)` nur dafür).
+
+**D2 – Einzelheiten der Namenserkennung (zu E2).**
+- Ein Eintrag besteht aus großgeschriebenen Wörtern ohne Punkt, damit „Wolf.“ am Satzende „Wolf“ bleibt.
+- Nur vor dem ersten Eintrag dürfen großgeschriebene Wörter stehen, die nicht zum Namen gehören, etwa „Regisseurin
+  Anna Schmidt, …“. Sie zählen nicht zur Liste.
+- Die Liste allgemeiner Wörter ist etwas länger als die Beispiele in Fassung 4, zum Beispiel mit „Öffentliche“,
+  „Große“, „Festival“ und „Museum“.
+- Die 40-%-Grenze bezieht sich auf alle Wörter des Texts.
+
+**D3 – Nach dem Probelauf (zu E7 und E2).**
+- Das Theater an der Kö hängt an jeden Termin eine eigene TYPO3-Prüfsumme `?cHash=…`. Die Termine wurden deshalb
+  trotz E7 einzeln gelesen. `cHash` ist jetzt ein reiner Termin-Parameter (`_NUR_TERMIN_PARAMETER`).
+- Die Kö schreibt die Besetzung in Großbuchstaben („mit HUGO EGON BALDER, …“), die KI schreibt „Hugo Egon Balder“.
+  `gueltige_namen` sucht den Namen deshalb ohne Rücksicht auf Groß- und Kleinschreibung. An der Fundstelle in der
+  Quelle müssen die Wörter aber großgeschrieben sein, Großbuchstaben erfüllen das. Kleingeschriebene Fundstellen
+  zählen nicht.
+- Beides hat Tests.
+
+**Probelauf, 01.01.2027, nichts geschrieben:** 30 Stücke aus Stadtbüchereien, Theater an der Kö, Schauspielhaus,
+Luegallee, Landestheater, VisitDüsseldorf, Kom(m)ödchen und Kunstsammlung, auch schon gesuchte.
+- **Ergebnis: 26 von 30 freigegeben.** Vorher war es 0 bei den Stadtbüchereien (gesperrt), und Kö und Schauspielhaus
+  scheiterten an der Besetzungsliste.
+- **Stadtbüchereien:** 4 von 4, die Seiten liegen unter duesseldorf.de/…/newsdetail/….
+- **Schauspielhaus:** 4 von 4, „Der Komiker“ mit 8 Namen ist jetzt freigegeben.
+- **Theater an der Kö:** 1 von 4, die drei „ERBE GUT“-Termine wegen 9 Wörtern Besetzung in Großbuchstaben. Nach D3
+  ergibt die Nachprobe 4 von 4 Stücken, „ERBE GUT“ jetzt als ein Stück mit 7 Terminen, „SCHUHE TASCHEN MÄNNER“ mit
+  25 Terminen.
+- **Luegallee:** 3 von 4. „Improtheater mit der Phönixallee“ passt nicht, weil die Seite nur Termine 2026 nennt. Die
+  KI meldet das als Vorjahr, verwirft es aber mit `passt = false`, das ist vorsichtig und richtig.
+- **Landestheater:** 4 von 4. **VisitDüsseldorf:** 4 von 4. **Kom(m)ödchen:** 4 von 4. **Kunstsammlung:** 2 von 2.
+- **Nachbesserungen:** 17 Texte brauchten eine, 4 zwei.
+- **Vorjahr:** Es kam kein freigegebener Vorjahrestext vor, die Mineralientage waren nicht in der Stichprobe.
+
+**Nebenwirkung:** `scraper/orte/clubs_profil.py` und `scraper/spielplaetze/profil.py` nutzen `_gesperrt` und
+`seite_laden` mit. Diese lokalen Werkzeuge dürfen duesseldorf.de jetzt auch lesen, robots-konform. Die Websuche
+in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im täglichen Lauf ändert das nichts.
+
 ## Historie
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
@@ -526,5 +615,6 @@ Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde
 - 01.01.2027: Auftraggeber gibt den Plan frei („Ja, Schritt 0“). Schritt 0 gebaut (Abschnitt 8), Cursor-Prüfung offen.
 - 01.01.2027: Cursor-Prüfung Schritt 0 `docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md` „pushfähig: ja“;
   SQL `database/beschreibung_zahlen_2027-01-01.sql` vom Auftraggeber ausgeführt, Kontrollblock 3 × „ok“.
+- 01.01.2027: Schritt 1 gebaut (Abschnitt 8), Probelauf 26/30 und Nachprobe Kö 4/4, Cursor-Prüfung offen.
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.

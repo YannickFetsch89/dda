@@ -37,7 +37,8 @@ class TitelTest(unittest.TestCase):
 class GesperrtTest(unittest.TestCase):
     def test_gesperrte_seiten(self):
         self.assertTrue(_gesperrt("https://rausgegangen.de/events/x"))
-        self.assertTrue(_gesperrt("https://www.duesseldorf.de/stadtbuechereien"))
+        # duesseldorf.de ist seit Plan Beschreibungen E1 frei (robots.txt prüft robots_erlaubt)
+        self.assertFalse(_gesperrt("https://www.duesseldorf.de/stadtbuechereien"))
         self.assertTrue(_gesperrt("https://m.facebook.com/events/1"))
         self.assertFalse(_gesperrt("https://www.zakk.de/programm"))
 
