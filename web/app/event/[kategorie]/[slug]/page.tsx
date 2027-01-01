@@ -14,7 +14,7 @@ import { eventEinzelnLaden, eventPoolLaden, fernPoolLaden, istFern } from "@/lib
 import { eventSeiteTag, eventTag, poolPflicht, slugTag } from "@/lib/seiten-speicher";
 import { eventStartmenge } from "@/lib/sitemap-gruppen";
 import { filtern, istKostenlos, istOnline, nachBeliebtheit } from "@/lib/ableitungen";
-import { ganztaegigAnzeigen, kurzDatum, plusTage, tagLang } from "@/lib/datum";
+import { ganztaegigAnzeigen, istDauerangebot, kurzDatum, plusTage, tagLang } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
 import { symbolbild } from "@/lib/symbolbild";
 import { eventBildUrl } from "@/lib/bilder";
@@ -136,7 +136,11 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
   const online = istOnline(e);
   const adresse = e.adresse ?? `${e.ort}, Düsseldorf`;
   // Ende offen: nicht das vorläufige Datum nennen (Plan Ausstellungen 4.8)
-  const zeitText = e.ende_offen
+  // Dauerangebot: kein Beginn als Termin (Plan Dauerangebote E7)
+  const dauer = istDauerangebot(e);
+  const zeitText = dauer
+    ? "Jederzeit"
+    : e.ende_offen
     ? `ab ${tagLang(e.datum, false)} · Ende offen`
     : e.datum_bis && e.datum_bis !== e.datum ? `${tagLang(e.datum, false)} bis ${kurzDatum(e.datum_bis)}` : tagLang(e.datum);
   const pfad = eventPfad(e);
@@ -253,7 +257,9 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
                         ? `${e.uhrzeit} Uhr · ${termine.length} Termine an diesem Tag`
                         : e.uhrzeit
                           ? `${e.uhrzeit} Uhr`
-                          : (e.uhrzeit_hinweis ?? (ganztaegigAnzeigen(e) ? "ganztägig" : "Uhrzeit siehe Veranstalter"))}
+                          : dauer
+                            ? "Ende offen"
+                            : (e.uhrzeit_hinweis ?? (ganztaegigAnzeigen(e) ? "ganztägig" : "Uhrzeit siehe Veranstalter"))}
                     </span>
                   </div>
                 </div>

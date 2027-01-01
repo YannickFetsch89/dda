@@ -6,7 +6,7 @@ Bereich Scraper. Anlass: Auftraggeber am 01.01.2027 mit zwei Beispielen
 selbst online macht, per App oder Ähnlichem, deshalb jederzeit machbar.“ Entscheidung am selben Tag: **Weg B – eine
 Dauerzeile je Tour** (statt nur die Anzeige zu reparieren).
 
-Stand: **Entwurf, wartet auf Freigabe.** Gebaut wird erst danach, Schritt für Schritt.
+Stand: **freigegeben 01.01.2027** (Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen). Schritte 1–3 gebaut (Anhang D), Cursor-Prüfung offen.
 
 ## 1. Befund (Bestand 01.01.2027, anon gelesen)
 
@@ -52,15 +52,15 @@ aktuell. Die alten Tageskopien leiten per 301 auf diese Zeile.
 
 ## 4. Offene Fragen an den Auftraggeber
 
-- **Q1 – Wortlaut statt Uhrzeit:** „jederzeit startbar“ (Vorschlag), „jederzeit, per App“ oder „ganztägig“?
+- **Q1 – Wortlaut statt Uhrzeit:** **entschieden: „jederzeit“** (Auftraggeber 01.01.2027). Zur Wahl standen „jederzeit startbar“, „jederzeit, per App“ und „ganztägig“.
   „Ganztägig“ klingt nach Öffnungszeiten. Diese Touren kann man aber zu jeder Uhrzeit starten, oft per App.
-- **Q2 – Tageslisten:** Sollen die rund 20 Dauerangebote jeden Tag in /heute, /morgen, /wochenende und auf der
+- **Q2 – Tageslisten:** **entschieden wie vorgeschlagen** (nicht in Tageslisten und Empfehlungen). Frage war: Sollen die rund 20 Dauerangebote jeden Tag in /heute, /morgen, /wochenende und auf der
   Startseite stehen?
   - Heute tun sie das, weil jeden Tag eine neue Zeile entsteht.
   - Vorschlag: **nicht in den Tageslisten und nicht in den Empfehlungen**, aber auf der Kategorieseite
     (Stadtführungen, Familie, Outdoor), in der Suche, auf der Eventseite und gegebenenfalls auf der Ortsseite.
   - Alternative: wie Langläufer, also nur am Fokustag.
-- **Q3 – Sitemap:** Die Dauerzeile ist indexierbar. Vorschlag: ja, eine Adresse je Angebot statt 26.
+- **Q3 – Sitemap:** **entschieden: ja**, die Dauerzeile ist indexierbar, eine Adresse je Angebot statt 26.
 
 ## 5. Schritte
 
@@ -97,6 +97,17 @@ aktuell. Die alten Tageskopien leiten per 301 auf diese Zeile.
 - **Zwei verschiedene Angebote mit gleichem URL-Stamm:** unwahrscheinlich, weil Rausgegangen die Zahl hochzählt. Im Test
   wird geprüft, dass zusätzlich der Ort passen muss.
 
+## Anhang D – Umsetzungsnotizen (Abweichungen und Festlegungen beim Bau)
+
+| Nr. | Schritt | Notiz |
+|---|---|---|
+| D1 | 2 | E3 „Zeile der ersten Sichtung“ umgesetzt als **jüngste frühere Tageszeile** desselben URL-Stamms und Orts (`pipeline/dauerangebote.passende`). Im laufenden Betrieb ist das dieselbe Zeile; im Bestand vor der SQL (Schritt 5) sind die älteren Zeilen vergangen und nur noch über ihre Adresse erreichbar, die SQL leitet sie um. Die SQL nimmt ebenfalls die jüngste Zeile, damit Code und SQL dieselbe Zeile wählen. datum der Dauerzeile = datum dieser Zeile. |
+| D2 | 2 | Merkmal der Dauerzeile in der Datenbank: `uhrzeit_hinweis = 'jederzeit'` und keine Uhrzeit. Keine neue Spalte. Bestand beim Speichern (`database/client._dauerbestand`, einmal je Lauf): alle Rausgegangen-Dauerzeilen (auch abgelaufene, sie leben wieder auf) und Rausgegangen-Tageszeilen der letzten 60 Tage ohne Laufzeit, ohne Uhrzeit oder mit 00:00. Der Schritt läuft vor Schritt 0; bei einem Fehler geht das Event den normalen Weg (Tageszeile ohne Uhrzeit). Log: Warnung „Dauerangebot erkannt“, Info „Dauerangebot verlängert“, Summe am Ende. |
+| D3 | 1 | Merker `_dauer_kandidat` nur bei „00:00“ und einer Rausgegangen-Kategorie außer nightlife/musik (Kategorie aus der Kachel, vor der KI). „Geschlossen“ (auch mit Punkt oder Ausrufezeichen) wird übersprungen, „Geschlossene Gesellschaft“ nicht. |
+| D4 | 3 | Website erkennt Dauerangebote an `istDauerangebot` (`web/lib/datum.ts`: Hinweis „jederzeit“, ohne Uhrzeit, mit Laufzeit). `findetStatt` nimmt sie nur mit `mitDauerangeboten` mit. Gesetzt ist das für die Kategorie- und Unterkategorieseiten (`kategorieEvents`, dort hinter den Terminen) und für /entdecken nur bei einer Suche. Alle Tageslisten, Startseite, Empfehlungen, Social, Magazin, Stadtteile und Für-dich lassen sie weg. Die Ortsseite (`programmLaden`) und die Eventseite zeigen sie. |
+| D5 | 3 | Anzeige: Kachel „jederzeit · Ende offen“ (`metaZeile`), Eventseite „Jederzeit“ und darunter „Ende offen“ statt Beginn und Uhrzeit. |
+| D6 | 5 | Reihenfolge: Die SQL (Schritt 5) soll vor dem nächsten Scraper-Lauf nach dem Push laufen. Läuft der Scraper vorher, wandelt er je Stamm die jüngste Zeile um; die älteren bleiben vergangen stehen, bis die SQL sie umleitet. Das ist unschädlich. |
+
 ## Anhang A – Prüfauftrag Cursor (nach Schritt 3)
 
 Folgt mit dem Bau.
@@ -105,3 +116,5 @@ Folgt mit dem Bau.
 
 - 01.01.2027: Entwurf nach dem Befund des Auftraggebers und der Entscheidung für Weg B. Wartet auf Freigabe und die
   Antworten auf Q1–Q3.
+- 01.01.2027: Freigabe durch den Auftraggeber: Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen. Bau beginnt.
+- 01.01.2027: Schritte 1–3 gebaut (Anhang D1–D6), Python-Tests 1.626, Web-Tests 1.586 grün, Gegenproben rot. Cursor-Prüfung offen.
