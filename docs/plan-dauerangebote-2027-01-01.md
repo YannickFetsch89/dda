@@ -6,7 +6,7 @@ Bereich Scraper. Anlass: Auftraggeber am 01.01.2027 mit zwei Beispielen
 selbst online macht, per App oder Ähnlichem, deshalb jederzeit machbar.“ Entscheidung am selben Tag: **Weg B – eine
 Dauerzeile je Tour** (statt nur die Anzeige zu reparieren).
 
-Stand: **freigegeben 01.01.2027** (Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen). Schritte 1–3 live 01.01.2027 (aa28357). Schritt 5 SQL gebaut, Ausführung offen.
+Stand: **freigegeben 01.01.2027** (Q1 „jederzeit“, Q2 und Q3 wie vorgeschlagen). Schritte 1–3 live 01.01.2027 (aa28357), Schritt 5 SQL ausgeführt (5× ok). D7 (Block „Jederzeit machbar“) gebaut, nicht live.
 
 ## 1. Befund (Bestand 01.01.2027, anon gelesen)
 
@@ -107,6 +107,7 @@ aktuell. Die alten Tageskopien leiten per 301 auf diese Zeile.
 | D4 | 3 | Website erkennt Dauerangebote an `istDauerangebot` (`web/lib/datum.ts`: Hinweis „jederzeit“, ohne Uhrzeit, mit Laufzeit). `findetStatt` nimmt sie nur mit `mitDauerangeboten` mit. Gesetzt ist das für die Kategorie- und Unterkategorieseiten (`kategorieEvents`, dort hinter den Terminen) und für /entdecken nur bei einer Suche. Alle Tageslisten, Startseite, Empfehlungen, Social, Magazin, Stadtteile und Für-dich lassen sie weg. Die Ortsseite (`programmLaden`) und die Eventseite zeigen sie. |
 | D5 | 3 | Anzeige: Kachel „jederzeit · Ende offen“ (`metaZeile`), Eventseite „Jederzeit“ und darunter „Ende offen“ statt Beginn und Uhrzeit. |
 | D6 | 5 | Reihenfolge: Die SQL (Schritt 5) soll vor dem nächsten Scraper-Lauf nach dem Push laufen. Läuft der Scraper vorher, wandelt er je Stamm die jüngste Zeile um; die älteren bleiben vergangen stehen, bis die SQL sie umleitet. Das ist unschädlich. |
+| D7 | 3 | Nachtrag nach Schritt 5 (Live-Prüfung 01.01.): Die Kategorieseite zeigt höchstens 80 Events (`EventListe`, `max`); die Dauerangebote standen am Ende der Liste und fielen bei 274 Stadtführungs-Events weg. `web/components/landing.tsx` zeigt sie jetzt in einem eigenen Block „Jederzeit machbar“ unter den Terminen (Karten, nicht gegen `max` gezählt, auch wenn es keine Termine gibt). Gilt für Kategorie- und Unterkategorieseiten; die anderen Nutzer von `EventListe` (Kostenlos, Stadtteil) bekommen keine Dauerangebote. |
 
 ## Anhang A – Prüfauftrag Cursor (nach Schritt 3)
 
@@ -120,3 +121,4 @@ Folgt mit dem Bau.
 - 01.01.2027: Schritte 1–3 gebaut (Anhang D1–D6), Python-Tests 1.626, Web-Tests 1.586 grün, Gegenproben rot. Cursor-Prüfung offen.
 - 01.01.2027: Cursor-Prüfung Schritte 1–3 (docs/cursor-pruefung-dauerangebote-und-d13-2027-01-01.md) „pushfähig: ja“ ohne Befund; live gepusht (aa28357, Deploy 53127032921 success). Schritt 5: `database/dauerangebote_aufraeumen_2027-01-01.sql` gebaut (16 URL-Stämme als feste Liste, Stamm-Ausdruck wie `url_stamm`; Bestand vorab gelesen: 397 sichtbare 00:00-Zeilen, alle mit Slug, kein Unique-Konflikt).
 - 01.01.2027: Cursor-Prüfung der SQL (docs/cursor-pruefung-dauerangebote-sql-2027-01-01.md) „ausführbar: ja“, keine Befunde (Stamm-Ausdruck an allen 3.854 Rausgegangen-Adressen gleich wie url_stamm).
+- 01.01.2027: Schritt 5 SQL vom Auftraggeber ausgeführt, Kontrolle 5× ok (16 Dauerzeilen, 365 Weiterleitungen). Live geprüft: Eventseite Kö-Tour „Jederzeit“/„Ende offen“, alte Tagesadressen 301 auf die Dauerzeile, KIT „Geschlossen“ 410, Tour nicht mehr auf /heute. Lücke: auf /kategorie/stadtfuehrung fehlten die Touren (max 80) → D7 gebaut.

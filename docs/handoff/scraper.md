@@ -146,9 +146,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    **01.01.2027 Dauerangebote Schritte 1–3 live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, aa28357, Cursor
    „pushfähig: ja“): Rausgegangen „00:00“ = keine Uhrzeit (außer Musik/Nightlife), jederzeit machbare Touren als eine
    Dauerzeile („jederzeit“, Ende offen, +14 Tage je Sichtung; `pipeline/dauerangebote.py`, `database/client._dauerangebot_speichern`),
-   nicht in Tageslisten/Empfehlungen, aber auf Kategorieseiten, in der Suche, Orts- und Eventseite. Offen: Schritt 5 SQL
+   nicht in Tageslisten/Empfehlungen, aber auf Kategorieseiten, in der Suche, Orts- und Eventseite. Schritt 5 SQL
    `database/dauerangebote_aufraeumen_2027-01-01.sql` (16 Touren, 365 Kopien → 301, KIT „Geschlossen“ gone, einmalige
-   00:00 → null) vor dem nächsten Lauf ausführen; Schritt 6 Logzeilen „Dauerangebot erkannt/verlängert“ im Lauf ansehen
+   00:00 → null) ausgeführt 01.01. (5× ok), live geprüft. D7 (Block „Jederzeit machbar“ auf Kategorieseiten, vorher
+   von max 80 abgeschnitten) gebaut, nicht live. Offen: D7 live; Schritt 6 Logzeilen „Dauerangebot erkannt/verlängert“ im Lauf ansehen
    (Oberkassel, Gerresheim, „Immer der Düssel nach“ sollten erkannt werden); Schritt 7 Abnahme.
    **29.12. Häuser-Plan 2 Schritte 1–3 + Reihen-Bereinigung live** (Push d7eeb91, Deploy 52545251954 success).
    Lauf 31.12. ausgewertet (Plan D9): alle 8 Hausausstellungen da; Schritt 5 SQL

@@ -1,5 +1,8 @@
 // Dauerangebote (Plan docs/plan-dauerangebote-2027-01-01.md, E7, Q1, Q2): jederzeit machbare Touren als eine Zeile
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { EventListe } from "@/components/landing";
 import { filtern } from "@/lib/ableitungen";
 import { findetStatt, istDauerangebot, metaZeile } from "@/lib/datum";
 import { kategorieEvents } from "@/lib/landing-listen";
@@ -37,5 +40,18 @@ describe("Dauerangebote", () => {
   it("Kachel: „jederzeit · Ende offen“ statt Tag und Uhrzeit", () => {
     expect(metaZeile(tour("kö"), HEUTE)).toBe("jederzeit · Ende offen");
     expect(metaZeile(tour("neu", { datum: "2027-01-11", datum_bis: "2027-01-25" }), HEUTE)).toBe("jederzeit · Ende offen");
+  });
+
+  it("Kategorieseite: eigener Block „Jederzeit machbar“, nicht von max abgeschnitten (D7)", () => {
+    const viele = Array.from({ length: 90 }, (_, i) => ev(`t${i}`, { datum: "2027-01-12", uhrzeit: "14:00" }));
+    const html = renderToStaticMarkup(createElement(EventListe, { events: [...viele, tour("kö", { titel: "Kö-Tour" })], heute: HEUTE, leer: "leer" }));
+    expect(html).toContain("Jederzeit machbar");
+    expect(html).toContain("Kö-Tour");
+    expect(html.indexOf("Kö-Tour")).toBeGreaterThan(html.indexOf("Jederzeit machbar"));
+    const nurTour = renderToStaticMarkup(createElement(EventListe, { events: [tour("kö", { titel: "Kö-Tour" })], heute: HEUTE, leer: "Gerade keine Termine" }));
+    expect(nurTour).toContain("Gerade keine Termine");
+    expect(nurTour).toContain("Kö-Tour");
+    const ohne = renderToStaticMarkup(createElement(EventListe, { events: viele.slice(0, 3), heute: HEUTE, leer: "leer" }));
+    expect(ohne).not.toContain("Jederzeit machbar");
   });
 });
