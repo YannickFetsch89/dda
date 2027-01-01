@@ -1142,7 +1142,7 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 - Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
   vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
-## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, freigegeben 01.01.2027, Prüfskript mit Echt-Test bestanden 01.01., Bau)
+## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, freigegeben 01.01.2027, Prüfskript mit Echt-Test bestanden 01.01., live seit 01.01. 15:07)
 
 **Anlass:** Stufe 1 (Abschnitt 11) ist nicht abgenommen (Historie 01.01.2027 „Index angelegt, Prüfskript nachher“):
 `events_datum_bis_idx` steht, aber für die erste Seite (`limit 1000 offset 0`) und im generischen Plan wählt der Planer
@@ -3116,3 +3116,13 @@ nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   Reihenfolge. Code-Prüfung Cursor Anhang AJ.
 - **01.01.2027 – Cursor-Code-Prüfung Stufe 2** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-code-2027-01-01.md`):
   keine Befunde, „pushfähig: ja“. Push wartet auf Freigabe des Auftraggebers.
+- **01.01.2027 – Stufe 2 live** (Auftraggeber: „Ja, pushen“): Merge 4230b3de auf den Hauptbranch, Deploy
+  53149355229 erfolgreich, 0 neue Fehlerzeilen im Website-Log, inaktiver Ordner geleert. Live-Probe: /, /heute,
+  /ausblick, /entdecken, /kategorie/stadtfuehrung, /orte je 200 in 0,14–0,43 s, keine Beispieldaten (Treffer
+  „Beispiel“ auf /heute ist „zum Beispiel“ im Beschreibungstext). Messung von außen (Lese-Schlüssel, warm, kurz nach dem
+  Deploy): je Seite mit allen Spalten alt 1.821 / 226 / 224 ms (erster Lauf), geteilt L 81 + K 188 / 257 / 209 ms; nur
+  `id` alt 149 / 78 / 100, geteilt L 62 + K 60 / 59 / 62 ms. 15 gleichzeitige Pools: ohne Fehler; nur `id` je Pool
+  0,22–0,40 s; mit allen Spalten 3,8–5,2 s je Pool – das ist die Übertragung von 15 × ≈ 4 MB über die Leitung des
+  Messrechners, nicht die Datenbank (keine Zeitüberschreitung, die Website lädt im Rechenzentrum). Offen: Messung kalt
+  nach ≥ 20 min Pause, `kommendeJeOrt` kalt, Diagnose nach einigen Tagen (Zeitüberschreitungen je Start gegen 29.12.:
+  39), `pg_stat_statements` der neuen Abfragen.

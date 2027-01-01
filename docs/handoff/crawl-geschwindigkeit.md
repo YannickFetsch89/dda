@@ -39,10 +39,12 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
    **Ursache gefunden (01.01.2027, Plan Abschnitt 11/12):** Das ODER „datum ≥ heute oder datum_bis ≥ heute“ lässt dem
    Datumsindex keine untere Grenze – jede Pool-Seite liest die ganze Vergangenheit (live im generischen Plan 10.466
    Zeilen für 1.000). **A4 Stufe 1:** Index `events_datum_bis_idx` am 01.01. angelegt (bleibt, Teil L braucht ihn), allein
-   nicht wirksam. **A4 Stufe 2 gebaut, nicht gepusht:** Pool und `kommendeJeOrt` geteilt in laufend (L) und kommend (K),
+   nicht wirksam. **A4 Stufe 2 live seit 01.01.2027 15:07:** Pool und `kommendeJeOrt` geteilt in laufend (L) und kommend (K),
    Schalter `POOL_GETEILT` in `web/lib/daten.ts`; Prüfskript `database/pool_teilung_pruefung_2027-01-01.sql` bestanden,
-   live dieselbe Liste, ≈ 55 ms je Seite statt bis 1,1 s. Offen: Cursor-Code-Prüfung (Plan Anhang AJ), Push, Messung von
-   außen, Diagnose nach einigen Tagen.
+   live dieselbe Liste, ≈ 55 ms je Seite statt bis 1,1 s (Cursor-Code-Prüfung „pushfähig: ja“, Deploy 53149355229
+   ohne Fehler). Rückweg: Schalter aus + Deploy. Offen: Messung kalt nach ≥ 20 min Pause, Diagnose nach einigen Tagen
+   (Zeitüberschreitungen je Start gegen 39 am 29.12.), danach Abnahme; Vorschlag A5 (Listen-/Kategorieseiten werfen
+   statt Beispieldaten) und `quelle_name`-Index für den Scraper weiter offen.
    Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
 4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
    nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.
