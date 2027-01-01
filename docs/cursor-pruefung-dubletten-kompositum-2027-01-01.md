@@ -69,3 +69,25 @@ Die Kontrolle liest jede Zeile `aktion = 'weiterleiten'` mit `entschieden_am` vo
 ## pushfähig: nein
 
 ## SQL ausführbar: ja
+
+## Nachprüfung
+
+Geprüft am 01.01.2027 auf `claude/fork-scraper-6874a2`, Commit `515ff8d`, gegen die Befunde 1–3 oben. Kein Code geändert. Tests, SQL, Pipeline und Datenbank habe ich nicht ausgeführt. Die Live-Seiten habe ich in dieser Nachprüfung nicht erneut gelesen.
+
+**Befund 1 ist behoben.** `_titel_ohne_ort_passt` streicht weiter dieselben Orts- und Stadtwörter und verlangt je Titel mindestens zwei Kernwörter (`pipeline/deduplication.py:230–234`). Bei gleich vielen Kernwörtern gilt `gedeckt(titel_a, titel_b) or gedeckt(titel_b, titel_a)` (`:235–239`). Bei verschieden vielen gilt weiter nur die kleinere Menge gegen die größere (`:240–241`). `gedeckt` ist `all(_wort_enthalten(…))` (`:235–236`). `_wort_enthalten` selbst ist unverändert (`:248–257`).
+
+`_titel_ohne_ort_passt` ist damit symmetrisch. Die Ortsmenge ist die Vereinigung beider Ortskerne (`:230`), unabhängig von der Reihenfolge. Die Zwei-Wort-Grenze gilt für beide Mengen. Bei gleicher Größe deckt das `or` beide Richtungen; der Aufruf mit vertauschten Argumenten vertauscht nur die beiden `gedeckt`-Aufrufe. Bei verschiedener Größe wählt `sorted(…, key=len)` immer dieselbe kleinere Menge.
+
+`aehnliches_event` ist damit ebenfalls symmetrisch. Datum, `_ort_passt`, `_titel_passt` und `_bandname_enthalten` waren schon unabhängig von der Reihenfolge (`:312–317`, `:180–192`, `:195–216`, `:335–348`). Die Uhrzeitregeln vergleichen Gleichheit, den Betrag des Abstands oder das Fehlen einer Uhrzeit (`:319–325`). `_titel_ohne_ort_passt` war der Teil, der bei gleich großen Kernmengen von der Reihenfolge abhing. `bester_treffer` übergibt weiter die vorhandene Zeile zuerst (`:585`); das Ergebnis hängt davon nicht mehr ab. `spielzeit_treffer` ruft `_titel_ohne_ort_passt` weiter direkt auf (`:509`).
+
+Der neue Test nimmt „Kulinarisch Food Abend“ und „Kulinarisch XFood Abend“ (`tests/test_dubletten_kompositum.py:31–38`). Nach den Füllwörtern bleiben je drei Kernwörter. Er verlangt `_titel_ohne_ort_passt` und `aehnliches_event` in beiden Reihenfolgen. Die Datei habe ich gelesen, nicht ausgeführt.
+
+Neue Risiken der beiden Richtungen: Die Wortregel und die übrigen Schranken (Tag, Ort, Uhrzeit, zwei Kernwörter) sind dieselben. Ein Paar mit gleich vielen Kernwörtern, das bisher nur traf, wenn die kürzere Schreibweise zuerst kam, trifft jetzt in beiden Reihenfolgen. Das ist die behobene Lücke, keine neue Wortregel. Die Restklasse aus der ersten Prüfung bleibt: „Kunst Abend“ und „Volkskunst Abend“ am selben Ort zur selben Zeit können zusammenfallen, jetzt unabhängig davon, welche Zeile schon gespeichert ist. Unverändert bleibt auch die Grenze bei verschieden vielen Kernwörtern: die kleinere Menge muss in der größeren gedeckt sein. „XFood kulinarisch“ gegen „Food kulinarisch Abend Spaziergang“ trifft weiter nicht, weil „xfood“ kein Ende von „food“ ist.
+
+**Befund 2 ist behoben.** Der Docstring nennt jetzt `_wort_enthalten` und bei gleich vielen Kernwörtern eine der beiden Richtungen (`pipeline/deduplication.py:224–226`).
+
+**Befund 3 bleibt bewusst.** Die SQL ist laut Handoff ausgeführt (`docs/handoff/scraper.md:152–153`). Die Kontrolle in `database/dubletten_flingern_2027-01-01.sql:32–33` ist unverändert.
+
+Kein neuer Befund.
+
+**pushfähig: ja**
