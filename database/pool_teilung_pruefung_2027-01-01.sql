@@ -60,8 +60,8 @@ BEGIN
   ausgabe := 'Rolle: ' || current_user || ' · ist_admin: ' || coalesce(public.ist_admin()::text, 'null')
           || ' · heute ' || heute || ' · bis ' || bis
           || ' · Z_L ' || z_l || ' · Z_bis ' || z_bis || ' · Z_K ' || z_k || ' · Z_ab ' || z_ab
-          || ' · Grenzen +10 %: Z_bis ' || ceil(z_bis * 1.1) || ' · Z_K ' || ceil(z_k * 1.1)
-          || ' · Z_ab ' || ceil(z_ab * 1.1);
+          || ' · Grenzen +10 %: Z_bis ' || floor(z_bis * 1.1) || ' · Z_K ' || floor(z_k * 1.1)
+          || ' · Z_ab ' || floor(z_ab * 1.1);
 
   titel := ARRAY[
     '(a) Teil L fest, offset 0',

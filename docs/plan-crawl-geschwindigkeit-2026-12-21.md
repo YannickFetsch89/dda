@@ -2991,3 +2991,6 @@ nummeriert (AJ1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   `database/pool_teilung_pruefung_2027-01-01.sql` (nur lesen; Kontrollzeile mit Z_L, Z_bis, Z_K, Z_ab und den Grenzen
   +10 %; (a) L, (b) K offset 0/2000, (c) L/K generisch, (d) L′/K′ fest und generisch; feste Abfragen zweimal, gewertet
   der zweite Lauf; Ausgabe über `a4.teilung`). Cursor-Prüfung Anhang AH. Nicht ausgeführt, kein Code.
+- **01.01.2027 – Cursor-Prüfung Prüfskript Stufe 2** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-skript-2027-01-01.md`):
+  „ausführbar: ja“; AJ1 (niedrig, Grenzen mit `ceil` eine Zeile zu großzügig) eingearbeitet: `floor`. Ausführung durch
+  den Auftraggeber steht aus.
