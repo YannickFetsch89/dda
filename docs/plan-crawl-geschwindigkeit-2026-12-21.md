@@ -1053,7 +1053,7 @@ wie der neue Seitentitel live gehen darf (Q-A3-3).
   Alternativ siehst du im Dashboard unter Reports → Database nach.
 - Q-A3-3: Live in denselben Tagen wie der neue Seitentitel – ja oder warten?
 
-## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7 und BE1–BE5, nicht freigegeben)
+## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7, BE1–BE5 und CE1–CE3, nicht freigegeben)
 
 **Anlass:** Abfrageplan der ersten Pool-Seite (Auftraggeber im SQL-Editor, 01.01.2027, `explain (analyze, buffers)`,
 als Eigentümer, also ohne RLS): `Index Scan using idx_events_datum` nur mit `datum <= heute + 60`; die Bedingung
@@ -1114,13 +1114,16 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
    Editor nur das Ergebnis der letzten Anweisung zeigt und `set local role` eine Transaktion braucht, läuft alles in
    einem `do`-Block: Rolle per `set_config('role', 'anon', true)` wechseln, als erste Ausgabezeile `current_user` und
    `public.ist_admin()` festhalten (muss „anon“ / „false“ sein, sonst zählt der Lauf nicht), dann die Pläne per
-   `for zeile in execute 'explain …'` in eine Temp-Tabelle schreiben, am Ende `reset role`; die letzte Anweisung liest
-   die Temp-Tabelle. Inhalt: (a) `explain (analyze, buffers)` der Pool-Seite mit festen Daten, gleiche Spalten, Filter
+   `for zeile in execute 'explain …'` an eine Textvariable anhängen, am Ende `reset role` und den Text mit
+   `set_config('a4.plan', text, false)` ablegen; die letzte Anweisung liest ihn mit
+   `select unnest(string_to_array(current_setting('a4.plan'), E'\n')) as zeile`. **Keine Temp-Tabelle** (CE1): so
+   braucht weder `anon` ein Schreibrecht noch `postgres` nach `reset role` ein Leserecht; die eigene Einstellung
+   `a4.plan` gilt nur für die Verbindung und ändert nichts an der Datenbank. Inhalt: (a) `explain (analyze, buffers)` der Pool-Seite mit festen Daten, gleiche Spalten, Filter
    (`abgelehnt = false`, ODER, Obergrenze), Reihen-Join, `order by datum, id`, `limit 1000` mit `offset 0` und
    `offset 2000`; (b) `explain (generic_plan)` derselben Abfrage in der Form, die PostgREST vorbereitet:
    `$1::date` heute, `$2::date` Obergrenze, `$3` `limit`, `$4` `offset`; (c) `explain (analyze, buffers)` von
    `kommendeJeOrt` (`select ort_id … where abgelehnt = false and ort_id is not null and (datum >= heute or datum_bis >=
-   heute) order by id limit 1000`, BE4). Die Datei ändert nichts (nur `explain` und eine Temp-Tabelle der Sitzung).
+   heute) order by id limit 1000`, BE4). Die Datei ändert nichts (nur `explain` und eine Einstellung der Verbindung).
 3. Messung von außen wie am 29.12. (Lese-Schlüssel, exakt die Website-Abfrage): kalt nach ≥ 20 min Pause, warm,
    15 Pools gleichzeitig; alle Seiten; dazu `kommendeJeOrt` mit denselben Filtern wie im Code.
 4. Nach einigen Tagen Diagnose (A3-Zählung je Start) mit den Tagen vor dem Index vergleichen.
@@ -1128,8 +1131,9 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 **Abnahme (AE4):**
 - Prüfskript: erste Zeile „anon“ / „false“; Plan (a) für `offset 0` und `offset 2000` und der generische Plan (b)
   nutzen `events_datum_bis_idx` (`BitmapOr`/`Bitmap Index Scan`); gelesene Zeilen in (a) höchstens Zahl „kommend ohne
-  Obergrenze“ aus Schritt 0 plus 10 % (Stand 01.01.: ≈ 5.700), statt heute 10.373 gelesen / 9.370 verworfen; (c)
-  ebenso. Bleibt der geordnete Scan über die Vergangenheit, gilt Stufe 1
+  Obergrenze“ aus Schritt 0 plus 10 % (Stand 01.01.: ≈ 5.700), statt heute 10.373 gelesen / 9.370 verworfen. Für (c)
+  `kommendeJeOrt` zählt nicht der Indexname (der Planer darf z. B. `idx_events_ort_id` wählen, CE3), sondern: kein
+  Scan über die Vergangenheit, gelesene Zeilen höchstens dieselbe Grenze, Ausführung < 300 ms. Bleibt der geordnete Scan über die Vergangenheit, gilt Stufe 1
   als **nicht wirksam**, auch wenn der Index existiert und die Zeit warm gut aussieht → E28.
 - Ausführung Seite 1 als `anon` im Editor < 300 ms.
 - Von außen: erste Seite nach Pause < 0,5 s, ganzer Pool < 1,5 s; 15 gleichzeitige Pools ohne Fehler, keiner über 3 s;
@@ -2702,3 +2706,10 @@ CE1, ….) Am Ende genau eine Zeile
   ohne Obergrenze + 10 %“ (≈ 5.700); BE4 `kommendeJeOrt` benannt, Plan (c) im Prüfskript; BE5 E28 auch bei verfehlten
   Zeiten. Prüfskript als eigene lesende Datei (Schritt 2). Zweite Nachprüfung Anhang AD (Prompt unverändert nutzbar,
   Bericht nach `…-a4-plan-2-2027-01-01.md`).
+- **01.01.2027 – Zweite Cursor-Nachprüfung Plan A4** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-plan-2-2027-01-01.md`,
+  „Plan baubar: nein“; AE1, AE4, BE1–BE5 erledigt; neu CE1 mittel, CE2/CE3 niedrig) eingearbeitet: CE1 Prüfskript ohne
+  Temp-Tabelle – Pläne in einer Textvariable, abgelegt per `set_config('a4.plan', …, false)` nach `reset role`, letzte
+  Anweisung liest `current_setting('a4.plan')`; keine Rechte nötig. CE2: Die Zählungen aus Schritt 0 (2.979 und 5.163)
+  sind mit `abgelehnt = false` und dem ODER gezählt wie auf der Website (Abfrage im Chat vom 01.01.); die 1.224 sind die
+  abgelehnten. CE3: Abnahme für `kommendeJeOrt` an gelesene Zeilen und Zeit gebunden, nicht an den Indexnamen.
+  Dritte Nachprüfung: Prompt Anhang AD, Bericht nach `…-a4-plan-3-2027-01-01.md`, Befunde CE1–CE3, neue als DE1, ….
