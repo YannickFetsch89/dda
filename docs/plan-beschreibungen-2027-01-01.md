@@ -12,7 +12,8 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 > Ergänzung 01.01.2027: „ich will außerdem auch auf der Startseite des Admins (Cockpit) eine kachel in der übersicbt
 > haben, wie viele events ohne beschreibung sind“
 
-Status: **F1–F3 entschieden (01.01.2027), Plan geht in die Cursor-Prüfung; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“, acht Befunde eingearbeitet
+(Fassung 2, siehe Abschnitt 7), Nachprüfung offen; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -77,18 +78,41 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
 
 ## 2. Entscheidungen (Vorschlag, E = ich entscheide so, wenn nichts dagegen spricht)
 
-- **E1 – duesseldorf.de von der Sperrliste nehmen** (Lesen und Websuche). Die robots.txt wird weiter je Adresse geprüft;
-  was `?tx_`/`?cHash` trägt, bleibt damit gesperrt. Vorher prüfe ich die Bürgerhäuser-Adressen: Das sind Listenseiten,
-  sie bleiben Sammelseite (U4).
-- **E2 – Namen zählen nicht als Übernahme.** Wortfolgen, deren Wörter in der Quelle großgeschrieben sind (Namen,
-  Werktitel), werden bei der 7-Wörter-Grenze nicht mitgezählt. Der Prompt erlaubt Namen schon wörtlich. Ein zweiter
+- **E1 – duesseldorf.de von der Sperrliste nehmen** (Lesen und Websuche). Die Bürgerhäuser-Adressen sind Listenseiten
+  und bleiben Sammelseite (U4).
+
+  **Fassung 2 (Cursor 4):** Der robots-Prüfer von Python wertet `*` in `Disallow` nicht aus. `robots_erlaubt` bekommt
+  deshalb eine eigene Prüfung für Regeln mit `*` und `$` (Google-Regel: der längste passende Eintrag gewinnt, Allow vor
+  Disallow bei gleicher Länge). Sie gilt für alle Domains und zusätzlich zu `urllib.robotparser`. Ist eine der beiden
+  Prüfungen dagegen, ist die Seite gesperrt. Tests nutzen die echte robots.txt von duesseldorf.de:
+  - `…/veranstaltungen?tx_foo=1` ist gesperrt;
+  - `…?cHash=abc` ist gesperrt;
+  - `/newsdetail/…` ist erlaubt.
+- **E2 – Namen zählen nicht als Übernahme.** Der Prompt erlaubt Namen schon wörtlich. Ein zweiter
   Nachbesserungsversuch kommt dazu (heute einer). Die übrigen Prüfungen bleiben unverändert.
+
+  **Fassung 2 (Cursor 1):** Einfache Großschreibung reicht nicht als Merkmal, weil im Deutschen jedes Substantiv groß
+  beginnt. Als Name gilt deshalb nur eine **Folge von mindestens zwei unmittelbar aufeinanderfolgenden Wörtern, die in
+  der Quelle großgeschrieben sind**. Dabei gelten drei Einschränkungen:
+  - Ein Wort am Satz- oder Zeilenanfang zählt nicht als großgeschrieben.
+  - Ein Komma trennt die Folge nicht. So bleibt „Nina Petri, Andreas Petri“ eine Namensliste.
+  - Ein Punkt und Wörter wie „und“ oder „mit“ unterbrechen die Folge.
+
+  Nur solche Wörter nimmt die Prüfung aus. Die übrigen Wörter einer übernommenen Wortfolge werden weiter am Stück
+  gezählt, die Grenze bleibt 7. Beispiele, die als Tests kommen:
+  - Cursors Satz „Die Ausstellung zeigt Werke internationaler Künstler im Ehrenhof“ bleibt eine Übernahme von 9 Wörtern
+    und wird verworfen. „Die“ steht am Satzanfang, „Ausstellung“, „Werke“ und „Künstler“ stehen einzeln.
+  - „mit Bernhard Bettermann, Nina Petri, Andreas Petri, Friederike Linke“ wird zu „mit“ (1 Wort) und besteht.
+
+  Dazu gibt es eine Obergrenze: Sind mehr als 40 % der Wörter eines Texts solche Namenswörter aus der Quelle, gilt die
+  Ausnahme nicht.
 - **E3 – Einheitlicher Nachversuch.** Ein Termin ohne Text oder mit kurzem Text (< 200 Zeichen, ohne Quelltext) gilt
   wieder als offen, wenn seine letzte Suche 30 Tage oder länger zurückliegt und der Termin noch kommt. Ausgenommen sind
   Sammelseiten und von robots gesperrte Seiten. Einmalig nach dem Livegang von E1/E2 setzt eine SQL
   `beschreibung_gesucht_am` für die heute Leeren zurück, damit U1/U2 sofort wirken.
 - **E4 – Neue Events zuerst, egal welches Datum (Wunsch des Auftraggebers).** Reihenfolge im Lauf:
-  1. im Lauf neu aufgenommene Termine, alle Daten;
+  1. im Lauf neu aufgenommene Termine, alle Daten. **Fassung 2 (Cursor 8):** „Neu“ heißt `erstellt_am ≥ lauf_start`
+     (Beginn des Laufs in `main.py`, derselbe Zeitpunkt wie für IndexNow). Der Altwert `status = neu` zählt nicht.
   2. die nächsten 60 Tage;
   3. danach der Rückstand im Ausblick, nach Datum.
 
@@ -101,30 +125,83 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   Funktionen, gleiche Prüfungen, mit Sicherungsdatei). Er läuft nur auf dein OK, so oft wie nötig.
 - **E6 – Reihen ergänzen ohne KI.** Ein Termin ohne Text übernimmt den Text eines Geschwistertermins, wenn beide
   derselben Reihe angehören, Titel (normalisiert) und Ort gleich sind und der Geschwistertext einen Quelltext
-  (`beschreibung_quelle`) oder ein Redaktionstext ist. Redaktionsfelder werden nie überschrieben. Nach den Probeläufen
-  sind das ≈ 410 Termine, kostenlos. Allgemeine Titel wie „Öffentliche Führung“ bleiben getrennt, weil dann die Reihe
-  oder der Ort nicht passt. Vor dem Livegang prüfe ich genau diese Fälle in einer Liste.
+  (`beschreibung_quelle`) oder ein Redaktionstext ist. Redaktionsfelder werden nie überschrieben.
+
+  **Fassung 2 (Cursor 2):** Reihe, Titel und Ort allein reichen nicht, „Öffentliche Führung“ bildet eine Reihe über
+  alle Ausstellungen. Dazu kommt deshalb eine der beiden Bedingungen:
+  - (a) **Gleiche Seite:** Der Termin hat eine eigene Event-Seite (`quelle_url`), und sie ist nach `_seiten_pfad`
+    dieselbe Seite wie die Quelle des Textes (`beschreibung_quelle`) oder wie die `quelle_url` des Geschwisters.
+    Kunstpalast-Führungen zu verschiedenen Ausstellungen haben verschiedene Seiten und bleiben getrennt.
+  - (b) **Eindeutig:** Der Termin hat keine eigene Event-Seite, etwa weil er von Rausgegangen, einem Aggregator oder
+    einer Sammelseite stammt. Dann darf es in der Gruppe nur **einen** Quelltext geben, also eine einzige
+    `beschreibung_quelle`. Der Titel hat mindestens zwei Kernwörter und steht nicht in `_GENERISCHE_TITEL`; dort
+    kommen allgemeine Wörter wie „Führung“, „Öffentliche Führung“, „Kuratorenführung“, „Familienführung“ und
+    „Sonntagsführung“ dazu.
+
+  Gibt es zwei verschiedene Texte, wird nichts übertragen. Übertragene Texte bekommen die `beschreibung_quelle` des
+  Geschwisters, dadurch bleibt nachvollziehbar, woher sie stammen. Vor dem Livegang lege ich die Liste aller
+  Übertragungen vor (Titel, Ort, Quelle des Textes), und Cursor prüft sie. Nach meiner Zählung sind es höchstens
+  ≈ 410 Termine; die Zahl sinkt durch (a) und (b).
 - **E7 – Stück ohne Termin-Pfad.** `_seiten_pfad` entfernt auch `TT-MM-JJJJ(_HH-MM)`-Segmente. Dann wird Theater an der
   Kö einmal je Stück gelesen.
 - **E8 – Fettschrift in neuen Texten.** Der Prompt verlangt je Text 3–6 Hervorhebungen mit `**…**`. Hervorgehoben
-  werden Schlagwörter oder kurze Wortgruppen wie Namen, Programmpunkte oder Besonderheiten, nie ganze Sätze. Eine
-  Prüfung im Code kommt dazu: Sind die Sternchen nicht paarig oder sind es mehr als 8 Hervorhebungen, werden alle `**`
-  entfernt. Der Text bleibt dabei erhalten. Die Belegprüfung und die Übernahmeprüfung laufen wie bisher ohne Sternchen.
-- **E9 – Anzeige.** Die Eventseite zeigt Fett für alle Event-Texte (`BeschreibungText fett`). Die übrigen
-  Klartext-Stellen entfernen `**` (siehe Befund). Der Admin zeigt die Sternchen im Textfeld, so wie bei den
-  Weihnachtsmärkten.
+  werden Schlagwörter oder kurze Wortgruppen wie Namen, Programmpunkte oder Besonderheiten, nie ganze Sätze. Innerhalb
+  der Sternchen stehen keine Gender-Sternchen. 168 Texte im Bestand enthalten einzelne `*`, etwa „Künstler*innen“.
+  Eine Prüfung im Code kommt dazu: Nach dem Entfernen der paarigen `**…**` darf kein `**` übrig bleiben, und es dürfen
+  höchstens 8 Hervorhebungen sein. Sonst werden alle `**` entfernt, der Text bleibt erhalten. Die Belegprüfung und die
+  Übernahmeprüfung laufen wie bisher ohne Sternchen.
+- **E9 – Anzeige.** Die Eventseite zeigt Fett für alle Event-Texte (`BeschreibungText fett`). Der Admin zeigt die
+  Sternchen im Textfeld, so wie bei den Weihnachtsmärkten.
+
+  **Fassung 2 (Cursor 6):**
+  - **Nur unsere Texte tragen `**`.** Beim Speichern entfernt `database/client.py` in Scraper-Texten jedes `**`, an
+    derselben Stelle wie die unsichtbaren Zeichen. Nur `pipeline/beschreibung_quellen.py` und die Redaktion schreiben
+    Sternchen. Im Bestand gibt es heute keinen Text mit `**` (geprüft 01.01.); die Reset-SQL aus E3 prüft das noch einmal.
+  - **`ohneFett` wird strenger.** Nach den Paaren entfernt es auch übrig gebliebene `**`. Einzelne `*`, etwa in
+    Gender-Sternchen, bleiben stehen.
+  - **Vollständige Liste der Klartext-Stellen.** Sie bekommen alle `ohneFett` bzw. die Python-Entsprechung:
+    - Social-Auswahl: eigenes `kurzBeschreibung` in `web/lib/social/konfig.ts`;
+    - JSON-LD-Rückfall `?? e.beschreibung` in `web/lib/json-ld.ts`;
+    - in `web/lib/ableitungen.ts` Suche (`sucheTrifft`), `themaPasst`, Längenwertung, `sprachtreffer`, `istStamm`;
+    - Symbolbild;
+    - Python-Eingaben Magazin, Bekanntheit, Unterkategorien;
+    - die Kürzung „beschreibung_kurz“ in `pipeline/social.py`, falls sie Rohtext erhält.
+  - **Ein Wächter-Test** durchsucht `web/app`, `web/lib` und `web/components` nach `.beschreibung` von Events. Er
+    schlägt fehl, wenn eine Stelle außerhalb einer kurzen Erlaubnisliste den Rohtext nutzt, ohne `ohneFett` oder
+    `kurzBeschreibung`. Erlaubt sind `BeschreibungText`, das Admin-Textfeld und das Laden der Daten. So fällt eine
+    neue Stelle später auf.
 
 - **E10 – Kachel im Cockpit.** Sie steht oben im Admin-Cockpit in der Reihe der Kennzahlen, neben „Events heute“ und
   „nächste 7 Tage“. Inhalt:
   - groß die Zahl der sichtbaren künftigen Termine ohne Beschreibung, laufende Ausstellungen eingeschlossen;
-  - darunter „von N (x %) – davon nächste 60 Tage: M“.
+  - darunter „von N (x %) – davon nächste 60 Tage: M · + K sehr kurz“.
 
-  Die Kachel führt auf die Eventliste mit dem neuen Filter `ohne_beschreibung`, nach Datum sortiert. Leer heißt: kein
-  Text oder nur Leerzeichen. Sehr kurze Texte (< 80 Zeichen) zählen nicht dazu, sie stehen in der Unterzeile als
-  „+ K sehr kurz“. Die Zahlen kommen aus dem Event-Pool, den das Cockpit schon lädt (`eventPoolLaden`, keine neue
-  Abfrage). Nicht sichtbare Termine (abgelehnt, Dubletten) zählen nicht. Dazu kommt ein Eintrag unter „Zu erledigen“
-  wie bei „Events ohne Bild (7 Tage)“: „Events ohne Beschreibung (7 Tage)“, gelb ab 1. Die Kachel zeigt den
-  Fortschritt dieses Plans und kommt deshalb als erster Schritt.
+  Dazu kommt ein Eintrag unter „Zu erledigen“ wie bei „Events ohne Bild (7 Tage)“: „Events ohne Beschreibung
+  (7 Tage)“, gelb ab 1. Die Kachel zeigt den Fortschritt dieses Plans und kommt deshalb als erster Schritt.
+
+  **Fassung 2 (Cursor 3):** Der Event-Pool des Cockpits reicht nur 60 Tage und bündelt Termine. Die Zahlen kommen
+  deshalb **aus einer SQL-Funktion**, nicht aus dem Pool:
+  - **Funktion:** `public.admin_beschreibung_zahlen()` in `database/beschreibung_zahlen_2027-01-xx.sql`, die du
+    ausführst. Sie ist `security definer` und nur für die Service-Rolle freigegeben. Das Cockpit ruft sie per RPC auf.
+  - **Gezählt werden Zeilen**, also Termine, nicht gebündelt:
+    - sichtbar heißt `abgelehnt = false`;
+    - künftig heißt `datum ≥ heute` oder `datum_bis ≥ heute`, dadurch zählen laufende Ausstellungen und Dauerangebote
+      mit;
+    - „heute“ ist das Datum in Europe/Berlin.
+  - **Ohne Text** heißt `beschreibung` ist null oder nach `btrim` leer. **Sehr kurz** heißt 1–79 Zeichen nach `btrim`
+    und ohne `**`.
+  - **Rückgabe:** `gesamt`, `ohne`, `ohne_60` (Beginn oder Laufzeit in den nächsten 60 Tagen), `ohne_7` (für „Zu
+    erledigen“, gleiche Regel mit 7 Tagen) und `kurz`.
+  - **Ohne Funktion:** Fehlt sie noch, zeigt die Kachel „–“ und den Hinweis „SQL ausstehend“. Das Cockpit bleibt
+    heil.
+
+  **Eventliste:** Der neue Filter `ohne_beschreibung` heißt `beschreibung is null or beschreibung = ''` (reine
+  Leerzeichen kommen im Bestand nicht vor, das prüft die SQL mit). Er kommt in `LISTEN_FILTER` und in
+  `web/app/api/admin/events/route.ts`. Der Klick von der großen Kachel führt auf
+  `/admin/events?filter=ohne_beschreibung&von=<heute>&bis=<heute + 2 Jahre>`, der Eintrag „Zu erledigen“ auf die
+  7-Tage-Liste. Die Liste nimmt bei `von`/`bis` laufende Termine schon mit (`datum ≤ bis` und `datum ≥ von` oder
+  `datum_bis ≥ von`, `abgelehnt = false`, geprüft in `route.ts`). Mit dieser Spanne zählt sie damit dieselben Zeilen
+  wie die Funktion.
 
 ## 3. Fragen an den Auftraggeber (entschieden 01.01.2027: „Ja, wie empfohlen“)
 
@@ -135,6 +212,15 @@ Entschieden: **F1 a** (nur Fett nachtragen), **F2 ja** (Vorjahrestexte ohne Date
   - Vorschlag a: **Nur Fett nachtragen.** Die KI bekommt den fertigen Text und setzt nur `**`. Der Code prüft, dass der
     Text ohne Sternchen Zeichen für Zeichen gleich bleibt; sonst bleibt der alte Text stehen. Die Quellen werden nicht
     neu gelesen. Die Kosten sind klein, einige Dollar (genaue Zahl aus dem Probelauf).
+
+    **Fassung 2 (Cursor 7), genaue Regel:**
+    - **Bearbeitet werden** nur Texte ohne `**` und mit `beschreibung_quelle` oder von der Redaktion. Redaktionstexte
+      nur, wenn das Feld nicht geschützt ist (`redaktion_felder`).
+    - **Prüfung:** `ohne_fett(neu)` nimmt genau die Paare `**…**` heraus, wie `ohneFett` auf der Website. Das Ergebnis
+      muss **Zeichen für Zeichen gleich** dem alten Text sein, auch bei Leerraum und Zeilenumbrüchen. Nach den Paaren
+      darf kein `**` übrig sein, und es sind 1–8 Hervorhebungen erlaubt. Sonst bleibt der alte Text.
+    - **Gleiche Funktion auf beiden Seiten:** Python und TypeScript nutzen denselben Ausdruck. Ein gemeinsamer Satz von
+      Testfällen in beiden Sprachen stellt das sicher.
   - b: Komplett neu schreiben. Das ist teurer und bringt neue Fehlerquellen, für Fett ist es nicht nötig.
   - c: Nur neue Texte bekommen Fett.
   - Ich empfehle **a**.
@@ -142,6 +228,21 @@ Entschieden: **F1 a** (nur Fett nachtragen), **F2 ja** (Vorjahrestexte ohne Date
   Daten des Vorjahres beschreibt? Dafür gelten zwei Bedingungen: Der neue Text nennt keine Daten oder Jahre, und die
   Seite ist die Eventseite derselben Quelle. Ich empfehle **ja**. Datum und Uhrzeit zeigt die Seite ohnehin aus
   unseren Daten.
+
+  **Fassung 2 (Cursor 5), strenger als beschlossen:** Die Bedingung „keine Daten“ allein lässt Monate und das
+  Programm des Vorjahres durch. Deshalb gilt:
+  - **Kennzeichnung:** Die KI meldet solche Fälle ausdrücklich (`vorjahr = true`).
+  - **Inhalt:** Sie beschreibt dann nur, **was die Veranstaltung ist**: Art, Thema, Zielgruppe, Ort, Charakter. Es
+    kommen keine Programmpunkte, Mitwirkenden, Preise, Öffnungszeiten oder Anzahlen vor, denn die können sich seit dem
+    Vorjahr geändert haben.
+  - **Prüfung im Code:** Der Text darf keine Jahreszahl, kein Datum, keinen Monats- oder Wochentagsnamen und keine
+    Wörter wie „Vorjahr“, „letztes/nächstes Jahr“, „diesmal“ oder „erstmals“ enthalten. Sonst wird er verworfen.
+  - **Nachversuch:** Diese Texte werden markiert, mit der neuen Spalte `events.beschreibung_vorjahr` (boolean) aus
+    derselben SQL wie E10. Der Nachversuch aus E3 öffnet sie nach 30 Tagen wieder. Sobald die Seite den Text des
+    neuen Jahres trägt, ersetzt ein normaler Text den Vorjahrestext.
+
+  Das ist enger als deine Antwort „ja“, aber im selben Sinn. Bist du damit nicht einverstanden, bleibt es bei
+  `passt = false` für solche Seiten.
 - **F3 – Häuser ohne Stückseite (U4: Savoy, KaBARett FLiN, Bürgerhäuser).** Soll ich je Haus prüfen, ob es doch eine
   Einzelseite oder einen Text in der Liste gibt, und den Scraper erweitern? Das wäre ein eigener Schritt 6 mit
   Cursor-Prüfung. FLiN hat Crawl-delay 10, dort kosten Einzelseiten spürbar Laufzeit. Ich empfehle **ja, zuerst
@@ -153,8 +254,8 @@ Entschieden: **F1 a** (nur Fett nachtragen), **F2 ja** (Vorjahrestexte ohne Date
 
 | Schritt | Inhalt | Wirkt auf |
 |---|---|---|
-| 0 | E10 Cockpit-Kachel + Filter `ohne_beschreibung` in der Eventliste | Überblick |
-| 1 | E1 + E2 + E7 (Lesen und Prüfen), Tests, Probelauf 30 Stücke ohne Schreiben | U1, U2, Theater an der Kö |
+| 0 | E10 Cockpit-Kachel (SQL-Funktion + Spalte `beschreibung_vorjahr`) + Filter `ohne_beschreibung` | Überblick |
+| 1 | E1 + E2 + E7 + F2 (Lesen und Prüfen), Tests, Probelauf 30 Stücke ohne Schreiben | U1, U2, U3, Kö |
 | 2 | E8 + E9 (Fettschrift neue Texte, Anzeige, Sternchen in Klartext entfernen), Tests | Fett |
 | 3 | E3 + E4 (Nachversuch, neue zuerst, Fenster-Grenze weg) + Reset-SQL | U5, U6 |
 | 4 | E6 Reihen ergänzen (mit Prüfliste vorab) | U7 |
@@ -175,8 +276,8 @@ gehen, wenn Cursor sie gemeinsam prüft.
 - Stichprobe von 20 neuen Texten: keine erfundenen Fakten, 3–6 fette Schlagwörter, Fett auf der Eventseite sichtbar,
   in der Google-Vorschau (Meta-Description) keine Sternchen.
 - Der Lauf bleibt unter 200 Minuten.
-- Die Cockpit-Kachel zeigt dieselbe Zahl wie eine Zählung in der DB (± Cache). Ein Klick führt auf die gefilterte
-  Eventliste.
+- Die Cockpit-Kachel zeigt dieselbe Zahl wie eine Zählung in der DB, weil beide über dieselbe SQL-Funktion laufen. Ein
+  Klick führt auf die gefilterte Eventliste im Zeitraum ab heute.
 
 ## 6. Prompt für die Cursor-Prüfung des Plans
 
@@ -198,9 +299,28 @@ web/app/api/admin/events/route.ts.
 Bericht nach docs/cursor-pruefung-plan-beschreibungen-2027-01-01.md, Befunde mit Schwere, am Ende „freigabefähig: ja/nein“.
 ```
 
+## 7. Cursor-Prüfung des Plans und Fassung 2
+
+Bericht `docs/cursor-pruefung-plan-beschreibungen-2027-01-01.md` (01.01.2027, Commit 770b41c): „freigabefähig: nein“.
+U1–U7 treffen laut Bericht den Code, und die Zeitbudgets halten. Die acht Befunde sind eingearbeitet, jeweils als
+„Fassung 2“ am Punkt:
+
+| Befund | Schwere | Eingearbeitet in |
+|---|---|---|
+| 1 Großschreibung ist keine Namensprüfung | hoch | E2 (Namensfolgen ≥ 2 Wörter, Satzanfang zählt nicht, 40-%-Grenze, Tests) |
+| 2 Reihe + Titel + Ort reicht nicht | hoch | E6 (gleiche Seite oder eindeutiger Quelltext, generische Titel, Prüfliste) |
+| 3 Event-Pool zählt nur 60 Tage, gebündelt | hoch | E10 (SQL-Funktion, Zeilen, Regeln benannt, Liste mit Zeitraum) |
+| 4 robots-Prüfer kennt `*` nicht | mittel | E1 (eigene Wildcard-Prüfung, Tests) |
+| 5 Vorjahresseiten: Monate, altes Programm | mittel | F2 (Kennzeichnung, nur „was es ist“, Wortprüfung, Nachversuch) |
+| 6 Klartext-Stellen unvollständig, Scraper-`**` | mittel | E9 (Scraper-`**` beim Speichern entfernen, Liste, Wächter-Test) |
+| 7 Gleichheitsprüfung F1 a nicht festgelegt | niedrig | F1 (genaue Regel, gemeinsame Testfälle) |
+| 8 „neu aufgenommen“ nicht definiert | niedrig | E4 (`erstellt_am ≥ lauf_start`) |
+
 ## Historie
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
   Probeläufen (Haiku, nichts geschrieben).
 - 01.01.2027: Ergänzung des Auftraggebers: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
 - 01.01.2027: Auftraggeber entscheidet F1 a, F2 ja, F3 ja (wie empfohlen).
+- 01.01.2027: Cursor-Prüfung des Plans „freigabefähig: nein“ (8 Befunde); Fassung 2 arbeitet alle ein (Abschnitt 7).
+  F2 ist dabei enger gefasst als beschlossen, der Auftraggeber wird darauf hingewiesen.
