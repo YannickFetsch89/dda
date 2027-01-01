@@ -774,7 +774,7 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
     5. **Anstoß per pg_cron** (im Plan „optional“) ist nicht gebaut. Die SQL legt nur die Tabelle an.
     6. **Sicherheitsnetz** nutzt den Weg der Erstbefüllung (`bild_bearbeiten`). Bei einem Bild ohne Abdruck und ohne
        Kennung muss dafür das alte Foto noch laden, anders geht es nicht.
-  - **Live-Reihenfolge:** (1) Auftraggeber führt `database/job_herzschlag_2027-01-01.sql` aus (kann auch danach
-    kommen). (2) Push = Deploy: Website (Fehlschlag-Profil, Admin) und Workflow gehen zusammen live, der nächste
+  - **Live-Reihenfolge:** (1) Auftraggeber führt `database/job_herzschlag_2027-01-01.sql` aus – **erledigt 01.01.,
+    4× „ok“**. (2) Push = Deploy: Website (Fehlschlag-Profil, Admin) und Workflow gehen zusammen live, der nächste
     geplante Lauf ist schon der neue Job. **Vor dem 11.01.** (sonst liefe dort noch der alte Job). Die GitHub-Variable
     `GOOGLE_FOTOS_ERNEUERN` bleibt 1. (3) Ersten Lauf von Hand starten („schreiben“) und den Bericht prüfen.

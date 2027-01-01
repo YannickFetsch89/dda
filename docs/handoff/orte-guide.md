@@ -172,7 +172,8 @@ Stand 09.12.2026:
 - **S4 gebaut 01.01.** (nicht live, Cursor-Prüfung steht aus): täglicher Job `google_fotos_erneuern.py` (Regeln 1–4,
   Massen-Schutz, Notbremse 3.000, Alarme und Wochenmail an hallo@, Herzschlag `job_herzschlag`), Workflow täglich
   04:30 UTC, `/ort-foto` Fehlschlag 1 Stunde, Admin kennt `weitere:n`, `pflege.py --namen-erneuern` entfallen.
-  Live: SQL `database/job_herzschlag_2027-01-01.sql` (Auftraggeber), dann Push vor dem 11.01., ersten Lauf von Hand.
+  Live: SQL `database/job_herzschlag_2027-01-01.sql` ausgeführt (01.01., 4× „ok“); offen Cursor-Prüfung, Push vor dem
+  11.01., ersten Lauf von Hand.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der
