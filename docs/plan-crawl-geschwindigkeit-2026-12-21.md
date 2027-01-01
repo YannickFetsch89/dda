@@ -3140,3 +3140,21 @@ nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   Zeitüberschreitung steht um 14:48 (vor dem Deploy). Aufräumen (A2) läuft 15 min nach jedem Start, zuletzt „0 Einträge
   … 49 bleiben, geschützt 37, 0,0 s“; gelöscht hat es bisher nie etwas, weil jeder Deploy den Speicher neu beginnt (der
   älteste Eintrag ist jünger als 7 Tage). Verworfene Tags werden bei jedem Start übernommen (9–28, LV6).
+- **01.01.2027 – Admin-Teil der Abnahme (Gruppe 1)**, von Claude im Admin (Chrome, Sitzung des Auftraggebers, auf
+  dessen Wunsch), Test-Event „Innehalten zum Jahresbeginn“ (Maxhaus, 23.01., `46fe87be…`), Vergleichsseite „Kultur aus
+  der Konsole #36“. Kein Deploy und kein Neustart während der Proben (letzter Deploy 18:05 UTC).
+  1. **Bearbeiten** (Preis „ab 42 €“ → „ab 42 € (Probe)“): Event-Seite beim nächsten Abruf neu (`MISS` 0,54 s, danach
+     `HIT` 0,14 s) mit neuem Preis; Vergleichsseite `STALE` 0,14 s. Zurückgestellt, Seite zeigt wieder „ab 42 €“.
+  2. **Kategorie-Wechsel** community → kultur: alte Adresse 308 auf `/event/kultur/…`, neue 200 (`MISS` 0,47 s, dann
+     `HIT`), Canonical auf die neue Adresse. Zurück auf community: `/event/kultur/…` 308 zurück, community 200 (`MISS`
+     0,66 s, dann `HIT`).
+  3. **Ablehnen und Wiederherstellen:** abgelehnt → Event-Seite 404 (zweimal), Vergleichsseite `STALE` 0,14 s; im
+     Protokoll „Rückgängig“ → beim nächsten Abruf wieder 200 (`MISS` 0,68 s, dann `HIT`), `<title>` richtig.
+  4. **`zuordnung_loesen`** am Maxhaus: Event-Seite ohne Ortslink (`MISS` **2,0 s**, dann `HIT` 0,12 s), `/orte/maxhaus`
+     (dynamisch, `no-store`) nennt das Event nicht mehr (K1/K2). Zuordnung im Event wieder eingetragen: Ortslink und
+     Eintrag auf der Ortsseite wieder da.
+  Danach „Redaktionsänderungen zurücksetzen“: Event wieder im Ausgangszustand (Preis, Kategorie, `ort_id`, nicht
+  abgelehnt, `redaktion_felder` leer); nur `inhalt_geaendert_am` ist neuer. Alle Proben bestanden. Einziger Ausreißer:
+  der erste Abruf nach `zuordnung_loesen` mit 2,0 s (Ziel erster Abruf ≤ 700 ms), die übrigen ersten Abrufe 0,47–0,68 s.
+  **Offen:** Magazin-Korrektur – ein veröffentlichter Beitrag ändert sich nur mit öffentlich sichtbarem
+  Korrekturhinweis; Probe nur nach Entscheidung des Auftraggebers.
