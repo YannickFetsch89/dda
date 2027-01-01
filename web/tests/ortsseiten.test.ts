@@ -182,6 +182,20 @@ describe("Cursor-Komplettprüfung 20.11.", () => {
     expect(saalEvents({ id: "haus", parentId: null }, programm, null)).toHaveLength(3);
   });
 
+  it("Programm: „Läuft gerade“ nur begonnene Laufzeiten, kommende unter „Eröffnet bald“, späte im Ausblick", async () => {
+    const { programmTeilen } = await import("@/lib/spielstaetten");
+    const ev = (id: string, datum: string, datum_bis: string | null = null) => ({ id, datum, datum_bis });
+    const programm = [
+      ev("taras", "2026-11-20", "2027-01-29"), ev("vortrag", "2027-01-18"), ev("diary", "2027-02-16", "2027-03-29"),
+      ev("nachbarn", "2027-03-03", "2027-03-31"), ev("konzert", "2027-04-10"), ev("heute-auf", "2027-01-01", "2027-01-31"),
+    ];
+    const t = programmTeilen(programm, "2027-01-01", "2027-03-02");
+    expect(t.laufend.map((e) => e.id)).toEqual(["taras", "heute-auf"]);
+    expect(t.bald.map((e) => e.id)).toEqual(["diary"]);
+    expect(t.termine.map((e) => e.id)).toEqual(["vortrag"]);
+    expect(t.ausblick.map((e) => e.id)).toEqual(["nachbarn", "konzert"]);
+  });
+
   it("Proxy: scheitert die Zielabfrage einer Weiterleitung (Timeout), gilt „weiter“ – kein 308 auf /orte", async () => {
     const { pfadPruefen, speicherLeeren } = await import("@/lib/pfad-pruefung");
     speicherLeeren();
