@@ -72,6 +72,11 @@ export const HIGHLIGHTS_AKTIV = true;
 // kurzen Titel. Rückweg: aus + Deploy.
 export const TITEL_VORLAGE_NEU = true;
 
+// Sammelabschnitte für wiederkehrende Touren auf /kategorie/stadtfuehrung und Rückverweis auf deren Eventseiten
+// (Teilplan docs/plan-sammelabschnitte-2027-01-01.md, lib/sammelabschnitte.ts). Geht mit an live (Teilplan 6, SA7).
+// Aus: Kategorie- und Eventseite wie bisher. Rückweg: aus + Deploy.
+export const SAMMELABSCHNITTE_AKTIV = true;
+
 // Google-Fotos mit Markierung „lädt nicht mehr“ (Plan docs/plan-google-fotos-fingerabdruck-2026-12-29.md, S5): kein Bild
 // auf der Website (Ersatz wie bei Orten ohne Bild), /ort-foto antwortet 404 ohne Google-Abruf. Fotos „nicht mehr unter
 // den 10“ bleiben sichtbar (Übergangsfrist). Aus: Markierungen ändern nichts an der Anzeige. Rückweg: aus + Deploy.

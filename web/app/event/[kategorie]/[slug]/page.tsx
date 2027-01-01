@@ -6,7 +6,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleKarte, HerzButton, Reihe, TeilenButton, TeilenLeiste, ZurueckButton } from "@/components/client";
 import { Bild, EventKarte, Icon, KatBadge, MonatsLabel, eventPfad } from "@/components/karten";
-import { TITEL_VORLAGE_NEU, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { SAMMELABSCHNITTE_AKTIV, TITEL_VORLAGE_NEU, WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
+import { sammelRueckverweis } from "@/lib/sammelabschnitte";
 import { seitenTitelEvent } from "@/lib/event-titel";
 import { KURZ_MUSTER, WM_BASIS, eintragFuerEvent, wmPfad } from "@/lib/weihnachtsmaerkte";
 import { weihnachtsmaerkteLaden } from "@/lib/weihnachtsmaerkte-daten";
@@ -123,6 +124,8 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
   const empfehlungen = abgelaufen ? kommendeEmpfehlungen(e, pool.events, heute) : [];
   // Nächster Termin derselben Reihe oder am selben Ort für den Hinweis (Plan Search-Console-Befunde, Schritt 4, E7)
   const naechster = abgelaufen ? naechsterTermin(e, pool.events, heute) : null;
+  // Rückverweis auf den Sammelabschnitt der Kategorieseite: nur nach dem 60-Tage-Pool, nie nach dem Fernpool (Teilplan 3.2)
+  const sammel = SAMMELABSCHNITTE_AKTIV && pool.quelle === "supabase" ? sammelRueckverweis(e, pool) : null;
   // „Weitere Events an diesem Ort“ nur, wenn die Suche dort auch kommende Events findet (keine leere Seite)
   const ortHatMehr =
     !!ortSchluessel(e.ort) &&
@@ -289,6 +292,11 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
               {e.reihe && (
                 <Link className="link reihen-link" href={`/reihe/${encodeURIComponent(e.reihe.slug)}`}>
                   <Icon name="event_repeat" /> Alle Termine dieser Reihe <Icon name="arrow_forward" />
+                </Link>
+              )}
+              {sammel && (
+                <Link className="link reihen-link reihen-link--sammel" href={sammel.pfad}>
+                  <Icon name="tour" /> {sammel.text} <Icon name="arrow_forward" />
                 </Link>
               )}
               {termine.length > 0 && (

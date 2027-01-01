@@ -361,7 +361,7 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   Schritt 4 live: Vergangene Eventseiten führen zum nächsten Termin der Reihe oder am selben Ort (Cursor
   `docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md`). 01.01.: Schritt 7 live – `/ausblick` 1,46 MB → 804 KB bei
   gleichem Aussehen (Karten als Daten, Kategoriefarben als Klasse `kat-<slug>`; Cursor
-  `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`). Offen: Schritte 5 und 6, Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
+  `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`). Schritt 5 entfällt (Guide-Seiten zeigen schon „Nächste Events hier“). 01.01.: Schritt 6 live – Sammelabschnitte für Touren auf `/kategorie/stadtfuehrung` mit Rückverweis von den Eventseiten (Teilplan `docs/plan-sammelabschnitte-2027-01-01.md`, Schalter `SAMMELABSCHNITTE_AKTIV`). Offen: Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
   denselben Tagen live nehmen (Plan E1).
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
