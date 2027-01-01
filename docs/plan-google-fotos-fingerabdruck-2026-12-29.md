@@ -657,3 +657,11 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   3. **Wochenmail kommt mit S4** statt mit S5 (F3). Sie soll montags nach dem täglichen Lauf verschickt werden, den es
      erst mit S4 gibt (Job, Workflow und Mail-Zugang dort). Der Inhalt (neue Markierungen der Woche je Grund, offene
      gesamt, bald endende Übergangsfristen) nutzt die Grund-Tabelle von heute. Die Admin-Übersicht ist mit S5 da.
+- 01.01.2027: Cursor-Prüfung S5 „pushfähig: ja“ (`docs/cursor-pruefung-fingerabdruck-s5-2027-01-01.md`), alle drei
+  Abweichungen bestätigt. S5-1 und S5-2 (niedrig) eingearbeitet: `web/tests/ort-foto-route.test.ts` führt `GET` echt
+  aus (Datenbank, Google und Bildabruf als Attrappen: „lädt nicht mehr“ → 404 ohne Stand und ohne Google, beide
+  Schalter aus, Übergangsfrist, `?bild=zweit`, Stand passt nicht zum Schlüssel, Google bekommt den Namen aus dem
+  eigenen Stand); die Cockpit-Kachel „Foto neu wählen“ wird rot, sobald ein Bild ausgeblendet ist, und nennt die Zahl
+  der ausgeblendeten Bilder und das früheste „sichtbar bis ca.“ der übrigen (`fotoCockpit`, `fotoCockpitHinweis`).
+  Link zum Original zusätzlich mit drei Kennungen aus der Datenbank geprüft (beide Formate `CIABIh…` und `CIHM0og…`,
+  ein Titel- und ein Essensbild): Foto und Ortsname stimmen.

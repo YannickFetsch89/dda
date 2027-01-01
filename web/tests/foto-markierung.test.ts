@@ -174,3 +174,14 @@ describe("S5d: Link zum Original", () => {
     expect(lies("components/ort-hero.tsx")).toContain("ortGoogleFotoLink(ort)");
   });
 });
+
+describe("Cockpit-Kachel „Foto neu wählen“ (Cursor S5-2)", () => {
+  it("zählt Orte, ausgeblendete Bilder und das früheste „sichtbar bis ca.“", async () => {
+    const { fotoCockpit, fotoCockpitHinweis } = await import("@/lib/admin/orte");
+    const zeile = (grund: string, datum: string, name = "n") => ({ markierung: { titel: { name, datum, grund } }, titel_name: "n", zweit_name: null, bild_url: null });
+    const f = fotoCockpit([zeile(LAEDT, "2026-12-20"), zeile("keine Kandidaten", "2026-12-22"), zeile("keine Kandidaten", "2026-12-30"), zeile("keine Kandidaten", "2026-12-01", "alt")]);
+    expect(f).toEqual({ orte: 3, ausgeblendet: 1, sichtbar_bis: "2027-01-05" });
+    expect(fotoCockpitHinweis(f)).toBe("1 Bild ausgeblendet (lädt nicht mehr) · übrige sichtbar bis ca. 05.01.2027");
+    expect(fotoCockpitHinweis({ ausgeblendet: 0, sichtbar_bis: null })).toBe("Foto-Job fand das gewählte Bild nicht sicher wieder");
+  });
+});
