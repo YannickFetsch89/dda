@@ -3156,5 +3156,6 @@ nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   Danach „Redaktionsänderungen zurücksetzen“: Event wieder im Ausgangszustand (Preis, Kategorie, `ort_id`, nicht
   abgelehnt, `redaktion_felder` leer); nur `inhalt_geaendert_am` ist neuer. Alle Proben bestanden. Einziger Ausreißer:
   der erste Abruf nach `zuordnung_loesen` mit 2,0 s (Ziel erster Abruf ≤ 700 ms), die übrigen ersten Abrufe 0,47–0,68 s.
-  **Offen:** Magazin-Korrektur – ein veröffentlichter Beitrag ändert sich nur mit öffentlich sichtbarem
-  Korrekturhinweis; Probe nur nach Entscheidung des Auftraggebers.
+  **Magazin-Korrektur:** ein veröffentlichter Beitrag ändert sich nur mit öffentlich sichtbarem Korrekturhinweis.
+  Auftraggeber: „Probe weglassen“ – sie wird bei der nächsten echten Korrektur nachgeholt (andere Event-Seite bleibt
+  `HIT`/`STALE`, neuer Verweis spätestens ≈ 10 min nach dem ersten Abruf).
