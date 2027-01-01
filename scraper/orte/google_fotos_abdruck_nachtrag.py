@@ -57,9 +57,10 @@ from scraper.orte.foto_abdruck import (
     abdruck_gueltig,
     abdruck_v2,
     abstand,
-    bild_laden,
+    bild_laden_status,
     google_foto_abdruck_nachtrag,
     google_foto_eintrag,
+    google_foto_namenswechsel,
     place_id_von,
 )
 from scraper.orte.foto_markierung import KEINE_PLACE_ID, LAEDT_NICHT_MEHR, NICHT_UNTER_DEN_10
@@ -80,6 +81,10 @@ class GrenzeErreicht(Exception):
     """Obergrenze der /media-Abrufe erreicht – der Lauf endet nach dem letzten vollständigen Ort."""
 
 
+class Voruebergehend(Exception):
+    """Google gerade nicht erreichbar (Netz, 5xx, 429) – das Bild bleibt in diesem Lauf unverändert (Cursor S3-1)."""
+
+
 # ── reine Hilfsfunktionen (getestet in tests/test_google_fotos_abdruck_nachtrag.py) ─────────────
 
 def bilder_offen(o: dict) -> dict[str, dict]:
@@ -96,7 +101,17 @@ def bilder_offen(o: dict) -> dict[str, dict]:
     for i, b in enumerate(ex.get("bilder_weitere") or []):
         if isinstance(b, dict) and b.get("art") == "google" and isinstance(b.get("google_foto"), dict) and b["google_foto"].get("name"):
             bilder[f"weitere:{i}"] = b["google_foto"]
-    return {r: g for r, g in bilder.items() if not abdruck_gueltig(g.get("abdruck"))}
+    markierung = ex.get("foto_neu_waehlen") if isinstance(ex.get("foto_neu_waehlen"), dict) else {}
+    return {r: g for r, g in bilder.items() if not abdruck_gueltig(g.get("abdruck")) or schritt2_offen(r, g, markierung)}
+
+
+def schritt2_offen(rolle: str, g: dict, markierung: dict) -> bool:
+    """Abgebrochener zweiter Schreibschritt (Cursor S3-2): Abdruck und Kennung stehen schon da, aber noch unter dem
+    alten Namen – erkennbar an fehlendem name_datum ohne Markierung für genau dieses Foto. (Alle Bausteine setzen
+    name_datum; ohne steht es nur nach Schritt 1 oder bei einem markierten Bild aus google_foto_abdruck_nachtrag.)"""
+    m = markierung.get(rolle) if isinstance(markierung, dict) else None
+    markiert = isinstance(m, dict) and m.get("name") in (None, g.get("name"))
+    return abdruck_gueltig(g.get("abdruck")) and bool(g.get("kennung")) and not g.get("name_datum") and not markiert
 
 
 def treffer_v2(alt: dict, kandidaten: dict[int, dict]) -> tuple[int | None, str]:
@@ -221,14 +236,18 @@ class Nachtrag:
         return None
 
     def laden(self, name: str, art: str) -> bytes | None:
-        """Ein /media-Bild (400 px) laden; zählt gegen die Obergrenze."""
+        """Ein /media-Bild (400 px) laden; zählt gegen die Obergrenze. None nur, wenn Google den Namen ablehnt;
+        bei Netzfehler, 5xx oder 429 → Voruebergehend (das Bild bleibt in diesem Lauf unverändert)."""
         if sum(self.abrufe[k] for k in self.abrufe if k.startswith("/media")) >= self.grenze:
             raise GrenzeErreicht
         self.abrufe[f"/media {art}"] += 1
         try:
-            return bild_laden(self.c, self.g_key, name)
+            bild, endgueltig = bild_laden_status(self.c, self.g_key, name)
         finally:
             time.sleep(PAUSE)
+        if bild is None and not endgueltig:
+            raise Voruebergehend(art)
+        return bild
 
     def probe_bild(self, alt: dict, heute: list[dict]) -> tuple[str, int]:
         """Probe ohne Bildabruf: (Fall, höchstens nötige /media-Abrufe)."""
@@ -248,6 +267,11 @@ class Nachtrag:
         """→ (Eintrag, Markierungsgrund oder None, Begründung, Zwischeneintrag für den ersten von zwei Schritten oder
         None). AbdruckFehler: nichts ändern (z. B. neues Foto lädt nicht)."""
         namen = [f["name"] for f in heute]
+        if abdruck_gueltig(alt.get("abdruck")):
+            # abgebrochener Schritt 2 (S3-2): Kennung in der Liste → nur der Name, Abdruck bleibt, kein Bildabruf
+            i = nach_kennung(alt, heute)
+            if i is not False and i is not None:   # Achtung: 0 == False, deshalb kein „in (False, None)“
+                return google_foto_namenswechsel(alt, heute[i]["roh"], heute=self.heute), None, "Schritt 2 nachgeholt", None
         wahl: int | None = None
         vorab: dict[int, bytes] = {}
         if alt.get("name") in namen:
@@ -366,6 +390,9 @@ class Nachtrag:
                 for rolle, alt in bilder.items():
                     fall, media = self.probe_bild(alt, heute)
                     self.ergebnis[fall] += 1
+                    if fall.startswith("Kennung fehlt"):
+                        # Grund erst im Schreiblauf: lädt der alte Name, „nicht mehr unter den 10“, sonst „lädt nicht mehr“
+                        self.markiert.append(f"{o['name']} ({rolle}): Kennung fehlt in der Liste – Grund je nach Laden")
                     media_hoechstens += media
                 continue
             aenderungen: dict[str, tuple] = {}
@@ -375,6 +402,10 @@ class Nachtrag:
                         eintrag, grund, wie, zwischen = self.bild_bearbeiten(rolle, alt, heute)
                     except AbdruckFehler as e:
                         self.ergebnis[f"unverändert ({e})"] += 1
+                        continue
+                    except Voruebergehend as e:
+                        self.ergebnis["unverändert (Google gerade nicht erreichbar)"] += 1
+                        logger.warning("%s (%s): %s lädt gerade nicht – bleibt für den nächsten Start", o["slug"], rolle, e)
                         continue
                     if grund:
                         self.ergebnis[f"markiert: {grund}"] += 1

@@ -691,3 +691,18 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   Kennung durch seinen alten Grund „Foto nicht mehr bei Google …“ ersetzen (gilt als „nicht mehr unter den 10“) und
   Namen ohne `name_datum` erneuern. S4 sollte deshalb vor dem 11.01. live sein, sonst die GitHub-Variable
   `GOOGLE_FOTOS_ERNEUERN` bis dahin auf 0.
+- 01.01.2027: Cursor-Prüfung S3 „ausführbar: nein“ (`docs/cursor-pruefung-fingerabdruck-s3-2027-01-01.md`),
+  S3-1–S3-4 eingearbeitet:
+  - S3-1 (mittel): Neuer Lader `bild_laden_status` (`foto_abdruck.py`) unterscheidet „Google lehnt den Namen ab“
+    (400/403/404/410, endgültig) von Netzfehler, 5xx, 429 und leerer Antwort (vorübergehend). Nur endgültig führt zu
+    „lädt nicht mehr“; vorübergehend beim alten Foto, beim neuen Foto oder bei einem Vergleichskandidaten lässt das
+    Bild in diesem Lauf unverändert (Bericht „unverändert (Google gerade nicht erreichbar)“), ein Neustart holt es nach.
+  - S3-2 (mittel): Ein Bild nach Schritt 1 ohne Schritt 2 (Abdruck und Kennung da, `name_datum` leer, keine Markierung
+    für dieses Foto) gilt beim Neustart als offen und bekommt den neuen Namen über `google_foto_namenswechsel` – ohne
+    Bildabruf, in einem Schritt (beide Seiten mit Kennung, Sitemap bleibt ruhig).
+  - S3-3: Die Probe nennt auch die Bilder mit fehlender Kennung namentlich.
+  - S3-4: Tests für die Schalter in `main`, Abbruch nach Schritt 1 mit Neustart, vorübergehende Ladefehler (altes,
+    neues Foto, Kandidat) gegen endgültige. Dabei gefunden und behoben: `i not in (False, None)` übersprang Index 0
+    (0 == False in Python).
+  Probe mit der neuen Fassung wiederholt: unverändert 1.117 Bilder, höchstens 2.645 /media; 22 würden markiert
+  (13 ohne Place-ID, 9 mit fehlender Kennung, jetzt namentlich).

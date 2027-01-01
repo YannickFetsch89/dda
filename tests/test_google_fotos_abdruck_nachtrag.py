@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import unittest
+import unittest.mock
 from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
@@ -64,6 +65,9 @@ class Welt:
         self.media: list[str] = []
         self.details = 0
         self.vor_patch = None    # Haken: ändert die Zeile zwischen Lesen und Schreiben (parallele Admin-Wahl)
+        self.patch_scheitert: set[int] = set()   # Nummern der PATCH-Aufrufe (ab 1), die mit 500 scheitern
+        self.patch_nr = 0
+        self.fehler503: set[str] = set()          # Foto-Namen, deren /media gerade 503 liefert
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         url = urlsplit(str(req.url))
@@ -78,6 +82,9 @@ class Welt:
                     return httpx.Response(200, json=[{"extras": json.loads(json.dumps(o["extras"]))}])
                 return httpx.Response(200, json=[json.loads(json.dumps(o)) for o in self.orte.values()])
             if req.method == "PATCH":
+                self.patch_nr += 1
+                if self.patch_nr in self.patch_scheitert:
+                    return httpx.Response(500)
                 o = self.orte[q.pop("id").removeprefix("eq.")]
                 q.pop("select", None)
                 if all(pfad_wert(o, k) == v.removeprefix("eq.") for k, v in q.items()):
@@ -90,6 +97,8 @@ class Welt:
             if url.path.endswith("/media"):
                 name = url.path.removeprefix("/v1/").removesuffix("/media")
                 self.media.append(name)
+                if name in self.fehler503:
+                    return httpx.Response(503)
                 return httpx.Response(200, content=self.bilder[name], headers={"content-type": "image/jpeg"}) \
                     if name in self.bilder else httpx.Response(404)
             self.details += 1
@@ -276,7 +285,8 @@ class LaufTest(unittest.TestCase):
         self.assertEqual(n.ergebnis["Orte nicht geschrieben (inzwischen geändert)"], 1)
 
     def test_schon_mit_abdruck_wird_uebersprungen(self):
-        g = gespeichert("alt", kennung="KENNUNGaaa1", abdruck=fa.abdruck_v2(BILD_A))
+        # wie ihn die Bausteine aus S2 schreiben: mit name_datum
+        g = gespeichert("alt", kennung="KENNUNGaaa1", abdruck=fa.abdruck_v2(BILD_A), name_datum="2026-12-30")
         w = Welt([ort("1", {"google_foto": g})], {PID: [roh("neu", "KENNUNGaaa1")]}, {})
         lauf(w)
         self.assertEqual((w.details, w.media, w.patches), (0, [], []))
@@ -307,6 +317,115 @@ class LaufTest(unittest.TestCase):
         self.assertEqual(e["ohne Kennung: Fotograf und Maße eindeutig (Treffer erst im Schreiblauf)"], 1)
         self.assertEqual(e["ohne Kennung: Bildvergleich nötig (Treffer erst im Schreiblauf)"], 1)
         self.assertEqual(e["Orte ohne Place-ID"], 1)
+
+
+class NachbesserungTest(unittest.TestCase):
+    """Cursor-Prüfung S3 (S3-1, S3-2, S3-4)."""
+
+    def setUp(self):
+        na.PAUSE = 0
+        # kein Warten bei 429-Wiederholungen; nach jedem Test wieder das echte sleep
+        warten = unittest.mock.patch.object(fa.time, "sleep", lambda _s: None)
+        warten.start()
+        self.addCleanup(warten.stop)
+
+    def test_schritt2_offen(self):
+        g = {"name": "n", "kennung": "KENNUNGaaa1", "abdruck": fa.abdruck_v2(BILD_A)}
+        self.assertTrue(na.schritt2_offen("titel", g, {}))
+        self.assertFalse(na.schritt2_offen("titel", {**g, "name_datum": "2027-01-02"}, {}))       # fertig
+        self.assertFalse(na.schritt2_offen("titel", g, {"titel": {"name": "n", "grund": "x"}}))   # markiert
+        self.assertTrue(na.schritt2_offen("titel", g, {"titel": {"name": "anders", "grund": "x"}}))
+        self.assertFalse(na.schritt2_offen("titel", {**g, "kennung": None}, {}))
+        self.assertFalse(na.schritt2_offen("titel", {**g, "abdruck": None}, {}))
+
+    def test_schritt2_scheitert_neustart_holt_ihn_nach(self):
+        w = Welt([ort("1", {"google_foto": gespeichert("alt")})],
+                 {PID: [roh("neu", "KENNUNGaaa1")]}, {f"places/{PID}/photos/neu": BILD_A})
+        w.patch_scheitert = {2}
+        n, _ = lauf(w)
+        self.assertEqual(n.ergebnis["Schreibfehler"], 1)
+        g = w.orte["1"]["extras"]["google_foto"]
+        self.assertEqual((g["name"], g["kennung"], g.get("name_datum")), (f"places/{PID}/photos/alt", "KENNUNGaaa1", None))
+        # Neustart: das Bild gilt als offen, bekommt den neuen Namen ohne Bildabruf, in einem Schritt
+        w.patch_scheitert, w.media, w.patches = set(), [], []
+        n, _ = lauf(w)
+        self.assertEqual(w.media, [])
+        self.assertEqual(len(w.patches), 1)
+        g2 = w.orte["1"]["extras"]["google_foto"]
+        self.assertEqual((g2["name"], g2["name_datum"]), (f"places/{PID}/photos/neu", "2027-01-02"))
+        self.assertEqual(g2["abdruck"], g["abdruck"])
+        self.assertEqual(n.ergebnis["Abdruck: Schritt 2 nachgeholt"], 1)
+        # dritter Start: nichts mehr offen
+        w.patches = []
+        lauf(w)
+        self.assertEqual(w.patches, [])
+
+    def test_altes_foto_voruebergehend_nicht_erreichbar(self):
+        alt = gespeichert("alt", kennung="KENNUNGaaa1")
+        w = Welt([ort("1", {"google_foto": alt})], {PID: [roh("x", "KENNUNGbbb1")]}, {})
+        w.fehler503 = {alt["name"]}
+        n, _ = lauf(w)
+        self.assertEqual(w.patches, [])                 # keine Markierung „lädt nicht mehr“
+        self.assertEqual(n.ergebnis["unverändert (Google gerade nicht erreichbar)"], 1)
+
+    def test_altes_foto_endgueltig_weg(self):
+        w = Welt([ort("1", {"google_foto": gespeichert("alt", kennung="KENNUNGaaa1")})], {PID: [roh("x", "KENNUNGbbb1")]}, {})
+        lauf(w)
+        self.assertEqual(w.patches[0][1]["extras"]["foto_neu_waehlen"]["titel"]["grund"], "lädt nicht mehr")
+
+    def test_neues_foto_voruebergehend_nicht_erreichbar(self):
+        w = Welt([ort("1", {"google_foto": gespeichert("alt", kennung="KENNUNGaaa1")})], {PID: [roh("neu", "KENNUNGaaa1")]}, {})
+        w.fehler503 = {f"places/{PID}/photos/neu"}
+        n, _ = lauf(w)
+        self.assertEqual(w.patches, [])
+        self.assertEqual(n.ergebnis["unverändert (Google gerade nicht erreichbar)"], 1)
+
+    def test_kandidat_voruebergehend_nicht_erreichbar(self):
+        alt = f"places/{PID}/photos/alt"
+        w = Welt([ort("1", {"google_foto": gespeichert("alt", autor="Cem", url=None)})],
+                 {PID: [roh("k1", "KENNUNGbbb1", autor=BERT), roh("k2", "KENNUNGccc1", autor=BERT)]},
+                 {alt: BILD_C, f"places/{PID}/photos/k1": BILD_B})
+        w.fehler503 = {f"places/{PID}/photos/k2"}
+        lauf(w)
+        self.assertEqual(w.patches, [])                 # kein falsches „nicht mehr unter den 10“
+
+    def test_main_schalter(self):
+        aufrufe = []
+
+        class Attrappe:
+            def __init__(self, *args):
+                aufrufe.append(args)
+
+            def ausfuehren(self):
+                return 0
+
+        basis = {"SUPABASE_URL": "https://db.test", "SUPABASE_KEY": "lese", "SUPABASE_SERVICE_KEY": "dienst",
+                 "GOOGLE_PLACES_API_KEY": "g"}
+        echt = na.Nachtrag
+        na.Nachtrag = Attrappe
+        try:
+            for argv, env, erwartet in (
+                (["--schreiben"], basis, (False, "dienst")),                                        # Variable fehlt → Probe
+                (["--schreiben"], {**basis, "GOOGLE_FOTOS_ERNEUERN": "1"}, (True, "dienst")),
+                ([], {**basis, "SUPABASE_SERVICE_KEY": ""}, (False, "lese")),                        # Probe mit Lese-Schlüssel
+            ):
+                with self.subTest(argv=argv), unittest.mock.patch.dict(os.environ, env, clear=True), \
+                        unittest.mock.patch.object(sys, "argv", ["x", *argv]), self.assertRaises(SystemExit):
+                    na.main()
+                self.assertEqual((aufrufe[-1][3], aufrufe[-1][1]), erwartet)
+            # Schreiben ohne Dienst-Schlüssel: Abbruch, kein Lauf
+            n = len(aufrufe)
+            with unittest.mock.patch.dict(os.environ, {**basis, "SUPABASE_SERVICE_KEY": "", "GOOGLE_FOTOS_ERNEUERN": "1"}, clear=True), \
+                    unittest.mock.patch.object(sys, "argv", ["x", "--schreiben"]), self.assertRaises(SystemExit):
+                na.main()
+            self.assertEqual(len(aufrufe), n)
+            # Grenze höchstens 6.000
+            with unittest.mock.patch.dict(os.environ, basis, clear=True), \
+                    unittest.mock.patch.object(sys, "argv", ["x", "--grenze", "99999"]), self.assertRaises(SystemExit):
+                na.main()
+            self.assertEqual(aufrufe[-1][4], 6000)
+        finally:
+            na.Nachtrag = echt
 
 
 if __name__ == "__main__":
