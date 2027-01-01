@@ -2520,3 +2520,16 @@ nummeriert (AD1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   neue Zählung je Start läuft auf dem Server (awk ok), seit dem Start 0 Zeitüberschreitungen; Aufräumläufe des Tages
   alle 0 gelöscht (Deploys alle paar Stunden leeren die Ordner ohnehin). Abnahme: in einigen Tagen Diagnose ansehen
   (Zahl „zweiter Versuch erfolgreich“ gegen „Events nicht geladen“, Uhrzeiten gegen Actions-Läufe abgleichen).
+- **01.01.2027 – Datenbank-Statistik (Q-A3-2).** CLI-Token angelegt, Projektordner verknüpft; `inspect db outliers`
+  scheitert ohne Recht `database_write` (die CLI legt eine Anmelderolle an), daher hat der Auftraggeber zwei lesende
+  Abfragen im SQL-Editor ausgeführt. Zeitgrenzen: `anon` 3 s, `authenticated` und `authenticator` 8 s, `service_role`
+  keine. `pg_stat_statements` (nur **abgeschlossene** Abfragen; abgebrochene erscheinen dort nicht, die Höchstwerte
+  knapp unter 3 s sind also die Überlebenden): Die Pool-Abfragen der Website (volle Spaltenliste, mehrere Fassungen)
+  liegen im Mittel bei 170–390 ms je Seite, Höchstwerte 2,6–2,99 s, zusammen ≈ 60.000 Aufrufe und ≈ 16.900 s
+  Datenbankzeit seit dem letzten Zurücksetzen der Statistik (Zeitpunkt noch unbekannt). Die Abfrage der `ort_id`
+  (Orte mit kommenden Events) im Mittel 316 ms, Höchstwert 2,86 s. Außerhalb der Website: Abfragen mit Filter auf
+  `quelle_name` (Scraper, `service_role`, ohne Zeitgrenze) im Mittel 1,0–1,3 s, Höchstwert 5,3 s; ein Ausstellungs-SQL
+  aus dem Editor 2,5–2,9 s. Folgerung: Die Pool-Abfrage ist für ≈ 3.000 Zeilen einer 13.700-Zeilen-Tabelle teuer
+  (vermutlich Scan mit Sortierung, lange Texte wie `beschreibung`, Daten nicht im Speicher); die Scraper-Abfragen auf
+  `quelle_name` belasten die Datenbank zusätzlich. Nächster Schritt: Abfrageplan (`explain (analyze, buffers)`) der
+  Pool-Seite und Größe/Speicher der Datenbank lesen, dann über Indizes entscheiden (eigener Plan-Schritt, nichts gebaut).
