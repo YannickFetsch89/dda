@@ -172,17 +172,21 @@ describe("lastmod (E8, Schritt 4)", () => {
   });
 
   it("Feldliste des Triggers deckt die sichtbaren Felder aus web/lib/orte.ts ab", () => {
-    const sql = readFileSync(path.resolve(__dirname, "../../database/sitemap_lastmod_2026-12-12.sql"), "utf8");
+    // Gültige Fassung der Trigger-Funktion: seit S7 des Fingerabdruck-Plans (01.01.2027) die Datei mit Foto-Vergleich
+    const sql = readFileSync(path.resolve(__dirname, "../../database/sitemap_lastmod_fotos_2027-01-01.sql"), "utf8");
     const liste = (name: string) =>
       (sql.match(new RegExp(`${name} TEXT\\[\\] := ARRAY\\[([^\\]]*)\\]`))?.[1] ?? "").split(",").map((s) => s.trim().replace(/'/g, "")).filter(Boolean);
     const extras = liste("extras_felder");
     // Bewusst nicht im Trigger: Scores und Google-Typ (ändern sich ohne sichtbare Änderung); spielplatz und
     // weihnachtsmarkt vergleicht der Trigger eigens ohne ihren score (ohne_score); dauerhaft_geschlossen nimmt den Ort
     // ganz aus der Sitemap (lib/clubs.ts istGeschlossen), sein lastmod zählt dort nicht (23.12.2026)
-    const ausgenommen = new Set(["vorab_score", "club_score", "google_primaertyp", "spielplatz", "weihnachtsmarkt", "dauerhaft_geschlossen"]);
+    // google_foto und bild_zweit vergleicht er eigens über das sichtbare Foto (google_foto_gleich, bild_zweit_gleich)
+    const ausgenommen = new Set(["vorab_score", "club_score", "google_primaertyp", "spielplatz", "weihnachtsmarkt", "dauerhaft_geschlossen", "google_foto", "bild_zweit", "foto_neu_waehlen"]);
     expect(EXTRAS_FELDER.filter((k) => !ausgenommen.has(k) && !extras.includes(k))).toEqual([]);
     expect(sql).toMatch(/ohne_score\(n -> 'extras' -> 'spielplatz'\)/);
     expect(sql).toMatch(/ohne_score\(n -> 'extras' -> 'weihnachtsmarkt'\)/);
+    expect(sql).toContain("google_foto_gleich(n -> 'extras' -> 'google_foto', o -> 'extras' -> 'google_foto')");
+    expect(sql).toContain("bild_zweit_gleich(n -> 'extras' -> 'bild_zweit', o -> 'extras' -> 'bild_zweit')");
   });
 });
 
