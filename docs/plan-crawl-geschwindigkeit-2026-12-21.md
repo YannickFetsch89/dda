@@ -1142,7 +1142,7 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 - Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
   vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
-## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, freigegeben 01.01.2027, Prüfskript gelaufen, Echt-Test E36 ergänzt)
+## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, freigegeben 01.01.2027, Prüfskript mit Echt-Test bestanden 01.01., Bau)
 
 **Anlass:** Stufe 1 (Abschnitt 11) ist nicht abgenommen (Historie 01.01.2027 „Index angelegt, Prüfskript nachher“):
 `events_datum_bis_idx` steht, aber für die erste Seite (`limit 1000 offset 0`) und im generischen Plan wählt der Planer
@@ -3065,3 +3065,12 @@ Befund AK1–AK3, neue als AL1, ….)
   Z_bis\* als Lesemenge des Index.
 - **01.01.2027 – Cursor-Nachprüfung Echt-Test** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-echttest-2027-01-01.md`):
   AK1–AK3 erledigt, „ausführbar: ja“; AL1/AL2 (Wortlaut zur Kontrollzeile) eingearbeitet. Ausführung steht aus.
+- **01.01.2027 – Prüfskript mit Echt-Test ausgeführt – Abnahme der Pläne bestanden** (Auftraggeber): Kontrollzeile
+  „anon“ / „false“, `plan_cache_mode auto`, Sternzählungen als `postgres` = Eigentümer (ok); Z_bis\* 101, Z_K\* 3.455,
+  Z_ab\* 5.855 (Grenzen 111 / 3.800 / 6.440). Zweiter Lauf: L 101 gelesen (58 + 43) über `events_datum_bis_idx`, 0,4 ms;
+  K offset 0 1.231 (1.021 + 210), 5 ms, offset 2000 3.455 (2.918 + 537), 13 ms, je beide Grenzen im `Index Cond`; L′ 101,
+  0,1 ms; K′ 1.932, 3 ms, untere Grenze. Echt-Test (e) nach sechs Ausführungen: L und L′ mit **festem** Plan (Daten
+  im Plan) über `events_datum_bis_idx`, je 101 gelesen; K mit generischem Plan (`$1`/`$2`), beide Grenzen, 1.231
+  gelesen, 5 ms. Alle Zugriffs- und Zeilenregeln erfüllt → Bau nach Schritt 2 (ohne weitere Plan-Runde, E35).
+  **Zur Info:** Die heutige ODER-Abfrage der Website läuft nach sechs Ausführungen im **generischen** Plan (`datum <= $3`
+  im `Index Cond`) und liest 10.466 Zeilen (1.079 + 9.387) für 1.000 – das ist der Weg, den die Website live nimmt.
