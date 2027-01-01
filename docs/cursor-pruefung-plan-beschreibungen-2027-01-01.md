@@ -153,3 +153,80 @@ Der Wächter-Test findet neue Rohtext-Stellen nur, soweit sie `.beschreibung` sc
 - Funktion und Eventliste zählen dieselben Zeilen, soweit Beginn und Laufzeit in den heutigen Fenstern liegen und kein Text nur aus Leerzeichen besteht. Das Cockpit kann die Funktion mit der geplanten Freigabe nur für die Service-Rolle nicht aufrufen.
 
 freigabefähig: nein
+
+## Zweite Nachprüfung
+
+Geprüft am 01.01.2027 auf `claude/fork-scraper-6874a2`, Commit `ce5da2e7`, gegen die offenen und neuen Befunde der ersten Nachprüfung und Fassung 3 des Plans (`docs/plan-beschreibungen-2027-01-01.md`, Abschnitt 7, „Nachprüfung und Fassung 3“). Kein Code geändert. Tests, SQL, Pipeline und Datenbank habe ich nicht ausgeführt.
+
+**Ergebnis:** Befunde 5, 6/13, 9 und 12 sind geschlossen. Befunde 1/10 und 2/11 bleiben teilweise offen. freigabefähig: nein.
+
+### Befund 9 ist geschlossen
+
+Fassung 3 gibt die Rechte wie bei `admin_cockpit_zahlen`: `SECURITY DEFINER`, `STABLE`, `SET search_path = public, pg_temp`, Eigentümer `postgres`, Prüfung `ist_admin()` mit `ERRCODE 42501`, `REVOKE EXECUTE` von `PUBLIC` und `anon`, `GRANT EXECUTE` an `authenticated` (Plan E10; `database/admin_cockpit_2026-11-23.sql:16–24`, `:37–39`). Das Cockpit ruft RPCs mit dem Token des Admins auf (`web/lib/admin/cockpit.ts:122`, `web/app/api/admin/cockpit/route.ts:6`, `web/lib/admin/sitzung.ts:18`). Der Kontrollblock prüft `definer`, `anon_darf = false` und `authenticated_darf = true`. Die Funktion liefert nur Zahlen. „Nur Service-Rolle“ aus Fassung 2 entfällt.
+
+### Befund 1/10 ist für die Beispielsätze geschlossen, für Sätze mit Namensliste nicht
+
+Die Regel der Fassung 2 entfällt. Ausgenommen ist nur eine Namensliste mit mindestens zwei Einträgen zu je 2–4 großgeschriebenen Wörtern, jeder Eintrag wörtlich in `namen`. Die Großschreibung wird vor dem Kleinschreiben geprüft; die heutige Wortzerlegung schreibt alles klein (`pipeline/beschreibung_quellen.py:67–68`). Die Grenze bleibt 7 (`:310`, `:379`).
+
+Die Beispielsätze beider Prüfungen:
+
+| Satz | Ergebnis nach Fassung 3 |
+|---|---|
+| „Die Ausstellung zeigt Werke internationaler Künstler im Ehrenhof“ | keine Liste, 9 Wörter, verworfen |
+| „Die Schau zeigt Malerei, Skulptur und Fotografie im Erdgeschoss.“ | Einträge aus je einem Wort, 9 Wörter, verworfen |
+| „Bald beginnt die Öffentliche Führung durch das Atelier.“ | keine Liste, 8 Wörter, verworfen |
+| „Große Ausstellung, Öffentliche Führung“ in einem Satz | nicht in `namen`, verworfen |
+| „mit Bernhard Bettermann, Nina Petri, Andreas Petri, Friederike Linke“, alle vier in `namen` | besteht, so gewollt |
+| dieselbe Liste, ein Name fehlt in `namen` | verworfen |
+
+Ein wörtlicher Satz mit einer echten Namensliste kann trotzdem bestehen. „Heute Abend spielen Anna Schmidt, Peter Wolf im Hof.“ hat 9 Wörter. Stehen beide Namen in `namen`, bleiben „Heute Abend spielen im Hof“, 5 Wörter, unter der Grenze 7. „Mit Bernhard Bettermann und Nina Petri beginnt der Abend im Foyer.“ ebenso: nach Abzug der vier Namenswörter bleiben 6. Die Prüfung zählt den Rest am Stück, sieht den übernommenen Satz aber nicht mehr als Folge über 7 Wörtern. `namen` liefert dieselbe KI, die den Text schreibt. Der Plan sagt, „Öffentliche Führung“ gehöre nicht in `namen`; der Code prüft nur, ob der Eintrag in der Liste steht.
+
+Die 40-%-Grenze bleibt. Die Besetzungsliste allein hat 9 Wörter, davon 8 Namenswörter. Steht sie in einem kurzen Text, liegt der Anteil über 40 %, und die Ausnahme gilt nicht. U2 bleibt dann für solche kurzen Texte bestehen.
+
+### Befund 2/11 ist für Seite je Termin geschlossen, die eigene Event-Seite bleibt unbestimmt
+
+(b) überträgt nur noch von einer Serienseite, auf die mindestens zwei Geschwister mit eigener Seite zeigen und kein Geschwister mit eigener Seite auf eine andere. „Jazzfrühschoppen“ mit einer Seite je Termin: die Geschwister zeigen auf verschiedene Seiten, nichts wird übertragen. Das schließt den Fall der ersten Nachprüfung.
+
+(a) verlangt dieselbe Seite wie die Quelle des Textes. Das ist dieselbe Annahme wie `_stueck_schluessel`: gleicher Titel, gleicher Ort, gleicher `_seiten_pfad` (`pipeline/beschreibung_quellen.py:573–580`). `stuecke_bilden` schreibt heute schon einen Text für alle Termine einer Seite (`:598–606`). (a) dehnt das auf andere Quellen aus, wenn deren eigene Seite derselbe Pfad ist. Führungen zu verschiedenen Ausstellungen haben verschiedene Pfade und bleiben getrennt.
+
+Fassung 3 sagt nicht, wann eine `quelle_url` eine eigene Event-Seite ist. Fassung 2 nannte Rausgegangen, Aggregator und Sammelseite als Fälle ohne eigene Seite. Rausgegangen speichert die Kachel-Adresse (`scraper/tier1/rausgegangen.py:243`, `:300`). `url_ist_eigen` hält eine Adresse für die eigene Seite, wenn Pfad oder Abfrage eine Kennnummer oder ein Titelwort tragen (`pipeline/deduplication.py:370–380`). Zählt die Rausgegangen-Adresse als eigene Seite, greift (b) nicht, und (a) scheitert, weil der Rausgegangen-Pfad nicht die Veranstalterseite ist. Dann überträgt E6 die Geschwistertexte aus U7 nicht. Der Fehler wäre ein Ausbleiben der Übertragung, kein falscher Text. Ohne die Definition bleibt offen, welcher der beiden Wege gilt.
+
+### Befund 12 ist geschlossen
+
+Die Funktion zählt nur `datum ≤ heute + 2 Jahre`, dieselbe Obergrenze wie der Link. `ohne_7` zählt `datum ≤ heute + 6`; der Eintrag „Zu erledigen“ verlinkt `von=<heute>&bis=<heute + 6>`. Die Liste setzt ohne Parameter schon `bis = heute + 6` (`web/app/api/admin/events/route.ts:16–18`) und nimmt laufende Termine mit (`:25–26`). „Ohne Text“ heißt in beiden `beschreibung is null or beschreibung = ''`. Die SQL zeigt Leerzeichen-Zeilen und Beginne nach heute + 2 Jahre, erwartet jeweils 0. „Heute“ ist das Berliner Datum (`web/lib/datum.ts:10–11`, `web/lib/daten.ts:341`).
+
+„Heute + 2 Jahre“ am 29.02. soll der 28.02. sein, in SQL und TypeScript gleich, mit Test. `dateutil.relativedelta(years=2)` von 2028-02-29 ergibt 2030-02-28. `Date.setUTCFullYear` von 2028-02-29 plus zwei Jahre ergibt 2030-03-01. Der Test muss diese TypeScript-Falle festhalten; der Plan verlangt ihn.
+
+### Befund 5 ist geschlossen
+
+E3 öffnet Termine mit `beschreibung_vorjahr = true` nach derselben 30-Tage-Regel. Ein Vorjahrestext wird nur durch einen Text mit `vorjahr = false` ersetzt. Schritt 1 geht erst live, wenn die SQL aus Schritt 0 die Spalte angelegt hat.
+
+### Befund 6/13 ist geschlossen
+
+`freigeben` entfernt `**` aus dem Meldetext, bevor `eventEinfuegen` die Zeile anlegt (`web/app/api/admin/meldungen/route.ts:140`, `:165`). `kurzBeschreibung` in `web/lib/social/konfig.ts` soll zuerst `ohneFett` rufen; heute kürzt sie nur (`:9–15`). F1 schreibt direkt in die Tabelle, nicht über `events_speichern`. Die vier Wege der Planliste decken die Stellen, die `**` setzen oder durchlassen können: Scraper über `events_speichern` (`database/client.py:858–859`), `beschreibung_quellen.py` und F1, Redaktion im Admin (`web/app/api/admin/events/[id]/route.ts:114`), Meldungen.
+
+Weitere Schreibwege ändern den Sternchen-Stand nicht neu. Die Kategorisierung setzt `beschreibung` auf `""` (`pipeline/categorizer.py:144`, `:342`). `admin_dublette_zusammenlegen` übernimmt einen vorhandenen Text nur in ein leeres Feld (`database/admin_events_2026-11-23.sql:75`). Das Rückgängig im Protokoll schreibt den vorherigen Wert zurück (`web/app/api/admin/protokoll/route.ts:64`). `quellen_nachziehen` kann eine Scraper-Beschreibung über `_anreicherungs_update_bauen` schreiben, ohne `events_speichern` (`pipeline/quellen_nachziehen.py:156`, `:204`); der Plan führt diesen Handweg nicht. Im Bestand gibt es laut Plan heute keinen Text mit `**`.
+
+### Neue Befunde
+
+### Mittel
+
+**14. E2 lässt wörtliche Sätze mit einer Namensliste weiter zu.** Siehe Befund 1/10. Die Beispielsätze beider Prüfungen sind verworfen. Ein Satz, dessen Nicht-Namenswörter nach Abzug der Liste höchstens 7 sind, besteht.
+
+**15. E6 sagt nicht, wann eine Adresse eine eigene Event-Seite ist.** Siehe Befund 2/11. Ohne diese Festlegung kann (b) für Rausgegangen-Termine ausfallen, und U7 bliebe für diese Geschwister wirkungslos.
+
+### Niedrig
+
+**16. `namen` kommt von derselben KI.** Die Ausnahme hängt daran, dass jeder Listeneintrag in `namen` steht. Eine falsche Aufnahme durch die KI öffnet die Ausnahme; der Plan verbietet das nur als Anweisung.
+
+**17. `quellen_nachziehen` schreibt Scraper-Beschreibungen nicht über `events_speichern`.** Der Handweg entfernt `**` nicht an der Stelle in `client.py`. Der Lauf in `main.py` ruft ihn nicht auf.
+
+### Antworten auf die Nachprüffragen
+
+- Befund 9: Die Rechte der Fassung 3 entsprechen `admin_cockpit_zahlen` und dem RPC-Aufruf mit dem Admin-Token.
+- Befund 1/10: Die Beispielsätze beider Prüfungen werden verworfen. Wörtliche Sätze mit einer Namensliste aus `namen` können die 7-Wörter-Grenze trotzdem bestehen.
+- Befund 2/11: (b) überträgt bei Seite je Termin nicht mehr. (a) entspricht der heutigen Stück-Logik. Ob Rausgegangen-Adressen als eigene Seite gelten, sagt der Plan nicht.
+- Befund 12: Funktion und Liste zählen dieselben Zeilen, auch in der 7-Tage-Spanne. Am 29.02. gilt der 28.02., sofern der Test die TypeScript-Rechnung auf den 1. März verhindert.
+- Befunde 6/13: Die Schreibwege, die `**` setzen oder aus Meldetexten übernehmen können, stehen in der Liste. Leere Kategorisierung, Dublettenübernahme und Rückgängig setzen keine neuen Sternchen.
+
+freigabefähig: nein

@@ -129,6 +129,25 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   - „Die Ausstellung zeigt Werke internationaler Künstler im Ehrenhof“ → verworfen.
   - „mit Bernhard Bettermann, Nina Petri, Andreas Petri, Friederike Linke“ mit allen vier in `namen` → besteht.
   - Dieselbe Besetzungsliste, ein Name fehlt in `namen` → verworfen.
+
+  **Fassung 4 (zweite Nachprüfung, Befunde 14/16):** Fassung 3 ließ noch Sätze durch, die aus einer Namensliste und
+  wenigen eigenen Wörtern bestehen, etwa „Heute Abend spielen Anna Schmidt, Peter Wolf im Hof.“ Deshalb gilt
+  zusätzlich:
+  - **Höchstens 3 andere Wörter.** Eine wörtlich übernommene Folge mit Namensliste besteht nur, wenn außer den
+    Listenwörtern höchstens 3 weitere Wörter aus der Quelle übernommen sind, zum Beispiel „mit“, „Regie:“ oder
+    „sowie“. Sonst zählt die ganze Folge ohne Ausnahme gegen die Grenze 7.
+    - „Heute Abend spielen Anna Schmidt, Peter Wolf im Hof.“ hat außer den Namen 5 Wörter und wird verworfen.
+    - „Mit Bernhard Bettermann und Nina Petri beginnt der Abend im Foyer.“ hat 6 und wird verworfen.
+    - „mit Bernhard Bettermann, Nina Petri, …“ hat 1 und besteht.
+  - **`namen` wird nicht blind übernommen.** Ein Eintrag zählt nur, wenn er wörtlich im Quelltext steht. Er zählt auch
+    nicht, wenn eines seiner Wörter auf einer festen Liste allgemeiner Wörter steht, etwa Führung, Ausstellung,
+    Konzert, Lesung, Workshop, Vortrag, Kurs, Markt, Party, Abend, Programm oder Bühne, ebenfalls mit Test.
+  - **Was eine falsche KI-Angabe noch kosten kann:** Sie öffnet höchstens eine Folge aus mindestens zwei Einträgen zu
+    2–4 großgeschriebenen Wörtern und höchstens 3 weiteren Wörtern. Das ist eine Aufzählung, kein übernommener
+    Satz. Dieses Restrisiko nehme ich in Kauf.
+  - **Kurze Texte:** Die 40-%-Grenze bleibt. Ein sehr kurzer Text, der fast nur aus einer Besetzungsliste besteht,
+    wird weiter verworfen. Das ist gewollt, denn so ein Text beschreibt das Stück nicht. U2 betrifft die normalen
+    Texte von 400–1.200 Zeichen, dort liegt der Namensanteil weit unter 40 %.
 - **E3 – Einheitlicher Nachversuch.** Ein Termin ohne Text oder mit kurzem Text (< 200 Zeichen, ohne Quelltext) gilt
   wieder als offen, wenn seine letzte Suche 30 Tage oder länger zurückliegt und der Termin noch kommt. Ausgenommen sind
   Sammelseiten und von robots gesperrte Seiten. Einmalig nach dem Livegang von E1/E2 setzt eine SQL
@@ -186,6 +205,22 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   vor dem Livegang bleibt zusätzlich, ist aber nicht mehr die einzige Sicherung. Die Tests decken ab: Führungen zu
   verschiedenen Ausstellungen (getrennt), Jazzfrühschoppen mit Seite je Termin (getrennt), Reihe mit einer Serienseite
   und einem Rausgegangen-Termin ohne Seite (übertragen).
+
+  **Fassung 4 (zweite Nachprüfung, Befund 15): Wann hat ein Termin eine eigene Event-Seite?** Für E6 gilt das, wenn
+  alle drei Bedingungen erfüllt sind:
+  - Die Quelle hat Rang 1 oder 2, also Haus oder Ticketverkauf nach `rang_gespeichert(quelle_name, quelle_url)` in
+    `pipeline/quellen_rang.py`. Dieselbe Grenze nutzt heute die Fern-Auswahl.
+  - `quelle_url` ist gesetzt.
+  - Ihr Pfad ist keine Sammelseite nach `sammel_pfade`.
+
+  Alles andere zählt als **ohne eigene Seite**: Rausgegangen (Rang 5, auch an der URL erkannt), Aggregatoren wie
+  PRINZ und AllEvents (Rang 4), Portale wie VisitDüsseldorf und Kulturportal (Rang 3) sowie Häuser mit Sammelseite.
+  `url_ist_eigen` aus der Dublettenerkennung gilt hier bewusst nicht, denn es hält auch Rausgegangen-Adressen für
+  eigene Seiten. Ein Rausgegangen-Termin fällt damit unter (b) und bekommt den Text, wenn die Geschwister des Hauses
+  eine gemeinsame Serienseite haben. Tests:
+  - Rausgegangen-Termin → ohne eigene Seite;
+  - Haus-Termin auf einer Sammelseite → ohne eigene Seite;
+  - Haus-Termin mit Stückseite → eigene Seite.
 - **E7 – Stück ohne Termin-Pfad.** `_seiten_pfad` entfernt auch `TT-MM-JJJJ(_HH-MM)`-Segmente. Dann wird Theater an der
   Kö einmal je Stück gelesen.
 - **E8 – Fettschrift in neuen Texten.** Der Prompt verlangt je Text 3–6 Hervorhebungen mit `**…**`. Hervorgehoben
@@ -228,6 +263,9 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
     - `beschreibung_quellen.py` und F1: `**` bleibt.
     - Redaktion im Admin: `**` bleibt.
     - Meldungen: `**` wird entfernt.
+    - **Fassung 4 (Befund 17):** Der Handweg `pipeline/quellen_nachziehen.py` entfernt `**` ebenfalls, und zwar in
+      `_anreicherungs_update_bauen`, mit derselben Funktion wie `client.py`. Dazu kommt ein Test. Kategorisierung,
+      Dublettenübernahme und Rückgängig setzen keine neuen Sternchen (zweite Nachprüfung).
 
 - **E10 – Kachel im Cockpit.** Sie steht oben im Admin-Cockpit in der Reihe der Kennzahlen, neben „Events heute“ und
   „nächste 7 Tage“. Inhalt:
@@ -279,6 +317,9 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   - **Dasselbe „heute“.** Die Website berechnet `<heute>` für den Link mit demselben Berliner Datum wie das Cockpit
     (`pool.heute`). „Heute + 2 Jahre“ bilden SQL und TypeScript auf dieselbe Weise, gleiches Datum zwei Jahre später, am
     29.02. der 28.02. Ein Test hält das fest.
+    **Fassung 4:** `Date.setUTCFullYear` ergäbe vom 29.02.2028 aus den 01.03.2030. Die TypeScript-Rechnung begrenzt
+    den Tag deshalb auf den letzten Tag des Zielmonats. Der Test prüft 2028-02-29 → 2030-02-28 und zum Vergleich
+    2027-01-01 → 2029-01-01.
 
 ## 3. Fragen an den Auftraggeber (entschieden 01.01.2027: „Ja, wie empfohlen“)
 
@@ -408,6 +449,19 @@ Geschlossen sind die Befunde 4, 5, 7 und 8. Offen oder neu sind die folgenden, e
 | 6/13 Meldetexte und Social-`kurzBeschreibung` behalten `**` | niedrig | E9 (Meldung entfernt `**`, Social ruft `ohneFett`, Schreibwege-Liste) |
 | 5 (Hinweis) E3 öffnet Vorjahrestexte nicht | – | E3 (Nachversuch auch für `beschreibung_vorjahr`) |
 
+### Zweite Nachprüfung und Fassung 4
+
+Die zweite Nachprüfung (Commit ce5da2e) lautet „freigabefähig: nein“. Geschlossen sind die Befunde 5, 6/13, 9 und 12.
+Offen oder neu sind die folgenden, eingearbeitet als „Fassung 4“:
+
+| Befund | Schwere | Eingearbeitet in |
+|---|---|---|
+| 14 Satz aus Namensliste + ≤ 7 eigenen Wörtern besteht | mittel | E2 (höchstens 3 andere Wörter neben der Liste) |
+| 15 Unklar, wann ein Termin eine eigene Seite hat | mittel | E6 (Rang 1–2, `quelle_url` gesetzt, keine Sammelseite; Rausgegangen/Portale/Aggregatoren ohne) |
+| 16 `namen` kommt von derselben KI | niedrig | E2 (Eintrag muss im Quelltext stehen, keine allgemeinen Wörter, Restrisiko begrenzt) |
+| 17 `quellen_nachziehen` entfernt `**` nicht | niedrig | E9 (gleiche Funktion in `_anreicherungs_update_bauen`) |
+| 12 (Hinweis) `setUTCFullYear` am 29.02. | – | E10 (Tag auf Monatsende begrenzen, Test) |
+
 ## Historie
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
@@ -418,3 +472,5 @@ Geschlossen sind die Befunde 4, 5, 7 und 8. Offen oder neu sind die folgenden, e
   F2 ist dabei enger gefasst als beschlossen, der Auftraggeber wird darauf hingewiesen.
 - 01.01.2027: Cursor-Nachprüfung „freigabefähig: nein“ (Befunde 9–13, 1/2 teilweise offen); Fassung 3 arbeitet sie ein
   (Abschnitt 7, „Nachprüfung und Fassung 3“).
+- 01.01.2027: Zweite Cursor-Nachprüfung „freigabefähig: nein“ (Befunde 14–17); Fassung 4 arbeitet sie ein
+  (Abschnitt 7, „Zweite Nachprüfung und Fassung 4“).
