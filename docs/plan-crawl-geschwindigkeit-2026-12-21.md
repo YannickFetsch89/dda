@@ -3126,3 +3126,11 @@ nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   Messrechners, nicht die Datenbank (keine Zeitüberschreitung, die Website lädt im Rechenzentrum). Offen: Messung kalt
   nach ≥ 20 min Pause, `kommendeJeOrt` kalt, Diagnose nach einigen Tagen (Zeitüberschreitungen je Start gegen 29.12.:
   39), `pg_stat_statements` der neuen Abfragen.
+- **01.01.2027 – Kaltmessung nach > 2 h Pause** (Lese-Schlüssel, vom Rechner des Auftraggebers, geteilt zuerst):
+  Pool mit allen Spalten L 58 Zeilen 266 ms, K 2.919 Zeilen 563 / 434 / 415 ms; `kommendeJeOrt` L′ 26 Zeilen 37 ms,
+  K′ 3.136 Zeilen 60 / 179 / 342 / 95 ms. Danach warm: L 71 ms, K 269 / 205 / 223 ms; alt (ODER) 1.355 / 234 / 198 ms,
+  Orte alt 82 / 41 / 57 / 41 ms. Keine Zeitüberschreitung, kalt bleibt jede Seite unter 0,6 s (alt erste Seite 1,4 s
+  noch warm). Die Zeiten mit allen Spalten enthalten die Übertragung zum Messrechner (≈ 1,3 MB je Seite). Website
+  erster/zweiter Abruf: /, /heute, /ausblick, /entdecken, /orte, /kategorie/musik, /magazin 0,13–0,43 s; /morgen
+  1,57 → 0,14 s (gespeicherte Seite war abgelaufen, neu gebaut); /wochenende 1,99 → 0,31 s (dynamische Seite, `no-store`,
+  wird bei jedem Abruf gebaut – Kandidat für Etappe B). Offen: Diagnose nach einigen Tagen.
