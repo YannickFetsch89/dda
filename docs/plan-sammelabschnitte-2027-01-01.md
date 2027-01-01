@@ -1,6 +1,6 @@
 # Teilplan: Sammelabschnitte für wiederkehrende Touren (Search-Console-Plan, Schritt 6a)
 
-**Stand:** 01.01.2027, Fassung 2. Freigegeben sind S1–S5 wie vorgeschlagen, die Befunde SA1–SA9 der Cursor-Prüfung sind eingearbeitet, die Nachprüfung steht aus. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
+**Stand:** 01.01.2027, Fassung 2a. Freigegeben sind S1–S5. Die Änderungen aus Fassung 2 muss der Auftraggeber noch freigeben. Die Befunde SA1–SA9, SB1 und SB2 der Cursor-Prüfung sind eingearbeitet. Gehört zu `docs/plan-search-console-befunde-2026-12-29.md` (Befund 5,
 E8, F4 Variante A). Gebaut wird erst nach Freigabe durch den Auftraggeber und nach der Cursor-Prüfung.
 
 ## 1. Anlass
@@ -28,7 +28,7 @@ Seite nur diesen Pool liest (Abschnitt 6). Die Zahlen aller kommenden Termine st
 | Krimitour | 66 | 154 | Die Krimitour Düsseldorf (61) · 5 einzelne Krimi-/True-Crime-Touren (je 1) | 5 € |
 | Altbier- und Brauhaus-Touren | 146 | 375 | Altstadt und Altbier Tour (61) · Altbier-Safari (52) · Kneipen-Kult-Tour (23) · Brauhaustour (5) · Night Pub Crawl (2) · Altstadt Kneipentour, PubCrawl Weekend Pass, Altbier-Craftbeer-Tour (je 1) | 15 € |
 | Kulinarische Touren | 77 | 152 | Flingern kulinarisch (61) · XFood Tour Flingern (5) · Carlstadt – Genuss (5) · Düsseldorfs kulinarische Seele (4) · Kulturklüngels Kulinarische Asienreise, Moveat Food-Hopping (je 1) | 35 € |
-| *(später, S2)* Japanviertel | Streifzug Little Tokyo 24 · Manga & Mochi 7 | 56 · 16 | – | – |
+| *(später, S2)* Japanviertel | Streifzug Little Tokyo 15 · Manga & Mochi 7 | 56 · 16 | – | – |
 
 Erkennung über den **Titel**, nur in der Kategorie Stadtführung. Die Reihen tragen denselben Titel wie ihre Termine, ein
 eigenes Reihenmuster (Hauptplan Schritt 6) ist im heutigen Bestand nicht nötig. Die Treffer oben entstehen genau mit
@@ -71,7 +71,11 @@ Neu zwischen Feinfilter und der bisherigen Liste:
 - **R1 – Preis:** „ab X €“ mit dem kleinsten Betrag des Formats.
   - Beträge sind alle Zahlen vor „€“ im Preistext („12,00 €“ → 12, „36,50 €“ → 36,50, „12–20 €“ → 12).
   - Leerer Preis, „keine Preisangabe“ und Texte ohne Betrag zählen nicht.
-  - Enthält ein Preistext „kostenlos“, „frei“ oder „0 €“, heißt es „auch kostenlos“.
+  - **Kostenlos** ist ein Eintrag genau dann, wenn `istKostenlos` (`web/lib/ableitungen.ts`) ihn so einstuft. Das ist
+    dieselbe Regel wie beim Filter „kostenlos“: Wörter wie „kostenlos“, „Eintritt frei“ oder „gratis“, oder der
+    ganze Preis „0 €“/„0,00 €“. Solche Einträge zählen nicht als Betrag. Gibt es mindestens einen, kommt „auch
+    kostenlos“ hinzu. „5,00 €“, „15,00 €“ oder „20 €“ bleiben Beträge (SB1). Im Pool vom 01.01. ist keiner der vier
+    Formate kostenlos.
   - Ohne verwertbaren Preis fehlt die Angabe.
   - Anzeige ohne „,00“: 15 €, 36,50 €.
 - **R2 – Touren:** „N Touren“, wenn das Format mehr als eine Tour hat.
@@ -83,7 +87,7 @@ Neu zwischen Feinfilter und der bisherigen Liste:
 - **R4 – Terminzeilen:**
   - Je Tour zählt ihr nächster Eintrag.
   - Die Touren werden sortiert nach der Zahl ihrer Einträge (absteigend). Bei Gleichstand gilt der frühere nächste
-    Eintrag, dann der Titel (A–Z).
+    Eintrag (Datum, dann Uhrzeit), dann der Titel (A–Z).
   - Die ersten vier Touren werden gezeigt, nach Datum und Uhrzeit sortiert.
   - So steht die Haupttour immer dabei, und keine Tour steht doppelt. Bei der Krimitour zeigte die reine Datumsfolge
     vier Nebentouren vom 01.01.
@@ -254,6 +258,13 @@ Biergeschichten …“, „Die Kö: etwas andere Stadtführung …“). Das geh�
   - **SA8:** `scroll-margin-top` gestrichen, die Abweichung im Mockup ist erklärt.
   - **SA9:** Zahlen korrigiert, Titel- statt Reihenmuster begründet.
   - Nächster Schritt: Nachprüfung (Anhang B).
+- 01.01.2027: **Nachprüfung Fassung 2** (Bericht, Abschnitt „Nachprüfung Fassung 2“): „baufähig: nein“. SA1 und
+  SA3–SA8 sind erledigt, offen waren SA2/SB1 (mittel) und SA9/SB2 (niedrig). **Fassung 2a:**
+  - **SB1:** R1 nutzt für „kostenlos“ die bestehende Funktion `istKostenlos`. Damit bleiben „5,00 €“ oder „15,00 €“
+    Beträge.
+  - **SB2:** Die Japan-Zeile ist jetzt gebündelt, Streifzug 15 statt 24.
+  - **R4:** „Früherer nächster Eintrag“ heißt ausdrücklich Datum und Uhrzeit.
+  - Die Freigabe der inhaltlichen Änderungen aus Fassung 2 durch den Auftraggeber steht aus.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 

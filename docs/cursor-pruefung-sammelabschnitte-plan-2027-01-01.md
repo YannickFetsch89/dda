@@ -81,3 +81,52 @@ Gedeckt sind Laterne, historisches Zentrum und Altstadt bei der Nachtwächter-F�
 ## Ergebnis
 
 baufähig: nein
+
+## Nachprüfung Fassung 2
+
+Nachgeprüft am 01.01.2027, nur gelesen. Stand `49119ae` auf `claude/reihen-jsonld`, Worktree `wizardly-panini-3df358`. Plan `docs/plan-sammelabschnitte-2027-01-01.md` Fassung 2, Mockup `docs/mockups/sammelabschnitte-kategorie.html`, dazu das Eventseiten-Mockup für den Rückverweis. Die Datenbank ist nur gelesen (Kategorie `stadtfuehrung`, `abgelehnt = false`). Gezählt wie die Website: Pool bis 02.03.2027, gebündelt mit `buendeln` (Titel, Tag, Ort), abgesagte Einträge dieses Pools: 0. Code und Plan unverändert. Nicht committet.
+
+Maßstab unverändert: „baufähig: ja“ nur ohne offenen Befund hoch oder mittel.
+
+### Stand der Befunde
+
+**SA1 · erledigt.** Abschnitt 2, die Faktenzeile und die Abnahme zählen den 60-Tage-Pool, gebündelt. Die Zahlen der vier Formate stimmen: Nachtwächter 43, Krimitour 66, Altbier 146, Kulinarisch 77. Die Rohzahlen daneben stimmen ebenfalls: 88, 154, 375, 152. 1.168 kommende und 623 mit Start in den nächsten 60 Tagen stimmen; dazu kommt die eine noch laufende Zeile. Die Japan-Zeile derselben Tabelle ist noch die Rohzahl (SB2).
+
+**SA2 · offen.** Tour, Bündelung, Mindestzahl, Gleichstand, Terminwahl und die Preisbeispiele „12,00 €“ → 12 und „36,50 €“ → 36,50 sind festgelegt. Die Faktenzeile nennt weder Treffpunkt noch Uhrzeit. Offen bleibt R1: „Enthält ein Preistext … ‚0 €‘“ trifft im Bestand „5,00 €“, „12,00 €“, „15,00 €“ und „36,50 €“. Die Website selbst erkennt kostenlos nur mit `istKostenlos` und einem Muster, das `0 €` als ganzen Preis verlangt. Mockup und Tabelle zeigen „ab 5 €“, „ab 15 €“ und „ab 35 €“ ohne „auch kostenlos“. Wörtlich gelesen wäre die Faktenzeile von Krimitour, Altbier und Kulinarisch falsch (SB1).
+
+**SA3 · erledigt.** Die Halbregel und der Feinfilter-Link sind durch R5 ersetzt. Der Abschnitt ist der Einstieg zum Format, die Reihenseite bleibt die volle Terminliste einer Tour. Die Links im Mockup führen auf die Reihen der größten Touren.
+
+**SA4 · erledigt.** Die Muster treffen Moveat über `food[ -]?(tour|hopping)`, PubCrawl über `pub ?crawl` und die Kneipen-Kult-Tour über `kneipen-?kult`. Die Ausnahme nimmt die Mochi-Tour aus den kulinarischen Touren. Kein Pool-Titel trifft zwei Formate. „Genuss“ trifft nur die Carlstadt-Tour. „Krimi“ liegt in dieser Kategorie nicht bei einer Lesung. „Nachtwächter-Führung DEKT“ liegt am 24.04. außerhalb des Pools und zählt in den 88 kommenden mit.
+
+**SA5 · erledigt.** „Erfundener Fall“ und die Kostproben für alle Touren sind gestrichen. Die Sätze in Abschnitt 4 stehen in den gespeicherten Beschreibungen oder in den Titeln der Kö-Tour und der Kürten-Tour.
+
+**SA6 · erledigt.** Faktenzeilen, Terminzeilen und Links im Kategorie-Mockup entsprechen R2–R5 und der Preislesart der Beispiele, nicht der wörtlichen „0 €“-Regel.
+
+**SA7 · erledigt.** Der Schalter steht beim ersten Deploy auf `true`, Rückweg `false` plus Deploy. Der Rückverweis liest nur den 60-Tage-Pool, auch auf Eventseiten ab Tag 61.
+
+**SA8 · erledigt.** Das zusätzliche `scroll-margin-top` fehlt im Kategorie-Mockup. Der Plan erklärt die höhere Leiste ohne Skript. Der Rückverweis im Event-Mockup zeigt weiter absichtlich auf die Mockup-Datei; der Plan nennt den Website-Pfad.
+
+**SA9 · offen.** 1.168, die laufende Zeile, 623 und die Japan-Rohzahlen 56 und 16 stimmen. Die Pool-Spalte sagt gebündelt; die Japan-Zeile nennt für den Streifzug weiter 24. Gebündelt sind es 15 (SB2).
+
+### Schwerpunkte
+
+1. Die Pool-Zahlen der vier Formate und die Tourenlisten in Abschnitt 2 treffen den Bestand vom 01.01.2027. Die Muster samt Ausnahme liefern genau diese Titel. Offen ist nur die Japan-Zahl in derselben Tabelle.
+2. R2–R5 sind eindeutig genug und am Mockup prüfbar. Die vier Terminzeilen und die Links stimmen, wenn „früherer nächster Eintrag“ Datum und Uhrzeit meint: die Krimi-Nebentermine um 00:00 stehen vor der Krimitour um 11:00, Kaiserswerth um 18:00 vor der Altstadt um 19:00. R1 ist so nicht eindeutig (SB1).
+3. Die Aussagen in Abschnitt 4 sind gedeckt: Laterne, historisches Zentrum, Lambertuskirche, Burgplatz und Schlossturm in der Altstadt-Beschreibung; Kaiserswerth, Gassen und Kaiserpfalz dort; mysteriöser Fall, Schauspieler, Zeugen und Verdächtige, Mitermitteln oder Beobachten in der Krimitour-Beschreibung; Kö und Kürten in den Titeln; fünf Hausbrauereien und fünf Altbiere in der Safari; Anekdoten, Platt, Brauhaus und längste Theke in der Altstadt-und-Altbier-Tour; Dorf und Kneipenviertel in der Kneipen-Kult-Tour; fünf internationale Lokale und je eine Kostprobe bei Flingern; Carlsplatz im Carlstadt-Titel; Brauhaus, Bäckerei und Senfladen in der kulinarischen Seele.
+4. Der Abschnitt verweist über R5 auf die Reihen. Die Eventseite verweist nur zurück, wenn das Format im 60-Tage-Pool mindestens 3 Einträge hat. Der Fernpool entscheidet nicht. Das Mockup zeigt den Link auf der Nachtwächter-Seite vom 02.01.
+
+### Neue Befunde
+
+#### Mittel
+
+**SB1 – R1 liest „0 €“ und „frei“ als Teil des Preises.** Abschnitt 3.1, R1: „Enthält ein Preistext ‚kostenlos‘, ‚frei‘ oder ‚0 €‘, heißt es ‚auch kostenlos‘.“ Als Teilzeichenfolge trifft „0 €“ jeden Preis, der auf 0 und „ €“ endet. Im 60-Tage-Pool der Stadtführungen sind das unter anderem „5,00 €“, „12,00 €“, „15,00 €“, „36,50 €“, „10 €“ und „20 €“. Keiner dieser Preise ist kostenlos; der Pool enthält daneben den eigenen Preistext „kostenlos“. `istKostenlos` in `web/lib/ableitungen.ts` verlangt dafür den ganzen Preis `0 €` oder `0,00 €`. Nach dem Wortlaut zeigten Krimitour, Altbier und Kulinarisch „auch kostenlos“, obwohl alle Einträge einen Betrag haben. Das Mockup zeigt das nicht. Die Regel und das Freigabebild widersprechen sich, und ein Test mit „5,00 €“ hätte zwei mögliche Erwartungen.
+
+#### Niedrig
+
+**SB2 – Die Japan-Zeile zählt den Streifzug roh.** Abschnitt 2, Spalte „Einträge im Pool (60 Tage, gebündelt)“: „Streifzug Little Tokyo 24“. 24 sind die Rohzeilen bis 02.03.2027. Gebündelt bleiben 15 Einträge. Manga & Mochi bleibt 7, roh und gebündelt. Das Japanviertel ist nicht Teil des ersten Schritts; die Zahl steht trotzdem unter der gebündelten Spalte.
+
+### Ergebnis der Nachprüfung
+
+SA1 und SA3–SA8 sind eingearbeitet. Die Pool-Zahlen der vier Formate, die Muster, die Texte und der Rückverweis tragen. SA2 und SA9 bleiben offen. Vor der Freigabe muss R1 sagen, wann ein Preis kostenlos ist, und zwar so, dass „5,00 €“ und „15,00 €“ Beträge bleiben. Die Japan-Zahl ist die kleinere Lücke.
+
+baufähig: nein
