@@ -16,6 +16,7 @@ import { APP_PUSH } from "@/lib/schalter";
 import { WannWillstDuHin } from "@/components/push";
 import { Startanimation } from "@/components/startanimation";
 import { Ladebalken } from "@/components/ladebalken";
+import { katKlassenCss } from "@/lib/kategorien";
 import "./globals.css";
 
 const dmSerif = DM_Serif_Display({ variable: "--font-dm-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
@@ -61,6 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* App-Erkennung (Plan App A7): setzt html[data-app] nur in der App-Hülle, im Browser nichts */}
         <script dangerouslySetInnerHTML={{ __html: APP_SCRIPT }} />
         {kontenAktiv() && <script dangerouslySetInnerHTML={{ __html: KONTO_SCRIPT }} />}
+        {/* Kategorie-Farben als Klassen (lib/kategorien.ts katKlasse, Plan Search-Console-Befunde, Schritt 7) */}
+        <style dangerouslySetInnerHTML={{ __html: katKlassenCss() }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(markeJsonLd(process.env.SITE_URL ?? "https://diesdas.events")) }} />
       </head>
       {/* data-konten: Schalter KONTEN_AKTIV beim Build, für Client-Bausteine (Hinweis nach dem ersten Merken) */}
