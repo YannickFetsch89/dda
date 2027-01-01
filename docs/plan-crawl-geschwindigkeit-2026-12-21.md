@@ -3114,3 +3114,5 @@ nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   vitest 1.534 grün, tsc sauber, Build mit Live-Daten 205 Seiten grün. **Live-Vergleich** (Lese-Schlüssel, nur ids):
   ODER 2.976 Zeilen, Seiten 1.101 / 79 / 123 ms; geteilt L 58 (53 ms) + K 2.918 (54 / 58 / 54 ms); gleiche Liste und
   Reihenfolge. Code-Prüfung Cursor Anhang AJ.
+- **01.01.2027 – Cursor-Code-Prüfung Stufe 2** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-code-2027-01-01.md`):
+  keine Befunde, „pushfähig: ja“. Push wartet auf Freigabe des Auftraggebers.
