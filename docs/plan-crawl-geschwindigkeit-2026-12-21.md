@@ -1053,49 +1053,76 @@ wie der neue Seitentitel live gehen darf (Q-A3-3).
   Alternativ siehst du im Dashboard unter Reports → Database nach.
 - Q-A3-3: Live in denselben Tagen wie der neue Seitentitel – ja oder warten?
 
-## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, nicht freigegeben)
+## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7, nicht freigegeben)
 
-**Anlass:** Abfrageplan der ersten Pool-Seite (Auftraggeber im SQL-Editor, 01.01.2027, `explain (analyze, buffers)`):
-`Index Scan using idx_events_datum` nur mit `datum <= heute + 60`; die Bedingung `datum >= heute OR datum_bis >= heute`
-kann kein Index tragen, sie wird als Filter geprüft. Die Datenbank liest deshalb **alle Events seit Beginn der
-Sammlung** bis zum Fenster-Ende: 10.373 Zeilen gelesen, 9.370 verworfen, 1.003 behalten, **1,64 s**, obwohl alles im
-Speicher lag (`shared hit=10432`, kein Lesen von der Platte). Der Rest des Plans ist billig (Reihen-Join 0,04 ms je
-Zeile, Sortierung 0,1 s). Jeder Tag neuer Vergangenheit macht die Abfrage langsamer: Tabelle 15.087 Zeilen (35 MB,
-Datenbank 95 MB, `shared_buffers` 224 MB – kleine Recheneinheit), Statistik seit 27.10.2026. Das erklärt die ≈ 2 s nach
-einer Pause und die Zeitüberschreitungen unter Last besser als „Daten nicht im Speicher“ (Historie 29.12. – insoweit
-überholt). Dieselbe Bedingung steht in der `ort_id`-Abfrage (Mittel 316 ms) und in Admin-Abfragen.
-Scraper-Abfragen mit `quelle_name = …` (Mittel 1,0–1,3 s, Höchstwert 5,3 s, `service_role` ohne Zeitgrenze) haben keinen
-Index auf `quelle_name` und lesen ebenfalls die ganze Tabelle.
+**Anlass:** Abfrageplan der ersten Pool-Seite (Auftraggeber im SQL-Editor, 01.01.2027, `explain (analyze, buffers)`,
+als Eigentümer, also ohne RLS): `Index Scan using idx_events_datum` nur mit `datum <= heute + 60`; die Bedingung
+`datum >= heute OR datum_bis >= heute` kann kein Index tragen, sie wird als Filter geprüft. Die Datenbank liest deshalb
+für die **erste Seite** (`limit 1000`) alle Events seit Beginn der Sammlung bis dahin: 10.373 Zeilen gelesen, 9.370
+verworfen, 1.003 behalten, **1,64 s**, obwohl alles im Speicher lag (`shared hit=10432`, kein Lesen von der Platte).
+Spätere Seiten (`offset 1000/2000`) hat dieser Plan nicht gezeigt; sie lesen mindestens dieselbe Vergangenheit (AE5).
+Der Rest ist billig (Reihen-Join 0,04 ms je Zeile, Sortierung 0,1 s). Jeder Tag neuer Vergangenheit macht die Abfrage
+langsamer: Tabelle 15.087 Zeilen (35 MB, Datenbank 95 MB, `shared_buffers` 224 MB – kleine Recheneinheit, PostgreSQL
+17.6), Statistik seit 27.10.2026. Das erklärt die ≈ 2 s nach einer Pause und die Zeitüberschreitungen unter Last besser
+als „Daten nicht im Speicher“ (Historie 29.12. – insoweit überholt). Dieselbe Bedingung steht in der `ort_id`-Abfrage
+(Mittel 316 ms), in `reihen.ts`, der Wochenend-Abfrage, der Admin-Liste und `laeuft_noch_filter` (AE6).
+Für die Rolle `anon` kommt die RLS-Regel „Events lesen“ (`abgelehnt = false or public.ist_admin()`) dazu; ob sie den
+Zugriffsweg ändert, zeigt erst ein Plan als `anon` (AE1).
 
-**Ziel:** Die Pool-Abfrage liest nur die Events, die sie braucht (≈ 3.000 statt ≈ 10.000+), erste Seite deutlich unter
-0,5 s auch unter Last; die Scraper-Abfragen entlasten die Datenbank. Kein Code-Eingriff in Stufe 1.
+**Ziel:** Die Pool-Abfrage liest – auch auf dem Weg der Website (`anon`, RLS, `limit`/`offset`, `order by datum, id`) –
+nur Zeilen in der Größenordnung der Treffer statt der ganzen Vergangenheit; erste Seite von außen nach einer Pause
+unter 0,5 s, 15 gleichzeitige Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 
 **Entscheidungen (Vorschlag):**
-- **E27 Stufe 1 – zwei Indizes, nur SQL** (`database/events_indizes_pool_2027-01-01.sql`, führt der Auftraggeber aus):
-  - `events_datum_bis_idx` auf `(datum_bis) where datum_bis is not null`. Damit kann Postgres die ODER-Bedingung als
-    `BitmapOr` aus `idx_events_datum` (`datum >= heute`) und diesem Index (`datum_bis >= heute`) lesen statt die ganze
-    Vergangenheit; danach sortiert es ≈ 4.500 Zeilen im Speicher (heute schon 0,1 s).
-  - `events_quelle_name_datum_idx` auf `(quelle_name, datum)` für die Scraper-Abfragen (`quelle_name = …` mit
-    `datum >= …`).
-  - danach `analyze public.events`, Kontrollblock mit „ok“-Zeilen (Indizes vorhanden) und zum Vergleich derselbe
-    Abfrageplan wie oben.
-  - Ohne `concurrently`: Der SQL-Editor führt das Skript in einem Block aus, `create index concurrently` geht dort
-    nicht. Der Aufbau sperrt Schreiben auf `events` kurz (bei 35 MB unter einer Sekunde), Lesen nicht. Ausführen, wenn
-    kein Scraper-Lauf läuft. Wiederholbar (`if not exists`).
-  - Kosten: zwei kleine Indizes (je etwa 0,5 MB), Schreiben minimal langsamer.
-- **E28 Stufe 2 – nur falls Stufe 1 nicht greift** (der Planer wählt den `BitmapOr` nicht oder die Abfrage bleibt über
-  0,5 s): erzeugte Spalte `datum_ende = greatest(datum, datum_bis)` mit Index `(datum_ende, datum)` und im Code der
-  Filter `datum_ende >= heute` statt des ODER (eigene Freigabe, Cursor-Prüfung, Spalten-Rückfallregel). Nicht Teil
-  dieser Freigabe.
-- **E29 Rückweg:** `drop index if exists …` (im Kopf der SQL-Datei). Am Code ändert sich nichts.
+- **E27 Stufe 1 – ein Index, nur SQL** (`database/events_index_datum_bis_2027-01-01.sql`, führt der Auftraggeber aus):
+  `events_datum_bis_idx` auf `(datum_bis) where datum_bis is not null`. Damit kann Postgres die ODER-Bedingung als
+  `BitmapOr` aus `idx_events_datum` (`datum >= heute`) und diesem Index (`datum_bis >= heute`) lesen statt die ganze
+  Vergangenheit. Der `datum`-Zweig liest dann alle künftigen Events auch hinter dem 60-Tage-Fenster, die Obergrenze
+  wird danach gefiltert; die Sortiermenge ist deshalb größer als der Pool, aber weit unter 10.373 – die genaue Zahl
+  liefert die Vorab-Zählung (Schritt 0, AE5). Danach `analyze public.events`, Kontrollblock mit „ok“-Zeilen (Index
+  vorhanden und gültig, `pg_index.indisvalid`). Wiederholbar (`if not exists`).
+  - Ohne `concurrently`: Die SQL-Datei besteht aus mehreren Anweisungen, die der Editor in einem Block ausführt; darin
+    geht `create index concurrently` nicht (AE3). Der Aufbau sperrt Schreiben auf `events`, Lesen nicht; bei 35 MB
+    geschätzt unter einer Sekunde (nicht gemessen). Die Sperre wartet auf offene Schreiber: ausführen, wenn kein
+    Scraper-Lauf und keine andere schreibende SQL-Arbeit auf `events` läuft.
+  - Kosten: ein kleiner Index (geschätzt unter 0,5 MB), Schreiben minimal langsamer.
+- **Nicht in Stufe 1 (AE2):** Index auf `quelle_name`. Die langsamen Abfragen mit `quelle_name` (Mittel 1,0–1,3 s)
+  sind nur am Anfang des Anweisungstexts bekannt; mehrere Leser nutzen `ilike` mit führendem Platzhalter, das ein
+  B-Baum nicht trägt. Erst den vollständigen Text aus `pg_stat_statements` lesen, dann eigener Schritt.
+- **E28 Stufe 2 – nur falls Stufe 1 auf dem Website-Weg nicht greift** (Plan als `anon` zeigt weiter den geordneten
+  Scan über die Vergangenheit): erzeugte Spalte `datum_ende = greatest(datum, datum_bis)` (PostgreSQL-`greatest`
+  übergeht NULL, bei leerem `datum_bis` also `datum`) mit Index `(datum_ende, datum)` und im Code der Filter
+  `datum_ende >= heute` statt des ODER. Die spätere Freigabe nennt alle heutigen ODER-Leser (Pool, `ort_id`-Abfrage,
+  `reihen.ts`, Wochenende, Admin-Liste, `laeuft_noch_filter`) und die Spalten-Rückfallregel je Leser (AE6). Dort auch
+  prüfen: RLS-Ausdruck `(select public.ist_admin())` statt `public.ist_admin()` (einmal je Abfrage statt je Zeile).
+  Nicht Teil dieser Freigabe.
+- **E29 Rückweg:** `drop index if exists public.events_datum_bis_idx` (im Kopf der SQL-Datei). Am Code ändert sich
+  nichts.
 
-**Schritte:** 1. SQL-Datei schreiben (Cursor-Prüfung des Plans vorher). 2. Auftraggeber führt sie aus und schickt den
-neuen Abfrageplan. 3. Messung von außen wie am 29.12. (kalt nach Pause, warm, 15 gleichzeitig). 4. Nach einigen Tagen
-Diagnose: Zahl der zweiten Versuche (A3) und der Lade-Fehler.
+**Schritte:**
+0. **Vorab lesen** (Auftraggeber im Editor, nur lesen; AE5, AE7): Liste der Indizes auf `public.events` aus
+   `pg_indexes`, Zahl der Pool-Treffer (mit Obergrenze) und der Zeilen mit `datum >= heute or datum_bis >= heute` ohne
+   Obergrenze, Zahl der abgelehnten. Ergebnis in die Historie. Gibt es schon einen Index auf `datum_bis` unter anderem
+   Namen, entfällt das Anlegen.
+1. SQL-Datei schreiben (nach Freigabe des Plans). Sie enthält außerdem die Prüfabfrage aus Schritt 2 als Kommentar.
+2. Auftraggeber führt sie aus (kein Scraper-Lauf), danach **Plan auf dem Website-Weg** (AE1) – je ein Lauf im Editor:
+   `set local role anon`, dieselben Spalten, Filter, Reihen-Join, `order by datum, id`, `limit 1000` mit
+   `offset 0` und mit `offset 2000`, `explain (analyze, buffers)`; dazu einmal `explain (generic_plan)` mit Parametern
+   (`$1` …) für den Fall vorbereiteter Anweisungen. Vorher (vor dem Anlegen) dieselben Läufe als Vergleich.
+3. Messung von außen wie am 29.12. (Lese-Schlüssel, exakt die Website-Abfrage): kalt nach ≥ 20 min Pause, warm,
+   15 Pools gleichzeitig; alle Seiten; dazu die `ort_id`-Abfrage.
+4. Nach einigen Tagen Diagnose (A3-Zählung je Start) mit den Tagen vor dem Index vergleichen.
 
-**Abnahme:** Abfrageplan nutzt den neuen Index (`Bitmap Index Scan on events_datum_bis_idx` oder ähnlich), „Rows
-Removed by Filter“ klein; Ausführung erste Seite < 300 ms im Editor; von außen erste Seite nach Pause < 0,5 s;
-Diagnose nach einigen Tagen ohne „Events konnten nicht geladen“.
+**Abnahme (AE4):**
+- Plan als `anon` (Seite 1 und Seite mit `offset 2000`, auch generischer Plan) nutzt `events_datum_bis_idx`
+  (`BitmapOr`/`Bitmap Index Scan`); gelesene Zeilen höchstens ≈ Zahl „ohne Obergrenze“ aus Schritt 0 plus wenige
+  Prozent, statt heute 10.373 gelesen / 9.370 verworfen. Bleibt der geordnete Scan über die Vergangenheit, gilt Stufe 1
+  als **nicht wirksam**, auch wenn der Index existiert und die Zeit warm gut aussieht → E28.
+- Ausführung Seite 1 als `anon` im Editor < 300 ms.
+- Von außen: erste Seite nach Pause < 0,5 s, ganzer Pool < 1,5 s; 15 gleichzeitige Pools ohne Fehler, keiner über 3 s;
+  `ort_id`-Abfrage kalt < 0,5 s.
+- Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
+  vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
 ## Anhang A – Prüfauftrag für Cursor (Plan, Runde 1)
 
@@ -2011,6 +2038,28 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-
 „Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang AD – Nachprüfung für Cursor (Plan Etappe A4, Befunde AE1–AE7)
+
+```
+Du prüfst nach, keinen Code. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies deinen Bericht
+docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-plan-2027-01-01.md, im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 11 (überarbeitet) und den letzten Historie-Eintrag
+„Cursor-Prüfung Plan A4“, dazu database/auth_rollen.sql (Policy „Events lesen“, ist_admin) und web/lib/daten.ts.
+
+Prüfe:
+1. Sind AE1–AE7 vollständig und richtig eingearbeitet?
+2. Ist die Prüfung auf dem Website-Weg (set local role anon im Editor, offset 0/2000, explain (generic_plan) mit
+   Parametern, PostgreSQL 17.6) geeignet, den Zugriffsweg von PostgREST abzubilden? Fehlt etwas (z. B. Claims,
+   LATERAL-Einbettung der Reihe, CTE-Hülle von PostgREST)?
+3. Ist die Abnahme eindeutig und an das Ziel gebunden?
+4. Hat die Überarbeitung neue Widersprüche oder Lücken erzeugt?
+
+Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-plan-2027-01-01.md: je Befund
+AE1–AE7 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BE1, … mit Schwere. Am Ende genau eine Zeile
+„Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -2605,3 +2654,10 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-
   ODER-Bedingung als Filter, 10.373 Zeilen gelesen, 9.370 verworfen, 1,64 s bei vollem Speichertreffer – Ursache der
   langsamen ersten Seite ist das Lesen der ganzen Vergangenheit, nicht die Platte. Abschnitt 11 (E27–E29), Prüfauftrag
   Anhang AC. Nicht freigegeben, nichts gebaut.
+- **01.01.2027 – Cursor-Prüfung Plan A4** (`docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-plan-2027-01-01.md`,
+  „Plan baubar: nein“, AE1–AE7) eingearbeitet: AE1 Plan auf dem Website-Weg (`set local role anon`, `offset`, generischer
+  Plan) als Prüfung und Abnahme, sonst E28; AE2 Index auf `quelle_name` aus Stufe 1 genommen (Anweisungstext
+  unbekannt, `ilike`); AE3 Begründung „ohne concurrently“ auf das Skript bezogen, Sperrdauer als Schätzung, Gültigkeit
+  im Kontrollblock; AE4 Abnahme mit Last, weiteren Seiten, `ort_id`-Abfrage, Vergleichszahlen, Diagnose als Vergleich;
+  AE5 1.003 als erste Seite, Sortiermenge an Vorab-Zählung gebunden; AE6 E28 mit allen ODER-Lesern, `greatest` und
+  NULL, dazu Hinweis `(select public.ist_admin())`; AE7 Schritt 0 Live-Indexliste vor dem Anlegen. Nachprüfung Anhang AD.
