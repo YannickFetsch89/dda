@@ -326,6 +326,16 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
   nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).
   Rückweg: Schalter aus + Deploy.
+- **23.12.: Crawl-Geschwindigkeit Etappe A live** (Plan `docs/plan-crawl-geschwindigkeit-2026-12-21.md`, Handoff
+  `docs/handoff/crawl-geschwindigkeit.md`, Cursor-Nachprüfung 3 „pushfähig: ja“): Event-Seiten werden gespeichert (erster
+  Abruf ≈ 0,4–0,6 s, danach 20–90 ms von außen); eigener Seiten-Speicher `web/cache-speicher.cjs`; Admin verwirft nur
+  betroffene Seiten; Pool nach Lesefehler nur ≈ 1 min (vorher 10 min „Event nicht gefunden“ nach Deploys);
+  Beispieldaten-Hinweis entfernt. Kein Schalter, Rückweg = Commit zurücknehmen + Deploy. Cursor-Live-Prüfung 29.12. „verlässlich: ja“.
+  **29.12.: Etappe A2 live** (Plan Abschnitt 9, Cursor-Nachprüfung „pushfähig: ja“): Seiten-Speicher räumt sich alle
+  6 h selbst auf (noindex, 7 Tage nicht erneuert, abgelaufen; Schalter `AUFRAEUMEN_AKTIV` in `web/cache-speicher.cjs`),
+  der Deploy leert den inaktiven Ordner. Anlass: Ordner war in 6 Tagen auf 3,5 GB gewachsen.
+  Offen: Admin-Teil der Abnahme, Neustart-Probe, erster Aufräumlauf im Website-Log, seltener Abruf (Server ≈ 100 ms
+  Median, Entscheidung zum Ziel 150 ms offen), Etappen B und C (Handoff).
 - **19.12.: Highlights im Ausblick live, Schalter `HIGHLIGHTS_AKTIV` an** (Plan `docs/plan-ausblick-highlights-2026-12-18.md`,
   Handoff `docs/handoff/ausblick-highlights.md`, Cursor `docs/cursor-pruefung-ausblick-highlights-2026-12-19.md`
   „pushfähig: ja“): SQL, Nachlauf Bekanntheit, Frankreichfest-SQL erledigt, Sätze der Datenschutzerklärung vom Anwalt
@@ -342,6 +352,15 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   unter `subEvent`/`superEvent` (Google prüft sie als Events, auch reine `@id`-Verweise; Rich-Results-Test). Korrektur:
   `subEvent` entfällt, `superEvent` wieder mit `@type: EventSeries` + `@id` (Prüfbericht, Nachtrag). Danach Validierung
   neu starten; Befund 3 (empfohlene Felder, nur Warnungen) später.
+- **29.12.: Search-Console-Befunde** (Analyse `docs/analyse-search-console-2026-12-23.md`, Plan
+  `docs/plan-search-console-befunde-2026-12-29.md` freigegeben): Schritt 2 gebaut – Seitentitel der Eventseiten
+  „Titel · Datum · Ort“ (`web/lib/event-titel.ts`, Schalter `TITEL_VORLAGE_NEU`, Open Graph behält den kurzen Titel,
+  Cursor `docs/cursor-pruefung-event-titel-2026-12-29.md` „pushfähig: ja“), live 29.12. Schritt 1 (unsichtbare Zeichen,
+  Scraper-Fork) live und abgenommen. Schritt 3 live: /heute, /morgen, /wochenende mit Datum im Seitentitel, Unterzeile
+  „… Events in Düsseldorf“, Höhepunkte und Filter-Links (Cursor `docs/cursor-pruefung-tagesseiten-2026-12-29.md`).
+  Schritt 4 live: Vergangene Eventseiten führen zum nächsten Termin der Reihe oder am selben Ort (Cursor
+  `docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md`). Offen: Schritte 5–7, Wiederholung der Analyse am 10.01.2027 (Schritt 8). Etappe B des Crawl-Plans nicht in
+  denselben Tagen live nehmen (Plan E1).
 - **Bereiche und offene Punkte:** je Bereich in `docs/handoff/` (magazin, app, spielplatz-guide, scraper, orte-guide, social,
   ausblick-highlights).
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis

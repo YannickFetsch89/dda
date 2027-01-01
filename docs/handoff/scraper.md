@@ -143,7 +143,52 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
-   **22.12. Schritte 5–8 gebaut** (Branch, noch nicht live, Cursor-Prüfung offen; Plan Anhang D, D5–D8):
+   **29.12. Häuser-Plan 2 Bau gestartet:** Schritt 1 GHH auf dem Branch (Ausstellungsliste, Eröffnungen als Termine),
+   Cursor „pushfähig: ja“; E3 Taras Polataiko (Visit-Laufzeit ab 19.11.) → Aufräum-SQL in Schritt 5. Schritt 2 Goethe
+   gebaut (2 Ausstellungen, Bild aus og:image; Ruth Weber übernimmt die Visit-Zeile ohne SQL), Cursor „pushfähig: ja“.
+   Schritt 3 Hombroich gebaut (3 Ausstellungen der Raketenstation, Kategorie 20 ab heute − 180 Tage, 11 Seiten, nur
+   vollständige Abfragen), Cursor „pushfähig: ja“ (Befund Wiederauflage behoben). Gesamtprüfung 1–3 + Reihen
+   „pushfähig: ja“. Schritt 5: Ruth-Weber-Tageszeile (Rausgegangen 30.12.) hat anderen titel_norm → Paare in Teil 1 zeigen. Danach: Push 1–3 nach OK, Schritt 4 (SQL von Hand), Schritt 5 nach dem Lauf.
+   **29.12. Search-Console-Plan Schritt 1 (unsichtbare Zeichen) live** (Cursor-Nachprüfung „pushfähig: ja“; offene
+   niedrige Lücke bewusst gelassen: zwei redaktionell geänderte Zeilen derselben Vorstellung vor der SQL – Schritt 0
+   nimmt die mit bereinigtem abgleich_titel, nach der SQL keine, Dublette bleibt für Nachlauf/Admin)
+   (Plan `docs/plan-search-console-befunde-2026-12-29.md`, liegt bei der Reihen-JSON-LD-Sitzung): gemeinsame Hilfe
+   `pipeline/unsichtbare_zeichen.ohne_unsichtbare` (U+00AD, U+200B, U+FEFF) am Einstieg von `events_speichern` (Titel,
+   Beschreibung), in `beschreibung_quellen` beim Schreiben und in den Normalisierern (`deduplication._woerter`/`titel_norm`,
+   `client._titel_norm`, `beschreibung_quellen._woerter`, `ortsnamen.schluessel`, `ort_zuordnung.woerter`; nicht
+   `clubs_profil`), in `_url_woerter` und `quellen_nachziehen`; Schritt 0 sucht zusätzlich mit dem alten Titel
+   (`abgleich_titel` mit Zeichen). Cursor 29.12. „pushfähig: nein“ (Befunde 1–4,
+   `docs/cursor-pruefung-unsichtbare-zeichen-2026-12-29.md`), alle behoben. SQL am 29.12. ausgeführt (4× ok, live 0
+   Zeilen mit Zeichen); Neujahrs-SQL `visit_sonderoeffnung_2026-12-29.sql` ebenfalls (3× ok, 301 geprüft). Nachlauf
+   `database/dubletten_unsichtbare_zeichen_2026-12-29.sql`: 21 Paare Schauspielhaus ← VisitDüsseldorf (NEINhorn,
+   Stereophonic, Verbrennungen, Blindekuh; getrennt wegen des Visit-Ortsnamens „D'haus im Central“) – am 29.12.
+   ausgeführt, 301 live geprüft. Nach dem Lauf 31.12.: keine neuen Titel mit U+00AD, keine neuen Schauspielhaus/Visit-Paare.
+   Nachtrag (Hinweis der Search-Console-Sitzung): `/reihe/…` nimmt den Titel aus `reihen.titel` – 15 Reihen trugen
+   U+00AD. `database/unsichtbare_zeichen_reihen_2026-12-29.sql` am 29.12. ausgeführt (3× ok); Seitentitel
+   `/reihe/das-neinhorn-central-1` live sauber (übrig nur „Weihnachts\u00admärkte“ in der Navigation, Absicht).
+   `reihen_zuordnen` bereinigt beim Anlegen (Commit 041f949, Branch, nicht live – Cursor-Prüfung mit dem nächsten Push).
+   **29.12. Titanic-SQL ausgeführt** (Kontrolle ok: eine Zeile 02.12.–04.04., „ausstellungen“). Nachtrag D12–D14 **live
+   seit 29.12.** (Cursor-Nachprüfung „pushfähig: ja“, Deploy 52498892306): (a) Schritt 1 nimmt Treffer derselben Art zuerst (23505 behoben),
+   (b) Visit-Sonderöffnungstage (≥ 4 Stunden bis Schluss) gehören zur Laufzeit + SQL `visit_sonderoeffnung_2026-12-29.sql`
+   (**Auftraggeber führt aus**),
+   (c) Titanic-Kopien anderer Quellen gehen über die Spielzeit-Regel in die Laufzeit (Hinweis „Zeitfenster-Tickets“) –
+   nach dem nächsten Lauf sichtbare Titanic-Tageszeilen zählen. Häuser-Plan
+   `plan-ausstellungen-haeuser-2-2026-12-22.md`: Cursor „baufertig: ja“, Bau auf Zuruf.
+   **29.12. Läufe 25.12. und 28.12. ausgewertet** (Runs 51779069314, 52303700106; 24./26./27.12. übersprungen): FFT 59/61
+   Termine (Jan–Apr); Tonhalle 0 Zeilen mit datum_bis; Apollo je Show eine Spielzeit, Schmäh-Beginn 23.10. laut
+   Apollo-Seite, 4 bzw. 3 Vorstellungen gemischt, keine Apollo-Vorstellungen anderer Quellen sichtbar; keine meet+talk-
+   Paare; Visit-Wartestand bei 400 erledigt. Titanic: Laufzeit-Zeile db9ed142 (26.12.–04.04., ohne Uhrzeit,
+   Unterkategorie noch „keine“) → `titanic_2026-12-22.sql` (Fassung ohne Hilfstabelle, 9d67cb5) jetzt ausführen.
+   Offen: (a) Fehler 23505 „Schepp und Scheiern“ (Maxhaus, 29.01.) in jedem Lauf – Laufzeit und Vernissage 19:00 am
+   selben Tag, Schritt 1 findet die Laufzeit nicht; (b) Visit legt Sonderöffnungstage als Termin an (Immendorff,
+   Gaul 01.01. 13:00 neben der Laufzeit); (c) nach der Titanic-SQL prüfen, ob Kulturportal/PRINZ neue Tageszeilen
+   anlegen (28.12.: 1 neue Kulturportal-Zeile).
+   **23.12. Schritte 5–7 live** (Deploy 51334409203, Commit d732ca5; Cursor `docs/cursor-pruefung-scraper-nachlauf-
+   schritte-5-7-2026-12-22.md` „pushfähig: ja“, Befunde U2/U3 und D9/D10 im Plan): Titanic merkt sich das Gedächtnis
+   `data/visitduesseldorf/zeitfenster.json` (bleibt bis zum letzten Termin eine Zeile); Ortsnamen-SQL auf 5 Paare
+   gekürzt. **Offen für den Auftraggeber:** `dubletten_ortsname_2026-12-22.sql` und `apollo_vorstellungen_2026-12-22.sql`
+   (Reihenfolge egal); `titanic_2026-12-22.sql` erst nach dem Lauf 25.12. Danach Lauf auswerten.
+   **22.12. Schritte 5–8 gebaut** (Plan Anhang D, D5–D8):
    `_titel_ohne_ort_passt` (9 Paare, SQL `dubletten_ortsname_2026-12-22.sql`); Spielzeiten (`SPIELZEIT_HAEUSER`,
    `spielzeit_treffer`, zweiter Durchgang in `deduplizieren`, Rückfall 4c in `client.py`; SQL
    `apollo_vorstellungen_2026-12-22.sql`, 98 Zeilen); Titanic als Zeitfenster-Ausstellung (`ist_zeitfenster_ausstellung`;

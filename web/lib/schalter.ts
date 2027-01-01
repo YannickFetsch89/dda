@@ -66,3 +66,8 @@ export const SITEMAP_AUFGETEILT = true; // an seit 13.12.2026 (Auftraggeber: „
 // (Sprungleiste, Highlights auf dunkler Bühne, Liste), Startseiten-Box aus den Stadt-Highlights (E17). Aus: Ausblick wie bisher (ab heute, E2).
 // Deploy mit Schalter aus, an nach der Abnahme (Plan Schritt 8): angeschaltet 19.12.2026 (Auftraggeber).
 export const HIGHLIGHTS_AKTIV = true;
+
+// Seitentitel der Eventseiten „Titel · Datum · Ort“ (Plan docs/plan-search-console-befunde-2026-12-29.md, Schritt 2,
+// E3/E4, lib/event-titel.ts). Aus: bisheriger Titel (anzeigeTitel). Open Graph und Twitter behalten in beiden Fällen den
+// kurzen Titel. Rückweg: aus + Deploy.
+export const TITEL_VORLAGE_NEU = true;
