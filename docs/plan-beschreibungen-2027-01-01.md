@@ -8,6 +8,9 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 >
 > „ich möchte, dass in jedem Text einige Schlagwörter per fettschrift hervorgehoben werden, um die leserlichkeit zu
 > erhöhen.“
+>
+> Ergänzung 01.01.2027: „ich will außerdem auch auf der Startseite des Admins (Cockpit) eine kachel in der übersicbt
+> haben, wie viele events ohne beschreibung sind“
 
 Status: **Entwurf, wartet auf Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
@@ -111,6 +114,18 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   Klartext-Stellen entfernen `**` (siehe Befund). Der Admin zeigt die Sternchen im Textfeld, so wie bei den
   Weihnachtsmärkten.
 
+- **E10 – Kachel im Cockpit.** Sie steht oben im Admin-Cockpit in der Reihe der Kennzahlen, neben „Events heute“ und
+  „nächste 7 Tage“. Inhalt:
+  - groß die Zahl der sichtbaren künftigen Termine ohne Beschreibung, laufende Ausstellungen eingeschlossen;
+  - darunter „von N (x %) – davon nächste 60 Tage: M“.
+
+  Die Kachel führt auf die Eventliste mit dem neuen Filter `ohne_beschreibung`, nach Datum sortiert. Leer heißt: kein
+  Text oder nur Leerzeichen. Sehr kurze Texte (< 80 Zeichen) zählen nicht dazu, sie stehen in der Unterzeile als
+  „+ K sehr kurz“. Die Zahlen kommen aus dem Event-Pool, den das Cockpit schon lädt (`eventPoolLaden`, keine neue
+  Abfrage). Nicht sichtbare Termine (abgelehnt, Dubletten) zählen nicht. Dazu kommt ein Eintrag unter „Zu erledigen“
+  wie bei „Events ohne Bild (7 Tage)“: „Events ohne Beschreibung (7 Tage)“, gelb ab 1. Die Kachel zeigt den
+  Fortschritt dieses Plans und kommt deshalb als erster Schritt.
+
 ## 3. Fragen an dich (F = brauche deine Antwort)
 
 - **F1 – Fett für die vorhandenen ≈ 3.000 Texte?**
@@ -135,6 +150,7 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
 
 | Schritt | Inhalt | Wirkt auf |
 |---|---|---|
+| 0 | E10 Cockpit-Kachel + Filter `ohne_beschreibung` in der Eventliste | Überblick |
 | 1 | E1 + E2 + E7 (Lesen und Prüfen), Tests, Probelauf 30 Stücke ohne Schreiben | U1, U2, Theater an der Kö |
 | 2 | E8 + E9 (Fettschrift neue Texte, Anzeige, Sternchen in Klartext entfernen), Tests | Fett |
 | 3 | E3 + E4 (Nachversuch, neue zuerst, Fenster-Grenze weg) + Reset-SQL | U5, U6 |
@@ -143,7 +159,8 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
 | 6 | F1 a: Fett für vorhandene Texte (Probe 30, dann alle, nach OK) | Fett Bestand |
 | 7 | F3: Savoy, FLiN, Bürgerhäuser (je Haus) | U4 |
 
-Jeder Schritt bekommt eine Cursor-Prüfung und geht erst danach live. Die Schritte 1 bis 3 können in einem Push live
+Jeder Schritt bekommt eine Cursor-Prüfung und geht erst danach live. Schritt 0 ist unabhängig und kann sofort nach
+der Freigabe live gehen. Die Schritte 1 bis 3 können in einem Push live
 gehen, wenn Cursor sie gemeinsam prüft.
 
 ## 5. Abnahme
@@ -155,13 +172,16 @@ gehen, wenn Cursor sie gemeinsam prüft.
 - Stichprobe von 20 neuen Texten: keine erfundenen Fakten, 3–6 fette Schlagwörter, Fett auf der Eventseite sichtbar,
   in der Google-Vorschau (Meta-Description) keine Sternchen.
 - Der Lauf bleibt unter 200 Minuten.
+- Die Cockpit-Kachel zeigt dieselbe Zahl wie eine Zählung in der DB (± Cache). Ein Klick führt auf die gefilterte
+  Eventliste.
 
 ## 6. Prompt für die Cursor-Prüfung des Plans
 
 ```
 Prüfe den Plan docs/plan-beschreibungen-2027-01-01.md (Branch claude/fork-scraper-6874a2). Kein Code ändern.
 Lies dazu pipeline/beschreibung_quellen.py, main.py (Schritt 3b), web/components/beschreibung-text.tsx,
-web/lib/beschreibung.ts und web/lib/ableitungen.ts.
+web/lib/beschreibung.ts, web/lib/ableitungen.ts, web/lib/admin/cockpit.ts, web/app/admin/cockpit.tsx und
+web/app/api/admin/events/route.ts.
 - Stimmen die Ursachen U1–U7 mit dem Code überein (GESPERRT, MAX_UEBERNAHME, beschreibung_gesucht_am, BESCHREIBUNG_TAGE/
   FERN_BESCHREIBUNGEN, _stueck_schluessel/_seiten_pfad)? Ist duesseldorf.de laut robots.txt wirklich lesbar?
 - E2: Öffnet die Namensausnahme eine Lücke für wörtliche Übernahme ganzer Sätze (z. B. großgeschriebene Substantive)?
@@ -171,6 +191,7 @@ web/lib/beschreibung.ts und web/lib/ableitungen.ts.
 - E8/E9: Alle Stellen, an denen der Text als Klartext weitergeht (Website, Python-Jobs, App)? Was passiert mit
   Scraper-Texten, die selbst „**“ enthalten?
 - F1 a: Ist die Gleichheitsprüfung (Text ohne ** unverändert) dicht?
+- E10: Zählt die Kachel dieselben Termine wie die Website (sichtbar, laufende Ausstellungen, Dauerangebote)?
 Bericht nach docs/cursor-pruefung-plan-beschreibungen-2027-01-01.md, Befunde mit Schwere, am Ende „freigabefähig: ja/nein“.
 ```
 
@@ -178,3 +199,4 @@ Bericht nach docs/cursor-pruefung-plan-beschreibungen-2027-01-01.md, Befunde mit
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
   Probeläufen (Haiku, nichts geschrieben).
+- 01.01.2027: Ergänzung des Auftraggebers: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
