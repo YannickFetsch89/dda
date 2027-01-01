@@ -21,9 +21,16 @@
 --
 -- Abnahme (Plan Abschnitt 12), kurz: kein Plan liest Zeilen mit datum < heute außerhalb von Z_bis (kein Seq Scan,
 -- kein idx_events_datum ohne untere Grenze, kein events_pkey mit Filter). L/L′ über events_datum_bis_idx, gelesen
--- ≤ Z_bis + 10 %; K mit beiden Grenzen im Index Cond/Recheck Cond, gelesen ≤ Z_K + 10 %; K′ mit unterer Grenze,
--- gelesen ≤ Z_ab + 10 %. Gelesen = ausgegebene Zeilen + Rows Removed by Filter + Rows Removed by Index Recheck am
--- Zugriffsknoten auf events. Zeilengrenzen nur im zweiten festen Lauf; generische Pläne nur Zugriffsweg und Grenzen.
+-- ≤ Z_bis* + 10 %; K mit beiden Grenzen im Index Cond/Recheck Cond, gelesen ≤ Z_K* + 10 %; K′ mit unterer Grenze,
+-- gelesen ≤ Z_ab* + 10 %. Gelesen = ausgegebene Zeilen + Rows Removed by Filter + Rows Removed by Index Recheck am
+-- Zugriffsknoten auf events. Die Sternzahlen zählen die abgelehnten mit (als Eigentümer vor dem Rollenwechsel), weil
+-- ein Index sie liest und erst der Filter sie verwirft (Plan E36). Zeilengrenzen für den zweiten festen Lauf und den
+-- Echt-Test (e); die generischen Pläne (c)/(d) nur zur Info.
+--
+-- (e) Echt-Test (Plan E36): als anon je PREPARE für L, L′ und K (ein Parameter je Filterwert wie PostgREST), sechsmal
+-- EXECUTE, dann EXPLAIN (ANALYZE, BUFFERS) EXECUTE – der Plan, den eine wiederholt genutzte Verbindung bei
+-- plan_cache_mode = auto wirklich ausführt. Stehen $n im Plan, ist es der generische Plan, stehen Daten darin, der
+-- feste. Zur Info dasselbe für die heutige ODER-Abfrage der Website. Die Anweisungen werden am Ende entfernt.
 
 DO $pruefung$
 DECLARE
@@ -43,11 +50,23 @@ DECLARE
   abfrage  text[];
   fest     boolean[];
   z_l int; z_bis int; z_k int; z_ab int;
+  s_bis int; s_k int; s_ab int;      -- dieselben Zählungen einschließlich abgelehnter (als Eigentümer)
+  vn       text;
+  vorb     text[];                   -- PREPARE-Texte für (e)
+  aufruf   text[];                   -- Parameter für EXECUTE in (e)
+  vname    text[];
+  vtitel   text[];
+  j        int;
   i        int;
   lauf     int;
   zeile    text;
   ausgabe  text;
 BEGIN
+  -- Zählungen als Eigentümer (ohne RLS, mit abgelehnten) – vor dem Rollenwechsel
+  SELECT count(*) INTO s_bis FROM public.events e WHERE e.datum_bis >= heute;
+  SELECT count(*) INTO s_k   FROM public.events e WHERE e.datum >= heute AND e.datum <= bis;
+  SELECT count(*) INTO s_ab  FROM public.events e WHERE e.datum >= heute;
+
   -- Rolle der Website; true = nur bis zum Ende dieser Transaktion
   PERFORM set_config('role', 'anon', true);
 
@@ -58,10 +77,12 @@ BEGIN
   SELECT count(*) INTO z_ab  FROM public.events e WHERE e.abgelehnt = false AND e.datum >= heute;
 
   ausgabe := 'Rolle: ' || current_user || ' · ist_admin: ' || coalesce(public.ist_admin()::text, 'null')
+          || ' · plan_cache_mode ' || current_setting('plan_cache_mode')
           || ' · heute ' || heute || ' · bis ' || bis
           || ' · Z_L ' || z_l || ' · Z_bis ' || z_bis || ' · Z_K ' || z_k || ' · Z_ab ' || z_ab
-          || ' · Grenzen +10 %: Z_bis ' || floor(z_bis * 1.1) || ' · Z_K ' || floor(z_k * 1.1)
-          || ' · Z_ab ' || floor(z_ab * 1.1);
+          || ' · mit abgelehnten: Z_bis* ' || s_bis || ' · Z_K* ' || s_k || ' · Z_ab* ' || s_ab
+          || ' · Grenzen +10 %: Z_bis* ' || floor(s_bis * 1.1) || ' · Z_K* ' || floor(s_k * 1.1)
+          || ' · Z_ab* ' || floor(s_ab * 1.1);
 
   titel := ARRAY[
     '(a) Teil L fest, offset 0',
@@ -130,6 +151,47 @@ BEGIN
         ausgabe := ausgabe || E'\n' || zeile;
       END LOOP;
     END IF;
+  END LOOP;
+
+  -- (e) Echt-Test mit vorbereiteter Anweisung (als anon)
+  vname  := ARRAY['a4_pruef_l', 'a4_pruef_lo', 'a4_pruef_k', 'a4_pruef_alt'];
+  vtitel := ARRAY['(e) Echt-Test Teil L', '(e) Echt-Test L′', '(e) Echt-Test Teil K, offset 0',
+                  '(e) zur Info: heutige ODER-Abfrage der Website, offset 0'];
+  vorb := ARRAY[
+    'PREPARE a4_pruef_l(date, date, bigint, bigint) AS SELECT ' || spalten || pool_von
+      || 'WHERE e.abgelehnt = false AND e.datum < $1 AND e.datum_bis >= $2 '
+      || 'ORDER BY e.datum, e.id LIMIT $3 OFFSET $4',
+    'PREPARE a4_pruef_lo(date, date, bigint, bigint) AS SELECT e.ort_id' || ort_von
+      || 'WHERE e.abgelehnt = false AND e.ort_id IS NOT NULL AND e.datum < $1 AND e.datum_bis >= $2 '
+      || 'ORDER BY e.datum, e.id LIMIT $3 OFFSET $4',
+    'PREPARE a4_pruef_k(date, date, bigint, bigint) AS SELECT ' || spalten || pool_von
+      || 'WHERE e.abgelehnt = false AND e.datum >= $1 AND e.datum <= $2 '
+      || 'ORDER BY e.datum, e.id LIMIT $3 OFFSET $4',
+    'PREPARE a4_pruef_alt(date, date, date, bigint, bigint) AS SELECT ' || spalten || pool_von
+      || 'WHERE e.abgelehnt = false AND (e.datum >= $1 OR e.datum_bis >= $2) AND e.datum <= $3 '
+      || 'ORDER BY e.datum, e.id LIMIT $4 OFFSET $5'
+  ];
+  aufruf := ARRAY[
+    format('(%L, %L, 1000, 0)', heute, heute),
+    format('(%L, %L, 1000, 0)', heute, heute),
+    format('(%L, %L, 1000, 0)', heute, bis),
+    format('(%L, %L, %L, 1000, 0)', heute, heute, bis)
+  ];
+  FOR j IN 1 .. array_length(vname, 1) LOOP
+    vn := vname[j];
+    -- gleichnamige Anweisung aus einem früheren Lauf dieser Verbindung entfernen
+    IF EXISTS (SELECT 1 FROM pg_prepared_statements p WHERE p.name = vname[j]) THEN
+      EXECUTE 'DEALLOCATE ' || vn;
+    END IF;
+    EXECUTE vorb[j];
+    FOR lauf IN 1 .. 6 LOOP
+      EXECUTE 'EXECUTE ' || vn || aufruf[j];
+    END LOOP;
+    ausgabe := ausgabe || E'\n' || '── ' || vtitel[j] || ' (7. Ausführung; $n im Plan = generischer Plan)';
+    FOR zeile IN EXECUTE 'EXPLAIN (ANALYZE, BUFFERS) EXECUTE ' || vn || aufruf[j] LOOP
+      ausgabe := ausgabe || E'\n' || zeile;
+    END LOOP;
+    EXECUTE 'DEALLOCATE ' || vn;
   END LOOP;
 
   -- Rolle zurück, dann den Text für die letzte Anweisung ablegen (false = für die Verbindung)

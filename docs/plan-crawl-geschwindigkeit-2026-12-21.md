@@ -1142,7 +1142,7 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 - Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
   vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
-## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, freigegeben 01.01.2027, Prüfskript geschrieben)
+## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, freigegeben 01.01.2027, Prüfskript gelaufen, Echt-Test E36 ergänzt)
 
 **Anlass:** Stufe 1 (Abschnitt 11) ist nicht abgenommen (Historie 01.01.2027 „Index angelegt, Prüfskript nachher“):
 `events_datum_bis_idx` steht, aber für die erste Seite (`limit 1000 offset 0`) und im generischen Plan wählt der Planer
@@ -1159,7 +1159,10 @@ unverändertem Bestand genau dieselben Events in derselben Reihenfolge wie heute
 Filter“ plus „Rows Removed by Index Recheck“ (wie Abschnitt 11). Zählungen für die Abnahme liefert das Prüfskript selbst
 als `anon` (also ohne abgelehnte): *Z_L* = Zeilen in Teil L, *Z_bis* = Zeilen mit `datum_bis >= heute`, *Z_K* = Zeilen in
 Teil K, *Z_ab* = Zeilen mit `datum >= heute` ohne Obergrenze. Stand 01.01.2027 (Cursor): Z_L = 58, Z_bis = 98,
-Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
+Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8). Dieselben Zählungen **einschließlich
+der abgelehnten** (*Z_bis\**, *Z_K\**, *Z_ab\**) zählt das Skript als Eigentümer vor dem Rollenwechsel: Ein Index liest
+auch die abgelehnten Zeilen seines Bereichs, die erst der Filter verwirft (01.01.: 532 im K-Fenster). Die Zeilengrenzen
+der Abnahme beziehen sich auf diese Zählungen (E36).
 
 **Entscheidungen:**
 - **E30 Teilen statt neuer Spalte** (ersetzt E28): Die ODER-Bedingung zerfällt in zwei disjunkte Teile, die zusammen
@@ -1223,6 +1226,19 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
   Jede feste Abfrage läuft zweimal hintereinander; gewertet wird der zweite Lauf (AG5), der erste steht zur Info
   daneben. Erst wenn die Pläne die Abnahme erfüllen, wird gebaut; ändert sich dabei nichts am Plan, ohne weitere
   Plan-Runde.
+- **E36 Echt-Test mit vorbereiteter Anweisung** (nach dem ersten Lauf des Prüfskripts, Historie 01.01.): Der generische
+  Plan von L und L′ liest die Vergangenheit; ob die Website ihn je bekommt, entscheidet PostgreSQL bei einer
+  vorbereiteten Anweisung selbst (bei `plan_cache_mode = auto` die ersten fünf Ausführungen mit festem Plan, danach
+  der generische nur, wenn er nicht teurer geschätzt ist). Das Prüfskript prüft das deshalb direkt: (e) als `anon`
+  je `prepare` für L, L′ und K (ein Parameter je Filterwert wie PostgREST: L `($1 date, $2 date, $3 bigint, $4 bigint)`
+  für `datum < $1`, `datum_bis >= $2`, `limit`, `offset`), sechsmal `execute`, dann `explain (analyze, buffers)
+  execute` – das ist der Plan, den eine wiederholt genutzte Verbindung wirklich ausführt (stehen `$n` im Plan, ist es
+  der generische, stehen Daten darin, der feste). Zur Info dasselbe für die heutige ODER-Abfrage der Website (zeigt,
+  ob sie live im generischen Plan läuft). Am Ende `deallocate`; vor dem `prepare` wird eine gleichnamige Anweisung aus
+  einem früheren Lauf derselben Verbindung entfernt. In der Kontrollzeile steht `plan_cache_mode`. Die generischen
+  Pläne (c)/(d) bleiben zur Info; **entscheidend für L und L′ ist (e)**. Zeigt (e) für L oder L′ einen Zugriff auf die
+  Vergangenheit, wird nicht gebaut; Vorschlag dann: Teil L ohne `datum < heute` in der Datenbank (`datum_bis >=
+  heute`), die Events ab heute wirft der Code heraus (sie kommen in K).
 
 **Schritte:**
 1. Prüfskript schreiben, Cursor prüft es, Auftraggeber führt es aus (kein Scraper-Lauf), Ergebnis in die Historie.
@@ -1239,7 +1255,8 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
    `pg_stat_statements` (neue Abfragetexte bekommen eigene Einträge).
 
 **Abnahme:**
-- Prüfskript: erste Zeile „anon“ / „false“ mit den vier Zählungen. Für **alle** Pläne (fest und generisch) gilt:
+- Prüfskript: erste Zeile „anon“ / „false“ mit den Zählungen und `plan_cache_mode`. Für alle **festen** Pläne und
+  den **Echt-Test (e)** gilt (die generischen Pläne (c)/(d) nur zur Info, E36):
   **kein Zugriff auf `events`, der Zeilen mit `datum < heute` außerhalb von Z_bis liest** – also kein `Seq Scan`, kein
   Index- oder Bitmap-Scan auf `idx_events_datum` ohne untere Grenze, kein Scan über `events_pkey` mit Filter (AG3,
   AG4). Dazu je Teil:
@@ -1248,10 +1265,11 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
     Cond`.
   - K′: untere Grenze `datum >= heute`/`$1` im Zugriff (eine Obergrenze gibt es nicht, AG4).
   **Zeilengrenzen nur für den zweiten Lauf der festen Abfragen** (der generische Plan hat keine Ist-Zeilen, AH1):
-  - L und L′: gelesene Zeilen ≤ Z_bis + 10 % (AG5).
-  - K (`offset 0` und `offset 2000`): gelesene Zeilen ≤ Z_K + 10 % (AH2: erlaubt den geordneten Scan, der den letzten
+  - L und L′: gelesene Zeilen ≤ Z_bis\* + 10 % (AG5, E36).
+  - K (`offset 0` und `offset 2000`): gelesene Zeilen ≤ Z_K\* + 10 % (AH2: erlaubt den geordneten Scan, der den letzten
     Tag der Seite nachliest, ebenso den Bitmap-Scan, der alle Treffer von K liest und danach sortiert).
-  - K′: gelesene Zeilen ≤ Z_ab + 10 %.
+  - K′: gelesene Zeilen ≤ Z_ab\* + 10 %.
+  - Echt-Test (e): dieselben Regeln für L, L′ und K (erste Seite).
   Der Bau hängt **allein** an diesen Zugriffs- und Zeilenregeln. Verfehlt ein Plan eine davon, wird nicht gebaut;
   Ergebnis in die Historie und neuer Vorschlag. Zeiten des zweiten Laufs stehen nur zur Info (erwartet L/L′ < 20 ms,
   K/K′ je Seite < 100 ms); über 300 ms wird als Befund in die Historie geschrieben, ohne den Bau aufzuhalten (AH3). Die
@@ -2302,6 +2320,30 @@ nummeriert (AJ1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
 „ausführbar: ja“ oder „ausführbar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
+## Anhang AI – Prüfung für Cursor (Etappe A4 Stufe 2, Echt-Test E36)
+
+```
+Du prüfst eine Plan-Ergänzung und eine SQL-Datei, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 12 (Begriffe, E36, Abnahme) und die Historie ab „Prüfskript
+Stufe 2 ausgeführt“, dazu deinen Bericht docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-skript-2027-01-01.md.
+Zu prüfen: database/pool_teilung_pruefung_2027-01-01.sql (erweitert um die Zählungen als Eigentümer und Teil (e)).
+
+Prüfe:
+1. Läuft die Datei im Supabase-SQL-Editor (PostgreSQL 17.6, Rolle postgres ohne Superuser) als Ganzes durch? Vor
+   allem: PREPARE, EXECUTE und EXPLAIN (ANALYZE, BUFFERS) EXECUTE über dynamisches EXECUTE in PL/pgSQL; Entfernen
+   einer gleichnamigen Anweisung über pg_prepared_statements; DEALLOCATE am Ende; alles als anon. Zählen die
+   Zählungen vor dem Rollenwechsel wirklich ohne RLS (Eigentümer von public.events)?
+2. Zeigt (e) nach sechs Ausführungen den Plan, den eine PostgREST-Verbindung mit vorbereiteten Anweisungen bei
+   plan_cache_mode = auto wirklich nimmt? Bildet die Parameterliste (ein Parameter je Filterwert, date/bigint) die
+   Anweisung von PostgREST ausreichend ab? Was, wenn PostgREST bei Supabase keine vorbereiteten Anweisungen nutzt?
+3. Ist die Abnahme mit Z_bis*, Z_K*, Z_ab* und E36 eindeutig? Widersprüche zum übrigen Abschnitt 12?
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-echttest-2027-01-01.md: Befunde
+nummeriert (AK1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„ausführbar: ja“ oder „ausführbar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -3006,3 +3048,7 @@ nummeriert (AJ1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   von L kostet geschätzt 907 gegen ≈ 180 für den festen Plan; PostgreSQL nimmt den generischen Plan einer vorbereiteten
   Anweisung nur, wenn er nicht teurer geschätzt ist als die bisherigen festen – für L also voraussichtlich nie. Das ist
   eine Annahme, keine Messung.
+- **01.01.2027 – Echt-Test E36 ergänzt** (Auftraggeber: „Echt-Test ergänzen“): Zeilengrenzen auf die Zählungen
+  einschließlich abgelehnter (Z_bis\*, Z_K\*, Z_ab\*, als Eigentümer gezählt) – behebt den Fehlschlag von K offset 2000,
+  der nur an den 532 abgelehnten im Fenster lag; für L/L′ entscheidet statt des generischen Plans der Echt-Test (e) mit
+  vorbereiteter Anweisung nach sechs Ausführungen. Prüfskript erweitert, Cursor-Prüfung Anhang AI.
