@@ -2661,3 +2661,17 @@ AE1–AE7 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BE1,
   im Kontrollblock; AE4 Abnahme mit Last, weiteren Seiten, `ort_id`-Abfrage, Vergleichszahlen, Diagnose als Vergleich;
   AE5 1.003 als erste Seite, Sortiermenge an Vorab-Zählung gebunden; AE6 E28 mit allen ODER-Lesern, `greatest` und
   NULL, dazu Hinweis `(select public.ist_admin())`; AE7 Schritt 0 Live-Indexliste vor dem Anlegen. Nachprüfung Anhang AD.
+- **01.01.2027 – Diagnose Run 53120600673 (A3-Abnahme, Zwischenstand) und Meldung Kategorieseite.** Zählung je Start:
+  Start 29.12. 20:31:34 (bis 01.01. 10:18) **39 Zeitüberschreitungen, 39 gescheiterte Ladevorgänge, 0 erfolgreiche zweite
+  Versuche**; Start 01.01. 10:23:19: 2 / 2 / 0 (10:33:39, 10:38:03–04, der zweite während des Deploys 10:37:57–10:38:41).
+  **Der zweite Versuch nach 1 s hilft nicht**: Die Abfrage ist nicht nur kalt langsam, sondern liest jedes Mal die
+  ganze Vergangenheit (Abschnitt 11); unter Last (Build eines Deploys, Scraper 31.12. 13:28–15:52, andere Jobs) bleibt
+  sie auch beim zweiten Versuch über 3 s. A3 bleibt als Fang ohne Schaden an, die Ursache behebt erst A4 – Dringlichkeit
+  von A4 damit höher. Die Sitzung Search-Console meldet: `/kategorie/stadtfuehrung` lieferte am 01.01. ≈ 10:2x kurz
+  „Gerade keine Stadtführung-Events“ (274 vorhanden), zwei Abrufe in 5 s, wenige Minuten später richtig. Erklärung:
+  E16 – nach einem Pool-Fehler liefert `eventPoolLaden` Beispieldaten mit kurzem Takt (höchstens 120 s); Kategorieseiten
+  nutzen kein `poolPflicht`, rendern mit den Beispieldaten (ohne Stadtführungen) und speichern diese Fassung für die
+  kurze Dauer; seit dem Entfernen des Beispieldaten-Hinweises (Etappe A) ohne sichtbaren Hinweis. **Vorschlag A5 (nicht
+  beschlossen):** Listen- und Kategorieseiten mit Pool im gespeicherten Teil werfen bei nicht ladbarem Pool wie die
+  Event-Seiten; dann bleibt die gespeicherte gute Fassung stehen (Neuerzeugung im Hintergrund scheitert), statt eine
+  leere zu speichern. Eigener Plan-Abschnitt nach A4; A4 senkt die Häufigkeit ohnehin stark.
