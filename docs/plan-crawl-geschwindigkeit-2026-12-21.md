@@ -2351,6 +2351,37 @@ nummeriert (AK1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
 Befund AK1–AK3, neue als AL1, ….)
 ```
 
+## Anhang AJ – Code-Prüfung für Cursor (Etappe A4 Stufe 2, Pool-Abfrage geteilt)
+
+```
+Du prüfst Code, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
+C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md, im Plan
+docs/plan-crawl-geschwindigkeit-2026-12-21.md Abschnitt 12 (E30–E36, Schritte, Abnahme) und die Historie ab
+„Prüfskript mit Echt-Test ausgeführt“. Zu prüfen ist der Stand des Branches gegen den letzten Plan-Commit
+(git diff HEAD~1 -- web/): web/lib/daten.ts (POOL_GETEILT, MAX_SEITEN, ausSupabaseLaden), web/lib/spielstaetten-daten.ts
+(kommendeZaehlen, kommendeJeOrt), neue Tests web/tests/pool-teilung.test.ts und angepasste Tests
+web/tests/pool-zweiter-versuch.test.ts, magazin.test.ts, seiten-speicher.test.ts, pool-fehler-takt.test.ts.
+Dazu .github/workflows/diagnose.yml (zählt die Pool-Logzeilen).
+
+Prüfe:
+1. Setzt der Code E30–E34 genau um: Filter je Teil, Reihenfolge L vor K, Versatz je Teil ab 0, fortlaufende
+   Seitennummer in den Logzeilen, ein Budget für den zweiten Versuch, Spalten-Rückfall über beide Teile, 21 bzw. 20
+   Seiten, Fernpool unverändert, kommendeJeOrt mit datum, id und 50 Seiten zusammen, Schalter aus = alter Weg?
+2. Bleibt das Verhalten bei Fehlern gleich (Beispieldaten/kurzer Takt im Event-Pool, Werfen im Magazin-Pool, leere
+   Zählung mit kurzem Cache in kommendeJeOrt)? Bleibt der Log-Wortlaut für diagnose.yml gleich?
+3. Decken die Tests die Punkte aus Schritt 2 des Plans ab, und sind die Attrappen-Anpassungen in den alten Tests
+   sachlich richtig (keine Prüfung abgeschwächt)?
+4. Sonstige Fehler, Typprobleme, Widersprüche zu CLAUDE.md?
+
+Stand: vitest 1.534 grün, tsc sauber, eslint ohne Befund in den geänderten Dateien (der einzige Fehler in
+components/cookie-banner.tsx ist älter), Build mit Live-Daten 205 Seiten grün; live Vergleich ODER gegen geteilt:
+gleiche Liste und Reihenfolge (2.976 Zeilen).
+
+Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-stufe2-code-2027-01-01.md: Befunde
+nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung, Vorschlag. Am Ende genau eine Zeile
+„pushfähig: ja“ oder „pushfähig: nein“. Ändere keinen Code und keinen Plan, committe nichts.
+```
+
 ## Historie
 
 - 21.12.2026: Plan angelegt nach der Analyse des Rückgangs in der Search Console (Ergebnis Abschnitt 1–2). Wartet auf
@@ -3074,3 +3105,12 @@ Befund AK1–AK3, neue als AL1, ….)
   gelesen, 5 ms. Alle Zugriffs- und Zeilenregeln erfüllt → Bau nach Schritt 2 (ohne weitere Plan-Runde, E35).
   **Zur Info:** Die heutige ODER-Abfrage der Website läuft nach sechs Ausführungen im **generischen** Plan (`datum <= $3`
   im `Index Cond`) und liest 10.466 Zeilen (1.079 + 9.387) für 1.000 – das ist der Weg, den die Website live nimmt.
+- **01.01.2027 – Stufe 2 gebaut** (nicht gepusht): `POOL_GETEILT` in `web/lib/daten.ts`, `ausSupabaseLaden` mit Teilen
+  L/K (Fernpool unverändert), `kommendeZaehlen` in `web/lib/spielstaetten-daten.ts` (von `kommendeJeOrt` gerufen). Neue
+  Tests `web/tests/pool-teilung.test.ts` (Datenbank-Attrappe mit echten Filtern: gleiche Liste und Reihenfolge wie die
+  ODER-Abfrage an einem Bestand mit > 1.000 laufenden und > 1.000 kommenden, Versatz je Teil ab 0, Magazin-Obergrenze,
+  Schalter aus, Fernpool, 21/20 Seiten, `kommendeJeOrt` gleich gezählt, 50 Seiten, Fehler); alte Attrappen um Teil L
+  ergänzt (pool-zweiter-versuch: Seitennummer über beide Teile; magazin: beide Teile geprüft statt des ODER).
+  vitest 1.534 grün, tsc sauber, Build mit Live-Daten 205 Seiten grün. **Live-Vergleich** (Lese-Schlüssel, nur ids):
+  ODER 2.976 Zeilen, Seiten 1.101 / 79 / 123 ms; geteilt L 58 (53 ms) + K 2.918 (54 / 58 / 54 ms); gleiche Liste und
+  Reihenfolge. Code-Prüfung Cursor Anhang AJ.

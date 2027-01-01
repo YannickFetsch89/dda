@@ -144,6 +144,17 @@ export const POOL_ZWEITER_VERSUCH = true;
 /** Pause vor dem zweiten Versuch (E22). */
 export const POOL_WARTEN_MS = 1000;
 
+/**
+ * Pool-Abfrage geteilt (Plan Crawl-Geschwindigkeit, Etappe A4 Stufe 2, E30–E34): Statt „datum ≥ heute ODER
+ * datum_bis ≥ heute“ zwei Abfragen – Teil L „laufend“ (datum < heute, datum_bis ≥ heute, über events_datum_bis_idx)
+ * und Teil K „kommend“ (heute ≤ datum ≤ bis, Datumsindex mit beiden Grenzen). Das ODER ließ dem Datumsindex keine
+ * untere Grenze, jede Seite las die ganze Vergangenheit (01.01.2027: 10.466 Zeilen für 1.000). Gilt für den Pool
+ * (ohne Fernpool, der hat schon eine untere Grenze) und kommendeJeOrt. Aus = ODER-Abfrage wie vor Stufe 2.
+ */
+export const POOL_GETEILT = true;
+/** Höchstens so viele Seiten je Pool-Aufruf: 20 wie bisher, geteilt eine mehr (Teil L, Plan E31/AG10). */
+const MAX_SEITEN = 20;
+
 type PoolName = "Event-Pool" | "Fernpool" | "Magazin-Pool";
 type SeitenAntwort = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -197,40 +208,65 @@ export function poolGrenzen(von: string, ende?: string): { von: string; bis: str
   return { von, bis: ende && ende > standard ? ende : standard };
 }
 
-async function ausSupabaseLaden(name: PoolName, heute: string, ende?: string, fern = false): Promise<DddEvent[]> {
+/** Teile einer Pool-Abfrage (E30): alle (ODER, Schalter aus), laufend (L), kommend (K), fern (Fernpool). */
+type PoolTeil = "alle" | "laufend" | "kommend" | "fern";
+
+/**
+ * Pool aus Supabase laden, seitenweise nach `datum, id`. Geteilt (E31): erst Teil L, dann Teil K, aneinandergehängt –
+ * alle laufenden haben datum < heute, alle kommenden datum ≥ heute, also dieselbe Reihenfolge wie die ODER-Abfrage.
+ * Der Versatz (`range`) beginnt in jedem Teil bei 0; die Seitennummer in den Logzeilen zählt über beide Teile fort
+ * (AG1). Spaltenwahl und Budget für den zweiten Versuch gelten für den ganzen Aufruf; Spalten-Rückfall und zweiter
+ * Versuch holen dieselbe Seite erneut und zählen nicht als weitere Seite (AH5). Exportiert für die Tests.
+ */
+export async function ausSupabaseLaden(
+  name: PoolName,
+  heute: string,
+  ende?: string,
+  fern = false,
+  geteilt: boolean = POOL_GETEILT,
+): Promise<DddEvent[]> {
   const client = supabaseClient();
   if (!client) throw new Error("SUPABASE_URL / SUPABASE_KEY fehlen in .env.local");
 
   const { bis } = fern ? { bis: ende ?? heute } : poolGrenzen(heute, ende);
+  const teile: PoolTeil[] = fern ? ["fern"] : geteilt ? ["laufend", "kommend"] : ["alle"];
+  const maxSeiten = teile.length > 1 ? MAX_SEITEN + 1 : MAX_SEITEN;
   const events: DddEvent[] = [];
   let variante = 0;
+  let nummer = 0; // geladene Seiten über alle Teile (Logzeilen, Obergrenze)
   const budget = { frei: true }; // höchstens ein zweiter Versuch je Pool-Aufruf (E22)
-  for (let seite = 0; seite < 20; seite++) {
-    const spalten = SPALTEN_VARIANTEN[variante];
-    const von = seite * SEITENGROESSE;
-    // Abfrage je Versuch neu bauen (die Supabase-Kette führt beim Warten aus)
-    const seitenAbfrage = () => {
-      const basis = client.from("events").select(spalten).eq("abgelehnt", false);
-      // Fernpool: nur Termine, die an `heute` (= erster Ferntag) beginnen, und nur fertig kategorisierte (Plan 6.1, 5.3)
-      const abfrage = fern
-        ? basis.gte("datum", heute).not("kategorie", "is", null)
-        : basis.or(`datum.gte.${heute},datum_bis.gte.${heute}`);
-      return abfrage
-        .lte("datum", bis)
-        .order("datum", { ascending: true })
-        .order("id", { ascending: true })
-        .range(von, von + SEITENGROESSE - 1);
-    };
-    const { data, error } = await seiteMitZweitemVersuch(seitenAbfrage, name, seite, budget);
-    if (error && variante < SPALTEN_VARIANTEN.length - 1 && spaltenFehlt(error.message)) {
-      console.warn(`Neue Spalte fehlt in Supabase (${error.message}) – lade ohne sie (SQL in database/ ausführen)`);
-      variante += 1;
-      seite -= 1;
-      continue;
+  for (const teil of teile) {
+    for (let seite = 0; nummer < maxSeiten; seite++) {
+      const spalten = SPALTEN_VARIANTEN[variante];
+      const von = seite * SEITENGROESSE;
+      // Abfrage je Versuch neu bauen (die Supabase-Kette führt beim Warten aus)
+      const seitenAbfrage = () => {
+        const basis = client.from("events").select(spalten).eq("abgelehnt", false);
+        const abfrage =
+          // Fernpool: nur Termine, die an `heute` (= erster Ferntag) beginnen, und nur fertig kategorisierte (Plan 6.1, 5.3)
+          teil === "fern" ? basis.gte("datum", heute).not("kategorie", "is", null).lte("datum", bis)
+          // Teil L: vor heute begonnen, läuft noch (datum ≤ bis gilt dann immer, weil bis ≥ heute)
+          : teil === "laufend" ? basis.lt("datum", heute).gte("datum_bis", heute)
+          // Teil K: beginnt zwischen heute und bis
+          : teil === "kommend" ? basis.gte("datum", heute).lte("datum", bis)
+          : basis.or(`datum.gte.${heute},datum_bis.gte.${heute}`).lte("datum", bis);
+        return abfrage
+          .order("datum", { ascending: true })
+          .order("id", { ascending: true })
+          .range(von, von + SEITENGROESSE - 1);
+      };
+      const { data, error } = await seiteMitZweitemVersuch(seitenAbfrage, name, nummer, budget);
+      if (error && variante < SPALTEN_VARIANTEN.length - 1 && spaltenFehlt(error.message)) {
+        console.warn(`Neue Spalte fehlt in Supabase (${error.message}) – lade ohne sie (SQL in database/ ausführen)`);
+        variante += 1;
+        seite -= 1;
+        continue;
+      }
+      if (error) throw new Error(`Supabase-Fehler: ${error.message}`);
+      nummer += 1;
+      events.push(...(data as unknown as Zeile[]).map(normalisieren));
+      if (!data || (data as unknown[]).length < SEITENGROESSE) break;
     }
-    if (error) throw new Error(`Supabase-Fehler: ${error.message}`);
-    events.push(...(data as unknown as Zeile[]).map(normalisieren));
-    if (!data || (data as unknown[]).length < SEITENGROESSE) break;
   }
   return events;
 }

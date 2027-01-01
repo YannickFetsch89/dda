@@ -36,6 +36,13 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
    Pool-Abfrage nach 1 s (Schalter `POOL_ZWEITER_VERSUCH` in `web/lib/daten.ts`), Uhrzeit und Lader-Name in den
    Pool-Zeilen, Diagnose zählt je Start. Offen: nach einigen Tagen Diagnose lesen (Abnahme A3); Supabase-CLI-Token
    (Q-A3-2) – dann `inspect db outliers` für die langsamste Abfrage.
+   **Ursache gefunden (01.01.2027, Plan Abschnitt 11/12):** Das ODER „datum ≥ heute oder datum_bis ≥ heute“ lässt dem
+   Datumsindex keine untere Grenze – jede Pool-Seite liest die ganze Vergangenheit (live im generischen Plan 10.466
+   Zeilen für 1.000). **A4 Stufe 1:** Index `events_datum_bis_idx` am 01.01. angelegt (bleibt, Teil L braucht ihn), allein
+   nicht wirksam. **A4 Stufe 2 gebaut, nicht gepusht:** Pool und `kommendeJeOrt` geteilt in laufend (L) und kommend (K),
+   Schalter `POOL_GETEILT` in `web/lib/daten.ts`; Prüfskript `database/pool_teilung_pruefung_2027-01-01.sql` bestanden,
+   live dieselbe Liste, ≈ 55 ms je Seite statt bis 1,1 s. Offen: Cursor-Code-Prüfung (Plan Anhang AJ), Push, Messung von
+   außen, Diagnose nach einigen Tagen.
    Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
 4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
    nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.
