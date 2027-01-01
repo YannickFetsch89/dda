@@ -423,6 +423,13 @@ Schritt 2).
   `docs/cursor-pruefung-abgelaufen-naechster-2026-12-29.md`: ein Befund mittel und zwei niedrig, eingearbeitet. Treffpunkte
   gelten nur bei gleichem Treffpunkt, Ausweichorte („nicht im zakk“) nie als derselbe Ort; Datum wie auf den Karten.
   Nachprüfung „pushfähig: ja“.
+- 01.01.2027: **Schritt 7 live**, Weg 1 „nur kürzen“ (Entscheidung des Auftraggebers 01.01.: optisch nichts ändern).
+  Die Karten der Liste gehen als fertige Daten an eine Client-Liste (`kartenDaten`, `KarteAnsicht`,
+  `components/ausblick-liste.tsx`). Die Kategoriefarben an Bild und Schild stehen als Klasse `kat-<slug>` statt inline.
+  `/ausblick` 1,46 MB → 804 KB (−45 %), Startseite 439 → 405 KB. **Abweichung von der Abnahme:** „unter 500 KB“ ist mit
+  Weg 1 nicht erreichbar, weil das sichtbare HTML aller 453 Karten bleibt. Nachladen späterer Monate (Weg 2) nur, wenn
+  sich das nach dem 10.01. als nötig zeigt. Cursor `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`: keine
+  Befunde, „pushfähig: ja“.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
