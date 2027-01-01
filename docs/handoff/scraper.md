@@ -147,7 +147,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    Lauf 31.12. ausgewertet (Plan D9): alle 8 Hausausstellungen da; Schritt 5 SQL
    `database/ausstellungen_haeuser_aufraeumen_2027-01-01.sql` (Taras-Kopien, Wachhaus #24 musik→kultur) ausgeführt
    (Cursor „ausführbar: ja“, Kontrolle 4× ok, live geprüft 01.01.). D10 (Kategorie-Schutz Haus-Ausstellungen,
-   `pipeline/categorizer.ist_haus_ausstellung`) gebaut, nicht live. D11 (Ortsseite: „Läuft gerade“ nur begonnene Laufzeiten,
+   `pipeline/categorizer.ist_haus_ausstellung`) und D11 (Ortsseite: „Läuft gerade“ nur begonnene Laufzeiten,
    „Eröffnet bald“ bis Tag 60, `web/lib/spielstaetten.programmTeilen`) live 01.01.2027 (df23acf, mit D12: Apollo-Spielzeiten
    ausgenommen). Offen: Schritt 6 Abnahme; im nächsten Scraper-Lauf Logzeile „Kategorie bleibt kultur (Ausstellung
    eines Hauses)“ ansehen. Nachfrage offen: Kategorisierung darf Laufzeit-Zeilen der Häuser umstellen (Wachhaus #24). Schritt 4:
