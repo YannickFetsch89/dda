@@ -1142,7 +1142,7 @@ Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 - Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
   vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
-## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10 und AH1–AH6, nicht freigegeben)
+## 12. Etappe A4 Stufe 2 – Pool-Abfrage teilen (Entwurf 01.01.2027, überarbeitet nach Cursor AG1–AG10, AH1–AH6, AI1, Cursor „baubar: ja“, nicht freigegeben)
 
 **Anlass:** Stufe 1 (Abschnitt 11) ist nicht abgenommen (Historie 01.01.2027 „Index angelegt, Prüfskript nachher“):
 `events_datum_bis_idx` steht, aber für die erste Seite (`limit 1000 offset 0`) und im generischen Plan wählt der Planer
@@ -1230,7 +1230,7 @@ Z_L + Z_K = 2.979; der Bitmap-Scan des neuen Index lieferte 85 Zeilen (AG8).
    gleich der heutigen Abfrage an einem Beispielbestand mit laufenden, kommenden, abgelehnten und späten Events sowie
    `datum_bis` leer; **mehr als 1.000 kommende Zeilen, und die erste K-Seite hat Versatz 0** (AG1); L leer; L über
    mehrere Seiten; K über mehrere Seiten; Spalten-Rückfall in L und in K; Budget des zweiten Versuchs über beide Teile
-   (höchstens einer); Log-Wortlaut und fortlaufende Seitennummer; Obergrenze 21 Anfragen; Fernpool unverändert;
+   (höchstens einer); Log-Wortlaut und fortlaufende Seitennummer; Obergrenze 21 Seiten (Rückfall und zweiter Versuch zählen nicht, AI1); Fernpool unverändert;
    Schalter aus → ODER-Abfrage; `kommendeJeOrt` mit beiden Teilen, Versatz je Teil ab 0, gleiche Zählung und
    Fehlerfall. Dazu `tsc`, `lint`, Build mit Live-Daten.
 3. Cursor-Code-Prüfung, dann Push nach Freigabe des Auftraggebers (Deploy; Plan E1 gilt nicht, es ändert sich kein
@@ -2958,3 +2958,6 @@ AH1–AH6, neue als AI1, ….)
   zulässig); AH3 Bau allein an Zugriffs- und Zeilenregeln, Zeit über 300 ms nur Befund; AH4 Annäherung an die
   PostgREST-Parameter festgehalten; AH5 „21 Seiten“, Rückfall und zweiter Versuch zählen nicht; AH6 `$1::date` in (d).
   Zweite Nachprüfung: Anhang AG, Bericht nach `…-stufe2-plan-2-2027-01-01.md`.
+- **01.01.2027 – Zweite Cursor-Nachprüfung Plan Stufe 2** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-stufe2-plan-2-2027-01-01.md`):
+  AH1–AH6 erledigt, neu AI1 (niedrig, Test nannte noch „21 Anfragen“) eingearbeitet. „Plan baubar: ja“. Wartet auf
+  Freigabe des Auftraggebers; danach Schritt 1 (Prüfskript).
