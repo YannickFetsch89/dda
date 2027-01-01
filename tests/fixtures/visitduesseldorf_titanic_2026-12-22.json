@@ -1,0 +1,1704 @@
+{
+ "name": "Titanic: Eine Immersive Reise",
+ "canceled": false,
+ "trashed": false,
+ "description": "(gekürzt)",
+ "intro": "(gekürzt)",
+ "price": {
+  "id": "01a1a3ae-f332-73ff-9f38-5f453060d606",
+  "freeEntry": false,
+  "priceComment": "",
+  "marketingPriceComment": "",
+  "currencies": [
+   "eur"
+  ],
+  "marketingPrices": [
+   {
+    "id": "01a29ad0-d7f0-75e3-bdad-a178dbba5b5f",
+    "currency": "eur",
+    "price": 28
+   }
+  ],
+  "priceGroups": [],
+  "marketingPricePrefix": "ab"
+ },
+ "category": {
+  "rootlineNames": [
+   "Event",
+   "Ausstellung"
+  ]
+ },
+ "secondaryCategories": [],
+ "locationData": {
+  "address": {}
+ },
+ "location": {
+  "name": "Story Hall",
+  "address": {
+   "name": "Story Hall",
+   "street": "Rather Kreuzweg",
+   "streetNumber": "106",
+   "zip": "40472",
+   "city": "Düsseldorf",
+   "state": "Nordrhein-Westfalen",
+   "stateCode": 5,
+   "country": "DE",
+   "id": "01a0fb8f-4d30-7116-8594-c6a119330fda"
+  }
+ },
+ "mainImage": {
+  "url": "https://mein.toubiz.de/api/v1/media/01a11026-8c7d-70f7-823a-2287419e0a41/view"
+ },
+ "datesCache": [
+  {
+   "date": "2026-12-22",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2026-12-23",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2026-12-26",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2026-12-27",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2026-12-28",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2026-12-29",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2026-12-30",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2026-12-31",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-02",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-03",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-04",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-05",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-06",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-07",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-08",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-09",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-10",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-12",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-13",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-14",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-15",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-16",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-17",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-19",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-20",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-21",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-22",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-23",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-24",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-26",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-27",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-28",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-29",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-30",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-01-31",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-02",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-03",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-04",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-05",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-06",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-07",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-09",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-10",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-11",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-12",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-13",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-14",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-16",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-17",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-18",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-19",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-20",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-21",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-23",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-24",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-25",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-26",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-27",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-02-28",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-02",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-03",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-04",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-05",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-06",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-07",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-09",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-10",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-11",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-12",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-13",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-14",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-16",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-17",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-18",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-19",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-20",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-21",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-22",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-23",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-24",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-25",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-26",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-27",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-28",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-29",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-30",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-03-31",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-04-01",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-04-02",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-04-03",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  },
+  {
+   "date": "2027-04-04",
+   "startAt": "10:00:00",
+   "active": true,
+   "isCancelled": false,
+   "closed": false,
+   "soldOut": false
+  }
+ ],
+ "firstDate": {
+  "date": "2026-12-22",
+  "startAt": "10:00:00",
+  "endAt": null
+ },
+ "lastDate": {
+  "date": "2027-04-04",
+  "startAt": "10:00:00",
+  "endAt": null
+ },
+ "dateIntervals": [
+  {
+   "type": "none",
+   "date": "2026-12-22",
+   "end": "2026-12-22",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2026-12-23",
+   "end": "2026-12-23",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2026-12-26",
+   "end": "2026-12-26",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2026-12-27",
+   "end": "2026-12-27",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2026-12-28",
+   "end": "2026-12-28",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2026-12-29",
+   "end": "2026-12-29",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2026-12-30",
+   "end": "2026-12-30",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2026-12-31",
+   "end": "2026-12-31",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-02",
+   "end": "2027-01-02",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-03",
+   "end": "2027-01-03",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-04",
+   "end": "2027-01-04",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-05",
+   "end": "2027-01-05",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-06",
+   "end": "2027-01-06",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-07",
+   "end": "2027-01-07",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-08",
+   "end": "2027-01-08",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-09",
+   "end": "2027-01-09",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-10",
+   "end": "2027-01-10",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-12",
+   "end": "2027-01-12",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-13",
+   "end": "2027-01-13",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-14",
+   "end": "2027-01-14",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-15",
+   "end": "2027-01-15",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-16",
+   "end": "2027-01-16",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-17",
+   "end": "2027-01-17",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-19",
+   "end": "2027-01-19",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-20",
+   "end": "2027-01-20",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-21",
+   "end": "2027-01-21",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-22",
+   "end": "2027-01-22",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-23",
+   "end": "2027-01-23",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-24",
+   "end": "2027-01-24",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-26",
+   "end": "2027-01-26",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-27",
+   "end": "2027-01-27",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-28",
+   "end": "2027-01-28",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-29",
+   "end": "2027-01-29",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-30",
+   "end": "2027-01-30",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-01-31",
+   "end": "2027-01-31",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-02",
+   "end": "2027-02-02",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-03",
+   "end": "2027-02-03",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-04",
+   "end": "2027-02-04",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-05",
+   "end": "2027-02-05",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-06",
+   "end": "2027-02-06",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-07",
+   "end": "2027-02-07",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-09",
+   "end": "2027-02-09",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-10",
+   "end": "2027-02-10",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-11",
+   "end": "2027-02-11",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-12",
+   "end": "2027-02-12",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-13",
+   "end": "2027-02-13",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-14",
+   "end": "2027-02-14",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-16",
+   "end": "2027-02-16",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-17",
+   "end": "2027-02-17",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-18",
+   "end": "2027-02-18",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-19",
+   "end": "2027-02-19",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-20",
+   "end": "2027-02-20",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-21",
+   "end": "2027-02-21",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-23",
+   "end": "2027-02-23",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-24",
+   "end": "2027-02-24",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-25",
+   "end": "2027-02-25",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-26",
+   "end": "2027-02-26",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-27",
+   "end": "2027-02-27",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-02-28",
+   "end": "2027-02-28",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-02",
+   "end": "2027-03-02",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-03",
+   "end": "2027-03-03",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-04",
+   "end": "2027-03-04",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-05",
+   "end": "2027-03-05",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-06",
+   "end": "2027-03-06",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-07",
+   "end": "2027-03-07",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-09",
+   "end": "2027-03-09",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-10",
+   "end": "2027-03-10",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-11",
+   "end": "2027-03-11",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-12",
+   "end": "2027-03-12",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-13",
+   "end": "2027-03-13",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-14",
+   "end": "2027-03-14",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-16",
+   "end": "2027-03-16",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-17",
+   "end": "2027-03-17",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-18",
+   "end": "2027-03-18",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-19",
+   "end": "2027-03-19",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-20",
+   "end": "2027-03-20",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-21",
+   "end": "2027-03-21",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-22",
+   "end": "2027-03-22",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-23",
+   "end": "2027-03-23",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-24",
+   "end": "2027-03-24",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-25",
+   "end": "2027-03-25",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-26",
+   "end": "2027-03-26",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-27",
+   "end": "2027-03-27",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-28",
+   "end": "2027-03-28",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-29",
+   "end": "2027-03-29",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-30",
+   "end": "2027-03-30",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-03-31",
+   "end": "2027-03-31",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-04-01",
+   "end": "2027-04-01",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-04-02",
+   "end": "2027-04-02",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-04-03",
+   "end": "2027-04-03",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  },
+  {
+   "type": "none",
+   "date": "2027-04-04",
+   "end": "2027-04-04",
+   "days": [],
+   "startAt": "10:00:00",
+   "endAt": null,
+   "canceled": false,
+   "closed": false
+  }
+ ]
+}

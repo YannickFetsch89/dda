@@ -1,5 +1,6 @@
 // Ortsseiten /orte (Plan docs/plan-locations-2026-11-18.md, Abschnitt 3.8–3.13): reine Hilfen ohne Datenzugriff.
 // Eine Spielstätte ist eine `orte`-Zeile mit typ = 'spielstaette'; ihr Profil liegt in extras.spielstaette.
+import { istAusstellung } from "./landing-listen";
 import type { DddEvent, DddOrt } from "./typen";
 
 export const ORTE_BASIS = "/orte";
@@ -142,6 +143,35 @@ export function buchstabe(name: string): string {
  * alle, oder nach Saal-Filter (`saal` = Saal-ID, „haus“ = Events ohne erkennbaren Saal, d. h. mit der Haus-ID).
  * Events eines Saals erscheinen nie auf einem anderen Haus: das Programm enthält nur Haus- und Kinder-IDs.
  */
+/** Status-Pille einer Ausstellung auf der Ortsseite */
+export type AusstellungStatus = "laeuft" | "bald";
+
+/**
+ * Programm einer Ortsseite aufteilen (Abnahme Häuser-Plan 2, D11/D13): oben „Ausstellungen“ (istAusstellung wie auf
+ * /ausstellungen, jede mit Status „läuft gerade“ oder „eröffnet bald“, unabhängig vom Beginn), darunter „Nächste
+ * Events“: alle übrigen Zeilen – auch Spielzeiten und Zweitagesevents – bis `grenze` als Termine, danach Ausblick.
+ * Reihenfolge wie /ausstellungen: laufende (bald endende zuerst, „Ende offen“ dahinter), dann kommende nach Beginn.
+ */
+export function programmTeilen(events: DddEvent[], heute: string, grenze: string): {
+  ausstellungen: { e: DddEvent; status: AusstellungStatus }[]; termine: DddEvent[]; ausblick: DddEvent[];
+} {
+  const titel = (a: DddEvent, b: DddEvent) => a.titel.localeCompare(b.titel, "de");
+  const schau = events.filter((e) => istAusstellung(e));
+  const laufend = schau
+    .filter((e) => e.datum <= heute)
+    .sort((a, b) => Number(!!a.ende_offen) - Number(!!b.ende_offen) || a.datum_bis!.localeCompare(b.datum_bis!) || titel(a, b));
+  const bald = schau.filter((e) => e.datum > heute).sort((a, b) => a.datum.localeCompare(b.datum) || titel(a, b));
+  const rest = events.filter((e) => !istAusstellung(e));
+  return {
+    ausstellungen: [
+      ...laufend.map((e) => ({ e, status: "laeuft" as const })),
+      ...bald.map((e) => ({ e, status: "bald" as const })),
+    ],
+    termine: rest.filter((e) => e.datum <= grenze),
+    ausblick: rest.filter((e) => e.datum > grenze),
+  };
+}
+
 export function saalEvents(ort: { id: string; parentId: string | null }, events: DddEvent[], saal: string | null): DddEvent[] {
   if (ort.parentId || saal === "haus") return events.filter((e) => e.ort_id === ort.id);
   if (saal) return events.filter((e) => e.ort_id === saal);

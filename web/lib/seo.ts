@@ -80,8 +80,13 @@ export interface SeitenAngaben {
   beschreibung?: string;
   /** Vorschaubild (absolute oder relative URL) */
   bild?: string | null;
-  /** Alt-Text des Vorschaubilds (og:image:alt, twitter:image:alt); Standard: der Seitentitel */
+  /** Alt-Text des Vorschaubilds (og:image:alt, twitter:image:alt); Standard: der Social-Titel, sonst der Seitentitel */
   bildAlt?: string;
+  /**
+   * Eigener Titel für Open Graph und Twitter (geteilte Links); Standard: der Seitentitel. Eventseiten geben hier den
+   * kurzen Titel ohne Datum und Ort (Plan Search-Console-Befunde, E3).
+   */
+  socialTitel?: string;
   /** Variante mit Parametern → noindex, follow, ohne Canonical */
   noindex?: boolean;
   /**
@@ -106,11 +111,13 @@ export const ROBOTS_GESPERRT = [
   "/stadtteile?",
   "/guides/*?", // Filter der Guides (?genre=, ?stadtteil=, ?tag=, …)
   "/ausblick?", // Kategorie-Filter (?kategorie=) – filtert seit Plan Sitemap-Indexierung 6a nur im Browser
+  "/karte/", // Kartendatei (50 MB), Schriften, Symbole, Worker – nur für die Karte im Browser (Plan Crawl-Geschwindigkeit E6)
 ];
 
-export function seitenMetadaten({ pfad, titel, beschreibung, bild, bildAlt, noindex = false, artikel }: SeitenAngaben): Metadata {
+export function seitenMetadaten({ pfad, titel, beschreibung, bild, bildAlt, socialTitel, noindex = false, artikel }: SeitenAngaben): Metadata {
   // Eigenes Bild (Event-Foto/Symbolbild – dieselbe URL, die der Mensch sieht), sonst das Standardbild
-  const alt = bildAlt ?? titel;
+  const teilen = socialTitel ?? titel;
+  const alt = bildAlt ?? teilen;
   const bilder = bild ? [{ url: bild, ...(alt ? { alt } : {}) }] : [STANDARD_BILD];
   return {
     ...(titel ? { title: titel } : {}),
@@ -132,13 +139,13 @@ export function seitenMetadaten({ pfad, titel, beschreibung, bild, bildAlt, noin
           }
         : { type: "website" as const }),
       url: pfad,
-      ...(titel ? { title: titel } : {}),
+      ...(teilen ? { title: teilen } : {}),
       ...(beschreibung ? { description: beschreibung } : {}),
       images: bilder,
     },
     twitter: {
       card: "summary_large_image",
-      ...(titel ? { title: titel } : {}),
+      ...(teilen ? { title: teilen } : {}),
       ...(beschreibung ? { description: beschreibung } : {}),
       images: bild ? [{ url: bild, ...(alt ? { alt } : {}) }] : [STANDARD_BILD],
     },

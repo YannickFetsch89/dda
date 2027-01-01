@@ -6,6 +6,7 @@ import beispiel from "./beispiel-events.json";
 import { kategorieAusDb } from "./kategorien";
 import { heuteBerlin, plusTage, tageZwischen, wochenende } from "./datum";
 import { buendeln } from "./termine";
+import { eventTag, slugTag } from "./seiten-speicher";
 import type { DddEvent, EventPool } from "./typen";
 
 /** Cache-Tag aller Event-Loader (Plan Admin-Dashboard 4.4) */
@@ -133,6 +134,54 @@ export async function mitSpalten<T>(
   return ergebnis;
 }
 
+/**
+ * Zweiter Versuch bei Zeitüberschreitung der Datenbank (Plan Crawl-Geschwindigkeit, Etappe A3, E22–E26): Die erste
+ * Pool-Seite braucht nach einer Pause ≈ 2 s, die Rolle anon bricht jede Anweisung nach 3 s ab. Der zweite Versuch
+ * trifft warme Daten (≈ 0,3 s). Je Aufruf von ausSupabaseLaden höchstens einer (schlechtester Fall ≈ 16 s statt 12 s
+ * für den ganzen Pool, unter Magazin-Job 30 s und Cache-Füllung 54 s). Aus = Verhalten wie vor A3.
+ */
+export const POOL_ZWEITER_VERSUCH = true;
+/** Pause vor dem zweiten Versuch (E22). */
+export const POOL_WARTEN_MS = 1000;
+
+type PoolName = "Event-Pool" | "Fernpool" | "Magazin-Pool";
+type SeitenAntwort = { data: unknown; error: { message: string; code?: string } | null };
+
+/**
+ * Zeitgrenze der Rolle erreicht? PostgREST meldet `statement_timeout` mit Code 57014 (query_canceled) und der
+ * Postgres-Meldung „canceling statement due to statement timeout“. Geprüft am Fehlerobjekt der Antwort.
+ */
+export function istZeitgrenze(error: { message?: string; code?: string } | null | undefined): boolean {
+  return !!error && (error.code === "57014" || /statement timeout/i.test(error.message ?? ""));
+}
+
+/** Datum und Uhrzeit für Logzeilen, Europe/Berlin „JJJJ-MM-TT HH:MM:SS“ wie die Startzeile von website.sh (E24). */
+export function logZeit(jetzt: Date = new Date()): string {
+  return jetzt.toLocaleString("sv-SE", { timeZone: "Europe/Berlin", hour12: false });
+}
+
+/**
+ * Eine Seite laden, bei Zeitüberschreitung einmal nach POOL_WARTEN_MS wiederholen (E22). `budget.frei` gilt für den
+ * ganzen Pool-Aufruf: nach dem ersten zweiten Versuch nicht mehr. `abfrage` baut die Abfrage jedes Mal neu. Andere
+ * Fehler kommen unverändert zurück (Spalten-Rückfallregel und Werfen wie bisher beim Aufrufer).
+ */
+export async function seiteMitZweitemVersuch(
+  abfrage: () => PromiseLike<SeitenAntwort>,
+  name: PoolName,
+  seite: number,
+  budget: { frei: boolean },
+  zweiterVersuch: boolean = POOL_ZWEITER_VERSUCH,
+): Promise<SeitenAntwort> {
+  const erste = await abfrage();
+  if (!zweiterVersuch || !budget.frei || !istZeitgrenze(erste.error)) return erste;
+  budget.frei = false;
+  console.warn(`${logZeit()} ${name}: Zeitüberschreitung bei Seite ${seite + 1}, zweiter Versuch`);
+  await new Promise((fertig) => setTimeout(fertig, POOL_WARTEN_MS));
+  const zweite = await abfrage();
+  if (!zweite.error) console.warn(`${logZeit()} ${name}: zweiter Versuch erfolgreich (Seite ${seite + 1})`);
+  return zweite;
+}
+
 /** Gemeinsamer Lese-Client (einer pro Prozess, siehe lib/supabase-server.ts). */
 export function supabaseClient() {
   return leseClient();
@@ -148,24 +197,31 @@ export function poolGrenzen(von: string, ende?: string): { von: string; bis: str
   return { von, bis: ende && ende > standard ? ende : standard };
 }
 
-async function ausSupabaseLaden(heute: string, ende?: string, fern = false): Promise<DddEvent[]> {
+async function ausSupabaseLaden(name: PoolName, heute: string, ende?: string, fern = false): Promise<DddEvent[]> {
   const client = supabaseClient();
   if (!client) throw new Error("SUPABASE_URL / SUPABASE_KEY fehlen in .env.local");
 
   const { bis } = fern ? { bis: ende ?? heute } : poolGrenzen(heute, ende);
   const events: DddEvent[] = [];
   let variante = 0;
+  const budget = { frei: true }; // höchstens ein zweiter Versuch je Pool-Aufruf (E22)
   for (let seite = 0; seite < 20; seite++) {
-    const basis = client.from("events").select(SPALTEN_VARIANTEN[variante]).eq("abgelehnt", false);
-    // Fernpool: nur Termine, die an `heute` (= erster Ferntag) beginnen, und nur fertig kategorisierte (Plan 6.1, 5.3)
-    const abfrage = fern
-      ? basis.gte("datum", heute).not("kategorie", "is", null)
-      : basis.or(`datum.gte.${heute},datum_bis.gte.${heute}`);
-    const { data, error } = await abfrage
-      .lte("datum", bis)
-      .order("datum", { ascending: true })
-      .order("id", { ascending: true })
-      .range(seite * SEITENGROESSE, (seite + 1) * SEITENGROESSE - 1);
+    const spalten = SPALTEN_VARIANTEN[variante];
+    const von = seite * SEITENGROESSE;
+    // Abfrage je Versuch neu bauen (die Supabase-Kette führt beim Warten aus)
+    const seitenAbfrage = () => {
+      const basis = client.from("events").select(spalten).eq("abgelehnt", false);
+      // Fernpool: nur Termine, die an `heute` (= erster Ferntag) beginnen, und nur fertig kategorisierte (Plan 6.1, 5.3)
+      const abfrage = fern
+        ? basis.gte("datum", heute).not("kategorie", "is", null)
+        : basis.or(`datum.gte.${heute},datum_bis.gte.${heute}`);
+      return abfrage
+        .lte("datum", bis)
+        .order("datum", { ascending: true })
+        .order("id", { ascending: true })
+        .range(von, von + SEITENGROESSE - 1);
+    };
+    const { data, error } = await seiteMitZweitemVersuch(seitenAbfrage, name, seite, budget);
     if (error && variante < SPALTEN_VARIANTEN.length - 1 && spaltenFehlt(error.message)) {
       console.warn(`Neue Spalte fehlt in Supabase (${error.message}) – lade ohne sie (SQL in database/ ausführen)`);
       variante += 1;
@@ -174,7 +230,7 @@ async function ausSupabaseLaden(heute: string, ende?: string, fern = false): Pro
     }
     if (error) throw new Error(`Supabase-Fehler: ${error.message}`);
     events.push(...(data as unknown as Zeile[]).map(normalisieren));
-    if (!data || data.length < SEITENGROESSE) break;
+    if (!data || (data as unknown[]).length < SEITENGROESSE) break;
   }
   return events;
 }
@@ -263,20 +319,36 @@ function beispielEvents(heute: string, jetzt: Date): DddEvent[] {
   });
 }
 
+/** Takt eines Pools nach einem Lesefehler (Plan Crawl-Geschwindigkeit, E16): nur kurz speichern. */
+export const POOL_FEHLER_TAKT = { stale: 30, revalidate: 60, expire: 120 } as const;
+
+/**
+ * Takt nach einem Pool-Fehler: kurz, wenn die Datenbank eingerichtet ist (vorübergehender Fehler, z. B. die
+ * Zeitgrenze von Supabase beim kalten Start); normal ohne Zugangsdaten (lokal ist das eine Einstellung – mit dem
+ * kurzen Takt bräche `next build` ab, vgl. sensibelIdsLaden).
+ */
+function poolFehlerTakt(normal: { stale: number; revalidate: number; expire: number }): void {
+  cacheLife(supabaseClient() ? POOL_FEHLER_TAKT : normal);
+}
+
 export async function eventPoolLaden(): Promise<EventPool> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
   // Admin-Bereich leert diesen Tag nach jeder Event-Änderung (Plan Admin-Dashboard 4.4, revalidateTag mit expire: 0)
   cacheTag(EVENTS_CACHE_TAG);
+  const normal = { stale: 300, revalidate: 600, expire: 3600 };
 
   const jetzt = new Date();
   const heute = heuteBerlin(jetzt);
   try {
-    const alle = await ausSupabaseLaden(heute);
+    const alle = await ausSupabaseLaden("Event-Pool", heute);
+    cacheLife(normal);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "supabase", fehler: null };
   } catch (err) {
     const fehler = err instanceof Error ? err.message : String(err);
-    console.warn(`Events konnten nicht geladen werden, nutze Beispieldaten: ${fehler}`);
+    console.warn(`${logZeit()} Events konnten nicht geladen werden, nutze Beispieldaten: ${fehler}`);
+    // Beispieldaten nur kurz speichern (E16): sonst lieferten neue Event-Seiten bis zu 10 Minuten 500 (Pool-Regel)
+    // und die übrigen Seiten zeigten so lange Beispieldaten
+    poolFehlerTakt(normal);
     const alle = beispielEvents(heute, jetzt);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "beispiel", fehler };
   }
@@ -299,17 +371,19 @@ export function istFern(datum: string, heute: string): boolean {
  */
 export async function fernPoolLaden(): Promise<EventPool> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
   cacheTag(EVENTS_CACHE_TAG);
+  const normal = { stale: 300, revalidate: 900, expire: 3600 };
 
   const jetzt = new Date();
   const heute = heuteBerlin(jetzt);
   try {
-    const alle = await ausSupabaseLaden(plusTage(heute, FERN_AB_TAG), plusTage(heute, FERN_BIS_TAG), true);
+    const alle = await ausSupabaseLaden("Fernpool", plusTage(heute, FERN_AB_TAG), plusTage(heute, FERN_BIS_TAG), true);
+    cacheLife(normal);
     return { heute, jetzt: jetzt.toISOString(), events: buendeln(alle), alle, quelle: "supabase", fehler: null };
   } catch (err) {
     const fehler = err instanceof Error ? err.message : String(err);
-    console.warn(`Fernpool konnte nicht geladen werden (leer): ${fehler}`);
+    console.warn(`${logZeit()} Fernpool konnte nicht geladen werden (leer): ${fehler}`);
+    poolFehlerTakt(normal); // E16, wie eventPoolLaden
     return { heute, jetzt: jetzt.toISOString(), events: [], alle: [], quelle: "supabase", fehler };
   }
 }
@@ -321,7 +395,7 @@ export async function fernPoolLaden(): Promise<EventPool> {
  * Route no-store). Fehler → WIRFT: Beispieldaten dürfen nie in einen Entwurf gelangen.
  */
 export async function magazinPoolLaden(von: string, bis: string): Promise<EventPool> {
-  const alle = await ausSupabaseLaden(von, bis);
+  const alle = await ausSupabaseLaden("Magazin-Pool", von, bis);
   return { heute: von, jetzt: new Date().toISOString(), events: buendeln(alle), alle, quelle: "supabase", fehler: null };
 }
 
@@ -354,6 +428,35 @@ export async function eventLaden(kennung: string): Promise<DddEvent | null> {
 }
 
 /**
+ * Einzel-Lader der gespeicherten Event-Seite (Plan Crawl-Geschwindigkeit E5): genau die Einzelabfrage aus eventLaden
+ * (gleiche Spalten über mitSpalten, normalisieren, `abgelehnt = false`, Slug bzw. UUID für Altlinks), ohne den Umweg
+ * über den Pool. Unterscheidet „nicht gefunden“ (null) von „nicht ladbar“ (wirft: kein Client, Abfragefehler) – sonst
+ * entstünde bei einem Datenbankfehler eine gespeicherte 404-Seite (E4).
+ * Tags: Slug-Tag als erste Anweisung (auch ein gespeichertes null trägt ihn, Wiederherstellen im Admin), nach dem
+ * Laden `event-<id>` (Admin-Änderung an genau diesem Event).
+ */
+export async function eventEinzelnLaden(kennung: string): Promise<DddEvent | null> {
+  "use cache";
+  cacheTag(slugTag("event", kennung));
+  cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+  cacheTag(EVENTS_CACHE_TAG);
+
+  const client = supabaseClient();
+  if (!client) throw new Error("Event nicht ladbar: SUPABASE_URL / SUPABASE_KEY fehlen");
+  const istUuid = /^[0-9a-f-]{36}$/i.test(kennung);
+  const laden = (spalten: string) => {
+    const query = client.from("events").select(spalten).eq("abgelehnt", false);
+    return istUuid ? query.eq("id", kennung).maybeSingle() : query.eq("slug", kennung).maybeSingle();
+  };
+  const { data, error } = await mitSpalten(laden);
+  if (error) throw new Error(`Event ${kennung} nicht ladbar: ${error.message}`);
+  if (!data) return null;
+  const e = normalisieren(data as unknown as Zeile);
+  cacheTag(eventTag(e.id));
+  return e;
+}
+
+/**
  * IDs der Sensibel-Menge (event_sensibel) für Seiten, die sie abziehen (Wochenend-Satz, Plan Social 2a F31).
  * Zwischengespeichert wie der Pool. Nicht lesbar → null, nur kurz gespeichert (Cursor-Prüfung 2a): die Seite lässt
  * den Satz dann weg, statt eine zu hohe Zahl zu zeigen.
@@ -366,7 +469,12 @@ export async function sensibelIdsLaden(): Promise<string[] | null> {
     return null;
   };
   const db = dienstClient();
-  if (!db) return kurz();
+  // Ohne Dienst-Schlüssel (lokal) ist das eine Einstellung, kein vorübergehender Fehler: normal lang speichern. Mit dem
+  // kurzen Takt wertet `next build` /wochenende als ungespeicherte Daten und bricht ab (Plan Crawl-Geschwindigkeit, Schritt 0).
+  if (!db) {
+    cacheLife({ stale: 300, revalidate: 600, expire: 3600 });
+    return null;
+  }
   const ids: string[] = [];
   for (let von = 0; ; von += 1000) {
     const { data, error } = await db.from("event_sensibel").select("event_id").range(von, von + 999);

@@ -38,6 +38,8 @@ from pathlib import Path
 import httpx
 from dotenv import dotenv_values
 
+from scraper.orte.foto_abdruck import AbdruckFehler, abdruck_gueltig, eintrag_laden, place_id_von
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -98,7 +100,7 @@ def bilder_sammeln(orte: list[dict]) -> tuple[list[dict], Counter]:
                 nur_gezaehlt[(guide_von(o["typ"]), rolle, grund)] += 1
                 continue
             pruefen.append({"id": o["id"], "slug": o["slug"], "name": o["name"], "typ": o["typ"],
-                            "guide": guide_von(o["typ"]), "rolle": rolle, "place_id": o.get("google_place_id"),
+                            "guide": guide_von(o["typ"]), "rolle": rolle, "place_id": place_id_von(o),
                             "foto_manuell": bool(ex.get("foto_manuell")), "foto": foto})
     return pruefen, nur_gezaehlt
 
@@ -169,21 +171,24 @@ def zuordnen(foto: dict, heute: list[dict]) -> tuple[str, dict | None, str]:
 def foto_schreiben(c: httpx.Client, sb_url: str, sb_key: str, ort_id: str, rolle: str, alt_name: str, neu: dict,
                    extras: dict, manuell: bool = False) -> bool:
     """Neues Google-Foto in extras eintragen – nur wenn der gespeicherte Name noch der alte ist (sonst hat inzwischen
-    jemand anders gewählt). Übrige extras bleiben unverändert. True = geschrieben."""
+    jemand anders gewählt). Übrige extras bleiben unverändert. True = geschrieben.
+
+    `neu` ist ein fertiger Eintrag aus foto_abdruck.google_foto_eintrag/eintrag_laden (mit Abdruck, Plan
+    Fingerabdruck S2); er ersetzt den alten Eintrag ganz (keine alte Kennung bleibt neben einem anderen Foto stehen).
+    """
+    if not abdruck_gueltig((neu or {}).get("abdruck")):
+        raise ValueError("Google-Foto ohne gültigen Abdruck – über foto_abdruck.eintrag_laden bauen")
     extras = json.loads(json.dumps(extras))
-    # kennung immer mitschreiben (auch leer): eine alte Kennung darf nie neben einem anderen Foto stehen bleiben
-    foto = {k: neu.get(k) for k in ("name", "kennung", "breite", "hoehe", "autor", "autor_url")}
-    if foto.get("autor_url") and not str(foto["autor_url"]).startswith("https://"):
-        foto["autor_url"] = None
+    foto = json.loads(json.dumps(neu))
     if rolle == "titel":
-        extras["google_foto"] = {**(extras.get("google_foto") or {}), **foto}
+        extras["google_foto"] = foto
         if manuell:
             extras["foto_manuell"] = True
             extras["foto_version"] = max(1, int(extras.get("foto_version") or 0) + 1)
         pfad = "extras->google_foto->>name"
     else:
         zweit = dict(extras.get("bild_zweit") or {})
-        zweit["google_foto"] = {**(zweit.get("google_foto") or {}), **foto}
+        zweit["google_foto"] = foto
         zweit["nachweis"] = (foto.get("autor") or "")[:200]
         extras["bild_zweit"] = zweit
         pfad = "extras->bild_zweit->google_foto->>name"
@@ -220,7 +225,7 @@ def eindeutige_eintragen(datei: Path, sb_url: str, sb_key: str, g_key: str) -> N
             if not o or not gespeichert or gespeichert.get("name") != e["foto_alt"]["name"]:
                 zaehler["inzwischen geändert"] += 1
                 continue
-            pid = o.get("google_place_id")
+            pid = place_id_von(o)
             if pid not in details:
                 details[pid] = fotos_heute(c, g_key, pid)
                 time.sleep(PAUSE)
@@ -231,6 +236,12 @@ def eindeutige_eintragen(datei: Path, sb_url: str, sb_key: str, g_key: str) -> N
             klasse, neu, _ = zuordnen(gespeichert, heute)
             if klasse != "eindeutig":
                 zaehler[f"heute {klasse}"] += 1
+                continue
+            roh = next((f for f in heute if f.get("name") == neu["name"]), None)
+            try:
+                neu = eintrag_laden(c, g_key, roh)
+            except (AbdruckFehler, ValueError):
+                zaehler["Foto lädt nicht"] += 1
                 continue
             if foto_schreiben(c, sb_url, sb_key, e["id"], e["rolle"], gespeichert["name"], neu, ex):
                 zaehler["geschrieben"] += 1

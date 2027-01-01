@@ -201,6 +201,8 @@ PLATTFORM_KONTEN = {
     "rausgegangen", "rausgegangen.de", "visitduesseldorf", "duesseldorftourismus", "linktree", "facebook", "meta",
     "google", "youtube", "tiktok", "spotify", "apple", "whatsapp", "threads", "x", "twitter",
     "framer", "webnode", "typo3", "bandcamp", "pinterest", "linkedin", "soundcloud", "vimeo",
+    # Spielstätten-Lauf 18.12.: Vorlagen-Hersteller im Fußbereich (Avada)
+    "themefusion", "themeforest", "envato",
 }
 RESERVIERT |= PLATTFORM_KONTEN
 _INSTAGRAM_IM_TEXT = re.compile(r"(?:https?:)?//(?:www\.|m\.)?instagram\.com/[^\s\"'<>\\)]+", re.IGNORECASE)

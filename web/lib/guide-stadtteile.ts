@@ -1,6 +1,6 @@
 // Guide-Stadtteilseiten (/guides/{hub}/stadtteil/{slug}): welche Orte gehören zu welchem Hub und Stadtteil.
 // Dieselben Ladefunktionen wie die Hubs – nur freigegebene Orte, jeder mit seiner einen kanonischen URL (ortPfad).
-import { clubIndexierbar, istSichtbarerClub } from "./clubs";
+import { clubIndexierbar, istGeschlossen, istSichtbarerClub } from "./clubs";
 import { clubKanonischerPfad } from "./clubs-json-ld";
 import { ortPfad } from "@/components/ort-karten";
 import { MIN_EINTRAEGE, kanonischerStadtteil, type GuideHub } from "./landing";
@@ -16,14 +16,14 @@ export async function hubOrte(hub: GuideHub): Promise<DddOrt[]> {
 /**
  * Wie hubOrte, mit Fehlerkennzeichen (Sitemap: 503 statt leerer Liste, Plan Sitemap-Indexierung E9). Dieselbe Zuordnung:
  * Restaurants & Cafés = restaurant, imbiss, cafe; Kneipen = kneipe (wie kneipenLaden); Spielplätze; Clubs =
- * clubOrteLaden gefiltert mit istSichtbarerClub (wie clubsLaden).
+ * clubOrteLaden gefiltert mit istSichtbarerClub, ohne dauerhaft geschlossene (wie clubsLaden).
  */
 export async function hubOrteMitStatus(hub: GuideHub): Promise<MitStatus<DddOrt>> {
   if (hub === "restaurants-cafes") return orteLadenMitStatus(["restaurant", "imbiss", "cafe"]);
   if (hub === "kneipen-bars") return orteLadenMitStatus(["kneipe"]);
   if (hub === "spielplaetze") return spielplaetzeLadenMitStatus(); // ausdrücklicher Zweig, kein Rückfall auf Clubs (Plan 5.1)
   const clubs = await clubOrteLadenMitStatus();
-  return { liste: clubs.liste.filter(istSichtbarerClub), fehler: clubs.fehler };
+  return { liste: clubs.liste.filter((o) => istSichtbarerClub(o) && !istGeschlossen(o)), fehler: clubs.fehler };
 }
 
 /**

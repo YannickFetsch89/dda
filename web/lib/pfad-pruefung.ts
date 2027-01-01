@@ -115,11 +115,28 @@ function orteStand(): number {
   return typeof w === "number" ? w : 0;
 }
 
+// Stand der Events (Plan Crawl-Geschwindigkeit E5 „V1“): Jede Admin-Route, die einen `event-<id>`-Tag verwirft, verwirft
+// auch alle gemerkten Event-Entscheidungen (Schlüssel `event:`) – sonst nach Wiederfreigeben bis zu 2 Minuten 404, nach
+// einem Kategorie-Wechsel bis zu 10 Minuten Weiterleitung auf die alte Adresse. Über globalThis wie bei den Orten.
+const EVENTS_STAND = "__dddEventsStand";
+
+/** Alle gemerkten Event-Entscheidungen dieses Prozesses ungültig machen. */
+export function eventsZwischenspeicherVerwerfen(): void {
+  (globalThis as Record<string, unknown>)[EVENTS_STAND] = Date.now();
+}
+
+function eventsStand(): number {
+  const w = (globalThis as Record<string, unknown>)[EVENTS_STAND];
+  return typeof w === "number" ? w : 0;
+}
+
 async function gemerkt<T>(
   schluessel: string, laden: () => Promise<T | undefined>, zeiten: { treffer: number; fehlt: number } = { treffer: TREFFER_MS, fehlt: FEHLT_MS },
 ): Promise<T | undefined> {
   const e = speicher.get(schluessel);
-  const veraltet = !!e && schluessel.startsWith("ort") && e.seit <= orteStand();
+  const veraltet =
+    !!e &&
+    ((schluessel.startsWith("ort") && e.seit <= orteStand()) || (schluessel.startsWith("event:") && e.seit <= eventsStand()));
   if (e && e.bis > Date.now() && !veraltet) return e.wert as T;
   const wert = await laden();
   if (wert === undefined) return undefined; // Fehler nicht merken

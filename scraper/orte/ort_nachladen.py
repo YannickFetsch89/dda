@@ -74,7 +74,10 @@ def anlegen(place_id: str, aktiv: bool, trocken: bool) -> int:
         logger.error("Place Details fehlgeschlagen (%s)", type(fehler).__name__)
         return 1
     typ = fs.ort_typ(place) or "restaurant"
-    ort = ort_aus_place(place, typ)
+    # Trockenlauf ohne /media-Abruf (Cursor S2-4); sonst lädt ort_aus_place das Foto mit Abdruck
+    ort = ort_aus_place(place, typ, foto_laden=not trocken)
+    if ort:
+        ort.pop("_foto_roh", None)
     if not ort:
         logger.error("Ort passt nicht (Ausschlusstyp oder fehlende Daten)")
         return 1

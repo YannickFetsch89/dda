@@ -20,7 +20,7 @@ import { OrtProgramm } from "@/components/ort-programm";
 import { ortPfad } from "@/components/ort-karten";
 import { kurzBeschreibung } from "@/lib/beschreibung";
 import {
-  FAKT_LABEL, alleGenres, clubArtInfo, clubBeschreibung, clubHighlight, clubIndexierbar, clubProfil, clubScore, clubsSortieren,
+  FAKT_LABEL, alleGenres, clubArtInfo, clubBeschreibung, clubHighlight, clubIndexierbar, clubProfil, clubScore, clubsSortieren, istGeschlossen, scoreText,
   clubStufe, clubStufeInfo, eigeneClubSeite, eintrittKurz, genreIcon, genreSlug, hauptGenres, hauptSeiteSichtbar,
 } from "@/lib/clubs";
 import { clubLaden, clubsLaden, naechsteEvents } from "@/lib/clubs-daten";
@@ -30,7 +30,8 @@ import { tagLang } from "@/lib/datum";
 import { sterne, zahl } from "@/lib/guide-filter";
 import { brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
 import { jsonLdText } from "@/lib/json-ld";
-import { ortBildAutorUrl, ortBildFokus, ortBildUrl, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { GoogleOriginal } from "@/components/google-original";
+import { ortBildAutorUrl, ortBildFokus, ortBildUrl, ortGoogleFotoLink, sichereUrl, slugDekodieren } from "@/lib/orte";
 import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/clubs";
@@ -47,7 +48,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!ort) return { title: "Nicht gefunden" };
   const art = clubArtInfo(ort).label;
   const genres = hauptGenres(ort).slice(0, 3).join(", ");
-  const titel = `${ort.name} – ${art} in ${ort.stadtteil ?? "Düsseldorf"}${genres ? ` (${genres})` : ""}`;
+  const titel = istGeschlossen(ort)
+    ? `${ort.name} – dauerhaft geschlossen`
+    : `${ort.name} – ${art} in ${ort.stadtteil ?? "Düsseldorf"}${genres ? ` (${genres})` : ""}`;
   const beschreibung =
     kurzBeschreibung(clubBeschreibung(ort), 160) ?? `${ort.name}: ${art} in ${ort.stadtteil ?? "Düsseldorf"}. Empfohlen von dies.das.düsseldorf.`;
   const eigene = eigeneClubSeite(ort);
@@ -116,7 +119,7 @@ function ScorePanel({ ort }: { ort: DddOrt }) {
           <div key={t.label} className="cl-score__zeile" title={t.hilfe}>
             <span>{t.label}</span>
             <span className="cl-score__balken" aria-hidden><span style={{ width: `${Math.max(4, t.wert * 10)}%` }} /></span>
-            <b>{t.wert.toLocaleString("de-DE")}</b>
+            <b>{scoreText(t.wert)}</b>
           </div>
         ) : (
           <div key={t.label} className="cl-score__zeile cl-score__zeile--leer" title={t.hilfe}>
@@ -151,8 +154,12 @@ export default async function ClubDetail(props: Props) {
   const highlight = clubHighlight(ort);
   // Brotkrumen zeigen auf dieselbe URL wie das Canonical (bei auch_club die Haupt-URL im anderen Hub)
   const pfad = clubKanonischerPfad(ort);
+  // Dauerhaft geschlossen: Seite bleibt mit Hinweis (noindex über clubIndexierbar), ohne Club-Daten im JSON-LD,
+  // ohne Stufe, Score, Öffnungszeiten und Programm
+  const zu = istGeschlossen(ort);
+  const zuSeit = typeof ort.extras.dauerhaft_geschlossen === "string" ? ort.extras.dauerhaft_geschlossen : "";
   const jsonLd = [
-    clubJsonLd(ort, SITE_URL),
+    ...(zu ? [] : [clubJsonLd(ort, SITE_URL)]),
     brotkrumenJsonLd(SITE_URL, [
       { name: "Start", pfad: "/" },
       { name: "Clubs", pfad: BASIS },
@@ -178,6 +185,7 @@ export default async function ClubDetail(props: Props) {
             <span className="gd-detail__credit">
               Foto:{" "}
               {autorUrl ? <a href={autorUrl} target="_blank" rel="noopener noreferrer">{ort.bild_attribution}</a> : ort.bild_attribution}
+            <GoogleOriginal link={ortGoogleFotoLink(ort)} />
             </span>
           )}
         </div>
@@ -191,10 +199,22 @@ export default async function ClubDetail(props: Props) {
             {pill.length > 0 && (
               <span className="cl-pill"><Icon name={genreIcon(pill[0])} />{pill.join(" · ")}</span>
             )}
-            <Link href={`${BASIS}?stufe=${clubStufe(ort)}`} className={`cl-stufe cl-stufe--${clubStufe(ort)}`}>
-              <span className="cl-stufe__punkt" aria-hidden />{clubStufeInfo(ort).label}
-            </Link>
+            {!zu && (
+              <Link href={`${BASIS}?stufe=${clubStufe(ort)}`} className={`cl-stufe cl-stufe--${clubStufe(ort)}`}>
+                <span className="cl-stufe__punkt" aria-hidden />{clubStufeInfo(ort).label}
+              </Link>
+            )}
           </div>
+          {zu && (
+            <p className="abgesagt-hinweis" role="status">
+              <Icon name="block" />
+              <span>
+                <b>Dauerhaft geschlossen</b>
+                {ort.name} hat dauerhaft geschlossen{/^\d{4}-\d{2}-\d{2}$/.test(zuSeit) ? ` (Stand: ${tagLang(zuSeit, true)})` : ""}. Die
+                Seite bleibt zur Erinnerung stehen – andere Clubs findest du <Link href={BASIS} className="link">im Club-Guide</Link>.
+              </span>
+            </p>
+          )}
           {highlight && <blockquote className="gd-zitat">{highlight}</blockquote>}
           <BeschreibungText text={clubBeschreibung(ort)} />
 
@@ -267,8 +287,8 @@ export default async function ClubDetail(props: Props) {
           <div className="gd-info">
             <h2>Infos</h2>
             {pill.length > 0 && <InfoZeile icon="graphic_eq" l1={[...haupt, ...neben].slice(0, 4).join(", ")} l2="Musikrichtung" />}
-            {profil.fakten.oeffnung && <InfoZeile icon="nightlife" l1={profil.fakten.oeffnung} l2="Geöffnet" />}
-            {!profil.fakten.oeffnung && ort.oeffnungszeiten && (
+            {!zu && profil.fakten.oeffnung && <InfoZeile icon="nightlife" l1={profil.fakten.oeffnung} l2="Geöffnet" />}
+            {!zu && !profil.fakten.oeffnung && ort.oeffnungszeiten && (
               <Suspense fallback={<InfoZeile icon="schedule" l1="Öffnungszeiten" />}>
                 <Oeffnungszeiten text={ort.oeffnungszeiten} />
               </Suspense>
@@ -285,7 +305,7 @@ export default async function ClubDetail(props: Props) {
               />
             )}
           </div>
-          <ScorePanel ort={ort} />
+          {!zu && <ScorePanel ort={ort} />}
           {webseite && (
             <a href={webseite} target="_blank" rel="noopener" className="gd-knopf gd-knopf--navy">
               <Icon name="language" />Website<span className="gd-knopf__zusatz">{domain(webseite)}</span>
@@ -314,9 +334,11 @@ export default async function ClubDetail(props: Props) {
       </div>
 
       {/* Programm über events.ort_id (Plan Locations 3.9) statt naechsteEvents/Pool – Karten unten nutzen weiter naechsteEvents */}
-      <Suspense fallback={null}>
-        <OrtProgramm ort={ort} />
-      </Suspense>
+      {!zu && (
+        <Suspense fallback={null}>
+          <OrtProgramm ort={ort} />
+        </Suspense>
+      )}
       <Suspense fallback={null}>
         <AehnlicheClubs ort={ort} />
       </Suspense>

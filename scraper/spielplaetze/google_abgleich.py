@@ -29,6 +29,9 @@ from pathlib import Path
 
 import httpx
 
+from scraper.orte.foto_abdruck import AbdruckFehler, eintrag_laden
+from scraper.orte.foto_kennung import foto_kennung
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 logger = logging.getLogger(__name__)
@@ -200,14 +203,24 @@ def foto_kandidaten(ort: dict) -> list[dict]:
     aus = []
     for f in (ort.get("photos") or [])[:MAX_FOTOS]:
         autor = (f.get("authorAttributions") or [{}])[0]
-        aus.append({"name": f.get("name"), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
+        aus.append({"name": f.get("name"), "kennung": foto_kennung(f), "breite": f.get("widthPx"), "hoehe": f.get("heightPx"),
                     "autor": autor.get("displayName"), "autor_url": autor.get("uri")})
     return [f for f in aus if f["name"]]
 
 
-def sql_aus_sichtung(sichtung: dict, kandidaten: dict, namen: dict, heute: str) -> str:
+def foto_eintrag(f: dict) -> dict:
+    """Gewähltes Google-Foto beim Erzeugen der SQL einmal laden und den Eintrag mit Kennung, name_datum und Abdruck
+    bauen (Plan Fingerabdruck S2). AbdruckFehler, wenn es nicht lädt – dann entsteht für diesen Ort keine Foto-Zeile."""
+    from config import GOOGLE_PLACES_API_KEY
+
+    with httpx.Client(timeout=30) as c:
+        return eintrag_laden(c, GOOGLE_PLACES_API_KEY or "", f)
+
+
+def sql_aus_sichtung(sichtung: dict, kandidaten: dict, namen: dict, heute: str, laden=None) -> str:
     """
-    Foto-SQL wie bei den Club-Fotos (4.4): google_foto {name, breite, hoehe, autor, autor_url}, bild_attribution = autor,
+    Foto-SQL wie bei den Club-Fotos (4.4): google_foto = fertiger Eintrag aus foto_abdruck (mit Kennung, name_datum,
+    Abdruck; `laden`, Vorgabe foto_eintrag – lädt das Foto einmal), bild_attribution = autor,
     foto_manuell = Datum der Sichtung, foto_version 1 wenn leer sonst +1, bild_url bleibt null.
     sichtung: {zeilen_id: {"foto": Index oder None, "grund": Text}}.
     """
@@ -220,8 +233,13 @@ def sql_aus_sichtung(sichtung: dict, kandidaten: dict, namen: dict, heute: str) 
             zeilen.append(f"-- {namen.get(zid, zid)}: kein Foto – {wahl.get('grund', '')}")
             continue
         f = kandidaten[zid][wahl["foto"]]
-        foto = json.dumps({k: f[k] for k in ("name", "breite", "hoehe", "autor", "autor_url")}, ensure_ascii=False)
-        autor = (f.get("autor") or "Google").replace("'", "''")
+        try:
+            eintrag = (laden or foto_eintrag)(f)
+        except (AbdruckFehler, ValueError):
+            zeilen.append(f"-- {namen.get(zid, zid)}: Foto lädt nicht mehr – keine Foto-Zeile, bitte neu sichten")
+            continue
+        foto = json.dumps(eintrag, ensure_ascii=False)
+        autor = (eintrag.get("autor") or "Google").replace("'", "''")
         zeilen.append(f"-- {namen.get(zid, zid)}: Foto von {f.get('autor') or 'Google'} – {wahl.get('grund', '')}")
         zeilen.append(
             f"UPDATE public.orte SET bild_attribution = '{autor}', bild_url = NULL, extras = extras || jsonb_build_object("

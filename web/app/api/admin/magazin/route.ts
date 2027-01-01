@@ -6,7 +6,7 @@ import { istRubrikWert, redaktionsplan, type ListenBeitrag } from "@/lib/admin/m
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { heuteBerlin, plusTage } from "@/lib/datum";
-import { MAGAZIN_CACHE_TAG } from "@/lib/magazin-daten";
+import { MAGAZIN_CACHE_TAG, MAGAZIN_VERWEISE_TAG } from "@/lib/magazin-daten";
 import { zuVieleAnfragen } from "@/lib/formulare";
 
 export async function GET(request: Request) {
@@ -59,6 +59,8 @@ export async function POST(request: Request) {
       const { error } = await db.rpc("admin_magazin_autor_speichern", { p_slug: body.slug, p_felder: body.felder });
       if (error) return adminAntwort(400, { fehler: error.message, code: "db" }, setCookies);
       revalidateTag(MAGAZIN_CACHE_TAG, { expire: 0 });
+      // Verweise auf gespeicherten Event-Seiten: nur 'max' (Plan Crawl-Geschwindigkeit E4)
+      revalidateTag(MAGAZIN_VERWEISE_TAG, "max");
       return adminAntwort(200, { ok: true }, setCookies);
     }
 

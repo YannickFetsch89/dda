@@ -7,6 +7,7 @@ import {
   fokusAusKlick,
   fotoKennung,
   googleKandidaten,
+  placeIdVon,
   spielplatzFreischaltbar,
   spielplatzSperren,
   wmFreischaltbar,
@@ -100,5 +101,18 @@ describe("Nachträge Cursor-Prüfung Stufe 3b", () => {
     const ort = (v: unknown) => ({ slug: "x", bild_url: "/ort-bilder/orte/x.webp", extras: { foto_version: v } }) as unknown as import("@/lib/typen").DddOrt;
     expect(ortBildUrl(ort(1))).toBe("/ort-bilder/orte/x.webp?v=1");
     expect(ortBildUrl(ort(undefined))).toBe("/ort-bilder/orte/x.webp");
+  });
+});
+
+describe("placeIdVon (Plan Fingerabdruck N12/M6)", () => {
+  it("Spalte geht vor, sonst extras.spielplatz.google.place_id", () => {
+    expect(placeIdVon({ google_place_id: "ChIJspalte123", spielplatz: { google: { place_id: "ChIJextras123" } } })).toBe("ChIJspalte123");
+    expect(placeIdVon({ google_place_id: null, spielplatz: { google: { place_id: "ChIJextras123" } } })).toBe("ChIJextras123");
+    expect(placeIdVon({ google_place_id: "", extras: { spielplatz: { google: { place_id: "ChIJextras123" } } } })).toBe("ChIJextras123");
+  });
+  it("ohne oder mit ungültiger Place-ID → null", () => {
+    expect(placeIdVon({})).toBeNull();
+    expect(placeIdVon({ google_place_id: "kurz" })).toBeNull();
+    expect(placeIdVon({ spielplatz: { google: { place_id: "a/b" } } })).toBeNull();
   });
 });

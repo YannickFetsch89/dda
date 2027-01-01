@@ -73,7 +73,8 @@ jobs:
             echo "--- Antwort auf 127.0.0.1:3847:"; curl -s -o /dev/null -m 5 -w "HTTP %{http_code}\n" http://127.0.0.1:3847/robots.txt || echo "keine Antwort"
             echo "--- PID-Datei:"; cat logs/website.pid 2>/dev/null || echo "fehlt"
             echo "--- Prozess zur PID lebt?"; kill -0 "$(cat logs/website.pid 2>/dev/null)" 2>/dev/null && echo "ja" || echo "nein"
-            echo "--- Speicherplatz:"; df -h . 2>/dev/null || true
+            # df -h . lieferte hier nichts (Plan Crawl-Geschwindigkeit, LV4/E21) – Ersatzwege, damit der freie Platz sichtbar ist
+            echo "--- Speicherplatz:"; df -Ph . 2>/dev/null || df -Ph "$HOME" 2>/dev/null || stat -f -c "frei: %a Blöcke à %S Byte" . 2>/dev/null || echo "nicht ermittelbar"
             echo "--- Größe Logs/Build-Ordner:"; du -sh logs web/.next web/.next-a web/.next-b 2>/dev/null || true
             # Bauen neben der laufenden Website (Plan Deploy ohne Fehlerlücke, E7): aktiver Ordner, Bau-Markierung, Ausweichen
             echo "--- Build-Ordner laut next-ordner:"; cat /home/dies_das_duesseldorfadmin/bin/next-ordner 2>/dev/null || echo "fehlt (.next)"
@@ -455,6 +456,21 @@ jobs:
             }
             if website_antwortet; then
               echo "Website antwortet (Ordner $ZIEL)"
+              # Etappe A2, E20 (Plan Crawl-Geschwindigkeit Abschnitt 9): die gespeicherten Laufzeit-Seiten des jetzt
+              # inaktiven Ordners löschen. Nur hier im Erfolgszweig nach Umschalten und Antwortprüfung, nie im Rückfall.
+              # BUILD_ID, server/app und cache/ (Tag-Datei) bleiben – der Ordner bleibt ein gültiger Rückfall.
+              case "$AKTIV" in
+                .next-a | .next-b)
+                  if [ "$AKTIV" != "$ZIEL" ] && [ -d "$AKTIV/server/route-cache" ]; then
+                    ALT_GROESSE=$(du -sh "$AKTIV/server/route-cache" 2>/dev/null | cut -f1 || true)
+                    if rm -rf "$AKTIV/server/route-cache"; then
+                      echo "Gespeicherte Seiten im inaktiven Ordner $AKTIV gelöscht (${ALT_GROESSE:-?})"
+                    else
+                      echo "WARNUNG: gespeicherte Seiten in $AKTIV nicht vollständig gelöscht (räumt der nächste Deploy)"
+                    fi
+                  fi
+                  ;;
+              esac
             else
               echo "Neue Version ($ZIEL) antwortet nicht – Rückfall auf $AKTIV"
               tail -20 "$WEBLOG" 2>/dev/null || true

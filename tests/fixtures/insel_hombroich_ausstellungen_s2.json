@@ -1,0 +1,401 @@
+{
+ "_hinweis": "Auszug der Tribe-API (Kategorie 20), abgerufen 29.12.2026: je Ausstellung die ersten/letzten zwei Öffnungstage, Beschreibung auf die Eröffnungssätze gekürzt",
+ "events": [
+  {
+   "id": 10037677,
+   "status": "publish",
+   "title": "if the balloon went up …",
+   "url": "https://www.inselhombroich.de/event/if-the-balloon-wnet-up/2027-04-03/",
+   "start_date": "2027-04-03 12:00:00",
+   "end_date": "2027-04-03 16:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Räume für Fotografie, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/08/PICT0020-web.jpg"
+   },
+   "description": "<p>Eröffnung: 6. September Fr–So 12–16 Uhr Am 25. Dezember 2026 und 1. Januar 2027 bleibt die Ausstel­</p>"
+  },
+  {
+   "id": 10037678,
+   "status": "publish",
+   "title": "if the balloon went up …",
+   "url": "https://www.inselhombroich.de/event/if-the-balloon-wnet-up/2027-04-04/",
+   "start_date": "2027-04-04 12:00:00",
+   "end_date": "2027-04-04 16:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Räume für Fotografie, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/08/PICT0020-web.jpg"
+   },
+   "description": "<p>Eröffnung: 6. September Fr–So 12–16 Uhr Am 25. Dezember 2026 und 1. Januar 2027 bleibt die Ausstel­</p>"
+  },
+  {
+   "id": 10037653,
+   "status": "publish",
+   "title": "Was Jetzt Ist – 30 Jahre Raketenstation Hombroich",
+   "url": "https://www.inselhombroich.de/event/was-jetzt-ist-30-jahre-raketenstation-hombroich/2027-04-03/",
+   "start_date": "2027-04-03 12:00:00",
+   "end_date": "2027-04-03 16:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": [
+    {
+     "venue": "Siza-Pavillon, Raketenstation"
+    },
+    {
+     "venue": "Field Institute Hombroich, Raketenstation"
+    }
+   ],
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/08/key_image_was-jetzt-ist.jpg"
+   },
+   "description": "<p>Eröffnung: 6. September 2026 Fr–So 12–16 Uhr Am 25. Dezember 2026 und 1. Januar 2027 bleibt die Aus</p><p>Eröffnung des Projektes daylight der Gast­künst­le­rinnen Anna Schütten mit einer Sound­in­stal­la­</p><p>Eröffnung von Wachhaus #22 mit einer Instal­la­tion von Niels Fäßle am Eingang der Rake­ten­sta­tio</p><p>Eröffnung der Ausstel­lung Was Jetzt Ist – 30 Jahre Rake­ten­sta­tion Hombroich im Siza-Pavillon . </p>"
+  },
+  {
+   "id": 10037654,
+   "status": "publish",
+   "title": "Was Jetzt Ist – 30 Jahre Raketenstation Hombroich",
+   "url": "https://www.inselhombroich.de/event/was-jetzt-ist-30-jahre-raketenstation-hombroich/2027-04-04/",
+   "start_date": "2027-04-04 12:00:00",
+   "end_date": "2027-04-04 16:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": [
+    {
+     "venue": "Siza-Pavillon, Raketenstation"
+    },
+    {
+     "venue": "Field Institute Hombroich, Raketenstation"
+    }
+   ],
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/08/key_image_was-jetzt-ist.jpg"
+   },
+   "description": "<p>Eröffnung: 6. September 2026 Fr–So 12–16 Uhr Am 25. Dezember 2026 und 1. Januar 2027 bleibt die Aus</p><p>Eröffnung des Projektes daylight der Gast­künst­le­rinnen Anna Schütten mit einer Sound­in­stal­la­</p><p>Eröffnung von Wachhaus #22 mit einer Instal­la­tion von Niels Fäßle am Eingang der Rake­ten­sta­tio</p><p>Eröffnung der Ausstel­lung Was Jetzt Ist – 30 Jahre Rake­ten­sta­tion Hombroich im Siza-Pavillon . </p>"
+  },
+  {
+   "id": 10037994,
+   "status": "publish",
+   "title": "Wachhaus #24: Lillith Sachsenhauser",
+   "url": "https://www.inselhombroich.de/event/wachhaus-24-lillith-sachsenhauser/2027-02-27/",
+   "start_date": "2027-02-27 10:00:00",
+   "end_date": "2027-02-27 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/12/Querformat_Lillith_Wachhaus-2.jpg"
+   },
+   "description": "<p>Eröffnung am 10. Januar, 16 Uhr Mo–So 10–18 Uhr In ihrer Instal­la­tion (peepshow) selling point th</p>"
+  },
+  {
+   "id": 10037995,
+   "status": "publish",
+   "title": "Wachhaus #24: Lillith Sachsenhauser",
+   "url": "https://www.inselhombroich.de/event/wachhaus-24-lillith-sachsenhauser/2027-02-28/",
+   "start_date": "2027-02-28 10:00:00",
+   "end_date": "2027-02-28 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/12/Querformat_Lillith_Wachhaus-2.jpg"
+   },
+   "description": "<p>Eröffnung am 10. Januar, 16 Uhr Mo–So 10–18 Uhr In ihrer Instal­la­tion (peepshow) selling point th</p>"
+  },
+  {
+   "id": 10030923,
+   "status": "publish",
+   "title": "Vom Sperrgebiet zum Ort der Künste – Die Raketenstation Hombroich",
+   "url": "https://www.inselhombroich.de/event/vom-sperrgebiet-zum-ort-der-kuenste-die-raketenstation-hombroich-2-2-2/2026-08-08/",
+   "start_date": "2026-08-08 12:00:00",
+   "end_date": "2026-08-08 17:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Räume für Fotografie, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/07/bauten_turmgebaeude9.jpg"
+   },
+   "description": "<p>Eröffnung am 19. April Sa–So 12–17 Uhr Die Rake­ten­sta­tion der NATO, auf der zwischen 1968 und 19</p>"
+  },
+  {
+   "id": 10030734,
+   "status": "publish",
+   "title": "Vom Sperrgebiet zum Ort der Künste – Die Raketenstation Hombroich",
+   "url": "https://www.inselhombroich.de/event/vom-sperrgebiet-zum-ort-der-kuenste-die-raketenstation-hombroich-2-2-2/2026-08-09/",
+   "start_date": "2026-08-09 12:00:00",
+   "end_date": "2026-08-09 17:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Räume für Fotografie, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/07/bauten_turmgebaeude9.jpg"
+   },
+   "description": "<p>Eröffnung am 19. April Sa–So 12–17 Uhr Die Rake­ten­sta­tion der NATO, auf der zwischen 1968 und 19</p>"
+  },
+  {
+   "id": 10033008,
+   "status": "publish",
+   "title": "Wachhaus #22: Niels Fäßle",
+   "url": "https://www.inselhombroich.de/event/wachhaus-22-niels-faessle/2026-09-13/",
+   "start_date": "2026-09-13 10:00:00",
+   "end_date": "2026-09-13 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/09/ausstellungsansicht_wachhaus22_niels-faessle_das-gepflegte-monument_2_web-scaled.jpg"
+   },
+   "description": "<p>Eröffnung am 6. September, 14 Uhr Mo–So 10–18 Uhr Niels Fäßle montiert in seiner Instal­la­tion am </p>"
+  },
+  {
+   "id": 10033009,
+   "status": "publish",
+   "title": "Wachhaus #22: Niels Fäßle",
+   "url": "https://www.inselhombroich.de/event/wachhaus-22-niels-faessle/2026-09-14/",
+   "start_date": "2026-09-14 10:00:00",
+   "end_date": "2026-09-14 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/09/ausstellungsansicht_wachhaus22_niels-faessle_das-gepflegte-monument_2_web-scaled.jpg"
+   },
+   "description": "<p>Eröffnung am 6. September, 14 Uhr Mo–So 10–18 Uhr Niels Fäßle montiert in seiner Instal­la­tion am </p>"
+  },
+  {
+   "id": 10033049,
+   "status": "publish",
+   "title": "Wachhaus #22: Niels Fäßle",
+   "url": "https://www.inselhombroich.de/event/wachhaus-22-niels-faessle-2/2026-10-24/",
+   "start_date": "2026-10-24 10:00:00",
+   "end_date": "2026-10-24 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/09/ausstellungsansicht_wachhaus22_niels-faessle_das-gepflegte-monument_2_web-scaled.jpg"
+   },
+   "description": "<p>Eröffnung am 6. September, 14 Uhr Mo–So 10–18 Uhr Niels Fäßle montiert in seiner Instal­la­tion am </p>"
+  },
+  {
+   "id": 10033050,
+   "status": "publish",
+   "title": "Wachhaus #22: Niels Fäßle",
+   "url": "https://www.inselhombroich.de/event/wachhaus-22-niels-faessle-2/2026-10-25/",
+   "start_date": "2026-10-25 10:00:00",
+   "end_date": "2026-10-25 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/09/ausstellungsansicht_wachhaus22_niels-faessle_das-gepflegte-monument_2_web-scaled.jpg"
+   },
+   "description": "<p>Eröffnung am 6. September, 14 Uhr Mo–So 10–18 Uhr Niels Fäßle montiert in seiner Instal­la­tion am </p>"
+  },
+  {
+   "id": 10033940,
+   "status": "publish",
+   "title": "Frauen – 10 Jahre Skulpturenhalle",
+   "url": "https://www.inselhombroich.de/event/skulpturenhalle-neuss-jane-und-louise-wilson-2-2-2/2027-04-10/",
+   "start_date": "2027-04-10 12:00:00",
+   "end_date": "2027-04-10 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Skulpturenhalle Neuss"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/01/bauten_skulpturenhalle_nic-tenwiggenhorn.jpg"
+   },
+   "description": ""
+  },
+  {
+   "id": 10033941,
+   "status": "publish",
+   "title": "Frauen – 10 Jahre Skulpturenhalle",
+   "url": "https://www.inselhombroich.de/event/skulpturenhalle-neuss-jane-und-louise-wilson-2-2-2/2027-04-11/",
+   "start_date": "2027-04-11 12:00:00",
+   "end_date": "2027-04-11 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Skulpturenhalle Neuss"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/01/bauten_skulpturenhalle_nic-tenwiggenhorn.jpg"
+   },
+   "description": ""
+  },
+  {
+   "id": 10037269,
+   "status": "publish",
+   "title": "Wachhaus #23: Sumin Shin",
+   "url": "https://www.inselhombroich.de/event/wachhaus-23-sumin-shin/2026-12-26/",
+   "start_date": "2026-12-26 10:00:00",
+   "end_date": "2026-12-26 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/10/Sumin-scaled.jpg"
+   },
+   "description": "<p>Eröffnung am 1. November, 14 Uhr Mo–So 10–18 Uhr Verbrannte und beschä­digte Holz­balken werden zwi</p>"
+  },
+  {
+   "id": 10037270,
+   "status": "publish",
+   "title": "Wachhaus #23: Sumin Shin",
+   "url": "https://www.inselhombroich.de/event/wachhaus-23-sumin-shin/2026-12-27/",
+   "start_date": "2026-12-27 10:00:00",
+   "end_date": "2026-12-27 18:00:00",
+   "all_day": false,
+   "categories": [
+    {
+     "id": 20,
+     "name": "Ausstellung",
+     "slug": "ausstellung-de",
+     "parent": 0
+    }
+   ],
+   "venue": {
+    "venue": "Wachhaus, Raketenstation"
+   },
+   "image": {
+    "url": "https://www.inselhombroich.de/wp-content/uploads/2026/10/Sumin-scaled.jpg"
+   },
+   "description": "<p>Eröffnung am 1. November, 14 Uhr Mo–So 10–18 Uhr Verbrannte und beschä­digte Holz­balken werden zwi</p>"
+  }
+ ],
+ "total": 32,
+ "total_pages": 2
+}

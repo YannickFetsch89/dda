@@ -351,6 +351,7 @@ html[data-app="ios"] { --leiste-unten: 20px; }
   color: var(--ddd-text); font-size: 14px; line-height: 1.5;
 }
 .abgesagt-hinweis .icon { color: #C0392B; font-size: 22px; }
+.abgesagt-hinweis b { display: block; }
 
 /* ---------- Online-Tag ---------- */
 .online-tag {
@@ -374,6 +375,15 @@ html[data-app="ios"] { --leiste-unten: 20px; }
 .badge--tipp .icon { font-size: 15px; }
 .badge--gratis { background: var(--ddd-free-bg); color: var(--ddd-free-fg); padding: 5px 10px; }
 .bild .badge { position: absolute; top: 10px; left: 10px; }
+/* Kategorie + Status nebeneinander (Ortsseite „Ausstellungen“, Häuser-Plan 2 D13) */
+.bild .pillen { position: absolute; top: 10px; left: 10px; right: 52px; display: flex; flex-wrap: wrap; gap: 6px; }
+.bild .pillen .badge { position: static; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.badge--status { color: #fff; font-weight: 700; }
+/* Kontrast weiß auf Grün 5,1 : 1, auf Orange 5,0 : 1 (Cursor D13: #d9730d hatte nur 3,3 : 1) */
+.badge--laeuft { background: #2e7d32; }
+.badge--bald { background: #b45309; }
+/* Sehr schmale Kacheln (320 px): Pillen etwas kleiner, damit „Eröffnet bald“ nicht ins Herz läuft (Cursor D13) */
+@media (max-width: 359px) { .bild .pillen .badge { font-size: 10px; padding: 3px 7px 3px 6px; } }
 .katlabel { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--k-deep); }
 :root[data-theme="dark"] .katlabel { color: var(--k); }
 .katlabel .icon { font-size: 14px; }
@@ -959,11 +969,6 @@ html[data-app="ios"] { --leiste-unten: 20px; }
 .katbalken span { background: var(--k); }
 .zuordnungs-hinweis { font-size: 13px; color: var(--ddd-text-muted); }
 
-/* Beispieldaten-Hinweis */
-.daten-hinweis { background: var(--ddd-gold-tint); color: #6b5413; font-size: 13px; padding: 8px 0; }
-.daten-hinweis .container { display: flex; gap: 8px; align-items: center; }
-.daten-hinweis .icon { font-size: 18px; }
-:root[data-theme="dark"] .daten-hinweis { background: #3a3220; color: #f0dca0; }
 
 /* ---------- Kalender (Datum-Wähler) ---------- */
 .kalender { width: 280px; padding: 8px; }
@@ -1526,6 +1531,8 @@ a.gd-hub:hover .gd-hub__motiv { transform: scale(1.05); }
 .reihe__abschnitt h2 { margin-bottom: 12px; }
 .reihe__termine .zeile__zeit { width: 72px; }
 .reihen-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-weight: 600; }
+/* Rückverweis auf den Sammelabschnitt (Teilplan Sammelabschnitte 3.2): eigene Zeile unter „Alle Termine dieser Reihe“ */
+.reihen-link--sammel { display: flex; width: fit-content; }
 
 /* ---------- Entdecken: Kalender im Datumsfilter ---------- */
 .kalender__tag--gewaehlt { background: var(--ddd-gold); color: var(--ddd-navy); font-weight: 700; }
@@ -1714,7 +1721,8 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .cl-karte:hover { transform: translateY(-6px); box-shadow: 0 28px 50px -16px rgba(5, 7, 13, 0.45); }
 .cl-karte__link, .cl-karte__link:hover { display: flex; flex-direction: column; flex: 1; color: inherit; }
 .cl-karte__bild {
-  position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+  /* Einheitlich 16:9 für alle Stufen (Auftraggeber 23.12.2026: vorher A/B 4:3 zu hoch, „Sonstige“ 16:7 zu schmal) */
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden;
   background:
     radial-gradient(50% 60% at 80% 15%, rgba(69, 123, 157, 0.55), transparent 70%),
     radial-gradient(45% 55% at 20% 100%, rgba(201, 168, 76, 0.3), transparent 70%),
@@ -1802,10 +1810,22 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 /* Abstand zum dunklen Tages-Band darüber (Auftraggeber 25.11.2026: vorher zu eng) */
 .tagesatz { margin: 28px 0 0; font-size: 15px; line-height: 1.5; color: var(--ddd-text-body); max-width: 70ch; }
 .tagesatz__stand { margin: 4px 0 0; font-size: 12px; }
+.tagesatz.tagesatz__hoehepunkte { margin-top: 8px; }
+.tagesatz__links { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
 
 /* Landingpages Kategorie/Stadtteil/Guide-Stadtteil, /ueber (SEO-/GEO-Plan Phase B) */
 .landing h1 { margin: 6px 0 12px; }
 .landing__text { max-width: 68ch; margin: 0 0 10px; line-height: 1.55; }
+/* Sammelabschnitte für wiederkehrende Touren (Teilplan docs/plan-sammelabschnitte-2027-01-01.md); Sprungmarken
+   landen über html { scroll-padding-top } unter den klebenden Leisten, kein eigenes scroll-margin (SA8) */
+.sa-sprung { margin: 20px 0 8px; }
+.sa-sprung h2 { font: 700 15px var(--font-sans); margin: 0 0 8px; color: var(--ddd-text); }
+.sa { border-top: 1px solid var(--ddd-border); padding-top: 28px; margin-top: 28px; }
+.sa h2 { margin: 0 0 10px; }
+.sa__fakten { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin: 6px 0 16px; color: var(--k-deep); }
+.sa__fakten span { display: inline-flex; align-items: center; gap: 6px; }
+.sa__mehr { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.sa-liste-titel { margin: 36px 0 0; }
 .landing .tagesatz { margin-top: 6px; }
 .landing .filterleiste { margin-top: 14px; flex-wrap: wrap; }
 .landing__links h2 { font-size: 22px; margin-bottom: 10px; }
@@ -1944,7 +1964,6 @@ html:has(.fb--dialog[open]) { overflow: hidden; }
 .cl-stufe-gruppe__kopf h2 { display: flex; align-items: center; gap: 4px; font-size: 26px; margin: 0; }
 .cl-stufe-gruppe__kopf h2 .cl-stufe__punkt { width: 14px; height: 14px; margin-right: 8px; }
 .cl-stufe-gruppe__zahl { margin-left: 8px; font-family: var(--font-body, inherit); font-size: 15px; font-weight: 700; color: var(--ddd-text-muted); }
-.cl-stufe-gruppe--c .cl-karte__bild { aspect-ratio: 16 / 7; }
 .cl-top { display: inline-flex; align-items: center; gap: 3px; background: #c9a84c; color: #1b2540; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; font-size: 12px; }
 .cl-top .icon { font-size: 15px; }
 .cl-stufe { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--ddd-border); background: var(--ddd-surface); color: var(--ddd-text); font-size: 13px; font-weight: 700; }

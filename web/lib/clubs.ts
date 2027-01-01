@@ -139,15 +139,29 @@ export function clubProfil(o: DddOrt): ClubProfil | null {
   };
 }
 
+/** Auf ,0 oder ,5 runden (wie _halb in scraper/orte/clubs_profil.py, Auftraggeber 23.12.2026). */
+export const halberSchritt = (x: number) => Math.floor(x * 2 + 0.5) / 2;
+
+/** Teilwert mit genau einer Nachkommastelle („7,0“, „8,5“) – der Gesamtwert bleibt ganzzahlig („9/10“). */
+export const scoreText = (x: number) => halberSchritt(x).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export function clubScore(o: DddOrt): ClubScore | null {
   const s = obj(o.extras.club_score);
   const gesamt = num(s.gesamt);
   if (gesamt == null) return null;
-  return { gesamt, programm: num(s.programm) ?? 0, szene: num(s.szene) ?? 0, profil: num(s.profil) ?? 0, beliebtheit: num(s.beliebtheit) ?? 0 };
+  // Teilwerte in halben Schritten – auch bei älteren gespeicherten Werten (z. B. 6,1)
+  const teil = (x: unknown) => halberSchritt(num(x) ?? 0);
+  return { gesamt, programm: teil(s.programm), szene: teil(s.szene), profil: teil(s.profil), beliebtheit: teil(s.beliebtheit) };
 }
 
 /** Nach der Sichtprüfung freigegeben? („passt“ der KI ist nur ein Vorschlag) */
 export const istFreigegeben = (o: DddOrt) => typeof o.extras.club_freigegeben === "string";
+
+/**
+ * Dauerhaft geschlossen (extras.dauerhaft_geschlossen = Datum, Auftraggeber 23.12.2026, QUEENZ Club): Die Detailseite
+ * bleibt mit Hinweis stehen (noindex), aus Liste, Karte, Stadtteilseiten, Sitemap und „Ähnliche Clubs“ fällt der Club.
+ */
+export const istGeschlossen = (o: DddOrt) => typeof o.extras.dauerhaft_geschlossen === "string";
 
 /** Vom Auftraggeber aus dem Club-Hub genommen (z. B. Konvex: Bar mit DJ-Nächten, kein Club). */
 export const istKeinClub = (o: DddOrt) => typeof o.extras.kein_club === "string";
@@ -169,8 +183,9 @@ export function clubStufe(o: DddOrt): ClubStufe {
 }
 export const clubStufeInfo = (o: DddOrt) => CLUB_STUFEN.find((s) => s.wert === clubStufe(o))!;
 
-/** Club-Detailseite im Index? Nur A und B – C ist nicht geprüft und meist dünn (noindex, nicht in der Sitemap). */
-export const clubIndexierbar = (o: DddOrt) => clubStufe(o) !== "c";
+/** Club-Detailseite im Index? Nur A und B – C ist nicht geprüft und meist dünn (noindex, nicht in der Sitemap).
+ * Geschlossene Clubs nie. */
+export const clubIndexierbar = (o: DddOrt) => clubStufe(o) !== "c" && !istGeschlossen(o);
 
 /**
  * Hat ein Ort aus einem anderen Hub dort eine sichtbare Seite? Nur dann ist die Club-Ansicht ein Zusatz mit Canonical
@@ -307,7 +322,17 @@ export function clubsFiltern(orte: DddOrt[], f: ClubFilter, ohne: (keyof ClubFil
   });
 }
 
-/** Sortierung: Empfohlen = Club-Score, dann Programm, dann Google-Bewertungen. */
+/**
+ * Genauer Club-Score aus den Teilwerten (gleiche Gewichte wie club_score in scraper/orte/clubs_profil.py), auf zwei
+ * Nachkommastellen – nur zum Sortieren; angezeigt wird weiter der ganzzahlige Gesamtwert (Auftraggeber 23.12.2026).
+ */
+export function clubScoreGenau(o: DddOrt): number {
+  const s = clubScore(o);
+  if (!s) return 0;
+  return Math.round((0.35 * s.programm + 0.15 * s.szene + 0.25 * s.profil + 0.25 * s.beliebtheit) * 100) / 100;
+}
+
+/** Sortierung: Empfohlen = genauer Club-Score, dann Programm, dann Google-Bewertungen. */
 export function clubsSortieren(orte: DddOrt[], sort: ClubSort): DddOrt[] {
   const kopie = [...orte];
   const s = (o: DddOrt) => clubScore(o);
@@ -317,7 +342,7 @@ export function clubsSortieren(orte: DddOrt[], sort: ClubSort): DddOrt[] {
     kopie.sort((a, b) => (b.erstellt_am ?? "").localeCompare(a.erstellt_am ?? ""));
   } else {
     kopie.sort((a, b) =>
-      (s(b)?.gesamt ?? 0) - (s(a)?.gesamt ?? 0) ||
+      clubScoreGenau(b) - clubScoreGenau(a) ||
       (s(b)?.programm ?? 0) - (s(a)?.programm ?? 0) ||
       (b.google_bewertungen_anzahl ?? 0) - (a.google_bewertungen_anzahl ?? 0) ||
       a.name.localeCompare(b.name, "de"));

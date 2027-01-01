@@ -47,16 +47,19 @@ Schätzung höchstens 23,66 $). Umgesetzt in `scraper/spielplaetze/pflege.py`:
 - **Befund 13.12.: Google lässt Fotonamen ablaufen.** Gespeicherte Namen liefern HTTP 400. Die Website zeigt ein Hauptbild
   nur noch, solange die zwischengespeicherte Bildadresse lebt. Bei 49 Plätzen antwortet `/ort-foto/<slug>` schon mit 404.
   `google_places --aktualisieren` erfasst Spielplätze nicht.
-- **`--namen-erneuern [--trocken]`** ordnet alte Namen (Haupt- und weitere Bilder) frisch geladenen zu: über Urheber und
+- **Seit Plan Fingerabdruck S4 (Orte-Sitzung) entfallen:** `--namen-erneuern` gibt es nicht mehr. Die Google-Fotonamen aller
+  Spielplätze (Haupt- und Zusatzbilder) erneuert der tägliche Job `scraper/orte/google_fotos_erneuern.py` über Kennung
+  und Abdruck; was er nicht wiederfindet, markiert er in `extras.foto_neu_waehlen`. Stand vor S4 zur Einordnung:
+  `--namen-erneuern [--trocken]` ordnete alte Namen (Haupt- und weitere Bilder) frisch geladenen zu: über Urheber und
   Bildgröße, bei mehreren Treffern über einen Bildvergleich mit dem heutigen Hauptbild der Website (16×16 Graustufen; im
   Test alle Treffer mit Abstand 0,0, der zweitbeste ≥ 53). Geschrieben wird nur `…google_foto.name` und `foto_version`,
   protokolliert als Aktion „namen“. **Trockenlauf 13.12.: 193 erneuert, 14 noch gültig, 62 ohne Zuordnung.**
   **Live ausgeführt 13.12. (OK des Auftraggebers): 192 Namen bei 187 Plätzen erneuert, 14 gültig, 63 ohne Zuordnung.**
-  Die Orte-Sitzung hat einen eigenen Foto-Job für Restaurants, Bars und Clubs (live seit 09.12.). Er nimmt Spielplätze
-  bewusst aus, für Spielplätze bleibt dieses Skript zuständig. Google lässt die Namen wieder ablaufen, deshalb
-  gelegentlich `--google-alle` (nur noch für neue Plätze) bzw. einen frischen Abruf und `--namen-erneuern` wiederholen.
-- Neuer Reiter **„Bild abgelaufen“**: Plätze, deren Google-Hauptbild nicht unter den frisch geladenen Fotos ist. Nach
-  `--namen-erneuern` sind das etwa 50; dort das Hauptbild von Hand neu wählen. Weitere Bilder ohne Vorschau bleiben beim
+  Damals nahm der Foto-Job der Orte-Sitzung Spielplätze aus; seit S4 schließt er sie ein, ein Wiederholen von Hand
+  entfällt. `--google-alle` bleibt nur für neue Plätze (Fotos für die Auswahl auf der Pflegeseite).
+- Reiter **„Bild abgelaufen“**: seit S4 Plätze, deren Google-Hauptbild der tägliche Job markiert hat
+  (`extras.foto_neu_waehlen.titel`: „lädt nicht mehr“, „nicht mehr unter den 10“, „keine Place-ID“); vorher der
+  Namensvergleich mit den lokal geladenen Fotos. Dort das Hauptbild von Hand neu wählen. Weitere Bilder ohne Vorschau bleiben beim
   Speichern erhalten, können aber ersetzt werden.
 
 Start: `C:/Claude_DDD/.venv/Scripts/python.exe -m scraper.spielplaetze.pflege` → http://127.0.0.1:3660

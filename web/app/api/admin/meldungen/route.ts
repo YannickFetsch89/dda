@@ -30,7 +30,7 @@ import {
 } from "@/lib/admin/meldungen";
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
-import { EVENTS_CACHE_TAG } from "@/lib/daten";
+import { eventsVerwerfen } from "@/lib/admin/seiten-verwerfen";
 import { kategorieAusDb } from "@/lib/kategorien";
 import { bildAusBase64, bildNeuKodieren, MELDUNG_BILD_MAX_BYTES } from "@/lib/meldung-bild";
 import { eventPfad } from "@/lib/pfade";
@@ -270,7 +270,9 @@ export async function POST(request: Request) {
         if (!p.ok) return adminAntwort(400, { fehler: p.fehler, code: "eingabe" }, setCookies);
         const eventId = await freigeben(db, m as Meldung, p.werte, adminId);
         await protokollieren(db, { aktion: "meldung_freigeben", tabelle: "event_meldungen", ziel_id: id, nachher: { event_id: eventId } });
-        revalidateTag(EVENTS_CACHE_TAG, { expire: 0 });
+        // Neues Event: noch keine gespeicherte Seite; der Einzel-Tag schadet nicht und leert den Proxy-Merker (V1), damit
+        // ein dort gemerkter Fehltreffer zum neuen Slug nicht bis zu 2 Minuten 404 liefert (Plan Crawl-Geschwindigkeit E5)
+        eventsVerwerfen([eventId]);
         // Bestätigungsmail an den Melder sofort anstoßen (sonst nimmt der stündliche Lauf sie mit). Der Job prüft den
         // Schalter MELDUNG_MAIL_AKTIV selbst; ein Fehler hier hält die Freigabe nicht auf.
         const start = await workflowStarten("meldung-mail", { aufgabe: "senden" });
@@ -334,7 +336,7 @@ export async function POST(request: Request) {
         if (m.bild_pfad) await db.storage.from("event-meldungen").remove([String(m.bild_pfad)]);
         await protokollieren(db, { aktion: "meldung_vorhanden", tabelle: "event_meldungen", ziel_id: id, nachher: { event_id: ziel.id, bild_uebernommen: bildGesetzt } });
         if (bildGesetzt) {
-          revalidateTag(EVENTS_CACHE_TAG, { expire: 0 });
+          eventsVerwerfen([ziel.id], [ziel.slug]);
           revalidateTag(`event-bild-${ziel.id}`, { expire: 0 });
         }
         const start = await workflowStarten("meldung-mail", { aufgabe: "senden" });

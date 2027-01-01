@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { BildImg, HerzButton } from "./client";
 import { eventBildFokus, eventBildUrl } from "@/lib/bilder";
-import { katStil, kategorie } from "@/lib/kategorien";
+import { katKlasse, katStil, kategorie } from "@/lib/kategorien";
 import { metaZeile, monatsLabel } from "@/lib/datum";
 import { stadtteilName } from "@/lib/stadtteile";
 import { symbolbild } from "@/lib/symbolbild";
@@ -42,10 +42,53 @@ export function Bild({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={`bild ${e.abgesagt ? "bild--abgesagt" : ""} ${className}`} style={katStil(e.kategorie)}>
-      <BildImg src={eventBildUrl(e)} ersatz={symbolbild(e)} alt={alt} symbolAlt={symbolAlt} icon={kategorie(e.kategorie).icon} eager={eager} vollstaendig={vollstaendig} fokus={eventBildFokus(e)} />
-      {e.abgesagt && <AbgesagtTag className="bild__abgesagt" />}
-      {!e.abgesagt && istOnline(e) && <OnlineTag className="bild__online" />}
+    <BildAnsicht d={kartenBild(e)} className={className} eager={eager} vollstaendig={vollstaendig} alt={alt} symbolAlt={symbolAlt}>
+      {children}
+    </BildAnsicht>
+  );
+}
+
+/**
+ * Was das Bild einer Event-Karte braucht, fertig berechnet. Optionale Felder fehlen ganz statt undefined, damit sie
+ * in den Seitendaten einer Client-Komponente keinen Platz brauchen (/ausblick, Plan Search-Console-Befunde, Schritt 7).
+ */
+export type KartenBild = { kategorie: string; src?: string; ersatz?: string; fokus?: string; abgesagt?: true; online?: true };
+
+export function kartenBild(e: DddEvent): KartenBild {
+  const d: KartenBild = { kategorie: e.kategorie };
+  const src = eventBildUrl(e);
+  const ersatz = symbolbild(e);
+  const fokus = eventBildFokus(e);
+  if (src) d.src = src;
+  if (ersatz) d.ersatz = ersatz;
+  if (fokus) d.fokus = fokus;
+  if (e.abgesagt) d.abgesagt = true;
+  else if (istOnline(e)) d.online = true;
+  return d;
+}
+
+export function BildAnsicht({
+  d,
+  className = "",
+  eager = false,
+  vollstaendig = false,
+  alt = "",
+  symbolAlt,
+  children,
+}: {
+  d: KartenBild;
+  className?: string;
+  eager?: boolean;
+  vollstaendig?: boolean;
+  alt?: string;
+  symbolAlt?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={`bild ${d.abgesagt ? "bild--abgesagt" : ""} ${className} ${katKlasse(d.kategorie)}`}>
+      <BildImg src={d.src ?? null} ersatz={d.ersatz ?? null} alt={alt} symbolAlt={symbolAlt} icon={kategorie(d.kategorie).icon} eager={eager} vollstaendig={vollstaendig} fokus={d.fokus} />
+      {d.abgesagt && <AbgesagtTag className="bild__abgesagt" />}
+      {d.online && <OnlineTag className="bild__online" />}
       {children}
     </div>
   );
@@ -69,7 +112,7 @@ export function MonatsLabel({ datum, heute }: { datum: string; heute: string }) 
 export function KatBadge({ slug, variante = "" }: { slug: string; variante?: string }) {
   const k = kategorie(slug);
   return (
-    <span className={`badge ${variante}`} style={katStil(slug)}>
+    <span className={`badge ${variante} ${katKlasse(slug)}`}>
       <Icon name={k.icon} />
       {k.name}
     </span>
@@ -94,26 +137,72 @@ type Variante = "standard" | "reihe" | "grid" | "rang";
 
 /** grund: kleine Zeile unter der Karte, z. B. die Begründung eines persönlichen Vorschlags (Mein Bereich 3.3) */
 /** mitKategorie: data-kategorie am <article> für den Kategorie-Filter im Browser (/ausblick, Plan Sitemap-Indexierung 6a) */
-export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund, mitKategorie = false }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean }) {
+export function EventKarte({ e, heute, variante = "standard", rang, gross = false, grund, mitKategorie = false, status }: { e: DddEvent; heute: string; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean; status?: KartenStatus }) {
+  return <KarteAnsicht d={kartenDaten(e, heute)} variante={variante} rang={rang} gross={gross} grund={grund} mitKategorie={mitKategorie} status={status} />;
+}
+
+/** Zweite Pille neben der Kategorie (Ortsseite, Abschnitt „Ausstellungen“, Häuser-Plan 2 D13) */
+export type KartenStatus = "laeuft" | "bald";
+const STATUS_TEXT: Record<KartenStatus, string> = { laeuft: "Läuft gerade", bald: "Eröffnet bald" };
+
+/**
+ * Alles, was eine Event-Karte zeigt, fertig berechnet (Texte, Pfad, Bild). Klein genug für die Props einer
+ * Client-Komponente: /ausblick reicht so 400 Karten als Daten statt als gerenderten Baum weiter (Plan
+ * Search-Console-Befunde, Schritt 7). Optionale Felder fehlen ganz statt undefined.
+ */
+export type KartenDaten = {
+  id: string;
+  /** Originaltitel (Merkliste) */
+  titel: string;
+  /** Angezeigter Titel, nur wenn er vom Originaltitel abweicht */
+  anzeige?: string;
+  href: string;
+  /** „MÄRZ 2027“ vor der Datumszeile (MonatsLabel) */
+  label?: string;
+  meta: string;
+  ort: string;
+  preis: string;
+  bild: KartenBild;
+  laufzeit?: { datum: string; datumBis: string; endeOffen?: boolean };
+};
+
+export function kartenDaten(e: DddEvent, heute: string): KartenDaten {
+  const anzeige = anzeigeTitel(e.titel, e.ort);
+  const label = monatsLabel(e.datum, heute);
+  const d: KartenDaten = { id: e.id, titel: e.titel, href: eventPfad(e), meta: metaZeile(e, heute), ort: e.ort, preis: preisText(e), bild: kartenBild(e) };
+  if (anzeige !== e.titel) d.anzeige = anzeige;
+  if (label) d.label = label;
+  if (e.datum_bis && e.datum_bis > e.datum) d.laufzeit = { datum: e.datum, datumBis: e.datum_bis, endeOffen: e.ende_offen };
+  return d;
+}
+
+export function KarteAnsicht({ d, variante = "standard", rang, gross = false, grund, mitKategorie = false, status }: { d: KartenDaten; variante?: Variante; rang?: number; gross?: boolean; grund?: string; mitKategorie?: boolean; status?: KartenStatus }) {
   const klassen = ["karte", variante !== "standard" && `karte--${variante}`, gross && "karte--gross"].filter(Boolean).join(" ");
   return (
-    <article className={klassen} role="listitem" data-kategorie={mitKategorie ? e.kategorie : undefined}>
-      <Bild e={e}>
-        {variante !== "reihe" && <KatBadge slug={e.kategorie} />}
+    <article className={klassen} role="listitem" data-kategorie={mitKategorie ? d.bild.kategorie : undefined}>
+      <BildAnsicht d={d.bild}>
+        {status ? (
+          <span className="pillen">
+            {variante !== "reihe" && <KatBadge slug={d.bild.kategorie} />}
+            <span className={`badge badge--status badge--${status}`}>{STATUS_TEXT[status]}</span>
+          </span>
+        ) : (
+          variante !== "reihe" && <KatBadge slug={d.bild.kategorie} />
+        )}
         {rang !== undefined && <span className="rang">{rang}</span>}
-      </Bild>
-      <HerzButton id={e.id} titel={e.titel} laufzeit={e.datum_bis && e.datum_bis > e.datum ? { datum: e.datum, datumBis: e.datum_bis, endeOffen: e.ende_offen } : undefined} />
+      </BildAnsicht>
+      <HerzButton id={d.id} titel={d.titel} laufzeit={d.laufzeit} />
       <div className="karte__text">
         <span className="meta">
-          <MonatsLabel datum={e.datum} heute={heute} />
-          {metaZeile(e, heute)}
+          {d.label ? <span className="monat-label">{d.label}</span> : null}
+          {d.meta}
         </span>
         <h3 className="karte__titel">
-          <Link href={eventPfad(e)}>{anzeigeTitel(e.titel, e.ort)}</Link>
+          <Link href={d.href}>{d.anzeige ?? d.titel}</Link>
         </h3>
         <span className="karte__fuss">
-          <span>{e.ort}</span>
-          <span className="preis">{preisText(e)}</span>
+          <span>{d.ort}</span>
+          <span className="preis">{d.preis}</span>
         </span>
         {grund && <span className="karte__grund">{grund}</span>}
       </div>

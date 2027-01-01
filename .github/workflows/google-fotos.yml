@@ -1,20 +1,23 @@
-# Google-Foto-Namen erneuern, bevor sie ablaufen (scraper/orte/google_fotos_erneuern.py,
-# docs/google-fotos-probelauf-2026-12-08.md). Alle 2 Wochen montags 04:30 UTC (ab 14.12.2026):
-# Der Zeitplan startet jeden Montag, das Skript endet mit --zeitplan in den Zwischenwochen sofort.
-# Geschrieben wird nur mit der Variable GOOGLE_FOTOS_ERNEUERN=1; ohne sie läuft der Zeitplan gar nicht und ein manueller
-# Start rechnet nur (Probe). Manuell: „probe“ (nichts schreiben) oder „schreiben“ (nur mit Schalter).
-# Kosten: Bildvergleich höchstens 1.000 /media-Abrufe je Monat (Auftraggeber 09.12.2026), nur im Zeitplan-Lauf am
-# Laufmontag; Probe, manuelle Starts und „Re-run“ (GITHUB_RUN_ATTEMPT > 1) vergleichen keine Bilder.
-# Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY
+# Google-Foto-Namen täglich erneuern, bevor sie ablaufen (scraper/orte/google_fotos_erneuern.py; Plan
+# docs/plan-google-fotos-fingerabdruck-2026-12-29.md, Schritt S4). Täglich 04:30 UTC: Der Job findet jedes gewählte
+# Foto über Kennung und Fingerabdruck wieder, erneuert Namen älter als 7 Tage und markiert, was nicht mehr geht
+# („nicht mehr unter den 10“, „lädt nicht mehr“, „keine Place-ID“). Fällt ein Lauf aus (GitHub lässt geplante Läufe
+# oft aus), holt der nächste ihn nach.
+# Geschrieben wird nur mit der Variable GOOGLE_FOTOS_ERNEUERN=1 (Notaus: Variable auf 0); ohne sie läuft der Zeitplan
+# gar nicht und ein manueller Start rechnet nur (Probe, ohne Bildabrufe). Manuell: „probe“ oder „schreiben“.
+# Kosten: Fotolisten kostenlos; Bildabrufe (/media) nur für Übergangsfristen, Bilder ohne Kennung und das
+# Sicherheitsnetz. Notbremse 3.000 /media je Lauf (Lauf bricht ab, Alarm-Mail).
+# Mails an hallo@diesdas.events: Sofortalarme („Name zu alt“, Massen-Schutz, Notbremse) und montags die Wochenmail.
+# Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY, GOOGLE_PLACES_API_KEY, SMTP_HOST, SMTP_PORT, SMTP_BENUTZER, SMTP_PASSWORT
 name: Google-Fotos erneuern
 
 on:
   schedule:
-    - cron: "30 4 * * 1"
+    - cron: "30 4 * * *"
   workflow_dispatch:
     inputs:
       aufgabe:
-        description: "probe (nichts schreiben) oder schreiben (nur mit GOOGLE_FOTOS_ERNEUERN=1)"
+        description: "probe (nichts schreiben, keine Bildabrufe) oder schreiben (nur mit GOOGLE_FOTOS_ERNEUERN=1)"
         type: choice
         options: [probe, schreiben]
         default: probe
@@ -27,7 +30,7 @@ jobs:
   erneuern:
     if: github.event_name == 'workflow_dispatch' || vars.GOOGLE_FOTOS_ERNEUERN == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Code auschecken
         uses: actions/checkout@v4
@@ -47,14 +50,15 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
           GOOGLE_FOTOS_ERNEUERN: ${{ vars.GOOGLE_FOTOS_ERNEUERN }}
+          # Sofortalarme und Wochenmail: dieselben SMTP-Secrets wie scrape.yml (Lauf-Warnungen)
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_BENUTZER: ${{ secrets.SMTP_BENUTZER }}
+          SMTP_PASSWORT: ${{ secrets.SMTP_PASSWORT }}
           AUFGABE: ${{ github.event_name == 'workflow_dispatch' && inputs.aufgabe || 'schreiben' }}
         run: |
           if [ "$AUFGABE" = "schreiben" ]; then
-            if [ "${{ github.event_name }}" = "schedule" ]; then
-              python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben --zeitplan
-            else
-              python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben
-            fi
+            python -X utf8 -m scraper.orte.google_fotos_erneuern --schreiben
           else
             python -X utf8 -m scraper.orte.google_fotos_erneuern
           fi

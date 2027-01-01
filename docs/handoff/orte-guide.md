@@ -53,6 +53,39 @@ eine nummerierte Liste mit kurzer Erklärung und Empfehlung je Frage vorlegen �
 - `data/spielstaetten/kandidaten.csv`: 153 von 409 Zeilen ohne `entscheidung` – gewollt?
 - Clubs: KI-Profile laufen nicht im täglichen Lauf (Plan Z. 80) – gewollt?
 
+## Club-Bilder als eigene Dateien, geschlossene Clubs (Auftrag 23.12.2026)
+- Bilder der Clubs, deren Google-Foto abgelaufen ist, als WebP unter `web/public/ort-bilder/clubs/` (rotieren nicht).
+  Erst GRAF, Smiley, Diamond (Website des Clubs); SQL `database/orte_clubs_bilder_2026-12-23.sql` nach dem Deploy.
+  SQL ausgeführt (3 × ok). Teil 2 (`database/orte_clubs_bilder_2_2026-12-23.sql`, nach dem Deploy): Knight Club,
+  Samy's, Mahiki (Urheber laut Auftraggeber der Club selbst), 102 Club (Foto des Inhabers statt Pressefoto) aus Dateien
+  des Auftraggebers, dazu The Eight (Website) und Nachtresidenz (Facebook des Inhabers); Google-Fotos per Places-API
+  mit Bildvergleich zugeordnet: QUEENZ (KF), Revolution Nachtpalast (Club selbst), Rio Arriba (houzan Taher), R25
+  (Alexander Ries) – Google-Fotos nie als Datei.
+- Rio Arriba (23.12., nur Recherche): eigene Seite „Bar“, visitduesseldorf „Bar“ (auch Tapas/Restaurant), lifeintown
+  „Club-Bar-Lounge“ mit DJ-Clubnights am Wochenende, Mi–So 22–5 Uhr, Tanzkurse; rio-arriba.de nicht erreichbar.
+  Eher Bar mit Club-Abenden. Entscheidung: bleibt Club, Bar-Wertung 6,8 (nicht im Bar-Guide; Vermerk
+  extras.bar_pruefung, nicht ddd_wertung – die überdeckt im Admin den Club-Score), Text mit Bar-Hinweis (SQL Teil 2).
+  Merke: Eine Kneipe/Bar mit Wertung < 7 setzt die Bild-Auswahlseite inaktiv – auch_club-Orte damit nie unter 7 führen.
+- `extras.dauerhaft_geschlossen` (Datum): Club-Seite bleibt mit Hinweis (noindex, ohne Score/Stufe/Programm/JSON-LD),
+  fehlt in Liste, Karte, Stadtteilseiten, Sitemap, „Ähnliche Clubs“ (`istGeschlossen`, lib/clubs.ts). Erster Fall: QUEENZ.
+  Im Admin noch nicht pflegbar (nur per SQL).
+  Neue extras-Felder für die Website immer in `EXTRAS_FELDER` (lib/orte.ts) aufnehmen – sonst kommen sie nie an (23.12.).
+
+## Club-Score von Hand, halbe Schritte, kürzere Namen (Auftrag 23.12.2026)
+- `extras.club_score_hand` ({programm|szene|profil|beliebtheit: Zahl}) geht der Berechnung vor
+  (`score_hand` in scraper/orte/clubs_profil.py) – der Neulauf nach jedem Scraper-Lauf (main.py → scores_neu) hält ihn.
+  Erste Werte: R25 Programm 8,5/Profil 7,5; Schleuse Zwei Beliebtheit 7/Szene 7; zakk Szene 7,5; Ratinger Hof
+  Szene 5,5; Rudas Szene 6,5. Im Admin noch nicht pflegbar (nur SQL).
+- Alle Teilwerte auf ,0/,5 (floor(x*2+0.5)/2), Gesamt aus den gerundeten Teilen; Website zeigt Teilwerte immer mit
+  einer Nachkommastelle („7,0“), Gesamt bleibt „9/10“.
+- Namen im Club-Guide ohne „Düsseldorf“/„Club“ (außer Diamond Club & Cocktailbar, Samy’s Club, Kö Club), Slugs
+  unverändert; `MANUELLE_GENRES` jetzt per Slug. 102 Club bleibt so (Auftraggeber 23.12.).
+- „Empfohlen“ sortiert nach dem genauen Wert aus den Teilwerten (`clubScoreGenau`, zwei Nachkommastellen), bei
+  Gleichstand Programm, dann Google-Bewertungen; Stufen A/B/C und Anzeige „9/10“ hängen weiter am ganzzahligen Gesamt.
+- Handwerte (`database/orte_clubs_handwerte_2026-12-23.sql`): zakk alle vier Teile je 0,5 niedriger; fehlende
+  Szene-/Programmwerte von 12 Clubs (B/C) nach Liste des Auftraggebers; Profil unter 3,0 → 3,0, GRAF Profil 5,0.
+- Club-Kacheln einheitlich 16:9 (vorher A/B 4:3, „Sonstige“ 16:7). SQL `database/orte_clubs_scores_namen_2026-12-23.sql`.
+
 ## Google-Fotos (Auftrag 08.12.2026; Bilder neu gesetzt 09.12., Erneuerungs-Job gebaut, nicht live)
 Abgelaufene Foto-Namen → Kartenbilder 404. Probelauf `scraper/orte/google_fotos_pruefen.py`, Bericht
 `docs/google-fotos-probelauf-2026-12-08.md`: 839 Bilder geprüft, 536 gültig, 240 eindeutig wiederfindbar, 49 mehrdeutig,
@@ -65,7 +98,7 @@ Stand 09.12.2026:
 - Otto's Skybar (8,3), Zum goldenen Fass (7,6), Im Dom (7,0) freigeschaltet, Texte Otto's/Fass neu; Titel Fass und Im Dom
   von der eigenen Website, Essensbilder aller drei über `bilder_nachwahl.py` (Port 3652, Titel/zweites Bild je Ort,
   Website-Bilder, eigene Adresse; Google-Adressen gesperrt).
-- Erneuerungs-Job `google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml`: alle 2 Wochen montags ab 14.12.2026,
+- (Stand vor S4, ab dem S4-Deploy überholt: täglicher Job, siehe Fingerabdruck S4 oben) Erneuerungs-Job `google_fotos_erneuern.py` + `.github/workflows/google-fotos.yml`: alle 2 Wochen montags ab 14.12.2026,
   Bildvergleich höchstens 1.000 /media je Monat, läuft erst mit GitHub-Variable `GOOGLE_FOTOS_ERNEUERN=1` (nicht gesetzt).
   Markiert unauflösbare Fälle in `extras.foto_neu_waehlen` {datum, grund, name}; Admin zeigt sie (Orte-Liste mit
   Filter „Foto neu wählen“, Hinweis im Bild-Abschnitt, Cockpit-Aufgabe), solange das markierte Foto noch gespeichert ist.
@@ -82,6 +115,65 @@ Stand 09.12.2026:
 - Website `/ort-foto` nutzt dasselbe /media-Kontingent; Zwischenspeicher hängt am Foto-Namen. Abrechnung in der
   Google Cloud prüfen. `google_places.py --aktualisieren` lässt seit 09.12. jedes vorhandene Foto stehen (Google-Foto,
   `foto_manuell`, eigenes Titelbild) und setzt nur bei Orten ohne Bild Googles erstes Foto (`foto_behalten`).
+
+## Fingerabdruck für jedes Google-Foto (Auftrag 29.12.2026)
+
+- Anlass: 88 kaputte Restaurant-Bilder (alle Google-Fotos ohne Kennung), Spielplätze ebenso betroffen. Plan
+  `docs/plan-google-fotos-fingerabdruck-2026-12-29.md` (Fassung 6a), Cursor-Bericht
+  `docs/cursor-pruefung-google-fotos-fingerabdruck-2026-12-29.md` („baufähig: ja“ nach Fassung 6). F1–F6 entschieden:
+  Monatsdeckel weg, täglicher Lauf, Wochenmail und Sofortalarme an hallo@diesdas.events, kein Nachrücken des
+  Essensbilds, Abdruck wird gespeichert; Übergangsfrist statt Google-Maps-Scraping (abgelehnt).
+- Reihenfolge: S1 → S2 → S7 → S5+S5b → S3 → S4 (direkt nach S3) → S6. Vor Änderungen an `scraper/spielplaetze/*` die
+  Spielplatz-Sitzung informieren (F4), vor S7 die Sitemap-Sitzung.
+- **S1 gebaut 29.12.** (nicht gepusht, Cursor-Prüfung steht aus): `scraper/orte/foto_abdruck.py` (`abdruck_v2`,
+  `abstand`, `abdruck_gueltig`, `google_foto_eintrag` als einziger Bauer), `web/lib/foto-abdruck.ts` (gleiche
+  Rechnung, sharp nur zum Dekodieren). Tor-Test: 22 Testbilder in `tests/daten/abdruck_v2/` (eigene Bilder, 400 px,
+  4 Hochformate, 2 Panoramen, Graustufe, PNG mit Alpha; neu erzeugen mit `python -m tests.daten.abdruck_v2_erzeugen`),
+  Python ↔ TypeScript **0 Bit** Abweichung bei allen. Graustufe ganzzahlig mit 299/587/114, damit die Summen in beiden
+  Sprachen exakt gleich sind (Test: gleich wie die Fließkomma-Fassung). ≈ 0,06 s je Bild in Python.
+- **Cursor-Prüfung S1** (`docs/cursor-pruefung-fingerabdruck-s1-2026-12-29.md`, „pushfähig: ja“, S1-1–S1-4 niedrig)
+  eingearbeitet: Tor verlangt jetzt gleichen Hex-Wert (0 Bit); zwei weitere Testbilder (`23-icc.jpg` mit
+  farbänderndem Profil, `24-exif6.jpg` mit EXIF-Drehung, beide als „scharf“ geprüft); CMYK und 16 Bit lehnen beide
+  Fassungen ab (Python über den Pillow-Modus; ein 16-Bit-RGB-PNG liest Pillow als 8 Bit, die Website lehnt es ab –
+  Google liefert so etwas nicht); neu `google_foto_namenswechsel(alt, foto)` für S4 (neuer Name, Abdruck übernommen,
+  nur bei gleicher Kennung).
+- **S2 gebaut 29.12.** (nicht gepusht, Cursor-Prüfung steht aus): alle Schreibstellen über `eintrag_laden` bzw.
+  im Admin über `abdruckVonGoogle` (Liste und Einzelheiten: Plan, Historie 29.12.). **Vor dem Deploy** muss der
+  Auftraggeber `database/orte_foto_abdruck_2026-12-29.sql` ausführen (sonst speichert die alte Funktion den Abdruck
+  nicht; danach lehnt sie Google-Bilder ohne Abdruck ab). Lokale Werkzeuge (Bild-Auswahlseite, Nachwahl,
+  Spielplatz-Pflege, SQL-Erzeuger) laden das gewählte Foto jetzt einmal mit 400 px – braucht `GOOGLE_PLACES_API_KEY`.
+  Schreibstellen-Test `tests/test_foto_schreibstellen.py` meldet jede neue, nicht eingeordnete Schreibstelle.
+- **Cursor-Prüfung S2** (`docs/cursor-pruefung-fingerabdruck-s2-2026-12-29.md`, „pushfähig: ja“, S2-1–S2-4 niedrig)
+  am 01.01.2027 eingearbeitet (Protokoll ohne Abdruck, Place-ID-Regel in Python gleich streng, Randtests,
+  Trockenlauf von `ort_nachladen.py` ohne Fotoabruf).
+- **01.01.2027: S1+S2 live** (039a877; SQL `orte_foto_abdruck_2026-12-29.sql` vorher ausgeführt, 6× ok).
+- **S7 ausgeführt 01.01.** (SQL 16× ok): `database/sitemap_lastmod_fotos_2027-01-01.sql` –
+  Sitemap-lastmod zählt Fotos nur noch bei anderem Foto (Kennung), nicht bei neuem Namen/Abdruck. Muss vor S3
+  ausgeführt sein. Sitemap-Sitzung informiert. Danach: S5+S5b (ein Deploy).
+  Cursor S7 „ausführbar: ja“, S7-1–S7-3 eingearbeitet (Urheber/Link zählen mit, 16 Kontrollzeilen, Website-Test
+  `web/tests/sitemap-zuordnung.test.ts` liest die neue Fassung).
+- **S5 + S5b + S5d gebaut 01.01.** (nicht gepusht, Cursor-Prüfung steht aus; kein SQL nötig): Markierung „lädt nicht
+  mehr“ blendet das Google-Foto aus (Schalter `FOTO_MARKIERUNG_AUSBLENDEN`), `/ort-foto` merkt sich die Bildadresse je
+  Kennung (`FOTO_CACHE_JE_KENNUNG`), Fotonachweise der Detailseiten verlinken das Original bei Google Maps, Admin
+  zeigt Art und „sichtbar bis ca.“. Drei Abweichungen vom Plan (Historie 01.01.): Foto-Stand in `bildQuelle` direkt
+  aus der DB (sonst erbt der Eintrag den Sammel-Tag `orte`), Link nur aus der Kennung (mit Place-ID zeigt Google kein
+  Foto), Wochenmail erst mit S4. Cursor S5 „pushfähig: ja“, S5-1/S5-2 eingearbeitet (Lauf-Test für `GET`,
+  Cockpit rot bei ausgeblendeten Bildern). **Live 01.01.** (35e79e2, Deploy ok, live geprüft). Danach: S3.
+- **S3 gebaut 01.01.** (nicht ausgeführt, Cursor-Prüfung steht aus): `scraper/orte/google_fotos_abdruck_nachtrag.py`.
+  Probe: 1.117 Bilder, 645 sicher über die Kennung, 450 ohne Kennung (107 Fotograf + Maße, 343 Bildvergleich),
+  9 Kennung fehlt, 13 ohne Place-ID; höchstens 2.645 /media. Ausführung lokal mit `GOOGLE_FOTOS_ERNEUERN=1` in der
+  Umgebung, erst `--nur <2–3 Slugs> --schreiben`, dann alle. Vor dem 11.01. (alter Job) S4 live oder Variable auf 0.
+  Cursor S3 „ausführbar: nein“ → S3-1–S3-4 eingearbeitet (vorübergehende Ladefehler markieren nicht, abgebrochener
+  Schritt 2 wird beim Neustart ohne Bildabruf nachgeholt, Probe nennt fehlende Kennungen, Tests); Nachprüfung
+  „ausführbar: ja“, N3-1/N3-2 eingearbeitet. **Ausgeführt 01.01.** (Fehler in Schritt 2 beim 3-Orte-Lauf gefunden
+  und behoben, 8fc04d2): 901 Abdrücke gefunden, 39 mit Abdruck „nicht mehr unter den 10“, 158 „lädt nicht mehr“,
+  13 „keine Place-ID“; 1.800 /media; Sitemap ruhig (2 Orte). Markierte Bilder stehen im Admin (Cockpit rot).
+  Nächster Schritt: S4, vor dem 11.01. live (sonst `GOOGLE_FOTOS_ERNEUERN` auf 0).
+- **S4 gebaut 01.01.** (nicht live, Cursor-Prüfung steht aus): täglicher Job `google_fotos_erneuern.py` (Regeln 1–4,
+  Massen-Schutz, Notbremse 3.000, Alarme und Wochenmail an hallo@, Herzschlag `job_herzschlag`), Workflow täglich
+  04:30 UTC, `/ort-foto` Fehlschlag 1 Stunde, Admin kennt `weitere:n`, `pflege.py --namen-erneuern` entfallen.
+  Live: SQL `database/job_herzschlag_2027-01-01.sql` ausgeführt (01.01., 4× „ok“); offen Cursor-Prüfung, Push vor dem
+  11.01., ersten Lauf von Hand.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der
@@ -109,6 +201,10 @@ durch den Auftraggeber, dann Push. Danach Schritt 4: Schreiblauf (Workflow-Aufga
 **18.12.: Schritt 4 live (1774635), Schreiblauf gelaufen:** Kandidaten für 122 von 155 Orten gespeichert, 0 Fehler
 (`docs/instagram-handles-schreiblauf-2026-12-18.md`). Offen: Bestätigung im Admin durch den Auftraggeber, dann Abnahme
 (≥ 80 % der Häuser mit ≥ 10 Events mit Handle) und Welle 2 (Guide-Orte, Schritt 5).
+**18.12.: Welle 1 vom Auftraggeber bestätigt.** Danach Läufe über alle aktiven Clubs, Spielstätten, Kneipen ohne Handle
+(`--typen`, Filter „ohne Instagram“, Spalte „Instagram“ in der Orte-Liste): Vorschläge für 111 von 278 Orten
+(Berichte `docs/instagram-handles-{clubs,spielstaetten,kneipen}-2026-12-18.md`). Offen: Bestätigung im Admin; Commit
+97ea4a4 (Vorlagen-Hersteller als Plattform-Konten) noch nicht gepusht; Restaurants/Cafés (Welle 2) noch nicht gelaufen.
 
 ## Merkposten: Store-Nachtrag beim Livegang des Ausflüge-Guides (von der App-Sitzung, 17.12.2026)
 Wenn `/guides/ausfluege` live geht, den Auftraggeber an den Store-Nachtrag erinnern: Der Satz „Ideen für Orte und
