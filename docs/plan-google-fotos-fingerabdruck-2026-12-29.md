@@ -623,3 +623,9 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   9 Fallprüfungen in der Datenbank + 3 Strukturprüfungen. Bekannt bis S4: `namen_erneuern_ort` erhöht
   `foto_version` und zählt darüber weiter. Sitemap-Sitzung informiert. Schreibstellen-Test erkennt SQL-Schreiben jetzt
   am Muster `jsonb_build_object('google_foto', …)` statt am bloßen Vorkommen.
+- 01.01.2027: Cursor-Prüfung S7 „ausführbar: ja“ (`docs/cursor-pruefung-fingerabdruck-s7-2027-01-01.md`), S7-1–S7-3
+  (niedrig) eingearbeitet: Urheber und Urheber-Link zählen im Foto-Vergleich immer mit (sichtbarer Bildnachweis);
+  Kontrollblock jetzt 16 Fälle (dazu: nur eine Seite mit Kennung, anderer Urheber-Link, Google ↔ eigen, anderer
+  Nachweis); SQL-Schreibmuster im Schreibstellen-Test trifft keine Schlüssellisten und keine Vergleiche mehr (mit
+  eigenem Test); der Website-Test `sitemap-zuordnung.test.ts` liest jetzt die gültige Trigger-Fassung vom 01.01.
+  Für S3: dasselbe Foto behält Namen, Urheber und Urheber-Link, sonst springt lastmod.

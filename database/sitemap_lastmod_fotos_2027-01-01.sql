@@ -8,8 +8,9 @@
 -- Bisher (database/sitemap_lastmod_2026-12-12.sql) setzte jede Änderung an extras.google_foto oder extras.bild_zweit
 -- inhalt_geaendert_am – also auch ein neuer Foto-Name desselben Fotos (Erneuerungs-Job), ein nachgetragener Abdruck
 -- (S3, einmal für alle Orte) oder neue Maße. Jetzt:
---   google_foto: gleich, wenn beide Seiten eine Kennung haben und sie übereinstimmt; hat eine Seite keine Kennung,
---                entscheidet der Name (so zählt das Nachtragen einer Kennung zum selben Namen nicht).
+--   google_foto: gleich, wenn Urheber und Urheber-Link gleich sind (Bildnachweis, sichtbar) und beide Seiten dieselbe
+--                Kennung haben; hat eine Seite keine Kennung, entscheidet der Name (so zählt das Nachtragen einer
+--                Kennung zum selben Namen nicht – S3 behält deshalb den Namen, wenn es dasselbe Foto ist).
 --   bild_zweit:  gleich, wenn alles außer google_foto gleich ist (art, bild_url, nachweis, link …) und das
 --                google_foto darin nach derselben Regel gleich ist.
 -- Alles andere am Trigger bleibt wie am 12.12. (Spalten, übrige extras-Schlüssel, Scores ausgenommen).
@@ -31,6 +32,8 @@ AS $$
     WHEN a IS NULL OR jsonb_typeof(a) = 'null' THEN b IS NULL OR jsonb_typeof(b) = 'null'
     WHEN b IS NULL OR jsonb_typeof(b) = 'null' THEN false
     WHEN jsonb_typeof(a) <> 'object' OR jsonb_typeof(b) <> 'object' THEN a = b
+    -- Urheber und sein Link stehen im Bildnachweis (sichtbar) – sie zählen immer mit (Cursor S7-3)
+    WHEN (a->>'autor') IS DISTINCT FROM (b->>'autor') OR (a->>'autor_url') IS DISTINCT FROM (b->>'autor_url') THEN false
     WHEN coalesce(a->>'kennung', '') <> '' AND coalesce(b->>'kennung', '') <> '' THEN a->>'kennung' = b->>'kennung'
     ELSE (a->>'name') IS NOT DISTINCT FROM (b->>'name')
   END;
@@ -110,19 +113,22 @@ $$;
 
 COMMIT;
 
--- ── 3) Kontrolle (erwartet: 12 Zeilen „ok“) ──────────────────────────────────────────────────────────────────────
+-- ── 3) Kontrolle (erwartet: 16 Zeilen „ok“) ──────────────────────────────────────────────────────────────────────
 WITH f AS (
-  SELECT '{"name": "places/A/photos/1", "kennung": "KENNUNG_1", "breite": 800}'::jsonb AS k1,
-         '{"name": "places/A/photos/2", "kennung": "KENNUNG_1", "breite": 900, "abdruck": {"v": 2, "hex": "00"}, "name_datum": "2027-01-01"}'::jsonb AS k1_neu,
+  SELECT '{"name": "places/A/photos/1", "kennung": "KENNUNG_1", "breite": 800, "autor": "A", "autor_url": "https://u/1"}'::jsonb AS k1,
+         '{"name": "places/A/photos/2", "kennung": "KENNUNG_1", "breite": 900, "autor": "A", "autor_url": "https://u/1", "abdruck": {"v": 2, "hex": "00"}, "name_datum": "2027-01-01"}'::jsonb AS k1_neu,
+         '{"name": "places/A/photos/1", "kennung": "KENNUNG_1", "autor": "A", "autor_url": "https://u/2"}'::jsonb AS k1_link,
          '{"name": "places/A/photos/3", "kennung": "KENNUNG_2"}'::jsonb AS k2,
-         '{"name": "places/A/photos/1"}'::jsonb AS ohne1,
-         '{"name": "places/A/photos/9"}'::jsonb AS ohne9
+         '{"name": "places/A/photos/1", "autor": "A", "autor_url": "https://u/1"}'::jsonb AS ohne1,
+         '{"name": "places/A/photos/9", "autor": "A", "autor_url": "https://u/1"}'::jsonb AS ohne9
 )
 SELECT CASE WHEN public.google_foto_gleich(k1, k1_neu) THEN 'ok' ELSE 'FEHLER' END
        || ' – gleiche Kennung, neuer Name/Abdruck/Maße: keine Änderung' AS pruefung FROM f
 UNION ALL SELECT CASE WHEN NOT public.google_foto_gleich(k1, k2) THEN 'ok' ELSE 'FEHLER' END || ' – andere Kennung: Änderung' FROM f
 UNION ALL SELECT CASE WHEN public.google_foto_gleich(ohne1, k1) THEN 'ok' ELSE 'FEHLER' END || ' – Kennung zum selben Namen nachgetragen: keine Änderung' FROM f
 UNION ALL SELECT CASE WHEN NOT public.google_foto_gleich(ohne1, ohne9) THEN 'ok' ELSE 'FEHLER' END || ' – ohne Kennung, anderer Name: Änderung' FROM f
+UNION ALL SELECT CASE WHEN NOT public.google_foto_gleich(ohne9, k1) THEN 'ok' ELSE 'FEHLER' END || ' – nur eine Seite mit Kennung, anderer Name: Änderung' FROM f
+UNION ALL SELECT CASE WHEN NOT public.google_foto_gleich(k1, k1_link) THEN 'ok' ELSE 'FEHLER' END || ' – gleiche Kennung, anderer Urheber-Link: Änderung' FROM f
 UNION ALL SELECT CASE WHEN NOT public.google_foto_gleich(NULL, k1) AND NOT public.google_foto_gleich(k1, NULL)
                            AND public.google_foto_gleich(NULL, NULL) AND public.google_foto_gleich('null'::jsonb, NULL)
                       THEN 'ok' ELSE 'FEHLER' END || ' – Foto neu/weg zählt, beide leer nicht' FROM f
@@ -137,6 +143,12 @@ UNION ALL SELECT CASE WHEN NOT public.bild_zweit_gleich('{"art": "eigen", "bild_
                       THEN 'ok' ELSE 'FEHLER' END || ' – zweites Bild, eigene Datei getauscht: Änderung'
 UNION ALL SELECT CASE WHEN NOT public.bild_zweit_gleich(NULL, '{"art": "eigen", "bild_url": "/ort-bilder/a.webp"}'::jsonb)
                       THEN 'ok' ELSE 'FEHLER' END || ' – zweites Bild neu: Änderung'
+UNION ALL SELECT CASE WHEN NOT public.bild_zweit_gleich(jsonb_build_object('art', 'google', 'nachweis', 'A', 'google_foto', k1),
+                                                        '{"art": "eigen", "bild_url": "/ort-bilder/a.webp", "nachweis": "A"}'::jsonb)
+                      THEN 'ok' ELSE 'FEHLER' END || ' – zweites Bild, Wechsel Google ↔ eigen: Änderung' FROM f
+UNION ALL SELECT CASE WHEN NOT public.bild_zweit_gleich(jsonb_build_object('art', 'google', 'nachweis', 'A', 'google_foto', k1),
+                                                        jsonb_build_object('art', 'google', 'nachweis', 'B', 'google_foto', k1))
+                      THEN 'ok' ELSE 'FEHLER' END || ' – zweites Bild, anderer Nachweis: Änderung' FROM f
 UNION ALL
 SELECT CASE WHEN pg_get_functiondef(p.oid) LIKE '%google_foto_gleich%' AND pg_get_functiondef(p.oid) LIKE '%bild_zweit_gleich%'
                  AND pg_get_functiondef(p.oid) NOT LIKE '%''google_foto'', ''google_maps_url''%'

@@ -150,6 +150,8 @@ Stand 09.12.2026:
 - **S7 gebaut 01.01.** (nicht ausgeführt, Cursor-Prüfung steht aus): `database/sitemap_lastmod_fotos_2027-01-01.sql` –
   Sitemap-lastmod zählt Fotos nur noch bei anderem Foto (Kennung), nicht bei neuem Namen/Abdruck. Muss vor S3
   ausgeführt sein. Sitemap-Sitzung informiert. Danach: S5+S5b (ein Deploy).
+  Cursor S7 „ausführbar: ja“, S7-1–S7-3 eingearbeitet (Urheber/Link zählen mit, 16 Kontrollzeilen, Website-Test
+  `web/tests/sitemap-zuordnung.test.ts` liest die neue Fassung).
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

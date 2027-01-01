@@ -59,7 +59,9 @@ TS_NUR_LESEN = {
 }
 
 # SQL, die google_foto schreibt (jsonb_build_object mit dem Schlüssel und einem Wert); reines Lesen/Vergleichen zählt nicht
-SQL_SCHREIBT = re.compile(r"jsonb_build_object\(\s*'google_foto'\s*,|'google_foto'\s*,\s*(jsonb_build_object|')")
+# Wert ist ein Objekt oder ein JSON-Text ('{…}'::jsonb); eine bloße Schlüsselliste ('google_foto', 'google_maps_url') zählt
+# nicht (Cursor S7-1)
+SQL_SCHREIBT = re.compile(r"jsonb_build_object\(\s*'google_foto'\s*,|'google_foto'\s*,\s*(jsonb_build_object\(|'\{)")
 SQL_DATUM = re.compile(r"_(\d{4}-\d{2}-\d{2})(?:_[a-z])?\.sql$")
 SQL_STICHTAG = "2026-12-29"
 
@@ -166,7 +168,15 @@ class SitemapTriggerTest(unittest.TestCase):
         self.assertIn("bild_zweit_gleich(n -> 'extras' -> 'bild_zweit', o -> 'extras' -> 'bild_zweit')", neu_fn)
         self.assertIn("ohne_score(n -> 'extras' -> 'spielplatz')", neu_fn)
         self.assertNotIn("CREATE TRIGGER", neu)   # Trigger selbst bleibt, nur die Funktion wird ersetzt
-        self.assertEqual(neu.count("' – "), 12)   # 12 Kontrollzeilen
+        self.assertEqual(neu.count("' – "), 16)   # 16 Kontrollzeilen
+        self.assertIn("(erwartet: 16 Zeilen", neu)
+
+    def test_sql_schreibmuster(self):
+        self.assertIsNone(SQL_SCHREIBT.search("ARRAY['google_foto', 'google_maps_url']"))
+        self.assertIsNotNone(SQL_SCHREIBT.search("jsonb_build_object('google_foto', jsonb_build_object('name', g->>'name'))"))
+        self.assertIsNotNone(SQL_SCHREIBT.search("'google_foto', '{\"name\": \"places/a/photos/b\"}'::jsonb"))
+        self.assertIsNotNone(SQL_SCHREIBT.search("jsonb_build_object('google_foto', g)"))
+        self.assertIsNone(SQL_SCHREIBT.search("google_foto_gleich(n -> 'extras' -> 'google_foto', o -> 'extras' -> 'google_foto')"))
 
 
 if __name__ == "__main__":
