@@ -1053,7 +1053,7 @@ wie der neue Seitentitel live gehen darf (Q-A3-3).
   Alternativ siehst du im Dashboard unter Reports → Database nach.
 - Q-A3-3: Live in denselben Tagen wie der neue Seitentitel – ja oder warten?
 
-## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7, nicht freigegeben)
+## 11. Etappe A4 – Index für die Pool-Abfrage (Entwurf 01.01.2027, überarbeitet nach Cursor AE1–AE7 und BE1–BE5, nicht freigegeben)
 
 **Anlass:** Abfrageplan der ersten Pool-Seite (Auftraggeber im SQL-Editor, 01.01.2027, `explain (analyze, buffers)`,
 als Eigentümer, also ohne RLS): `Index Scan using idx_events_datum` nur mit `datum <= heute + 60`; die Bedingung
@@ -1065,13 +1065,16 @@ Der Rest ist billig (Reihen-Join 0,04 ms je Zeile, Sortierung 0,1 s). Jeder Tag 
 langsamer: Tabelle 15.087 Zeilen (35 MB, Datenbank 95 MB, `shared_buffers` 224 MB – kleine Recheneinheit, PostgreSQL
 17.6), Statistik seit 27.10.2026. Das erklärt die ≈ 2 s nach einer Pause und die Zeitüberschreitungen unter Last besser
 als „Daten nicht im Speicher“ (Historie 29.12. – insoweit überholt). Dieselbe Bedingung steht in der `ort_id`-Abfrage
-(Mittel 316 ms), in `reihen.ts`, der Wochenend-Abfrage, der Admin-Liste und `laeuft_noch_filter` (AE6).
+(`kommendeJeOrt` in `web/lib/spielstaetten-daten.ts`, Mittel 316 ms), in `reihen.ts`, der Wochenend-Abfrage, der Admin-Liste und `laeuft_noch_filter` (AE6).
 Für die Rolle `anon` kommt die RLS-Regel „Events lesen“ (`abgelehnt = false or public.ist_admin()`) dazu; ob sie den
 Zugriffsweg ändert, zeigt erst ein Plan als `anon` (AE1).
 
 **Ziel:** Die Pool-Abfrage liest – auch auf dem Weg der Website (`anon`, RLS, `limit`/`offset`, `order by datum, id`) –
-nur Zeilen in der Größenordnung der Treffer statt der ganzen Vergangenheit; erste Seite von außen nach einer Pause
-unter 0,5 s, 15 gleichzeitige Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
+nur die kommenden und laufenden Events statt der ganzen Vergangenheit: **gelesene Zeilen höchstens die Zahl „kommend
+ohne Obergrenze“ aus Schritt 0 plus 10 %** (Stand 01.01.: 5.163 → höchstens ≈ 5.700; heute 10.373). Der Pool selbst
+(Treffer mit Obergrenze, 2.979) ist die Ergebnismenge, nicht die Lesegrenze: Der `datum`-Zweig des `BitmapOr` liest
+auch Termine hinter dem 60-Tage-Fenster (BE3). Erste Seite von außen nach einer Pause unter 0,5 s, 15 gleichzeitige
+Pools ohne Zeitüberschreitung. Kein Code-Eingriff in Stufe 1.
 
 **Entscheidungen (Vorschlag):**
 - **E27 Stufe 1 – ein Index, nur SQL** (`database/events_index_datum_bis_2027-01-01.sql`, führt der Auftraggeber aus):
@@ -1090,7 +1093,8 @@ unter 0,5 s, 15 gleichzeitige Pools ohne Zeitüberschreitung. Kein Code-Eingriff
   sind nur am Anfang des Anweisungstexts bekannt; mehrere Leser nutzen `ilike` mit führendem Platzhalter, das ein
   B-Baum nicht trägt. Erst den vollständigen Text aus `pg_stat_statements` lesen, dann eigener Schritt.
 - **E28 Stufe 2 – nur falls Stufe 1 auf dem Website-Weg nicht greift** (Plan als `anon` zeigt weiter den geordneten
-  Scan über die Vergangenheit): erzeugte Spalte `datum_ende = greatest(datum, datum_bis)` (PostgreSQL-`greatest`
+  Scan über die Vergangenheit) **oder die Zeitgrenzen der Abnahme trotz neuem Index verfehlt** (BE5; Stufe 1 gilt bis
+  dahin als nicht abgenommen): erzeugte Spalte `datum_ende = greatest(datum, datum_bis)` (PostgreSQL-`greatest`
   übergeht NULL, bei leerem `datum_bis` also `datum`) mit Index `(datum_ende, datum)` und im Code der Filter
   `datum_ende >= heute` statt des ODER. Die spätere Freigabe nennt alle heutigen ODER-Leser (Pool, `ort_id`-Abfrage,
   `reihen.ts`, Wochenende, Admin-Liste, `laeuft_noch_filter`) und die Spalten-Rückfallregel je Leser (AE6). Dort auch
@@ -1105,22 +1109,31 @@ unter 0,5 s, 15 gleichzeitige Pools ohne Zeitüberschreitung. Kein Code-Eingriff
    Obergrenze, Zahl der abgelehnten. Ergebnis in die Historie. Gibt es schon einen Index auf `datum_bis` unter anderem
    Namen, entfällt das Anlegen.
 1. SQL-Datei schreiben (nach Freigabe des Plans). Sie enthält außerdem die Prüfabfrage aus Schritt 2 als Kommentar.
-2. Auftraggeber führt sie aus (kein Scraper-Lauf), danach **Plan auf dem Website-Weg** (AE1) – je ein Lauf im Editor:
-   `set local role anon`, dieselben Spalten, Filter, Reihen-Join, `order by datum, id`, `limit 1000` mit
-   `offset 0` und mit `offset 2000`, `explain (analyze, buffers)`; dazu einmal `explain (generic_plan)` mit Parametern
-   (`$1` …) für den Fall vorbereiteter Anweisungen. Vorher (vor dem Anlegen) dieselben Läufe als Vergleich.
+2. **Prüfskript auf dem Website-Weg** (AE1, BE1, BE2): eigene, nur lesende Datei
+   `database/events_index_pruefung_2027-01-01.sql`, vor und nach dem Anlegen je einmal im Editor ausgeführt. Weil der
+   Editor nur das Ergebnis der letzten Anweisung zeigt und `set local role` eine Transaktion braucht, läuft alles in
+   einem `do`-Block: Rolle per `set_config('role', 'anon', true)` wechseln, als erste Ausgabezeile `current_user` und
+   `public.ist_admin()` festhalten (muss „anon“ / „false“ sein, sonst zählt der Lauf nicht), dann die Pläne per
+   `for zeile in execute 'explain …'` in eine Temp-Tabelle schreiben, am Ende `reset role`; die letzte Anweisung liest
+   die Temp-Tabelle. Inhalt: (a) `explain (analyze, buffers)` der Pool-Seite mit festen Daten, gleiche Spalten, Filter
+   (`abgelehnt = false`, ODER, Obergrenze), Reihen-Join, `order by datum, id`, `limit 1000` mit `offset 0` und
+   `offset 2000`; (b) `explain (generic_plan)` derselben Abfrage in der Form, die PostgREST vorbereitet:
+   `$1::date` heute, `$2::date` Obergrenze, `$3` `limit`, `$4` `offset`; (c) `explain (analyze, buffers)` von
+   `kommendeJeOrt` (`select ort_id … where abgelehnt = false and ort_id is not null and (datum >= heute or datum_bis >=
+   heute) order by id limit 1000`, BE4). Die Datei ändert nichts (nur `explain` und eine Temp-Tabelle der Sitzung).
 3. Messung von außen wie am 29.12. (Lese-Schlüssel, exakt die Website-Abfrage): kalt nach ≥ 20 min Pause, warm,
-   15 Pools gleichzeitig; alle Seiten; dazu die `ort_id`-Abfrage.
+   15 Pools gleichzeitig; alle Seiten; dazu `kommendeJeOrt` mit denselben Filtern wie im Code.
 4. Nach einigen Tagen Diagnose (A3-Zählung je Start) mit den Tagen vor dem Index vergleichen.
 
 **Abnahme (AE4):**
-- Plan als `anon` (Seite 1 und Seite mit `offset 2000`, auch generischer Plan) nutzt `events_datum_bis_idx`
-  (`BitmapOr`/`Bitmap Index Scan`); gelesene Zeilen höchstens ≈ Zahl „ohne Obergrenze“ aus Schritt 0 plus wenige
-  Prozent, statt heute 10.373 gelesen / 9.370 verworfen. Bleibt der geordnete Scan über die Vergangenheit, gilt Stufe 1
+- Prüfskript: erste Zeile „anon“ / „false“; Plan (a) für `offset 0` und `offset 2000` und der generische Plan (b)
+  nutzen `events_datum_bis_idx` (`BitmapOr`/`Bitmap Index Scan`); gelesene Zeilen in (a) höchstens Zahl „kommend ohne
+  Obergrenze“ aus Schritt 0 plus 10 % (Stand 01.01.: ≈ 5.700), statt heute 10.373 gelesen / 9.370 verworfen; (c)
+  ebenso. Bleibt der geordnete Scan über die Vergangenheit, gilt Stufe 1
   als **nicht wirksam**, auch wenn der Index existiert und die Zeit warm gut aussieht → E28.
 - Ausführung Seite 1 als `anon` im Editor < 300 ms.
 - Von außen: erste Seite nach Pause < 0,5 s, ganzer Pool < 1,5 s; 15 gleichzeitige Pools ohne Fehler, keiner über 3 s;
-  `ort_id`-Abfrage kalt < 0,5 s.
+  `kommendeJeOrt` kalt < 0,5 s.
 - Diagnose: Zahl der „Zeitüberschreitung bei Seite“ und „Events konnten nicht geladen“ je Tag deutlich unter der Zeit
   vor dem Index (A3 fängt einzelne weiter ab; null wird nicht verlangt).
 
@@ -2056,7 +2069,9 @@ Prüfe:
 4. Hat die Überarbeitung neue Widersprüche oder Lücken erzeugt?
 
 Schreibe das Ergebnis nach docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-plan-2027-01-01.md: je Befund
-AE1–AE7 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BE1, … mit Schwere. Am Ende genau eine Zeile
+AE1–AE7 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BE1, … mit Schwere. (Runde 2: Bericht nach
+docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-plan-2-2027-01-01.md, je Befund AE1, AE4, BE1–BE5, neue als
+CE1, ….) Am Ende genau eine Zeile
 „Plan baubar: ja“ oder „Plan baubar: nein“. Ändere keinen Code und keinen Plan, committe nichts.
 ```
 
@@ -2675,3 +2690,15 @@ AE1–AE7 „erledigt“ oder „offen“ mit Begründung, neue Befunde als BE1,
   beschlossen):** Listen- und Kategorieseiten mit Pool im gespeicherten Teil werfen bei nicht ladbarem Pool wie die
   Event-Seiten; dann bleibt die gespeicherte gute Fassung stehen (Neuerzeugung im Hintergrund scheitert), statt eine
   leere zu speichern. Eigener Plan-Abschnitt nach A4; A4 senkt die Häufigkeit ohnehin stark.
+- **01.01.2027 – Schritt 0 ausgeführt** (Auftraggeber): Indizes auf `events` live: `events_abgleich_idx`, `events_pkey`,
+  `events_reihe_id_idx`, `events_titel_datum_ort_uhrzeit_key`, `events_unterkategorie_idx`, `idx_events_abgelehnt`,
+  `idx_events_abgesagt`, `idx_events_datum`, `idx_events_featured`, `idx_events_kategorie`, `idx_events_ort_id`,
+  `idx_events_slug`, `idx_events_stadtteil`, `idx_events_status` – **kein Index auf `datum_bis`** und keiner auf
+  `quelle_name`. Pool-Treffer (mit Obergrenze) 2.979, kommend ohne Obergrenze 5.163, abgelehnt 1.224.
+- **01.01.2027 – Cursor-Nachprüfung Plan A4** (`docs/cursor-nachpruefung-crawl-geschwindigkeit-etappe-a4-plan-2027-01-01.md`,
+  „Plan baubar: nein“; AE2/3/5/6/7 erledigt, AE1/AE4 offen, BE1–BE5) eingearbeitet: BE1 Rollenwechsel im `do`-Block mit
+  Kontrollzeile `current_user`/`ist_admin()` (Editor zeigt nur die letzte Anweisung, `set local` braucht Transaktion);
+  BE2 generischer Plan mit `$1::date`, `$2::date`, `$3` `limit`, `$4` `offset`; BE3 Ziel und Abnahme beide auf „kommend
+  ohne Obergrenze + 10 %“ (≈ 5.700); BE4 `kommendeJeOrt` benannt, Plan (c) im Prüfskript; BE5 E28 auch bei verfehlten
+  Zeiten. Prüfskript als eigene lesende Datei (Schritt 2). Zweite Nachprüfung Anhang AD (Prompt unverändert nutzbar,
+  Bericht nach `…-a4-plan-2-2027-01-01.md`).
