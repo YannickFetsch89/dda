@@ -12,8 +12,9 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 > Ergänzung 01.01.2027: „ich will außerdem auch auf der Startseite des Admins (Cockpit) eine kachel in der übersicbt
 > haben, wie viele events ohne beschreibung sind“
 
-Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“, acht Befunde eingearbeitet
-(Fassung 2, siehe Abschnitt 7), Nachprüfung offen; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
+„freigabefähig: nein“ mit fünf offenen bzw. neuen Befunden, eingearbeitet als Fassung 3 (Abschnitt 7). Zweite
+Nachprüfung offen; danach Freigabe.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -106,10 +107,36 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
 
   Dazu gibt es eine Obergrenze: Sind mehr als 40 % der Wörter eines Texts solche Namenswörter aus der Quelle, gilt die
   Ausnahme nicht.
+
+  **Fassung 3 (Cursor-Nachprüfung, Befunde 1/10):** Eine Folge großgeschriebener Wörter reicht noch nicht. „Malerei,
+  Skulptur“ oder „Öffentliche Führung“ würden sonst zu Namen. Die Regel der Fassung 2 entfällt. Ausgenommen werden nur
+  noch Wörter einer **Namensliste**, und dafür müssen alle Bedingungen gelten:
+  - Die Liste hat **mindestens zwei Einträge**, getrennt durch Komma, „und“ oder „&“. Die Trenner gehören zur Liste.
+  - Jeder Eintrag besteht aus **2 bis 4 Wörtern**, die in der Quelle großgeschrieben sind. Ein Namenszusatz wie „von“,
+    „van“ oder „de“ darf dazwischen stehen. Ein Eintrag aus einem einzigen Wort („Malerei“) ist kein Name.
+  - Jeder Eintrag steht **wörtlich in der Liste `namen`**, die die KI neu im JSON mit zurückgibt: Personen, Ensembles,
+    Bands aus der Quelle. „Öffentliche Führung“ oder „Große Ausstellung“ gehören nicht dorthin; ein Eintrag, der dort
+    fehlt, nimmt die ganze Liste aus der Ausnahme.
+  - Die Großschreibung wird am **Quelltext vor dem Kleinschreiben** geprüft. Die heutige Prüfung schreibt alles klein
+    (`pipeline/beschreibung_quellen.py`, Wortzerlegung); die Ausnahme wird vorher bestimmt.
+
+  Einzelne Namen („mit Nina Petri in der Rolle …“) sind nicht ausgenommen, wie heute. Der Rest der Wortfolge zählt
+  weiter am Stück, die Grenze bleibt 7, die 40-%-Grenze bleibt. Tests:
+  - „Die Schau zeigt Malerei, Skulptur und Fotografie im Erdgeschoss.“ → 9 Wörter, verworfen (Einträge aus je einem
+    Wort).
+  - „Bald beginnt die Öffentliche Führung durch das Atelier.“ → 8 Wörter, verworfen (keine Liste).
+  - Ein wörtlicher Satz mit „Große Ausstellung, Öffentliche Führung“ → verworfen (nicht in `namen`).
+  - „Die Ausstellung zeigt Werke internationaler Künstler im Ehrenhof“ → verworfen.
+  - „mit Bernhard Bettermann, Nina Petri, Andreas Petri, Friederike Linke“ mit allen vier in `namen` → besteht.
+  - Dieselbe Besetzungsliste, ein Name fehlt in `namen` → verworfen.
 - **E3 – Einheitlicher Nachversuch.** Ein Termin ohne Text oder mit kurzem Text (< 200 Zeichen, ohne Quelltext) gilt
   wieder als offen, wenn seine letzte Suche 30 Tage oder länger zurückliegt und der Termin noch kommt. Ausgenommen sind
   Sammelseiten und von robots gesperrte Seiten. Einmalig nach dem Livegang von E1/E2 setzt eine SQL
   `beschreibung_gesucht_am` für die heute Leeren zurück, damit U1/U2 sofort wirken.
+
+  **Fassung 3 (Cursor-Nachprüfung, Befund 5):** Der Nachversuch öffnet auch Termine mit `beschreibung_vorjahr = true`,
+  gleiche 30-Tage-Regel. Ein Vorjahrestext wird nur durch einen Text mit `vorjahr = false` ersetzt. Meldet die Seite
+  weiter das Vorjahr, bleibt der Text, und nur `beschreibung_gesucht_am` wird neu gesetzt.
 - **E4 – Neue Events zuerst, egal welches Datum (Wunsch des Auftraggebers).** Reihenfolge im Lauf:
   1. im Lauf neu aufgenommene Termine, alle Daten. **Fassung 2 (Cursor 8):** „Neu“ heißt `erstellt_am ≥ lauf_start`
      (Beginn des Laufs in `main.py`, derselbe Zeitpunkt wie für IndexNow). Der Altwert `status = neu` zählt nicht.
@@ -142,6 +169,23 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   Geschwisters, dadurch bleibt nachvollziehbar, woher sie stammen. Vor dem Livegang lege ich die Liste aller
   Übertragungen vor (Titel, Ort, Quelle des Textes), und Cursor prüft sie. Nach meiner Zählung sind es höchstens
   ≈ 410 Termine; die Zahl sinkt durch (a) und (b).
+
+  **Fassung 3 (Cursor-Nachprüfung, Befunde 2/11):** „Nur ein Quelltext in der Gruppe“ schützt nicht vor wechselndem
+  Programm. Bei „Jazzfrühschoppen“ mit einer Seite je Termin und nur einem Text würde (b) diesen Text übertragen.
+  (b) wird deshalb ersetzt:
+  - **(b) Serienseite:** Der Termin hat keine eigene Event-Seite. Übertragen wird nur, wenn der Quelltext von einer
+    Seite stammt, auf die **mindestens zwei Geschwister mit eigener Seite** verweisen (nach `_seiten_pfad` gleich), und
+    **kein Geschwister mit eigener Seite auf eine andere** verweist. Dann führt das Haus alle Termine auf einer Seite,
+    und die Seite beschreibt die Reihe, nicht einen einzelnen Abend.
+  - Hat jeder Termin seine eigene Seite, wie beim „Jazzfrühschoppen“ mit wechselndem Programm, wird nichts übertragen.
+  - Die Bedingungen „nur ein Quelltext“, mindestens zwei Kernwörter und die erweiterte `_GENERISCHE_TITEL` bleiben als
+    zusätzliche Sperre.
+
+  (a) bleibt: Ist die eigene Seite des Termins dieselbe wie die Quelle des Textes, gilt genau die Annahme, die das
+  Stück heute schon macht, nämlich ein Text für alle Termine einer Seite, nur jetzt über Quellen hinweg. Die Prüfliste
+  vor dem Livegang bleibt zusätzlich, ist aber nicht mehr die einzige Sicherung. Die Tests decken ab: Führungen zu
+  verschiedenen Ausstellungen (getrennt), Jazzfrühschoppen mit Seite je Termin (getrennt), Reihe mit einer Serienseite
+  und einem Rausgegangen-Termin ohne Seite (übertragen).
 - **E7 – Stück ohne Termin-Pfad.** `_seiten_pfad` entfernt auch `TT-MM-JJJJ(_HH-MM)`-Segmente. Dann wird Theater an der
   Kö einmal je Stück gelesen.
 - **E8 – Fettschrift in neuen Texten.** Der Prompt verlangt je Text 3–6 Hervorhebungen mit `**…**`. Hervorgehoben
@@ -170,6 +214,20 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
     schlägt fehl, wenn eine Stelle außerhalb einer kurzen Erlaubnisliste den Rohtext nutzt, ohne `ohneFett` oder
     `kurzBeschreibung`. Erlaubt sind `BeschreibungText`, das Admin-Textfeld und das Laden der Daten. So fällt eine
     neue Stelle später auf.
+
+  **Fassung 3 (Cursor-Nachprüfung, Befunde 6/13):**
+  - **Meldungen:** `freigeben` in `web/app/api/admin/meldungen/route.ts` entfernt `**` aus dem Meldetext, bevor
+    `eventEinfuegen` die Zeile anlegt, mit derselben Regel wie `ohneFett`, und bekommt dafür einen Test. Die Redaktion
+    darf `**` setzen, das ist gewollt. Meldende dürfen es nicht.
+  - **Social-Auswahl:** `kurzBeschreibung` in `web/lib/social/konfig.ts` ruft zuerst `ohneFett` auf und kürzt dann,
+    ebenfalls mit Test. Erst danach gilt die Erlaubnis des Wächter-Tests für diese Funktion.
+  - **Schreibweg F1:** F1 schreibt wie `beschreibung_quellen.py` direkt in die Tabelle, nie über `events_speichern`.
+    Sonst entfernte `client.py` die neuen Sternchen wieder.
+  - Alle Schreibwege für `events.beschreibung` auf einen Blick:
+    - Scraper über `events_speichern`: `**` wird entfernt.
+    - `beschreibung_quellen.py` und F1: `**` bleibt.
+    - Redaktion im Admin: `**` bleibt.
+    - Meldungen: `**` wird entfernt.
 
 - **E10 – Kachel im Cockpit.** Sie steht oben im Admin-Cockpit in der Reihe der Kennzahlen, neben „Events heute“ und
   „nächste 7 Tage“. Inhalt:
@@ -202,6 +260,25 @@ gibt es nicht. Die App ist eine Hülle um die Website und übernimmt deren Anzei
   7-Tage-Liste. Die Liste nimmt bei `von`/`bis` laufende Termine schon mit (`datum ≤ bis` und `datum ≥ von` oder
   `datum_bis ≥ von`, `abgelehnt = false`, geprüft in `route.ts`). Mit dieser Spanne zählt sie damit dieselben Zeilen
   wie die Funktion.
+
+  **Fassung 3 (Cursor-Nachprüfung, Befunde 9/12):**
+  - **Rechte wie bei `admin_cockpit_zahlen`** (`database/admin_cockpit_2026-11-23.sql`). Das Cockpit ruft RPCs mit dem
+    Token des Admins auf, „nur Service-Rolle“ aus Fassung 2 entfällt deshalb. Die Funktion ist:
+    - `SECURITY DEFINER`, `STABLE`, mit `SET search_path = public, pg_temp` und Eigentümer `postgres`;
+    - am Anfang mit `IF NOT public.ist_admin() THEN RAISE EXCEPTION … USING ERRCODE = '42501'` abgesichert;
+    - mit `REVOKE EXECUTE … FROM PUBLIC, anon` und `GRANT EXECUTE … TO authenticated` freigegeben.
+
+    Sie liefert nur Zahlen, keine Inhalte. Der Kontrollblock prüft `sicherheit = definer`, `anon_darf = false` und
+    `authenticated_darf = true`.
+  - **Dieselben Grenzen wie die Liste.** Die Funktion zählt nur `datum ≤ heute + 2 Jahre`, die Obergrenze des Links.
+    `ohne_7` zählt `datum ≤ heute + 6`, der Eintrag „Zu erledigen“ verlinkt `von=<heute>&bis=<heute + 6>`, so wie
+    `eventLuecken` die Woche zählt. `ohne_60` ist nur eine Teilzahl der Kachel und hat keinen eigenen Link.
+  - **Derselbe Leer-Test.** „Ohne Text“ heißt in der Funktion wie in der Liste `beschreibung is null or
+    beschreibung = ''`, ohne `btrim`. Teil 1 der SQL zeigt, wie viele Zeilen nur aus Leerzeichen bestehen und wie viele
+    nach heute + 2 Jahre beginnen, erwartet jeweils 0.
+  - **Dasselbe „heute“.** Die Website berechnet `<heute>` für den Link mit demselben Berliner Datum wie das Cockpit
+    (`pool.heute`). „Heute + 2 Jahre“ bilden SQL und TypeScript auf dieselbe Weise, gleiches Datum zwei Jahre später, am
+    29.02. der 28.02. Ein Test hält das fest.
 
 ## 3. Fragen an den Auftraggeber (entschieden 01.01.2027: „Ja, wie empfohlen“)
 
@@ -265,7 +342,8 @@ Entschieden: **F1 a** (nur Fett nachtragen), **F2 ja** (Vorjahrestexte ohne Date
 
 Jeder Schritt bekommt eine Cursor-Prüfung und geht erst danach live. Schritt 0 ist unabhängig und kann sofort nach
 der Freigabe live gehen. Die Schritte 1 bis 3 können in einem Push live
-gehen, wenn Cursor sie gemeinsam prüft.
+gehen, wenn Cursor sie gemeinsam prüft. Schritt 1 geht erst live, wenn die SQL aus Schritt 0 ausgeführt ist, denn
+F2 schreibt die Spalte `beschreibung_vorjahr` (Fassung 3).
 
 ## 5. Abnahme
 
@@ -316,6 +394,20 @@ U1–U7 treffen laut Bericht den Code, und die Zeitbudgets halten. Die acht Befu
 | 7 Gleichheitsprüfung F1 a nicht festgelegt | niedrig | F1 (genaue Regel, gemeinsame Testfälle) |
 | 8 „neu aufgenommen“ nicht definiert | niedrig | E4 (`erstellt_am ≥ lauf_start`) |
 
+### Nachprüfung und Fassung 3
+
+Die Nachprüfung steht im selben Bericht (Abschnitt „Nachprüfung“, Commit ce14b3c) und lautet „freigabefähig: nein“.
+Geschlossen sind die Befunde 4, 5, 7 und 8. Offen oder neu sind die folgenden, eingearbeitet als „Fassung 3“ am Punkt:
+
+| Befund | Schwere | Eingearbeitet in |
+|---|---|---|
+| 9 Funktion nur Service-Rolle, Cockpit ruft mit Admin-Token | hoch | E10 (Rechte wie `admin_cockpit_zahlen`: `ist_admin()`, REVOKE anon, GRANT authenticated) |
+| 1/10 Komma und zwei Substantive werden zur Namensfolge | mittel | E2 (nur Namenslisten: ≥ 2 Einträge zu 2–4 Wörtern, jeder Eintrag in `namen` der KI) |
+| 2/11 Ein Quelltext wird auf wechselndes Programm übertragen | mittel | E6 ((b) nur von einer Serienseite, auf die ≥ 2 Geschwister verweisen und kein anderes) |
+| 12 Obergrenze und Leer-Test von Liste und Funktion verschieden | niedrig | E10 (≤ heute + 2 Jahre, `= ''` in beiden, 7 Tage = heute + 6) |
+| 6/13 Meldetexte und Social-`kurzBeschreibung` behalten `**` | niedrig | E9 (Meldung entfernt `**`, Social ruft `ohneFett`, Schreibwege-Liste) |
+| 5 (Hinweis) E3 öffnet Vorjahrestexte nicht | – | E3 (Nachversuch auch für `beschreibung_vorjahr`) |
+
 ## Historie
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
@@ -324,3 +416,5 @@ U1–U7 treffen laut Bericht den Code, und die Zeitbudgets halten. Die acht Befu
 - 01.01.2027: Auftraggeber entscheidet F1 a, F2 ja, F3 ja (wie empfohlen).
 - 01.01.2027: Cursor-Prüfung des Plans „freigabefähig: nein“ (8 Befunde); Fassung 2 arbeitet alle ein (Abschnitt 7).
   F2 ist dabei enger gefasst als beschlossen, der Auftraggeber wird darauf hingewiesen.
+- 01.01.2027: Cursor-Nachprüfung „freigabefähig: nein“ (Befunde 9–13, 1/2 teilweise offen); Fassung 3 arbeitet sie ein
+  (Abschnitt 7, „Nachprüfung und Fassung 3“).

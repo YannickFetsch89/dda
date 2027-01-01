@@ -88,3 +88,68 @@ E9 schaltet `fett` für alle Event-Texte ein. Ein gespeicherter Scraper-Text, de
 - Die Kachel zählt mit `eventPoolLaden` nicht dieselben Termine wie „sichtbare künftige Termine“ und nicht den Ausblick. Laufende Ausstellungen liegen im Pool; Dauerangebote und die Bündelung sind unbenannt (Befund 3).
 
 freigabefähig: nein
+
+## Nachprüfung
+
+Geprüft am 01.01.2027 auf `claude/fork-scraper-6874a2`, Commit `ce14b3ca`, gegen die Befunde 1–8 oben und Fassung 2 des Plans (`docs/plan-beschreibungen-2027-01-01.md`, Abschnitt 7). Kein Code geändert. Tests, SQL, Pipeline und Datenbank habe ich nicht ausgeführt. Die Live-Zahlen des Plans habe ich nicht nachgezählt.
+
+**Ergebnis:** Befunde 3 (Zählregeln), 4, 5, 7 und 8 sind geschlossen. Befund 6 ist in der Liste geschlossen, der Speicherweg lässt Meldungen aus. Befunde 1 und 2 bleiben teilweise offen. Fassung 2 bringt zwei neue Befunde, davon einen hoch. freigabefähig: nein.
+
+### Die acht Befunde
+
+**Befund 1 ist nicht geschlossen.** Fassung 2 nimmt nur Folgen von mindestens zwei großgeschriebenen Wörtern aus, lässt den Satzanfang weg und setzt die 40-%-Grenze (Plan E2). Der Satz „Die Ausstellung zeigt Werke internationaler Künstler im Ehrenhof“ bleibt damit eine Übernahme von 9 Wörtern: „Die“ steht am Satzanfang, die übrigen großgeschriebenen Wörter stehen einzeln. Das trifft das Beispiel aus der ersten Prüfung.
+
+Wörtliche Sätze können trotzdem durchgehen. „Ein Komma trennt die Folge nicht“ war für „Nina Petri, Andreas Petri“ gedacht und gilt genauso für großgeschriebene Substantive. Der Satz „Die Schau zeigt Malerei, Skulptur und Fotografie im Erdgeschoss.“ hat 9 Wörter. „Malerei, Skulptur“ wird zur Namensfolge, „und“ unterbricht. Übrig bleiben 7 Wörter, die Grenze `MAX_UEBERNAHME = 7` lässt 7 zu (`pipeline/beschreibung_quellen.py:310`, `:379`). Der Namensanteil liegt unter 40 %. Ebenso wird „Öffentliche Führung“ oder „Große Ausstellung“ zur Namensfolge, obwohl das keine Namen sind. „Bald beginnt die Öffentliche Führung durch das Atelier.“ hat 8 Wörter, nach Abzug der zwei Namenswörter 6. Die heutige Prüfung schreibt alle Wörter klein (`:67–68`); die neue Regel steht nur im Plan.
+
+**Befund 2 ist für „Öffentliche Führung“ geschlossen, für wechselnde Programme nicht.** (a) verlangt dieselbe Seite nach `_seiten_pfad` (`pipeline/beschreibung_quellen.py:557–570`). Führungen zu verschiedenen Ausstellungen mit verschiedenen Seiten bleiben getrennt. (b) nimmt „Öffentliche Führung“ und die anderen Führungstitel in `_GENERISCHE_TITEL` auf; heute fehlen sie dort (`pipeline/reihen_zuordnen.py:35–39`). Ohne eigene Seite und mit diesem Titel wird nichts übertragen.
+
+Ein wiederkehrender Titel mit eigenem Inhalt bleibt übertragbar. „Jazzfrühschoppen“ hat mehr als ein Kernwort und steht nicht in der geplanten Generikliste. Hat nur ein Geschwister einen Quelltext, gibt es in der Gruppe eine einzige `beschreibung_quelle`, und (b) überträgt ihn auf die leeren Termine. (a) überträgt ebenso, wenn alle Termine dieselbe Serienseite haben. Die Regel „gibt es zwei verschiedene Texte, wird nichts übertragen“ greift erst, wenn schon zwei Texte da sind. Die Prüfliste vor dem Livegang bleibt eine Sichtprüfung, keine Regel im Übertragungsschritt.
+
+**Befund 3 ist in den Zählregeln geschlossen.** Die Zahlen kommen aus `admin_beschreibung_zahlen()`, nicht aus dem 60-Tage-Pool. Gezählt werden Zeilen mit `abgelehnt = false`, `datum ≥ heute` oder `datum_bis ≥ heute`, Datum in Europe/Berlin. Laufende Ausstellungen und Dauerangebote zählen mit. Die Liste filtert heute `datum ≤ bis` und `datum ≥ von` oder `datum_bis ≥ von`, ohne `abgelehnt` nur sichtbare Zeilen (`web/app/api/admin/events/route.ts:22–26`, `:36`). Der Klick setzt `von` auf heute und `bis` auf heute + 2 Jahre. Die Scraper holen höchstens 365 Tage (`config.py:84`, `:87–98`). Eine Zeile mit Beginn nach heute + 2 Jahre käme in der Funktion vor und in der Liste nicht; die heutigen Fenster erzeugen solche Zeilen nicht. „Ohne Text“ ist in der Funktion `btrim`, in der Liste `null` oder `''`. Der Plan lässt die SQL prüfen, dass reine Leerzeichen im Bestand nicht vorkommen. Zur Freigabe der Funktion siehe Befund 9.
+
+**Befund 4 ist geschlossen.** `robots_erlaubt` soll zusätzlich zu `urllib.robotparser` Regeln mit `*` und `$` prüfen; eine ablehnende Prüfung sperrt (`pipeline/beschreibung_quellen.py:85–99`). Die Tests nennen die Live-Fälle `?tx_foo=1`, `?cHash=abc` und `/newsdetail/…`. Der Prüfer muss Pfad und Abfrage gegen die Regel halten, sonst bleiben die beiden Sperr-Tests rot.
+
+**Befund 5 ist geschlossen.** F2 verlangt die Kennzeichnung `vorjahr`, beschränkt den Text auf Art, Thema, Zielgruppe, Ort und Charakter und verwirft Jahreszahl, Datum, Monats- und Wochentagsnamen sowie die genannten Vorjahreswörter. Der Nachversuch nach 30 Tagen steht in F2. Der Absatz E3 nennt weiter nur Termine ohne Text oder mit kurzem Text; ein Vorjahrestext ist weder leer noch kurz. Die Öffnung dieser Zeilen muss E3 mitlesen, sonst bleibt der Vorjahrestext stehen. Das ist eine Lücke zwischen zwei Absätzen, keine offene Inhaltsschranke. Fassung 2 ist enger als die Entscheidung „F2 ja“; der Plan weist den Auftraggeber darauf hin.
+
+**Befund 6 ist in der Liste geschlossen.** Social-Auswahl, JSON-LD-Rückfall, `themaPasst`, Längenwertung, `sprachtreffer`, `istStamm`, Symbolbild und die Python-Eingaben stehen in E9. `ohneFett` soll übrig gebliebene `**` entfernen. `_unsichtbare_entfernen` läuft zu Beginn von `events_speichern` über die Scraper-Events (`database/client.py:858–859`, `:639–640`). `beschreibung_quellen.py` schreibt direkt in die Tabelle (`pipeline/beschreibung_quellen.py:536`, `:782`) und behält die Sternchen. Die Redaktion schreibt über die Admin-Route, nicht über `client.py`. Freigegebene Meldungen ebenfalls nicht: `eventEinfuegen` legt die Zeile mit dem Meldetext an (`web/app/api/admin/meldungen/route.ts:140`, `:165`). Ein Meldetext mit `**` käme so in `events.beschreibung` und würde nach E9 auf der Eventseite fett. Der Wächter-Test sucht `.beschreibung` in `web/app`, `web/lib` und `web/components`. Die Erlaubnis für `kurzBeschreibung` trifft nur, wenn auch `web/lib/social/konfig.ts` die Sternchen entfernt; heute kürzt diese Funktion nur (`:9–15`).
+
+**Befund 7 ist geschlossen.** F1 vergleicht `ohne_fett(neu)` Zeichen für Zeichen mit dem alten Text, einschließlich Leerraum. Nach den Paaren darf kein `**` bleiben, erlaubt sind 1–8 Hervorhebungen. Python und TypeScript nutzen denselben Ausdruck und gemeinsame Testfälle. Bearbeitet werden nur Texte ohne `**` mit Quelltext oder Redaktionstext.
+
+**Befund 8 ist geschlossen.** „Neu“ heißt `erstellt_am ≥ lauf_start`. `lauf_start` setzt `main.py` schon für IndexNow (`main.py:253`). `status = neu` zählt nicht.
+
+### Neue Befunde
+
+### Hoch
+
+**9. E10: Die SQL-Funktion ist für das Cockpit so nicht aufrufbar.** Der Plan gibt `admin_beschreibung_zahlen()` nur der Service-Rolle frei. Das Cockpit ruft RPCs mit dem Token des Admins auf (`web/lib/admin/cockpit.ts:122`, `web/app/api/admin/cockpit/route.ts:6`, `web/lib/admin/sitzung.ts:18`). Die bestehende Funktion `admin_cockpit_zahlen` ist `SECURITY DEFINER`, prüft `ist_admin()` und hat `GRANT EXECUTE` für `authenticated` (`database/admin_cockpit_2026-11-23.sql:17–24`, `:38–39`). Nur `service_role` würde den Aufruf aus dem Cockpit abweisen. Der Plan nennt weder `REVOKE` noch die Prüfung `ist_admin()`. Ohne `REVOKE` vergibt Supabase `EXECUTE` an `anon` und `authenticated`; eine `SECURITY DEFINER`-Funktion ohne Admin-Prüfung wäre dann für diese Rollen offen.
+
+### Mittel
+
+**10. E2 lässt wörtliche Sätze mit Namensfolgen weiter zu.** Siehe Befund 1. Die 7-Wörter-Grenze und die 40-%-Grenze fangen den Satz aus der ersten Prüfung, nicht Sätze mit zwei großgeschriebenen Substantiven hintereinander oder mit Komma dazwischen.
+
+**11. E6 überträgt weiter bei wiederkehrenden Titeln mit wechselndem Inhalt.** Siehe Befund 2. „Öffentliche Führung“ ist abgedeckt. Ein Titel wie „Jazzfrühschoppen“ mit nur einem Quelltext in der Gruppe nicht.
+
+### Niedrig
+
+**12. E10: Liste und Funktion haben nicht dieselbe Obergrenze und nicht denselben Leer-Test.** Die Liste endet bei heute + 2 Jahre, die Funktion hat keine obere Datumsgrenze. Leer heißt in der Liste `''`, in der Funktion `btrim`. Beides trifft die heutigen Scraper-Fenster und den Bestand nur, solange keine fernere Zeile und kein Text nur aus Leerzeichen vorkommt.
+
+**13. E9: Meldetexte laufen nicht durch `database/client.py`.** Das Entfernen von `**` beim Speichern trifft Scraper-Events. Freigegebene Meldungen schreibt die Admin-Route direkt (`web/app/api/admin/meldungen/route.ts:165`).
+
+### Neue Risiken der Fassung 2
+
+Die eigene robots-Prüfung schließt die Wildcard-Lücke, wenn sie Pfad und Abfrage prüft und die drei Tests trägt. Die Kombination „eine der beiden Prüfungen dagegen“ ist streng genug: `urllib.robotparser` allein würde `?tx_` weiter erlauben.
+
+Das Entfernen von `**` in `client.py` trifft den Scraper-Weg und lässt die Schreibwege von `beschreibung_quellen.py` und der Event-Bearbeitung unberührt. F1 muss denselben Weg wie `beschreibung_quellen.py` nehmen; liefe F1 über `events_speichern`, fielen die neuen Sternchen wieder weg. Meldungen bleiben der offene Schreibweg (Befund 13).
+
+`beschreibung_vorjahr` trägt den Nachversuch, wenn E3 diese Zeilen öffnet. Fehlt die Spalte, darf Schritt 1 nicht vor der SQL von Schritt 0 live gehen. Der Plan legt Schritt 0 vor Schritt 1.
+
+Der Wächter-Test findet neue Rohtext-Stellen nur, soweit sie `.beschreibung` schreiben und nicht schon `ohneFett` oder `kurzBeschreibung` aufrufen. `kurzBeschreibung` in `web/lib/social/konfig.ts` muss dieselbe Sternchen-Regel bekommen wie `web/lib/beschreibung.ts`.
+
+### Antworten auf die Nachprüffragen
+
+- Nicht alle acht Befunde sind geschlossen. 4, 5, 7 und 8 sind geschlossen. 3 ist in der Zählung geschlossen, die Freigabe der Funktion nicht (Befund 9). 6 ist in der Liste geschlossen, Meldungen bleiben ein Schreibweg mit `**`. 1 und 2 bleiben teilweise offen.
+- Die E2-Regel verwirft den Satz aus der ersten Prüfung. Wörtliche Sätze mit „Malerei, Skulptur“ oder „Öffentliche Führung“ können die 7-Wörter-Grenze trotzdem bestehen.
+- E6 (a)/(b) hält „Öffentliche Führung“ getrennt. Wechselnde Programme mit eigenständigem Titel und nur einem Quelltext werden weiter übertragen.
+- Funktion und Eventliste zählen dieselben Zeilen, soweit Beginn und Laufzeit in den heutigen Fenstern liegen und kein Text nur aus Leerzeichen besteht. Das Cockpit kann die Funktion mit der geplanten Freigabe nur für die Service-Rolle nicht aufrufen.
+
+freigabefähig: nein
