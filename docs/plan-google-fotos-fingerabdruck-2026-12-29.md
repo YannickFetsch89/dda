@@ -706,3 +706,8 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
     (0 == False in Python).
   Probe mit der neuen Fassung wiederholt: unverändert 1.117 Bilder, höchstens 2.645 /media; 22 würden markiert
   (13 ohne Place-ID, 9 mit fehlender Kennung, jetzt namentlich).
+- 01.01.2027: Cursor-Nachprüfung S3 „ausführbar: ja“; N3-1 und N3-2 (niedrig) eingearbeitet: Schritt 1 lässt
+  `name_datum` immer leer (auch wenn das Ausgangsfoto eins hatte), damit ein Neustart einen abgebrochenen Schritt 2
+  sicher erkennt; Tabellentest für `bild_laden_status` (200, leere 200, 400/403/404/410, 401, 5xx, 429 mit drei
+  Versuchen, Netzfehler) und Probe-Test prüft die Namensliste. Ausführung: erst `--nur` mit 2–3 Slugs, dann alle;
+  steht danach „unverändert (Google gerade nicht erreichbar)“ im Bericht, erneut starten, bis der Zähler fehlt.

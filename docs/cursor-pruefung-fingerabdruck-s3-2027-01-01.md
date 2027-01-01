@@ -174,3 +174,136 @@ Vorschlag: die drei Fälle ergänzen, sobald S3-1 und S3-2 entschieden sind.
 S3-1 und S3-2 sind mittel. Deshalb den Schreiblauf so nicht starten.
 
 ausführbar: **nein**
+
+---
+
+## Nachprüfung
+
+Grundlage: dieser Bericht (S3-1–S3-4), Plan-Historie 01.01.2027 „Cursor-Prüfung S3 … eingearbeitet“,
+Commit `d85e39a` auf `claude/fork-orte-guide-935048` (Eltern `7bd3a83`). Diff ohne diesen Bericht:
+`foto_abdruck.py`, `google_fotos_abdruck_nachtrag.py`, `tests/test_google_fotos_abdruck_nachtrag.py`,
+Plan, Handoff. Kein Anwendungscode geändert. S3 selbst nicht geschrieben.
+
+Tests: `python -m unittest discover -s tests` → **1642 ok** (vorher 1635). Die Nachtrags-Datei hat
+25 Fälle, darunter die neuen zu Schalter, Schritt-2-Neustart und Ladefehlern.
+
+Die Probe habe ich am 01.01.2027 mit `d85e39a` erneut laufen lassen (nur Fotolisten, kein `/media`,
+nichts geschrieben). Zusätzlich den Live-Bestand der 1.117 offenen Bilder gelesen: keines hat
+`name_datum`, keines hat schon einen Abdruck ohne `name_datum`.
+
+### S3-1 bis S3-4
+
+**S3-1 · mittel · eingearbeitet.** `bild_laden_status` (`foto_abdruck.py` Z. 221–245) gibt endgültig
+nur bei 400/403/404/410. Netzfehler, 5xx, 401, 429 nach drei Versuchen und leere 200-Antwort sind
+vorübergehend. S3 ruft nur noch diesen Lader (`nachtrag.py` Z. 238–250) und wirft dann
+`Voruebergehend`. Tests: 503 am alten Foto, am neuen Foto und am Vergleichskandidaten lässt das Bild
+ohne Patch; 404 am alten Foto markiert weiter „lädt nicht mehr“. Nachgestellt: dieselbe Grenze an
+den genannten Codes, und `bild_laden` gibt weiter nur Bytes oder `None` (503/`None`, 404/`None`,
+200 mit Inhalt die Bytes). Übrige Aufrufer gehen über `eintrag_laden` → `bild_laden`; sie sehen
+denselben `None` wie vor dem Commit.
+
+**S3-2 · mittel · eingearbeitet für den heutigen Bestand.** `bilder_offen` nimmt ein Bild mit
+gültigem Abdruck wieder auf, wenn `schritt2_offen` gilt: Kennung da, `name_datum` leer, keine
+Markierung für genau dieses Foto (Z. 90–114). Der Nachholweg in `bild_bearbeiten` (Z. 270–274)
+sucht die Kennung (`i is not False and i is not None`, Index 0 bleibt Treffer) und schreibt über
+`google_foto_namenswechsel` den neuen Namen, Abdruck bleibt, kein `/media`. Test: zweites PATCH
+scheitert, erster Start lässt den alten Namen mit Kennung und Abdruck stehen, zweiter Start holt
+den Namen ohne Bildabruf, dritter Start schreibt nichts.
+
+Heute haben alle 1.117 offenen Bilder leeres `name_datum`. Schritt 1 übernimmt dieses leere Datum
+(`google_foto_abdruck_nachtrag`), der Neustart erkennt den offenen Schritt 2. Rest siehe N3-1.
+
+**S3-3 · niedrig · eingearbeitet.** Die Probe listet 22 Namen: 13 ohne Place-ID und 9 mit fehlender
+Kennung, Grund „je nach Laden“.
+
+**S3-4 · niedrig · eingearbeitet.** Tests für `main` (ohne Variable nur Probe, Schreiben ohne
+Dienst-Schlüssel bricht ab, Grenze höchstens 6.000), Abbruch nach Schritt 1 mit Neustart, und
+vorübergehend gegen endgültig am alten und neuen Foto sowie am Kandidaten.
+
+### Zu den vier Schwerpunkten
+
+**1. Grenze endgültig / vorübergehend, `bild_laden` für die übrigen Aufrufer.**
+Endgültig sind dieselben Codes, mit denen `/ort-foto` eine Bildadresse verwirft (Route Z. 165–166)
+und mit denen der alte Lader schon nicht warnte. Alles andere bleibt vorübergehend, inklusive
+leerer 200 und 401. `bild_laden` ist die Hülle um das erste Rückgabefeld; die Schleife, die
+429-Pausen und der Rückgabewert `bytes | None` sind dieselben wie in `7bd3a83`. `eintrag_laden`
+wirft weiter `AbdruckFehler("Foto lädt nicht")` bei jedem `None`. S2-Werkzeuge (Auswahl, Nachwahl,
+Spielplatz-Pflege, Weihnachtsmärkte, Places) rufen `eintrag_laden`, nicht den Status-Lader.
+
+**2. `Voruebergehend`: Markierung, Teil-Schreiben, Abbruch.**
+Ein vorübergehender Fehler am betroffenen Bild setzt keine Markierung und schreibt dieses Bild
+nicht. `ausfuehren` fängt `Voruebergehend` je Rolle, zählt „unverändert (Google gerade nicht
+erreichbar)“ und geht zur nächsten Rolle (Z. 406–409). Der Lauf endet nicht; der Exit-Code bleibt 0,
+solange Grenze und Fotolisten in Ordnung sind. Nachgestellt: Ort mit Titel und Zweitbild, Zweitbild
+503 → ein Patch nur für den Titel, Zweitbild unverändert ohne Markierung, Code 0. Zwei Orte, erster
+503 → zweiter Ort wird trotzdem geschrieben. Das fertige Bild derselben Rolle bleibt ganz; der
+nächste Start nimmt nur die liegengebliebenen Rollen.
+
+**3. `schritt2_offen`, Nachholweg, Sitemap.**
+Regulär markierte Bilder aus `google_foto_abdruck_nachtrag` haben oft Abdruck, Kennung und leeres
+`name_datum`. `schritt2_offen` schließt sie aus, sobald die Markierung denselben Namen trägt oder
+keinen Namen hat (Z. 112–114; Test `test_schritt2_offen`). Von S2 geschriebene Bilder haben Abdruck
+und `name_datum`; `test_schon_mit_abdruck_wird_uebersprungen` und der Live-Bestand (0 mit Abdruck
+ohne Datum) passen dazu. Der Nachholweg greift nur, wenn schon ein gültiger Abdruck da ist – also
+nach Schritt 1 oder bei einem sonst offenen Rest. Frisch gefundene Fotos ohne Abdruck laufen weiter
+den normalen Weg.
+
+Sitemap: nach Schritt 1 tragen beide Seiten die Kennung. `google_foto_namenswechsel` behält die
+Kennung und setzt den neuen Namen. `google_foto_gleich` wertet bei Kennung auf beiden Seiten nur
+Kennung sowie `autor`/`autor_url` (`database/sitemap_lastmod_fotos_2027-01-01.sql` Z. 35–38). Gleicher
+Urheber → gleich, `lastmod` bleibt. Weicht der frische Urhebertext ab, zählt das wie jede andere
+sichtbare Nachweisänderung.
+
+**4. Tests und was für den Schreiblauf noch fehlt.**
+Die neuen Tests decken S3-4 und den Index-0-Fall im Neustart (ein Foto, Kennung an Stelle 0). Für
+den Schreiblauf fehlen keine sperrenden Tests. Übrig: N3-1 und N3-2, beide niedrig. Unverändert
+vor dem 11.01.: S4 live oder `GOOGLE_FOTOS_ERNEUERN` auf 0. Ausführung wie Handoff: erst
+`--nur` mit 2–3 Slugs, dann alle; nach einem Lauf mit Zähler „unverändert (Google gerade nicht
+erreichbar)“ erneut starten, bis der Zähler fehlt.
+
+Probe 01.01.2027, wiederholt: 777 Orte, 1.117 Bilder, 764 Fotolisten, 0 `/media`, nichts
+geschrieben. 645 Kennung in der Liste, 9 Kennung fehlt, 107 Fotograf und Maße, 343 Bildvergleich,
+13 ohne Place-ID. Höchstens **2.645** `/media`. Die Historie stimmt.
+
+### Neue Befunde
+
+### N3-1 · niedrig · `schritt2_offen` Z. 114, Schritt 1 Z. 316–318 · Offener Schritt 2 nur bei leerem `name_datum`
+
+Schritt 1 übernimmt ein vorhandenes `name_datum` des alten Eintrags. `schritt2_offen` verlangt
+leeres Datum. Nachgestellt mit `name_datum` `2026-12-01`: nach gescheitertem Schritt 2 bleibt der
+alte Name mit Kennung, Abdruck und dem alten Datum; `schritt2_offen` ist falsch, `bilder_offen`
+leer, der Neustart schreibt nichts. Der alte, oft schon abgelaufene Name bleibt, bis S4 ihn über
+die Kennung erneuert.
+
+Heute betrifft das 0 von 1.117 offenen Bildern (alle ohne `name_datum`). Für diesen Schreiblauf
+greift der Nachholweg.
+
+Vorschlag: offenen Schritt 2 anders erkennen, etwa gespeicherter Name noch der alte und Kennung
+schon da, oder Schritt 1 mit leerem `name_datum` schreiben. Mit Test, dessen Ausgangsfoto ein
+Datum trägt.
+
+### N3-2 · niedrig · Tests · HTTP-Grenze des Laders und Probe-Namen
+
+Kein Einheitstest für `bild_laden_status` (400/403/404/410 gegen 5xx, 429, Netz, leere 200). Die
+Nachtrags-Tests mocken nur 503 und 404. Die Probe-Namen der 9 mit fehlender Kennung stehen im
+Laufbericht, der Probe-Test prüft nur den Zähler.
+
+Vorschlag: kurze Tabelle am Lader; optional `n.markiert` in `test_probe_ohne_bildabrufe_und_ohne_schreiben`.
+
+### Was trägt
+
+- Grenze 400/403/404/410 gegen vorübergehend; S3 markiert bei Netz, 5xx und 429 nicht mehr.
+- `bild_laden` und `eintrag_laden` für die übrigen Schreiber unverändert.
+- Vorübergehender Fehler lässt das betroffene Bild liegen; andere Rollen und folgende Orte laufen weiter.
+- Abgebrochener Schritt 2 ist im heutigen Bestand (leeres `name_datum`) beim Neustart offen und
+  holt den Namen ohne `/media`; Index 0 der Kennung zählt.
+- Markierte Bilder und S2-Bilder mit `name_datum` gelten nicht als Schritt-2-offen.
+- Nachholschritt: beide Seiten mit Kennung, Sitemap wertet gleichen Urheber als gleich.
+- Probe-Zahlen, 2.645 `/media` und die 22 Namen bestätigt.
+
+N3-1 und N3-2 sind niedrig. Offene Punkte hoch oder mittel: keine.
+
+Vor dem 11.01. S4 live oder `GOOGLE_FOTOS_ERNEUERN` auf 0. Sitemap-SQL aus der ersten Prüfung
+bleibt Voraussetzung, falls noch nicht ausgeführt.
+
+ausführbar: **ja**

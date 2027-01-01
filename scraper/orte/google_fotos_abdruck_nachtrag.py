@@ -312,10 +312,11 @@ class Nachtrag:
             eintrag = google_foto_eintrag(heute[wahl]["roh"], bild, heute=self.heute)
             zwischen = None
             if zweischritt(rolle, alt, eintrag):
-                # Schritt 1: dasselbe Foto mit Kennung und Abdruck, aber noch unter dem alten Namen (und dessen Datum)
+                # Schritt 1: dasselbe Foto mit Kennung und Abdruck, aber noch unter dem alten Namen. name_datum bleibt
+                # immer leer – daran erkennt ein Neustart einen abgebrochenen Schritt 2 (schritt2_offen, Cursor N3-1)
                 zwischen = google_foto_abdruck_nachtrag(
                     {**{k: eintrag[k] for k in ("kennung", "breite", "hoehe", "autor", "autor_url")},
-                     "name": alt["name"], "name_datum": alt.get("name_datum")}, bild)
+                     "name": alt["name"], "name_datum": None}, bild)
             return eintrag, None, wie, zwischen
         # Kennung fehlt in der Liste: lädt der alte Name noch, bleibt das Bild (Übergangsfrist) und bekommt den Abdruck
         alt_bild = self.laden(alt["name"], "altes Foto")

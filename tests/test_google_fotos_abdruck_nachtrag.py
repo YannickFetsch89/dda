@@ -317,6 +317,9 @@ class LaufTest(unittest.TestCase):
         self.assertEqual(e["ohne Kennung: Fotograf und Maße eindeutig (Treffer erst im Schreiblauf)"], 1)
         self.assertEqual(e["ohne Kennung: Bildvergleich nötig (Treffer erst im Schreiblauf)"], 1)
         self.assertEqual(e["Orte ohne Place-ID"], 1)
+        # namentlich: ohne Place-ID und fehlende Kennung (Cursor S3-3, N3-2)
+        self.assertEqual(sorted(n.markiert), ["Ort 2 (titel): Kennung fehlt in der Liste – Grund je nach Laden",
+                                              "Ort 5 (titel): keine Place-ID"])
 
 
 class NachbesserungTest(unittest.TestCase):
@@ -339,7 +342,8 @@ class NachbesserungTest(unittest.TestCase):
         self.assertFalse(na.schritt2_offen("titel", {**g, "abdruck": None}, {}))
 
     def test_schritt2_scheitert_neustart_holt_ihn_nach(self):
-        w = Welt([ort("1", {"google_foto": gespeichert("alt")})],
+        # Ausgangsfoto mit altem name_datum: Schritt 1 lässt es trotzdem leer (Cursor N3-1)
+        w = Welt([ort("1", {"google_foto": gespeichert("alt", name_datum="2026-11-01")})],
                  {PID: [roh("neu", "KENNUNGaaa1")]}, {f"places/{PID}/photos/neu": BILD_A})
         w.patch_scheitert = {2}
         n, _ = lauf(w)
@@ -426,6 +430,55 @@ class NachbesserungTest(unittest.TestCase):
             self.assertEqual(aufrufe[-1][4], 6000)
         finally:
             na.Nachtrag = echt
+
+
+class LaderTest(unittest.TestCase):
+    """bild_laden_status: nur 400/403/404/410 sind endgültig (Cursor S3-1, N3-2)."""
+
+    def setUp(self):
+        warten = unittest.mock.patch.object(fa.time, "sleep", lambda _s: None)
+        warten.start()
+        self.addCleanup(warten.stop)
+
+    def laden(self, antwort):
+        aufrufe = []
+
+        def handler(req):
+            aufrufe.append(req)
+            if isinstance(antwort, Exception):
+                raise antwort
+            return antwort(len(aufrufe)) if callable(antwort) else antwort
+
+        c = httpx.Client(transport=httpx.MockTransport(handler))
+        return fa.bild_laden_status(c, "g", "places/x/photos/y"), len(aufrufe)
+
+    def test_tabelle(self):
+        faelle = [
+            (httpx.Response(200, content=b"bild"), (b"bild", True), 1),
+            (httpx.Response(200, content=b""), (None, False), 1),        # leere Antwort: vorübergehend
+            (httpx.Response(400), (None, True), 1),
+            (httpx.Response(403), (None, True), 1),
+            (httpx.Response(404), (None, True), 1),
+            (httpx.Response(410), (None, True), 1),
+            (httpx.Response(401), (None, False), 1),
+            (httpx.Response(500), (None, False), 1),
+            (httpx.Response(503), (None, False), 1),
+            (httpx.Response(429), (None, False), 3),                     # drei Versuche, dann vorübergehend
+            (httpx.ConnectError("weg"), (None, False), 1),
+            (httpx.ReadTimeout("langsam"), (None, False), 1),
+        ]
+        for antwort, erwartet, versuche in faelle:
+            with self.subTest(antwort=getattr(antwort, "status_code", type(antwort).__name__)):
+                self.assertEqual(self.laden(antwort), (erwartet, versuche))
+
+    def test_429_dann_bild(self):
+        self.assertEqual(self.laden(lambda n: httpx.Response(429) if n < 3 else httpx.Response(200, content=b"b")), ((b"b", True), 3))
+
+    def test_bild_laden_bleibt_gleich(self):
+        c = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404)))
+        self.assertIsNone(fa.bild_laden(c, "g", "places/x/photos/y"))
+        c = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=b"b")))
+        self.assertEqual(fa.bild_laden(c, "g", "places/x/photos/y"), b"b")
 
 
 if __name__ == "__main__":

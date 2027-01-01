@@ -164,7 +164,8 @@ Stand 09.12.2026:
   9 Kennung fehlt, 13 ohne Place-ID; höchstens 2.645 /media. Ausführung lokal mit `GOOGLE_FOTOS_ERNEUERN=1` in der
   Umgebung, erst `--nur <2–3 Slugs> --schreiben`, dann alle. Vor dem 11.01. (alter Job) S4 live oder Variable auf 0.
   Cursor S3 „ausführbar: nein“ → S3-1–S3-4 eingearbeitet (vorübergehende Ladefehler markieren nicht, abgebrochener
-  Schritt 2 wird beim Neustart ohne Bildabruf nachgeholt, Probe nennt fehlende Kennungen, Tests); Nachprüfung steht aus.
+  Schritt 2 wird beim Neustart ohne Bildabruf nachgeholt, Probe nennt fehlende Kennungen, Tests); Nachprüfung
+  „ausführbar: ja“, N3-1/N3-2 eingearbeitet. Schreiblauf nach Freigabe.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der
