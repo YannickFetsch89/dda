@@ -149,7 +149,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    nicht in Tageslisten/Empfehlungen, aber auf Kategorieseiten, in der Suche, Orts- und Eventseite. Schritt 5 SQL
    `database/dauerangebote_aufraeumen_2027-01-01.sql` (16 Touren, 365 Kopien → 301, KIT „Geschlossen“ gone, einmalige
    00:00 → null) ausgeführt 01.01. (5× ok), live geprüft. D7 (Block „Jederzeit machbar“ auf Kategorieseiten, vorher
-   von max 80 abgeschnitten, Cursor „pushfähig: ja“) live 01.01. (1e3bd80, Deploy 53134304615). Offen: Schritt 6 Logzeilen „Dauerangebot erkannt/verlängert“ im Lauf ansehen
+   von max 80 abgeschnitten, Cursor „pushfähig: ja“) live 01.01. (1e3bd80, Deploy 53134304615), Website abgenommen 01.01. Offen: Schritt 6 Logzeilen „Dauerangebot erkannt/verlängert“ im Lauf ansehen
    (Oberkassel, Gerresheim, „Immer der Düssel nach“ sollten erkannt werden); Schritt 7 Abnahme.
    **29.12. Häuser-Plan 2 Schritte 1–3 + Reihen-Bereinigung live** (Push d7eeb91, Deploy 52545251954 success).
    Lauf 31.12. ausgewertet (Plan D9): alle 8 Hausausstellungen da; Schritt 5 SQL
@@ -159,7 +159,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    „Eröffnet bald“ bis Tag 60, `web/lib/spielstaetten.programmTeilen`) live 01.01.2027 (df23acf, mit D12: Apollo-Spielzeiten
    ausgenommen). D13 (Ortsseite: oben „Ausstellungen“ mit Pille „Läuft gerade“/„Eröffnet bald“, darunter „Nächste
    Events“) live 01.01.2027 (aa28357, Deploy 53127032921 success; Cursor „pushfähig: ja“, Orange #b45309, schmale Pillen
-   unter 360 px). Offen: Schritt 6 Abnahme; im nächsten Scraper-Lauf Logzeile „Kategorie bleibt kultur (Ausstellung
+   unter 360 px). Schritt 6 abgenommen 01.01. Offen: im nächsten Scraper-Lauf Logzeile „Kategorie bleibt kultur (Ausstellung
    eines Hauses)“ ansehen. Schritt 4:
    `database/ausstellungen_von_hand_2026-12-23.sql` (OSLM 4, LVR Entgrenzungen) ausgeführt 29.12. (5× ok), live geprüft.
    Wiedervorlage LVR „Entgrenzungen“ (Ende offen, datum_bis 31.12.2027): Ende Juni 2027.
