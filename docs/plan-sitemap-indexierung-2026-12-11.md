@@ -914,7 +914,7 @@ Plan, committe nichts.
 Du prüfst Code, ändere nichts. Projekt DiesDasDüsseldorf, Worktree
 C:\Claude_DDD\.claude\worktrees\sitemap-indexierung-5db25a. Antworte auf Deutsch. Lies CLAUDE.md und im Plan
 docs/plan-sitemap-indexierung-2026-12-11.md E6, E10, Schritt 7 und die Historie vom 01.01.2027. Zu prüfen ist der
-letzte Commit (git show HEAD -- web/): alte Sitemap web/lib/sitemap-alt.ts und Schalter SITEMAP_AUFGETEILT entfernt,
+Commit e06740fd (git show e06740fd -- web/): alte Sitemap web/lib/sitemap-alt.ts und Schalter SITEMAP_AUFGETEILT entfernt,
 web/app/sitemap.xml/route.ts, web/app/sitemaps/[datei]/route.ts, web/lib/sitemap.ts, web/lib/sitemap-gruppen.ts,
 web/lib/schalter.ts, Tests web/tests/sitemap.test.ts und web/tests/ganztaegig-ausstellungen.test.ts.
 
