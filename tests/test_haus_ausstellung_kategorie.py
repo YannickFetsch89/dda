@@ -25,6 +25,7 @@ class Erkennen(unittest.TestCase):
             "eintägig": {"datum_bis": "2027-01-10"},
             "ohne Ende": {"datum_bis": None},
             "andere Kategorie": {"kategorie": "musik"},
+            "Spielzeit Apollo": {"quelle_name": "Roncalli's Apollo Varieté", "titel": "Camden Chaos"},
         }
         for name, mehr in faelle.items():
             with self.subTest(name):
@@ -58,6 +59,11 @@ class Kategorisieren(unittest.TestCase):
 
     def test_sammelquelle_wird_korrigiert(self):
         update, _ = self.lauf({**WACHHAUS, "quelle_name": "VisitDüsseldorf", "quelle_url": None})
+        self.assertEqual(update["kategorie"], "musik")
+
+    def test_spielzeit_wird_korrigiert(self):
+        update, _ = self.lauf({**WACHHAUS, "titel": "Camden Chaos", "quelle_name": "Roncalli's Apollo Varieté",
+                               "quelle_url": "https://www.apollo-variete.com/programm/camden-chaos"})
         self.assertEqual(update["kategorie"], "musik")
 
     def test_termin_des_hauses_wird_korrigiert(self):

@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 
 from database.client import get_supabase_client
 from pipeline.gebiet import REISE_QUELLEN
+from pipeline.deduplication import SPIELZEIT_HAEUSER
 from pipeline.quellen_rang import HAUS, quellen_rang
 
 load_dotenv()
@@ -194,6 +195,8 @@ def ist_haus_ausstellung(event: dict) -> bool:
 
     Ihre Kategorie stellt die KI nicht um (Plan Ausstellungen Häuser 2, D10): Bei „Wachhaus #24: Lillith
     Sachsenhauser“ (Insel Hombroich) hielt sie den Namen ohne Beschreibung für eine Musikerin und stellte auf musik.
+    Nicht für Spielzeiten (SPIELZEIT_HAEUSER, z.B. Apollo Varieté): Der Scraper legt sie als kultur an, die KI ordnet die
+    Show richtig ein („Camden Chaos“ → musik, „Club Tropicana“ → nightlife; Cursor-Prüfung D10, Befund mittel).
     """
     bis, von = event.get("datum_bis"), event.get("datum")
     return (
@@ -201,6 +204,7 @@ def ist_haus_ausstellung(event: dict) -> bool:
         and bool(bis) and bool(von) and str(bis)[:10] > str(von)[:10]
         and not event.get("uhrzeit")
         and quellen_rang(event) == HAUS
+        and (event.get("quelle_name") or "").strip() not in SPIELZEIT_HAEUSER
     )
 
 
