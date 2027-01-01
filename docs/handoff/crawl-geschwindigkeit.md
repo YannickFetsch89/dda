@@ -48,8 +48,8 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
    (Zeitüberschreitungen je Start gegen 39 am 29.12.), danach Abnahme; Vorschlag A5 (Listen-/Kategorieseiten werfen
    statt Beispieldaten) und `quelle_name`-Index für den Scraper weiter offen.
    Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
-4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
-   nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.
+4. **Seltener Abruf** (LV1): entschieden 01.01.2027 – 150 ms gelten als Serverzeit auf bestehender Verbindung; damit
+   erfüllt (Server ≈ 20–260 ms, Median ≈ 100 ms). Kein weiterer Bau.
 5. **Search Console:** URL-Prüfung „Live-Test“ einer Guide-Seite (Karte gesperrt, Seite trotzdem vollständig).
 6. **Platz auf dem Server:** freien Platz nur in der Timme-Oberfläche (laut Auftraggeber ≈ 20 GB am 29.12.); `df` und
    `stat -f` liefern auf dem Server nichts. Aufräumen ist seit Etappe A2 live.

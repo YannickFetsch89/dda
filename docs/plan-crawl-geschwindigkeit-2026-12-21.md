@@ -3159,3 +3159,8 @@ nummeriert (AM1, …) mit Schwere (hoch/mittel/niedrig), Fundstelle, Begründung
   **Magazin-Korrektur:** ein veröffentlichter Beitrag ändert sich nur mit öffentlich sichtbarem Korrekturhinweis.
   Auftraggeber: „Probe weglassen“ – sie wird bei der nächsten echten Korrektur nachgeholt (andere Event-Seite bleibt
   `HIT`/`STALE`, neuer Verweis spätestens ≈ 10 min nach dem ersten Abruf).
+- **01.01.2027 – Entscheidung 150-ms-Ziel (LV1)** (Auftraggeber: „150 ms als Serverzeit werten, so machen wir es“): Das
+  Ziel „TTFB ≤ 150 ms“ aus Abschnitt 7 gilt als **Serverzeit auf bestehender Verbindung** (TLS fertig bis erstes Byte,
+  ohne Verbindungsaufbau). Damit erfüllt: `HIT` 78–132 ms; seltener Abruf Median ≈ 100–150 ms (einzelne Spitzen bis
+  ≈ 260–326 ms). Kein weiterer Bau dafür; schneller würde es erst durch Vorwärmen (Etappe C) oder einen längeren
+  Proxy-Merker.

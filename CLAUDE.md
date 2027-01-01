@@ -341,8 +341,8 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   „datum ≥ heute oder datum_bis ≥ heute“ – jede Seite las die ganze Vergangenheit. Index `events_datum_bis_idx`
   (SQL ausgeführt) und Pool/`kommendeJeOrt` geteilt in laufend + kommend (Schalter `POOL_GETEILT` in `web/lib/daten.ts`,
   Cursor „pushfähig: ja“): ≈ 55 ms je Seite statt bis 1,1 s. Abnahme nach einigen Tagen Diagnose.
-  Offen: Admin-Teil der Abnahme, Neustart-Probe, erster Aufräumlauf im Website-Log, seltener Abruf (Server ≈ 100 ms
-  Median, Entscheidung zum Ziel 150 ms offen), Etappen B und C (Handoff).
+  01.01.: Admin-Teil der Abnahme bestanden (Magazin-Probe bei der nächsten echten Korrektur), Aufräumen läuft, Ziel
+  150 ms gilt als Serverzeit (erfüllt). Offen: Neustart-Probe (beim nächsten Neustart ohne Deploy), Etappen B und C.
 - **19.12.: Highlights im Ausblick live, Schalter `HIGHLIGHTS_AKTIV` an** (Plan `docs/plan-ausblick-highlights-2026-12-18.md`,
   Handoff `docs/handoff/ausblick-highlights.md`, Cursor `docs/cursor-pruefung-ausblick-highlights-2026-12-19.md`
   „pushfähig: ja“): SQL, Nachlauf Bekanntheit, Frankreichfest-SQL erledigt, Sätze der Datenschutzerklärung vom Anwalt
