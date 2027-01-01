@@ -143,6 +143,10 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
+   **01.01.2027 /entdecken sortiert nach Datum** (Auftraggeber, vorher fest „Beliebt“): `nachZeitAb` in
+   `web/lib/ableitungen.ts` (laufende ab Zeitraumbeginn, Dauerangebote am Ende), Cursor „pushfähig: ja“, live abe5fc7
+   (Deploy 53138602176), live geprüft. Nebenbefund offen: Dublette „Flingern kulinarisch – Die Food Tour“
+   (VisitDüsseldorf) / „XFood Tour – Flingern kulinarisch | Adventure World Tours“ (PRINZ), täglich 15:00.
    **01.01.2027 Dauerangebote Schritte 1–3 live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, aa28357, Cursor
    „pushfähig: ja“): Rausgegangen „00:00“ = keine Uhrzeit (außer Musik/Nightlife), jederzeit machbare Touren als eine
    Dauerzeile („jederzeit“, Ende offen, +14 Tage je Sichtung; `pipeline/dauerangebote.py`, `database/client._dauerangebot_speichern`),
