@@ -181,7 +181,7 @@ describe("lastmod (E8, Schritt 4)", () => {
     // weihnachtsmarkt vergleicht der Trigger eigens ohne ihren score (ohne_score); dauerhaft_geschlossen nimmt den Ort
     // ganz aus der Sitemap (lib/clubs.ts istGeschlossen), sein lastmod zählt dort nicht (23.12.2026)
     // google_foto und bild_zweit vergleicht er eigens über das sichtbare Foto (google_foto_gleich, bild_zweit_gleich)
-    const ausgenommen = new Set(["vorab_score", "club_score", "google_primaertyp", "spielplatz", "weihnachtsmarkt", "dauerhaft_geschlossen", "google_foto", "bild_zweit"]);
+    const ausgenommen = new Set(["vorab_score", "club_score", "google_primaertyp", "spielplatz", "weihnachtsmarkt", "dauerhaft_geschlossen", "google_foto", "bild_zweit", "foto_neu_waehlen"]);
     expect(EXTRAS_FELDER.filter((k) => !ausgenommen.has(k) && !extras.includes(k))).toEqual([]);
     expect(sql).toMatch(/ohne_score\(n -> 'extras' -> 'spielplatz'\)/);
     expect(sql).toMatch(/ohne_score\(n -> 'extras' -> 'weihnachtsmarkt'\)/);

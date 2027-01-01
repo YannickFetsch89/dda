@@ -1,6 +1,7 @@
 // Admin-Bereich – Orte (Plan Admin-Dashboard 4.7, Stufe 3a): Filter, Stammdaten-Eingaben, Texte, Seitenpfad.
 // Reine Funktionen, getestet in web/tests/admin-orte.test.ts. Schreiben: Stammdaten per UPDATE (Policy
 // orte_admin_aendern), alles mit Weiterleitung oder extras über die Funktionen in database/admin_orte_2026-11-23.sql.
+import { markierungGilt, sichtbarBisCa, type MarkierungArt } from "@/lib/foto-markierung";
 import { guideZiel, type OrtKopf } from "../pfad-pruefung";
 import { BEZIRKE } from "../stadtteile";
 import type { OrtTyp } from "../typen";
@@ -256,13 +257,17 @@ export const OHNE_TEXT_FILTER =
  * Markierungen des Foto-Erneuerungs-Jobs (scraper/orte/google_fotos_erneuern.py, extras.foto_neu_waehlen): Er setzt sie,
  * wenn er ein gewähltes Google-Foto in Googles heutiger Liste nicht sicher wiederfindet – das Bild bleibt dann, bis sein
  * Name abläuft. Eine Markierung gilt nur, solange das markierte Foto noch das gespeicherte ist (Feld `name`); nach einer
- * Neuwahl ist sie erledigt, und der nächste Lauf entfernt sie.
+ * Neuwahl ist sie erledigt, und der nächste Lauf entfernt sie. Art des Grunds nach der festen Tabelle
+ * (lib/foto-markierung.ts, Plan Fingerabdruck Abschnitt 3): bei „lädt nicht mehr“ ist das Bild auf der Website weg (S5).
  */
 export type FotoRolle = "titel" | "zweit";
 export interface FotoMarkierung {
   rolle: FotoRolle;
   datum: string | null;
   grund: string;
+  art: MarkierungArt;
+  /** „noch sichtbar bis ca.“ (Schätzung), null bei „lädt nicht mehr“ oder ohne Datum */
+  sichtbar_bis: string | null;
 }
 
 export const FOTO_ROLLE_TEXT: Record<FotoRolle, string> = { titel: "Titelbild", zweit: "Essens-/Getränkebild" };
@@ -285,17 +290,12 @@ export function fotoMarkierungen(z: {
   for (const rolle of ["titel", "zweit"] as const) {
     const e = m[rolle];
     if (!e || typeof e !== "object") continue;
-    const { name, datum, grund } = e as Record<string, unknown>;
-    const gilt = aktuell[rolle] !== null && (typeof name !== "string" || name === aktuell[rolle]);
-    if (!gilt) {
+    const g = markierungGilt(m, rolle, aktuell[rolle]);
+    if (!g) {
       erledigt++;
       continue;
     }
-    offen.push({
-      rolle,
-      datum: typeof datum === "string" && /^\d{4}-\d{2}-\d{2}$/.test(datum) ? datum : null,
-      grund: typeof grund === "string" && grund.trim() ? grund.trim().slice(0, 200) : "ohne Angabe",
-    });
+    offen.push({ rolle, datum: g.datum, grund: g.grund, art: g.art, sichtbar_bis: sichtbarBisCa(g.art, g.datum) });
   }
   return { offen, erledigt };
 }

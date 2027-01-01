@@ -30,7 +30,8 @@ import { tagLang } from "@/lib/datum";
 import { sterne, zahl } from "@/lib/guide-filter";
 import { brotkrumenJsonLd } from "@/lib/kneipen-json-ld";
 import { jsonLdText } from "@/lib/json-ld";
-import { ortBildAutorUrl, ortBildFokus, ortBildUrl, sichereUrl, slugDekodieren } from "@/lib/orte";
+import { GoogleOriginal } from "@/components/google-original";
+import { ortBildAutorUrl, ortBildFokus, ortBildUrl, ortGoogleFotoLink, sichereUrl, slugDekodieren } from "@/lib/orte";
 import type { DddOrt } from "@/lib/typen";
 
 const BASIS = "/guides/clubs";
@@ -184,6 +185,7 @@ export default async function ClubDetail(props: Props) {
             <span className="gd-detail__credit">
               Foto:{" "}
               {autorUrl ? <a href={autorUrl} target="_blank" rel="noopener noreferrer">{ort.bild_attribution}</a> : ort.bild_attribution}
+            <GoogleOriginal link={ortGoogleFotoLink(ort)} />
             </span>
           )}
         </div>

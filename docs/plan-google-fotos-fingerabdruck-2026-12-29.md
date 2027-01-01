@@ -629,3 +629,31 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   Nachweis); SQL-Schreibmuster im Schreibstellen-Test trifft keine Schlüssellisten und keine Vergleiche mehr (mit
   eigenem Test); der Website-Test `sitemap-zuordnung.test.ts` liest jetzt die gültige Trigger-Fassung vom 01.01.
   Für S3: dasselbe Foto behält Namen, Urheber und Urheber-Link, sonst springt lastmod.
+- 01.01.2027: S7-SQL vom Auftraggeber ausgeführt (16× ok) – Sitemap-lastmod vergleicht Fotos ab jetzt über Kennung,
+  Urheber und Link.
+- 01.01.2027: S5 + S5b + S5d gebaut (nicht gepusht, Cursor-Prüfung steht aus). Grund-Tabelle in
+  `scraper/orte/foto_markierung.py` und `web/lib/foto-markierung.ts` (Textanfang, je Zeile ein Testbeispiel in
+  `tests/test_foto_markierung.py` und `web/tests/foto-markierung.test.ts`). `foto_neu_waehlen` in `EXTRAS_FELDER`, in
+  der Magazin-Abfrage und im `ausgenommen`-Satz des Sitemap-Tests. `ortBildUrl`/`ortZweitBildUrl`/Magazin geben nur
+  bei „lädt nicht mehr“ der aktuellen Rolle null (Schalter `FOTO_MARKIERUNG_AUSBLENDEN`, an); `/ort-foto` antwortet
+  dann vor dem Cache 404. `bildQuelle(slug, rolle, schluessel)`, Schlüssel `kennung:` / `name:` / `eigen:` aus
+  `web/lib/ort-foto-quelle.ts` (Schalter `FOTO_CACHE_JE_KENNUNG`, an); Fehlschlag-Profil bis S4 unverändert.
+  Admin: Liste und Ortsseite zeigen Art des Grunds und „sichtbar bis ca.“ (Markierungsdatum + 14 Tage, grobe
+  Schätzung), die Marke in der Liste führt zur Bildwahl (`#bild`).
+  **Drei Abweichungen vom Plantext, offen benannt:**
+  1. **`bildQuelle` liest den Foto-Stand direkt aus der Datenbank, nicht über `fotoOrt`** (S5b, M4). Grund: Ein
+     gecachter Lader in einer `"use cache"`-Funktion vererbt seine Tags (Next 16, `propagateCacheLifeAndTags…`). Der
+     Foto-Eintrag hinge dann am Sammel-Tag `orte`, den jede Admin-Änderung an irgendeinem Ort verwirft, und jedes Bild
+     kostete danach wieder einen Google-Abruf. Die Sichtbarkeit (Freigabe, Score, Club unter 7, Spielplatz,
+     Weihnachtsmarkt) prüft `GET` weiter über `fotoOrt`; `bildQuelle` liest nur `typ`, `bild_url`, `google_foto` und
+     `bild_zweit` des aktiven Ortes (eine kleine Abfrage je Cache-Fehlgriff). Passt der gelesene Stand nicht zum
+     Schlüssel, gibt es für 5 Minuten kein Bild statt einer falschen Adresse.
+  2. **S5d-Link nur aus der Kennung, ohne Place-ID** (M7). Im Browser am 01.01.2027 geprüft: Der Link nach der Vorlage
+     mit Place-ID (`…!4m2!3m1!1s<Place-ID>`) zeigt „Hier ist kein Nutzerfoto verfügbar“; Google erwartet dort eine
+     interne Orts-Kennung (`0x…:0x…`), die die Places API nicht liefert. Der Link nur mit der Foto-Kennung
+     (`https://www.google.com/maps/place//data=!3m4!1e2!3m2!1s<Kennung>!2e10`) öffnet das Foto samt Ortsname
+     (zwei Stichproben). Regel jetzt: ohne Kennung kein Link; die Place-ID braucht es dafür nicht. Text im Nachweis:
+     „· auf Google Maps“ (Titel), bei zwei Bildern getrennt.
+  3. **Wochenmail kommt mit S4** statt mit S5 (F3). Sie soll montags nach dem täglichen Lauf verschickt werden, den es
+     erst mit S4 gibt (Job, Workflow und Mail-Zugang dort). Der Inhalt (neue Markierungen der Woche je Grund, offene
+     gesamt, bald endende Übergangsfristen) nutzt die Grund-Tabelle von heute. Die Admin-Übersicht ist mit S5 da.
