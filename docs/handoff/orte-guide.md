@@ -158,7 +158,7 @@ Stand 09.12.2026:
   zeigt Art und „sichtbar bis ca.“. Drei Abweichungen vom Plan (Historie 01.01.): Foto-Stand in `bildQuelle` direkt
   aus der DB (sonst erbt der Eintrag den Sammel-Tag `orte`), Link nur aus der Kennung (mit Place-ID zeigt Google kein
   Foto), Wochenmail erst mit S4. Cursor S5 „pushfähig: ja“, S5-1/S5-2 eingearbeitet (Lauf-Test für `GET`,
-  Cockpit rot bei ausgeblendeten Bildern). Danach: S3.
+  Cockpit rot bei ausgeblendeten Bildern). **Live 01.01.** (35e79e2, Deploy ok, live geprüft). Danach: S3.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

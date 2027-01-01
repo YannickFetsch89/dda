@@ -665,3 +665,6 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   der ausgeblendeten Bilder und das früheste „sichtbar bis ca.“ der übrigen (`fotoCockpit`, `fotoCockpitHinweis`).
   Link zum Original zusätzlich mit drei Kennungen aus der Datenbank geprüft (beide Formate `CIABIh…` und `CIHM0og…`,
   ein Titel- und ein Essensbild): Foto und Ortsname stimmen.
+- 01.01.2027: S5 + S5b + S5d live (35e79e2, Deploy ok). Live geprüft: Fotonachweise mit Link „auf Google Maps“
+  (bei zwei Bildern „Hauptfoto“, „Foto rechts“), `/ort-foto` Titel und `?bild=zweit` liefern Bilder, kein `abdruck` im
+  HTML. Nächster Schritt: S3.
