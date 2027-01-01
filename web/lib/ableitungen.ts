@@ -3,7 +3,7 @@
 // wochenend_slot), werden hier heuristisch berechnet.
 import { KATEGORIEN } from "./kategorien";
 import { BEZIRKE, OHNE_ZUORDNUNG, bezirkVon } from "./stadtteile";
-import { findetStatt, heuteBerlin, istGanztaegig, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
+import { findetStatt, heuteBerlin, istDauerangebot, istGanztaegig, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
 import { basisTitel, norm } from "./termine";
 import { sucheTrifft } from "./suche";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
@@ -107,6 +107,22 @@ export function ersteUhrzeitIn(e: DddEvent, t: Tageszeit): string | null {
 
 export function nachZeit(a: DddEvent, b: DddEvent): number {
   return a.datum.localeCompare(b.datum) || (a.uhrzeit ?? "99").localeCompare(b.uhrzeit ?? "99") || a.titel.localeCompare(b.titel);
+}
+
+/**
+ * Chronologisch im Zeitraum ab `von` (Standard auf /entdecken seit 01.01.2027): nächste Termine zuerst, nach Datum und
+ * Uhrzeit. Laufende Ausstellungen und Reihen, die vor `von` begonnen haben, zählen ab `von` (sonst stünden seit Monaten
+ * laufende Ausstellungen immer ganz oben); ohne Uhrzeit hinter den Terminen des Tages. Dauerangebote („jederzeit“) haben
+ * keinen Termin und stehen am Ende, untereinander nach Titel (Plan Dauerangebote).
+ */
+export function nachZeitAb(von: string): (a: DddEvent, b: DddEvent) => number {
+  const tag = (e: DddEvent) => (e.datum < von ? von : e.datum);
+  return (a, b) => {
+    const dauer = Number(istDauerangebot(a)) - Number(istDauerangebot(b));
+    if (dauer) return dauer;
+    if (istDauerangebot(a)) return a.titel.localeCompare(b.titel);
+    return tag(a).localeCompare(tag(b)) || (a.uhrzeit ?? "99").localeCompare(b.uhrzeit ?? "99") || a.titel.localeCompare(b.titel);
+  };
 }
 
 export function nachBeliebtheit(a: DddEvent, b: DddEvent): number {

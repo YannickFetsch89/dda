@@ -8,7 +8,7 @@ import { FERN_AB_TAG, FERN_BIS_TAG, eventPoolLaden, fernPoolLaden } from "@/lib/
 import { OrtKartenGrid } from "@/components/ort-karten";
 import { orteLaden } from "@/lib/orte";
 import { orteSuchen } from "@/lib/orte-suche";
-import { TAGESZEITEN, filtern, highlights, kategorieZaehlen, unterkategorienZaehlen, nachBeliebtheit, nachNeu, nachZeit, stadtteileZaehlen, type Tageszeit } from "@/lib/ableitungen";
+import { TAGESZEITEN, filtern, highlights, kategorieZaehlen, unterkategorienZaehlen, nachBeliebtheit, nachNeu, nachZeit, nachZeitAb, stadtteileZaehlen, type Tageszeit } from "@/lib/ableitungen";
 import { ZEITRAUM_OPTIONEN, istEigenerZeitraum, metaZeile, plusTage, zeitraumAuflösen } from "@/lib/datum";
 import { DatumWaehler, EigenerZeitraumKnopf } from "@/components/datum-waehler";
 import { KATEGORIEN, kategorie } from "@/lib/kategorien";
@@ -76,7 +76,8 @@ async function EntdeckenInhalt({ searchParams }: Pick<PageProps<"/entdecken">, "
 
   // Mit Suchbegriff und ohne gewählten Zeitraum: alle 60 Tage durchsuchen, nicht nur diese Woche (18.11.2026)
   const z = zeitraumAuflösen(p.datum ?? (p.q?.trim() ? "alle" : "woche"), heute);
-  const sort = SORTIERUNGEN.some((s) => s.key === p.sort) ? p.sort! : "beliebt";
+  // Standard: nach Datum und Uhrzeit, nächste zuerst (Auftraggeber 01.01.2027; vorher „beliebt“). Alte ?sort-Links gelten weiter.
+  const sort = SORTIERUNGEN.some((s) => s.key === p.sort) ? p.sort! : "datum";
   const seite = Math.max(1, Math.min(50, Number(p.seite) || 1));
   const preis = p.preis === "kostenlos" || p.preis === "bezahlt" ? p.preis : undefined;
   const tz = TAGESZEITEN.find((t) => t.key === p.tageszeit)?.key as Tageszeit | undefined;
@@ -96,7 +97,7 @@ async function EntdeckenInhalt({ searchParams }: Pick<PageProps<"/entdecken">, "
   const ohneUnter = filtern(quellEvents, { ...basisFilter, kategorie: p.kategorie, stadtteil: p.stadtteil, bezirk: bezirk?.nr, preis, tageszeit: tz });
   const treffer = unter ? ohneUnter.filter((e) => e.unterkategorie === unter.slug) : ohneUnter;
   const unterListe = p.kategorie ? unterkategorienZaehlen(ohneUnter, kategorie(p.kategorie).slug) : [];
-  treffer.sort(sort === "neu" ? nachNeu : sort === "datum" ? nachZeit : nachBeliebtheit);
+  treffer.sort(sort === "neu" ? nachNeu : sort === "datum" ? nachZeitAb(z.von) : nachBeliebtheit);
 
   // Zähler für die Dropdowns (jeweils ohne den eigenen Filter)
   const katZahlen = kategorieZaehlen(filtern(quellEvents, { ...basisFilter, stadtteil: p.stadtteil, bezirk: bezirk?.nr, preis, tageszeit: tz }));
