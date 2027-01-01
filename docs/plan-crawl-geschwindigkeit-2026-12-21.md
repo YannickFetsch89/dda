@@ -2752,3 +2752,9 @@ Schreibe das Ergebnis nach docs/cursor-pruefung-crawl-geschwindigkeit-etappe-a4-
   „ausführbar: ja“, zwei niedrige Befunde eingearbeitet: AF1 Kopf der Index-Datei verweist auf das Prüfskript und
   enthält eine Kurzform der Prüfabfrage; AF2 Hinweis, nach Abbruch am `lock_timeout` einmal `RESET lock_timeout;`
   auszuführen. Ausführung durch den Auftraggeber steht aus.
+- **01.01.2027 – Prüfskript vorher** (Auftraggeber, Ausgabe im Chat): Kontrollzeile „Rolle: anon · ist_admin: false“,
+  Lauf gültig. (a) offset 0: `Index Scan using idx_events_datum`, 1.003 behalten / 9.370 verworfen (10.373 gelesen),
+  1.560 ms, alles im Speicher (`shared hit=10432`); offset 2000: 2.979 / 9.709 (12.688 gelesen), 150 ms direkt danach.
+  (b) generischer Plan ebenfalls `idx_events_datum` mit `datum <= $2`, ODER nur als Filter. (c) `kommendeJeOrt`:
+  `Index Scan using events_pkey`, erste Seite 1.000 / 3.797 verworfen, 63 ms. Bestätigt die Ursache; weiter mit der
+  Index-Datei.
