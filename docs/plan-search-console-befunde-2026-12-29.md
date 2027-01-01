@@ -430,6 +430,15 @@ Schritt 2).
   Weg 1 nicht erreichbar, weil das sichtbare HTML aller 453 Karten bleibt. Nachladen späterer Monate (Weg 2) nur, wenn
   sich das nach dem 10.01. als nötig zeigt. Cursor `docs/cursor-pruefung-ausblick-schlank-2027-01-01.md`: keine
   Befunde, „pushfähig: ja“.
+- 01.01.2027: **Schritt 5 entfällt, weil er schon erfüllt ist.**
+  - Die Detailseiten der Guides (Restaurants & Cafés, Kneipen & Bars, Clubs) zeigen bereits „Nächste Events hier“
+    (`components/ort-programm.tsx`, über `events.ort_id`, Plan Locations 3.2/3.9) und „Events in der Nähe“. Live geprüft
+    an `/guides/kneipen-bars/pitcher-flingern` (35 Termine).
+  - Vorprüfung: 20 Guide-Lokale haben in den nächsten 60 Tagen zugeordnete Events, 16 davon mit Qualitätswert ≥ 7.
+    Fast alle sind Clubs und Musikkneipen.
+  - Es bleibt kein Baustein übrig.
+- 01.01.2027: **Schritt 6a: Teilplan `docs/plan-sammelabschnitte-2027-01-01.md`** mit Bestand, Mockups
+  (`docs/mockups/sammelabschnitte-*.html`) und Textentwürfen, zur Freigabe.
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
 
