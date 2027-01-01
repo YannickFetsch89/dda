@@ -28,6 +28,15 @@ class KompositumTest(unittest.TestCase):
         self.assertFalse(d.aehnliches_event(VISIT, {**PRINZ, "datum": "2027-01-03"}))
         self.assertFalse(d.aehnliches_event(VISIT, {**PRINZ, "uhrzeit": "18:00"}))
 
+    def test_gleich_viele_kernwoerter_unabhaengig_von_der_reihenfolge(self):
+        # Cursor-Befund 01.01.2027: bei gleich großen Kernmengen traf es nur in einer Richtung
+        a = {**VISIT, "titel": "Kulinarisch Food Abend"}
+        b = {**PRINZ, "titel": "Kulinarisch XFood Abend"}
+        self.assertTrue(d._titel_ohne_ort_passt(a, b))
+        self.assertTrue(d._titel_ohne_ort_passt(b, a))
+        self.assertTrue(d.aehnliches_event(a, b))
+        self.assertTrue(d.aehnliches_event(b, a))
+
     def test_andere_tour_am_selben_treffpunkt_bleibt_getrennt(self):
         andere = {**PRINZ, "titel": "Street Art Tour – Flingern bunt | Adventure World Tours"}
         self.assertFalse(d.aehnliches_event(VISIT, andere))

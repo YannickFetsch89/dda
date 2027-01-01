@@ -150,7 +150,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    „Food“ ≠ „XFood“. Fix gebaut, nicht live: `deduplication._wort_enthalten` (Wort als Ende eines Kompositums, ≥ 4
    Zeichen, nur in `_titel_ohne_ort_passt`); im Bestand (5.108 Events ab 01.01.) nur diese 5 Paare neu (02.–06.01.).
    SQL `database/dubletten_flingern_2027-01-01.sql` (Generator `pipeline.dubletten_sql`, PRINZ-Zeilen → 301 auf Visit)
-   offen.
+   am 01.01. ausgeführt, 301 live geprüft, im Bestand keine sichtbare PRINZ-Zeile mehr. Cursor
+   (`docs/cursor-pruefung-dubletten-kompositum-2027-01-01.md`) „pushfähig: nein“ wegen Reihenfolge bei gleich vielen
+   Kernwörtern → behoben (beide Richtungen, Test), Docstring angepasst; Nachprüfung offen, Code noch nicht live.
    **01.01.2027 Dauerangebote Schritte 1–3 live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, aa28357, Cursor
    „pushfähig: ja“): Rausgegangen „00:00“ = keine Uhrzeit (außer Musik/Nightlife), jederzeit machbare Touren als eine
    Dauerzeile („jederzeit“, Ende offen, +14 Tage je Sichtung; `pipeline/dauerangebote.py`, `database/client._dauerangebot_speichern`),
