@@ -15,7 +15,7 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
 „freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
 (Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Plan vom
-Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); weiter mit Schritt 1.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); Schritt 1 live seit 02.01.2027 (97db059); weiter mit Schritt 2.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -508,7 +508,11 @@ web/app/admin/events/liste.tsx, web/tests/admin-beschreibung-zahlen.test.ts.
 Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
 ```
 
-### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor „nein“, nachgebessert 02.01.2027, Nachprüfung „ja“, Restrisiko geschlossen, zweite Nachprüfung „nein“, nachgebessert, dritte Nachprüfung offen)
+### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor „nein“, nachgebessert 02.01.2027, Nachprüfung „ja“, Restrisiko geschlossen, zweite Nachprüfung „nein“, nachgebessert, dritte Nachprüfung „ja“, live 02.01.2027)
+
+**Live 02.01.2027** (Merge 97db059, Deploy 53297194400 success). Wirkt ab dem nächsten Scraper-Lauf (03.01.).
+Restpunkte der dritten Nachprüfung (niedrig) kommen in Schritt 2: Punkt 6 bloße Spanne „10–18“ ohne Vorwort,
+Punkt 7 Fehlalarme ohne Einheit („FSK ab 12“, „Kinder ab 3“, „jeden Monat“).
 
 **D5 – Restrisiko der Nachprüfung geschlossen** (auf Wunsch des Auftraggebers vor dem Livegang):
 - `vorjahr_verstoesse` findet zusätzlich:
@@ -690,5 +694,6 @@ in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im tägli
   zweite Nachprüfung offen.
 - 02.01.2027: Zweite Nachprüfung „pushfähig: nein“ (von-bis-Spanne ohne Ausnahmen), nachgebessert (D6), dritte
   Nachprüfung offen.
+- 02.01.2027: Dritte Nachprüfung „pushfähig: ja“ (Restpunkte 6/7 niedrig → Schritt 2); Schritt 1 live (97db059).
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.
