@@ -17,7 +17,7 @@ export const SPIELPLAETZE_VERLINKT = true;
  * (app/page.tsx, zusätzlich Datumsfenster 15.11.–30.12.) und die FAQ „Welche Guides kommen noch dazu?“ (lib/guide-texte.ts).
  * Von Hand: public/llms.txt (Zeile „Weihnachtsmärkte“ unter „## Guides“).
  */
-export const WEIHNACHTSMAERKTE_VERLINKT = true;
+export const WEIHNACHTSMAERKTE_VERLINKT = false;   // aus seit 02.01.2027 (Saisonende, Plan 5.6)
 
 /**
  * Magazin (Plan docs/plan-redaktion-2026-11-19.md, T9) verlinkt UND indexiert? Aus: Die Seiten unter /magazin sind

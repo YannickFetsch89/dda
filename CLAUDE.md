@@ -380,7 +380,7 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - **Termine:** GitHub-Token `github_waechter_token` (Supabase Vault, Wächter-Anstoß) läuft am 12.12.2027 ab – bis
   28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Node 22 im Home des Servers
   (`deploy.yml`, `NODE_VERSION` + `NODE_SHA256`): vierteljährlich auf Sicherheitsversionen prüfen, Supportende Node 22
-  am 30.04.2027 → Umstieg auf Node 24 im März 2027 planen; Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
+  am 30.04.2027 → Umstieg auf Node 24 im März 2027 planen; Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` seit 02.01.2027 aus, zur nächsten Saison wieder an (`web/lib/schalter.ts`, dazu Zeile in `public/llms.txt`);
   Magazin – Silvester-Beitrag Anfang Januar 2027 auf feste Adresse `silvester-in-duesseldorf` umstellen (Plan Redaktion Anhang I);
   Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später; Sitemap: alter Code und Schalter `SITEMAP_AUFGETEILT`
   am 01.01.2027 entfernt (`/sitemap.xml` ist nur noch der Index), am 10.01.2027 Indexierung je
