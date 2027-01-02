@@ -167,6 +167,8 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
   - *Rückwirkung:* keine. Die 22 Atlantis-Zeilen liegen im 60-Tage-Fenster, die Fern-Beschreibungen (Rang ≤ 2 ab
     Tag 61) berühren sie nicht. Reservix und ADticket stehen heute nicht als `quelle_name`. `quellen.rang` alter
     Listeneinträge ändert sich erst, wenn ein Lauf die Liste neu schreibt.
+  - *Nur zusammen mit E5:* Mit Rang 2 nehmen die Fern-Beschreibungen (ab Tag 61) Eventim-Zeilen auf. Ohne Sperre von
+    eventim.de würde jedes solche Stück wieder 32 s warten. Deshalb gehen E3 und E5 in Schritt 1 gemeinsam live.
   - Bestätigung durch den Auftraggeber: Frage F3.
 - **E4 – Text für die ganze Reihe, nur bei bestätigten Serien (Befund 2).**
   - *Warum die Regel aus Fassung 1 nicht trug:* Sie wollte Reihen mit mehreren Veranstalter-Seiten ausschließen und
