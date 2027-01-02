@@ -5,7 +5,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { kurzDatum, tagKurz } from "./datum";
 import { eventPfad } from "./pfade";
-import { WEIHNACHTSMAERKTE_VERLINKT } from "./schalter";
+import { guideGesperrt } from "./guide-schalter";
 import { leseClient } from "./supabase-server";
 import type { AusblickEintrag } from "./ausblick";
 
@@ -128,7 +128,8 @@ export function bandZiel(s: Stadtereignis, eintraege: readonly AusblickEintrag[]
     if (treffer) return { href: eventPfad(treffer.e), extern: false };
   }
   const intern = s.link_intern && /^\/[a-z0-9/_-]*$/.test(s.link_intern) ? s.link_intern : null;
-  if (intern && !(intern.startsWith("/weihnachtsmaerkte") && !WEIHNACHTSMAERKTE_VERLINKT)) return { href: intern, extern: false };
+  // Guide außerhalb der Saison (Weihnachtsmärkte, auch /guides/…): kein interner Link, ggf. Website (Cursor WM-1)
+  if (intern && !guideGesperrt(intern)) return { href: intern, extern: false };
   if (s.website && /^https:\/\//.test(s.website)) return { href: s.website, extern: true };
   return { href: null, extern: false };
 }

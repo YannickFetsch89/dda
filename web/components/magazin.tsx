@@ -11,7 +11,7 @@ import {
 import { heroFuer } from "@/lib/magazin-bilder";
 import type { MagazinOrt } from "@/lib/magazin-daten";
 import type { Block, Inline } from "@/lib/magazin-markdown";
-import { SPIELPLAETZE_VERLINKT } from "@/lib/schalter";
+import { guideGesperrt } from "@/lib/guide-schalter";
 import { stadtteilName } from "@/lib/stadtteile";
 import type { DddEvent } from "@/lib/typen";
 
@@ -23,6 +23,8 @@ function InlineText({ teile }: { teile: Inline[] }) {
         if (t.art === "fett") return <strong key={i}><InlineText teile={t.kinder} /></strong>;
         // mailto nur auf Adressen von diesdas.events (linkZiel) – normales <a>, kein next/link
         if (t.href.startsWith("mailto:")) return <a key={i} href={t.href}><InlineText teile={t.kinder} /></a>;
+        // Link auf einen Guide außerhalb der Saison (Weihnachtsmärkte, auch https://diesdas.events/…): nur Text (WM-2/WM-5)
+        if (guideGesperrt(t.href)) return <span key={i}><InlineText teile={t.kinder} /></span>;
         return t.extern ? (
           <a key={i} href={t.href} rel="noopener" target="_blank">
             <InlineText teile={t.kinder} />
@@ -73,7 +75,7 @@ export function MagazinOrtKarte({ ort }: { ort: MagazinOrt }) {
 
 function GuideKasten({ slug }: { slug: string }) {
   const g = GUIDE_KAESTEN[slug];
-  if (!g || (slug === "spielplaetze" && !SPIELPLAETZE_VERLINKT)) return null;
+  if (!g || guideGesperrt(`/guides/${slug}`)) return null;   // Spielplätze/Weihnachtsmärkte nur mit Schalter an
   return (
     <Link href={`/guides/${slug}`} className="mz-kasten">
       <Icon name="explore" />

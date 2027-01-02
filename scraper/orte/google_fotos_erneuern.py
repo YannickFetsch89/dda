@@ -14,8 +14,10 @@ Je Bild (Abschnitt 3):
 1. Gespeicherte Kennung steht in der heutigen Liste → dasselbe Foto. Ist der Name älter als 7 Tage (name_datum), wird
    der neue eingetragen (google_foto_namenswechsel: Kennung und Abdruck bleiben, kein Bildabruf). Eine Markierung wird
    zurückgenommen („Kennung wieder da“).
-2. Kennung fehlt in der Liste → Markierung „nicht mehr unter den 10“ (kein Bildvergleich). Beim ersten Mal sucht der
-   Job nur unter den Fotos desselben Fotografen nach einem ähnlichen Bild und nennt es im Bericht als Hinweis.
+2. Kennung fehlt in der Liste → unter den Fotos desselben Fotografen nach demselben Bild suchen (beim ersten Fehlen alle
+   seine Fotos, danach täglich nur die mit denselben Maßen). Abdruck-Abstand 0 = dasselbe Bild unter neuer Kennung →
+   automatisch übernommen (F7, Auftraggeber 02.01.2027). Sonst Markierung „nicht mehr unter den 10“; ein nur ähnliches
+   Bild nennt der Bericht beim ersten Fehlen als Hinweis.
    Massen-Schutz: fehlt die Kennung neu bei mindestens 20 Bildern und mehr als 5 % der Bilder mit Kennung, markiert der
    Job nichts, sucht diese Bilder über den gespeicherten Abdruck, trägt nur eindeutige Treffer ein und schickt einen Alarm.
 3. Keine Kennung gespeichert (Ausnahmen) → heutige Fotos laden und mit dem gespeicherten Abdruck vergleichen (das alte
@@ -31,7 +33,7 @@ Geschrieben wird je Ort nur, wenn die gespeicherten Namen noch die gelesenen sin
 Essensbild ohne bisherige Kennung in zwei Schritten (Sitemap-lastmod, wie S3). Veraltete Markierungen (Foto neu gewählt,
 Bild entfernt) werden entfernt.
 
-Kosten (F1): Fotolisten sind kostenlos (Feld photos); /media-Abrufe nur für Regel 2 (Hinweis), 3, 4 und das
+Kosten (F1): Fotolisten sind kostenlos (Feld photos); /media-Abrufe nur für Regel 2 (gleiches Bild, Hinweis), 3, 4 und das
 Sicherheitsnetz. Notbremse: höchstens 3.000 /media-Abrufe je Lauf – wird sie erreicht, endet der Lauf nach dem letzten
 vollständigen Ort, meldet das sofort und endet mit Code 1.
 
@@ -71,6 +73,7 @@ from scraper.orte.foto_abdruck import (
     AbdruckFehler,
     abdruck_gueltig,
     abdruck_v2,
+    abstand,
     google_foto_eintrag,
     google_foto_namenswechsel,
     place_id_von,
@@ -323,10 +326,12 @@ class Job(Nachtrag):
                 return eintrag, BLEIBT, f"Massen-Schutz: {wie}", zwischen
             if art == LAEDT_NICHT_MEHR:
                 return None, BLEIBT, "lädt nicht mehr", None
-            if m is None:
-                self.hinweis_suchen(alt, heute)
-                if not self.schreiben:                            # Probe: Markierung mitzählen (S4-2)
-                    self.ergebnis["Probe: würde markieren (Kennung fehlt)"] += 1
+            gleich = self.gleiches_bild_suchen(rolle, alt, heute, erstes=m is None)
+            if gleich:                                            # dasselbe Bild unter neuer Kennung → übernehmen
+                return gleich[0], None, "gleiches Bild unter neuer Kennung übernommen (Abstand 0)", gleich[1]
+            if m is None and not self.schreiben:                  # Probe: Markierung mitzählen (S4-2)
+                # Obergrenze: die Probe lädt keine Bilder, eine Übernahme (F7) sieht erst der Schreiblauf (Cursor F7-2)
+                self.ergebnis["Probe: würde markieren oder übernehmen (Kennung fehlt)"] += 1
             return self.uebergang(alt, "Kennung fehlt in der Liste")
 
         # Regel 3: keine Kennung gespeichert, aber ein Abdruck
@@ -348,26 +353,40 @@ class Job(Nachtrag):
             return eintrag, None, f"ohne Kennung: {wie}", zwischen
         return self.uebergang(alt, f"ohne Kennung: {wie}")
 
-    def hinweis_suchen(self, alt: dict, heute: list[dict]) -> None:
-        """Regel 2, erstes Fehlen: ähnliches Foto desselben Fotografen? Nur Hinweis im Bericht, nichts eintragen."""
+    def gleiches_bild_suchen(self, rolle: str, alt: dict, heute: list[dict], erstes: bool) -> tuple | None:
+        """Regel 2: Kennung fehlt. Unter den heutigen Fotos desselben Fotografen nach demselben Bild suchen.
+
+        Abstand 0 zum gespeicherten Abdruck = dasselbe Bild unter neuer Kennung (vom Betrieb neu hochgeladen) →
+        (Eintrag, Zwischeneintrag) zum automatischen Übernehmen (Auftraggeber 02.01.2027). Sonst None; beim ersten
+        Fehlen (`erstes`) ein ähnliches Bild nur als Hinweis im Bericht. Schon markierte Bilder vergleichen nur mit
+        Fotos derselben Maße desselben Fotografen (wenige /media am Tag)."""
         pool = vom_fotografen(alt, heute)
+        if not erstes:
+            pool = gleiche_masse(alt, heute, pool)
         if not pool:
-            return
-        kand = {}
+            return None
+        kand, vorab = {}, {}
         for j in pool:
             try:
-                b = self.laden(heute[j]["name"], "Hinweis")
+                b = self.laden(heute[j]["name"], "Hinweis" if erstes else "gleiches Bild")
             except (Voruebergehend, ProbeAbruf):   # Probe: Abruf ist gezählt, Regel 4 danach trotzdem zählen (S4-2)
-                return
+                return None
             if b:
                 try:
-                    kand[j] = abdruck_v2(b)
+                    kand[j], vorab[j] = abdruck_v2(b), b
                 except AbdruckFehler:
                     continue
-        wahl, wie = treffer_v2(alt["abdruck"], kand)
-        if wahl is not None:
-            self.hinweise.append(f"{alt['name'][-12:]}: ähnliches Foto desselben Fotografen in der Liste ({wie}) – "
-                                 "nicht eingetragen, bitte im Admin prüfen")
+        gleich = [j for j, fp in kand.items() if abstand(alt["abdruck"], fp) == 0]
+        if gleich:
+            j = gleich[0]                          # mehrere mit Abstand 0 sind dasselbe Bild doppelt
+            eintrag = google_foto_eintrag(heute[j]["roh"], vorab[j], heute=self.heute)
+            return eintrag, zwischeneintrag(rolle, alt, eintrag, vorab[j])
+        if erstes:
+            wahl, wie = treffer_v2(alt["abdruck"], kand)
+            if wahl is not None:
+                self.hinweise.append(f"{alt['name'][-12:]}: ähnliches Foto desselben Fotografen in der Liste ({wie}) – "
+                                     "nicht eingetragen, bitte im Admin prüfen")
+        return None
 
     # ── Ablauf ─────────────────────────────────────────────────────────────────────────────
 
@@ -477,6 +496,8 @@ class Job(Nachtrag):
         bisher = m.get("grund") if m else None
         grund_neu = bisher if grund is BLEIBT else grund
         self.ergebnis[wie.split(" (")[0]] += 1
+        if wie.startswith("gleiches Bild"):
+            self.hinweise.append(f"{o['name']} ({rolle_text(rolle)}): {wie}")
         if grund_neu and grund_neu != bisher:
             self.ergebnis[f"markiert: {grund_neu}"] += 1
             self.markiert.append(f"{o['name']} ({rolle_text(rolle)}): {grund_neu} – {wie}")

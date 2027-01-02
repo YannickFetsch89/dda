@@ -12,6 +12,7 @@ import {
 } from "@/lib/magazin";
 import { heroFuer, zuschnittUrl } from "@/lib/magazin-bilder";
 import { autorenLaden, beitraegeLaden, beitragLaden, eventsFuerIds, magazinHeute, orteFuerSlugs } from "@/lib/magazin-daten";
+import { guideGesperrt } from "@/lib/guide-schalter";
 import { artikelJsonLd } from "@/lib/magazin-json-ld";
 import { eigeneNummern, inhaltsverzeichnis, linkZiel, parsen } from "@/lib/magazin-markdown";
 import { MAGAZIN_VERLINKT } from "@/lib/schalter";
@@ -150,7 +151,7 @@ async function BeitragInhalt({ params }: Props) {
               const ziel = linkZiel(q.url);
               return (
                 <li key={i}>
-                  {ziel?.extern ? <a href={ziel.href} rel="noopener nofollow" target="_blank">{q.titel}</a> : q.titel}
+                  {ziel?.extern && !guideGesperrt(ziel.href) ? <a href={ziel.href} rel="noopener nofollow" target="_blank">{q.titel}</a> : q.titel}
                   {q.abgerufen_am ? ` (abgerufen am ${q.abgerufen_am})` : ""}
                 </li>
               );

@@ -17,13 +17,28 @@ Weihnachtsmärkte (Saison).
 - `web/app/orte/…`, `web/app/guides/{clubs,kneipen-bars,restaurants-cafes,weihnachtsmaerkte}`, `web/app/admin/orte`,
   `web/lib/schalter.ts` (`WEIHNACHTSMAERKTE_VERLINKT`)
 
+## Offene Punkte (Stand 02.01.2027, vom Auftraggeber zum Merken erbeten – bei Gelegenheit erinnern)
+1. **Fingerabdruck:** Bericht des ersten täglichen Laufs (02.01., 04:30 UTC) prüfen; dann **S6** – markierte Bilder von
+   Hand neu wählen (Admin → Orte → Filter „Foto neu wählen“; Stand nach S3: 158 „lädt nicht mehr“, 39 „nicht mehr unter
+   den 10“, 13 Spielplätze „keine Place-ID“). Nach einigen Tagen Website-Log auf „Ort-Foto … HTTP 400“ prüfen.
+2. **Instagram-Handles:** Vorschläge für 111 Clubs/Spielstätten/Kneipen im Admin bestätigen (Filter „Instagram prüfen“);
+   Welle 2 (Restaurants, Cafés) noch nicht gelaufen.
+3. **Fragenliste 08.12.2026** (Antworten nicht vermerkt): Erklärtext zur dies.das-Wertung (UWG), 404 für abgeschaltete
+   Spielplätze/Märkte, Restaurant-Plan B5/B7, 11 kurze Restaurant-Texte nie eingespielt, 153 Zeilen `kandidaten.csv`
+   ohne Entscheidung, Club-KI-Profile nicht im täglichen Lauf.
+4. **Vorgemerkt (nur mit Plan):** Feld `orte.art`; Fehler in der Ortsliste (siehe „Vorgemerkt“ unten).
+- **Erledigt 02.01.2027:** Weihnachtsmarkt-Schalter `WEIHNACHTSMAERKTE_VERLINKT` aus, Zeile in `public/llms.txt`
+  entfernt; Seiten bleiben erreichbar und in der Sitemap (Plan E10). Nächste Saison: Schalter wieder an, Zeile zurück.
+- **Entschieden 02.01.2027:** Die 7 nicht sichtbaren Kneipen/Bars ohne gültiges Titelbild werden dauerhaft ignoriert
+  (Score unter 7 → nicht sichtbar, Bild spielt keine Rolle).
+
 ## Aktueller Stand
 Ortsseiten Schritte 1–3 live (19./20.11.). Kneipen & Bars und Clubs live. Restaurant-Guide: Bilder, Wertung, Texte,
 Merkmale, Namen, Floskel-Runden live (bis 02.12.). Weihnachtsmärkte Stufe 1a/1b live.
 
 ## Entscheidungen des Auftraggebers (08.12.2026)
 - Weihnachtsmärkte: **kein Toubiz-Abgleich** (eigene, geprüfte Daten gehen vor), Areal Böhler 12.12. offen (keine
-  Änderung), Schalter `WEIHNACHTSMAERKTE_VERLINKT` **Anfang Januar** aus (dann melden).
+  Änderung), Schalter `WEIHNACHTSMAERKTE_VERLINKT` **Anfang Januar** aus (erledigt 02.01.2027).
 - Prüfauftrag „Google-Bewertungen und Foto-Cache vs. Places-Bedingungen“: **erledigt**, aktuelle Umsetzung ist in Ordnung.
 
 ## Befund 08.12.2026 (Fragenliste vorgelegt, Antworten des Auftraggebers stehen aus)
@@ -94,7 +109,7 @@ Neuwahl-Liste, wöchentlicher Job, Route-Rückfall). Spielplätze ausdrücklich 
 
 Stand 09.12.2026:
 - 240 eindeutige Namen eingetragen, 55 Titel vom Auftraggeber gewählt (`google_fotos_auswahl.py`, Port 3651).
-  Offen: 7 nicht sichtbare Kneipen/Bars (Score < 7) ohne gültiges Titelbild.
+  7 nicht sichtbare Kneipen/Bars (Score < 7) ohne gültiges Titelbild: dauerhaft ignoriert (Auftraggeber 02.01.2027).
 - Otto's Skybar (8,3), Zum goldenen Fass (7,6), Im Dom (7,0) freigeschaltet, Texte Otto's/Fass neu; Titel Fass und Im Dom
   von der eigenen Website, Essensbilder aller drei über `bilder_nachwahl.py` (Port 3652, Titel/zweites Bild je Ort,
   Website-Bilder, eigene Adresse; Google-Adressen gesperrt).
@@ -172,8 +187,8 @@ Stand 09.12.2026:
 - **S4 gebaut 01.01.** (nicht live, Cursor-Prüfung steht aus): täglicher Job `google_fotos_erneuern.py` (Regeln 1–4,
   Massen-Schutz, Notbremse 3.000, Alarme und Wochenmail an hallo@, Herzschlag `job_herzschlag`), Workflow täglich
   04:30 UTC, `/ort-foto` Fehlschlag 1 Stunde, Admin kennt `weitere:n`, `pflege.py --namen-erneuern` entfallen.
-  Live: SQL `database/job_herzschlag_2027-01-01.sql` ausgeführt (01.01., 4× „ok“); offen Cursor-Prüfung, Push vor dem
-  11.01., ersten Lauf von Hand.
+  Live: SQL `database/job_herzschlag_2027-01-01.sql` ausgeführt (01.01., 4× „ok“); Cursor „pushfähig: ja“, **live seit
+  01.01.** (e54a16c0). Offen: ersten Schreiblauf von Hand starten, Bericht prüfen; danach S6.
 
 ## Instagram-Handles der Häuser (Auftrag 16.12.2026 über die Social-Sitzung)
 Plan `docs/plan-orte-instagram-2026-12-16.md` (freigegeben 16.12., F6: eigenes Konto vor übergeordnetem, je Gruppe prüfen): Kandidaten von den Websites der

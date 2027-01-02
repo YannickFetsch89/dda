@@ -136,7 +136,8 @@ export function berlinIso(zeitpunkt: string): string {
   return `${teile.year}-${teile.month}-${teile.day}T${teile.hour}:${teile.minute}:${teile.second}${versatz}`;
 }
 
-/** Guides, die ein Beitrag einbetten darf ({{guide:slug}}), mit kurzem Text. Spielplätze nur, wenn verlinkt. */
+/** Guides, die ein Beitrag einbetten darf ({{guide:slug}}), mit kurzem Text. Spielplätze und Weihnachtsmärkte nur, wenn
+ * verlinkt (guideGesperrt in lib/guide-schalter.ts). */
 export const GUIDE_KAESTEN: Record<string, { label: string; text: string }> = {
   weihnachtsmaerkte: { label: "Weihnachtsmärkte", text: "Welche Märkte heute offen haben – mit Sonderzeiten an den Feiertagen" },
   "restaurants-cafes": { label: "Restaurants & Cafés", text: "Die besten Adressen zum Essen und Kaffeetrinken" },

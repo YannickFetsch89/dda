@@ -798,3 +798,38 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
     Dazu ein Test.
   - **N4-2:** Den Rest im Spielplatz-Handoff (alter Job-Ausschluss, „--namen-erneuern wiederholen“) habe ich
     umgestellt.
+- 01.01.2027: **S4 live** (Push e54a16c0 mit dem Hauptstand, Deploy 13:00 UTC erfolgreich). Der nächste geplante Lauf
+  um 04:30 UTC ist der neue tägliche Job. Offen: ersten Schreiblauf von Hand starten und den Bericht prüfen; danach S6.
+- 02.01.2027: **Erster täglicher Lauf** (geplant 04:30 UTC, von GitHub erst um 11:39 UTC gestartet, Dauer ≈ 4 min):
+  - Abrufe: 764 Fotolisten, 61 /media (46 Übergangsfrist, 15 Hinweis).
+  - Keine Notbremse, kein Massen-Schutz, keine Alarme, Herzschlag geschrieben. Die Wochenmail kommt erst montags.
+  - Bilder:
+    - 899 Namen noch frisch.
+    - 159 „lädt nicht mehr“, unverändert.
+    - 13 ohne Place-ID.
+    - 30 ohne Kennung, schon markiert; alle laden noch.
+    - 16 mit fehlender Kennung. Davon sind 7 neu markiert „nicht mehr unter den 10“ (Han Palas, CaféLicious,
+      zweigleisig, MERCY, Phox, Dritan Alsela, HeimWerk Mitte).
+    - Bei keinem der 46 geprüften Namen lehnt Google ab.
+  - Sieben Orte geschrieben, kein Zwei-Schritt-Fall.
+  - Ein Hinweis: Das Titelbild von MERCY coffee company ist unter neuer Kennung in der Liste, gleicher Fotograf,
+    Abstand 0. Das heißt: dasselbe Bild, vom Café neu hochgeladen. Nach Regel 2 ist es bewusst nicht eingetragen.
+    Neu wählen im Admin (S6).
+- 02.01.2027: **Entscheidung des Auftraggebers (F7): gleiches Bild unter neuer Kennung automatisch übernehmen.**
+  - Wann: Die Kennung fehlt (Regel 2), und unter den heutigen Fotos desselben Fotografen ist ein Bild mit Abdruck-Abstand
+    genau 0.
+  - Was passiert: Das Bild wird als neuer Eintrag geschrieben (`google_foto_eintrag`, neue Kennung, neuer Abdruck). Es
+    gibt keine Markierung und keinen Hinweis „bitte im Admin prüfen“. Der Bericht nennt den Ort unter „Hinweis“.
+  - Anlass: MERCY coffee company am 02.01. (Bild vom Betrieb neu hochgeladen).
+  - Abstand > 0 bleibt wie bisher: beim ersten Fehlen nur ein Hinweis.
+  - Umsetzung: `gleiches_bild_suchen` ersetzt `hinweis_suchen`.
+    - Beim ersten Fehlen: alle Fotos desselben Fotografen.
+    - Bei schon markierten Bildern täglich nur die Fotos desselben Fotografen mit denselben Maßen. So wird MERCY im
+      nächsten Lauf übernommen (zwei Kandidaten 3600×4800), und die Kosten bleiben bei wenigen /media am Tag.
+    - Ein anderer Fotograf wird nie übernommen.
+  - Tests: Übernahme, nur gleiche Maße bei Markierten, ähnlich ≠ gleich, fremder Fotograf. Python 1.686 grün.
+- 02.01.2027: **Cursor F7** (`docs/cursor-pruefung-fingerabdruck-f7-2027-01-02.md`) „pushfähig: ja“:
+  - F7-1: Kopfkommentar zu Regel 2 nachgezogen.
+  - F7-2: Der Probe-Zähler heißt jetzt „würde markieren oder übernehmen“. Das ist eine Obergrenze, die Übernahme sieht
+    erst der Schreiblauf.
+  - F7-3: Das Restrisiko bei Abstand 0 ist laut Cursor klein und vertretbar; kein Byte-Vergleich.

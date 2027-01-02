@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { bandJeMonat, bandZiel, ereignisMonate, kernName, wannText, type Stadtereignis } from "@/lib/stadtereignisse";
 import { ev } from "./hilfen";
 
-vi.mock("@/lib/schalter", async (original) => ({ ...(await original<object>()), WEIHNACHTSMAERKTE_VERLINKT: true }));
+const schalter = vi.hoisted(() => ({ wm: true }));
+vi.mock("@/lib/schalter", async (original) => ({
+  ...(await original<object>()),
+  get WEIHNACHTSMAERKTE_VERLINKT() { return schalter.wm; },
+}));
 
 function s(teil: Partial<Stadtereignis>): Stadtereignis {
   return {
@@ -35,6 +39,21 @@ describe("Stadtereignisse", () => {
     expect(bandZiel(japan, [anderesJahr])).toEqual({ href: "https://www.japantag-duesseldorf-nrw.de", extern: true });
     expect(bandZiel(s({ link_intern: "/weihnachtsmaerkte" }), [])).toEqual({ href: "/weihnachtsmaerkte", extern: false });
     expect(bandZiel(s({ link_intern: "javascript:alert(1)", website: "http://unsicher.de" }), [])).toEqual({ href: null, extern: false });
+  });
+
+  it("Weihnachtsmarkt-Schalter aus: kein interner Link auf den Guide, auch nicht unter /guides/ (Cursor WM-1, WM-3)", () => {
+    schalter.wm = false;
+    try {
+      const markt = s({ name: "Düsseldorfer Weihnachtsmarkt", link_intern: "/guides/weihnachtsmaerkte" });
+      expect(bandZiel(markt, [])).toEqual({ href: null, extern: false });
+      expect(bandZiel({ ...markt, website: "https://www.duesseldorf-tourismus.de" }, [])).toEqual({ href: "https://www.duesseldorf-tourismus.de", extern: true });
+      expect(bandZiel(s({ link_intern: "/guides/weihnachtsmaerkte/altstadt" }), [])).toEqual({ href: null, extern: false });
+      expect(bandZiel(s({ link_intern: "/weihnachtsmaerkte" }), [])).toEqual({ href: null, extern: false });
+      expect(bandZiel(s({ link_intern: "/guides/restaurants-cafes" }), [])).toEqual({ href: "/guides/restaurants-cafes", extern: false });
+    } finally {
+      schalter.wm = true;
+    }
+    expect(bandZiel(s({ link_intern: "/guides/weihnachtsmaerkte" }), [])).toEqual({ href: "/guides/weihnachtsmaerkte", extern: false });
   });
 
   it("langer Name trifft über den Kern (Cursor-Prüfung Befund 4), kurze Kerne nie", () => {
