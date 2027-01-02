@@ -230,7 +230,10 @@ class VorjahrTest(unittest.TestCase):
         for text in ("Für Kinder ab 6 Jahren.", "Tickets gibt es ab 12 Euro.", "Bis 20 Personen je Gruppe.",
                      "Der Weihnachtsmarkt am Schadowplatz bietet Glühwein und Kunsthandwerk.",
                      "Schuberts Winterreise mit Klavier.", "Die Osterausstellung zeigt bemalte Eier.",
-                     "Ab 18 J. erlaubt.", "Um 50 % reduziert.", "Die Karnevalssitzung mit Büttenreden."):
+                     "Ab 18 J. erlaubt.", "Um 50 % reduziert.", "Die Karnevalssitzung mit Büttenreden.",
+                     # Cursor 2. Nachprüfung: Spannen mit Jahren, Euro, Personen
+                     "Für Kinder von 6 bis 12 Jahren.", "Tickets von 10 bis 20 Euro.", "Gruppen von 5 bis 15 Personen.",
+                     "Touren von 60 bis 90 Minuten.", "Für Kinder von 6–12 J."):
             self.assertEqual(bq.vorjahr_verstoesse(text), [], text)
 
     def test_zeitlose_beschreibung(self):

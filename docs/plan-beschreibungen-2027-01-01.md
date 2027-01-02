@@ -508,7 +508,7 @@ web/app/admin/events/liste.tsx, web/tests/admin-beschreibung-zahlen.test.ts.
 Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
 ```
 
-### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor „nein“, nachgebessert 02.01.2027, Nachprüfung „ja“, Restrisiko geschlossen, zweite Nachprüfung offen)
+### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor „nein“, nachgebessert 02.01.2027, Nachprüfung „ja“, Restrisiko geschlossen, zweite Nachprüfung „nein“, nachgebessert, dritte Nachprüfung offen)
 
 **D5 – Restrisiko der Nachprüfung geschlossen** (auf Wunsch des Auftraggebers vor dem Livegang):
 - `vorjahr_verstoesse` findet zusätzlich:
@@ -519,7 +519,25 @@ Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde
     Namen wie „Weihnachtsmarkt“, „Osterausstellung“ oder „Karnevalssitzung“ bleiben frei.
 - Dazu gibt es Tests mit Gegenbeispielen, alle 1.717 Python-Tests sind grün.
 
-**Prompt für die zweite Nachprüfung von Schritt 1:**
+**D6 – Nach der zweiten Nachprüfung** (Befund mittel): Die Spanne „von … bis …“ nimmt jetzt dieselben Ausnahmen
+wie „ab/bis/um …“ (gemeinsame Konstante `_KEINE_ZEIT`: Jahre, Euro, Prozent, Personen, Minuten, Stunden …). „Für
+Kinder von 6 bis 12 Jahren“, „Tickets von 10 bis 20 Euro“, „Gruppen von 5 bis 15 Personen“ und „Touren von 60 bis 90
+Minuten“ bleiben frei, „Geöffnet von 10 bis 18“ wird weiter gefunden. Dazu gibt es Tests, alle 1.717 Python-Tests
+sind grün.
+
+**Prompt für die dritte Nachprüfung von Schritt 1:**
+
+```
+Dritte Nachprüfung Schritt 1 des Plans docs/plan-beschreibungen-2027-01-01.md auf Branch claude/fork-scraper-6874a2
+(D6 in Abschnitt 8). Kein Code ändern. Grundlage: dein zweiter Nachtrag in
+docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md.
+- Nimmt die Spanne „von … bis …“ jetzt Jahre, Euro, Personen und ähnliche Angaben aus (_KEINE_ZEIT), und findet sie
+  Zeitspannen wie „von 10 bis 18“ und „10–18“ weiter?
+- Gibt es noch einen zeitlosen Satz, den die Muster Zeitspanne, Tageszeit oder Feiertag zu Unrecht treffen?
+Bericht als dritter Nachtrag in docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md, am Ende „pushfähig: ja/nein“.
+```
+
+**Prompt für die zweite Nachprüfung von Schritt 1 (erledigt):**
 
 ```
 Zweite Nachprüfung Schritt 1 des Plans docs/plan-beschreibungen-2027-01-01.md auf Branch claude/fork-scraper-6874a2
@@ -670,5 +688,7 @@ in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im tägli
   offen.
 - 02.01.2027: Nachprüfung „pushfähig: ja“ mit niedrigem Restrisiko; Restrisiko vor dem Livegang geschlossen (D5),
   zweite Nachprüfung offen.
+- 02.01.2027: Zweite Nachprüfung „pushfähig: nein“ (von-bis-Spanne ohne Ausnahmen), nachgebessert (D6), dritte
+  Nachprüfung offen.
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.

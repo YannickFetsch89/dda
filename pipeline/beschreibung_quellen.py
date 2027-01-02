@@ -546,6 +546,9 @@ def zu_lange_uebernahmen(text: str, quelle: str, namen: list[str] | None = None)
 # ── Vorjahrestexte (Plan Beschreibungen F2, Fassung 2) ────────────────────────────────────────────
 _MONATE = r"januar|jan|februar|feb|märz|maerz|mär|april|apr|mai|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|dezember|dez"
 _WOCHENTAGE = r"montags?|dienstags?|mittwochs?|donnerstags?|freitags?|samstags?|sonnabends?|sonntags?"
+# Hinter einer Zahl: Alter, Preis, Anzahl, Dauer, Strecke – dann ist es keine Uhrzeit (Cursor 2. Nachprüfung Schritt 1)
+_KEINE_ZEIT = (r"(?![.,]?\d)(?!\s*(?:jahr|j\.|monat|€|euro|eur\b|%|prozent|person|teilnehm|kind|gäst|gaest|min|stund"
+               r"|km|meter|m\b|plätz|plaetz|karten|tickets?|leute))")
 _VORJAHR_MUSTER = [
     ("Jahreszahl", re.compile(r"\b(?:19|20)\d{2}\b")),
     ("Datum", re.compile(r"\b\d{1,2}\.\s?\d{1,2}\.|\b\d{1,2}\.\s*(?:" + _MONATE + r")\b", re.IGNORECASE)),
@@ -558,10 +561,8 @@ _VORJAHR_MUSTER = [
                                 r"|\btaeglich\b|\bganztägig\w*|\bwerktags?\b|\bfeiertags?\b", re.IGNORECASE)),
     ("Wochenende", re.compile(r"\bwochenende\w*|\bwoche\b", re.IGNORECASE)),
     # Restrisiko der Cursor-Nachprüfung Schritt 1: Zeitspannen ohne „Uhr“, „jeden Tag“, Tageszeiten, Feiertage
-    ("Zeitspanne", re.compile(r"\bvon\s+\d{1,2}\s*(?:bis|–|-)\s*\d{1,2}\b"
-                              r"|\b(?:ab|bis|um|gegen)\s+\d{1,2}\b(?![.,]?\d)(?!\s*(?:jahr|j\.|monat|€|euro|eur\b|%|prozent"
-                              r"|person|teilnehm|kind|gäst|gaest|min|stund|km|meter|m\b|plätz|plaetz|karten|tickets?|leute))",
-                              re.IGNORECASE)),
+    ("Zeitspanne", re.compile(r"\bvon\s+\d{1,2}\s*(?:bis|–|-)\s*\d{1,2}\b" + _KEINE_ZEIT
+                              + r"|\b(?:ab|bis|um|gegen)\s+\d{1,2}\b" + _KEINE_ZEIT, re.IGNORECASE)),
     ("Tageszeit", re.compile(r"\bjede[nrms]?\s+(?:tag|abend|morgen|nachmittag|vormittag|nacht|monat)\w*"
                              r"|\b(?:tagsüber|tagsueber|morgens|vormittags|mittags|nachmittags|abends|nachts)\b",
                              re.IGNORECASE)),

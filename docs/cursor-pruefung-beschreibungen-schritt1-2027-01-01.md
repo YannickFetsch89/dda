@@ -118,3 +118,47 @@ Engere Zeitangaben ohne die neuen Stichwörter fehlen noch, siehe Befund 4.
 - Befund 3: Eine Fundstelle gilt nur noch als ganzes Wort.
 
 pushfähig: ja
+
+## Zweite Nachprüfung
+
+Geprüft am 02.01.2027 auf `claude/fork-scraper-6874a2`, Commit `cae09bda`, gegen Befund 4 und D5 in `docs/plan-beschreibungen-2027-01-01.md`, Abschnitt 8. Kein Code geändert, kein Probelauf mit der KI, nichts in die Datenbank geschrieben. `python -m unittest tests.test_beschreibungen_schritt1 tests.test_beschreibung_quellen tests.test_beschreibung_veranstalter`: 46 Tests grün. Einzelne Sätze habe ich zusätzlich mit kurzen Aufrufen gegen `vorjahr_verstoesse` gehalten.
+
+**Ergebnis:** Befund 4 ist für die genannten Angaben geschlossen. Die neuen Muster sperren einige zeitlose Alters-, Preis- und Anzahlspannen. Ein Befund mittel. pushfähig: nein.
+
+### Befund 4 ist für die genannten Angaben geschlossen
+
+`vorjahr_verstoesse` hat die Muster Zeitspanne, Tageszeit und Feiertag (`pipeline/beschreibung_quellen.py:561–573`). Die Fälle aus Befund 4 treffen:
+- „Die Messe ist von 10 bis 18.“ → Zeitspanne „von 10 bis 18“
+- „Einlass ab 18.“ → Zeitspanne „ab 18“
+- „Jeden Tag.“ und „Der Markt ist jeden Tag offen.“ → Tageszeit
+- „Abends ist Einlass.“ und „Vormittags für Schulen.“ → Tageszeit
+- „Zu Ostern.“ und „Über Weihnachten.“ → Feiertag
+- dazu „von 10–18“, „von 10-18“, „Start um 20.“, „Jeden Abend Musik.“, „In der Adventszeit …“, „Über die Osterferien …“
+
+Dieselben und ähnliche Fälle stehen im Test (`tests/test_beschreibungen_schritt1.py:221–225`). Ein Fund gilt weiter nur bei `vorjahr = true`.
+
+„In den Ferien.“ ohne Feiertags- oder Jahreszeitwort bleibt ohne Fund. D5 nennt Osterferien und Adventszeit, nicht das bloße Wort Ferien. Das ändert die genannten Fälle nicht.
+
+### Die Test-Gegenbeispiele bleiben frei
+
+`test_keine_falschen_treffer` und `test_zeitlose_beschreibung` bleiben ohne Fund (`tests/test_beschreibungen_schritt1.py:228–239`): „Für Kinder ab 6 Jahren.“, „Tickets gibt es ab 12 Euro.“, „Bis 20 Personen je Gruppe.“, „Ab 18 J. erlaubt.“, „Um 50 % reduziert.“, Weihnachtsmarkt, Osterausstellung, Karnevalssitzung, „Schuberts Winterreise mit Klavier.“ und die Mineralientage. Weitere Namen ohne Zeit-Endung bleiben frei: Adventskalender, Pfingstkonzert, Sommerfest.
+
+Die Ausnahme für Alter, Preis und Anzahl gilt nur hinter `ab`, `bis`, `um` und `gegen` (`pipeline/beschreibung_quellen.py:562–563`). Die Spanne `von … bis …` hat diese Ausnahme nicht (`:561`). Siehe Befund 5.
+
+### Neuer Befund
+
+### Mittel
+
+**5. Die Zeitspanne `von … bis …` trifft Alter, Preise und Anzahlen.** `von\s+\d{1,2}\s*(?:bis|–|-)\s*\d{1,2}` (`pipeline/beschreibung_quellen.py:561`) prüft nicht, ob danach Jahre, Euro oder Personen stehen. Ohne Fund bleiben die Testfälle mit `ab`/`bis`. Mit Fund:
+- „Für Kinder von 6 bis 12 Jahren.“ → „von 6 bis 12“
+- „Tickets von 10 bis 20 Euro.“ → „von 10 bis 20“
+- „Gruppen von 5 bis 15 Personen.“ → „von 5 bis 15“
+
+F2 verlangt im Vorjahrestext gerade Zielgruppe und Charakter, keine Zeiten. Eine solche Angabe ist zeitlos. Bei `vorjahr = true` führt der Fund zur Nachbesserung; bleibt die Spanne stehen, wird der Text verworfen. Zusätzlich treffen `ab`/`um` ohne Einheit Fälle wie „FSK ab 12.“, „Kinder ab 3.“ und „Um 3 Säle erweitert.“ Die Tests nennen diese Formen nicht.
+
+### Antworten auf die Nachprüffragen
+
+- Zeitspanne, Tageszeit und Feiertag: „von 10 bis 18“, „jeden Tag“, „zu Ostern“ und die ähnlichen Angaben aus Befund 4 werden getroffen.
+- Zeitlose Texte: die Beispiele in `test_keine_falschen_treffer` und `test_zeitlose_beschreibung` bleiben frei, darunter Weihnachtsmarkt, Osterausstellung, Karnevalssitzung und Winterreise. Alters-, Preis- und Anzahlspannen mit „von … bis …“ werden zu Unrecht getroffen (Befund 5).
+
+pushfähig: nein
