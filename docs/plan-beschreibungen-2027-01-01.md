@@ -15,7 +15,7 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
 „freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
 (Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Plan vom
-Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); Schritt 1 live seit 02.01.2027 (97db059); Schritt 2 gebaut, Cursor-Prüfung offen.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); Schritt 1 live seit 02.01.2027 (97db059); Schritt 2 live seit 02.01.2027 (e1b78e0); weiter mit Schritt 3.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -669,7 +669,11 @@ Luegallee, Landestheater, VisitDüsseldorf, Kom(m)ödchen und Kunstsammlung, auc
 `seite_laden` mit. Diese lokalen Werkzeuge dürfen duesseldorf.de jetzt auch lesen, robots-konform. Die Websuche
 in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im täglichen Lauf ändert das nichts.
 
-### Schritt 2 – Fettschrift (gebaut 02.01.2027, Cursor-Prüfung offen)
+### Schritt 2 – Fettschrift (gebaut 02.01.2027, Cursor „pushfähig: ja“, live 02.01.2027)
+
+**Live 02.01.2027** (Merge e1b78e0, Deploy 53302180695 success; Startseite, /heute, Eventseite 200, Kneipen-JSON-LD ohne `**`).
+Erste fette Texte entstehen im Lauf am 03.01. Restpunkt niedrig (→ Schritt 3): die bloße Spanne trifft zeitlose
+Zahlenbereiche („Saal 1-2“, „für 6-12“, „Platz 3-4“), ebenso „Ab 18 erlaubt“, „Klasse 5 bis 8“, „Saal 2 bis 4“.
 
 **E8 (Python):**
 - Neues Modul `pipeline/fett.py`: `ohne_fett` (Paare auflösen, übrige `**` entfernen, einzelne `*` bleiben),
@@ -762,5 +766,6 @@ Bericht nach docs/cursor-pruefung-beschreibungen-schritt2-2027-01-02.md, Befunde
   Nachprüfung offen.
 - 02.01.2027: Dritte Nachprüfung „pushfähig: ja“ (Restpunkte 6/7 niedrig → Schritt 2); Schritt 1 live (97db059).
 - 02.01.2027: Schritt 2 gebaut (Fettschrift, Klartext ohne **, Wächter-Test, D7, D8), Probelauf 7/8, Cursor-Prüfung offen.
+- 02.01.2027: Cursor Schritt 2 „pushfähig: ja“ (Restpunkt niedrig → Schritt 3); Schritt 2 live (e1b78e0).
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.
