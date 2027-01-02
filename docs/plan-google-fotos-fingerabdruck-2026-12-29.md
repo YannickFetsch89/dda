@@ -800,3 +800,18 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
     umgestellt.
 - 01.01.2027: **S4 live** (Push e54a16c0 mit dem Hauptstand, Deploy 13:00 UTC erfolgreich). Der nächste geplante Lauf
   um 04:30 UTC ist der neue tägliche Job. Offen: ersten Schreiblauf von Hand starten und den Bericht prüfen; danach S6.
+- 02.01.2027: **Erster täglicher Lauf** (geplant 04:30 UTC, von GitHub erst um 11:39 UTC gestartet, Dauer ≈ 4 min):
+  - Abrufe: 764 Fotolisten, 61 /media (46 Übergangsfrist, 15 Hinweis).
+  - Keine Notbremse, kein Massen-Schutz, keine Alarme, Herzschlag geschrieben. Die Wochenmail kommt erst montags.
+  - Bilder:
+    - 899 Namen noch frisch.
+    - 159 „lädt nicht mehr“, unverändert.
+    - 13 ohne Place-ID.
+    - 30 ohne Kennung, schon markiert; alle laden noch.
+    - 16 mit fehlender Kennung. Davon sind 7 neu markiert „nicht mehr unter den 10“ (Han Palas, CaféLicious,
+      zweigleisig, MERCY, Phox, Dritan Alsela, HeimWerk Mitte).
+    - Bei keinem der 46 geprüften Namen lehnt Google ab.
+  - Sieben Orte geschrieben, kein Zwei-Schritt-Fall.
+  - Ein Hinweis: Das Titelbild von MERCY coffee company ist unter neuer Kennung in der Liste, gleicher Fotograf,
+    Abstand 0. Das heißt: dasselbe Bild, vom Café neu hochgeladen. Nach Regel 2 ist es bewusst nicht eingetragen.
+    Neu wählen im Admin (S6).
