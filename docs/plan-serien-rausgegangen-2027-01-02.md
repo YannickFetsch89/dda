@@ -1,6 +1,6 @@
 # Plan: Mehrtägige Gastspiele, die nur Rausgegangen kennt (02.01.2027)
 
-Status: **Fassung 3, Cursor „freigabefähig: ja“ (02.01.2027), wartet auf Freigabe durch den Auftraggeber.** Bereich Scraper (Plan angelegt in fork-scraper,
+Status: **Fassung 3, Cursor „freigabefähig: ja“, vom Auftraggeber freigegeben am 02.01.2027.** Gebaut wird Schritt für Schritt. Bereich Scraper (Plan angelegt in fork-scraper,
 Fassungen 2 und 3 in der Sitzung fork-serien, Branch `claude/fork-serien-4c87b8`). Nichts davon ist gebaut.
 Fassung 1 und Fassung 2 bekamen von Cursor „freigabefähig: nein“
 (`docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md`). Was sich geändert hat, steht je Befund in
@@ -170,6 +170,12 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
     Lauf auch Termine aus dem Admin und aus Meldungen. Die Sitemap folgt dem Event-Pool ohnehin.
   - *Reihe:* `reihe_id` setzt der nächste Lauf (`reihen_zuordnen`).
   - Angelegt wird über eine Admin-API mit dem Admin-Token, wie bei der Freigabe von Meldungen.
+  - *Rausgegangen-Termine der Serie mit umstellen (Auftraggeber 02.01.: „alle Termine direkt auf Eventim verlinken,
+    nicht erst auf Rausgegangen“):* Die Vorschau bietet an, die vorhandenen Rausgegangen-Termine der Serie auf dieselbe
+    Quelle umzustellen: `quelle_name`, `quelle_url` = `ticket_url` = Link je Termin, Preis. Dazu kommen `preis` und
+    `ticket_url` in `redaktion_felder`. `quelle_url` und `quelle_name` kann der Admin heute nicht bearbeiten. Die API
+    setzt sie nur in diesem Fall, mit Protokoll. Eine spätere Rausgegangen-Kachel landet als Dublette auf der Zeile und
+    füllt nur leere Felder (Rang 5 gegen Rang 2).
 - **E3 – Rang 2 für Eventim und andere Ticketverkäufe, bewusst gleichrangig mit Ticketmaster (Befund 6).**
   - Eventim, Reservix und ADticket kommen als gespeicherte Namen mit Rang 2 (Ticketverkauf) in die Tabelle. Das gilt in
     Python (`pipeline/quellen_rang.py`) und in `web/lib/quellen-rang.ts`, geprüft gegen
@@ -387,3 +393,6 @@ docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere
   - Abschnitt 9b und Prompt für die zweite Nachprüfung (Abschnitt 11).
 - 02.01.2027: Cursor-Nachprüfung Fassung 3: „freigabefähig: ja“. Ein niedriger Befund: Die Zahlenklammer beim
   Family-&-Friends-Angebot beschrieb den heutigen Bestand statt den 22.12.; in 4.E1 korrigiert.
+- 02.01.2027: **Vom Auftraggeber freigegeben.** Ergänzung E2 auf seinen Wunsch: Rausgegangen-Termine der Serie lassen
+  sich auf die Quelle der Serie umstellen. Das ist eine Erweiterung von Schritt 3; die Cursor-Prüfung von Schritt 3
+  prüft sie mit. Atlantis: Die beiden Termine vom 14.01. werden per SQL auf Eventim und „ab 20,00 €“ umgestellt.
