@@ -73,3 +73,48 @@ Die Fundstelle ist `klein.startswith(name.lower(), i)` an jeder Zeichenposition 
 - Nachbesserung: höchstens zwei Nachbesserungen, gewertet wird die letzte Antwort.
 
 pushfähig: nein
+
+## Nachprüfung
+
+Geprüft am 02.01.2027 auf `claude/fork-scraper-6874a2`, Commit `ee216291`, gegen die Befunde 1–3 und D4 in `docs/plan-beschreibungen-2027-01-01.md`, Abschnitt 8. Kein Code geändert, kein Probelauf mit der KI, nichts in die Datenbank geschrieben. Öffentlich gelesen: `https://www.duesseldorf.de/robots.txt` (unverändert gegenüber dem 01.01.2027). `python -m unittest tests.test_beschreibungen_schritt1 tests.test_beschreibung_quellen tests.test_beschreibung_veranstalter`: 45 Tests grün. Einzelne Regeln habe ich zusätzlich mit kurzen Aufrufen gegen `pipeline/beschreibung_quellen.py` gehalten.
+
+**Ergebnis:** Befunde 1, 2 und 3 sind geschlossen. Ein niedriges Restrisiko bleibt bei engeren Zeitangaben. pushfähig: ja.
+
+### Befund 1 ist für die genannten Zeitangaben geschlossen
+
+`vorjahr_verstoesse` hat eigene Muster für Jahreszeit, Uhrzeit, Öffnungszeit, Wochenende und Spielzeit; der Zeitbezug kennt jetzt auch „kommendes Jahr“ (`pipeline/beschreibung_quellen.py:554–564`). Die Fälle aus Befund 1 treffen:
+- „Im Sommer … täglich von 10 bis 18 Uhr“ → Jahreszeit, Uhrzeit, Öffnungszeit
+- „Kommendes Jahr wieder Steine.“ → Zeitbezug
+- „Einlass um 19:30.“ → Uhrzeit
+- „Am Wochenende ist viel los.“ → Wochenende
+- „Die neue Spielzeit beginnt.“ und „Zum Saisonstart …“ → Spielzeit
+- „Geöffnet ab 10.“ und „Die Öffnungszeiten stehen online.“ → Öffnungszeit
+- „In den Herbstferien …“ und „Im Winter …“ → Jahreszeit
+
+Dieselben Fälle stehen im Test (`tests/test_beschreibungen_schritt1.py:216–221`). Ein Fund gilt weiter nur bei `vorjahr = true` und führt zuerst zur Nachbesserung (`pipeline/beschreibung_quellen.py:614`, `:634–636`).
+
+Die zeitlose Mineralientage-Beschreibung bleibt ohne Fund (`tests/test_beschreibungen_schritt1.py:223–226`). Ebenfalls ohne Fund: „Die Winterreise von Schubert.“, „Uhrmacherkunst im Museum.“, „Ein Sommerfest für die ganze Familie.“, „Armbanduhren und Taschenuhren.“ Die Wortgrenze verhindert, dass „Winter“ in „Winterreise“ oder „Uhr“ in „Uhrmacherkunst“ greift. Die Liste sperrt diese zeitlosen Texte nicht zu Unrecht.
+
+Engere Zeitangaben ohne die neuen Stichwörter fehlen noch, siehe Befund 4.
+
+### Befund 2 ist geschlossen
+
+`robots_erlaubt` lädt die robots.txt, legt nur `robots_regeln` in den Cache und gibt `robots_regeln_erlaubt` zurück (`pipeline/beschreibung_quellen.py:136–152`). `urllib.robotparser` wird nicht mehr aufgerufen. Mit der robots.txt von duesseldorf.de sperrt `robots_erlaubt` weiter `?tx_news=5`, `?cHash=abc`, `/?tx_foo=1`, `/typo3/`, `/typo3/index.php` und `/typo3conf/anderes`. Frei sind `/newsdetail/x`, `/stadtbuechereien/veranstaltungen`, `?seite=2` und die Allow-Ausnahme unter `/typo3conf/ext/site_duesseldorf/Resources/Public/` (`tests/test_beschreibungen_schritt1.py:59–69`). Keine von dieser robots.txt gesperrte Adresse wird dadurch frei. Frei wird nur, was die Google-Regel erlaubt und der alte Parser zu Unrecht sperrte.
+
+### Befund 3 ist geschlossen
+
+`gueltige_namen` nimmt eine Fundstelle nur, wenn davor und danach kein Buchstabe und keine Ziffer steht (`pipeline/beschreibung_quellen.py:426–432`). „Anna Schmidt“ gilt nicht in „SUSANNA SCHMIDT“ und nicht in „ANNA SCHMIDTKE“, wohl aber in „Mit ANNA SCHMIDT, Peter Wolf“, allein und in Klammern (`tests/test_beschreibungen_schritt1.py:201–208`). „Anne-Sophie Mutter“ und „Nina Petri,“ bleiben ganze Wörter. Die Großschreibung an der Fundstelle gilt weiter.
+
+### Neuer Befund
+
+### Niedrig
+
+**4. Einige engere Zeitangaben fehlen in `vorjahr_verstoesse`.** Ohne Uhr, „täglich“ oder „geöffnet“ bleiben etwa „Die Messe ist von 10 bis 18.“, „Einlass ab 18.“, „Jeden Tag.“, „Abends ist Einlass.“, „Vormittags für Schulen.“, „Zu Ostern.“, „Über Weihnachten.“ und „In den Ferien.“ ohne Fund. Ein Vorjahrestext mit solchen Angaben kann freigegeben werden. Die Fälle aus Befund 1 sind getroffen. Die Liste gilt nur bei `vorjahr = true`.
+
+### Antworten auf die Nachprüffragen
+
+- Befund 1: Jahreszeit, Uhrzeit, Öffnungszeiten, Wochenende, Spielzeit und „kommendes Jahr“ werden getroffen. Zeitlose Texte wie die Mineralientage und „Winterreise“ bleiben frei. Engere Angaben ohne diese Stichwörter fehlen noch (Befund 4).
+- Befund 2: `robots_erlaubt` entscheidet allein nach `robots_regeln_erlaubt`. Die von duesseldorf.de gesperrten Adressen bleiben gesperrt; die Allow-Ausnahme ist frei.
+- Befund 3: Eine Fundstelle gilt nur noch als ganzes Wort.
+
+pushfähig: ja
