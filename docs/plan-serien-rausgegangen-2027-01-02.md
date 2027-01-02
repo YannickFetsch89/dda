@@ -1,6 +1,6 @@
 # Plan: Mehrtägige Gastspiele, die nur Rausgegangen kennt (02.01.2027)
 
-Status: **Fassung 3, wartet auf Cursor-Nachprüfung und Freigabe.** Bereich Scraper (Plan angelegt in fork-scraper,
+Status: **Fassung 3, Cursor „freigabefähig: ja“ (02.01.2027), wartet auf Freigabe durch den Auftraggeber.** Bereich Scraper (Plan angelegt in fork-scraper,
 Fassungen 2 und 3 in der Sitzung fork-serien, Branch `claude/fork-serien-4c87b8`). Nichts davon ist gebaut.
 Fassung 1 und Fassung 2 bekamen von Cursor „freigabefähig: nein“
 (`docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md`). Was sich geändert hat, steht je Befund in
@@ -95,7 +95,8 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
 
     Treffer bei ≥ 2:
     - Weihnachtscircus Düsseldorf: ab 19.12., 13 fehlend; im Bestand standen nur 11 Termine aus Rausgegangen.
-    - Weihnachtscircus Düsseldorf Family & Friends Angebot: ab 22.12., 2 fehlend (Zahlen 0, 1, 3, 4; die 2 fehlt).
+    - Weihnachtscircus Düsseldorf Family & Friends Angebot: ab 22.12., 2 fehlend (am 22.12. kommende Zahlen 1 und 4, Lücken 2 und 3; heute kennt der
+      Bestand 0, 1, 3 und 4).
       Diesen Fall hätte ≥ 3 übersehen.
     - Atlantis: ab 31.12., 17 fehlend.
     - „Nachklang – eine Stunde Theater der Klänge“ (Resonanzraum): ab 10.12., 14 fehlend. Eine Wochenreihe, deren übrige
@@ -384,3 +385,5 @@ docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere
     `art` aus der Adresse (Befund 9).
   - F2 und Schritt 4: E4 erst nach E5 live.
   - Abschnitt 9b und Prompt für die zweite Nachprüfung (Abschnitt 11).
+- 02.01.2027: Cursor-Nachprüfung Fassung 3: „freigabefähig: ja“. Ein niedriger Befund: Die Zahlenklammer beim
+  Family-&-Friends-Angebot beschrieb den heutigen Bestand statt den 22.12.; in 4.E1 korrigiert.

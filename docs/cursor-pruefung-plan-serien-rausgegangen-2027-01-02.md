@@ -149,3 +149,75 @@ IndexNow: `beendet_am` setzt `abschliessen` (`pipeline/lauf_report.py:213–220`
 - E3 ist richtig beschrieben. E4 wandert nur in bestätigten Serien mit höchstens einem lesbaren Stück. E5 bleibt die Abstimmung mit fork-scraper.
 
 freigabefähig: nein
+
+## Nachprüfung Fassung 3
+
+Geprüft am 02.01.2027 auf `claude/fork-serien-4c87b8`, Commit `c02998b2`, gegen Fassung 3 von `docs/plan-serien-rausgegangen-2027-01-02.md` und den Nachtrag „Nachprüfung Fassung 2“. Kein Code geändert, nichts in die Datenbank geschrieben. Live-DB lesend mit dem Anon-Schlüssel. Abgelehnte Events liefert der Anon-Schlüssel nicht; die Lauf-Probe nutzt deshalb den Kalender alle 3 Tage vom 01.11.2026 und nur sichtbare Zeilen, `erstellt_am` in Europe/Berlin. „Kommend“ einmal als `datum ≥ Laufdatum` und einmal als `laeuft_noch`; beide Wege liefern dieselben Treffer.
+
+**Ergebnis:** Abschnitt 9b trägt die Befunde 4 (Rest), 8 und 9. Die Probe zu F4 trifft die fünf genannten Fälle. Ein Befund niedrig zur Zahlenangabe beim Family-Angebot. Was die Nachprüfung von Fassung 2 als getragen gemeldet hat, bleibt stehen. freigabefähig: ja.
+
+### Befund 4 (Rest) und 8: `vorschlagFolgen`
+
+Heute liefert `vorschlagFolgen` für jede unbekannte Art `null` (`web/lib/admin/seiten-verwerfen.ts:110–111`). `vorschlaegeVerwerfen` wertet jedes `null` als Notfall und verwirft die Sammel-Tags `events` und `orte` sofort (`:119–123`). Die Route ruft das nach jedem Annehmen (`web/app/api/admin/vorschlaege/[id]/route.ts:19–21`).
+
+E1a setzt für `serie` den eigenen Fall mit leeren Folgen `{ events: [], orte: [], orteListe: false, bild: null }` und den Test: `serie` liefert leere Folgen, eine unbekannte Art weiter `null`. Leere Folgen sind kein `null`. `vorschlaegeVerwerfen` ruft dann `eventsVerwerfen([])`: keine Einzel-Tags, Sammel-Tag `events` nur mit `'max'` (`web/lib/admin/seiten-verwerfen.ts:34–42`, `:126`). `orteListe` ist falsch und die Ortsliste leer, `orteVerwerfen` bleibt aus (`:127–128`). Der Notfall mit `{ expire: 0 }` bleibt aus. „Erledigt“ ändert keine Events; die Abnahme „ohne gespeicherte Seiten zu verwerfen“ trifft diesen Weg.
+
+`null` bleibt für unbekannte Arten über den `default`-Zweig. Dieselbe Funktion liefert `null` weiter für bekannte Arten ohne die Pflicht-IDs (`:89–108`); der bestehende Test hält das fest (`web/tests/admin-seiten-verwerfen.test.ts:111–119`). E1a und der genannte Test ändern diese Fälle nicht. Die kürzere Zeile in 9b („`null` bleibt nur für unbekannte Arten“) lässt die Pflicht-IDs unerwähnt; maßgeblich bleibt E1a.
+
+### Befund 9: `?art=serie`
+
+Heute setzt die Liste `art` nur im Zustand (`web/app/admin/vorschlaege/liste.tsx:93`). `laden` hängt `?art=` nur an, wenn der Zustand gesetzt ist (`:101`). Die API filtert nur die fünf bekannten Arten (`web/app/api/admin/vorschlaege/route.ts:5`, `:16`); ein unbekanntes `art` lässt den Filter weg und liefert alle offenen Vorschläge.
+
+E1a nimmt `serie` in `VORSCHLAG_ARTEN` (Text „Serien“, Marke „Serie“) und in die Menge `ARTEN` der API. Die Liste übernimmt `art` beim Laden aus der Adresse, wenn es eine bekannte Art ist. Dann setzt `/admin/vorschlaege?art=serie` den Chip, `laden` fragt `?art=serie`, und die API filtert `art = serie`. Die drei Stellen zusammen reichen für die Cockpit-Zeile.
+
+`VORSCHLAG_ARTEN` speist in der Liste die Chips und die Marken (`liste.tsx:19–20`, `:153`, `:176`). Ein neuer Eintrag bringt Chip „Serien“ und Marke „Serie“; das ist gewollt. `SAMMEL_ARTEN` bleibt `ortsname`, `ort_id`, `adresse` (`web/lib/admin/vorschlaege.ts:15`). Die Sammel-Knöpfe erscheinen nur bei diesen Arten (`liste.tsx:143`). Die Sammel-Route weist jede andere Art ab (`web/app/api/admin/vorschlaege/sammel/route.ts:20`). `serie` bleibt Einzelentscheidung. Die API-Menge `ARTEN` ist eine eigene Liste, kein Import von `VORSCHLAG_ARTEN`; E1a nennt beide. Der Test `web/tests/admin-vorschlaege-orte.test.ts:7` erwartet heute genau die fünf Werte; Schritt 2 sieht vitest vor. Die Unterzeile der Liste (`liste.tsx:149`) und `ANNEHMEN_TEXT` (`:21–27`) lesen `VORSCHLAG_ARTEN` nicht; E1a setzt Knopf „Erledigt“ und die Ansicht mit Titel, Ort, Terminen, „fehlend“ und Link. Weitere Leser von `VORSCHLAG_ARTEN` gibt es nicht. Die Cockpit-Zeile „Offene Vorschläge“ zählt weiter alle Arten (`web/lib/admin/cockpit.ts:120`).
+
+### F4: Probe `fehlend ≥ 2`
+
+Lesend: 13.518 sichtbare Events, 3.487 Rausgegangen-Zeilen, 6 ohne Zahl am Ende, dieselbe Sechs wie in der Nachprüfung von Fassung 2.
+
+| Regel | Vorschläge | Fälle |
+|---|---|---|
+| Nummernlücke `≥ 3` | 3 | Nachklang ab 10.12., Weihnachtscircus ab 19.12., Atlantis ab 31.12. |
+| Nummernlücke `≥ 2` | 5 | dieselben drei, dazu Trödel- und Antikmarkt Aachener Platz ab 07.12. (`fehlend = 2`, kommende Zahlen 197 und 200) und Family & Friends ab 22.12. (`fehlend = 2`) |
+| Nummernlücke `≥ 1` | 9 | dieselben neun wie in der Plantabelle |
+
+Am 02.01. selbst liefert die Regel keinen Vorschlag. Atlantis hat die Lücken 1–17 und 22 andere Datum-Uhrzeit-Paare, `fehlend = −5`.
+
+Gegenüber `≥ 3` kommen genau die zwei Fälle dazu, die 4.E1 nennt. Das Family-Angebot ist eine echte Lücke: Zahl 2 fehlt im Stamm bis heute. Der Trödelmarkt ist der genannte regelmäßige Markt; zwischen 197 und 200 fehlten am 07.12. die Zahlen 198 und 199, 198 kam am 17.12. Weitere Fehlalarme hat `≥ 2` nicht. Nachklang bleibt der Fall, den schon `≥ 3` hatte; die Redaktion entscheidet.
+
+### F2 und Schritt 4
+
+F2: Schritt 1 (E5 + E3) zuerst, dann E1/E1a, dann E2, dann E4; E4 geht erst live, wenn E5 live ist; E3 nur mit E5. E3 wiederholt „nur zusammen mit E5“ und Schritt 1 gemeinsam. Schritt 1 ist E5 + E3. Schritt 4 ist E4, erst nach E5 live. Abschnitt 9b wiederholt denselben Satz. E4 nennt E5 in der Empfängerliste („nach E5 auch Eventim“). Die Reihenfolge ist in F2 und in der Schritttabelle dieselbe.
+
+### Was Fassung 2 getragen hat
+
+**1, F0b.** Lesend: 24 Atlantis-Zeilen, 22 Eventim und 2 Rausgegangen, alle mit Text und `beschreibung_quelle`, eine Reihe, `redaktion_felder` = `{unterkategorie}`, 18 × `ausfluege`, 6 × `kindertheater`. Der Schutz aus F0b steht. Der Nachtrag in K4 beschreibt denselben Stand.
+
+**2, E4.** Weiter nur bestätigte Serien, höchstens ein lesbares Stück. Die Abhängigkeit von E5 steht jetzt in F2 und Schritt 4.
+
+**3, E1.** Regel (b) bleibt gestrichen. Die Nummernlücke ist dieselbe Rechnung; nur die Schwelle ist 2 statt 3, nach F4.
+
+**5.** „Fehlend“ zieht andere Quellen ab. Schlüssel mit Monat und 120-Tage-Sperre unverändert. Offene Vorschläge bleiben und werden je Lauf neu geschrieben.
+
+**6, E3.** Rang 2 unverändert, F3 bestätigt.
+
+**7.** Weiter Logzeile und Cockpit-Zeile, keine W8.
+
+**E1a, E2, E5.** E1a ergänzt die Fälle aus 8 und 9. E2 unverändert. `GESPERRT` auf diesem Branch enthält `eventim.de` weiter nicht (`pipeline/beschreibung_quellen.py:54–57`); E5 bleibt die Abstimmung mit fork-scraper.
+
+### Befunde
+
+### Niedrig
+
+**10. Die Zahlenangabe zum Family-Angebot trifft den heutigen Bestand, nicht den Lauf am 22.12.** 4.E1 schreibt „Zahlen 0, 1, 3, 4; die 2 fehlt“. Am 22.12. waren die kommenden Zahlen 1 und 4; Zahl 0 lag am 17.12. schon zurück, Zahl 3 entstand erst am 25.12. Bekannt waren 0, 1 und 4, die Lücken 2 und 3, `fehlend = 2`. Heute fehlt im Stamm nur noch die 2. Der Treffer ab 22.12. und die Schwelle 2 bleiben richtig.
+
+### Antworten auf die Nachprüffragen
+
+- Der Fall `serie` mit leeren Folgen reicht: „Erledigt“ löst den Notfall nicht aus und macht keine Seite mit `{ expire: 0 }` kalt. `null` bleibt für unbekannte Arten und für bekannte Arten ohne Pflicht-IDs.
+- `serie` in `VORSCHLAG_ARTEN` und in API-`ARTEN`, dazu `art` aus der Adresse, reichen für `/admin/vorschlaege?art=serie`. Chips und Marken bekommen den Eintrag „Serien“/„Serie“. Sammel-Knöpfe bleiben an `SAMMEL_ARTEN` gebunden.
+- Die Probe zu `≥ 2` liefert die fünf genannten Fälle. Zusätzliche Fehlalarme gegenüber `≥ 3` gibt es außer dem Trödelmarkt nicht. Die Zahlenklammer zum Family-Angebot beschreibt den heutigen Bestand (Befund 10).
+- E5 vor E4 und E3 nur mit E5 stehen in F2, in E3 und in der Schritttabelle gleich.
+- Befunde 1, 2, 3, 5, 6, 7 sowie E1a, E2, E3, E4 und E5 sind durch Fassung 3 nicht gekippt.
+
+freigabefähig: ja

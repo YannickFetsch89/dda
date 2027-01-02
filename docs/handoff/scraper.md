@@ -20,9 +20,9 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   (Erkennung, „Weitere Termine anlegen“ im Admin, Rang 2 für Ticketverkäufe, Text für die ganze Reihe, eventim.de
   gesperrt) wartet auf Freigabe und Cursor. Sofortmaßnahme F0 erledigt: `beschreibung_gesucht_am` für die 22
   Zeilen gesetzt (DDD Main, lesend geprüft), der Lauf am 03.01. überspringt sie.
-  Cursor Fassungen 1 und 2 „freigabefähig: nein“; **Fassung 3** (Sitzung fork-serien, Branch `claude/fork-serien-4c87b8`):
+  Cursor Fassungen 1 und 2 „freigabefähig: nein“, Fassung 3 „freigabefähig: ja“; **Fassung 3** (Sitzung fork-serien, Branch `claude/fork-serien-4c87b8`):
   Erkennung über die Nummernlücke der Rausgegangen-Adressen (Schwelle 2, Auftraggeber), E4 nur für bestätigte Serien
-  und erst nach E5, Rang 2 für Eventim bestätigt; wartet auf die zweite Cursor-Nachprüfung. Atlantis hat inzwischen
+  und erst nach E5, Rang 2 für Eventim bestätigt; wartet auf Freigabe durch den Auftraggeber. Atlantis hat inzwischen
   Text und Reihe (Highlights-Sitzung).
   Sofortmaßnahme F0b am 02.01. ausgeführt (`database/atlantis_schutz_2027-01-02.sql`: `beschreibung = ''`, Unterkategorie
   geschützt – sonst hätten Kategorisierung und `vereinheitlichen` die Familienshows umgestellt). E5 (eventim.de in
