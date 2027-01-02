@@ -552,12 +552,21 @@ _MONATE = r"januar|jan|februar|feb|märz|maerz|mär|april|apr|mai|juni|jun|juli|
 _WOCHENTAGE = r"montags?|dienstags?|mittwochs?|donnerstags?|freitags?|samstags?|sonnabends?|sonntags?"
 # Hinter einer Zahl: Alter, Preis, Anzahl, Dauer, Strecke – dann ist es keine Uhrzeit (Cursor 2. Nachprüfung Schritt 1)
 _KEINE_ZEIT = (r"(?![.,]?\d)(?!\s*(?:jahr|j\.|monat|€|euro|eur\b|%|prozent|person|teilnehm|kind|gäst|gaest|min|stund"
-               r"|km|meter|m\b|plätz|plaetz|karten|tickets?|leute))"
+               r"|km|meter|m\b|plätz|plaetz|karten|tickets?|leute"
+               # Anzahlen ohne Zeitbezug („30-40 werke“, „um 3 säle erweitert“) – Restpunkt Cursor-Prüfung Schritt 2
+               r"|werk|säle|saele|räum|raeum|stück|stueck|bild|objekt|arbeit|künstler|kuenstler|song|lied|titel))"
                # … oder ein großgeschriebenes Wort danach („um 3 Säle“, „ab 12 Euro“) – Restpunkt 7, 3. Nachprüfung
                r"(?!\s+(?-i:[A-ZÄÖÜ]))")
 # Altersangaben ohne Einheit („FSK ab 12“, „Kinder ab 3“, „für Kinder von 6 bis 12“) – vor der Suche entfernt
 _ALTERSANGABE = re.compile(r"\b(?:fsk|kinder\w*|jugendlich\w*|schüler\w*|schueler\w*|alter\w*|altersfreigabe)"
-                           r"\s+(?:(?:ab|von|bis)\s+)?\d{1,2}(?:\s*(?:bis|–|-)\s*\d{1,2})?\b", re.IGNORECASE)
+                           r"\s+(?:(?:ab|von|bis)\s+)?\d{1,2}(?:\s*(?:bis|–|-)\s*\d{1,2})?\b"
+                           # „Ab 18 erlaubt“ (Restpunkt Cursor-Prüfung Schritt 2)
+                           r"|\bab\s+\d{1,2}\s+(?:jahren\s+)?(?:erlaubt|freigegeben|zugelassen|geeignet)\b", re.IGNORECASE)
+# Nummern und Bereiche hinter einem Zählwort („Saal 1-2“, „Klasse 5 bis 8“, „für 6-12“, „Kapitel 3-4“) – vor der Suche
+# entfernt (Restpunkt Cursor-Prüfung Schritt 2). Steht eine Uhrzeit dahinter („Saal 1 ab 19“, „für 19:30“), bleibt sie.
+_ZAEHLWORT = re.compile(r"\b(?:saal|säle|saele|platz|plätze|plaetze|reihe|raum|räume|raeume|halle|bühne|buehne|kapitel"
+                        r"|nummer|nr\.?|klasse\w*|stufe|band|bände|baende|teil\w*|akt|akte|folge|runde|level|gruppe|für"
+                        r"|fuer)\s+\d{1,2}(?![.,:]?\d)(?:\s*(?:bis|–|-)\s*\d{1,2}(?![.,:]?\d))?", re.IGNORECASE)
 _VORJAHR_MUSTER = [
     ("Jahreszahl", re.compile(r"\b(?:19|20)\d{2}\b")),
     ("Datum", re.compile(r"\b\d{1,2}\.\s?\d{1,2}\.|\b\d{1,2}\.\s*(?:" + _MONATE + r")\b", re.IGNORECASE)),
@@ -598,7 +607,7 @@ def vorjahr_verstoesse(text: str) -> list[str]:
     Cursor-Prüfung Schritt 1, Befund 1), Zeitspanne, Tageszeit und Feiertag (Restrisiko der Nachprüfung). Lieber zu
     viel finden: ein Fund führt nur zur Nachbesserung. (rein)
     """
-    text = _ALTERSANGABE.sub(" ", ohne_unsichtbare(text or "").replace("**", ""))
+    text = _ZAEHLWORT.sub(" ", _ALTERSANGABE.sub(" ", ohne_unsichtbare(text or "").replace("**", "")))
     funde = []
     for art, muster in _VORJAHR_MUSTER:
         m = muster.search(text)
@@ -742,40 +751,125 @@ def probe(anzahl: int) -> None:
     bericht_schreiben(ergebnisse)
 
 
-# Beschreibungen nur für die nächsten Tage (Plan Quellen-Ausbau 5.3, Q14): Fern-Events bekommen ihren Text, sobald sie
-# in dieses Fenster rutschen – sonst risse der Lauf das Workflow-Timeout (Schritt 3b dauerte am 21.11. schon 2,5 h).
+# Reihenfolge im Lauf (Plan Beschreibungen E4): erst die in diesem Lauf neu aufgenommenen Termine (jedes Datum), dann
+# die nächsten BESCHREIBUNG_TAGE, dann der Rückstand nach Datum. Die frühere Grenze „Fern nur Rang 1–2, höchstens 100“
+# (Plan Quellen-Ausbau 5.3, Q14) entfällt; das Zeitbudget je Weg (main.py) hält den Lauf unter dem Workflow-Limit.
 BESCHREIBUNG_TAGE = 60
-# Ausnahme: so viele Fern-Events mit Rang 1–2 (Haus, Ticketverkauf) je Lauf, nach Datum – im selben Zeitbudget
-FERN_BESCHREIBUNGEN = 100
+# Nachversuch (E3): ein Termin ohne brauchbaren Text gilt nach so vielen Tagen seit der letzten Suche wieder als offen
+NACHVERSUCH_TAGE = 30
+GRUPPEN = ("neu", "nah", "rueckstand")
+_OFFEN_SPALTEN = ("id,titel,ort,adresse,datum,datum_bis,uhrzeit,slug,beschreibung,quelle_name,quelle_url,erstellt_am,"
+                  "beschreibung_gesucht_am,beschreibung_quelle,beschreibung_vorjahr")
 
 
 def _fenster_ende():
-    """Letzter Tag des Beschreibungs-Fensters (heute + BESCHREIBUNG_TAGE) als ISO-Datum."""
+    """Letzter Tag der Gruppe „nah“ (heute + BESCHREIBUNG_TAGE) als ISO-Datum."""
     from datetime import date, timedelta
     return (date.today() + timedelta(days=BESCHREIBUNG_TAGE)).isoformat()
 
 
-def offene_rausgegangen_events(db, limit: int) -> list[dict]:
-    """Rausgegangen-Events der nächsten BESCHREIBUNG_TAGE, für die noch keine Beschreibungsquelle gesucht wurde."""
-    from datetime import date
-
-    antwort = (
-        db.table("events")
-        .select("id,titel,ort,adresse,datum,uhrzeit,slug,beschreibung,quelle_name,quelle_url")
-        .or_(laeuft_noch_filter())  # läuft noch (Plan Ausstellungen 4.2)
-        .lte("datum", _fenster_ende())
-        .is_("beschreibung_gesucht_am", "null")
-        # Feldschutz (Plan Admin-Dashboard 4.4 Teil A): von der Redaktion geschriebene Beschreibung nicht ersetzen
-        .not_.contains("redaktion_felder", ["beschreibung"])
-        .or_("quelle_name.ilike.*rausgegangen*,quelle_url.ilike.*rausgegangen.de*")
-        .order("datum")
-        .limit(limit)
-        .execute()
-    )
-    return antwort.data or []
+def _nachversuch_grenze() -> str:
+    """
+    Erster Tag, an dem eine Suche noch als frisch gilt (heute − NACHVERSUCH_TAGE + 1), als ISO-Datum. Eine Suche vor
+    diesem Tag liegt NACHVERSUCH_TAGE oder länger zurück (Plan E3: „30 Tage oder länger“). Tag der Suche in UTC.
+    """
+    from datetime import date, timedelta
+    return (date.today() - timedelta(days=NACHVERSUCH_TAGE - 1)).isoformat()
 
 
-def beschreibungen_nachziehen(limit: int = 40, sicherung: bool = False, max_sekunden: int | None = None) -> int:
+def nachversuch_offen(event: dict, grenze: str) -> bool:
+    """
+    Plan E3 (Fassung 3): offen ist ein Termin, der noch nie gesucht wurde, oder dessen letzte Suche vor `grenze` liegt
+    und der einen Vorjahrestext trägt oder keinen Quellentext und weniger als KURZ Zeichen hat. (rein, testbar)
+    """
+    gesucht = event.get("beschreibung_gesucht_am")
+    if not gesucht:
+        return True
+    if str(gesucht)[:10] >= grenze:  # jünger als NACHVERSUCH_TAGE
+        return False
+    if event.get("beschreibung_vorjahr"):
+        return True
+    return not event.get("beschreibung_quelle") and len((event.get("beschreibung") or "").strip()) < KURZ
+
+
+def _zeit(wert):
+    """ISO-Zeitstempel aus der DB als datetime (None bei leer oder unlesbar)."""
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(wert)) if wert else None
+    except ValueError:
+        return None
+
+
+def gruppe(termine: list[dict], neu_ab=None) -> str:
+    """
+    E4: „neu“, wenn ein Termin in diesem Lauf angelegt wurde (erstellt_am ≥ neu_ab, Beginn des Laufs in main.py), sonst
+    „nah“, wenn der früheste Termin in den nächsten BESCHREIBUNG_TAGE liegt (laufende Ausstellungen eingeschlossen),
+    sonst „rueckstand“. (rein, testbar)
+    """
+    if neu_ab is not None and any((t := _zeit(e.get("erstellt_am"))) and t >= neu_ab for e in termine):
+        return "neu"
+    erster = min((e.get("datum") or "") for e in termine)
+    return "nah" if erster <= _fenster_ende() else "rueckstand"
+
+
+def reihenfolge(gruppen_liste: list[list[dict]], neu_ab=None) -> tuple[list[list[dict]], dict[str, int]]:
+    """E4: Gruppen (Stücke oder einzelne Termine) nach neu → nah → Rückstand, innerhalb nach Datum. (rein, testbar)"""
+    zahlen = {g: 0 for g in GRUPPEN}
+    mit_gruppe = []
+    for termine in gruppen_liste:
+        g = gruppe(termine, neu_ab)
+        zahlen[g] += 1
+        mit_gruppe.append((GRUPPEN.index(g), min((e.get("datum") or "") for e in termine), termine))
+    mit_gruppe.sort(key=lambda t: (t[0], t[1]))
+    return [t[2] for t in mit_gruppe], zahlen
+
+
+def _offene_zeilen(db, rausgegangen: bool, auch_gesuchte: bool = False) -> list[dict]:
+    """
+    Künftige, sichtbare Termine für die Beschreibungssuche (E3/E4), seitenweise, jedes Datum. Von der Redaktion
+    geschriebene Texte (redaktion_felder) und Termine mit Quellentext (außer Vorjahrestexten) bleiben außen vor.
+    rausgegangen=True: nur Rausgegangen; sonst Veranstalter-Events mit eigener URL (Rausgegangen-Detailseiten sind
+    gesperrt). auch_gesuchte: nur für Probeläufe – ohne die Regel „gesucht / 30 Tage“.
+    """
+    grenze = _nachversuch_grenze()
+    zeilen, start = [], 0
+    while True:
+        abfrage = (
+            db.table("events").select(_OFFEN_SPALTEN)
+            .or_(laeuft_noch_filter())  # läuft noch (Plan Ausstellungen 4.2)
+            .eq("abgelehnt", False)
+            # Feldschutz (Plan Admin-Dashboard 4.4 Teil A): von der Redaktion geschriebene Beschreibung nicht ersetzen
+            .not_.contains("redaktion_felder", ["beschreibung"])
+            .or_("beschreibung_quelle.is.null,beschreibung_vorjahr.eq.true")
+        )
+        if not auch_gesuchte:
+            abfrage = abfrage.or_(f"beschreibung_gesucht_am.is.null,beschreibung_gesucht_am.lt.{grenze}")
+        if rausgegangen:
+            abfrage = abfrage.or_("quelle_name.ilike.*rausgegangen*,quelle_url.ilike.*rausgegangen.de*")
+        else:
+            abfrage = (abfrage.not_.is_("quelle_url", "null")
+                       .not_.ilike("quelle_name", "*rausgegangen*")
+                       .not_.ilike("quelle_url", "*rausgegangen.de*"))
+        seite = abfrage.order("datum").order("id").range(start, start + 999).execute().data or []
+        zeilen += seite
+        start += 1000
+        if len(seite) < 1000:
+            break
+    # Länge des Texts lässt sich in PostgREST nicht filtern – die 30-Tage-Regel wird hier vollständig geprüft
+    return zeilen if auch_gesuchte else [e for e in zeilen if nachversuch_offen(e, grenze)]
+
+
+def offene_rausgegangen_events(db, limit: int, neu_ab=None) -> list[dict]:
+    """Offene Rausgegangen-Termine (E3), in der Reihenfolge neu → nah → Rückstand (E4), höchstens `limit`."""
+    geordnet, zahlen = reihenfolge([[e] for e in _offene_zeilen(db, rausgegangen=True)], neu_ab)
+    logger.info("Beschreibungen (Rausgegangen): %d offen – neu %d, nah %d, Rückstand %d (Plan E4)",
+                len(geordnet), zahlen["neu"], zahlen["nah"], zahlen["rueckstand"])
+    return [g[0] for g in geordnet[:limit]]
+
+
+def beschreibungen_nachziehen(limit: int = 40, sicherung: bool = False, max_sekunden: int | None = None,
+                              neu_ab=None) -> int:
     """
     Sucht für Rausgegangen-Events eine Veranstalter-Quelle und ersetzt die Beschreibung, wenn der neue Text
     alle Prüfungen besteht. Ohne Fund bleibt der bisherige Text. Jedes bearbeitete Event bekommt
@@ -783,6 +877,7 @@ def beschreibungen_nachziehen(limit: int = 40, sicherung: bool = False, max_seku
     max_sekunden: Zeitbudget im Scraper-Lauf – danach aufhören, der Rest kommt im nächsten Lauf (die Events
     behalten kein beschreibung_gesucht_am). Cursor-Prüfung 24.11.2026: ohne Budget konnten 1000 × ~25 s allein das
     Workflow-Limit von 240 Minuten sprengen.
+    neu_ab: Beginn des Laufs (datetime, UTC) – in diesem Lauf angelegte Termine kommen zuerst (E4).
 
     Returns:
         Anzahl der Events mit neuer Beschreibung
@@ -793,7 +888,7 @@ def beschreibungen_nachziehen(limit: int = 40, sicherung: bool = False, max_seku
     from database.client import get_supabase_client
 
     db = get_supabase_client()
-    events = offene_rausgegangen_events(db, limit)
+    events = offene_rausgegangen_events(db, limit, neu_ab)
     if not events:
         logger.info("Beschreibungen: keine offenen Rausgegangen-Events")
         return 0
@@ -909,50 +1004,36 @@ def ersetzen_erlaubt(alt: str | None, neu: str) -> bool:
     return bool(neu.strip()) and (len(alt) < KURZ or len(neu.strip()) > len(alt))
 
 
-def offene_veranstalter_events(db, fern: bool = False, auch_gesuchte: bool = False) -> list[dict]:
+def offene_veranstalter_events(db, auch_gesuchte: bool = False) -> list[dict]:
     """
-    Künftige Events, die nicht von Rausgegangen stammen (dort ist die Detailseite gesperrt), eine eigene Event-URL
-    haben, noch keinen Quellentext tragen und noch nicht gesucht wurden.
-    fern=False: die nächsten BESCHREIBUNG_TAGE; fern=True: danach, nur Rang 1–2 (Haus, Ticketverkauf), höchstens
-    FERN_BESCHREIBUNGEN (Plan Quellen-Ausbau 5.3, Q14).
-    auch_gesuchte: nur für Probeläufe – auch Termine, die schon einmal gesucht wurden (Plan Beschreibungen, Schritt 1).
+    Offene Veranstalter-Termine (E3), jedes Datum (E4): nicht von Rausgegangen (dort ist die Detailseite gesperrt), mit
+    eigener Event-URL, ohne Quellentext (außer Vorjahrestexten), noch nie oder vor mehr als NACHVERSUCH_TAGE gesucht.
+    auch_gesuchte: nur für Probeläufe – auch Termine, die gerade erst gesucht wurden (Plan Beschreibungen, Schritt 1).
     """
-    from datetime import date, timedelta
+    return _offene_zeilen(db, rausgegangen=False, auch_gesuchte=auch_gesuchte)
 
-    from pipeline.quellen_rang import TICKETVERKAUF, rang_gespeichert
 
-    ab = (date.today() + timedelta(days=BESCHREIBUNG_TAGE + 1)).isoformat() if fern else date.today().isoformat()
-    events, start = [], 0
-    while True:
-        abfrage = db.table("events").select("id,titel,ort,datum,uhrzeit,slug,beschreibung,quelle_name,quelle_url")
-        # Fern: Beginn nach dem Fenster; sonst alles, was noch läuft (Plan Ausstellungen 4.2)
-        abfrage = abfrage.gte("datum", ab) if fern else abfrage.or_(laeuft_noch_filter(ab))
-        if not fern:
-            abfrage = abfrage.lte("datum", _fenster_ende())
-        if not auch_gesuchte:
-            abfrage = abfrage.is_("beschreibung_gesucht_am", "null")
-        seite = (
-            abfrage
-            .eq("abgelehnt", False)
-            # Feldschutz (Plan Admin-Dashboard 4.4 Teil A)
-            .not_.contains("redaktion_felder", ["beschreibung"])
-            .is_("beschreibung_quelle", "null")
-            .not_.is_("quelle_url", "null")
-            .not_.ilike("quelle_name", "*rausgegangen*")
-            .not_.ilike("quelle_url", "*rausgegangen.de*")
-            .order("datum")
-            .range(start, start + 999)
-            .execute()
-        ).data or []
-        start += 1000
-        if fern:
-            events += [e for e in seite if rang_gespeichert(e.get("quelle_name"), e.get("quelle_url")) <= TICKETVERKAUF]
-            if len(events) >= FERN_BESCHREIBUNGEN:
-                return events[:FERN_BESCHREIBUNGEN]
-        else:
-            events += seite
-        if len(seite) < 1000:
-            return events
+def nachversuch_sinnvoll(stueck: list[dict], sammel: set[str]) -> bool:
+    """
+    E3: Ein Stück, dessen Termine alle schon gesucht wurden (reiner Nachversuch), lohnt sich nicht auf einer Sammelseite
+    oder einer gesperrten Domain – das ändert sich nicht. Erstsuchen bleiben immer drin (sie werden markiert). (rein)
+    """
+    if any(not e.get("beschreibung_gesucht_am") for e in stueck):
+        return True
+    url = stueck[0].get("quelle_url") or ""
+    return _seiten_pfad(url) not in sammel and not _gesperrt(url)
+
+
+def text_ersetzen(termin: dict, eintrag: dict) -> bool:
+    """
+    Ersetzt der freigegebene Text den des Termins? E3 Fassung 3: Ein Vorjahrestext wird nur durch einen Text mit
+    vorjahr = false ersetzt, dann aber immer; sonst gilt ersetzen_erlaubt. (rein, testbar)
+    """
+    if not eintrag.get("freigegeben"):
+        return False
+    if termin.get("beschreibung_vorjahr"):
+        return not eintrag.get("vorjahr")
+    return ersetzen_erlaubt(termin.get("beschreibung"), eintrag["beschreibung"])
 
 
 def alle_event_seiten(db) -> list[dict]:
@@ -1007,7 +1088,8 @@ def stueck_bearbeiten(client, stueck: list[dict]) -> dict:
 
 
 def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, probe: bool = False,
-                            max_sekunden: int | None = None, probe_quellen: list[str] | None = None) -> int:
+                            max_sekunden: int | None = None, probe_quellen: list[str] | None = None,
+                            neu_ab=None) -> int:
     """
     Beschreibungen für Veranstalter-Events aus der eigenen Event-Seite – ein Text pro Stück, für alle Termine.
     probe=True: nichts schreiben, nur Bericht (data/beschreibung_quellen/probe_veranstalter.md).
@@ -1015,6 +1097,7 @@ def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, pro
     der Rest kommt im nächsten Lauf (noch nicht gesuchte Termine bleiben offen).
     probe_quellen: nur mit probe=True – Teilwörter von Quellennamen; die Stichprobe nimmt dann gleich viele Stücke je
     Quelle, auch schon gesuchte (Probelauf Plan Beschreibungen, Schritt 1).
+    neu_ab: Beginn des Laufs (datetime, UTC) – Stücke mit einem in diesem Lauf angelegten Termin kommen zuerst (E4).
 
     Returns:
         Anzahl der Termine mit neuer Beschreibung
@@ -1025,11 +1108,14 @@ def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, pro
     from database.client import get_supabase_client
 
     db = get_supabase_client()
-    # Nahe Events zuerst, danach höchstens FERN_BESCHREIBUNGEN ferne (Rang 1–2) – alles im selben Zeitbudget
+    # Reihenfolge neu → nah → Rückstand (E4), alles im selben Zeitbudget
     auch = bool(probe and probe_quellen)
-    stuecke = (stuecke_bilden(offene_veranstalter_events(db, auch_gesuchte=auch))
-               + stuecke_bilden(offene_veranstalter_events(db, fern=True, auch_gesuchte=auch)))
     sammel = sammel_pfade(alle_event_seiten(db))
+    stuecke = [st for st in stuecke_bilden(offene_veranstalter_events(db, auch_gesuchte=auch))
+               if auch or nachversuch_sinnvoll(st, sammel)]
+    stuecke, zahlen = reihenfolge(stuecke, neu_ab)
+    logger.info("Beschreibungen (Veranstalter): %d offene Stücke – neu %d, nah %d, Rückstand %d (Plan E4)",
+                len(stuecke), zahlen["neu"], zahlen["nah"], zahlen["rueckstand"])
     if probe and probe_quellen:
         je = -(-max_stuecke // len(probe_quellen))
         gewaehlt = []
@@ -1083,7 +1169,7 @@ def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, pro
         jetzt = datetime.now(timezone.utc).isoformat()
         for e in stueck:
             update = {"beschreibung_gesucht_am": jetzt}
-            if eintrag.get("freigegeben") and ersetzen_erlaubt(e.get("beschreibung"), eintrag["beschreibung"]):
+            if text_ersetzen(e, eintrag):
                 update["beschreibung"] = ohne_unsichtbare(eintrag["beschreibung"]).strip()
                 update["beschreibung_quelle"] = eintrag["quelle_url"]
                 # Markiert Texte aus einer Vorjahresseite für den Nachversuch (F2, E3)

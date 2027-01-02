@@ -15,7 +15,7 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
 „freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
 (Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Plan vom
-Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); Schritt 1 live seit 02.01.2027 (97db059); Schritt 2 live seit 02.01.2027 (e1b78e0); weiter mit Schritt 3.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); Schritt 1 live seit 02.01.2027 (97db059); Schritt 2 live seit 02.01.2027 (e1b78e0); Schritt 3 gebaut 02.01.2027, Cursor-Prüfung offen.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -739,6 +739,86 @@ web/components/beschreibung-text.tsx, tests/test_beschreibungen_schritt2.py, web
 Bericht nach docs/cursor-pruefung-beschreibungen-schritt2-2027-01-02.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
 ```
 
+### Schritt 3 – Nachversuch und Reihenfolge (gebaut 02.01.2027, Cursor-Prüfung offen)
+
+**E3 – Nachversuch** (`pipeline/beschreibung_quellen.py`):
+- `nachversuch_offen(event, grenze)`: offen ist ein Termin, der noch nie gesucht wurde, oder dessen letzte Suche
+  30 Tage oder länger zurückliegt (`NACHVERSUCH_TAGE = 30`, Tag der Suche in UTC) und der einen Vorjahrestext trägt
+  oder keinen Quellentext und weniger als `KURZ` (200) Zeichen hat.
+- `_offene_zeilen(db, rausgegangen)`: eine gemeinsame Abfrage für beide Wege. Sichtbar, läuft noch, kein
+  Redaktionstext, `beschreibung_quelle IS NULL ODER beschreibung_vorjahr`, `beschreibung_gesucht_am IS NULL ODER
+  < Grenze`, seitenweise, sortiert nach Datum und id. Die Textlänge prüft Python (PostgREST kann sie nicht filtern).
+  Neu für Rausgegangen: `abgelehnt = false` (vorher fehlte der Filter; abgelehnte Termine wurden unnötig gesucht).
+- `nachversuch_sinnvoll(stueck, sammel)`: Ein reiner Nachversuch (alle Termine schon gesucht) entfällt auf einer
+  Sammelseite und bei gesperrter Domain (`GESPERRT`). Erstsuchen bleiben drin, damit sie markiert werden.
+- `text_ersetzen(termin, eintrag)` (Fassung 3, Befund 5): Ein Vorjahrestext wird nur durch einen Text mit
+  `vorjahr = false` ersetzt, dann auch durch einen kürzeren. Meldet die Seite weiter das Vorjahr, wird nur
+  `beschreibung_gesucht_am` neu gesetzt. Sonst gilt wie bisher `ersetzen_erlaubt`.
+
+**E4 – Reihenfolge:**
+- `gruppe(termine, neu_ab)` und `reihenfolge(...)`: neu (ein Termin mit `erstellt_am ≥ lauf_start`) → nah (frühester
+  Termin bis heute + 60, laufende Ausstellungen eingeschlossen) → Rückstand, innerhalb nach Datum. Gilt für Stücke
+  (Veranstalter) und einzelne Termine (Rausgegangen).
+- `main.py` gibt `neu_ab=lauf_start` an beide Wege weiter, denselben Zeitpunkt wie für IndexNow.
+- `FERN_BESCHREIBUNGEN` und die zweite Fern-Abfrage entfallen. Die Zeitbudgets bleiben (40 + 60 Minuten).
+- Logzeile je Weg: „… offen – neu N, nah N, Rückstand N (Plan E4)“ (Abnahme Abschnitt 5).
+
+**Reset-SQL** `database/beschreibung_nachversuch_2027-01-02.sql` (E3, einmalig, wiederholbar): setzt
+`beschreibung_gesucht_am = NULL` für sichtbare, laufende Termine ohne Quellentext und Redaktionstext mit weniger als
+200 Zeichen. Nur diese Spalte ändert sich. Teil 1 zählt vorab, dazu die Prüfung „kein fremder Text mit `**`“ (E9).
+Kontrollblock mit 3 × „ok“. Ausführen nach dem Deploy und vor dem nächsten Scraper-Lauf.
+
+**D9 – Restpunkt der Cursor-Prüfung Schritt 2 (zeitlose Zahlenbereiche):**
+- `_ZAEHLWORT` wird vor der Suche entfernt: Zahl oder Bereich hinter Saal, Platz, Reihe, Raum, Halle, Bühne,
+  Kapitel, Nummer/Nr., Klasse, Stufe, Band, Teil, Akt, Folge, Runde, Level, Gruppe, für. Hat die Zahl eine
+  Uhrzeit-Fortsetzung („für 19:30“), greift die Regel nicht. „Saal 1 ab 19“ bleibt ein Fund, denn nur „Saal 1“ fällt weg.
+- `_ALTERSANGABE` zusätzlich: „ab 18 (Jahren) erlaubt/freigegeben/zugelassen/geeignet“.
+- `_KEINE_ZEIT` zusätzlich: Werk, Säle, Räume, Stück, Bild, Objekt, Arbeit, Künstler, Song, Lied, Titel hinter der
+  Zahl (auch kleingeschrieben: „30-40 werke“, „um 3 säle erweitert“).
+- Bleibt Fund: „10–18“, „Geöffnet 10-18“, „von 10 bis 18“, „Einlass ab 18.“, „Saal 2 um 20“. Restrisiko: „für 20 bis 22“
+  ohne „Uhr“ bleibt frei. Steht „Uhr“ dahinter, greift die Uhrzeit-Regel.
+
+**D10 – Abweichungen und Grenzen:**
+- Robots-gesperrte Seiten sind vom Nachversuch nicht ausgenommen, anders als E3 sagt. Ihr Nachversuch kostet nur den
+  robots-Abruf (einmal je Domain und Lauf zwischengespeichert), keinen KI-Aufruf. Die Sperre kann sich auch ändern
+  (Schritt 1: duesseldorf.de).
+- Netzfehler (z. B. HTTP 503 bei LVR) markieren weiter nicht. Die Seite wird in jedem Lauf neu abgerufen, ohne KI.
+  Das war schon so, durch E4 gilt es jetzt für alle Daten. Eine Endlosschleife mit Kosten entsteht nicht.
+- Zeitbudget: Der Probelauf zählt 1.282 offene Stücke (210 nah, 1.072 Rückstand) und 66 Rausgegangen-Termine. Bei
+  ≈ 10–15 s je Stück schafft ein Lauf ≈ 240–360 Stücke in 60 Minuten. Der Rest kommt in den nächsten Läufen oder über
+  den Nachhol-Workflow (Schritt 5). Das Workflow-Limit bleibt unberührt, denn die Budgets sind gleich.
+
+**Tests:**
+- `tests/test_beschreibungen_schritt3.py` (27 Tests): Nachversuch mit Grenztag, Reihenfolge, Vorjahr ersetzen, kein
+  Nachversuch auf Sammelseiten, Filter der Abfrage, Lauf mit Vorjahr, Aufruf in `main.py`, Reset-SQL, Zahlenbereiche.
+- `tests/test_vorschau.py` ist auf E4 umgestellt: kein Fenster, alle Ränge, mehr als 1.000 Zeilen.
+- Python 1.761 Tests OK.
+
+**Probelauf** (02.01.2027, 12 Stücke, breite Stichprobe, nichts geschrieben): 9 von 12 freigegeben mit 0–8
+Hervorhebungen. Nicht freigegeben: „Karnevalistischer Stammtisch“ (Seite ohne Inhalt), „Der König der Löwen“
+(Ticketshop-Fehlerseite). „Entgrenzungen“ scheiterte an HTTP 503 und bleibt offen. Lesend gezählt für die Reset-SQL:
+≈ 1.000 Termine, davon ≈ 780 in den letzten 30 Tagen gesucht, ≈ 750 ganz ohne Text. Fremde Texte mit `**`: 0.
+
+**Prompt für die Cursor-Prüfung Schritt 3:**
+```
+Prüfe Schritt 3 des Plans docs/plan-beschreibungen-2027-01-01.md (Abschnitt 8, E3, E4, Reset-SQL, D9, D10) auf Branch
+claude/fork-scraper-6874a2. Kein Code ändern.
+Dateien: pipeline/beschreibung_quellen.py (nachversuch_offen, _offene_zeilen, gruppe, reihenfolge,
+offene_rausgegangen_events, offene_veranstalter_events, nachversuch_sinnvoll, text_ersetzen, veranstalter_nachziehen,
+beschreibungen_nachziehen, _ZAEHLWORT, _ALTERSANGABE, _KEINE_ZEIT), main.py (Schritt 3b),
+database/beschreibung_nachversuch_2027-01-02.sql, tests/test_beschreibungen_schritt3.py, tests/test_vorschau.py.
+- E3: Stimmt die 30-Tage-Regel in Python und in der PostgREST-Abfrage überein (Grenztag, UTC)? Kann ein Termin mit
+  Redaktions- oder gutem Quellentext wieder geöffnet oder überschrieben werden? Wird ein Vorjahrestext nur durch einen
+  Text des neuen Jahres ersetzt?
+- E4: Wirkt „neu zuerst“ auch für ferne Termine? Reicht das Zeitbudget, kann der Lauf das Workflow-Limit reißen?
+  Entstehen Schleifen mit Kosten (KI) bei dauerhaft leeren oder fehlerhaften Seiten?
+- Reset-SQL: Trifft sie genau die Termine der Regel? Ändert sie nur beschreibung_gesucht_am? Ist sie wiederholbar, und
+  sind die „ok“-Zeilen echte Prüfungen?
+- D9: Verfehlen _ZAEHLWORT, _ALTERSANGABE oder _KEINE_ZEIT eine echte Zeitangabe eines Vorjahrestexts?
+- D10: Sind die Abweichungen vertretbar?
+Bericht nach docs/cursor-pruefung-beschreibungen-schritt3-2027-01-02.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
@@ -767,5 +847,6 @@ Bericht nach docs/cursor-pruefung-beschreibungen-schritt2-2027-01-02.md, Befunde
 - 02.01.2027: Dritte Nachprüfung „pushfähig: ja“ (Restpunkte 6/7 niedrig → Schritt 2); Schritt 1 live (97db059).
 - 02.01.2027: Schritt 2 gebaut (Fettschrift, Klartext ohne **, Wächter-Test, D7, D8), Probelauf 7/8, Cursor-Prüfung offen.
 - 02.01.2027: Cursor Schritt 2 „pushfähig: ja“ (Restpunkt niedrig → Schritt 3); Schritt 2 live (e1b78e0).
+- 02.01.2027: Schritt 3 gebaut (E3, E4, Reset-SQL, D9 Zahlenbereiche, D10), Probelauf 9/12, Cursor-Prüfung offen.
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.

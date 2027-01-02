@@ -179,25 +179,19 @@ class FakeAbfrage:
 
 
 class BeschreibungFensterTest(unittest.TestCase):
-    def test_nah_mit_obergrenze(self):
-        from pipeline.beschreibung_quellen import offene_veranstalter_events
+    """Plan Beschreibungen E4 (Schritt 3): kein 60-Tage-Fenster und keine Fern-Grenze mehr, dafür Nachversuch (E3)."""
+
+    def test_ohne_obergrenze_und_mit_nachversuch(self):
+        from pipeline.beschreibung_quellen import NACHVERSUCH_TAGE, offene_veranstalter_events
         db = FakeAbfrage([{"id": "1", "quelle_name": "zakk", "quelle_url": "u"}])
         self.assertEqual(len(offene_veranstalter_events(db)), 1)
-        grenze = (date.today() + timedelta(days=60)).isoformat()
-        self.assertIn(("lte", ("datum", grenze)), db.filter)
-
-    def test_fern_nur_rang_eins_und_zwei_hoechstens_100(self):
-        from pipeline.beschreibung_quellen import FERN_BESCHREIBUNGEN, offene_veranstalter_events
-        zeilen = [{"id": str(i), "quelle_name": "PRINZ.de Düsseldorf" if i % 2 else "Tonhalle Düsseldorf", "quelle_url": "u"}
-                  for i in range(400)]
-        db = FakeAbfrage(zeilen)
-        ergebnis = offene_veranstalter_events(db, fern=True)
-        self.assertEqual(len(ergebnis), FERN_BESCHREIBUNGEN)
-        self.assertTrue(all(e["quelle_name"] == "Tonhalle Düsseldorf" for e in ergebnis))
-        ab = (date.today() + timedelta(days=61)).isoformat()
-        self.assertIn(("gte", ("datum", ab)), db.filter)
         self.assertNotIn("lte", [f[0] for f in db.filter])
+        grenze = (date.today() - timedelta(days=NACHVERSUCH_TAGE - 1)).isoformat()  # „30 Tage oder länger“
+        self.assertIn(("or_", (f"beschreibung_gesucht_am.is.null,beschreibung_gesucht_am.lt.{grenze}",)), db.filter)
+        self.assertIn(("or_", ("beschreibung_quelle.is.null,beschreibung_vorjahr.eq.true",)), db.filter)
 
-
-if __name__ == "__main__":
-    unittest.main()
+    def test_alle_raenge_und_seitenweise(self):
+        from pipeline.beschreibung_quellen import offene_veranstalter_events
+        zeilen = [{"id": str(i), "quelle_name": "PRINZ.de Düsseldorf" if i % 2 else "Tonhalle Düsseldorf", "quelle_url": "u"}
+                  for i in range(1400)]
+        self.assertEqual(len(offene_veranstalter_events(FakeAbfrage(zeilen))), 1400)

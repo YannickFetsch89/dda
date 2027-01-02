@@ -414,9 +414,10 @@ async def _schritte_ausfuehren(report: LaufReport):
         # ohne Rausgegangen, Welle B 12 Minuten, Rausgegangen ~10), KI-Schritte und Speichern rund 30 Minuten, dazu
         # 40 + 60 Minuten Beschreibungen → unter 200 der 240 Minuten des Workflows. Was liegen bleibt, kommt im nächsten
         # Lauf dran.
-        beschreibungen_nachziehen(limit=1000, max_sekunden=2400)
+        # Reihenfolge je Weg: in diesem Lauf neu angelegte Termine zuerst (Plan Beschreibungen E4)
+        beschreibungen_nachziehen(limit=1000, max_sekunden=2400, neu_ab=lauf_start)
         # Veranstalter-Events: Text aus der eigenen Event-Seite, ein Text pro Stück
-        veranstalter_nachziehen(max_stuecke=2000, max_sekunden=3600)
+        veranstalter_nachziehen(max_stuecke=2000, max_sekunden=3600, neu_ab=lauf_start)
     except Exception as e:
         logger.error("Beschreibungen aus Veranstalter-Quellen fehlgeschlagen: %s", e)
 
