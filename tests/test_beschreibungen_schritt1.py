@@ -63,6 +63,10 @@ class RobotsTest(unittest.TestCase):
             self.assertFalse(bq.robots_erlaubt("https://www.duesseldorf.de/veranstaltungen?tx_news=5"))
             self.assertTrue(bq.robots_erlaubt("https://www.duesseldorf.de/newsdetail/x"))
             self.assertFalse(bq.robots_erlaubt("https://www.duesseldorf.de/typo3/"))
+            # Allow-Ausnahme unter /typo3conf/ bleibt frei (Cursor Schritt 1, Befund 2)
+            self.assertTrue(bq.robots_erlaubt(
+                "https://www.duesseldorf.de/typo3conf/ext/site_duesseldorf/Resources/Public/bild.jpg"))
+            self.assertFalse(bq.robots_erlaubt("https://www.duesseldorf.de/typo3conf/anderes"))
 
     def test_duesseldorf_nicht_mehr_gesperrt(self):
         self.assertFalse(bq._gesperrt("https://www.duesseldorf.de/stadtbuechereien"))
@@ -191,11 +195,29 @@ class NamenslisteTest(unittest.TestCase):
         self.assertEqual(bq.zu_lange_uebernahmen(text, quelle, []), ["abend mit jazz und wein im hof der alten villa am rhein"])
 
 
+class NamenWortgrenzeTest(unittest.TestCase):
+    """Cursor Schritt 1, Befund 3: ein Name gilt nur als ganzes Wort in der Quelle."""
+
+    def test_nicht_in_laengerem_wort(self):
+        self.assertEqual(bq.gueltige_namen(["Anna Schmidt"], "Mit SUSANNA SCHMIDT spielt heute"), [])
+        self.assertEqual(bq.gueltige_namen(["Anna Schmidt"], "Mit ANNA SCHMIDTKE spielt heute"), [])
+
+    def test_ganzes_wort_gilt(self):
+        self.assertEqual(bq.gueltige_namen(["Anna Schmidt"], "Mit ANNA SCHMIDT, Peter Wolf"), ["Anna Schmidt"])
+        self.assertEqual(bq.gueltige_namen(["Anna Schmidt"], "Anna Schmidt"), ["Anna Schmidt"])
+        self.assertEqual(bq.gueltige_namen(["Anna Schmidt"], "(Anna Schmidt)"), ["Anna Schmidt"])
+
+
 class VorjahrTest(unittest.TestCase):
     def test_zeitangaben_werden_gefunden(self):
         for text in ("Die Messe 2026 war groß.", "Los geht es am 12.03. im Saal.", "Am 5. April öffnen die Türen.",
                      "Im März gibt es Steine.", "Jeden Samstag offen.", "Wie im Vorjahr mit vielen Ständen.",
-                     "Diesmal mit neuer Halle.", "Erstmals dabei: ein Café.", "Nächstes Jahr wieder."):
+                     "Diesmal mit neuer Halle.", "Erstmals dabei: ein Café.", "Nächstes Jahr wieder.",
+                     # Cursor Schritt 1, Befund 1
+                     "Im Sommer dreht sich alles um Steine, täglich von 10 bis 18 Uhr.", "Kommendes Jahr wieder Steine.",
+                     "Einlass um 19:30.", "Am Wochenende ist viel los.", "Die neue Spielzeit beginnt.",
+                     "Zum Saisonstart gibt es Musik.", "In den Herbstferien für Kinder.", "Geöffnet ab 10.",
+                     "Im Winter auf dem Eis.", "Die Öffnungszeiten stehen online."):
             self.assertTrue(bq.vorjahr_verstoesse(text), text)
 
     def test_zeitlose_beschreibung(self):

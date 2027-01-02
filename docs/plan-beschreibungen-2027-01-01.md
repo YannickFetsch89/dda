@@ -508,7 +508,35 @@ web/app/admin/events/liste.tsx, web/tests/admin-beschreibung-zahlen.test.ts.
 Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
 ```
 
-### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor-Prüfung offen)
+### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor „nein“, nachgebessert 02.01.2027, Nachprüfung offen)
+
+**D4 – Nach der Cursor-Prüfung** (`docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md`, „pushfähig: nein“):
+- **Befund 1 (mittel):** `vorjahr_verstoesse` findet jetzt auch Jahreszeiten (auch „Herbstferien“, nicht
+  „Winterreise“), Uhrzeiten („10 bis 18 Uhr“, „19:30“), Öffnungszeiten („geöffnet“, „täglich“, „werktags“),
+  „Wochenende“/„Woche“, „Spielzeit“/„Saison“/„Spielplan“ und weitere Zeitbezüge („kommendes/folgendes/neues Jahr“,
+  „heute“, „morgen“, „bald“, „ab sofort“). Die Liste fasst lieber zu viel: ein Fund führt nur zur Nachbesserung,
+  und sie gilt nur für Texte mit `vorjahr = true`.
+- **Befund 2 (niedrig):** `robots_erlaubt` folgt allein der eigenen Prüfung nach der Google-Regel.
+  `urllib.robotparser` fällt weg, weil es die Allow-Ausnahme unter `/typo3conf/` sperrte (erster statt längster
+  Treffer).
+- **Befund 3 (niedrig):** `gueltige_namen` nimmt nur Fundstellen als ganzes Wort („Anna Schmidt“ nicht in „SUSANNA
+  SCHMIDT“ oder „ANNA SCHMIDTKE“).
+- Dazu gibt es Tests, alle 1.716 Python-Tests sind grün.
+
+**Prompt für die Nachprüfung von Schritt 1:**
+
+```
+Nachprüfung Schritt 1 des Plans docs/plan-beschreibungen-2027-01-01.md auf Branch claude/fork-scraper-6874a2
+(D4 in Abschnitt 8). Kein Code ändern. Grundlage: dein Bericht
+docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md.
+- Befund 1: Trifft vorjahr_verstoesse jetzt Jahreszeit, Uhrzeit, Öffnungszeiten, Wochenende, Spielzeit und
+  „kommendes Jahr“? Fehlt noch eine Zeitangabe, die einen Vorjahrestext falsch macht? Sperrt die Liste zeitlose
+  Texte (z. B. die Mineralientage) zu Unrecht?
+- Befund 2: Entscheidet robots_erlaubt allein nach robots_regeln_erlaubt, und wird keine von duesseldorf.de
+  gesperrte Adresse dadurch frei?
+- Befund 3: Gilt eine Fundstelle in gueltige_namen nur noch als ganzes Wort?
+Bericht als Nachtrag in docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md, am Ende „pushfähig: ja/nein“.
+```
 
 **Prompt für die Cursor-Prüfung von Schritt 1:**
 
@@ -616,5 +644,7 @@ in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im tägli
 - 01.01.2027: Cursor-Prüfung Schritt 0 `docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md` „pushfähig: ja“;
   SQL `database/beschreibung_zahlen_2027-01-01.sql` vom Auftraggeber ausgeführt, Kontrollblock 3 × „ok“.
 - 01.01.2027: Schritt 1 gebaut (Abschnitt 8), Probelauf 26/30 und Nachprobe Kö 4/4, Cursor-Prüfung offen.
+- 02.01.2027: Cursor Schritt 1 „pushfähig: nein“ (1 mittel, 2 niedrig), alle drei nachgebessert (D4), Nachprüfung
+  offen.
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.

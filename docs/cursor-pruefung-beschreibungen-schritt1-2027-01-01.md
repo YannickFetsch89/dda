@@ -1,0 +1,75 @@
+# Cursor-Prüfung: Beschreibungen Schritt 1, Lesen und Prüfen (01.01.2027)
+
+Geprüft am 01.01.2027 auf `claude/fork-scraper-6874a2`, Commit `e3847d0b`. Grundlage: `docs/plan-beschreibungen-2027-01-01.md`, Abschnitt 8, E1, E2 mit Fassungen 3/4, E7, F2 Fassung 2, D2 und D3. Kein Code geändert, kein Probelauf mit der KI, nichts in die Datenbank geschrieben. Öffentlich gelesen: `https://www.duesseldorf.de/robots.txt` und `https://duesseldorf.de/robots.txt` (gleicher Inhalt, Stand 01.01.2027). `python -m unittest tests.test_beschreibungen_schritt1 tests.test_beschreibung_quellen tests.test_beschreibung_veranstalter`: 43 Tests grün. Einzelne Regeln habe ich zusätzlich mit kurzen Aufrufen gegen `pipeline/beschreibung_quellen.py` gehalten.
+
+**Ergebnis:** ein Befund mittel, zwei niedrig. pushfähig: nein.
+
+## Was hält
+
+### E1: eigene robots-Prüfung und Sperrliste
+
+`duesseldorf.de` steht nicht mehr in `GESPERRT` (`pipeline/beschreibung_quellen.py:54–56`). Die Websuche sperrt nur noch `rausgegangen.de` (`:302`). `_gesperrt` lässt die Stadt-Domain durch (`tests/test_beschreibung_quellen.py:40–41`).
+
+`robots_regeln` liest nur Gruppen mit `User-agent: *`. Mehrere aufeinanderfolgende User-agent-Zeilen gehören zu einer Gruppe; eine neue User-agent-Zeile nach Regeln beginnt die nächste Gruppe (`pipeline/beschreibung_quellen.py:101–108`). Eine Googlebot-Gruppe mit `Disallow: /` liefert keine Regel, die Gruppe `*` mit `/intern/` schon (`tests/test_beschreibungen_schritt1.py:54–57`). Leere `Disallow`-Werte fallen weg (`:107`).
+
+`_muster_passt` setzt `*` als beliebige Zeichenfolge und `$` nur am Musterende als Adressende (`:112–117`). `robots_regeln_erlaubt` prüft Pfad und Abfrage (`:126`), nimmt den längsten Treffer und bei gleicher Länge Allow (`:127–133`). `/*.pdf$` trifft `/a/b.pdf` und nicht `/a/b.pdf?x=1`; `/frei` als Allow und Disallow gleicher Länge bleibt erlaubt (`tests/test_beschreibungen_schritt1.py:48–52`).
+
+Die live gelesene robots.txt ist dieselbe wie in der Testdatei: `Disallow:/*?tx_*`, `Disallow:/*?cHash*`, `/typo3/`, `/typo3conf/`, Allow für `/typo3conf/ext/site_duesseldorf/Resources/Public/`. Die eigene Prüfung sperrt `/veranstaltungen?tx_foo=1`, `?cHash=abc` und `/typo3/index.php` und erlaubt `/newsdetail/…`, `/stadtbuechereien/veranstaltungen` und `?seite=2` (`tests/test_beschreibungen_schritt1.py:35–46`). `urllib.robotparser` lässt `?tx_` durch, weil es `*` nicht auswertet; `robots_erlaubt` sperrt, sobald eine der beiden Prüfungen dagegen ist (`pipeline/beschreibung_quellen.py:156`, Test `:59–65`). Eine Adresse, die diese robots.txt sperrt und deren Abfrage mit `tx_` oder `cHash` beginnt, rutscht darüber nicht durch. Die Muster sind wie bei Google auf den Abfrageanfang bezogen: `?id=1&tx_news=1` trifft `/*?tx_*` nicht. Das ist die geschriebene Regel, keine Lücke der Umsetzung.
+
+Die Allow-Ausnahme unter `/typo3conf/` wertet die eigene Prüfung richtig aus. `robots_erlaubt` gibt sie trotzdem nicht frei, siehe Befund 2.
+
+### E2: Namenslisten, D2, D3, Fettschrift, 40 %
+
+`gueltige_namen` verlangt 2–4 Wörter, Großschreibung (Zusätze wie `von` klein, nicht am Anfang), kein Wort aus `_ALLGEMEINE_WOERTER` und eine Fundstelle in der Quelle (`pipeline/beschreibung_quellen.py:409–437`). Die Suche in der Quelle ignoriert Groß- und Kleinschreibung; an der Fundstelle müssen die Wörter großgeschrieben sein, Großbuchstaben zählen (`:430–432`, D3). `HUGO EGON BALDER` gilt, `anna schmidt` in der Quelle nicht (`tests/test_beschreibungen_schritt1.py:154–164`). Ein Name, der nicht in der Quelle steht, fällt weg (`:166–167`). `Madonna` mit einem Wort gilt nicht (`:170–172`).
+
+`namens_stellen` braucht mindestens zwei Einträge. Fehlt einer in der gültigen Liste, bleibt die Menge leer (`pipeline/beschreibung_quellen.py:479–481`). Nur der erste Eintrag darf vorangestellte Wörter abstreifen (`:472–478`, D2): in „Regisseurin Anna Schmidt, Peter Wolf und Lisa Klein“ gehört `regisseurin` nicht zur Liste (`tests/test_beschreibungen_schritt1.py:174–181`). Sternchen um einen Eintrag sind erlaubt (`pipeline/beschreibung_quellen.py:444`, Test `:110–112`).
+
+`_gewertete_uebernahmen` zählt eine Folge mit Namensliste nur mit den übrigen Wörtern, wenn das höchstens 3 sind; sonst die ganze Folge (`:522–525`). Über 40 % Namenswörter entfällt die Ausnahme (`:517–520`). Ohne `namen` bleibt die alte Zählung (`tests/test_beschreibungen_schritt1.py:188–191`).
+
+Die Sätze der Planprüfungen bleiben draußen: „Die Ausstellung zeigt … Ehrenhof“, „Malerei, Skulptur und Fotografie“, „Öffentliche Führung“, „Große Ausstellung, Öffentliche Führung“, „Heute Abend spielen Anna Schmidt, Peter Wolf im Hof.“ (5 andere Wörter, gewertet 9) und „Mit Bernhard Bettermann und Nina Petri beginnt der Abend im Foyer.“ (gewertet 11) (`:118–144`). Fehlt ein Name in `namen`, zählt die Besetzungsliste wieder voll (`:114–116`). Ein Text, der fast nur aus der Liste besteht, fällt an der 40-%-Grenze (`:183–186`, gewertet 9). „Heute spielen Anna Schmidt und Peter Wolf im Hof.“ hat 4 andere Wörter und wird mit 9 gewertet. Fettschrift ändert die Wertung des Abendsatzes nicht (weiter 9).
+
+Das Restrisiko aus Befund 18 bleibt: „Es spielen Anna Schmidt und Peter Wolf.“ hinter einem eigenen Einstieg wird mit 2 gewertet (`:146–150`). Derselbe Satz allein fällt an der 40-%-Grenze (`:152`). Darüber hinaus habe ich keinen übernommenen Satz gefunden, der die Ausnahme öffnet. Die fehlende Wortgrenze in `gueltige_namen` steht in Befund 3; sie öffnet die Übernahmeprüfung nicht.
+
+### F2: Freigabe nur auf der eigenen Event-Seite, Schreibwege
+
+`umschreiben` gibt einen Vorjahrestext nur frei, wenn `vorjahr_erlaubt` gilt und `vorjahr_verstoesse` leer ist (`pipeline/beschreibung_quellen.py:619–625`). Eine Zeitangabe aus der Planliste löst zuerst eine Nachbesserung aus (`:600–603`). Der Veranstalter-Weg ruft `vorjahr_erlaubt=True` (`:955–956`). Der Rausgegangen-Weg ruft `umschreiben` ohne dieses Flag (`:682`); `vorjahr=true` wird dort nicht freigegeben (`tests/test_beschreibungen_schritt1.py:234–236`). `nur_umschreiben` bleibt beim Standard `False` (`:1074`).
+
+Beim Schreiben setzt der Rausgegangen-Weg `beschreibung_vorjahr = False` (`:776`). Der Veranstalter-Weg setzt `beschreibung_vorjahr` auf den Wert der Antwort, zusammen mit der neuen Beschreibung (`:1043–1047`). Ohne Freigabe wird das Feld nicht angefasst.
+
+`vorjahr_verstoesse` findet Jahreszahl, Datum, Monat, Wochentag und die genannten Zeitbezüge, auch hinter `**` (`:548–560`, Tests `:195–204`). „Im März …“ wird nach zwei Nachbesserungen verworfen (`:238–243`). Welche Zeitangaben die Muster nicht treffen, steht in Befund 1.
+
+### E7 und D3: Seitenpfad
+
+`_TERMIN_SEGMENT` entfernt ganze Segmente `YYYY-MM`, `YYYY-MM-DD`, `TT-MM-JJJJ` und `TT-MM-JJJJ_HH-MM` (`pipeline/beschreibung_quellen.py:808`). `cHash` steht in `_NUR_TERMIN_PARAMETER` (`:804`). Kö-Termine desselben Stücks fallen auf denselben Pfad, mit und ohne `cHash` (`tests/test_beschreibungen_schritt1.py:73–83`). `13-05-27` und `12345` bleiben stehen (`:90–92`). zakk-Kennungen in der Abfrage bleiben verschieden (`tests/test_beschreibung_veranstalter.py:39–44`).
+
+Zwei verschiedene Stücke mit eigenem Pfadstamm bleiben getrennt: `/stueck-a/13-05-2027` und `/stueck-b/14-05-2027` ergeben verschiedene Pfade. RSH-Adressen tragen das Datum im längeren Segment `2026-11-25-…`; das Segment ist kein reines Datum und bleibt. `cHash` allein unterscheidet dort keine zwei Stücke. Gleicher Titel, gleicher Ort und URLs, die sich nur im entfernten Datumssegment oder in `cHash` unterscheiden, werden ein Stück. Das ist die Absicht von E7. Trügen zwei verschiedene Titel nach dem Kürzen denselben Pfad, greift `sammel_pfade` (`pipeline/beschreibung_quellen.py:848–849`) und es wird kein Text geschrieben.
+
+### Nachbesserung
+
+`NACHBESSERUNGEN = 2` (`:569`). Die Schleife läuft höchstens dreimal (`:583`). Bei `passt=false` oder im letzten Versuch bricht sie ab (`:591–592`). Ohne Hinweis bricht sie ab (`:604–605`). Sonst folgt eine Nachbesserung (`:607–611`). Gewertet wird die letzte Antwort (`:614–625`). Bleibt der Monat im Vorjahrestext, gibt es 3 Aufrufe, `nachgebessert = 2` und keine Freigabe; die zweite Antwort kann freigeben (`tests/test_beschreibungen_schritt1.py:238–246`). Ohne Beanstandung bleibt es bei einem Aufruf (`:248–252`).
+
+## Befunde
+
+### 1. mittel – Vorjahrestext mit anderen Zeitangaben wird freigegeben
+
+F2 Fassung 2 verlangt, dass ein Vorjahrestext nur sagt, was die Veranstaltung ist, ohne Öffnungszeiten und ohne Angaben, die sich seit dem Vorjahr geändert haben können. Die Code-Prüfung nennt Jahreszahl, Datum, Monat, Wochentag und Wörter wie „Vorjahr“ und „nächstes Jahr“ (`docs/plan-beschreibungen-2027-01-01.md:357–358`). `vorjahr_verstoesse` trifft diese Liste (`pipeline/beschreibung_quellen.py:548–555`).
+
+Nicht getroffen werden unter anderem Jahreszeiten, Uhrzeiten, „Wochenende“, „Spielzeit“ und „kommendes Jahr“. „Nächstes Jahr wieder.“ wird gefunden (`tests/test_beschreibungen_schritt1.py:199`), „Kommendes Jahr wieder Steine.“ nicht. Ein Text „Im Sommer dreht sich alles um Steine, täglich von 10 bis 18 Uhr.“ mit `vorjahr=true` und `vorjahr_erlaubt=True` hat keine Funde und wird freigegeben. Derselbe Text bleibt im Rausgegangen-Weg gesperrt, weil dort `vorjahr_erlaubt` fehlt. Der Veranstalter-Weg schreibt ihn mit `beschreibung_vorjahr = true`.
+
+### 2. niedrig – `robots_erlaubt` sperrt die Allow-Ausnahme von duesseldorf.de
+
+Die eigene Prüfung erlaubt `/typo3conf/ext/site_duesseldorf/Resources/Public/bild.jpg`, weil Allow länger ist als `Disallow: /typo3conf/` (`tests/test_beschreibungen_schritt1.py:44–45`). `urllib.robotparser.can_fetch` liefert für dieselbe Adresse False, auch ohne die `*`-Zeilen. `robots_erlaubt` verlangt beide Prüfungen (`pipeline/beschreibung_quellen.py:156`) und sperrt die Adresse. Der Plan nennt die Allow-Ausnahme als erlaubt (`docs/plan-beschreibungen-2027-01-01.md:538–539`). Die Event-Seiten von Schritt 1 liegen unter `/newsdetail/…` und den Programm-Pfaden ohne diesen Präfix; die bleiben frei. Gesperrt wird hier zu viel, nicht zu wenig.
+
+### 3. niedrig – `gueltige_namen` sucht ohne Wortgrenze
+
+Die Fundstelle ist `klein.startswith(name.lower(), i)` an jeder Zeichenposition (`pipeline/beschreibung_quellen.py:430–431`). `Anna Schmidt` gilt damit auch in der Quelle `SUSANNA SCHMIDT spielt`, weil der Ausschnitt `ANNA SCHMIDT` großgeschrieben ist. In `Susanna Schmidt` scheitert die Großschreibung des Ausschnitts. Die Übernahme zählt Wörter: `susanna` und `anna` sind verschieden. Ein übernommener Satz kommt darüber nicht durch. Die Namensliste kann aber einen Namen freigeben, der so nicht als eigenes Wort in der Quelle steht.
+
+## Antworten auf die Prüffragen
+
+- E1: `robots_regeln` und `robots_regeln_erlaubt` folgen der Google-Regel für Gruppen mit `*`, `*` und `$`, längsten Eintrag, Allow bei Gleichstand sowie Pfad und Abfrage. Eine Adresse, die die robots.txt von duesseldorf.de mit `?tx_…`, `?cHash…` oder `/typo3/` sperrt, rutscht nicht durch. Die Allow-Ausnahme unter `/typo3conf/` sperrt `robots_erlaubt` wegen `urllib.robotparser` (Befund 2).
+- E2: Die genannten Fälle (Großbuchstaben in der Quelle, vorangestelltes Wort, Fettschrift, fehlender Name, 40 %) halten. Ein übernommener Satz über Befund 18 hinaus kommt nicht durch. Befund 3 betrifft die Namensliste, nicht die Satzübernahme.
+- F2: Freigabe nur mit `vorjahr_erlaubt=True` im Veranstalter-Weg. `beschreibung_vorjahr` setzt der Rausgegangen-Weg auf false, der Veranstalter-Weg auf den Wert der Antwort. Zeitangaben der Planliste fehlen nicht; Jahreszeit, Uhrzeit, „Wochenende“ und „kommendes Jahr“ fehlen (Befund 1).
+- E7/D3: Datumssegment und `cHash` legen Termine desselben Stücks zusammen. Verschiedene Pfadstämme bleiben getrennt. Zwei verschiedene Titel auf dem gekürzten Pfad würden zur Sammelseite.
+- Nachbesserung: höchstens zwei Nachbesserungen, gewertet wird die letzte Antwort.
+
+pushfähig: nein

@@ -81,7 +81,7 @@ def _gesperrt(url: str) -> bool:
     return any(host == d or host.endswith("." + d) for d in GESPERRT)
 
 
-_robots_cache: dict[str, tuple[object, list[tuple[bool, str]]]] = {}
+_robots_cache: dict[str, list[tuple[bool, str]]] = {}
 
 
 def robots_regeln(zeilen: list[str]) -> list[tuple[bool, str]]:
@@ -135,14 +135,12 @@ def robots_regeln_erlaubt(regeln: list[tuple[bool, str]], url: str) -> bool:
 
 def robots_erlaubt(url: str) -> bool:
     """
-    robots.txt der Domain prüfen (je Domain einmal geladen). Nicht erreichbar = erlaubt. Gesperrt ist eine Seite,
-    wenn urllib.robotparser ODER die eigene *-Prüfung (robots_regeln_erlaubt) dagegen ist.
+    robots.txt der Domain prüfen (je Domain einmal geladen). Nicht erreichbar = erlaubt. Es entscheidet allein die
+    eigene Prüfung nach der Google-Regel (robots_regeln_erlaubt): urllib.robotparser kennt weder * noch $ und wertet
+    Allow-Ausnahmen anders (erster Treffer statt längster), Cursor-Prüfung Schritt 1, Befund 2.
     """
-    from urllib import robotparser
-
     basis = f"{urlparse(url).scheme}://{urlparse(url).netloc}"
     if basis not in _robots_cache:
-        rp = robotparser.RobotFileParser()
         zeilen: list[str] = []
         try:
             antwort = httpx.get(basis + "/robots.txt", timeout=15, follow_redirects=True,
@@ -150,10 +148,8 @@ def robots_erlaubt(url: str) -> bool:
             zeilen = antwort.text.splitlines() if antwort.status_code < 400 else []
         except Exception:
             zeilen = []
-        rp.parse(zeilen)
-        _robots_cache[basis] = (rp, robots_regeln(zeilen))
-    rp, regeln = _robots_cache[basis]
-    return rp.can_fetch("*", url) and robots_regeln_erlaubt(regeln, url)
+        _robots_cache[basis] = robots_regeln(zeilen)
+    return robots_regeln_erlaubt(_robots_cache[basis], url)
 
 
 def seite_laden(url: str) -> str | None:
@@ -427,7 +423,12 @@ def gueltige_namen(namen: list[str] | None, quelle: str) -> list[str]:
         if not 2 <= len(woerter) <= 4 or not gross(woerter):
             continue
         # Fundstellen in der Quelle (lower() behält bei deutschen Texten die Länge, auch bei ß; sonst keine Fundstelle)
-        stellen = [i for i in range(len(klein)) if klein.startswith(name.lower(), i)] \
+        # Nur ganze Wörter: vor und nach der Fundstelle kein Buchstabe und keine Ziffer („Anna Schmidt“ nicht in
+        # „SUSANNA SCHMIDT“, Cursor-Prüfung Schritt 1, Befund 3)
+        ende = len(name)
+        stellen = [i for i in range(len(klein)) if klein.startswith(name.lower(), i)
+                   and (i == 0 or not klein[i - 1].isalnum())
+                   and (i + ende == len(klein) or not klein[i + ende].isalnum())] \
             if len(klein) == len(quelle) else []
         if not any(gross(quelle[i:i + len(name)].split(" ")) for i in stellen):
             continue
@@ -550,13 +551,26 @@ _VORJAHR_MUSTER = [
     ("Datum", re.compile(r"\b\d{1,2}\.\s?\d{1,2}\.|\b\d{1,2}\.\s*(?:" + _MONATE + r")\b", re.IGNORECASE)),
     ("Monat", re.compile(r"\b(?:" + _MONATE + r")\b\.?", re.IGNORECASE)),
     ("Wochentag", re.compile(r"\b(?:" + _WOCHENTAGE + r")\b", re.IGNORECASE)),
-    ("Zeitbezug", re.compile(r"\bvorjahr\w*|\b(?:letzte[nsm]?|vergangene[nsm]?|nächste[nsm]?|naechste[nsm]?|diese[nsm]?)\s+jahr\w*"
+    ("Jahreszeit", re.compile(r"\b(?:frühlings?|fruehlings?|frühjahrs?|fruehjahrs?|sommers?|herbst(?:e?s)?|winters?)"
+                              r"(?:ferien|monate?n?|zeit|wochenenden?|abende?n?|tage?n?)?\b", re.IGNORECASE)),
+    ("Uhrzeit", re.compile(r"\b\d{1,2}(?:[:.]\d{2})?\s*uhr\b|\b\d{1,2}[:.]\d{2}\b|\buhr\b", re.IGNORECASE)),
+    ("Öffnungszeit", re.compile(r"\böffnungszeit\w*|\boeffnungszeit\w*|\bgeöffnet\b|\bgeoeffnet\b|\btäglich\b"
+                                r"|\btaeglich\b|\bganztägig\w*|\bwerktags?\b|\bfeiertags?\b", re.IGNORECASE)),
+    ("Wochenende", re.compile(r"\bwochenende\w*|\bwoche\b", re.IGNORECASE)),
+    ("Spielzeit", re.compile(r"\bspielzeit\w*|\bsaison\w*|\bspielplan\w*", re.IGNORECASE)),
+    ("Zeitbezug", re.compile(r"\bvorjahr\w*|\b(?:letzte[nsm]?|vergangene[nsm]?|nächste[nsm]?|naechste[nsm]?|diese[nsm]?"
+                             r"|kommende[nsm]?|folgende[nsm]?|übernächste[nsm]?|neue[nsm]?)\s+jahr\w*"
+                             r"|\bheuer\b|\bheute\b|\bmorgen\b|\bbald\b|\bdemnächst\b|\bab\s+sofort\b"
                              r"|\bdiesmal\b|\berstmals\b|\bdiesjährig\w*|\bwieder\s+da\b", re.IGNORECASE)),
 ]
 
 
 def vorjahr_verstoesse(text: str) -> list[str]:
-    """Zeitangaben, die ein Vorjahrestext nicht enthalten darf (Jahr, Datum, Monat, Wochentag, „Vorjahr“ …). (rein)"""
+    """
+    Zeitangaben, die ein Vorjahrestext nicht enthalten darf: Jahr, Datum, Monat, Wochentag, Jahreszeit, Uhrzeit,
+    Öffnungszeiten, Wochenende, Spielzeit/Saison, „Vorjahr“, „kommendes Jahr“ … (F2; Jahreszeit bis Spielzeit nach
+    Cursor-Prüfung Schritt 1, Befund 1). Lieber zu viel finden: ein Fund führt nur zur Nachbesserung. (rein)
+    """
     text = ohne_unsichtbare(text or "").replace("**", "")
     funde = []
     for art, muster in _VORJAHR_MUSTER:
