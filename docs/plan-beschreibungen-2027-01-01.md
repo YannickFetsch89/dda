@@ -508,7 +508,29 @@ web/app/admin/events/liste.tsx, web/tests/admin-beschreibung-zahlen.test.ts.
 Bericht nach docs/cursor-pruefung-beschreibungen-schritt0-2027-01-01.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
 ```
 
-### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor „nein“, nachgebessert 02.01.2027, Nachprüfung offen)
+### Schritt 1 – Lesen und Prüfen (gebaut 01.01.2027, Cursor „nein“, nachgebessert 02.01.2027, Nachprüfung „ja“, Restrisiko geschlossen, zweite Nachprüfung offen)
+
+**D5 – Restrisiko der Nachprüfung geschlossen** (auf Wunsch des Auftraggebers vor dem Livegang):
+- `vorjahr_verstoesse` findet zusätzlich:
+  - Zeitspannen ohne „Uhr“ („von 10 bis 18“, „10–18“, „ab 19“, „um 20“). Alter, Preise und Anzahlen wie „ab 6
+    Jahren“, „ab 12 Euro“ oder „bis 20 Personen“ bleiben frei.
+  - Tageszeiten („jeden Tag“, „jeden Abend“, „abends“, „tagsüber“).
+  - Feiertage als Zeitangabe („zu Ostern“, „an Weihnachten“, „Adventszeit“, „Osterferien“, „Rosenmontag“).
+    Namen wie „Weihnachtsmarkt“, „Osterausstellung“ oder „Karnevalssitzung“ bleiben frei.
+- Dazu gibt es Tests mit Gegenbeispielen, alle 1.717 Python-Tests sind grün.
+
+**Prompt für die zweite Nachprüfung von Schritt 1:**
+
+```
+Zweite Nachprüfung Schritt 1 des Plans docs/plan-beschreibungen-2027-01-01.md auf Branch claude/fork-scraper-6874a2
+(D5 in Abschnitt 8). Kein Code ändern. Grundlage: das Restrisiko aus deinem Nachtrag in
+docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md.
+- Trifft vorjahr_verstoesse jetzt „von 10 bis 18“, „jeden Tag“, „zu Ostern“ und ähnliche Angaben (Muster
+  Zeitspanne, Tageszeit, Feiertag)?
+- Sperren die neuen Muster zeitlose Texte zu Unrecht (Alter, Preise, Anzahlen, Namen wie „Weihnachtsmarkt“,
+  Werktitel)? Die Tests test_keine_falschen_treffer und test_zeitlose_beschreibung nennen Beispiele.
+Bericht als zweiter Nachtrag in docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md, am Ende „pushfähig: ja/nein“.
+```
 
 **D4 – Nach der Cursor-Prüfung** (`docs/cursor-pruefung-beschreibungen-schritt1-2027-01-01.md`, „pushfähig: nein“):
 - **Befund 1 (mittel):** `vorjahr_verstoesse` findet jetzt auch Jahreszeiten (auch „Herbstferien“, nicht
@@ -646,5 +668,7 @@ in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im tägli
 - 01.01.2027: Schritt 1 gebaut (Abschnitt 8), Probelauf 26/30 und Nachprobe Kö 4/4, Cursor-Prüfung offen.
 - 02.01.2027: Cursor Schritt 1 „pushfähig: nein“ (1 mittel, 2 niedrig), alle drei nachgebessert (D4), Nachprüfung
   offen.
+- 02.01.2027: Nachprüfung „pushfähig: ja“ mit niedrigem Restrisiko; Restrisiko vor dem Livegang geschlossen (D5),
+  zweite Nachprüfung offen.
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.

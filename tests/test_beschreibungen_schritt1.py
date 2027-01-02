@@ -217,8 +217,21 @@ class VorjahrTest(unittest.TestCase):
                      "Im Sommer dreht sich alles um Steine, täglich von 10 bis 18 Uhr.", "Kommendes Jahr wieder Steine.",
                      "Einlass um 19:30.", "Am Wochenende ist viel los.", "Die neue Spielzeit beginnt.",
                      "Zum Saisonstart gibt es Musik.", "In den Herbstferien für Kinder.", "Geöffnet ab 10.",
-                     "Im Winter auf dem Eis.", "Die Öffnungszeiten stehen online."):
+                     "Im Winter auf dem Eis.", "Die Öffnungszeiten stehen online.",
+                     # Restrisiko der Nachprüfung
+                     "Geöffnet von 10 bis 18.", "Die Halle ist von 10–18 offen.", "Einlass ab 19.", "Start um 20.",
+                     "Der Markt ist jeden Tag offen.", "Jeden Abend Musik.", "Abends wird getanzt.",
+                     "Zu Ostern gibt es Eier.", "An Weihnachten bleibt es ruhig.", "In der Adventszeit leuchtet alles.",
+                     "Rund um Rosenmontag wird gefeiert.", "Über die Osterferien für Kinder."):
             self.assertTrue(bq.vorjahr_verstoesse(text), text)
+
+    def test_keine_falschen_treffer(self):
+        """Typische zeitlose Sätze bleiben frei (Alter, Preis, Anzahl, Weihnachtsmarkt als Name, Werktitel)."""
+        for text in ("Für Kinder ab 6 Jahren.", "Tickets gibt es ab 12 Euro.", "Bis 20 Personen je Gruppe.",
+                     "Der Weihnachtsmarkt am Schadowplatz bietet Glühwein und Kunsthandwerk.",
+                     "Schuberts Winterreise mit Klavier.", "Die Osterausstellung zeigt bemalte Eier.",
+                     "Ab 18 J. erlaubt.", "Um 50 % reduziert.", "Die Karnevalssitzung mit Büttenreden."):
+            self.assertEqual(bq.vorjahr_verstoesse(text), [], text)
 
     def test_zeitlose_beschreibung(self):
         text = ("Die Mineralientage sind eine Messe für **Mineralien, Fossilien und Schmuck**. Sammlerinnen und "

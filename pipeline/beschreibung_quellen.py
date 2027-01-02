@@ -557,6 +557,20 @@ _VORJAHR_MUSTER = [
     ("Öffnungszeit", re.compile(r"\böffnungszeit\w*|\boeffnungszeit\w*|\bgeöffnet\b|\bgeoeffnet\b|\btäglich\b"
                                 r"|\btaeglich\b|\bganztägig\w*|\bwerktags?\b|\bfeiertags?\b", re.IGNORECASE)),
     ("Wochenende", re.compile(r"\bwochenende\w*|\bwoche\b", re.IGNORECASE)),
+    # Restrisiko der Cursor-Nachprüfung Schritt 1: Zeitspannen ohne „Uhr“, „jeden Tag“, Tageszeiten, Feiertage
+    ("Zeitspanne", re.compile(r"\bvon\s+\d{1,2}\s*(?:bis|–|-)\s*\d{1,2}\b"
+                              r"|\b(?:ab|bis|um|gegen)\s+\d{1,2}\b(?![.,]?\d)(?!\s*(?:jahr|j\.|monat|€|euro|eur\b|%|prozent"
+                              r"|person|teilnehm|kind|gäst|gaest|min|stund|km|meter|m\b|plätz|plaetz|karten|tickets?|leute))",
+                              re.IGNORECASE)),
+    ("Tageszeit", re.compile(r"\bjede[nrms]?\s+(?:tag|abend|morgen|nachmittag|vormittag|nacht|monat)\w*"
+                             r"|\b(?:tagsüber|tagsueber|morgens|vormittags|mittags|nachmittags|abends|nachts)\b",
+                             re.IGNORECASE)),
+    ("Feiertag", re.compile(r"\b(?:zu|an|vor|nach|über|ueber|bis|seit|zwischen|um)\s+(?:de[nmr]\s+)?"
+                            r"(?:ostern|pfingsten|weihnachten|silvester|neujahr|karneval|fasching|advent|himmelfahrt"
+                            r"|fronleichnam|allerheiligen|nikolaus|rosenmontag|heiligabend|altweiber\w*)\b"
+                            r"|\b(?:advents|oster|pfingst|weihnachts|karnevals|faschings)(?:zeit|ferien|wochenenden?"
+                            r"|feiertage?n?|tage?n?|sonntage?n?)\b|\b(?:heiligabend|rosenmontag|altweiber(?:fastnacht)?"
+                            r"|osterwochenende)\b", re.IGNORECASE)),
     ("Spielzeit", re.compile(r"\bspielzeit\w*|\bsaison\w*|\bspielplan\w*", re.IGNORECASE)),
     ("Zeitbezug", re.compile(r"\bvorjahr\w*|\b(?:letzte[nsm]?|vergangene[nsm]?|nächste[nsm]?|naechste[nsm]?|diese[nsm]?"
                              r"|kommende[nsm]?|folgende[nsm]?|übernächste[nsm]?|neue[nsm]?)\s+jahr\w*"
@@ -569,7 +583,8 @@ def vorjahr_verstoesse(text: str) -> list[str]:
     """
     Zeitangaben, die ein Vorjahrestext nicht enthalten darf: Jahr, Datum, Monat, Wochentag, Jahreszeit, Uhrzeit,
     Öffnungszeiten, Wochenende, Spielzeit/Saison, „Vorjahr“, „kommendes Jahr“ … (F2; Jahreszeit bis Spielzeit nach
-    Cursor-Prüfung Schritt 1, Befund 1). Lieber zu viel finden: ein Fund führt nur zur Nachbesserung. (rein)
+    Cursor-Prüfung Schritt 1, Befund 1), Zeitspanne, Tageszeit und Feiertag (Restrisiko der Nachprüfung). Lieber zu
+    viel finden: ein Fund führt nur zur Nachbesserung. (rein)
     """
     text = ohne_unsichtbare(text or "").replace("**", "")
     funde = []
