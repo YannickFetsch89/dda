@@ -20,6 +20,11 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
   (Erkennung, „Weitere Termine anlegen“ im Admin, Rang 2 für Ticketverkäufe, Text für die ganze Reihe, eventim.de
   gesperrt) wartet auf Freigabe und Cursor. Sofortmaßnahme F0 erledigt: `beschreibung_gesucht_am` für die 22
   Zeilen gesetzt (DDD Main, lesend geprüft), der Lauf am 03.01. überspringt sie.
+  Cursor Fassung 1 „freigabefähig: nein“; **Fassung 2** (Sitzung fork-serien, Branch `claude/fork-serien-4c87b8`):
+  Erkennung über die Nummernlücke der Rausgegangen-Adressen, E4 nur für bestätigte Serien; wartet auf Cursor-Nachprüfung.
+  Sofortmaßnahme F0b am 02.01. ausgeführt (`database/atlantis_schutz_2027-01-02.sql`: `beschreibung = ''`, Unterkategorie
+  geschützt – sonst hätten Kategorisierung und `vereinheitlichen` die Familienshows umgestellt). E5 (eventim.de in
+  `GESPERRT`) vor dem Bauen mit fork-scraper abstimmen.
 - Plan-Schritte R1, R2, Z1, T1, V0, V1, P1, N1, W1, W2, P2 (Schalter aus), V2 (Welle B) und Welle C live.
 - Laufzeit zuletzt 171–179 min, am 09.12. 185 min (Grenze 240) – beobachten. Alle Läufe der letzten 14 Tage erfolgreich.
 - Warnungen der Läufe 30.11. und 06.12. bearbeitet (`06414cc`, `2b7c195`); Lauf 09.12.: Sport im Park (Winterpause,
