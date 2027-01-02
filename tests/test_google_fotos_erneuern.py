@@ -304,7 +304,7 @@ class Regel2Test(Grundlage):
         j, _, _ = lauf(w, schreiben=False)
         self.assertEqual((w.media, w.patches), ([], []))
         self.assertEqual(j.abrufe["Schreiblauf bräuchte /media Hinweis"], 1)
-        self.assertEqual(j.ergebnis["Probe: würde markieren (Kennung fehlt)"], 1)
+        self.assertEqual(j.ergebnis["Probe: würde markieren oder übernehmen (Kennung fehlt)"], 1)
         self.assertEqual(j.ergebnis["Probe: bräuchte Bildabruf (Übergangsfrist)"], 1)
 
 

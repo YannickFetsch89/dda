@@ -828,3 +828,8 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
       nächsten Lauf übernommen (zwei Kandidaten 3600×4800), und die Kosten bleiben bei wenigen /media am Tag.
     - Ein anderer Fotograf wird nie übernommen.
   - Tests: Übernahme, nur gleiche Maße bei Markierten, ähnlich ≠ gleich, fremder Fotograf. Python 1.686 grün.
+- 02.01.2027: **Cursor F7** (`docs/cursor-pruefung-fingerabdruck-f7-2027-01-02.md`) „pushfähig: ja“:
+  - F7-1: Kopfkommentar zu Regel 2 nachgezogen.
+  - F7-2: Der Probe-Zähler heißt jetzt „würde markieren oder übernehmen“. Das ist eine Obergrenze, die Übernahme sieht
+    erst der Schreiblauf.
+  - F7-3: Das Restrisiko bei Abstand 0 ist laut Cursor klein und vertretbar; kein Byte-Vergleich.

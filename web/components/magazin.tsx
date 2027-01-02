@@ -23,8 +23,8 @@ function InlineText({ teile }: { teile: Inline[] }) {
         if (t.art === "fett") return <strong key={i}><InlineText teile={t.kinder} /></strong>;
         // mailto nur auf Adressen von diesdas.events (linkZiel) – normales <a>, kein next/link
         if (t.href.startsWith("mailto:")) return <a key={i} href={t.href}><InlineText teile={t.kinder} /></a>;
-        // Interner Link auf einen Guide außerhalb der Saison (Weihnachtsmärkte): nur der Text bleibt (Cursor WM-2)
-        if (!t.extern && guideGesperrt(t.href)) return <span key={i}><InlineText teile={t.kinder} /></span>;
+        // Link auf einen Guide außerhalb der Saison (Weihnachtsmärkte, auch https://diesdas.events/…): nur Text (WM-2/WM-5)
+        if (guideGesperrt(t.href)) return <span key={i}><InlineText teile={t.kinder} /></span>;
         return t.extern ? (
           <a key={i} href={t.href} rel="noopener" target="_blank">
             <InlineText teile={t.kinder} />

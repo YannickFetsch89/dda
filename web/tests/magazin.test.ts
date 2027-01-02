@@ -52,6 +52,7 @@ function ersatzClient() {
 }
 vi.mock("@/lib/supabase-server", () => ({ leseClient: () => ersatzClient(), dienstClient: () => ersatzClient() }));
 
+import { guideGesperrt } from "@/lib/guide-schalter";
 import { WEIHNACHTSMAERKTE_VERLINKT } from "@/lib/schalter";
 import { highlights, highlightsImZeitraum, breite, filtern, highlightGilt, nachEmpfehlung, stufenKontext, topGilt } from "@/lib/ableitungen";
 import { magazinPoolLaden, poolGrenzen } from "@/lib/daten";
@@ -139,7 +140,8 @@ describe("Renderer", () => {
     const html = renderToStaticMarkup(
       createElement(MagazinText, {
         bloecke: parsen("{{guide:weihnachtsmaerkte}}\n\n{{guide:clubs}}\n\n[Alle Märkte](/guides/weihnachtsmaerkte) und " +
-          "[ein Markt](/guides/weihnachtsmaerkte/altstadt) oder [Clubs](/guides/clubs)"),
+          "[ein Markt](/guides/weihnachtsmaerkte/altstadt) oder [Clubs](/guides/clubs) " +
+          "[absolut](https://diesdas.events/guides/weihnachtsmaerkte) [www](https://www.diesdas.events/guides/weihnachtsmaerkte?x=1)"),
         events: [], orte: [], heute: "2027-01-02",
       }),
     );
@@ -150,6 +152,11 @@ describe("Renderer", () => {
     expect(html).toContain('href="/guides/clubs"');
     expect(html).toContain("Guide: Clubs");
     expect(html).not.toContain("Guide: Weihnachtsmärkte");
+    expect(html).toContain("absolut");
+    expect(guideGesperrt("https://diesdas.events/guides/weihnachtsmaerkte/altstadt")).toBe(true);   // WM-5
+    expect(guideGesperrt("https://diesdas.events.example.com/guides/weihnachtsmaerkte")).toBe(false);
+    expect(guideGesperrt("https://www.duesseldorf.de/guides/weihnachtsmaerkte")).toBe(false);
+    expect(guideGesperrt("/guides/weihnachtsmaerkte-archiv")).toBe(false);
   });
 
   it("rohes HTML und ungültige Einbettungen erscheinen nie als HTML", () => {

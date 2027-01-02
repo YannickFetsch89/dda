@@ -743,3 +743,7 @@ Hydration im echten Browser (Schritt 5), EEA-Bedingungen (7a), Neuss/Ratingen (n
     sich danach; interne Links stehen bei Schalter aus als Text. Tests in `stadtereignisse.test.ts` und
     `magazin.test.ts`, der Kommentar ist vollständig.
   - Seiten bleiben erreichbar (E10).
+- 02.01.2027: **Cursor-Nachprüfung** „pushfähig: ja“. Die niedrigen Restpunkte:
+  - WM-5 eingearbeitet: `guideGesperrt` erkennt auch absolute Adressen `https://(www.)diesdas.events/…`. Das gilt für
+    Markdown und die Quellenzeile der Beiträge.
+  - WM-6 bewusst so gelassen: Ort-Karten auf Markt-Details bleiben Links (E10).

@@ -14,8 +14,10 @@ Je Bild (Abschnitt 3):
 1. Gespeicherte Kennung steht in der heutigen Liste → dasselbe Foto. Ist der Name älter als 7 Tage (name_datum), wird
    der neue eingetragen (google_foto_namenswechsel: Kennung und Abdruck bleiben, kein Bildabruf). Eine Markierung wird
    zurückgenommen („Kennung wieder da“).
-2. Kennung fehlt in der Liste → Markierung „nicht mehr unter den 10“ (kein Bildvergleich). Beim ersten Mal sucht der
-   Job nur unter den Fotos desselben Fotografen nach einem ähnlichen Bild und nennt es im Bericht als Hinweis.
+2. Kennung fehlt in der Liste → unter den Fotos desselben Fotografen nach demselben Bild suchen (beim ersten Fehlen alle
+   seine Fotos, danach täglich nur die mit denselben Maßen). Abdruck-Abstand 0 = dasselbe Bild unter neuer Kennung →
+   automatisch übernommen (F7, Auftraggeber 02.01.2027). Sonst Markierung „nicht mehr unter den 10“; ein nur ähnliches
+   Bild nennt der Bericht beim ersten Fehlen als Hinweis.
    Massen-Schutz: fehlt die Kennung neu bei mindestens 20 Bildern und mehr als 5 % der Bilder mit Kennung, markiert der
    Job nichts, sucht diese Bilder über den gespeicherten Abdruck, trägt nur eindeutige Treffer ein und schickt einen Alarm.
 3. Keine Kennung gespeichert (Ausnahmen) → heutige Fotos laden und mit dem gespeicherten Abdruck vergleichen (das alte
@@ -31,7 +33,7 @@ Geschrieben wird je Ort nur, wenn die gespeicherten Namen noch die gelesenen sin
 Essensbild ohne bisherige Kennung in zwei Schritten (Sitemap-lastmod, wie S3). Veraltete Markierungen (Foto neu gewählt,
 Bild entfernt) werden entfernt.
 
-Kosten (F1): Fotolisten sind kostenlos (Feld photos); /media-Abrufe nur für Regel 2 (Hinweis), 3, 4 und das
+Kosten (F1): Fotolisten sind kostenlos (Feld photos); /media-Abrufe nur für Regel 2 (gleiches Bild, Hinweis), 3, 4 und das
 Sicherheitsnetz. Notbremse: höchstens 3.000 /media-Abrufe je Lauf – wird sie erreicht, endet der Lauf nach dem letzten
 vollständigen Ort, meldet das sofort und endet mit Code 1.
 
@@ -328,7 +330,8 @@ class Job(Nachtrag):
             if gleich:                                            # dasselbe Bild unter neuer Kennung → übernehmen
                 return gleich[0], None, "gleiches Bild unter neuer Kennung übernommen (Abstand 0)", gleich[1]
             if m is None and not self.schreiben:                  # Probe: Markierung mitzählen (S4-2)
-                self.ergebnis["Probe: würde markieren (Kennung fehlt)"] += 1
+                # Obergrenze: die Probe lädt keine Bilder, eine Übernahme (F7) sieht erst der Schreiblauf (Cursor F7-2)
+                self.ergebnis["Probe: würde markieren oder übernehmen (Kennung fehlt)"] += 1
             return self.uebergang(alt, "Kennung fehlt in der Liste")
 
         # Regel 3: keine Kennung gespeichert, aber ein Abdruck
