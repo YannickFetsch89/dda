@@ -7,7 +7,11 @@ function Zeile({ text, fett }: { text: string; fett: boolean }) {
   return <>{fettTeile(text).map((t, i) => (t.fett ? <strong key={i}>{t.text}</strong> : <span key={i}>{t.text}</span>))}</>;
 }
 
-/** `fett`: „**Wort**“ fett darstellen – nur für eigene redaktionelle Texte (Weihnachtsmärkte), nicht für Quelltexte. */
+/**
+ * `fett`: „**Wort**“ fett darstellen – für eigene Texte (Guides, Event-Beschreibungen aus pipeline/beschreibung_quellen
+ * und der Redaktion). Scraper-Texte tragen kein „**“ (database/client.py entfernt es beim Speichern, Plan
+ * Beschreibungen E9).
+ */
 export function BeschreibungText({ text, fett = false }: { text: string | null | undefined; fett?: boolean }) {
   const bloecke = beschreibungsBloecke(text);
   if (!bloecke.length) return null;

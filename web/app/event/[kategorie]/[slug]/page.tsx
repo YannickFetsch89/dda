@@ -331,7 +331,7 @@ async function EventSeiteGespeichert({ slug }: { slug: string }) {
             {e.beschreibung && (
               <section className="detail__abschnitt">
                 <h2 className="d">Worum geht&apos;s</h2>
-                <BeschreibungText text={e.beschreibung} />
+                <BeschreibungText text={e.beschreibung} fett />
               </section>
             )}
 

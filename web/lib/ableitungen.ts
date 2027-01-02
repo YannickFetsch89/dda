@@ -6,6 +6,7 @@ import { BEZIRKE, OHNE_ZUORDNUNG, bezirkVon } from "./stadtteile";
 import { findetStatt, heuteBerlin, istDauerangebot, istGanztaegig, istLanglaeufer, plusTage, tageZwischen, wochenende, wochentag, zeitraumAuflösen } from "./datum";
 import { basisTitel, norm } from "./termine";
 import { sucheTrifft } from "./suche";
+import { ohneFett } from "./beschreibung";
 import type { DddEvent, EventPool, KategorieSlug } from "./typen";
 
 // ---------- Einzel-Eigenschaften ----------
@@ -58,7 +59,7 @@ export function beliebtheit(e: DddEvent): number {
  */
 export function beliebtheitOhneFlaggen(e: DddEvent): number {
   let s = e.bild_url ? 12 : -OHNE_BILD_ABZUG;
-  if ((e.beschreibung?.length ?? 0) > 80) s += 6;
+  if (ohneFett(e.beschreibung).length > 80) s += 6;
   if (e.uhrzeit) s += 3;
   if (e.stadtteil) s += 2;
   if (istLanglaeufer(e)) s -= 8;
@@ -162,7 +163,7 @@ export const THEMEN: { name: string; muster: RegExp }[] = [
 ];
 
 function themaPasst(e: DddEvent, muster: RegExp): boolean {
-  return muster.test(e.titel) || muster.test(e.beschreibung ?? "");
+  return muster.test(e.titel) || muster.test(ohneFett(e.beschreibung));
 }
 
 export function themenZaehlen(events: DddEvent[]): { name: string; anzahl: number }[] {
@@ -207,7 +208,7 @@ export function filtern(events: DddEvent[], f: Filter): DddEvent[] {
     if (thema && !themaPasst(e, thema.muster)) return false;
     if (suche) {
       // Wortweise und fehlertolerant (lib/suche.ts, 18.11.2026)
-      if (!sucheTrifft(`${e.titel} ${e.ort} ${e.stadtteil ?? ""} ${e.beschreibung ?? ""}`, suche)) return false;
+      if (!sucheTrifft(`${e.titel} ${e.ort} ${e.stadtteil ?? ""} ${ohneFett(e.beschreibung)}`, suche)) return false;
     }
     return true;
   });
@@ -563,13 +564,13 @@ export function hatSprachhinweis(e: DddEvent): boolean {
   if (e.kategorie === "musik" || e.unterkategorie === "film" || OMU_OV.test(e.titel)) return false;
   if (sprachtreffer(e.titel)) return true;
   const beschreibungZaehlt = e.kategorie === "stadtfuehrung" || e.kategorie === "community" || SPRACHE_BESCHREIBUNG_TITEL.test(e.titel);
-  return beschreibungZaehlt && !!e.beschreibung && sprachtreffer(e.beschreibung);
+  return beschreibungZaehlt && !!e.beschreibung && sprachtreffer(ohneFett(e.beschreibung));
 }
 
 /** Stammformat oder Sprachhinweis → Stufe 0. */
 export function istStamm(e: DddEvent): boolean {
   if (STAMM.test(e.titel)) return true;
-  if (e.beschreibung && saetze(e.beschreibung).some((satz) => STAMM.test(satz) && REGELMAESSIG.test(satz))) return true;
+  if (e.beschreibung && saetze(ohneFett(e.beschreibung)).some((satz) => STAMM.test(satz) && REGELMAESSIG.test(satz))) return true;
   return hatSprachhinweis(e);
 }
 

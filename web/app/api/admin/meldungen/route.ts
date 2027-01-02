@@ -31,6 +31,7 @@ import {
 import { protokollieren } from "@/lib/admin/protokoll";
 import { adminAntwort, adminRoute } from "@/lib/admin/route";
 import { eventsVerwerfen } from "@/lib/admin/seiten-verwerfen";
+import { ohneFett } from "@/lib/beschreibung";
 import { kategorieAusDb } from "@/lib/kategorien";
 import { bildAusBase64, bildNeuKodieren, MELDUNG_BILD_MAX_BYTES } from "@/lib/meldung-bild";
 import { eventPfad } from "@/lib/pfade";
@@ -162,7 +163,8 @@ async function freigeben(db: SupabaseClient, m: Meldung, w: FreigabeWerte, admin
       adresse: w.adresse,
       stadtteil: w.stadtteil ?? stadtteilAusAdresse(w.adresse),
       kategorie: w.kategorie,
-      beschreibung: kuerzen(w.beschreibung),
+      // Meldende setzen keine Fettschrift (Plan Beschreibungen E9, Fassung 3); die Redaktion kann sie danach im Event setzen
+      beschreibung: kuerzen(ohneFett(w.beschreibung)),
       preis: w.preis,
       quelle_name: QUELLE_NAME,
       quelle_url: w.link ?? QUELLE_STANDARD_URL,

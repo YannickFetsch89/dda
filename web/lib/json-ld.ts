@@ -5,7 +5,7 @@ import { eventBildUrl } from "./bilder";
 import { symbolbild } from "./symbolbild";
 import { anzeigeTitel } from "./termine";
 import type { DddEvent } from "./typen";
-import { kurzBeschreibung } from "./beschreibung";
+import { kurzBeschreibung, ohneFett } from "./beschreibung";
 
 /** Versatz von Europe/Berlin zu einem UTC-Zeitpunkt in Minuten (60 = Winter, 120 = Sommer). */
 function versatzMinuten(zeitpunkt: Date): number {
@@ -153,7 +153,7 @@ export function eventJsonLd(e: DddEvent, seitenUrl: string, siteUrl: string): Re
     const url = reiheUrl(siteUrl, e.reihe.slug);
     daten.superEvent = { "@type": "EventSeries", "@id": url, name: e.reihe.titel, url };
   }
-  if (e.beschreibung) daten.description = kurzBeschreibung(e.beschreibung, 500) ?? e.beschreibung;
+  if (e.beschreibung) daten.description = kurzBeschreibung(e.beschreibung, 500) ?? ohneFett(e.beschreibung);
   if (bild) daten.image = [absolut(bild, siteUrl)];
   // Angebot: Ticket-Link des Hauses, sonst die Hauptquelle – immer die echte URL, nie ein Partner-Link (Plan 5.5.5)
   const angebotUrl = e.ticket_url || e.quelle_url;

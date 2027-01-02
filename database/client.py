@@ -31,6 +31,7 @@ from pipeline.quellen_rang import (
     AGGREGATOR, HAUS, QUELLEN_FELD, quellen_der_zeile, quellen_eintrag, quellen_rang, quellen_vereinigen, rang_gespeichert,
 )
 from pipeline import dauerangebote
+from pipeline.fett import ohne_fett
 from pipeline.slug_generator import slug_fuer_event, slug_mit_suffix
 from pipeline.unsichtbare_zeichen import ohne_unsichtbare
 
@@ -294,6 +295,9 @@ def _anreicherungs_update_bauen(
         Dict mit Feldern die aktualisiert werden sollen (leer = kein Update nötig)
     """
     update: dict = {}
+    # Plan Beschreibungen E9 (Fassung 4): auch der Handweg quellen_nachziehen übernimmt keine „**“ aus einer Quelle
+    if isinstance(neu.get("beschreibung"), str) and "**" in neu["beschreibung"]:
+        neu = {**neu, "beschreibung": ohne_fett(neu["beschreibung"])}
     if rang_neu is None:
         rang_neu = quellen_rang(neu)
     rang_alt = rang_gespeichert(bestehendes.get("quelle_name"), bestehendes.get("quelle_url"))
@@ -637,7 +641,8 @@ def _unsichtbare_entfernen(event: dict) -> None:
             event[_TITEL_ROH] = titel
             event["titel"] = re.sub(r" {2,}", " ", sauber).strip() or titel
     if isinstance(event.get("beschreibung"), str):
-        event["beschreibung"] = ohne_unsichtbare(event["beschreibung"])
+        # Plan Beschreibungen E9: Sternchen „**“ tragen nur eigene Texte (beschreibung_quellen, Redaktion) – Scraper nie
+        event["beschreibung"] = ohne_fett(ohne_unsichtbare(event["beschreibung"]))
 
 
 def _termin_schluessel(event: dict) -> Optional[tuple[str, str, str]]:

@@ -4,6 +4,7 @@ import { ortPfad } from "@/components/ort-karten";
 import { unterart } from "./kneipen";
 import { ortBildUrl, sichereUrl } from "./orte";
 import type { DddOrt } from "./typen";
+import { ohneFett } from "./beschreibung";
 
 const TAGE = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -54,7 +55,7 @@ export function barOrPubJsonLd(o: DddOrt, siteUrl: string): Record<string, unkno
       addressCountry: "DE",
     },
   };
-  if (o.beschreibung) daten.description = o.beschreibung;
+  if (o.beschreibung) daten.description = ohneFett(o.beschreibung); // Kneipentexte tragen „**“
   if (bild) daten.image = [absolut(bild, siteUrl)];
   if (o.latitude != null && o.longitude != null) daten.geo = { "@type": "GeoCoordinates", latitude: o.latitude, longitude: o.longitude };
   if (o.telefon) daten.telephone = o.telefon;

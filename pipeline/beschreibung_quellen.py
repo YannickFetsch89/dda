@@ -41,6 +41,7 @@ load_dotenv()
 from scraper.orte.bars_einordnen import belegt  # noqa: E402
 from scraper.utils.laufzeit import laeuft_noch_filter
 from pipeline.unsichtbare_zeichen import ohne_unsichtbare
+from pipeline.fett import fett_pruefen  # Fettschrift, Plan Beschreibungen E8
 
 logger = logging.getLogger("beschreibung_quellen")
 
@@ -361,6 +362,9 @@ Du bekommst die Eckdaten eines Events und den Text einer Webseite (Veranstalter 
    - Länge nach Inhalt der Quelle: wenig Inhalt = kurz (2–3 Sätze), viel Inhalt = ausführlicher
      (bis etwa 1200 Zeichen). Datum, Uhrzeit, Ort und Preis nicht wiederholen, die zeigt die Seite schon –
      außer es gibt Besonderheiten (z.B. Einlass, Altersfreigabe, Sprache, Anmeldung nötig).
+   - Fettschrift: 3–6 Schlagwörter oder kurze Wortgruppen mit **…** hervorheben, z. B. Namen, Programmpunkte
+     oder Besonderheiten – nie ganze Sätze, höchstens 8. Innerhalb von **…** keine Sternchen (also keine
+     Gender-Sternchen in hervorgehobenen Wörtern).
 3. belege: 2–6 kurze wörtliche Zitate (je 3–15 Wörter) aus der Quelle, die die wichtigsten Fakten stützen.
 4. namen: alle Namen von Personen, Ensembles und Bands, die in deiner Beschreibung stehen, genau so geschrieben wie
    in der Quelle (z. B. „Nina Petri“). Keine Werktitel, keine Reihen- oder Formatnamen wie „Öffentliche Führung“.
@@ -548,7 +552,12 @@ _MONATE = r"januar|jan|februar|feb|märz|maerz|mär|april|apr|mai|juni|jun|juli|
 _WOCHENTAGE = r"montags?|dienstags?|mittwochs?|donnerstags?|freitags?|samstags?|sonnabends?|sonntags?"
 # Hinter einer Zahl: Alter, Preis, Anzahl, Dauer, Strecke – dann ist es keine Uhrzeit (Cursor 2. Nachprüfung Schritt 1)
 _KEINE_ZEIT = (r"(?![.,]?\d)(?!\s*(?:jahr|j\.|monat|€|euro|eur\b|%|prozent|person|teilnehm|kind|gäst|gaest|min|stund"
-               r"|km|meter|m\b|plätz|plaetz|karten|tickets?|leute))")
+               r"|km|meter|m\b|plätz|plaetz|karten|tickets?|leute))"
+               # … oder ein großgeschriebenes Wort danach („um 3 Säle“, „ab 12 Euro“) – Restpunkt 7, 3. Nachprüfung
+               r"(?!\s+(?-i:[A-ZÄÖÜ]))")
+# Altersangaben ohne Einheit („FSK ab 12“, „Kinder ab 3“, „für Kinder von 6 bis 12“) – vor der Suche entfernt
+_ALTERSANGABE = re.compile(r"\b(?:fsk|kinder\w*|jugendlich\w*|schüler\w*|schueler\w*|alter\w*|altersfreigabe)"
+                           r"\s+(?:(?:ab|von|bis)\s+)?\d{1,2}(?:\s*(?:bis|–|-)\s*\d{1,2})?\b", re.IGNORECASE)
 _VORJAHR_MUSTER = [
     ("Jahreszahl", re.compile(r"\b(?:19|20)\d{2}\b")),
     ("Datum", re.compile(r"\b\d{1,2}\.\s?\d{1,2}\.|\b\d{1,2}\.\s*(?:" + _MONATE + r")\b", re.IGNORECASE)),
@@ -562,8 +571,10 @@ _VORJAHR_MUSTER = [
     ("Wochenende", re.compile(r"\bwochenende\w*|\bwoche\b", re.IGNORECASE)),
     # Restrisiko der Cursor-Nachprüfung Schritt 1: Zeitspannen ohne „Uhr“, „jeden Tag“, Tageszeiten, Feiertage
     ("Zeitspanne", re.compile(r"\bvon\s+\d{1,2}\s*(?:bis|–|-)\s*\d{1,2}\b" + _KEINE_ZEIT
-                              + r"|\b(?:ab|bis|um|gegen)\s+\d{1,2}\b" + _KEINE_ZEIT, re.IGNORECASE)),
-    ("Tageszeit", re.compile(r"\bjede[nrms]?\s+(?:tag|abend|morgen|nachmittag|vormittag|nacht|monat)\w*"
+                              + r"|\b(?:ab|bis|um|gegen)\s+\d{1,2}\b" + _KEINE_ZEIT
+                              # bloße Spanne „10–18“ (Restpunkt 6, 3. Nachprüfung)
+                              + r"|(?<![\d.,:])\b\d{1,2}\s*[–-]\s*\d{1,2}\b" + _KEINE_ZEIT, re.IGNORECASE)),
+    ("Tageszeit", re.compile(r"\bjede[nrms]?\s+(?:tag|abend|morgen|nachmittag|vormittag|nacht)\w*"
                              r"|\b(?:tagsüber|tagsueber|morgens|vormittags|mittags|nachmittags|abends|nachts)\b",
                              re.IGNORECASE)),
     ("Feiertag", re.compile(r"\b(?:zu|an|vor|nach|über|ueber|bis|seit|zwischen|um)\s+(?:de[nmr]\s+)?"
@@ -587,7 +598,7 @@ def vorjahr_verstoesse(text: str) -> list[str]:
     Cursor-Prüfung Schritt 1, Befund 1), Zeitspanne, Tageszeit und Feiertag (Restrisiko der Nachprüfung). Lieber zu
     viel finden: ein Fund führt nur zur Nachbesserung. (rein)
     """
-    text = ohne_unsichtbare(text or "").replace("**", "")
+    text = _ALTERSANGABE.sub(" ", ohne_unsichtbare(text or "").replace("**", ""))
     funde = []
     for art, muster in _VORJAHR_MUSTER:
         m = muster.search(text)
@@ -641,7 +652,9 @@ def umschreiben(client, event: dict, url: str, quelltext: str, vorjahr_erlaubt: 
         ]
     if nachbesserungen:
         daten["nachgebessert"] = nachbesserungen
-    text = daten.get("beschreibung") or ""
+    # Fettschrift prüfen (Plan E8): übrig gebliebene ** oder mehr als 8 Paare → alle ** weg, der Text bleibt
+    text, daten["fett"] = fett_pruefen(daten.get("beschreibung") or "")
+    daten["beschreibung"] = text
     belege = daten.get("belege") or []
     daten["belege_ok"] = sum(1 for z in belege if belegt(z, quelltext))
     daten["belege_gesamt"] = len(belege)
@@ -1133,6 +1146,7 @@ def bericht_schreiben(ergebnisse: list[dict], datei: str = "probe.md", art: str 
             (f" (nachgebessert ×{e['nachgebessert']})" if e.get("nachgebessert") else "")
         zeilen.append(f"**{status}** – passt: {e.get('passt')}, Belege: {e.get('belege_ok')}/{e.get('belege_gesamt')}, "
                       f"längste wörtliche Übernahme: {e.get('uebernahme_woerter')} Wörter"
+                      + (f", Fett: {e['fett']}" if "fett" in e else "")
                       + (f", Vorjahr (Funde: {', '.join(e.get('vorjahr_funde') or []) or 'keine'})" if e.get("vorjahr") else "")
                       + (f", Namen: {', '.join(e.get('namen') or [])}" if e.get("namen") else "")
                       + f". {e.get('grund') or ''}\n")

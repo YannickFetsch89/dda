@@ -15,7 +15,7 @@ Bereich Scraper. Auftrag des Auftraggebers über die Highlights-Sitzung (01.01.2
 Status: **F1–F3 entschieden (01.01.2027). Cursor-Prüfung „freigabefähig: nein“ (Fassung 2), Nachprüfung
 „freigabefähig: nein“ → Fassung 3; zweite Nachprüfung „freigabefähig: nein“ (Befunde 14–17) → Fassung 4
 (Abschnitt 7); dritte Nachprüfung „freigabefähig: ja“ (Restrisiko Befund 18 bewusst in Kauf genommen). Plan vom
-Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); Schritt 1 live seit 02.01.2027 (97db059); weiter mit Schritt 2.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
+Auftraggeber freigegeben (01.01.2027, „Ja, Schritt 0“). Schritt 0 live seit 01.01.2027 (Deploy 53185759762, Abschnitt 8); Schritt 1 live seit 02.01.2027 (97db059); Schritt 2 gebaut, Cursor-Prüfung offen.** Gebaut wird erst danach, Schritt für Schritt, mit Cursor-Prüfung vor dem
 Livegang. Regel bleibt: nie aus dem Titel erfinden (CLAUDE.md), nur Inhalte aus der Quelle, eigener Wortlaut.
 
 ---
@@ -669,6 +669,72 @@ Luegallee, Landestheater, VisitDüsseldorf, Kom(m)ödchen und Kunstsammlung, auc
 `seite_laden` mit. Diese lokalen Werkzeuge dürfen duesseldorf.de jetzt auch lesen, robots-konform. Die Websuche
 in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im täglichen Lauf ändert das nichts.
 
+### Schritt 2 – Fettschrift (gebaut 02.01.2027, Cursor-Prüfung offen)
+
+**E8 (Python):**
+- Neues Modul `pipeline/fett.py`: `ohne_fett` (Paare auflösen, übrige `**` entfernen, einzelne `*` bleiben),
+  `fett_anzahl`, `fett_pruefen` (Rest-`**` oder mehr als `MAX_FETT = 8` Paare → alle `**` weg, der Text bleibt).
+- Der Prompt (`SYSTEM`, Punkt 2) verlangt 3–6 Hervorhebungen mit `**…**`, nie ganze Sätze, keine Sternchen darin.
+- `umschreiben` ruft nach der letzten Antwort `fett_pruefen` auf und legt `daten["fett"]` ab. Belege, Übernahme,
+  Namen und Vorjahr prüfen wie bisher ohne Sternchen. Der Probelauf-Bericht zeigt „Fett: N“.
+
+**E9 (Schreibwege und Klartext):**
+- `database/client.py`: `_unsichtbare_entfernen` entfernt `**` in jedem Scraper-Text beim Speichern;
+  `_anreicherungs_update_bauen` (auch der Handweg `quellen_nachziehen`) entfernt `**` aus dem neuen Text, ohne die
+  Eingabe zu verändern.
+- KI-Eingaben ohne `**`: `pipeline/bekanntheit.py`, `pipeline/unterkategorien.py`, `scraper/orte/clubs_profil.py`
+  (Kurztext der Events), Magazin über `web/lib/magazin-auswahl.ts`.
+- Website:
+  - `ohneFett` (`web/lib/beschreibung.ts`) ist strenger: nach den Paaren fallen übrige `**` weg, dieselbe Regel wie
+    `ohne_fett`, mit gleichen Testfällen.
+  - Die Eventseite zeigt Fett (`<BeschreibungText … fett />`).
+  - Ohne `**` sind: Social `kurzBeschreibung` (`web/lib/social/konfig.ts`), JSON-LD-Rückfall (`web/lib/json-ld.ts`),
+    Suche, Themen, Beliebtheit, Sprachhinweis und Stammformat (`web/lib/ableitungen.ts`), Symbolbild.
+  - Meldungen: `freigeben` entfernt `**` aus dem Meldetext (`kuerzen(ohneFett(…))`).
+- **Wächter-Test** `web/tests/beschreibung-fett.test.ts`: Jede Zeile in `web/app`, `web/lib` und `web/components`,
+  die `.beschreibung` liest, nutzt `ohneFett`, `kurzBeschreibung` oder `BeschreibungText` oder steht mit Grund in
+  der Erlaubnisliste. Veraltete Einträge der Liste fallen ebenfalls auf.
+
+**D7 – Neben dem Plan:** Das JSON-LD der Kneipen und Bars (`web/lib/kneipen-json-ld.ts`) gab die Fettschrift der
+Kneipentexte als `**` in `description` aus. Das ist kein Event-Thema, aber dieselbe Regel; die Zeile nutzt jetzt
+`ohneFett`.
+
+**D8 – Restpunkte 6/7 der dritten Nachprüfung zu Schritt 1 (`vorjahr_verstoesse`):**
+- Punkt 6: Die bloße Spanne „10–18“ wird gefunden (nicht nach einer Zahl, einem Punkt oder Doppelpunkt).
+- Punkt 7: Altersangaben („FSK ab 12“, „Kinder ab 3“, „für Kinder von 6 bis 12“, „Jugendliche 12–16“) werden vor
+  der Suche entfernt. Eine Zahl vor einem großgeschriebenen Wort („um 3 Säle“, „30-40 Werke“) gilt nicht als
+  Uhrzeit. „jeden Monat“ zählt nicht mehr als Tageszeit.
+
+**Tests:** Python 1.731 grün (14 neu in `tests/test_beschreibungen_schritt2.py`, Fälle in
+`tests/test_beschreibungen_schritt1.py` ergänzt), Web 1.706 grün (11 neu), TypeScript und ESLint ohne neue Meldung.
+
+**Probelauf, 02.01.2027, nichts geschrieben:** 8 Stücke aus Schauspielhaus, Stadtbüchereien, Landestheater und
+Kom(m)ödchen.
+- 7 von 8 sind freigegeben, mit 1–4 Hervorhebungen je Text, alle gültig (keine entfernt). Hervorgehoben sind Namen
+  und Stichwörter wie „**Kleidern und Schuhen**“ oder „**Geschichten erfinden**“.
+- Nicht freigegeben ist „Die Glasmenagerie“ (12 Wörter übernommen): Die Besetzung enthält Rollennamen aus einem
+  Wort („Laura, Amanda, Jim“). Das ist die bekannte Grenze der Namenslisten (E2), nicht Folge von Schritt 2.
+- Die KI setzt teils weniger als 3 Hervorhebungen. Das ist erlaubt, die Prüfung verlangt nur höchstens 8.
+
+**Prompt für die Cursor-Prüfung von Schritt 2:**
+
+```
+Prüfe Schritt 2 des Plans docs/plan-beschreibungen-2027-01-01.md (E8, E9 mit Fassungen 2–4, Abschnitt 8 „Schritt 2“,
+D7, D8) auf Branch claude/fork-scraper-6874a2. Kein Code ändern.
+Dateien: pipeline/fett.py, pipeline/beschreibung_quellen.py, database/client.py, pipeline/bekanntheit.py,
+pipeline/unterkategorien.py, scraper/orte/clubs_profil.py, web/lib/beschreibung.ts, web/lib/social/konfig.ts,
+web/lib/json-ld.ts, web/lib/ableitungen.ts, web/lib/symbolbild.ts, web/lib/magazin-auswahl.ts,
+web/lib/kneipen-json-ld.ts, web/app/api/admin/meldungen/route.ts, web/app/event/[kategorie]/[slug]/page.tsx,
+web/components/beschreibung-text.tsx, tests/test_beschreibungen_schritt2.py, web/tests/beschreibung-fett.test.ts.
+- E8: Hält fett_pruefen die Regel (Rest-**, höchstens 8, Text bleibt)? Stimmen ohne_fett und ohneFett überein?
+- E9: Gibt es einen Schreibweg, auf dem ein Scraper- oder Meldetext ** behält, oder einen, der unsere ** entfernt
+  (beschreibung_quellen, Redaktion)? Gibt es eine Klartext-Stelle (Website, Python-Jobs, Mails, Social, App) mit
+  Rohtext, die der Wächter-Test nicht sieht?
+- Wächter-Test: Ist die Erlaubnisliste begründet und eng genug?
+- D8: Verfehlen die neuen Regeln in vorjahr_verstoesse eine Zeitangabe, oder treffen sie zeitlose Sätze?
+Bericht nach docs/cursor-pruefung-beschreibungen-schritt2-2027-01-02.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
+```
+
 ## Historie
 
 - 01.01.2027: Entwurf nach Auftrag über die Highlights-Sitzung; Befunde aus der Live-DB (lesend) und sechs
@@ -695,5 +761,6 @@ in `clubs_profil.py` sperrt duesseldorf.de weiter selbst. Am Verhalten im tägli
 - 02.01.2027: Zweite Nachprüfung „pushfähig: nein“ (von-bis-Spanne ohne Ausnahmen), nachgebessert (D6), dritte
   Nachprüfung offen.
 - 02.01.2027: Dritte Nachprüfung „pushfähig: ja“ (Restpunkte 6/7 niedrig → Schritt 2); Schritt 1 live (97db059).
+- 02.01.2027: Schritt 2 gebaut (Fettschrift, Klartext ohne **, Wächter-Test, D7, D8), Probelauf 7/8, Cursor-Prüfung offen.
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.

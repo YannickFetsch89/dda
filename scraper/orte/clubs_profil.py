@@ -39,6 +39,7 @@ from scraper.orte.bars_einordnen import _norm as _text_norm  # noqa: E402
 from scraper.orte.bars_einordnen import belegt  # noqa: E402
 from scraper.orte.google_places import alle_zeilen  # noqa: E402
 from pipeline.ort_zuordnung import ausgeschlossen, nicht_im_ort  # noqa: E402
+from pipeline.fett import ohne_fett  # noqa: E402 (Plan Beschreibungen E9: KI-Eingabe ohne **)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("clubs_profil")
@@ -384,7 +385,7 @@ def kalender_quelle(events: list[dict]) -> str:
     grenze = (date.today() + timedelta(days=PROMPT_TAGE)).isoformat()
     zeilen = []
     for e in sorted((e for e in events if (e.get("datum") or "") <= grenze), key=lambda e: e["datum"]):
-        kurz = re.sub(r"\s+", " ", (e.get("beschreibung") or ""))[:160]
+        kurz = re.sub(r"\s+", " ", ohne_fett(e.get("beschreibung")))[:160]
         zeilen.append(f"{e['datum']} | {e['titel']} | {e['kategorie']} | {kurz}")
     return "\n".join(zeilen[-60:])
 

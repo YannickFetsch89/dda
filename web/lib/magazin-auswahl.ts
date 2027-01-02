@@ -6,6 +6,7 @@ import { schluesselBereinigen } from "@/lib/schluessel";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { breite, filtern, highlightsImZeitraum, nachEmpfehlung, stufenKontext } from "./ableitungen";
 import { istGueltigerTag, plusTage, wochentag } from "./datum";
+import { ohneFett } from "./beschreibung";
 import { eventPfad } from "./pfade";
 import { norm } from "./termine";
 import type { DddEvent, EventPool } from "./typen";
@@ -61,7 +62,8 @@ function kandidat(e: DddEvent, stufe: number): Kandidat {
   return {
     // Ende offen: kein vorläufiges Ende an die KI (Plan Ausstellungen 4.8, Cursor-Befund 34)
     id: e.id, titel: e.titel, datum: e.datum, datum_bis: e.ende_offen ? null : e.datum_bis, uhrzeit: e.uhrzeit, ort: e.ort, stadtteil: e.stadtteil,
-    kategorie: e.kategorie, preis: e.preis, beschreibung: e.beschreibung, pfad: eventPfad(e), stufe,
+    // Beschreibung ohne „**“ an die KI (Plan Beschreibungen E9)
+    kategorie: e.kategorie, preis: e.preis, beschreibung: e.beschreibung ? ohneFett(e.beschreibung) : e.beschreibung, pfad: eventPfad(e), stufe,
   };
 }
 

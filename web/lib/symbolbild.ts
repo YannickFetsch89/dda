@@ -4,6 +4,7 @@
 // Die Variante hängt an der Event-ID: zufällig verteilt, aber stabil über Reloads und Server/Client.
 import vorhanden from "./symbolbilder.json";
 import type { DddEvent } from "./typen";
+import { ohneFett } from "./beschreibung";
 
 const ANZAHL: Record<string, number> = vorhanden;
 
@@ -139,7 +140,7 @@ const gibt = (motiv: string) => (ANZAHL[motiv] ?? 0) > 0;
 /** Ermittelt das passende Motiv mit vorhandenen Bildern, sonst null. */
 export function symbolMotiv(e: Pick<DddEvent, "titel" | "beschreibung" | "datum" | "quelle_name" | "kategorie">): string | null {
   const titel = e.titel ?? "";
-  const text = `${titel} ${e.beschreibung ?? ""}`;
+  const text = `${titel} ${ohneFett(e.beschreibung)}`;
 
   for (const s of SAISON) if (gibt(s.motiv) && s.zeitfenster(e.datum) && s.stichworte.test(text)) return s.motiv;
   for (const [motiv, re] of MOTIVE) if (gibt(motiv) && re.test(titel)) return motiv;

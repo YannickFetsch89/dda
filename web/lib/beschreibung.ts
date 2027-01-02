@@ -37,12 +37,15 @@ export function beschreibungsBloecke(text: string | null | undefined): Beschreib
 
 const FETT = /\*\*([^*\n]+?)\*\*/g;
 
-/** „**Wort**“-Hervorhebungen entfernen (für Meta-Description, JSON-LD und andere Klartext-Stellen). */
-export function ohneFett(text: string): string {
-  return text.replace(FETT, "$1");
+/**
+ * „**Wort**“-Hervorhebungen entfernen (für Meta-Description, JSON-LD und andere Klartext-Stellen). Danach fallen auch
+ * übrig gebliebene „**“ weg; einzelne „*“ (Gender-Sternchen) bleiben. Dieselbe Regel: pipeline/fett.py ohne_fett.
+ */
+export function ohneFett(text: string | null | undefined): string {
+  return (text ?? "").replace(FETT, "$1").replaceAll("**", "");
 }
 
-/** Zeile in normale und fette Teile zerlegen („**Wort**“, nur redaktionelle Texte wie die Weihnachtsmärkte). */
+/** Zeile in normale und fette Teile zerlegen („**Wort**“: eigene Texte der Guides und der Event-Beschreibungen). */
 export function fettTeile(zeile: string): { text: string; fett: boolean }[] {
   const teile: { text: string; fett: boolean }[] = [];
   let pos = 0;

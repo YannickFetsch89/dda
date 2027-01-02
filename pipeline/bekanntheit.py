@@ -30,6 +30,8 @@ from datetime import date, timedelta
 
 from dotenv import load_dotenv
 
+from pipeline.fett import ohne_fett  # Plan Beschreibungen E9: KI-Eingabe ohne **
+
 load_dotenv()
 logger = logging.getLogger(__name__)
 
@@ -68,7 +70,7 @@ def prompt_bauen(events: list[dict]) -> str:
     """Eine Anfrage für bis zu BUENDEL Events."""
     zeilen = []
     for nr, e in enumerate(events, 1):
-        beschreibung = re.sub(r"\s+", " ", e.get("beschreibung") or "")[:200]
+        beschreibung = re.sub(r"\s+", " ", ohne_fett(e.get("beschreibung")))[:200]
         zeilen.append(f"{nr}. {e.get('titel') or ''} | Ort: {e.get('ort') or '-'} | {beschreibung}")
     return f"""Schätze für Events in Düsseldorf, wie bekannt der Künstler, die Band, das Ensemble oder das Event selbst
 überregional in Deutschland ist. Es geht um Bekanntheit, nicht um Qualität.

@@ -1,13 +1,14 @@
 // Social-Posts: gemeinsame Konstanten (Plan docs/plan-social-2026-11-25.md)
+import { ohneFett } from "../beschreibung";
 export const SITE = "https://diesdas.events";
 /** Höchstlänge von beschreibung_kurz (5.1) */
 export const BESCHREIBUNG_KURZ_MAX = 400;
 /** Instagram-Handle aus orte.instagram nur bei diesem Muster (E15) */
 export const HANDLE = /^[A-Za-z0-9._]{1,30}$/;
 
-/** Ersten Satz-Block bis höchstens max Zeichen, an einer Satzgrenze gekürzt */
+/** Ersten Satz-Block bis höchstens max Zeichen, an einer Satzgrenze gekürzt – ohne „**“ (Plan Beschreibungen E9) */
 export function kurzBeschreibung(text: string | null | undefined, max = BESCHREIBUNG_KURZ_MAX): string | null {
-  const t = (text ?? "").replace(/\s+/g, " ").trim();
+  const t = ohneFett(text).replace(/\s+/g, " ").trim();
   if (!t) return null;
   if (t.length <= max) return t;
   const teil = t.slice(0, max);

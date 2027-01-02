@@ -222,7 +222,9 @@ class VorjahrTest(unittest.TestCase):
                      "Geöffnet von 10 bis 18.", "Die Halle ist von 10–18 offen.", "Einlass ab 19.", "Start um 20.",
                      "Der Markt ist jeden Tag offen.", "Jeden Abend Musik.", "Abends wird getanzt.",
                      "Zu Ostern gibt es Eier.", "An Weihnachten bleibt es ruhig.", "In der Adventszeit leuchtet alles.",
-                     "Rund um Rosenmontag wird gefeiert.", "Über die Osterferien für Kinder."):
+                     "Rund um Rosenmontag wird gefeiert.", "Über die Osterferien für Kinder.",
+                     # Restpunkt 6 der dritten Nachprüfung
+                     "Geöffnet 10–18.", "Offen 10-18, danach Musik.", "Einlass ab 19, Beginn 20."):
             self.assertTrue(bq.vorjahr_verstoesse(text), text)
 
     def test_keine_falschen_treffer(self):
@@ -233,7 +235,11 @@ class VorjahrTest(unittest.TestCase):
                      "Ab 18 J. erlaubt.", "Um 50 % reduziert.", "Die Karnevalssitzung mit Büttenreden.",
                      # Cursor 2. Nachprüfung: Spannen mit Jahren, Euro, Personen
                      "Für Kinder von 6 bis 12 Jahren.", "Tickets von 10 bis 20 Euro.", "Gruppen von 5 bis 15 Personen.",
-                     "Touren von 60 bis 90 Minuten.", "Für Kinder von 6–12 J."):
+                     "Touren von 60 bis 90 Minuten.", "Für Kinder von 6–12 J.",
+                     # Restpunkt 7 der dritten Nachprüfung
+                     "FSK ab 12.", "Kinder ab 3.", "Für Kinder von 6 bis 12.", "Um 3 Säle erweitert.",
+                     "Jeden Monat ein Konzert.", "Für Jugendliche 12–16.", "Die Halle 3 bietet 2 Bühnen.",
+                     "Vier Künstler*innen zeigen 30-40 Werke."):
             self.assertEqual(bq.vorjahr_verstoesse(text), [], text)
 
     def test_zeitlose_beschreibung(self):

@@ -21,6 +21,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from scraper.utils.laufzeit import laeuft_noch_filter
+from pipeline.fett import ohne_fett  # Plan Beschreibungen E9: KI-Eingabe ohne **
 
 load_dotenv()
 logger = logging.getLogger(__name__)
@@ -79,7 +80,7 @@ def prompt_bauen(kategorie: str, optionen: list[dict], events: list[dict]) -> st
     liste = "\n".join(f"- {o['slug']}: {o['name']} ({o['hinweis']})" for o in optionen)
     zeilen = []
     for nr, e in enumerate(events, 1):
-        beschreibung = re.sub(r"\s+", " ", e.get("beschreibung") or "")[:220]
+        beschreibung = re.sub(r"\s+", " ", ohne_fett(e.get("beschreibung")))[:220]
         zeilen.append(f"{nr}. {e.get('titel') or ''} | Ort: {e.get('ort') or '-'}{laufzeit_text(e)} | {beschreibung}")
     hinweis = ""
     # Nur bei Kultur (dort gibt es „ausstellungen“): bei Musik sind lange Laufzeiten Konzertreihen der Tonhalle, die
