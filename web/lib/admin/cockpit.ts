@@ -9,6 +9,7 @@ import { letzterLauf } from "./github";
 import { warnungenBerechnen, type ErgebnisZeile, type LaufZeile, type Warnung } from "./warnregeln";
 import { ticketLinkKennzahl } from "../tickets";
 import { fotoCockpit, fotoCockpitHinweis, instagramOffen, weitereNamen } from "./orte";
+import { beschreibungAufgabe, beschreibungStand, type BeschreibungStand } from "./beschreibung-zahlen";
 
 export interface Aufgabe {
   schluessel: string;
@@ -33,6 +34,8 @@ export interface CockpitDaten {
     nurRausgegangen: { anzahl: number; von: number } | null;
     /** Kommende Events (60 Tage) mit Ticket-Link des Hauses, davon partnerfähig je Anbieter (Plan Quellen-Ausbau P1/P2) */
     ticketLinks: ReturnType<typeof ticketLinkKennzahl> | null;
+    /** Künftige Termine ohne Beschreibung, aus admin_beschreibung_zahlen() (Plan Beschreibungen E10) */
+    beschreibung: BeschreibungStand;
   };
   luecken: EventLuecken | null;
 }
@@ -105,7 +108,7 @@ async function trennungAmpel(): Promise<Ampel> {
 
 export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
   const jetzt = new Date();
-  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung, social, fotoNeu, instagramPruefen] = await Promise.all([
+  const [scraper, pool, meldungen, vorschlaege, zahlen, deploy, waechter, geburtstag, magazin, web, trennung, social, fotoNeu, instagramPruefen, beschreibung] = await Promise.all([
     sicher(() => scraperLaden(db), null),
     sicher(() => eventPoolLaden(), null),
     sicher(async () => {
@@ -161,6 +164,13 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
       if (error) throw new Error(error.message);
       return (data ?? []).filter((z) => instagramOffen(z.instagram, z.kandidaten) > 0).length;
     }, null),
+    // Events ohne Beschreibung (Plan docs/plan-beschreibungen-2027-01-01.md, E10): alle künftigen Termine als Zeilen,
+    // über eine SQL-Funktion; fehlt sie noch, zeigt das Cockpit „SQL ausstehend“
+    sicher(async (): Promise<BeschreibungStand> => {
+      const { data, error } = await db.rpc("admin_beschreibung_zahlen");
+      if (error) console.error("Cockpit: admin_beschreibung_zahlen fehlgeschlagen:", error.code, error.message);
+      return beschreibungStand(data, error);
+    }, { art: "fehler" } as BeschreibungStand),
   ]);
 
   const warnungen = scraper ? warnungenBerechnen(scraper.laeufe, scraper.ergebnisse, jetzt) : [];
@@ -236,6 +246,7 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
         ? luecken.tageOhneTipp.slice(0, 5).map((t) => `${t.slice(8, 10)}.${t.slice(5, 7)}.`).join(", ") + (luecken.tageOhneTipp.length > 5 ? " …" : "")
         : undefined,
     },
+    beschreibungAufgabe(beschreibung),
     { schluessel: "ohne_bild", titel: "Events ohne Bild (7 Tage)", anzahl: luecken?.ohneBild ?? null, farbe: luecken ? (luecken.ohneBild ? "gelb" : "gruen") : "grau", link: "/admin/events?filter=ohne_bild" },
     { schluessel: "ohne_stadtteil", titel: "Events ohne Stadtteil (7 Tage)", anzahl: luecken?.ohneStadtteil ?? null, farbe: luecken ? (luecken.ohneStadtteil ? "gelb" : "gruen") : "grau", link: "/admin/events?filter=ohne_stadtteil" },
     { schluessel: "ohne_adresse", titel: "Events ohne Adresse (7 Tage)", anzahl: luecken?.ohneAdresse ?? null, farbe: luecken ? (luecken.ohneAdresse ? "gelb" : "gruen") : "grau", link: "/admin/events?filter=ohne_adresse" },
@@ -261,6 +272,7 @@ export async function cockpitLaden(db: SupabaseClient): Promise<CockpitDaten> {
       konten: zahlen?.konten ?? null,
       nurRausgegangen,
       ticketLinks: pool && pool.quelle === "supabase" ? ticketLinkKennzahl(pool.alle.filter((e) => !e.abgesagt)) : null,
+      beschreibung,
     },
     luecken,
   };

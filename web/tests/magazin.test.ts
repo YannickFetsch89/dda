@@ -728,6 +728,18 @@ describe("Magazin-Übersicht", () => {
     expect(titelgeschichte([], "2026-12-01")).toBeNull();
   });
 
+  it("Titelgeschichte: Monats-Tipps zählen, abgelaufene Beiträge jeder Rubrik nicht (01.01.2027)", () => {
+    const januar = beitrag({ id: "j", slug: "januar", rubrik: "monats-tipps", gueltig_von: "2027-01-01", gueltig_bis: "2027-01-31", veroeffentlicht_am: "2027-01-01T14:00:00Z" });
+    const silvester = beitrag({ id: "x", slug: "silvester", rubrik: "nachtleben", gueltig_von: "2026-12-30", gueltig_bis: "2027-01-01", veroeffentlicht_am: "2026-12-15T08:00:00Z" });
+    const woche2 = beitrag({ id: "w2", slug: "woche2", rubrik: "wochenvorschau", gueltig_von: "2027-01-04", gueltig_bis: "2027-01-10", veroeffentlicht_am: "2027-01-04T07:00:00Z" });
+    expect(titelgeschichte([januar, silvester, launch], "2027-01-01")?.slug).toBe("januar");
+    // Silvester ist ab dem 2.1. abgelaufen und kommt auch ohne neueren Beitrag nicht zurück
+    expect(titelgeschichte([silvester, launch], "2027-01-02")?.slug).toBe("launch");
+    expect(titelgeschichte([silvester, launch], "2026-12-31")?.slug).toBe("silvester");
+    // Die Wochenvorschau bleibt Lückenfüller, auch wenn sie neuer ist
+    expect(titelgeschichte([woche2, januar], "2027-01-05")?.slug).toBe("januar");
+  });
+
   it("Themenwelten zählen alle Rubriken, Filter nur vorhandene in fester Reihenfolge", () => {
     const zahl = themenZaehlen(liste);
     expect(zahl.saison).toBe(1);

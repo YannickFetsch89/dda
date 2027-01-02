@@ -381,6 +381,7 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Node 22 im Home des Servers
   (`deploy.yml`, `NODE_VERSION` + `NODE_SHA256`): vierteljährlich auf Sicherheitsversionen prüfen, Supportende Node 22
   am 30.04.2027 → Umstieg auf Node 24 im März 2027 planen; Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
+  Magazin – Silvester-Beitrag Anfang Januar 2027 auf feste Adresse `silvester-in-duesseldorf` umstellen (Plan Redaktion Anhang I);
   Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später; Sitemap: alter Code und Schalter `SITEMAP_AUFGETEILT`
   am 01.01.2027 entfernt (`/sitemap.xml` ist nur noch der Index), am 10.01.2027 Indexierung je
   Teil-Sitemap in der Search Console notieren und `EVENTS_NAH_TAGE` (60) prüfen (Plan Schritt 7, Abschnitt 8).

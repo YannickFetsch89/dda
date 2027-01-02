@@ -16,8 +16,6 @@ export const RUBRIK_ICON: Record<Rubrik, string> = {
   stadtleben: "location_city",
 };
 
-/** Laufende Ausgaben (Wochenvorschau, Monats-Tipps) – als Titelgeschichte nur, wenn nichts anderes da ist. */
-const LAUFEND: Rubrik[] = ["wochenvorschau", "monats-tipps"];
 
 /** Noch aktuell: laufende Ausgabe nicht abgelaufen, Saison nicht vorbei. */
 export function istAktuell(b: MagazinBeitrag, heute: string): boolean {
@@ -32,13 +30,15 @@ export function themenZaehlen(beitraege: MagazinBeitrag[]): Record<Rubrik, numbe
 }
 
 /**
- * Titelgeschichte: der neueste aktuelle Beitrag außerhalb der laufenden Rubriken (Saison, Stadtleben, Genuss …) –
- * das sind die längeren, länger gültigen Stücke. Gibt es keinen, der neueste aktuelle überhaupt, sonst der neueste.
+ * Titelgeschichte (Nachtrag 01.01.2027, Plan Redaktion Anhang J): der neueste noch gültige Beitrag außer der
+ * Wochenvorschau – also auch die Monats-Tipps. Ein Beitrag mit abgelaufenem gueltig_bis (z. B. Silvester ab dem 2.1.)
+ * ist nie Titelgeschichte, egal in welcher Rubrik; Liste, Sitemap und Indexierung betrifft das nicht.
+ * Gibt es keinen, die neueste gültige Wochenvorschau, sonst der neueste Beitrag überhaupt.
  * beitraege kommt neueste zuerst (beitraegeLaden).
  */
 export function titelgeschichte(beitraege: MagazinBeitrag[], heute: string): MagazinBeitrag | null {
-  const aktuell = beitraege.filter((b) => istAktuell(b, heute));
-  return aktuell.find((b) => !LAUFEND.includes(b.rubrik)) ?? aktuell[0] ?? beitraege[0] ?? null;
+  const gueltig = beitraege.filter((b) => istAktuell(b, heute) && !(b.gueltig_bis && b.gueltig_bis < heute));
+  return gueltig.find((b) => b.rubrik !== "wochenvorschau") ?? gueltig[0] ?? beitraege[0] ?? null;
 }
 
 /** Was eine Karte in „Frisch aus der Redaktion“ braucht – serialisierbar für die Client-Komponente mit dem Filter. */

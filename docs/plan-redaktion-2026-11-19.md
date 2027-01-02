@@ -1161,3 +1161,44 @@ Vom Auftraggeber am 11.12.2026 gewünscht und freigegeben.
   Website blendet ihn aus. Fremde Urheber werden immer genannt.
 - Silvester (Entwurf) und Darts sind umgestellt. Darts ist veröffentlicht, deshalb kommt der neue Text per
   `database/magazin_darts_korrektur_2026-12-11.sql` (Auftraggeber, md5-geschützt).
+
+## Anhang I: Nachtrag vom 29.12.2026 – Saisonale Beiträge mit fester Adresse ohne Jahreszahl
+
+Regel des Auftraggebers vom 29.12.2026, aus der Search-Console-Analyse (`docs/plan-search-console-befunde-2026-12-29.md`,
+E10). Der Auftraggeber will sie als Regel aufnehmen und bei den jeweils relevanten Beiträgen umsetzen, wenn es aufkommt.
+- **Regel:** Saisonale Beiträge, die jedes Jahr wiederkommen (Silvester, Weihnachtsmärkte, Karneval …), haben eine feste
+  Adresse ohne Jahreszahl. Zur nächsten Saison wird derselbe Beitrag überarbeitet: Jahreszahl und relevante Infos ändern
+  sich, die Adresse bleibt. Die Jahreszahl darf in Titel und Text stehen.
+- **Warum:** Eine Adresse mit Jahr fängt bei Google jedes Jahr bei null an. Eine feste Adresse sammelt Vertrauen und Links.
+- **Nicht betroffen:** Wochenvorschau und Monats-Tipps (`slug_fuer` in `pipeline/magazin.py`). Sie sind bewusst datierte
+  Einzelbeiträge mit Jahr. Die automatische Erzeugung legt nur diese beiden Rubriken an; saisonale Beiträge entstehen von
+  Hand. Deshalb ist an der Pipeline nichts zu ändern.
+- **Nach der Saison:** Beiträge außerhalb von Wochenvorschau und Monats-Tipps werden nicht archiviert. Sie bekommen kein
+  noindex (`istArchiviert` in `web/lib/magazin.ts`) und bleiben indexierbar. Das passt zur Regel.
+- **Erster Fall – Silvester:** `silvester-in-duesseldorf-2026` (veröffentlicht 15.12.2026, Rubrik nachtleben) wird zu
+  `silvester-in-duesseldorf`. Die alte Adresse bekommt eine dauerhafte Weiterleitung. Der Zeitpunkt wird mit dem
+  Auftraggeber abgestimmt. Vorschlag: Anfang Januar 2027, nach dem Silvester-Höhepunkt, damit Google die
+  Weiterleitung nicht mitten in den stärksten Tagen verarbeiten muss.
+  **Entschieden (Auftraggeber 29.12.2026): Anfang Januar 2027 umstellen.** Eine Jahreszahl, die jedes Jahr hochgezählt
+  wird (…-2026 → …-2027), wurde erwogen und verworfen: Sie bringt jedes Jahr eine neue Adresse und mit der Zeit eine
+  Kette von Weiterleitungen. Die Jahreszahl wirkt über Seitentitel und Überschrift.
+  Umsetzung: Weiterleitung von der alten auf die neue Adresse; den Slug ändert ein SQL des Auftraggebers. Die Reihenfolge
+  wird so gewählt, dass die alte Adresse nie ins Leere führt. Die Pfad-Prüfung im Proxy kennt nur vorhandene Slugs, das
+  ist dabei zu berücksichtigen. Titel und Inhalt bleiben bis zur Saison 2027 unverändert.
+- **Weihnachtsmarkt-Guide und -Beitrag:** Sie erfüllen die Regel schon. Ihre Adressen haben keine Jahreszahl.
+
+## Anhang J: Nachtrag vom 01.01.2027 – Auswahl der Titelgeschichte
+
+Anlass: Der Auftraggeber hat am 01.01.2027 gemeldet, dass nach Silvester weiter der Silvester-Beitrag Titelgeschichte
+der Magazin-Übersicht war. Gewünscht ist, dass die Monats-Tipps „Top-Events im Januar 2027“ hervorgehoben werden.
+- **Bisher:** Titelgeschichte war der neueste aktuelle Beitrag außerhalb von Wochenvorschau und Monats-Tipps. Als
+  abgelaufen galt nur die Rubrik Saison. Silvester (Rubrik Nachtleben, `gueltig_bis` 01.01.) blieb deshalb
+  Titelgeschichte, bis ein neuerer Beitrag außerhalb der laufenden Rubriken erschien.
+- **Neu (`titelgeschichte` in `web/lib/magazin-uebersicht.ts`):**
+  - Titelgeschichte ist der neueste noch gültige Beitrag außer der Wochenvorschau. Monats-Tipps zählen jetzt mit.
+  - Ein abgelaufenes `gueltig_bis` schließt einen Beitrag jeder Rubrik als Titelgeschichte aus.
+  - Die Wochenvorschau bleibt Lückenfüller.
+  - Liste, Rubrikseiten, Sitemap und Indexierung ändern sich nicht. Silvester bleibt auffindbar (Anhang I).
+- **Folge:** Ein längeres Stück, das nach dem Monatsersten erscheint, wird wieder Titelgeschichte. Erscheint es vor
+  dem Monatsersten, lösen es am 1. die neuen Monats-Tipps ab. Tests in `web/tests/magazin.test.ts`
+  („Titelgeschichte: Monats-Tipps zählen …“).
