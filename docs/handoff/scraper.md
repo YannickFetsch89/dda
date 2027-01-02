@@ -15,6 +15,11 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 - `web/lib/tickets.ts` – Partnerlinks; `docs/partner-anmeldung-anleitung-2026-11-25.md`, `docs/partner-links-texte-2026-11-24.md`
 
 ## Aktueller Stand
+- **02.01.2027: Serien aus Rausgegangen** (Fall Atlantis, 14.–31.01., nur 2 von 24 Vorstellungen gefunden): DDD Main hat
+  die 22 fehlenden Vorstellungen von Hand als „Eventim“ angelegt. Der Entwurf `docs/plan-serien-rausgegangen-2027-01-02.md`
+  (Erkennung, „Weitere Termine anlegen“ im Admin, Rang 2 für Ticketverkäufe, Text für die ganze Reihe, eventim.de
+  gesperrt) wartet auf Freigabe und Cursor. Sofortmaßnahme F0 erledigt: `beschreibung_gesucht_am` für die 22
+  Zeilen gesetzt (DDD Main, lesend geprüft), der Lauf am 03.01. überspringt sie.
 - Plan-Schritte R1, R2, Z1, T1, V0, V1, P1, N1, W1, W2, P2 (Schalter aus), V2 (Welle B) und Welle C live.
 - Laufzeit zuletzt 171–179 min, am 09.12. 185 min (Grenze 240) – beobachten. Alle Läufe der letzten 14 Tage erfolgreich.
 - Warnungen der Läufe 30.11. und 06.12. bearbeitet (`06414cc`, `2b7c195`); Lauf 09.12.: Sport im Park (Winterpause,
@@ -156,7 +161,7 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 - **01.01.2027: Plan Beschreibungen** (`docs/plan-beschreibungen-2027-01-01.md`, Entwurf, wartet auf Freigabe): 41 %
   der sichtbaren Termine ohne Text; Ursachen U1–U7 (duesseldorf.de fälschlich gesperrt, Namenslisten als Übernahme,
   Vorjahrestexte, Sammelseiten, nie wiederholte Suche, 60-Tage-Fenster, Reihen nur je Quelle), dazu Fettschrift.
-  F1 a, F2 ja, F3 ja entschieden; Cursor „freigabefähig: nein“ (8 Befunde) → Fassung 2; Nachprüfung „nein“ (Befunde 9–13) → Fassung 3; zweite Nachprüfung „nein“ (Befunde 14–17) → Fassung 4, dritte Nachprüfung „freigabefähig: ja“; Plan freigegeben 01.01.; Schritt 0 gebaut (SQL database/beschreibung_zahlen_2027-01-01.sql, Kachel, Filter ohne_beschreibung), Cursor „pushfähig: ja“, SQL ausgeführt (3 × ok); Live-Push offen. Ergänzung: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
+  F1 a, F2 ja, F3 ja entschieden; Cursor „freigabefähig: nein“ (8 Befunde) → Fassung 2; Nachprüfung „nein“ (Befunde 9–13) → Fassung 3; zweite Nachprüfung „nein“ (Befunde 14–17) → Fassung 4, dritte Nachprüfung „freigabefähig: ja“; Plan freigegeben 01.01.; Schritt 0 gebaut (SQL database/beschreibung_zahlen_2027-01-01.sql, Kachel, Filter ohne_beschreibung), Cursor „pushfähig: ja“, SQL ausgeführt, **live 01.01. (Deploy 53185759762)**; Sichtprüfung der Kachel durch den Auftraggeber offen; Schritt 1 gebaut (duesseldorf.de frei + robots-*-Prüfung, Namenslisten, TT-MM-JJJJ/cHash im Seitenpfad, Vorjahrestexte; Probelauf 26/30, Nachprobe Kö 4/4). Cursor „nein“, drei Befunde am 02.01. nachgebessert (Plan D4), Nachprüfung „ja“, Restrisiko geschlossen (D5), zweite Nachprüfung „nein“, nachgebessert (D6), dritte Nachprüfung offen. Ergänzung: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
    **01.01.2027 Dauerangebote Schritte 1–3 live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, aa28357, Cursor
    „pushfähig: ja“): Rausgegangen „00:00“ = keine Uhrzeit (außer Musik/Nightlife), jederzeit machbare Touren als eine
    Dauerzeile („jederzeit“, Ende offen, +14 Tage je Sichtung; `pipeline/dauerangebote.py`, `database/client._dauerangebot_speichern`),

@@ -48,9 +48,11 @@ MODELL = "claude-haiku-5-5"
 ORDNER = Path("data/beschreibung_quellen")
 WEBSITE_CACHE = ORDNER / "ort_websites.json"
 
-# Seiten, die wir nicht abrufen dürfen oder die nichts Brauchbares liefern (Login, Bot-Sperre)
+# Seiten, die wir nicht abrufen dürfen oder die nichts Brauchbares liefern (Login, Bot-Sperre).
+# duesseldorf.de ist seit Plan Beschreibungen E1 (01.01.2027) frei: robots.txt sperrt dort nur Adressen mit ?tx_…/?cHash…
+# und /typo3/ – das prüft robots_erlaubt (auch die *-Regeln).
 GESPERRT = (
-    "rausgegangen.de", "duesseldorf.de", "facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com",
+    "rausgegangen.de", "facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com",
     "youtube.com", "google.com", "linkedin.com",
 )
 PROGRAMM_LINK = re.compile(
@@ -79,24 +81,75 @@ def _gesperrt(url: str) -> bool:
     return any(host == d or host.endswith("." + d) for d in GESPERRT)
 
 
-_robots_cache: dict[str, object] = {}
+_robots_cache: dict[str, list[tuple[bool, str]]] = {}
+
+
+def robots_regeln(zeilen: list[str]) -> list[tuple[bool, str]]:
+    """
+    Allow-/Disallow-Regeln der Gruppe(n) für „User-agent: *“ als (erlaubt, muster). Mehrere aufeinanderfolgende
+    User-agent-Zeilen bilden eine Gruppe; leere Disallow-Zeilen sperren nichts. (rein, testbar)
+    """
+    regeln: list[tuple[bool, str]] = []
+    agenten: list[str] = []
+    in_regeln = False
+    for zeile in zeilen:
+        zeile = zeile.split("#", 1)[0].strip()
+        if ":" not in zeile:
+            continue
+        feld, wert = (t.strip() for t in zeile.split(":", 1))
+        feld = feld.lower()
+        if feld == "user-agent":
+            if in_regeln:
+                agenten, in_regeln = [], False
+            agenten.append(wert.lower())
+        elif feld in ("allow", "disallow"):
+            in_regeln = True
+            if "*" in agenten and wert:
+                regeln.append((feld == "allow", wert))
+    return regeln
+
+
+def _muster_passt(muster: str, pfad: str) -> bool:
+    """Google-Regel: * steht für beliebig viele Zeichen, ein $ am Ende für das Ende der Adresse."""
+    ende = muster.endswith("$")
+    kern = muster[:-1] if ende else muster
+    ausdruck = "".join(".*" if z == "*" else re.escape(z) for z in kern)
+    return re.match(ausdruck + ("$" if ende else ""), pfad) is not None
+
+
+def robots_regeln_erlaubt(regeln: list[tuple[bool, str]], url: str) -> bool:
+    """
+    Eigene Prüfung mit *- und $-Regeln (urllib.robotparser kennt sie nicht, Plan Beschreibungen E1, Cursor 4): Der
+    längste passende Eintrag gewinnt, bei gleicher Länge Allow. Geprüft werden Pfad und Abfrage. (rein, testbar)
+    """
+    teile = urlparse(url)
+    pfad = (teile.path or "/") + (f"?{teile.query}" if teile.query else "")
+    beste: tuple[int, bool] | None = None
+    for erlaubt, muster in regeln:
+        if _muster_passt(muster, pfad):
+            kandidat = (len(muster), erlaubt)
+            if beste is None or kandidat > beste:
+                beste = kandidat
+    return True if beste is None else beste[1]
 
 
 def robots_erlaubt(url: str) -> bool:
-    """robots.txt der Domain prüfen (je Domain einmal geladen). Nicht erreichbar = erlaubt."""
-    from urllib import robotparser
-
+    """
+    robots.txt der Domain prüfen (je Domain einmal geladen). Nicht erreichbar = erlaubt. Es entscheidet allein die
+    eigene Prüfung nach der Google-Regel (robots_regeln_erlaubt): urllib.robotparser kennt weder * noch $ und wertet
+    Allow-Ausnahmen anders (erster Treffer statt längster), Cursor-Prüfung Schritt 1, Befund 2.
+    """
     basis = f"{urlparse(url).scheme}://{urlparse(url).netloc}"
     if basis not in _robots_cache:
-        rp = robotparser.RobotFileParser()
+        zeilen: list[str] = []
         try:
             antwort = httpx.get(basis + "/robots.txt", timeout=15, follow_redirects=True,
                                 headers={"User-Agent": "Mozilla/5.0"})
-            rp.parse(antwort.text.splitlines() if antwort.status_code < 400 else [])
+            zeilen = antwort.text.splitlines() if antwort.status_code < 400 else []
         except Exception:
-            rp.parse([])
-        _robots_cache[basis] = rp
-    return _robots_cache[basis].can_fetch("*", url)
+            zeilen = []
+        _robots_cache[basis] = robots_regeln(zeilen)
+    return robots_regeln_erlaubt(_robots_cache[basis], url)
 
 
 def seite_laden(url: str) -> str | None:
@@ -242,7 +295,7 @@ def websuche(client, event: dict) -> list[str]:
             model=MODELL, max_tokens=1024,
             messages=[{"role": "user", "content": anfrage}],
             tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 1,
-                    "blocked_domains": ["rausgegangen.de", "duesseldorf.de"],
+                    "blocked_domains": ["rausgegangen.de"],
                     "user_location": {"type": "approximate", "city": "Düsseldorf", "country": "DE",
                                       "timezone": "Europe/Berlin"}}],
         )
@@ -281,8 +334,12 @@ SCHEMA = {
         "beschreibung": {"type": "string"},
         "belege": {"type": "array", "items": {"type": "string"},
                    "description": "Kurze wörtliche Zitate aus der Quelle, die die Fakten der Beschreibung stützen"},
+        "namen": {"type": "array", "items": {"type": "string"},
+                  "description": "Namen von Personen, Ensembles und Bands, die in der Beschreibung stehen, genau wie in der Quelle"},
+        "vorjahr": {"type": "boolean",
+                    "description": "Beschreibt die Seite dieselbe wiederkehrende Veranstaltung, aber noch mit dem Stand einer früheren Ausgabe?"},
     },
-    "required": ["passt", "grund", "beschreibung", "belege"],
+    "required": ["passt", "grund", "beschreibung", "belege", "namen", "vorjahr"],
     "additionalProperties": False,
 }
 
@@ -304,10 +361,131 @@ Du bekommst die Eckdaten eines Events und den Text einer Webseite (Veranstalter 
    - Länge nach Inhalt der Quelle: wenig Inhalt = kurz (2–3 Sätze), viel Inhalt = ausführlicher
      (bis etwa 1200 Zeichen). Datum, Uhrzeit, Ort und Preis nicht wiederholen, die zeigt die Seite schon –
      außer es gibt Besonderheiten (z.B. Einlass, Altersfreigabe, Sprache, Anmeldung nötig).
-3. belege: 2–6 kurze wörtliche Zitate (je 3–15 Wörter) aus der Quelle, die die wichtigsten Fakten stützen."""
+3. belege: 2–6 kurze wörtliche Zitate (je 3–15 Wörter) aus der Quelle, die die wichtigsten Fakten stützen.
+4. namen: alle Namen von Personen, Ensembles und Bands, die in deiner Beschreibung stehen, genau so geschrieben wie
+   in der Quelle (z. B. „Nina Petri“). Keine Werktitel, keine Reihen- oder Formatnamen wie „Öffentliche Führung“.
+   Namen darfst du als Liste übernehmen („mit Nina Petri, Andreas Petri und …“), aber nicht den Satz drumherum.
+5. vorjahr: true nur, wenn die Seite genau diese wiederkehrende Veranstaltung beschreibt (jährliche Messe, Markt,
+   Fest, Reihe), aber erkennbar noch mit dem Stand einer früheren Ausgabe (andere Jahreszahl oder Termine als unser
+   Datum). Dann gilt passt=true, und du beschreibst NUR, was die Veranstaltung ist: Art, Thema, Zielgruppe, Ort,
+   Charakter. Keine Programmpunkte, Mitwirkenden, Preise, Öffnungszeiten oder Anzahlen, keine Jahreszahlen, Daten,
+   Monats- oder Wochentagsnamen und keine Wörter wie „Vorjahr“, „letztes Jahr“, „diesmal“ oder „erstmals“ – das kann
+   sich geändert haben. Sonst vorjahr=false."""
 
 
 MAX_UEBERNAHME = 7  # höchstens so viele Wörter am Stück wörtlich aus der Quelle
+
+# ── Namenslisten (Plan Beschreibungen E2, Fassungen 3/4) ──────────────────────────────────────────
+# Wörter einer Namensliste zählen nicht als Übernahme, wenn die wörtlich übernommene Folge außer der Liste höchstens
+# NAMEN_ANDERE_MAX weitere Wörter hat. Eine Namensliste hat mindestens zwei Einträge (getrennt durch Komma, „und“
+# oder „&“); jeder Eintrag hat 2–4 großgeschriebene Wörter, steht wörtlich in der Quelle und in der KI-Liste „namen“
+# und enthält kein allgemeines Wort. Sind mehr als NAMEN_ANTEIL_MAX der Wörter Namenswörter, gilt die Ausnahme nicht.
+NAMEN_ANDERE_MAX = 3
+NAMEN_ANTEIL_MAX = 0.4
+_NAMENS_ZUSATZ = {"von", "van", "de", "der", "den", "del", "della", "di", "da", "du", "la", "le", "ten", "ter", "zu", "y"}
+_ALLGEMEINE_WOERTER = {
+    "fuehrung", "fuehrungen", "ausstellung", "ausstellungen", "konzert", "konzerte", "lesung", "lesungen", "workshop",
+    "workshops", "vortrag", "vortraege", "kurs", "kurse", "markt", "maerkte", "party", "abend", "abende", "programm",
+    "buehne", "oeffentliche", "oeffentlicher", "grosse", "grosser", "kleine", "kleiner", "neue", "neuer", "festival",
+    "show", "tour", "reihe", "sonntag", "familie", "familien", "kinder", "museum", "theater", "kino", "film", "stadt",
+}
+
+
+def _woerter_mit_stelle(text: str) -> list[tuple[str, int, int]]:
+    """Wie _woerter, zusätzlich mit Anfang und Ende im (von unsichtbaren Zeichen bereinigten) Text."""
+    umgeformt, herkunft = [], []
+    for i, zeichen in enumerate(text):
+        for z in zeichen.lower().translate(_UMLAUTE):
+            umgeformt.append(z)
+            herkunft.append(i)
+    u = "".join(umgeformt)
+    return [(m.group(), herkunft[m.start()], herkunft[m.end() - 1] + 1) for m in re.finditer(r"[a-z0-9]+", u)]
+
+
+def gueltige_namen(namen: list[str] | None, quelle: str) -> list[str]:
+    """
+    Einträge der KI-Liste „namen“, die als Namen gelten: 2–4 Wörter, jedes großgeschrieben (Namenszusätze wie „von“
+    dürfen klein sein, nicht am Anfang), kein allgemeines Wort, und wörtlich in der Quelle – dort ohne Rücksicht auf
+    Groß-/Kleinschreibung gesucht (Theater an der Kö schreibt „HUGO EGON BALDER“), aber an dieser Stelle der Quelle
+    ebenfalls großgeschrieben. (rein, testbar)
+    """
+    quelle = " ".join(ohne_unsichtbare(quelle or "").split())
+    klein = quelle.lower()
+    gueltig = []
+
+    def gross(woerter: list[str]) -> bool:
+        return bool(woerter) and woerter[0][:1].isupper() and all(
+            w[:1].isupper() or w.lower() in _NAMENS_ZUSATZ for w in woerter[1:])
+
+    for name in namen or []:
+        name = " ".join(ohne_unsichtbare(str(name)).split())
+        woerter = name.split(" ")
+        if not 2 <= len(woerter) <= 4 or not gross(woerter):
+            continue
+        # Fundstellen in der Quelle (lower() behält bei deutschen Texten die Länge, auch bei ß; sonst keine Fundstelle)
+        # Nur ganze Wörter: vor und nach der Fundstelle kein Buchstabe und keine Ziffer („Anna Schmidt“ nicht in
+        # „SUSANNA SCHMIDT“, Cursor-Prüfung Schritt 1, Befund 3)
+        ende = len(name)
+        stellen = [i for i in range(len(klein)) if klein.startswith(name.lower(), i)
+                   and (i == 0 or not klein[i - 1].isalnum())
+                   and (i + ende == len(klein) or not klein[i + ende].isalnum())] \
+            if len(klein) == len(quelle) else []
+        if not any(gross(quelle[i:i + len(name)].split(" ")) for i in stellen):
+            continue
+        if any(w in _ALLGEMEINE_WOERTER for w in _woerter(name)):
+            continue
+        gueltig.append(name)
+    return gueltig
+
+
+# Kandidat für eine Aufzählung: großgeschriebene Wörter (Namenszusätze dazwischen erlaubt), getrennt durch Komma,
+# „&“ oder „und“; Sternchen der Fettschrift dürfen um einen Eintrag stehen
+_GROSS_WORT = r"[A-ZÄÖÜ][\w'’\-]*"  # ohne Punkt: „Wolf.“ am Satzende bleibt „Wolf“
+_ZUSATZ = "(?:" + "|".join(sorted(_NAMENS_ZUSATZ, key=len, reverse=True)) + ")"
+_EINTRAG = rf"\**{_GROSS_WORT}(?:(?:\s+{_ZUSATZ})*\s+{_GROSS_WORT})*\**"
+_TRENNER = r"\s*(?:,|&)\s*(?:und\s+)?|\s+und\s+"
+_AUFZAEHLUNG = re.compile(rf"(?<![\w*]){_EINTRAG}(?:(?:{_TRENNER}){_EINTRAG})+(?![\w*])")
+
+
+def namens_stellen(text: str, namen: list[str]) -> set[int]:
+    """
+    Indizes (in _woerter(text)) der Wörter, die zu einer Namensliste gehören (Plan E2, Fassung 3): eine Aufzählung
+    aus mindestens zwei Einträgen, getrennt durch Komma, „&“ oder „und“, in der JEDER Eintrag ein gültiger Name ist.
+    Fehlt ein Eintrag in `namen`, fällt die ganze Aufzählung aus der Ausnahme. Nur vor dem ersten Eintrag dürfen
+    großgeschriebene Wörter stehen, die nicht zum Namen gehören („Regisseurin Anna Schmidt, …“); sie zählen nicht
+    zur Liste. Die Trenner „und“ gehören zur Liste. (rein, testbar)
+    """
+    text = ohne_unsichtbare(text or "")
+    gueltig = set(namen or [])
+    if not gueltig:
+        return set()
+    stellen = _woerter_mit_stelle(text)
+    indizes: set[int] = set()
+    for m in _AUFZAEHLUNG.finditer(text):
+        teile = [(t.group(), m.start() + t.start()) for t in re.finditer(_EINTRAG, m.group())]
+        if len(teile) < 2:
+            continue
+        spannen = []
+        for nr, (eintrag, anfang) in enumerate(teile):
+            kern = eintrag.strip("*")
+            anfang += eintrag.index(kern) if kern else 0
+            woerter = [(w.group(), w.start()) for w in re.finditer(r"\S+", kern)]
+            if nr == 0:
+                # Vorangestellte Wörter abschneiden, bis ein gültiger Name übrig bleibt (mindestens zwei Wörter)
+                for k in range(len(woerter) - 1):
+                    if " ".join(w for w, _ in woerter[k:]) in gueltig:
+                        anfang += woerter[k][1]
+                        kern = kern[woerter[k][1]:]
+                        break
+            if " ".join(kern.split()) not in gueltig:
+                spannen = []
+                break
+            spannen.append((anfang, anfang + len(kern)))
+        if len(spannen) < 2:
+            continue
+        von, bis = spannen[0][0], spannen[-1][1]
+        indizes |= {i for i, (_, a, e) in enumerate(stellen) if a >= von and e <= bis}
+    return indizes
 
 
 def _uebernahmen(text: str, quelle: str) -> list[tuple[int, int]]:
@@ -329,29 +507,110 @@ def _uebernahmen(text: str, quelle: str) -> list[tuple[int, int]]:
     return treffer
 
 
-def laengste_uebernahme(text: str, quelle: str) -> int:
-    """Länge (in Wörtern) der längsten wörtlich übernommenen Wortfolge."""
-    return max((n for _, n in _uebernahmen(text, quelle)), default=0)
+def _gewertete_uebernahmen(text: str, quelle: str, namen: list[str] | None = None) -> list[tuple[int, int, int]]:
+    """
+    Wörtliche Übernahmen als (Start, Länge, gezählte Länge). Gezählt wird die ganze Folge; enthält sie eine
+    Namensliste und außer ihr höchstens NAMEN_ANDERE_MAX Wörter, zählen nur diese anderen Wörter (Plan E2).
+    """
+    treffer = _uebernahmen(text, quelle)
+    gueltig = gueltige_namen(namen, quelle)
+    namens = namens_stellen(text, gueltig) if gueltig else set()
+    anzahl = len(_woerter(text))
+    if namens and (len(_woerter_mit_stelle(ohne_unsichtbare(text or ""))) != anzahl
+                   or len(namens) > NAMEN_ANTEIL_MAX * anzahl):
+        namens = set()  # Wortzerlegung weicht ab (Sonderfall) oder zu viele Namen: keine Ausnahme
+    ergebnis = []
+    for i, n in treffer:
+        in_liste = sum(1 for k in range(i, i + n) if k in namens)
+        andere = n - in_liste
+        ergebnis.append((i, n, andere if in_liste and andere <= NAMEN_ANDERE_MAX else n))
+    return ergebnis
 
 
-def zu_lange_uebernahmen(text: str, quelle: str) -> list[str]:
+def laengste_uebernahme(text: str, quelle: str, namen: list[str] | None = None) -> int:
+    """Länge (in Wörtern) der längsten wörtlich übernommenen Wortfolge; Namenslisten nach E2 ausgenommen."""
+    return max((g for _, _, g in _gewertete_uebernahmen(text, quelle, namen)), default=0)
+
+
+def zu_lange_uebernahmen(text: str, quelle: str, namen: list[str] | None = None) -> list[str]:
     """Wortfolgen über MAX_UEBERNAHME Wörtern, die wörtlich aus der Quelle stammen (für die Nachbesserung)."""
     woerter = _woerter(text)
     stellen, bis = [], -1
-    for i, n in _uebernahmen(text, quelle):
-        if n > MAX_UEBERNAHME and i > bis:
+    for i, n, gezaehlt in _gewertete_uebernahmen(text, quelle, namen):
+        if gezaehlt > MAX_UEBERNAHME and i > bis:
             stellen.append(" ".join(woerter[i:i + n]))
             bis = i + n
     return stellen
 
 
-def umschreiben(client, event: dict, url: str, quelltext: str) -> dict:
-    """Haiku schreibt die Beschreibung; Ergebnis mit Prüfungen (Belege, wörtliche Übernahme)."""
+# ── Vorjahrestexte (Plan Beschreibungen F2, Fassung 2) ────────────────────────────────────────────
+_MONATE = r"januar|jan|februar|feb|märz|maerz|mär|april|apr|mai|juni|jun|juli|jul|august|aug|september|sept|sep|oktober|okt|november|nov|dezember|dez"
+_WOCHENTAGE = r"montags?|dienstags?|mittwochs?|donnerstags?|freitags?|samstags?|sonnabends?|sonntags?"
+# Hinter einer Zahl: Alter, Preis, Anzahl, Dauer, Strecke – dann ist es keine Uhrzeit (Cursor 2. Nachprüfung Schritt 1)
+_KEINE_ZEIT = (r"(?![.,]?\d)(?!\s*(?:jahr|j\.|monat|€|euro|eur\b|%|prozent|person|teilnehm|kind|gäst|gaest|min|stund"
+               r"|km|meter|m\b|plätz|plaetz|karten|tickets?|leute))")
+_VORJAHR_MUSTER = [
+    ("Jahreszahl", re.compile(r"\b(?:19|20)\d{2}\b")),
+    ("Datum", re.compile(r"\b\d{1,2}\.\s?\d{1,2}\.|\b\d{1,2}\.\s*(?:" + _MONATE + r")\b", re.IGNORECASE)),
+    ("Monat", re.compile(r"\b(?:" + _MONATE + r")\b\.?", re.IGNORECASE)),
+    ("Wochentag", re.compile(r"\b(?:" + _WOCHENTAGE + r")\b", re.IGNORECASE)),
+    ("Jahreszeit", re.compile(r"\b(?:frühlings?|fruehlings?|frühjahrs?|fruehjahrs?|sommers?|herbst(?:e?s)?|winters?)"
+                              r"(?:ferien|monate?n?|zeit|wochenenden?|abende?n?|tage?n?)?\b", re.IGNORECASE)),
+    ("Uhrzeit", re.compile(r"\b\d{1,2}(?:[:.]\d{2})?\s*uhr\b|\b\d{1,2}[:.]\d{2}\b|\buhr\b", re.IGNORECASE)),
+    ("Öffnungszeit", re.compile(r"\böffnungszeit\w*|\boeffnungszeit\w*|\bgeöffnet\b|\bgeoeffnet\b|\btäglich\b"
+                                r"|\btaeglich\b|\bganztägig\w*|\bwerktags?\b|\bfeiertags?\b", re.IGNORECASE)),
+    ("Wochenende", re.compile(r"\bwochenende\w*|\bwoche\b", re.IGNORECASE)),
+    # Restrisiko der Cursor-Nachprüfung Schritt 1: Zeitspannen ohne „Uhr“, „jeden Tag“, Tageszeiten, Feiertage
+    ("Zeitspanne", re.compile(r"\bvon\s+\d{1,2}\s*(?:bis|–|-)\s*\d{1,2}\b" + _KEINE_ZEIT
+                              + r"|\b(?:ab|bis|um|gegen)\s+\d{1,2}\b" + _KEINE_ZEIT, re.IGNORECASE)),
+    ("Tageszeit", re.compile(r"\bjede[nrms]?\s+(?:tag|abend|morgen|nachmittag|vormittag|nacht|monat)\w*"
+                             r"|\b(?:tagsüber|tagsueber|morgens|vormittags|mittags|nachmittags|abends|nachts)\b",
+                             re.IGNORECASE)),
+    ("Feiertag", re.compile(r"\b(?:zu|an|vor|nach|über|ueber|bis|seit|zwischen|um)\s+(?:de[nmr]\s+)?"
+                            r"(?:ostern|pfingsten|weihnachten|silvester|neujahr|karneval|fasching|advent|himmelfahrt"
+                            r"|fronleichnam|allerheiligen|nikolaus|rosenmontag|heiligabend|altweiber\w*)\b"
+                            r"|\b(?:advents|oster|pfingst|weihnachts|karnevals|faschings)(?:zeit|ferien|wochenenden?"
+                            r"|feiertage?n?|tage?n?|sonntage?n?)\b|\b(?:heiligabend|rosenmontag|altweiber(?:fastnacht)?"
+                            r"|osterwochenende)\b", re.IGNORECASE)),
+    ("Spielzeit", re.compile(r"\bspielzeit\w*|\bsaison\w*|\bspielplan\w*", re.IGNORECASE)),
+    ("Zeitbezug", re.compile(r"\bvorjahr\w*|\b(?:letzte[nsm]?|vergangene[nsm]?|nächste[nsm]?|naechste[nsm]?|diese[nsm]?"
+                             r"|kommende[nsm]?|folgende[nsm]?|übernächste[nsm]?|neue[nsm]?)\s+jahr\w*"
+                             r"|\bheuer\b|\bheute\b|\bmorgen\b|\bbald\b|\bdemnächst\b|\bab\s+sofort\b"
+                             r"|\bdiesmal\b|\berstmals\b|\bdiesjährig\w*|\bwieder\s+da\b", re.IGNORECASE)),
+]
+
+
+def vorjahr_verstoesse(text: str) -> list[str]:
+    """
+    Zeitangaben, die ein Vorjahrestext nicht enthalten darf: Jahr, Datum, Monat, Wochentag, Jahreszeit, Uhrzeit,
+    Öffnungszeiten, Wochenende, Spielzeit/Saison, „Vorjahr“, „kommendes Jahr“ … (F2; Jahreszeit bis Spielzeit nach
+    Cursor-Prüfung Schritt 1, Befund 1), Zeitspanne, Tageszeit und Feiertag (Restrisiko der Nachprüfung). Lieber zu
+    viel finden: ein Fund führt nur zur Nachbesserung. (rein)
+    """
+    text = ohne_unsichtbare(text or "").replace("**", "")
+    funde = []
+    for art, muster in _VORJAHR_MUSTER:
+        m = muster.search(text)
+        if m:
+            funde.append(f"{art}: „{m.group().strip()}“")
+    return funde
+
+
+NACHBESSERUNGEN = 2  # Plan Beschreibungen E2: zwei Nachbesserungsversuche (vorher einer)
+
+
+def umschreiben(client, event: dict, url: str, quelltext: str, vorjahr_erlaubt: bool = False) -> dict:
+    """
+    Haiku schreibt die Beschreibung; Ergebnis mit Prüfungen (Belege, wörtliche Übernahme, Vorjahr).
+    vorjahr_erlaubt: nur True, wenn die Seite die eigene Event-Seite der Quelle ist (Veranstalter-Stücke, F2). Dann
+    darf ein Text aus einer Vorjahresseite entstehen, wenn er keine Zeitangaben enthält; sonst wird er verworfen.
+    """
     eingabe = (f"Event: {event['titel']}\nDatum: {event['datum']} {event.get('uhrzeit') or ''}\n"
                f"Ort: {event.get('ort')}\nQuelle: {url}\n\nText der Quelle:\n{quelltext[:9000]}")
     verlauf = [{"role": "user", "content": eingabe}]
     daten: dict = {}
-    for versuch in range(2):
+    nachbesserungen = 0
+    for versuch in range(NACHBESSERUNGEN + 1):
         antwort = client.messages.create(
             model=MODELL, max_tokens=2500, system=SYSTEM,
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
@@ -359,24 +618,41 @@ def umschreiben(client, event: dict, url: str, quelltext: str) -> dict:
         )
         roh = next(b.text for b in antwort.content if b.type == "text")
         daten = json.loads(roh)
-        stellen = zu_lange_uebernahmen(daten.get("beschreibung") or "", quelltext)
-        if not daten.get("passt") or not stellen:
+        if not daten.get("passt") or versuch == NACHBESSERUNGEN:
             break
-        # Zweiter Durchgang: wörtlich übernommene Stellen neu formulieren lassen
-        daten["nachgebessert"] = True
+        text = daten.get("beschreibung") or ""
+        hinweise = []
+        stellen = zu_lange_uebernahmen(text, quelltext, daten.get("namen"))
+        if stellen:
+            hinweise.append("Diese Stellen sind wörtlich aus der Quelle übernommen. Formuliere sie mit eigenen Worten "
+                            "um (gleicher Inhalt; Namen dürfen als Liste bleiben, aber nicht im übernommenen Satz):\n- "
+                            + "\n- ".join(stellen))
+        if daten.get("vorjahr") and vorjahr_erlaubt and (funde := vorjahr_verstoesse(text)):
+            hinweise.append("Die Seite zeigt eine frühere Ausgabe. Entferne alle Zeitangaben und alles, was sich "
+                            "geändert haben kann (Programm, Mitwirkende, Preise, Öffnungszeiten, Anzahlen):\n- "
+                            + "\n- ".join(funde))
+        if not hinweise:
+            break
+        # Nächster Durchgang: beanstandete Stellen neu formulieren lassen
+        nachbesserungen += 1
         verlauf += [
             {"role": "assistant", "content": roh},
-            {"role": "user", "content": "Diese Stellen sind wörtlich aus der Quelle übernommen. Formuliere sie mit "
-                                        "eigenen Worten um (gleicher Inhalt, Namen und Titel dürfen bleiben) und gib "
-                                        "die vollständige Antwort erneut aus:\n- " + "\n- ".join(stellen)},
+            {"role": "user", "content": "\n\n".join(hinweise) + "\n\nGib die vollständige Antwort erneut aus."},
         ]
+    if nachbesserungen:
+        daten["nachgebessert"] = nachbesserungen
+    text = daten.get("beschreibung") or ""
     belege = daten.get("belege") or []
     daten["belege_ok"] = sum(1 for z in belege if belegt(z, quelltext))
     daten["belege_gesamt"] = len(belege)
-    daten["uebernahme_woerter"] = laengste_uebernahme(daten.get("beschreibung") or "", quelltext)
-    # Freigabe: passt, mind. 2 Belege wörtlich gefunden, höchstens 7 Wörter am Stück übernommen
-    daten["freigegeben"] = bool(daten.get("passt") and (daten.get("beschreibung") or "").strip()
-                                and daten["belege_ok"] >= 2 and daten["uebernahme_woerter"] <= MAX_UEBERNAHME)
+    daten["uebernahme_woerter"] = laengste_uebernahme(text, quelltext, daten.get("namen"))
+    daten["vorjahr"] = bool(daten.get("vorjahr"))
+    daten["vorjahr_funde"] = vorjahr_verstoesse(text) if daten["vorjahr"] else []
+    # Vorjahrestext: nur auf der eigenen Event-Seite und ohne Zeitangaben (F2)
+    vorjahr_ok = not daten["vorjahr"] or (vorjahr_erlaubt and not daten["vorjahr_funde"])
+    # Freigabe: passt, mind. 2 Belege wörtlich gefunden, höchstens 7 Wörter am Stück übernommen, Vorjahr geprüft
+    daten["freigegeben"] = bool(daten.get("passt") and text.strip() and daten["belege_ok"] >= 2
+                                and daten["uebernahme_woerter"] <= MAX_UEBERNAHME and vorjahr_ok)
     return daten
 
 
@@ -527,6 +803,7 @@ def beschreibungen_nachziehen(limit: int = 40, sicherung: bool = False, max_seku
         if eintrag.get("freigegeben"):
             update["beschreibung"] = ohne_unsichtbare(eintrag["beschreibung"]).strip()
             update["beschreibung_quelle"] = eintrag["quelle_url"]
+            update["beschreibung_vorjahr"] = False  # Websuche: Vorjahrestexte sind hier nie freigegeben (F2)
         try:
             if sicherung and "beschreibung" in update:
                 ORDNER.mkdir(parents=True, exist_ok=True)
@@ -551,19 +828,26 @@ KURZ = 200
 
 # Abfrageparameter, die nur Datum/Zeit oder Tracking tragen – alles andere (zakk ?event=…, Tonhalle ?productId=…)
 # kennzeichnet die Veranstaltung und bleibt Teil der Seite
-_NUR_TERMIN_PARAMETER = {"date", "datum", "time", "uhrzeit", "zeit", "stamp", "timestamp", "acontext", "ref", "fbclid"}
+# cHash: TYPO3-Prüfsumme je Termin (Theater an der Kö …/02-01-2027_16-00?cHash=…, Probelauf Plan Beschreibungen
+# Schritt 1) – sie kennzeichnet keine Veranstaltung
+_NUR_TERMIN_PARAMETER = {"date", "datum", "time", "uhrzeit", "zeit", "stamp", "timestamp", "acontext", "ref", "fbclid",
+                         "chash"}
+
+
+_TERMIN_SEGMENT = re.compile(r"\d{4}-\d{2}(-\d{2})?|\d{2}-\d{2}-\d{4}(_\d{2}-\d{2})?")
 
 
 def _seiten_pfad(url: str) -> str:
     """
-    Event-Seite ohne Termin-Anteile: ohne YYYY-MM(-DD)-Segmente und ohne Datums-/Zeit-/Tracking-Parameter.
+    Event-Seite ohne Termin-Anteile: ohne YYYY-MM(-DD)- und TT-MM-JJJJ(_HH-MM)-Segmente (Theater an der Kö
+    …/elternabend/13-05-2027_20-00, Plan Beschreibungen E7) und ohne Datums-/Zeit-/Tracking-Parameter.
     /programm/spielplan/2026-11/blutbuch/3072/ → …/blutbuch/3072; kunstpalast …/open-studio/?date=…&time=… → …/open-studio;
     zakk /event-detail?event=16368 bleibt mit ?event=16368 (die Kennung steckt dort in der Abfrage).
     """
     from urllib.parse import parse_qsl
 
     teile = urlparse(url or "")
-    pfad = "/".join(t for t in teile.path.split("/") if t and not re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", t))
+    pfad = "/".join(t for t in teile.path.split("/") if t and not _TERMIN_SEGMENT.fullmatch(t))
     abfrage = sorted((k, v) for k, v in parse_qsl(teile.query)
                      if k.lower() not in _NUR_TERMIN_PARAMETER and not k.lower().startswith("utm_"))
     zusatz = ("?" + "&".join(f"{k}={v}" for k, v in abfrage)) if abfrage else ""
@@ -612,12 +896,13 @@ def ersetzen_erlaubt(alt: str | None, neu: str) -> bool:
     return bool(neu.strip()) and (len(alt) < KURZ or len(neu.strip()) > len(alt))
 
 
-def offene_veranstalter_events(db, fern: bool = False) -> list[dict]:
+def offene_veranstalter_events(db, fern: bool = False, auch_gesuchte: bool = False) -> list[dict]:
     """
     Künftige Events, die nicht von Rausgegangen stammen (dort ist die Detailseite gesperrt), eine eigene Event-URL
     haben, noch keinen Quellentext tragen und noch nicht gesucht wurden.
     fern=False: die nächsten BESCHREIBUNG_TAGE; fern=True: danach, nur Rang 1–2 (Haus, Ticketverkauf), höchstens
     FERN_BESCHREIBUNGEN (Plan Quellen-Ausbau 5.3, Q14).
+    auch_gesuchte: nur für Probeläufe – auch Termine, die schon einmal gesucht wurden (Plan Beschreibungen, Schritt 1).
     """
     from datetime import date, timedelta
 
@@ -631,10 +916,11 @@ def offene_veranstalter_events(db, fern: bool = False) -> list[dict]:
         abfrage = abfrage.gte("datum", ab) if fern else abfrage.or_(laeuft_noch_filter(ab))
         if not fern:
             abfrage = abfrage.lte("datum", _fenster_ende())
+        if not auch_gesuchte:
+            abfrage = abfrage.is_("beschreibung_gesucht_am", "null")
         seite = (
             abfrage
             .eq("abgelehnt", False)
-            .is_("beschreibung_gesucht_am", "null")
             # Feldschutz (Plan Admin-Dashboard 4.4 Teil A)
             .not_.contains("redaktion_felder", ["beschreibung"])
             .is_("beschreibung_quelle", "null")
@@ -696,7 +982,8 @@ def stueck_bearbeiten(client, stueck: list[dict]) -> dict:
         eintrag["quelle_url"] = url
         eintrag["quelltext"] = text[:9000]
         try:
-            eintrag.update(umschreiben(client, event, url, text))
+            # Eigene Event-Seite der Quelle: ein Vorjahrestext ist hier zulässig (F2)
+            eintrag.update(umschreiben(client, event, url, text, vorjahr_erlaubt=True))
         except Exception as e:
             # KI-Aufruf gescheitert (z. B. API-Fehler): Stück offen lassen, der nächste Lauf versucht es erneut
             eintrag["fehler"] = f"{type(e).__name__}: {e}"
@@ -707,12 +994,14 @@ def stueck_bearbeiten(client, stueck: list[dict]) -> dict:
 
 
 def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, probe: bool = False,
-                            max_sekunden: int | None = None) -> int:
+                            max_sekunden: int | None = None, probe_quellen: list[str] | None = None) -> int:
     """
     Beschreibungen für Veranstalter-Events aus der eigenen Event-Seite – ein Text pro Stück, für alle Termine.
     probe=True: nichts schreiben, nur Bericht (data/beschreibung_quellen/probe_veranstalter.md).
     max_sekunden: Zeitbudget (im Scraper-Lauf, der Workflow hat insgesamt 75 Minuten) – danach aufhören,
     der Rest kommt im nächsten Lauf (noch nicht gesuchte Termine bleiben offen).
+    probe_quellen: nur mit probe=True – Teilwörter von Quellennamen; die Stichprobe nimmt dann gleich viele Stücke je
+    Quelle, auch schon gesuchte (Probelauf Plan Beschreibungen, Schritt 1).
 
     Returns:
         Anzahl der Termine mit neuer Beschreibung
@@ -724,9 +1013,19 @@ def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, pro
 
     db = get_supabase_client()
     # Nahe Events zuerst, danach höchstens FERN_BESCHREIBUNGEN ferne (Rang 1–2) – alles im selben Zeitbudget
-    stuecke = stuecke_bilden(offene_veranstalter_events(db)) + stuecke_bilden(offene_veranstalter_events(db, fern=True))
+    auch = bool(probe and probe_quellen)
+    stuecke = (stuecke_bilden(offene_veranstalter_events(db, auch_gesuchte=auch))
+               + stuecke_bilden(offene_veranstalter_events(db, fern=True, auch_gesuchte=auch)))
     sammel = sammel_pfade(alle_event_seiten(db))
-    if probe:
+    if probe and probe_quellen:
+        je = -(-max_stuecke // len(probe_quellen))
+        gewaehlt = []
+        for teil in probe_quellen:
+            treffer = [st for st in stuecke if teil.lower() in (st[0].get("quelle_name") or "").lower()
+                       and _seiten_pfad(st[0]["quelle_url"]) not in sammel]
+            gewaehlt += treffer[:je]
+        stuecke = gewaehlt
+    elif probe:
         # Breite Stichprobe: je Quelle höchstens zwei Stücke
         gewaehlt, je_quelle = [], {}
         for st in stuecke:
@@ -774,6 +1073,8 @@ def veranstalter_nachziehen(max_stuecke: int = 150, sicherung: bool = False, pro
             if eintrag.get("freigegeben") and ersetzen_erlaubt(e.get("beschreibung"), eintrag["beschreibung"]):
                 update["beschreibung"] = ohne_unsichtbare(eintrag["beschreibung"]).strip()
                 update["beschreibung_quelle"] = eintrag["quelle_url"]
+                # Markiert Texte aus einer Vorjahresseite für den Nachversuch (F2, E3)
+                update["beschreibung_vorjahr"] = bool(eintrag.get("vorjahr"))
             try:
                 if sicherung and "beschreibung" in update:
                     ORDNER.mkdir(parents=True, exist_ok=True)
@@ -828,9 +1129,13 @@ def bericht_schreiben(ergebnisse: list[dict], datei: str = "probe.md", art: str 
         if e.get("fehler"):
             zeilen.append(f"**Fehler:** {e['fehler']}\n")
             continue
-        status = ("✅ freigegeben" if e.get("freigegeben") else "❌ nicht freigegeben") +             (" (nachgebessert)" if e.get("nachgebessert") else "")
+        status = ("✅ freigegeben" if e.get("freigegeben") else "❌ nicht freigegeben") + \
+            (f" (nachgebessert ×{e['nachgebessert']})" if e.get("nachgebessert") else "")
         zeilen.append(f"**{status}** – passt: {e.get('passt')}, Belege: {e.get('belege_ok')}/{e.get('belege_gesamt')}, "
-                      f"längste wörtliche Übernahme: {e.get('uebernahme_woerter')} Wörter. {e.get('grund') or ''}\n")
+                      f"längste wörtliche Übernahme: {e.get('uebernahme_woerter')} Wörter"
+                      + (f", Vorjahr (Funde: {', '.join(e.get('vorjahr_funde') or []) or 'keine'})" if e.get("vorjahr") else "")
+                      + (f", Namen: {', '.join(e.get('namen') or [])}" if e.get("namen") else "")
+                      + f". {e.get('grund') or ''}\n")
         if e.get("beschreibung"):
             zeilen.append("**Neu:**\n\n" + "\n".join("> " + z for z in e["beschreibung"].splitlines()) + "\n")
     (ORDNER / datei).write_text("\n".join(zeilen), encoding="utf-8")
@@ -845,6 +1150,8 @@ def main() -> None:
     parser.add_argument("--nachziehen", type=int, metavar="N",
                         help="N offene Rausgegangen-Events bearbeiten und in die Datenbank schreiben (mit Sicherung)")
     parser.add_argument("--probe-veranstalter", type=int, metavar="N", help="Probelauf: N Veranstalter-Stücke, schreibt nichts")
+    parser.add_argument("--probe-quellen", metavar="A,B",
+                        help="Mit --probe-veranstalter: nur diese Quellen (Teilwörter), auch schon gesuchte Stücke")
     parser.add_argument("--veranstalter", type=int, metavar="N",
                         help="N offene Veranstalter-Stücke bearbeiten und in die Datenbank schreiben (mit Sicherung)")
     args = parser.parse_args()
@@ -852,7 +1159,8 @@ def main() -> None:
     for laut in ("httpx", "anthropic"):
         logging.getLogger(laut).setLevel(logging.WARNING)
     if args.probe_veranstalter:
-        veranstalter_nachziehen(max_stuecke=args.probe_veranstalter, probe=True)
+        quellen = [q.strip() for q in (args.probe_quellen or "").split(",") if q.strip()] or None
+        veranstalter_nachziehen(max_stuecke=args.probe_veranstalter, probe=True, probe_quellen=quellen)
     elif args.veranstalter:
         veranstalter_nachziehen(max_stuecke=args.veranstalter, sicherung=True)
     elif args.nachziehen:
