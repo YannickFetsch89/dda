@@ -60,6 +60,11 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
   - Das wiederholt sich in jedem Lauf bis zum 31.01.: etwa 12 Minuten je Lauf aus dem 60-Minuten-Budget. Weil die
     frühesten Stücke zuerst kommen, fehlen die 12 Minuten den übrigen Häusern.
   - Sofortmaßnahme F0 (erledigt): `beschreibung_gesucht_am` für die 22 Zeilen gesetzt, der Lauf überspringt sie.
+  - *Nachtrag 02.01., Highlights-Sitzung über DDD Main:* Alle 24 Termine tragen jetzt denselben geprüften Text
+    (`umschreiben()`, Quellen mvp.de und Eventim-Text). `beschreibung_quelle` und `beschreibung_gesucht_am` sind
+    gesetzt; `reihen_zuordnen` hat die Reihe `atlantis-die-artistik-wasserwelt-simon-gatzweiler-platz` angelegt.
+    Lesend geprüft: 24 Zeilen, ein Text, eine Reihe; `redaktion_felder` = `{unterkategorie}` und 18/6 blieben. Für
+    Atlantis braucht es E4 damit nicht mehr. Der Bestandseintrag in E1a bleibt nur, damit die Serie als bestätigt gilt.
 
 ## 4. Entscheidungen
 
@@ -297,3 +302,5 @@ docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere
   - E4 nur für bestätigte Serien, eigenes Modul.
   - E5 mit Abstimmung fork-scraper.
   - F0b, F3 und F4 neu; Schritte und Abnahme angepasst; Prompt für die Nachprüfung (Abschnitt 10).
+- 02.01.2027: Nachtrag K4: Atlantis hat Text und Reihe (Highlights-Sitzung), lesend geprüft. Der Plan ändert sich
+  dadurch nicht.
