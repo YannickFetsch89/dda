@@ -1,9 +1,10 @@
 # Plan: Mehrtägige Gastspiele, die nur Rausgegangen kennt (02.01.2027)
 
-Status: **Fassung 2, wartet auf Cursor-Nachprüfung und Freigabe.** Bereich Scraper (Plan angelegt in fork-scraper,
-Fassung 2 in der Sitzung fork-serien, Branch `claude/fork-serien-4c87b8`). Nichts davon ist gebaut.
-Fassung 1 bekam von Cursor „freigabefähig: nein“ (`docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md`).
-Was sich geändert hat, steht je Befund in Abschnitt 9.
+Status: **Fassung 3, wartet auf Cursor-Nachprüfung und Freigabe.** Bereich Scraper (Plan angelegt in fork-scraper,
+Fassungen 2 und 3 in der Sitzung fork-serien, Branch `claude/fork-serien-4c87b8`). Nichts davon ist gebaut.
+Fassung 1 und Fassung 2 bekamen von Cursor „freigabefähig: nein“
+(`docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md`). Was sich geändert hat, steht je Befund in
+Abschnitt 9 (Fassung 2) und 9b (Fassung 3).
 
 ## 1. Anlass
 
@@ -78,7 +79,8 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
     bekannt, auch Zeilen in anderen Gruppen (z. B. ein anderer Ort desselben Hauses).
   - *Fehlend:* Lücken minus kommende Termine der Gruppe aus anderen Quellen (verschiedene Datum-Uhrzeit-Paare).
     Damit zählen Termine, die die Redaktion oder eine andere Quelle schon ergänzt hat (Befund 5).
-  - *Vorschlag ab `fehlend ≥ 3`.* Die Regel verlangt nicht mehr, dass alle kommenden Termine aus Rausgegangen stammen.
+  - *Vorschlag ab `fehlend ≥ 2`* (Auftraggeber 02.01., F4; Fassung 2 hatte 3). Konstante `SERIE_FEHLEND_AB = 2`.
+    Die Regel verlangt nicht mehr, dass alle kommenden Termine aus Rausgegangen stammen.
     Regel (b) aus Fassung 1 (`ist_wiederkehrend`) entfällt ersatzlos (Befund 3).
   - *Probe gegen den Bestand, lesend am 02.01.:* Für die Probe liefen die Läufe alle 3 Tage vom 01.11.2026 bis
     02.01.2027 nach, mit `erstellt_am` als Sichtbarkeit.
@@ -87,14 +89,21 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
     |---|---|---|
     | (a) aus Fassung 1: zwei verschiedene Adressen, alles Rausgegangen | 21 | 3 (Weihnachtscircus, dessen Family-Angebot, Atlantis) |
     | (b) aus Fassung 1, nur am 02.01. gezählt (Cursor) | 50 | 0 |
-    | **Nummernlücke, fehlend ≥ 3** | **3** | **2 (+1)** |
+    | Nummernlücke, fehlend ≥ 3 (Fassung 2) | 3 | 2 (+1) |
+    | **Nummernlücke, fehlend ≥ 2 (gewählt)** | **5** | **3 (+2)** |
     | Nummernlücke, fehlend ≥ 1 | 9 | 3 |
 
-    Treffer bei ≥ 3:
+    Treffer bei ≥ 2:
     - Weihnachtscircus Düsseldorf: ab 19.12., 13 fehlend; im Bestand standen nur 11 Termine aus Rausgegangen.
+    - Weihnachtscircus Düsseldorf Family & Friends Angebot: ab 22.12., 2 fehlend (Zahlen 0, 1, 3, 4; die 2 fehlt).
+      Diesen Fall hätte ≥ 3 übersehen.
     - Atlantis: ab 31.12., 17 fehlend.
     - „Nachklang – eine Stunde Theater der Klänge“ (Resonanzraum): ab 10.12., 14 fehlend. Eine Wochenreihe, deren übrige
       Termine Rausgegangen kennt und wir nicht. Ein echter Fall, aber kein Gastspiel; die Redaktion entscheidet.
+    - Trödel- und Antikmarkt Aachener Platz: ab 07.12., 2 fehlend. Ein regelmäßiger Markt mit zwei Terminen, die wir
+      nicht kennen; die Redaktion entscheidet.
+
+    Cursor hat die Probe nachgestellt (Nachprüfung Fassung 2) und dieselben Fälle gefunden (3 bei ≥ 3, 9 bei ≥ 1).
 
     Am 02.01.: NachtYard 0 fehlend; Atlantis −5, also vollständig, weil die Eventim-Zeilen zählen.
   - *Grenzen:* Eine Show mit nur einer sichtbaren Rausgegangen-Adresse fällt durch. Bei Tourneen kann der Stamm
@@ -117,13 +126,20 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
     `SAMMEL_ARTEN`. Die Art-Prüfung der Tabelle (`^[a-z_]{2,40}$`) lässt `serie` schon zu.
   - *Ansicht:* Die Vorschlagsliste zeigt Titel, Ort, bekannte Termine, „fehlend“ und einen Link „Termine ergänzen“.
     Der Link führt auf „Bearbeiten“ des Vorlage-Events, nach Schritt 3 direkt auf „Weitere Termine anlegen“.
-    `vorschlagFolgen` (`web/lib/admin/seiten-verwerfen.ts`) gibt für `serie` nichts zurück; das Annehmen ändert keine
-    Seite.
+  - *Keine Seite verwerfen, aber auch kein Notfall (Befund 8):* `vorschlagFolgen` (`web/lib/admin/seiten-verwerfen.ts`)
+    bekommt einen eigenen Fall `serie` mit leeren Folgen: `{ events: [], orte: [], orteListe: false, bild: null }`.
+    `null` geht nicht: `vorschlaegeVerwerfen` wertet `null` als Notfall und würde nach jedem „Erledigt“ alle
+    gespeicherten Event- und Ortsseiten verwerfen. Test in `web/tests/admin-seiten-verwerfen.test.ts`: `serie` liefert
+    leere Folgen, eine unbekannte Art weiter `null`.
+  - *Art bekannt machen (Befund 9):* `serie` kommt in `VORSCHLAG_ARTEN` (`web/lib/admin/vorschlaege.ts`, Text
+    „Serien“, Marke „Serie“) und in die Menge `ARTEN` der API (`web/app/api/admin/vorschlaege/route.ts`). Nicht in
+    `SAMMEL_ARTEN`: Jede Serie wird einzeln erledigt.
   - *Lauf-Report:* nur eine Logzeile „Serien: N neue Vorschläge, M offen“. **Keine neue Warnregel W8.** So braucht es
     keinen zweiten Weg in `web/lib/admin/warnregeln.ts` und keine neue Fixture (Befund 7).
   - *Cockpit:* eigene Zeile „Serien prüfen“ in `web/lib/admin/cockpit.ts`: Zahl der offenen Vorschläge `serie`, gelb
-    ab 1, Link `/admin/vorschlaege?art=serie`. Die Seite liest dafür `art` aus der Adresse; heute ist das nur ein
-    Zustand der Seite. Die Zeile „Offene Vorschläge“ zählt sie weiter mit.
+    ab 1, Link `/admin/vorschlaege?art=serie`. Die Seite (`web/app/admin/vorschlaege/liste.tsx`) übernimmt `art` beim
+    Laden aus der Adresse, wenn es eine bekannte Art ist; heute ist `art` nur ein Zustand der Seite. Die Zeile
+    „Offene Vorschläge“ zählt sie weiter mit.
   - *Bestand:* Dieselbe SQL legt für Atlantis einen Vorschlag `serie` mit Status `angenommen` an (Schlüssel
     `atlantis die artistik wasserwelt|simon gatzweiler platz|2027-01`). Die Vorlage ist die Rausgegangen-Zeile vom
     14.01., 16:00. So gilt Atlantis als bestätigte Serie für E4.
@@ -169,7 +185,7 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
     Listeneinträge ändert sich erst, wenn ein Lauf die Liste neu schreibt.
   - *Nur zusammen mit E5:* Mit Rang 2 nehmen die Fern-Beschreibungen (ab Tag 61) Eventim-Zeilen auf. Ohne Sperre von
     eventim.de würde jedes solche Stück wieder 32 s warten. Deshalb gehen E3 und E5 in Schritt 1 gemeinsam live.
-  - Bestätigung durch den Auftraggeber: Frage F3.
+  - Vom Auftraggeber am 02.01. bestätigt (F3).
 - **E4 – Text für die ganze Reihe, nur bei bestätigten Serien (Befund 2).**
   - *Warum die Regel aus Fassung 1 nicht trug:* Sie wollte Reihen mit mehreren Veranstalter-Seiten ausschließen und
     dafür die heutige Stückbildung (`_stueck_schluessel`, Titel, Ort und Seitenpfad) nutzen. Die sieht bei Atlantis 24
@@ -213,31 +229,34 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
 - **F1 – Eventim-Partnerprogramm:** Soll ich später prüfen, ob es einen offiziellen Feed gibt, der ohne Scraping
   auskommt, und was die Anmeldung verlangt? Empfehlung: ja, als eigener Plan nach diesem.
 - **F2 – Reihenfolge:** Empfehlung: Schritt 1 (E5 + E3) zuerst, klein, nach Abstimmung mit fork-scraper. Dann E1/E1a,
-  dann E2, dann E4.
-- **F3 – Rang 2 (E3):** Einverstanden, dass Ticketmaster von der Redaktion angelegte Eventim-Zeilen nicht mehr ablöst?
-  Empfehlung: ja. Die Alternative wäre, Eventim auf Rang 3 zu lassen; dann entfällt E3 ganz, und Ticketmaster würde
-  Quelle und Link übernehmen.
-- **F4 – Schwelle (E1):** `fehlend ≥ 3` ergab 3 Vorschläge in zwei Monaten, darunter „Nachklang“ (Wochenreihe). Mit
-  `≥ 1` wären es 9 gewesen. Empfehlung: 3, als Konstante im Code.
+  dann E2, dann E4. **E4 geht erst live, wenn E5 live ist:** Ohne `eventim.de` in `GESPERRT` wären die 22
+  Eventim-Adressen lesbare Seiten und 22 Stücke, und eine Reihe wie Atlantis bliebe trotz Bestätigung außen vor
+  (Cursor-Nachprüfung, E4). Ebenso geht E3 nur mit E5 (siehe E3).
+- **F3 – Rang 2 (E3): entschieden am 02.01.2027.** Der Auftraggeber stimmt zu: Ticketmaster löst von der Redaktion
+  angelegte Eventim-Zeilen nicht mehr ab.
+- **F4 – Schwelle (E1): entschieden am 02.01.2027, `fehlend ≥ 2`.** Vorgeschlagen war 3. Mit 2 kamen in der Probe
+  5 Vorschläge in zwei Monaten statt 3, zusätzlich das Family-&-Friends-Angebot des Weihnachtscircus (echte Lücke) und
+  der Trödel- und Antikmarkt Aachener Platz.
 
 ## 6. Schritte
 
 | Schritt | Inhalt | Prüfung |
 |---|---|---|
 | 1 | E5 (eventim.de gesperrt, nach Abstimmung mit fork-scraper) + E3 (Rang 2, Python und TS, Fixture) | Tests, Cursor |
-| 2 | E1 Erkennung (Nummernlücke, Schlüssel mit Monat, Aktualisieren offener Vorschläge) + E1a (SQL: Zweig `serie` in `admin_vorschlag_annehmen`, Atlantis als bestätigte Serie; Liste mit „Erledigt“ und Link; `?art=` in der Adresse; Cockpit-Zeile; Logzeile) | Tests, Probelauf lesend gegen den Bestand (Ergebnis wie 4.E1), Cursor |
+| 2 | E1 Erkennung (Nummernlücke, `fehlend ≥ 2`, Schlüssel mit Monat, Aktualisieren offener Vorschläge) + E1a (SQL: Zweig `serie` in `admin_vorschlag_annehmen`, Atlantis als bestätigte Serie; `serie` in `VORSCHLAG_ARTEN` und API-`ARTEN`, nicht in `SAMMEL_ARTEN`; `vorschlagFolgen` mit leeren Folgen statt `null`; Liste mit „Erledigt“ und Link; `?art=` aus der Adresse; Cockpit-Zeile; Logzeile) | Tests (Python und vitest, u. a. `admin-seiten-verwerfen`), Probelauf lesend gegen den Bestand (Ergebnis wie 4.E1), Cursor |
 | 3 | E2 „Weitere Termine anlegen“ (API, Vorschau, Slugs, Dubletten-Schutz mit Titel und Ort, Feldschutz, Bestätigung, `eventsVerwerfen`) + IndexNow-Fenster ab Ende des vorigen Laufs | Tests, Sichtprüfung durch den Auftraggeber, Cursor |
-| 4 | E4 Text für bestätigte Serien (`pipeline/reihen_text.py`) | Tests, Probelauf ohne Schreiben, Cursor |
+| 4 | E4 Text für bestätigte Serien (`pipeline/reihen_text.py`), erst nach E5 live | Tests, Probelauf ohne Schreiben, Cursor |
 
 Jeder Schritt geht erst nach Freigabe und Cursor-Prüfung live. SQL führt der Auftraggeber aus, vor dem Deploy des
 jeweiligen Schritts.
 
 ## 7. Abnahme
 
-- Ein Fall wie Atlantis (zwei Rausgegangen-Adressen mit Nummernlücke ≥ 3) steht nach dem ersten Lauf als Vorschlag
-  `serie` im Admin und in der Cockpit-Zeile „Serien prüfen“; der Lauf-Report nennt die Zahl.
+- Ein Fall wie Atlantis (zwei Rausgegangen-Adressen, `fehlend ≥ 2`) steht nach dem ersten Lauf als Vorschlag
+  `serie` im Admin und in der Cockpit-Zeile „Serien prüfen“; der Lauf-Report nennt die Zahl. Der Link der Cockpit-Zeile
+  zeigt nur die Serien.
 - Ergänzt die Redaktion einen Teil der Termine, zeigt der offene Vorschlag nach dem nächsten Lauf die kleinere Zahl
-  „fehlend“. „Erledigt“ schließt ihn, ohne Events zu ändern.
+  „fehlend“. „Erledigt“ schließt ihn, ohne Events zu ändern und ohne gespeicherte Seiten zu verwerfen.
 - Die Redaktion legt 22 Termine in wenigen Minuten im Admin an. Die neuen Seiten sind sofort erreichbar (kein altes 404).
   Der nächste Lauf lässt Preis, Quelle, Kategorie und Unterkategorie stehen (K1–K3), meldet die Seiten an IndexNow, und
   alle Termine hängen an einer Reihe.
@@ -261,7 +280,30 @@ Bericht: `docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md`, „freig
 | 6 – Rang 2: Ticketmaster löst Eventim nicht mehr ab | niedrig | Bewusst so entschieden, mit Begründung in E3; Bestätigung über F3. |
 | 7 – Lauf-Warnung nicht in W1–W7 | niedrig | Keine neue Warnregel; Logzeile im Lauf-Report und Cockpit-Zeile aus offenen Vorschlägen `serie`. |
 
-## 10. Prompt für die Cursor-Nachprüfung (Fassung 2)
+### 9b. Einarbeitung der Nachprüfung von Fassung 2 (Fassung 3)
+
+Cursor-Nachprüfung: Befunde 1, 2, 3, 5, 6 und 7 getragen, Befund 4 bis auf `vorschlagFolgen` getragen, zwei neue
+Befunde, „freigabefähig: nein“.
+
+| Befund | Schwere | Einarbeitung |
+|---|---|---|
+| 4 (Rest) / 8 – `vorschlagFolgen` liefert `null` für `serie` → Notfall, alle Seiten kalt | mittel | E1a: eigener Fall `serie` mit leeren Folgen, Test; `null` bleibt nur für unbekannte Arten. |
+| 9 – `?art=serie` kommt an der API nicht an | niedrig | E1a: `serie` in `VORSCHLAG_ARTEN` und API-`ARTEN`, die Liste übernimmt `art` aus der Adresse. Nicht in `SAMMEL_ARTEN`. |
+| Hinweis E4 – hängt an E5 | – | F2 und Schritt 4: E4 erst nach E5 live. |
+
+Dazu die Entscheidungen des Auftraggebers vom 02.01.: F3 (Rang 2) ja, F4 Schwelle 2 statt 3 (Probe in 4.E1 ergänzt).
+
+Stand der Live-DB, nach der Nachprüfung lesend geprüft: Die Highlights-Sitzung hat allen 24 Atlantis-Terminen einen
+geprüften Text mit `beschreibung_quelle` gegeben (Nachtrag in K4). Die Angaben der Nachprüfung zu `beschreibung = ''`
+und „keine Atlantis-Zeile hat `beschreibung_quelle`“ beschreiben den Stand davor. Am Plan ändert das nichts. 4 der
+24 Eventseiten zeigten danach noch eine gespeicherte Fassung ohne Text; beim nächsten Abruf am 02.01. zeigten sie ihn, sie haben sich also selbst erneuert.
+
+## 10. Prompt für die Cursor-Nachprüfung von Fassung 2 (erledigt)
+
+Bericht als Nachtrag „Nachprüfung Fassung 2“ in der Prüfdatei, „freigabefähig: nein“.
+
+<details><summary>Prompt</summary>
+
 
 ```
 Nachprüfung des Plans docs/plan-serien-rausgegangen-2027-01-02.md (Fassung 2) auf Branch claude/fork-serien-4c87b8.
@@ -287,6 +329,32 @@ Bericht als Nachtrag „Nachprüfung Fassung 2“ an das Ende von
 docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere, am Ende „freigabefähig: ja/nein“.
 ```
 
+</details>
+
+## 11. Prompt für die Cursor-Nachprüfung (Fassung 3)
+
+```
+Zweite Nachprüfung des Plans docs/plan-serien-rausgegangen-2027-01-02.md (Fassung 3) auf Branch
+claude/fork-serien-4c87b8. Kein Code ändern, nichts in die Datenbank schreiben (Live-DB nur lesend mit dem Anon-Schlüssel).
+Grundlage: docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md (Fassung 1 und Nachtrag „Nachprüfung Fassung 2“).
+Prüfe, ob Abschnitt 9b die offenen Punkte trägt:
+- Befund 4 (Rest) und 8: Reicht der Fall `serie` mit leeren Folgen in vorschlagFolgen
+  (web/lib/admin/seiten-verwerfen.ts), damit vorschlaegeVerwerfen nach „Erledigt“ weder Seiten verwirft noch den
+  Notfall auslöst? Bleibt `null` für unbekannte Arten und für bekannte Arten ohne Pflicht-IDs?
+- Befund 9: Genügen `serie` in VORSCHLAG_ARTEN (web/lib/admin/vorschlaege.ts) und in ARTEN
+  (web/app/api/admin/vorschlaege/route.ts) und das Übernehmen von `art` aus der Adresse in
+  web/app/admin/vorschlaege/liste.tsx, damit /admin/vorschlaege?art=serie nur Serien zeigt? Nutzt sonst noch etwas
+  VORSCHLAG_ARTEN (Chips, Marken, Sammel-Knöpfe, andere Routen), das durch die neue Art anders wird?
+- F4, Schwelle fehlend ≥ 2: Stell die Probe in 4.E1 für ≥ 2 nach (5 Vorschläge in zwei Monaten erwartet:
+  Trödel- und Antikmarkt Aachener Platz, Nachklang Resonanzraum, Weihnachtscircus, dessen Family-&-Friends-Angebot,
+  Atlantis). Gibt es bei ≥ 2 Fehlalarme, die ≥ 3 nicht hatte, außer dem Trödelmarkt?
+- F2/Schritt 4: Ist die Reihenfolge E5 vor E4 (und E3 nur mit E5) überall im Plan eindeutig?
+- Ist durch die Änderungen von Fassung 3 etwas von dem gekippt, was die Nachprüfung von Fassung 2 als getragen gemeldet
+  hat (Befunde 1, 2, 3, 5, 6, 7; E1a, E2, E3, E4, E5)?
+Bericht als Nachtrag „Nachprüfung Fassung 3“ an das Ende von
+docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere, am Ende „freigabefähig: ja/nein“.
+```
+
 ## Historie
 
 - 02.01.2027: Entwurf (Fassung 1) nach Meldung des Auftraggebers über DDD Main (Fall Atlantis).
@@ -306,3 +374,13 @@ docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere
   - F0b, F3 und F4 neu; Schritte und Abnahme angepasst; Prompt für die Nachprüfung (Abschnitt 10).
 - 02.01.2027: Nachtrag K4: Atlantis hat Text und Reihe (Highlights-Sitzung), lesend geprüft. Der Plan ändert sich
   dadurch nicht.
+- 02.01.2027: Ergänzung E3: nur zusammen mit E5 live (Fern-Beschreibungen ab Tag 61).
+- 02.01.2027: Cursor-Nachprüfung Fassung 2: „freigabefähig: nein“. Befund 4 bis auf `vorschlagFolgen` getragen, neu
+  Befund 8 (mittel) und Befund 9 (niedrig).
+- 02.01.2027: **Fassung 3.**
+  - F3 vom Auftraggeber bestätigt (Rang 2).
+  - F4 vom Auftraggeber entschieden: Schwelle `fehlend ≥ 2` statt 3. Probe in 4.E1 um ≥ 2 ergänzt (5 Vorschläge).
+  - E1a: Fall `serie` mit leeren Folgen in `vorschlagFolgen` (Befund 8); `serie` in `VORSCHLAG_ARTEN` und API-`ARTEN`,
+    `art` aus der Adresse (Befund 9).
+  - F2 und Schritt 4: E4 erst nach E5 live.
+  - Abschnitt 9b und Prompt für die zweite Nachprüfung (Abschnitt 11).

@@ -68,3 +68,84 @@ Der Dubletten-Schutz nennt nur Datum und Uhrzeit. Eindeutig ist `(titel, datum, 
 - E5/E6: Rausgegangen sperrt `*`. Eventim antwortet dem Projekt-Client nicht; `robots_erlaubt` würde den Abruf trotzdem versuchen. `eventim.de` in `GESPERRT` hält die Projektregel ein, keine Seite abzurufen, die nicht antwortet. Ein Feed bleibt F1.
 
 freigabefähig: nein
+
+## Nachprüfung Fassung 2
+
+Geprüft am 02.01.2027 auf `claude/fork-serien-4c87b8`, Commit `7a6f92dd`, gegen Fassung 2 von `docs/plan-serien-rausgegangen-2027-01-02.md` und die sieben Befunde oben. Kein Code geändert, nichts in die Datenbank geschrieben. Live-DB lesend mit dem Anon-Schlüssel. `scraper_laeufe` und abgelehnte Events liefert der Anon-Schlüssel nicht; die Lauf-Probe nutzt deshalb den Kalender alle 3 Tage vom 01.11.2026 und nur sichtbare Zeilen.
+
+**Ergebnis:** Befunde 1, 2, 3, 5, 6 und 7 trägt Abschnitt 9. Befund 4 bleibt in einem Punkt offen. Zwei neue Befunde, davon einer mittel. freigabefähig: nein.
+
+### Die sieben Befunde
+
+**1 ist geschlossen.** Lesend: 24 Atlantis-Zeilen, 22 Eventim und 2 Rausgegangen, alle `beschreibung = ''`, keine NULL. `unterkategorie` steht bei allen 24 in `redaktion_felder`, Kategorie `family`, 18 × `ausfluege`, 6 × `kindertheater`, F0 unverändert. Die Kategorisierung lädt `status = 'neu'` und `beschreibung IS NULL` (`pipeline/categorizer.py:249–250`); die offene Liste ab heute ist leer. Die KI schreibt nur `''` (`:144`). `nachtragen` lädt nur `unterkategorie` NULL (`pipeline/unterkategorien.py:166`); die 24 Zeilen haben eine Unterkategorie. `vereinheitlichen` zählt geschützte Zeilen mit und ändert sie nicht (`:280–281`). `kategorie` steht nicht in `redaktion_felder`; das trägt, solange `beschreibung` nicht wieder NULL wird. Kein Lauf-Schritt setzt `beschreibung` auf NULL. `bekanntheit` und `nachtragen` lesen NULL und `''` gleich (`pipeline/bekanntheit.py:71`, `pipeline/unterkategorien.py:82`). Die Website macht aus beidem `null` (`web/lib/daten.ts:57–60`). Rausgegangen liefert `beschreibung: None` (`scraper/tier1/rausgegangen.py:297`); die Anreicherung füllt `''` damit nicht.
+
+**2 ist geschlossen, mit der Reihenfolge aus F2.** E4 gilt nur für eine angenommene Serie, deren Vorlage zur Reihe gehört. Rausgegangen und `GESPERRT` zählen nicht als lesbare Seite. Ohne `eventim.de` in `GESPERRT` wären die 22 Eventim-Adressen 22 Stücke, und Atlantis bliebe trotz Bestätigung außen vor. Schritt 1 legt E5 vor E4.
+
+**3 ist geschlossen.** Regel (b) ist gestrichen. Die Nummernlücke mit `fehlend ≥ 3` trifft in der Probe dieselben drei Fälle wie die Tabelle in 4.E1.
+
+**4 ist teilweise geschlossen.** Dubletten mit Titel, Ort, Datum und Uhrzeit, `eventsVerwerfen` und das IndexNow-Fenster stehen in E2. Der Zweig `serie` in `admin_vorschlag_annehmen` steht in E1a. `vorschlagFolgen` ist nicht geschlossen, siehe Befund 8.
+
+**5 ist geschlossen.** „Fehlend“ zieht andere Quellen ab. Am 02.01. hat Atlantis die Lücken 1–17 und 22 andere Datum-Uhrzeit-Paare, `fehlend = −5`. Offene Vorschläge bleiben und werden je Lauf neu geschrieben. Der Schlüssel trägt den Monat, dazu die 120-Tage-Sperre.
+
+**6 ist geschlossen.** E3 beschreibt den Quellenwechsel richtig: nur strikt besserer Rang (`database/client.py:333–341`). Nach Rang 2 löst Ticketmaster Eventim nicht mehr ab, ein Haus weiter, Rausgegangen nicht. F3 holt die Bestätigung.
+
+**7 ist geschlossen.** Keine neue Warnregel. Logzeile und Cockpit-Zeile aus offenen Vorschlägen `serie`.
+
+### K3/F0b und der Lauf
+
+F0b schützt die 24 Zeilen vor der Auswahl der Kategorisierung und vor `vereinheitlichen`. `nachtragen` fasst sie nicht an, weil die Unterkategorie schon steht. Weitere Schritte unterscheiden NULL und `''` bei der Beschreibung nicht als Auswahlmerkmal, außer der Kategorisierung.
+
+### E1 Nummernlücke
+
+Die Rechnung trägt für Atlantis: Stamm `…/atlantis-die-artistik-wasserwelt`, kommende Zahlen 0 und 18, bekannte Zahlen nur 0 und 18, Lücken 1–17. Nach Abzug der 22 Eventim-Termine `fehlend = −5`.
+
+Probe, Läufe alle 3 Tage vom 01.11.2026 bis 31.12.2026 (der 02.01.2027 liegt nicht auf diesem Raster), Sichtbarkeit über `erstellt_am` in Europe/Berlin. Am 02.01. selbst liefert die Regel keinen Vorschlag:
+
+| Regel | Vorschläge | Fälle |
+|---|---|---|
+| (a) Fassung 1 | 21 | dieselben 21 Gruppen wie in der Planprobe, darunter Flohmarkt, Ghorban, NachtYard |
+| Nummernlücke `≥ 3` | 3 | Nachklang ab 10.12. (Zahlen 19 und 36), Weihnachtscircus ab 19.12. (130 und 144), Atlantis ab 31.12. (0 und 18) |
+| Nummernlücke `≥ 1` | 9 | dieselben neun wie in der Plantabelle |
+
+Rausgegangen hängt die Zahl an den Stamm (`…-0/`, `…-18/`). 6 von 3.487 sichtbaren Rausgegangen-Zeilen haben keine Zahl am Ende, dieselbe Sechs wie im Plan; die Gesamtzahl ist höher als die 3.112 im Plan, die Sechs bleibt. 820 Stämme beginnen nicht bei 0; die Regel nimmt kleinste und größte kommende Zahl, das trägt. 26 Stämme haben dieselbe Zahl an mehr als einem Termin, oft weil der Stamm wiederverwendet wird. Die Lücke zählt Zahlen, nicht Termine; eine doppelte Zahl verdeckt höchstens eine Lücke.
+
+Übersehen: eine Show mit nur einer kommenden nummerierten Adresse. Heute haben 32 Gruppen mit einer kommenden Zahl im Stamm mindestens drei fehlende Zahlen über den ganzen Stamm; die Regel verlangt zwei kommende Zahlen und nimmt nur Lücken dazwischen. Das ist die genannte Grenze. `≥ 3` lässt das Family-Angebot des Weihnachtscircus mit `fehlend = 2` aus; F4 hält die Schwelle.
+
+Bei `≥ 3` kommt Nachklang mit, wie der Plan selbst nennt; die Redaktion entscheidet. Mehrere Stämme in einer Gruppe geben keinen Vorschlag.
+
+Schlüssel mit Monat und 120-Tage-Sperre: ein Dezember–Januar-Gastspiel bekommt einen Schlüssel und innerhalb von 120 Tagen keinen zweiten. Ein Gastspiel im nächsten Jahr liegt außerhalb der Sperre. „Erledigt“ bei noch fehlenden Tagen sperrt 120 Tage; das ist die Entscheidung der Redaktion.
+
+### Neue Befunde
+
+### Mittel
+
+**8. `vorschlagFolgen` für `serie` darf nicht `null` liefern.** E1a sagt, `vorschlagFolgen` gebe für `serie` nichts zurück. Heute liefert die Funktion für jede unbekannte Art `null` (`web/lib/admin/seiten-verwerfen.ts:110–111`). `vorschlaegeVerwerfen` wertet `null` als Notfall und verwirft die Sammel-Tags `events` und `orte` sofort (`:119–123`). Die Route ruft das nach jedem Annehmen (`web/app/api/admin/vorschlaege/[id]/route.ts:19–21`). „Erledigt“ würde dann alle gespeicherten Event- und Ortsseiten kalt machen, obwohl keine Zeile sich ändert. Der Zweig braucht `serie` mit leeren ID-Listen, nicht `null`. Der Test erwartet `null` nur für eine unbekannte Art (`web/tests/admin-seiten-verwerfen.test.ts:111`).
+
+### Niedrig
+
+**9. `?art=serie` kommt an der API nicht an.** Die Liste setzt `art` nur im Seitenzustand (`web/app/admin/vorschlaege/liste.tsx:93`, `:101`). Die API filtert nur die fünf bekannten Arten (`web/app/api/admin/vorschlaege/route.ts:5`, `:16`). E1a nennt das Lesen der Adresse auf der Seite. Ohne `serie` in `VORSCHLAG_ARTEN` und in der API-Menge `ARTEN` zeigt `/admin/vorschlaege?art=serie` weiter alle offenen Vorschläge. Die Cockpit-Zeile selbst kann die offenen `serie` zählen (`web/lib/admin/cockpit.ts:120`). Sammel-Annehmen bleibt aus, solange `serie` nicht in `SAMMEL_ARTEN` steht (`web/lib/admin/vorschlaege.ts:15`).
+
+### E1a, E2, E3, E4, E5
+
+**E1a.** Ein Zweig `serie`, der nur `admin_protokoll` schreibt und den Status setzt, reicht. Die Funktion endet heute bei unbekannter Art mit `admin_vorschlag_art_unbekannt` (`database/admin_vorschlaege_orte_2026-11-23.sql:136–137`). Die Tabellenprüfung lässt `serie` zu. Knopf „Erledigt“ und kein Sammel-Annehmen passen, sobald die Liste die Art kennt. Zu `vorschlagFolgen` und `?art=` siehe Befunde 8 und 9. Der Atlantis-Eintrag mit Status `angenommen` macht die Reihe für E4 zur bestätigten Serie. `reihe_id` ist heute noch leer; `reihen_zuordnen` läuft in Schritt 2a (`main.py:355–358`), E4 danach.
+
+**E2.** Die Dubletten-Regel gleicht Schritt 1: gleicher Titel, Ort, Datum und gleiche oder fehlende Uhrzeit (`database/client.py:917–942`). 23505 als „übersprungen“ passt zum eindeutigen Schlüssel. `beschreibung = ''` und `redaktion_felder` mit Kategorie und Unterkategorie schließen dieselbe Lücke wie F0b. Slugs wie bei den Meldungen, `idx_events_slug` ist eindeutig (`database/schema.sql:79`). `eventsVerwerfen` mit den neuen IDs und der Vorlage entspricht der Melde-Freigabe. `vorlage:<id>` als zweiter Schlüssel neben dem Erkennungs-Schlüssel ist eindeutig.
+
+IndexNow: `beendet_am` setzt `abschliessen` (`pipeline/lauf_report.py:213–220`). Das Fenster ab Ende des vorigen Laufs nimmt Admin-Termine zwischen zwei Läufen mit. Termine des vorigen Laufs liegen vor dessen `beendet_am` und kommen nicht doppelt, weil der vorige Lauf sie ab seinem Start schon gemeldet hat. Fehlt `beendet_am`, bleibt das heutige Fenster. Eine Lücke bleibt für eine Zeile, die nach IndexNow und vor `beendet_am` entsteht; Schritt 3e danach legt keine Events an.
+
+**E3.** Die Folgen stimmen. Fern-Beschreibungen ab Tag 61 nehmen Rang bis 2 (`pipeline/beschreibung_quellen.py:936`). Die 22 Atlantis-Zeilen liegen im Januar. Spätere Eventim-Zeilen ab Tag 61 kämen in diese Schlange; mit E5 gelten sie sofort als gesucht.
+
+**E4.** Ohne angenommene Serie wandert kein Text, auch nicht bei „Öffentliche Führung“. Die Zusatzsperre zählt nur lesbare Seiten. Die Empfängerliste trifft Rausgegangen, gesperrte Domains und Zeilen ohne `quelle_url`; Eventim-Zeilen haben eine URL und brauchen E5. Spender brauchen Text, `beschreibung_quelle` und kein `beschreibung_vorjahr`. Verschiedene Spender-Texte: keiner wandert. `reihe_id` setzt `reihen_zuordnen` nur, wo sie fehlt (`pipeline/reihen_zuordnen.py:170–181`). Eine falsche Vorlage in einer anderen Reihe würde deren Termine füllen; die Bestätigung hängt an der Vorlage. Heute hat keine Atlantis-Zeile `beschreibung_quelle`; ohne Spender kopiert E4 nichts.
+
+**E5.** `GESPERRT` auf diesem Branch enthält `eventim.de` nicht (`pipeline/beschreibung_quellen.py:54–57`). Der Plan lässt die Zeile bei fork-scraper und ändert `pipeline/beschreibung_quellen.py` in diesem Vorhaben nicht. E4 liest `GESPERRT` nur.
+
+### Antworten auf die Nachprüffragen
+
+- Abschnitt 9 trägt die Befunde 1, 2, 3, 5, 6 und 7. Befund 4 trägt bei Dubletten, Cache und IndexNow; `vorschlagFolgen` nicht (Befund 8).
+- F0b schützt die 24 Zeilen vor Kategorisierung und `vereinheitlichen`. `nachtragen` greift nicht, weil die Unterkategorie steht.
+- Die Nummernlücke trifft Atlantis, Weihnachtscircus und Nachklang. Die Probe liefert 3, 9 und 21 wie die Plantabelle. Zahlen gelten je Stamm, mit den genannten Grenzen.
+- Der Zweig `serie` ohne Event-Änderung reicht. `vorschlagFolgen` muss leere Folgen liefern, nicht `null`. `?art=serie` braucht Seite und API.
+- E2 gleicht Schritt 1. Das IndexNow-Fenster ab `beendet_am` schließt die Lücke zwischen den Läufen, ohne die Lauftermine doppelt zu melden.
+- E3 ist richtig beschrieben. E4 wandert nur in bestätigten Serien mit höchstens einem lesbaren Stück. E5 bleibt die Abstimmung mit fork-scraper.
+
+freigabefähig: nein
