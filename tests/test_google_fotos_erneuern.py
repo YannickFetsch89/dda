@@ -28,6 +28,18 @@ LINK = "https://www.google.com/maps/place//data=!3m4!1e2!3m2!1s{}!2e10!4m2!3m1!1
 MONTAG = date(2027, 1, 4)
 DIENSTAG = date(2027, 1, 5)
 A2 = fa.abdruck_v2(BILD_A)
+
+
+def _aehnlich(daten: bytes) -> bytes:
+    """Dasselbe Motiv, leicht aufgehellt: kleiner, aber nicht 0er Abstand (Hinweis statt Übernahme)."""
+    from PIL import Image, ImageEnhance
+    with Image.open(io.BytesIO(daten)) as b:
+        aus = io.BytesIO()
+        ImageEnhance.Brightness(b.convert("RGB")).enhance(1.15).save(aus, "JPEG")
+        return aus.getvalue()
+
+
+BILD_A_AEHNLICH = _aehnlich(BILD_A)
 B2 = fa.abdruck_v2(BILD_B)
 
 
@@ -239,13 +251,52 @@ class Regel2Test(Grundlage):
 
     def test_hinweis_nur_beim_ersten_fehlen(self):
         fotos = [roh("aehnlich", "KENNUNGccc1")]                                        # derselbe Fotograf (Anna)
-        w = self.welt(fotos=fotos, bilder={f"places/{PID}/photos/alt": BILD_A, f"places/{PID}/photos/aehnlich": BILD_A})
+        w = self.welt(fotos=fotos, bilder={f"places/{PID}/photos/alt": BILD_A, f"places/{PID}/photos/aehnlich": BILD_A_AEHNLICH})
+        self.assertGreater(fa.abstand(A2, fa.abdruck_v2(BILD_A_AEHNLICH)), 0)
         j, _, _ = lauf(w)
         self.assertEqual(len(j.hinweise), 1)
         self.assertEqual(extras(w)["google_foto"]["name"], f"places/{PID}/photos/alt")   # nur Hinweis, nichts eingetragen
         w.media = []
         j, _, _ = lauf(w, heute=DIENSTAG)
-        self.assertEqual((j.hinweise, w.media), ([], [f"places/{PID}/photos/alt"]))      # am nächsten Tag nur Regel 4
+        # am nächsten Tag kein Hinweis mehr; nur Vergleich mit gleich großen Fotos desselben Fotografen, dann Regel 4
+        self.assertEqual((j.hinweise, w.media), ([], [f"places/{PID}/photos/aehnlich", f"places/{PID}/photos/alt"]))
+
+    def test_gleiches_bild_unter_neuer_kennung_wird_uebernommen(self):
+        """Auftraggeber 02.01.2027: dasselbe Bild (Abstand 0), derselbe Fotograf, neue Kennung → automatisch ersetzen."""
+        w = self.welt(fotos=[roh("neu-hochgeladen", "KENNUNGccc1")],
+                      bilder={f"places/{PID}/photos/alt": BILD_A, f"places/{PID}/photos/neu-hochgeladen": BILD_A})
+        j, code, _ = lauf(w)
+        ex = extras(w)
+        self.assertEqual(code, 0)
+        self.assertEqual((ex["google_foto"]["name"], ex["google_foto"]["kennung"]), (f"places/{PID}/photos/neu-hochgeladen", "KENNUNGccc1"))
+        self.assertEqual(ex["google_foto"]["name_datum"], "2027-01-04")
+        self.assertNotIn("foto_neu_waehlen", ex)                                      # keine Markierung
+        self.assertEqual(j.ergebnis["gleiches Bild unter neuer Kennung übernommen"], 1)
+        self.assertEqual(w.media, [f"places/{PID}/photos/neu-hochgeladen"])           # kein Abruf des alten Namens
+        self.assertEqual(len(j.hinweise), 1)
+
+    def test_schon_markiert_gleiches_bild_nur_bei_gleichen_massen(self):
+        """Bestehende Markierung (z. B. MERCY 02.01.): Vergleich nur mit Fotos desselben Fotografen und derselben Maße."""
+        m = {"grund": ge.NICHT_UNTER_DEN_10, "datum": "2027-01-02"}
+        bilder = {f"places/{PID}/photos/alt": BILD_A, f"places/{PID}/photos/neu": BILD_A, f"places/{PID}/photos/gross": BILD_A}
+        w = self.welt(markierung=m, fotos=[roh("gross", "KENNUNGddd1", breite=800, hoehe=600), roh("neu", "KENNUNGccc1")], bilder=bilder)
+        j, _, _ = lauf(w)
+        self.assertEqual(extras(w)["google_foto"]["kennung"], "KENNUNGccc1")
+        self.assertNotIn("foto_neu_waehlen", extras(w))
+        self.assertEqual(w.media, [f"places/{PID}/photos/neu"])                       # andere Maße nicht geladen
+        # ähnlich, aber nicht gleich: markiert bleibt, kein Hinweis
+        w = self.welt(markierung=m, fotos=[roh("neu", "KENNUNGccc1")],
+                      bilder={f"places/{PID}/photos/alt": BILD_A, f"places/{PID}/photos/neu": BILD_A_AEHNLICH})
+        j, _, _ = lauf(w)
+        self.assertEqual(extras(w)["foto_neu_waehlen"]["titel"]["grund"], ge.NICHT_UNTER_DEN_10)
+        self.assertEqual(j.hinweise, [])
+
+    def test_anderer_fotograf_gleiches_bild_wird_nicht_uebernommen(self):
+        w = self.welt(fotos=[roh("fremd", "KENNUNGccc1", autor=BERT)],
+                      bilder={f"places/{PID}/photos/alt": BILD_A, f"places/{PID}/photos/fremd": BILD_A})
+        lauf(w)
+        self.assertEqual(extras(w)["google_foto"]["name"], f"places/{PID}/photos/alt")
+        self.assertEqual(extras(w)["foto_neu_waehlen"]["titel"]["grund"], ge.NICHT_UNTER_DEN_10)
 
     def test_probe_zaehlt_nach_hinweis_auch_markierung_und_uebergang(self):
         """Cursor S4-2: Die Probe bricht beim Hinweis-Abruf nicht ab, sondern zählt Markierung und Übergangsfrist mit."""

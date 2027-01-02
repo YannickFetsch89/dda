@@ -815,3 +815,16 @@ ein) → **S6** (Handarbeit). F4 (Hinweis an die Spielplatz-Sitzung) vor der ers
   - Ein Hinweis: Das Titelbild von MERCY coffee company ist unter neuer Kennung in der Liste, gleicher Fotograf,
     Abstand 0. Das heißt: dasselbe Bild, vom Café neu hochgeladen. Nach Regel 2 ist es bewusst nicht eingetragen.
     Neu wählen im Admin (S6).
+- 02.01.2027: **Entscheidung des Auftraggebers (F7): gleiches Bild unter neuer Kennung automatisch übernehmen.**
+  - Wann: Die Kennung fehlt (Regel 2), und unter den heutigen Fotos desselben Fotografen ist ein Bild mit Abdruck-Abstand
+    genau 0.
+  - Was passiert: Das Bild wird als neuer Eintrag geschrieben (`google_foto_eintrag`, neue Kennung, neuer Abdruck). Es
+    gibt keine Markierung und keinen Hinweis „bitte im Admin prüfen“. Der Bericht nennt den Ort unter „Hinweis“.
+  - Anlass: MERCY coffee company am 02.01. (Bild vom Betrieb neu hochgeladen).
+  - Abstand > 0 bleibt wie bisher: beim ersten Fehlen nur ein Hinweis.
+  - Umsetzung: `gleiches_bild_suchen` ersetzt `hinweis_suchen`.
+    - Beim ersten Fehlen: alle Fotos desselben Fotografen.
+    - Bei schon markierten Bildern täglich nur die Fotos desselben Fotografen mit denselben Maßen. So wird MERCY im
+      nächsten Lauf übernommen (zwei Kandidaten 3600×4800), und die Kosten bleiben bei wenigen /media am Tag.
+    - Ein anderer Fotograf wird nie übernommen.
+  - Tests: Übernahme, nur gleiche Maße bei Markierten, ähnlich ≠ gleich, fremder Fotograf. Python 1.686 grün.

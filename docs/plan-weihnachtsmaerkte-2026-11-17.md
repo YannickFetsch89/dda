@@ -732,3 +732,14 @@ Hydration im echten Browser (Schritt 5), EEA-Bedingungen (7a), Neuss/Ratingen (n
   Schalter, Menü/Footer/Kachel/Startseiten-Box/Food-Link, Symbolbild bis 30.12., llms.txt, Datenschutz). Tests: Python 301, vitest 391 grün;
   Build kompiliert, bricht aber am Ende wegen einer npm-Sicherheitsmeldung zur installierten Next.js-Version ab (nicht durch diese Änderung).
   Hinweis aus den Daten: Areal Böhler hat im Toubiz-Terminplan eine Lücke am Sa 12.12. (Veranstalterseite nennt samstags 13–22 Uhr) – vor dem 12.12. prüfen.
+- 02.01.2027: **Saisonende – Schalter `WEIHNACHTSMAERKTE_VERLINKT` aus** (Orte-Sitzung, Auftrag des Auftraggebers). Dazu
+  die Zeile in `public/llms.txt` entfernt.
+  - Cursor `docs/cursor-pruefung-weihnachtsmaerkte-saisonende-2027-01-02.md`: „pushfähig: nein“.
+  - WM-1: Das Stadtereignis-Band prüfte nur `/weihnachtsmaerkte`, nicht `/guides/weihnachtsmaerkte`.
+  - WM-2: Magazin-Beiträge zeigten Guide-Kasten und Markdown-Links ohne Schalter.
+  - WM-3: Der Test deckte Schalter aus und Live-Pfad nicht ab.
+  - WM-4: Der Schalter-Kommentar war unvollständig.
+  - Behoben mit `web/lib/guide-schalter.ts` (`guideGesperrt`). Band, Guide-Kasten und interne Magazin-Links richten
+    sich danach; interne Links stehen bei Schalter aus als Text. Tests in `stadtereignisse.test.ts` und
+    `magazin.test.ts`, der Kommentar ist vollständig.
+  - Seiten bleiben erreichbar (E10).
