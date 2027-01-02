@@ -91,6 +91,10 @@ export const RANG_GESPEICHERT: Readonly<Record<string, number>> = {
   "Street Food Thursday Düsseldorf": 1,
   "Kleine Weihnachtsmärkte (Redaktion)": 1,
   "Event-Meldung": 1,
+  // Ticketverkäufe ohne eigenen Scraper, von der Redaktion angelegt (Plan Serien aus Rausgegangen, E3)
+  "Eventim": 2,
+  "Reservix": 2,
+  "ADticket": 2,
   "Eventbrite": 4,
   "eventfinder.de": 4,
   "meinestadt.de": 4,

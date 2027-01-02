@@ -7,7 +7,7 @@ Hauptquelle (quelle_name, quelle_url, Link „Zum Termin“) – in der Dedupliz
 Dubletten-Vorschlägen.
 
   1  Veranstalter / Haus          Tier-2- und Tier-3-Scraper, Event-Meldungen, Redaktions-Einträge
-  2  Offizieller Ticketverkauf    Ticketmaster (später Eventim, Reservix, ADticket, Stagedates)
+  2  Offizieller Ticketverkauf    Ticketmaster, Stagedates; gespeichert auch Eventim, Reservix, ADticket
   3  Offizielle Portale           VisitDüsseldorf, Kulturportal, Meetup.com, Resident Advisor
   4  Aggregatoren                 PRINZ.de, AllEvents.in, Songkick (alte Zeilen: Eventbrite, eventfinder …)
   5  Rausgegangen                 nur, wenn sonst nichts
@@ -138,6 +138,11 @@ RANG_GESPEICHERT: dict[str, int] = {
     "Street Food Thursday Düsseldorf": HAUS,         # scraper/tier3/street_food_thursday.py
     "Kleine Weihnachtsmärkte (Redaktion)": HAUS,     # scraper/tier3/kleine_weihnachtsmaerkte.py (ohne CSV-Name)
     "Event-Meldung": HAUS,                           # web/app/api/admin/meldungen/route.ts (Freigabe einer Meldung)
+    # Ticketverkäufe ohne eigenen Scraper: von der Redaktion angelegte Zeilen (Plan docs/plan-serien-rausgegangen-
+    # 2027-01-02.md, E3). Gleichrangig mit Ticketmaster: ein Haus löst sie ab, Ticketmaster und Rausgegangen nicht.
+    "Eventim": TICKETVERKAUF,
+    "Reservix": TICKETVERKAUF,
+    "ADticket": TICKETVERKAUF,
     # deaktivierte Scraper, nur noch alte Zeilen
     "Eventbrite": AGGREGATOR,
     "eventfinder.de": AGGREGATOR,

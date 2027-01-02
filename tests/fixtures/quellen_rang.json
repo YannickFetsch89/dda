@@ -89,6 +89,9 @@
   "Street Food Thursday Düsseldorf": 1,
   "Kleine Weihnachtsmärkte (Redaktion)": 1,
   "Event-Meldung": 1,
+  "Eventim": 2,
+  "Reservix": 2,
+  "ADticket": 2,
   "Eventbrite": 4,
   "eventfinder.de": 4,
   "meinestadt.de": 4,
@@ -145,6 +148,11 @@
    "quelle_name": "Event-Meldung",
    "quelle_url": null,
    "rang": 1
+  },
+  {
+   "quelle_name": "Eventim",
+   "quelle_url": "https://www.eventim.de/event/x-22266894/",
+   "rang": 2
   }
  ]
 }

@@ -191,6 +191,7 @@ class SpeichernTest(unittest.TestCase):
         self.assertNotIn("ort_id", update)
         self.assertNotIn("preis", update)
 
+
     def test_uhrzeit_nur_vom_haus(self):
         alt = gespeichert("Ticketmaster", uhrzeit="18:30")
         self.assertEqual(_anreicherungs_update_bauen(alt, gespeichert("Mitsubishi Electric HALLE"), rang_neu=1)["uhrzeit"], "19:30")
@@ -213,6 +214,31 @@ class DublettenTest(unittest.TestCase):
         b = {**gespeichert("AllEvents.in Düsseldorf"), "id": "b", "erstellt_am": "2026-11-20"}
         paare, _ = paare_finden([b, a])
         self.assertEqual(paare[0][0]["id"], "a")
+
+
+
+class TicketverkaufOhneScraperTest(unittest.TestCase):
+    """Eventim, Reservix, ADticket als gespeicherte Namen: Rang 2 (Plan docs/plan-serien-rausgegangen-2027-01-02.md, E3)."""
+
+    def test_rang_zwei(self):
+        for name in ("Eventim", "Reservix", "ADticket"):
+            with self.subTest(name=name):
+                self.assertEqual(rang_gespeichert(name, "https://www.eventim.de/event/x"), 2)
+
+    def test_haus_loest_eventim_ab(self):
+        alt = gespeichert("Eventim", quelle_url="https://www.eventim.de/event/x")
+        update = _anreicherungs_update_bauen(alt, gespeichert("Mitsubishi Electric HALLE"), rang_neu=1)
+        self.assertEqual(update["quelle_name"], "Mitsubishi Electric HALLE")
+
+    def test_ticketmaster_und_rausgegangen_loesen_eventim_nicht_ab(self):
+        alt = gespeichert("Eventim", quelle_url="https://www.eventim.de/event/x", preis="ab 29,37 €")
+        tm = gespeichert("Ticketmaster", quelle_url="https://www.ticketmaster.de/event/y", preis="ab 30 €")
+        self.assertNotIn("quelle_name", _anreicherungs_update_bauen(alt, tm, rang_neu=2))
+        self.assertNotIn("quelle_name", _anreicherungs_update_bauen(alt, tm))
+        rg = gespeichert("Rausgegangen", quelle_url="https://rausgegangen.de/events/z-0/", preis="20,00 bis 73,00 €")
+        update = _anreicherungs_update_bauen(alt, rg, rang_neu=5)
+        self.assertNotIn("quelle_name", update)
+        self.assertNotIn("preis", update)
 
 
 if __name__ == "__main__":

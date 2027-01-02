@@ -192,7 +192,25 @@ Live-DB am 02.01. lesend geprüft (anon): 24 Zeilen, 2 aus Rausgegangen, 22 aus 
     Listeneinträge ändert sich erst, wenn ein Lauf die Liste neu schreibt.
   - *Nur zusammen mit E5:* Mit Rang 2 nehmen die Fern-Beschreibungen (ab Tag 61) Eventim-Zeilen auf. Ohne Sperre von
     eventim.de würde jedes solche Stück wieder 32 s warten. Deshalb gehen E3 und E5 in Schritt 1 gemeinsam live.
+    *Nachtrag 02.01. (fork-scraper):* E5 steht als Commit `7e52075` auf `claude/fork-scraper-6874a2` und geht mit dessen
+    Beschreibungen-Schritt 3 live. Der streicht die Fern-Abfrage und das 60-Tage-Fenster; danach kommen Eventim-Zeilen
+    unabhängig vom Rang in die Suche, und E5 fängt sie ab. Der Rang spielt für die Beschreibungen dann keine Rolle
+    mehr. **E3 geht erst nach dem Push von Beschreibungen-Schritt 3 live** (Plan `docs/plan-beschreibungen-2027-01-01.md`, D11).
+  - *Wirkung auf der Website, beim Bauen gefunden:* `rangGespeichert` nutzen drei Stellen, die Rang 2 anders behandeln
+    als Rang 3.
+    - Eventseite (`web/app/event/[kategorie]/[slug]/page.tsx`): Der Haupt-Button einer Zeile mit Rang 2 läuft über
+      `partnerLink` (`web/lib/tickets.ts`). Für Eventim heißt das: Awin-Partnerlink mit Kennzeichnung, wenn
+      `PARTNERLINKS_AKTIV` und `AWIN_PUBLISHER_ID` gesetzt sind (eventim ist zugesagt). Ticket-Links der Häuser auf
+      eventim.de laufen heute schon so.
+    - `ticketZiel` (`web/lib/ticket-button.ts`): kein zweiter „Tickets“-Button, weil der Haupt-Button schon der
+      Ticketverkauf ist. Heute (Rang 3) entfällt er bei Atlantis auch, weil `ticket_url` gleich der Quelle ist.
+    - Ausblick (`web/lib/ausblick.ts`): Zeilen mit Rang ≤ 2 können aus dem Fernpool in den Ausblick, wenn der Ort eine
+      Ortsseite hat und das Event groß ist. Eventim-Zeilen werden damit ausblickfähig, wie Ticketmaster-Zeilen.
+    Das ist gewollt: Eventim-Zeilen verhalten sich wie Ticketmaster-Zeilen.
   - Vom Auftraggeber am 02.01. bestätigt (F3).
+  - *Schritt 1, gebaut am 02.01.:* `RANG_GESPEICHERT` in `pipeline/quellen_rang.py` und `web/lib/quellen-rang.ts`,
+    Prüfdaten `tests/fixtures/quellen_rang.json` (auch ein gemeinsamer Fall Eventim), Tests
+    `TicketverkaufOhneScraperTest` in `tests/test_quellen_rang.py`. Python-Tests und vitest grün.
 - **E4 – Text für die ganze Reihe, nur bei bestätigten Serien (Befund 2).**
   - *Warum die Regel aus Fassung 1 nicht trug:* Sie wollte Reihen mit mehreren Veranstalter-Seiten ausschließen und
     dafür die heutige Stückbildung (`_stueck_schluessel`, Titel, Ort und Seitenpfad) nutzen. Die sieht bei Atlantis 24
@@ -396,3 +414,30 @@ docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere
 - 02.01.2027: **Vom Auftraggeber freigegeben.** Ergänzung E2 auf seinen Wunsch: Rausgegangen-Termine der Serie lassen
   sich auf die Quelle der Serie umstellen. Das ist eine Erweiterung von Schritt 3; die Cursor-Prüfung von Schritt 3
   prüft sie mit. Atlantis: Die beiden Termine vom 14.01. werden per SQL auf Eventim und „ab 20,00 €“ umgestellt.
+- 02.01.2027: **Schritt 1:** E5 von fork-scraper eingetragen (`7e52075`, geht mit Beschreibungen-Schritt 3 live),
+  E3 auf `claude/fork-serien-4c87b8` gebaut. Dazu E3 um die Wirkung auf der Website ergänzt (Partnerlink,
+  Tickets-Button, Ausblick) und die Live-Reihenfolge nach Beschreibungen-Schritt 3. Prompt für die Cursor-Prüfung in
+  Abschnitt 12.
+
+## 12. Prompt für die Cursor-Prüfung von Schritt 1 (E3)
+
+```
+Prüfe Schritt 1 des Plans docs/plan-serien-rausgegangen-2027-01-02.md (E3: Rang 2 für Eventim, Reservix, ADticket) auf
+Branch claude/fork-serien-4c87b8, Diff gegen claude/setup-project-structure-5QNOf. Kein Code ändern, nichts in die
+Datenbank schreiben (Live-DB nur lesend mit dem Anon-Schlüssel).
+- Stimmen pipeline/quellen_rang.py, web/lib/quellen-rang.ts und tests/fixtures/quellen_rang.json überein? Tragen die Tests
+  (tests/test_quellen_rang.py TicketverkaufOhneScraperTest, web/tests/quellen-rang.test.ts)?
+- Folgen im Lauf: database/client.py _anreicherungs_update_bauen (Quellenwechsel nur bei strikt besserem Rang),
+  pipeline/deduplication.py (Vorrang, ist_sammelquelle, spannen_treffer/spielzeit_treffer), pipeline/dubletten_sql.py,
+  pipeline/quellen_kennzahlen.py, pipeline/categorizer.py. Ändert sich für die 24 Atlantis-Zeilen (quelle_name Eventim)
+  oder andere Bestandszeilen etwas Ungewolltes?
+- Beschreibungen: Auf diesem Branch nimmt die Fern-Abfrage in pipeline/beschreibung_quellen.py Rang ≤ 2. Auf
+  claude/fork-scraper-6874a2 (Beschreibungen Schritt 3) entfällt sie, und eventim.de steht in GESPERRT (Commit 7e52075).
+  Trägt die Regel im Plan „E3 erst nach dem Push von Beschreibungen-Schritt 3 live“? Welche Reihenfolge der Merges ist
+  sicher, und wo entstehen Konflikte?
+- Website: Eventseite (Haupt-Button über partnerLink bei Rang 2), web/lib/ticket-button.ts (ticketZiel),
+  web/lib/ausblick.ts (Rang ≤ 2 im Fernpool), Admin (web/lib/admin/events.ts). Stimmt die Beschreibung im Plan (E3,
+  „Wirkung auf der Website“)? Ist die Partner-Kennzeichnung auf der Eventseite auch beim Haupt-Button gegeben?
+- quellen.rang in bestehenden Listen (Spalte events.quellen) bleibt alt, bis ein Lauf sie neu schreibt: Folgen?
+Bericht nach docs/cursor-pruefung-serien-schritt1-2027-01-02.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
+```
