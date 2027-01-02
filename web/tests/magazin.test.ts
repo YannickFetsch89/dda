@@ -41,7 +41,9 @@ function ersatzClient() {
       }
       kette.range = (...args: unknown[]) => {
         eintrag.schritte.push(["range", args]);
-        return Promise.resolve({ data: zustand.fehler ? null : zustand.eventZeilen, error: zustand.fehler });
+        // Teil L der geteilten Pool-Abfrage (lt) liefert hier nichts, die Events kommen in Teil K (Plan A4 Stufe 2)
+        const laufend = eintrag.schritte.some(([n]) => n === "lt");
+        return Promise.resolve({ data: zustand.fehler ? null : laufend ? [] : zustand.eventZeilen, error: zustand.fehler });
       };
       kette.then = (ok: (x: unknown) => unknown) => ok({ data: zustand.fehler ? null : [], error: zustand.fehler });
       return kette;
@@ -360,9 +362,12 @@ describe("Auswahl", () => {
       { id: "b", titel: "Konzert", datum: "2026-12-04", uhrzeit: "21:00", ort: "zakk", kategorie: "musik" },
     ];
     const p = await magazinPoolLaden("2026-11-30", "2026-12-06");
-    const schritte = zustand.abfragen.find((a) => a.tabelle === "events")!.schritte;
-    expect(schritte).toContainEqual(["or", ["datum.gte.2026-11-30,datum_bis.gte.2026-11-30"]]);
-    expect(schritte).toContainEqual(["lte", ["datum", "2027-01-29"]]);
+    // geteilt (Plan Crawl-Geschwindigkeit A4 Stufe 2): Teil L laufend, dann Teil K kommend bis max(bis, von + 60)
+    const [laufend, kommend] = zustand.abfragen.filter((a) => a.tabelle === "events").map((a) => a.schritte);
+    expect(laufend).toContainEqual(["lt", ["datum", "2026-11-30"]]);
+    expect(laufend).toContainEqual(["gte", ["datum_bis", "2026-11-30"]]);
+    expect(kommend).toContainEqual(["gte", ["datum", "2026-11-30"]]);
+    expect(kommend).toContainEqual(["lte", ["datum", "2027-01-29"]]);
     expect(p.heute).toBe("2026-11-30");
     expect(p.alle).toHaveLength(2);
     expect(p.events).toHaveLength(1); // zwei Uhrzeiten desselben Tages gebündelt
@@ -721,6 +726,18 @@ describe("Magazin-Übersicht", () => {
     expect(titelgeschichte(liste, "2027-01-11")?.slug).toBe("launch");
     expect(titelgeschichte([woche], "2026-12-01")?.slug).toBe("woche");
     expect(titelgeschichte([], "2026-12-01")).toBeNull();
+  });
+
+  it("Titelgeschichte: Monats-Tipps zählen, abgelaufene Beiträge jeder Rubrik nicht (01.01.2027)", () => {
+    const januar = beitrag({ id: "j", slug: "januar", rubrik: "monats-tipps", gueltig_von: "2027-01-01", gueltig_bis: "2027-01-31", veroeffentlicht_am: "2027-01-01T14:00:00Z" });
+    const silvester = beitrag({ id: "x", slug: "silvester", rubrik: "nachtleben", gueltig_von: "2026-12-30", gueltig_bis: "2027-01-01", veroeffentlicht_am: "2026-12-15T08:00:00Z" });
+    const woche2 = beitrag({ id: "w2", slug: "woche2", rubrik: "wochenvorschau", gueltig_von: "2027-01-04", gueltig_bis: "2027-01-10", veroeffentlicht_am: "2027-01-04T07:00:00Z" });
+    expect(titelgeschichte([januar, silvester, launch], "2027-01-01")?.slug).toBe("januar");
+    // Silvester ist ab dem 2.1. abgelaufen und kommt auch ohne neueren Beitrag nicht zurück
+    expect(titelgeschichte([silvester, launch], "2027-01-02")?.slug).toBe("launch");
+    expect(titelgeschichte([silvester, launch], "2026-12-31")?.slug).toBe("silvester");
+    // Die Wochenvorschau bleibt Lückenfüller, auch wenn sie neuer ist
+    expect(titelgeschichte([woche2, januar], "2027-01-05")?.slug).toBe("januar");
   });
 
   it("Themenwelten zählen alle Rubriken, Filter nur vorhandene in fester Reihenfolge", () => {

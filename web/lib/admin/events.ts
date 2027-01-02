@@ -225,5 +225,5 @@ export function uhrzeitUebernehmen(
 }
 
 /** Filter der Event-Liste (4.4) */
-export const LISTEN_FILTER = ["abgelehnt", "abgesagt", "nicht_empfehlen", "ohne_bild", "ohne_stadtteil", "ohne_adresse", "ohne_ort_id", "redaktion"] as const;
+export const LISTEN_FILTER = ["abgelehnt", "abgesagt", "nicht_empfehlen", "ohne_bild", "ohne_beschreibung", "ohne_stadtteil", "ohne_adresse", "ohne_ort_id", "redaktion"] as const;
 export type ListenFilter = (typeof LISTEN_FILTER)[number];

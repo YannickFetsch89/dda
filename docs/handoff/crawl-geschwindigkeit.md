@@ -22,20 +22,34 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
 
 ## Offen (Stand 29.12.2026, nach Etappe A2)
 
-1. **Abnahme Gruppe 1, Admin-Teil** (Plan Abschnitt 7): Admin-Änderung an einem Event, Kategorie-Wechsel, Ablehnen und
-   Wiederherstellen, `zuordnung_loesen`, Magazin-Korrektur. Braucht den Auftraggeber.
+1. **Abnahme Gruppe 1, Admin-Teil** (Plan Abschnitt 7): am 01.01.2027 bestanden (Bearbeiten, Kategorie-Wechsel,
+   Ablehnen/Wiederherstellen, `zuordnung_loesen`; Historie). Offen nur die Magazin-Probe: bei der nächsten echten
+   Korrektur eines veröffentlichten Beitrags eine andere Event-Seite auf `HIT`/`STALE` und den Verweis prüfen.
 2. **Neustart ohne Deploy** (LV8): vorher eine Seite `HIT`, nach „Website wird gestartet“ erneut abrufen; Website-Log
    auf „`.rsc` … nicht geschrieben“ und „Seiten-Speicher: … übernommen“ (LV6) prüfen.
-3. **Aufräumen beobachten** (Etappe A2): erster Lauf am 29.12. ≈ 13:24 im Log (0 gelöscht, 37 bleiben). Die
+3. **Aufräumen beobachten** (Etappe A2): läuft 15 min nach jedem Start (Diagnose 01.01.: 0 gelöscht, 49 bleiben); gelöscht
+   hat es wegen der häufigen Deploys noch nie. Erster Lauf am 29.12. ≈ 13:24 im Log (0 gelöscht, 37 bleiben). Die
    Diagnose (`diagnose.yml`) zeigt die letzten zehn „Seiten-Speicher“-Zeilen. Nach einer Woche ohne Deploy Größe des
    aktiven Ordners im Deploy-Log ansehen (Ziel unter 2 GB).
 3a. **Pool-Zeitüberschreitungen der Datenbank** (29.12.): gelegentlich „statement timeout“ beim Laden des Event-Pools
    (1.708 Zeilen im ganzen Log, drei Lade-Warnungen zwischen 13:09 und 14:05). E16 fängt es ab. Untersucht 29.12.: erste
    Pool-Abfrage nach einer Pause ≈ 2 s (Zeitgrenze `anon` 3 s), warm 0,2–0,3 s; Last von außen reißt die Grenze.
-   Vorschlag in der Plan-Historie (zweiter Versuch, Uhrzeit in Warnzeilen, Diagnose je Start); Entscheidung offen.
+   **Etappe A3 live seit 29.12. 20:31** (Plan Abschnitt 10, Cursor „pushfähig: ja“): höchstens ein zweiter Versuch je
+   Pool-Abfrage nach 1 s (Schalter `POOL_ZWEITER_VERSUCH` in `web/lib/daten.ts`), Uhrzeit und Lader-Name in den
+   Pool-Zeilen, Diagnose zählt je Start. Offen: nach einigen Tagen Diagnose lesen (Abnahme A3); Supabase-CLI-Token
+   (Q-A3-2) – dann `inspect db outliers` für die langsamste Abfrage.
+   **Ursache gefunden (01.01.2027, Plan Abschnitt 11/12):** Das ODER „datum ≥ heute oder datum_bis ≥ heute“ lässt dem
+   Datumsindex keine untere Grenze – jede Pool-Seite liest die ganze Vergangenheit (live im generischen Plan 10.466
+   Zeilen für 1.000). **A4 Stufe 1:** Index `events_datum_bis_idx` am 01.01. angelegt (bleibt, Teil L braucht ihn), allein
+   nicht wirksam. **A4 Stufe 2 live seit 01.01.2027 15:07:** Pool und `kommendeJeOrt` geteilt in laufend (L) und kommend (K),
+   Schalter `POOL_GETEILT` in `web/lib/daten.ts`; Prüfskript `database/pool_teilung_pruefung_2027-01-01.sql` bestanden,
+   live dieselbe Liste, ≈ 55 ms je Seite statt bis 1,1 s (Cursor-Code-Prüfung „pushfähig: ja“, Deploy 53149355229
+   ohne Fehler). Rückweg: Schalter aus + Deploy. Offen: Messung kalt nach ≥ 20 min Pause, Diagnose nach einigen Tagen
+   (Zeitüberschreitungen je Start gegen 39 am 29.12.), danach Abnahme; Vorschlag A5 (Listen-/Kategorieseiten werfen
+   statt Beispieldaten) und `quelle_name`-Index für den Scraper weiter offen.
    Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
-4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
-   nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.
+4. **Seltener Abruf** (LV1): entschieden 01.01.2027 – 150 ms gelten als Serverzeit auf bestehender Verbindung; damit
+   erfüllt (Server ≈ 20–260 ms, Median ≈ 100 ms). Kein weiterer Bau.
 5. **Search Console:** URL-Prüfung „Live-Test“ einer Guide-Seite (Karte gesperrt, Seite trotzdem vollständig).
 6. **Platz auf dem Server:** freien Platz nur in der Timme-Oberfläche (laut Auftraggeber ≈ 20 GB am 29.12.); `df` und
    `stat -f` liefern auf dem Server nichts. Aufräumen ist seit Etappe A2 live.
@@ -48,5 +62,5 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
 
 ## Termine aus der Sitemap-Arbeit
 
-- ab 27.12.2026: bei zwei Wochen ohne Befund `web/lib/sitemap-alt.ts` und Schalter `SITEMAP_AUFGETEILT` entfernen.
+- Alter Sitemap-Code und Schalter `SITEMAP_AUFGETEILT` am 01.01.2027 entfernt (Plan Sitemap Historie, Cursor Anhang G).
 - 10.01.2027: Indexierung je Teil-Sitemap in der Search Console notieren, `EVENTS_NAH_TAGE` (60) prüfen.

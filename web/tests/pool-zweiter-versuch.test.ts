@@ -35,25 +35,34 @@ function zeilen(ab: number, anzahl: number) {
 
 /**
  * Supabase-Abfragekette mit festgelegter Antwortfolge: jeder Aufruf von `range` liefert die nächste Antwort.
- * `abrufe` hält je Abruf die Seite (Start der Range) und die Spalten fest.
+ * `abrufe` hält je Abruf die Seite (Start der Range), die Spalten und den Teil fest (Plan A4 Stufe 2: L = laufend
+ * über `lt`, K = kommend, F = Fernpool über `not`, alle = ODER).
  */
 function client(antworten: Antwort[]) {
-  const abrufe: { von: number; spalten: string }[] = [];
+  const abrufe: { von: number; spalten: string; teil: string }[] = [];
   let spalten = "";
+  let teil = "K";
   const kette: Record<string, unknown> = {};
-  for (const m of ["eq", "or", "gte", "not", "lte", "lt", "order"]) kette[m] = () => kette;
+  for (const m of ["eq", "gte", "lte", "order"]) kette[m] = () => kette;
+  kette.lt = () => ((teil = "L"), kette);
+  kette.not = () => ((teil = "F"), kette);
+  kette.or = () => ((teil = "alle"), kette);
   kette.select = (s: string) => {
     spalten = s;
+    teil = "K";
     return kette;
   };
   kette.range = async (von: number) => {
-    abrufe.push({ von, spalten });
+    abrufe.push({ von, spalten, teil });
     const a = antworten.shift();
     if (!a) throw new Error("Test: keine Antwort mehr vorgesehen");
     return a;
   };
   return { client: { from: () => kette }, abrufe };
 }
+
+/** Leere erste Seite von Teil L (keine laufenden Events), davor bei jedem Event-/Magazin-Pool. */
+const L_LEER: Antwort = { data: [], error: null };
 
 /** Lader starten, die Pause der gefälschten Uhr ablaufen lassen, Ergebnis oder Fehler zurückgeben. */
 async function mitUhr<T>(lauf: () => Promise<T>): Promise<T> {
@@ -101,14 +110,14 @@ describe("Erkennung und Uhrzeit", () => {
 });
 
 describe("Event-Pool: zweiter Versuch", () => {
-  it("Zeitüberschreitung auf Seite 1 → zweiter Versuch → Pool aus Supabase, normaler Takt", async () => {
-    const c = client([{ data: null, error: ZEITGRENZE }, { data: zeilen(0, 5), error: null }]);
+  it("Zeitüberschreitung auf Seite 1 (Teil L) → zweiter Versuch → Pool aus Supabase, normaler Takt", async () => {
+    const c = client([{ data: null, error: ZEITGRENZE }, L_LEER, { data: zeilen(0, 5), error: null }]);
     zustand.client = c.client;
     const pool = await mitUhr(() => eventPoolLaden());
     expect(pool.quelle).toBe("supabase");
     expect(pool.fehler).toBeNull();
     expect(pool.alle).toHaveLength(5);
-    expect(c.abrufe.map((a) => a.von)).toEqual([0, 0]);
+    expect(c.abrufe.map((a) => `${a.teil}${a.von}`)).toEqual(["L0", "L0", "K0"]);
     expect(cacheLife).toHaveBeenLastCalledWith(NORMAL);
     expect(warnzeilen()).toEqual([
       "2026-12-29 14:24:05 Event-Pool: Zeitüberschreitung bei Seite 1, zweiter Versuch",
@@ -117,11 +126,11 @@ describe("Event-Pool: zweiter Versuch", () => {
   });
 
   it("Erkennung allein über code 57014 (Meldung ohne „statement timeout“)", async () => {
-    const c = client([{ data: null, error: { code: "57014", message: "canceling statement" } }, { data: [], error: null }]);
+    const c = client([{ data: null, error: { code: "57014", message: "canceling statement" } }, L_LEER, { data: [], error: null }]);
     zustand.client = c.client;
     const pool = await mitUhr(() => eventPoolLaden());
     expect(pool.quelle).toBe("supabase");
-    expect(c.abrufe).toHaveLength(2);
+    expect(c.abrufe).toHaveLength(3);
   });
 
   it("zweimal Zeitüberschreitung → Beispieldaten mit kurzem Takt wie heute (E16), Warnzeile mit Uhrzeit", async () => {
@@ -135,8 +144,9 @@ describe("Event-Pool: zweiter Versuch", () => {
     expect(warnzeilen().at(-1)).toMatch(/^2026-12-29 14:24:06 Events konnten nicht geladen werden, nutze Beispieldaten: /);
   });
 
-  it("Zeitüberschreitung auf Seite 2 → nur Seite 2 wiederholt, Pool vollständig ohne doppelte IDs", async () => {
+  it("Zeitüberschreitung auf der zweiten K-Seite → nur diese wiederholt, Pool vollständig ohne doppelte IDs", async () => {
     const c = client([
+      L_LEER,
       { data: zeilen(0, 1000), error: null },
       { data: null, error: ZEITGRENZE },
       { data: zeilen(1000, 1000), error: null },
@@ -145,15 +155,17 @@ describe("Event-Pool: zweiter Versuch", () => {
     zustand.client = c.client;
     const pool = await mitUhr(() => eventPoolLaden());
     expect(pool.quelle).toBe("supabase");
-    expect(c.abrufe.map((a) => a.von)).toEqual([0, 1000, 1000, 2000]);
+    expect(c.abrufe.map((a) => `${a.teil}${a.von}`)).toEqual(["L0", "K0", "K1000", "K1000", "K2000"]);
     expect(pool.alle).toHaveLength(2019);
     expect(new Set(pool.alle.map((e) => e.id)).size).toBe(2019);
-    expect(warnzeilen()[0]).toContain("Zeitüberschreitung bei Seite 2, zweiter Versuch");
+    // Seitennummer zählt über beide Teile: L = Seite 1, K = Seiten 2–4
+    expect(warnzeilen()[0]).toContain("Zeitüberschreitung bei Seite 3, zweiter Versuch");
   });
 
-  it("höchstens ein zweiter Versuch je Pool-Abfrage: zweite Zeitüberschreitung auf Seite 3 → Beispieldaten", async () => {
+  it("höchstens ein zweiter Versuch je Pool-Abfrage, auch über beide Teile: zweite Zeitüberschreitung in K → Beispieldaten", async () => {
     const c = client([
       { data: null, error: ZEITGRENZE },
+      L_LEER,
       { data: zeilen(0, 1000), error: null },
       { data: zeilen(1000, 1000), error: null },
       { data: null, error: ZEITGRENZE },
@@ -161,7 +173,7 @@ describe("Event-Pool: zweiter Versuch", () => {
     zustand.client = c.client;
     const pool = await mitUhr(() => eventPoolLaden());
     expect(pool.quelle).toBe("beispiel");
-    expect(c.abrufe.map((a) => a.von)).toEqual([0, 0, 1000, 2000]);
+    expect(c.abrufe.map((a) => `${a.teil}${a.von}`)).toEqual(["L0", "L0", "K0", "K1000", "K2000"]);
     expect(cacheLife).toHaveBeenLastCalledWith(POOL_FEHLER_TAKT);
   });
 
@@ -174,28 +186,31 @@ describe("Event-Pool: zweiter Versuch", () => {
     expect(warnzeilen().some((z) => z.includes("zweiter Versuch"))).toBe(false);
   });
 
-  it("fehlende Spalte → Rückfallregel wie heute, kein zweiter Versuch", async () => {
+  it("fehlende Spalte → Rückfallregel wie heute, kein zweiter Versuch, Spaltenwahl gilt auch für Teil K", async () => {
     const c = client([
       { data: null, error: { code: "42703", message: "column events.ganztaegig does not exist" } },
+      L_LEER,
       { data: zeilen(0, 3), error: null },
     ]);
     zustand.client = c.client;
     const pool = await mitUhr(() => eventPoolLaden());
     expect(pool.quelle).toBe("supabase");
     expect(pool.alle).toHaveLength(3);
-    expect(c.abrufe).toHaveLength(2);
+    expect(c.abrufe.map((a) => `${a.teil}${a.von}`)).toEqual(["L0", "L0", "K0"]);
     expect(c.abrufe[1].spalten).not.toContain("ganztaegig");
+    expect(c.abrufe[2].spalten).toBe(c.abrufe[1].spalten);
     expect(warnzeilen().some((z) => z.includes("zweiter Versuch"))).toBe(false);
   });
 });
 
 describe("Fernpool und Magazin-Pool", () => {
-  it("Fernpool: zweiter Versuch mit eigenem Namen", async () => {
+  it("Fernpool: zweiter Versuch mit eigenem Namen, ungeteilt", async () => {
     const c = client([{ data: null, error: ZEITGRENZE }, { data: zeilen(0, 2), error: null }]);
     zustand.client = c.client;
     const pool = await mitUhr(() => fernPoolLaden());
     expect(pool.fehler).toBeNull();
     expect(pool.alle).toHaveLength(2);
+    expect(c.abrufe.map((a) => a.teil)).toEqual(["F", "F"]);
     expect(warnzeilen()[0]).toBe("2026-12-29 14:24:05 Fernpool: Zeitüberschreitung bei Seite 1, zweiter Versuch");
   });
 
@@ -208,7 +223,7 @@ describe("Fernpool und Magazin-Pool", () => {
   });
 
   it("Magazin-Pool: zweiter Versuch erfolgreich", async () => {
-    const c = client([{ data: null, error: ZEITGRENZE }, { data: zeilen(0, 4), error: null }]);
+    const c = client([{ data: null, error: ZEITGRENZE }, L_LEER, { data: zeilen(0, 4), error: null }]);
     zustand.client = c.client;
     const pool = await mitUhr(() => magazinPoolLaden("2099-01-01", "2099-01-07"));
     expect(pool.alle).toHaveLength(4);

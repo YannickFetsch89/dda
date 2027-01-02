@@ -30,7 +30,7 @@ const NORMAL_FERN = { stale: 300, revalidate: 900, expire: 3600 };
 /** Supabase-Abfragekette: jede Methode gibt die Kette zurück, `range` liefert die Antwort. */
 function client(antwort: { data: unknown; error: unknown }) {
   const kette: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "or", "gte", "not", "lte", "order"]) kette[m] = () => kette;
+  for (const m of ["select", "eq", "or", "gte", "not", "lte", "lt", "order"]) kette[m] = () => kette;
   kette.range = async () => antwort;
   return { from: () => kette };
 }

@@ -143,6 +143,20 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
    eine Zeile ab 30.11., 301 der Kopien, Wein am Rhein unberührt). **Nach dem Lauf 25.12.:** FFT > 0, „Seiten warten“
    ≤ 50, keine neue Apollo-Spielzeit-Zeile, keine Tonhalle-Zeile mit datum_bis. Danach Schritte 5 (Ortsname im
    Titelvergleich), 6 (Apollo-Vorstellungen), 7 (Titanic), 8 (Q1 Schritt 0).
+   **01.01.2027 /entdecken sortiert nach Datum** (Auftraggeber, vorher fest „Beliebt“): `nachZeitAb` in
+   `web/lib/ableitungen.ts` (laufende ab Zeitraumbeginn, Dauerangebote am Ende), Cursor „pushfähig: ja“, live abe5fc7
+   (Deploy 53138602176), live geprüft. Nebenbefund: Dublette „Flingern kulinarisch – Die Food Tour“
+   (VisitDüsseldorf) / „XFood Tour – Flingern kulinarisch | Adventure World Tours“ (PRINZ), täglich 15:00 – Ursache
+   „Food“ ≠ „XFood“. Fix gebaut, nicht live: `deduplication._wort_enthalten` (Wort als Ende eines Kompositums, ≥ 4
+   Zeichen, nur in `_titel_ohne_ort_passt`); im Bestand (5.108 Events ab 01.01.) nur diese 5 Paare neu (02.–06.01.).
+   SQL `database/dubletten_flingern_2027-01-01.sql` (Generator `pipeline.dubletten_sql`, PRINZ-Zeilen → 301 auf Visit)
+   am 01.01. ausgeführt, 301 live geprüft, im Bestand keine sichtbare PRINZ-Zeile mehr. Cursor
+   (`docs/cursor-pruefung-dubletten-kompositum-2027-01-01.md`) „pushfähig: nein“ wegen Reihenfolge bei gleich vielen
+   Kernwörtern → behoben (beide Richtungen, Test), Docstring angepasst; Nachprüfung „pushfähig: ja“, live 01.01. (Deploy 53148747772).
+- **01.01.2027: Plan Beschreibungen** (`docs/plan-beschreibungen-2027-01-01.md`, Entwurf, wartet auf Freigabe): 41 %
+  der sichtbaren Termine ohne Text; Ursachen U1–U7 (duesseldorf.de fälschlich gesperrt, Namenslisten als Übernahme,
+  Vorjahrestexte, Sammelseiten, nie wiederholte Suche, 60-Tage-Fenster, Reihen nur je Quelle), dazu Fettschrift.
+  F1 a, F2 ja, F3 ja entschieden; Cursor „freigabefähig: nein“ (8 Befunde) → Fassung 2; Nachprüfung „nein“ (Befunde 9–13) → Fassung 3; zweite Nachprüfung „nein“ (Befunde 14–17) → Fassung 4, dritte Nachprüfung „freigabefähig: ja“; Plan freigegeben 01.01.; Schritt 0 gebaut (SQL database/beschreibung_zahlen_2027-01-01.sql, Kachel, Filter ohne_beschreibung), Cursor „pushfähig: ja“, SQL ausgeführt (3 × ok); Live-Push offen. Ergänzung: Cockpit-Kachel „Events ohne Beschreibung“ (E10, Schritt 0).
    **01.01.2027 Dauerangebote Schritte 1–3 live** (Plan `docs/plan-dauerangebote-2027-01-01.md`, aa28357, Cursor
    „pushfähig: ja“): Rausgegangen „00:00“ = keine Uhrzeit (außer Musik/Nightlife), jederzeit machbare Touren als eine
    Dauerzeile („jederzeit“, Ende offen, +14 Tage je Sichtung; `pipeline/dauerangebote.py`, `database/client._dauerangebot_speichern`),

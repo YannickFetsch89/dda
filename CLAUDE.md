@@ -325,17 +325,24 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
 - **13.12.: Sitemap aufgeteilt** (Plan `docs/plan-sitemap-indexierung-2026-12-11.md`, Schalter `SITEMAP_AUFGETEILT`
   an): `/sitemap.xml` ist ein Index auf zehn Teil-Sitemaps `/sitemaps/<gruppe>.xml`, 3.350 statt 6.954 Adressen (Events
   nur Tag 0–60 mit Serienregel, Ausblick eigene Gruppe); `/ausblick` rendert die Liste nur einmal (Filter im Browser).
-  Rückweg: Schalter aus + Deploy.
+  Schalter und alte Sitemap am 01.01.2027 entfernt.
 - **23.12.: Crawl-Geschwindigkeit Etappe A live** (Plan `docs/plan-crawl-geschwindigkeit-2026-12-21.md`, Handoff
   `docs/handoff/crawl-geschwindigkeit.md`, Cursor-Nachprüfung 3 „pushfähig: ja“): Event-Seiten werden gespeichert (erster
   Abruf ≈ 0,4–0,6 s, danach 20–90 ms von außen); eigener Seiten-Speicher `web/cache-speicher.cjs`; Admin verwirft nur
   betroffene Seiten; Pool nach Lesefehler nur ≈ 1 min (vorher 10 min „Event nicht gefunden“ nach Deploys);
   Beispieldaten-Hinweis entfernt. Kein Schalter, Rückweg = Commit zurücknehmen + Deploy. Cursor-Live-Prüfung 29.12. „verlässlich: ja“.
+  **29.12.: Etappe A3 live** (Plan Abschnitt 10, Cursor „pushfähig: ja“): Pool-Abfrage wiederholt bei Zeitüberschreitung
+  der Datenbank (anon 3 s) einmal nach 1 s (Schalter `POOL_ZWEITER_VERSUCH`), Uhrzeit in den Pool-Zeilen, Diagnose zählt
+  je Start. Anlass: Beispieldaten/500 und ein abgebrochener Build durch „statement timeout“. Abnahme in einigen Tagen.
   **29.12.: Etappe A2 live** (Plan Abschnitt 9, Cursor-Nachprüfung „pushfähig: ja“): Seiten-Speicher räumt sich alle
   6 h selbst auf (noindex, 7 Tage nicht erneuert, abgelaufen; Schalter `AUFRAEUMEN_AKTIV` in `web/cache-speicher.cjs`),
   der Deploy leert den inaktiven Ordner. Anlass: Ordner war in 6 Tagen auf 3,5 GB gewachsen.
-  Offen: Admin-Teil der Abnahme, Neustart-Probe, erster Aufräumlauf im Website-Log, seltener Abruf (Server ≈ 100 ms
-  Median, Entscheidung zum Ziel 150 ms offen), Etappen B und C (Handoff).
+  **01.01.2027: Etappe A4 live** (Plan Abschnitte 11/12): Ursache der Pool-Zeitüberschreitungen war das ODER
+  „datum ≥ heute oder datum_bis ≥ heute“ – jede Seite las die ganze Vergangenheit. Index `events_datum_bis_idx`
+  (SQL ausgeführt) und Pool/`kommendeJeOrt` geteilt in laufend + kommend (Schalter `POOL_GETEILT` in `web/lib/daten.ts`,
+  Cursor „pushfähig: ja“): ≈ 55 ms je Seite statt bis 1,1 s. Abnahme nach einigen Tagen Diagnose.
+  01.01.: Admin-Teil der Abnahme bestanden (Magazin-Probe bei der nächsten echten Korrektur), Aufräumen läuft, Ziel
+  150 ms gilt als Serverzeit (erfüllt). Offen: Neustart-Probe (beim nächsten Neustart ohne Deploy), Etappen B und C.
 - **19.12.: Highlights im Ausblick live, Schalter `HIGHLIGHTS_AKTIV` an** (Plan `docs/plan-ausblick-highlights-2026-12-18.md`,
   Handoff `docs/handoff/ausblick-highlights.md`, Cursor `docs/cursor-pruefung-ausblick-highlights-2026-12-19.md`
   „pushfähig: ja“): SQL, Nachlauf Bekanntheit, Frankreichfest-SQL erledigt, Sätze der Datenschutzerklärung vom Anwalt
@@ -374,8 +381,9 @@ Verbindlich ist `docs/plan-social-2026-11-25.md`. Kurz:
   28.11.2027 erneuern (Befehl im Kopf von `database/waechter_anstoss_2026-12-11.sql`); Node 22 im Home des Servers
   (`deploy.yml`, `NODE_VERSION` + `NODE_SHA256`): vierteljährlich auf Sicherheitsversionen prüfen, Supportende Node 22
   am 30.04.2027 → Umstieg auf Node 24 im März 2027 planen; Weihnachtsmärkte – Schalter `WEIHNACHTSMAERKTE_VERLINKT` Anfang Januar aus (`web/lib/schalter.ts`);
-  Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später; Sitemap: ab 27.12.2026 bei zwei Wochen ohne Befund
-  alten Code (`web/lib/sitemap-alt.ts`) und Schalter `SITEMAP_AUFGETEILT` entfernen, am 10.01.2027 Indexierung je
+  Magazin – Silvester-Beitrag Anfang Januar 2027 auf feste Adresse `silvester-in-duesseldorf` umstellen (Plan Redaktion Anhang I);
+  Spielplatz-Guide Schritt 10 (Suchanfragen auswerten) später; Sitemap: alter Code und Schalter `SITEMAP_AUFGETEILT`
+  am 01.01.2027 entfernt (`/sitemap.xml` ist nur noch der Index), am 10.01.2027 Indexierung je
   Teil-Sitemap in der Search Console notieren und `EVENTS_NAH_TAGE` (60) prüfen (Plan Schritt 7, Abschnitt 8).
 - **Bewusst nicht gemacht:** Toubiz-Abgleich der Weihnachtsmärkte (eigene, geprüfte Daten gehen vor);
   Spielplatz-Typ-Illustrationen (dauerhaft verworfen).
