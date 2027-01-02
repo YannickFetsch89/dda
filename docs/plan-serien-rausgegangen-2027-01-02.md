@@ -94,8 +94,8 @@ Zeilen später über E4 oder von Hand im Admin.
 
 ## 5. Fragen an den Auftraggeber
 
-- **F0 – Sofortmaßnahme:** Soll DDD Main vor dem Lauf am 03.01. `beschreibung_gesucht_am` für die 22 Eventim-Zeilen
-  setzen? Empfehlung: ja.
+- **F0 – Sofortmaßnahme: erledigt am 02.01.2027.** DDD Main hat `beschreibung_gesucht_am` für die 22 Eventim-Zeilen
+  gesetzt; lesend geprüft: 22 von 22 gesetzt, die 2 Rausgegangen-Zeilen unverändert. Text später über E4.
 - **F1 – Eventim-Partnerprogramm:** Soll ich später prüfen, ob es einen offiziellen Feed gibt, der ohne Scraping
   auskommt, und was die Anmeldung verlangt? Empfehlung: ja, als eigener Plan nach diesem.
 - **F2 – Reihenfolge:** Empfehlung: E5 + E3 zuerst (klein, zusammen mit Beschreibungen Schritt 1 live), dann E1, dann E2,
@@ -140,3 +140,4 @@ am Ende „freigabefähig: ja/nein“.
 ## Historie
 
 - 02.01.2027: Entwurf nach Meldung des Auftraggebers über DDD Main (Fall Atlantis).
+- 02.01.2027: F0 erledigt (DDD Main, lesend geprüft).

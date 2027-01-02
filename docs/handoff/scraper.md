@@ -18,8 +18,8 @@ mit eigenem Zeitfenster je Quelle (60/120/365 Tage), Ticket- und Partnerlinks. P
 - **02.01.2027: Serien aus Rausgegangen** (Fall Atlantis, 14.–31.01., nur 2 von 24 Vorstellungen gefunden): DDD Main hat
   die 22 fehlenden Vorstellungen von Hand als „Eventim“ angelegt. Der Entwurf `docs/plan-serien-rausgegangen-2027-01-02.md`
   (Erkennung, „Weitere Termine anlegen“ im Admin, Rang 2 für Ticketverkäufe, Text für die ganze Reihe, eventim.de
-  gesperrt) wartet auf Freigabe und Cursor. Offen ist die Sofortmaßnahme F0: `beschreibung_gesucht_am` für die 22
-  Zeilen, sonst kostet jeder Lauf ≈ 12 min Zeitüberschreitungen bei eventim.de.
+  gesperrt) wartet auf Freigabe und Cursor. Sofortmaßnahme F0 erledigt: `beschreibung_gesucht_am` für die 22
+  Zeilen gesetzt (DDD Main, lesend geprüft), der Lauf am 03.01. überspringt sie.
 - Plan-Schritte R1, R2, Z1, T1, V0, V1, P1, N1, W1, W2, P2 (Schalter aus), V2 (Welle B) und Welle C live.
 - Laufzeit zuletzt 171–179 min, am 09.12. 185 min (Grenze 240) – beobachten. Alle Läufe der letzten 14 Tage erfolgreich.
 - Warnungen der Läufe 30.11. und 06.12. bearbeitet (`06414cc`, `2b7c195`); Lauf 09.12.: Sport im Park (Winterpause,
