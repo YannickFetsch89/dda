@@ -139,7 +139,11 @@ const DAUERHAFT = [
 
 describe("/sitemap.xml: Index (E1, E2)", () => {
   it("nennt alle zehn Teil-Sitemaps", async () => {
-    const xml = await (await hauptAbruf()).text();
+    const r = await hauptAbruf();
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toBe("application/xml; charset=utf-8");
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=600");
+    const xml = await r.text();
     expect(xml).toContain("<sitemapindex");
     expect(locs(xml)).toEqual(GRUPPEN.map((g) => `https://diesdas.events/sitemaps/${g}.xml`));
   });
@@ -168,6 +172,12 @@ describe("/sitemap.xml: Index (E1, E2)", () => {
     expect(events).not.toContain("https://diesdas.events/event/musik/konzert-2027-03-14");
     expect(ausblick).toEqual(["https://diesdas.events/event/musik/gross-2026-11-25", "https://diesdas.events/event/musik/gross-2027-04-01"]);
     expect(events.some((u) => u.includes("gross-"))).toBe(false);
+    // abgelaufene Events stehen in keiner Teil-Sitemap (Cursor G1)
+    expect([...events, ...ausblick].some((u) => u.includes("vorbei-2026-10-01"))).toBe(false);
+    // Teil-Sitemaps antworten wie der Index mit XML und 10 Minuten Cache (E11, Cursor G2)
+    const t = await teilAbruf("events.xml");
+    expect(t.headers.get("Content-Type")).toBe("application/xml; charset=utf-8");
+    expect(t.headers.get("Cache-Control")).toBe("public, max-age=600");
   });
 
   it("ohne changefreq/priority; lastmod aus inhalt_geaendert_am, bei Orten nie aus aktualisiert_am", async () => {

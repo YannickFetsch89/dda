@@ -4,7 +4,7 @@
 „umsetzungsreif: ja“ (`docs/cursor-pruefung-sitemap-plan-2026-12-11.md`, Befunde eingearbeitet, Anhang B) – wartet auf
 Schritte 1–6a gebaut (12.12.2026, Branch, nicht gepusht), Cursor-Prüfung des Codes eingearbeitet, Nachprüfung 13.12.: „deployreif: ja“ –
 **live, Schalter an seit 13.12.2026** (Schritt 7 Punkt 1–4 erledigt) – offen: Search Console (Abschnitt 8,
-Auftraggeber), Aufräumen gebaut 01.01.2027 (Cursor-Prüfung und Push offen), Kontrolle am 10.01.2027 ·
+Auftraggeber), Aufräumen gebaut 01.01.2027, Cursor „pushfähig: ja“ 02.01.2027 (Push offen), Kontrolle am 10.01.2027 ·
 Sitzung „Sitemap-Indexierung“, Branch `claude/sitemap-indexierung-5db25a`
 
 ## 1. Anlass
@@ -483,7 +483,8 @@ Tests: Seite rendert jede Karte genau einmal; Filter-Komponente (Logik rein, ohn
    („Nach dem Umlegen des Schalters“).
 6. Termine in CLAUDE.md „Aktueller Stand“ eintragen: Aufräumen nach 2 Wochen ohne Befund (alter Sitemap-Code und
    Schalter raus), Kontrolle `EVENTS_NAH_TAGE` und Search-Console-Zahlen nach 4 Wochen (E3).
-Rückweg in jeder Phase: Schalter aus + Deploy (Sitemap), Commit von 6a zurücknehmen (`/ausblick`), `DROP TRIGGER` (E8).
+Rückweg in jeder Phase: Schalter aus + Deploy (Sitemap; seit dem Entfernen des Schalters am 01.01.2027: Commit
+zurücknehmen + Deploy), Commit von 6a zurücknehmen (`/ausblick`), `DROP TRIGGER` (E8).
 
 ## 7. Abnahme
 
@@ -676,6 +677,11 @@ Alle Fragen sind beantwortet (12.12.2026):
   sauber, eslint ohne Befund, Build mit Live-Daten 205 Seiten. Lokal gestartet: Index und alle zehn Teil-Sitemaps mit
   genau denselben Adresszahlen wie live (10 / 22 / 14 / 22 / 742 / 18 / 239 / 23 / 307 / 1.441 / 678). Rückweg ab jetzt:
   Commit zurücknehmen + Deploy. Code-Prüfung Cursor Anhang G.
+- 02.01.2027: Cursor-Prüfung des Aufräumens (`docs/cursor-pruefung-sitemap-aufraeumen-2027-01-01.md`) „pushfähig: ja“,
+  drei niedrige Befunde eingearbeitet: G1 und G2 – der Routen-Test prüft wieder, dass das abgelaufene Event in keiner
+  Teil-Sitemap steht, und die Kopfzeilen der 200-Antworten (`Content-Type`, `Cache-Control`) an Index und Teil-Sitemap;
+  G3 – der Rückweg am Ende von Schritt 7 nennt jetzt zusätzlich „Commit zurücknehmen + Deploy“ (E10 bleibt als damalige
+  Entscheidung stehen).
 ---
 
 ## Anhang A – Prüfauftrag für Cursor (Plan)
