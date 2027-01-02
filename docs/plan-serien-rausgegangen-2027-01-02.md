@@ -413,7 +413,9 @@ docs/cursor-pruefung-plan-serien-rausgegangen-2027-01-02.md, Befunde mit Schwere
   Family-&-Friends-Angebot beschrieb den heutigen Bestand statt den 22.12.; in 4.E1 korrigiert.
 - 02.01.2027: **Vom Auftraggeber freigegeben.** Ergänzung E2 auf seinen Wunsch: Rausgegangen-Termine der Serie lassen
   sich auf die Quelle der Serie umstellen. Das ist eine Erweiterung von Schritt 3; die Cursor-Prüfung von Schritt 3
-  prüft sie mit. Atlantis: Die beiden Termine vom 14.01. werden per SQL auf Eventim und „ab 20,00 €“ umgestellt.
+  prüft sie mit. Atlantis: Die beiden Termine vom 14.01. werden per SQL auf Eventim umgestellt
+  (`database/atlantis_eventim_14-01_2027-01-02.sql`). Preise nach Rückfrage wie Eventim: 16:00 „ab 29,37 €“, 19:30
+  „ab 41,45 €“. Zuerst war „ab 20,00 €“ gewünscht; die Zahl stammt aber aus der Rausgegangen-Kachel.
 - 02.01.2027: **Schritt 1:** E5 von fork-scraper eingetragen (`7e52075`, geht mit Beschreibungen-Schritt 3 live),
   E3 auf `claude/fork-serien-4c87b8` gebaut. Dazu E3 um die Wirkung auf der Website ergänzt (Partnerlink,
   Tickets-Button, Ausblick) und die Live-Reihenfolge nach Beschreibungen-Schritt 3. Prompt für die Cursor-Prüfung in
