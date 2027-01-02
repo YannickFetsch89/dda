@@ -1,6 +1,6 @@
 # Cursor: Nachprüfung Weihnachtsmärkte (WM-1–WM-4) und Prüfung Foto-Regel F7 – Prompt
 
-Branch `claude/fork-orte-guide-935048`, Stand nach Commit 5fb89d19. Bitte zwei Nachträge mit je einem Urteil
+Branch `claude/fork-orte-guide-935048`, Commit d3e4974d (gegenüber 5fb89d19). Bitte zwei Nachträge mit je einem Urteil
 „pushfähig: ja/nein“ schreiben:
 1. an `docs/cursor-pruefung-weihnachtsmaerkte-saisonende-2027-01-02.md`,
 2. als neuer Bericht `docs/cursor-pruefung-fingerabdruck-f7-2027-01-02.md`.
