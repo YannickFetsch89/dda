@@ -162,3 +162,46 @@ F2 verlangt im Vorjahrestext gerade Zielgruppe und Charakter, keine Zeiten. Eine
 - Zeitlose Texte: die Beispiele in `test_keine_falschen_treffer` und `test_zeitlose_beschreibung` bleiben frei, darunter Weihnachtsmarkt, Osterausstellung, Karnevalssitzung und Winterreise. Alters-, Preis- und Anzahlspannen mit „von … bis …“ werden zu Unrecht getroffen (Befund 5).
 
 pushfähig: nein
+
+## Dritte Nachprüfung
+
+Geprüft am 02.01.2027 auf `claude/fork-scraper-6874a2`, Commit `37d89622`, gegen Befund 5 und D6 in `docs/plan-beschreibungen-2027-01-01.md`, Abschnitt 8. Kein Code geändert, kein Probelauf mit der KI, nichts in die Datenbank geschrieben. `python -m unittest tests.test_beschreibungen_schritt1 tests.test_beschreibung_quellen tests.test_beschreibung_veranstalter`: 46 Tests grün. Einzelne Sätze habe ich zusätzlich mit kurzen Aufrufen gegen `vorjahr_verstoesse` gehalten.
+
+**Ergebnis:** Befund 5 ist geschlossen. Zwei niedrige Restpunkte. pushfähig: ja.
+
+### Befund 5 ist geschlossen
+
+`_KEINE_ZEIT` gilt jetzt für beide Zweige der Zeitspanne: `von … bis …` und `ab`/`bis`/`um`/`gegen` (`pipeline/beschreibung_quellen.py:550–551`, `:564–565`). Die Fälle aus Befund 5 bleiben ohne Fund:
+- „Für Kinder von 6 bis 12 Jahren.“
+- „Tickets von 10 bis 20 Euro.“
+- „Gruppen von 5 bis 15 Personen.“
+- dazu „Touren von 60 bis 90 Minuten.“, „Für Kinder von 6–12 J.“, „Eintritt von 8 bis 12 Euro.“, „Alter von 16 bis 99 Jahren.“, „von 10 bis 18 Personen.“
+
+Dieselben Spannen mit Jahren, Euro, Personen und Minuten stehen im Test (`tests/test_beschreibungen_schritt1.py:234–236`). Zeitspannen ohne solche Einheit treffen weiter: „Die Messe ist von 10 bis 18.“, „Geöffnet von 10 bis 18.“, „Die Halle ist von 10–18 offen.“, „von 10-18“, „Einlass ab 19.“, „Start um 20.“
+
+Die bloße Form „10–18“ oder „10-18“ ohne `von`/`bis`/`ab`/`um`/`gegen` trifft das Muster nicht. Siehe Befund 6.
+
+### Zeitlose Tests bleiben frei
+
+`test_keine_falschen_treffer` und `test_zeitlose_beschreibung` bleiben ohne Fund (`tests/test_beschreibungen_schritt1.py:228–242`), einschließlich der neuen Spannen und der Namen Weihnachtsmarkt, Osterausstellung, Karnevalssitzung und Winterreise. Weitere Namen ohne Zeit-Endung bleiben frei: Adventskalender, Pfingstkonzert, Sommerfest.
+
+### Neue Befunde
+
+### Niedrig
+
+**6. Die Spanne „10–18“ ohne Einleitungswort wird nicht gefunden.** D5 nennt „10–18“ als Zeitspanne ohne „Uhr“ (`docs/plan-beschreibungen-2027-01-01.md:515`). Das Muster verlangt `von` vor der Spanne oder `ab`/`bis`/`um`/`gegen` vor der Zahl (`pipeline/beschreibung_quellen.py:564–565`). „Die Halle ist von 10–18 offen.“ wird gefunden, „10–18“ und „10-18“ allein nicht. „10–18 Uhr“ trifft weiter die Uhrzeit.
+
+**7. Zeitlose Angaben ohne Einheit in `_KEINE_ZEIT` treffen weiter.** Die Ausnahme greift nur, wenn nach der Zahl ein Wort wie Jahr, Euro oder Person steht. Ohne Fund bleiben die Testfälle mit diesen Wörtern. Mit Fund, Muster Zeitspanne oder Tageszeit:
+- „FSK ab 12.“, „Kinder ab 3.“, „Ab 18 erlaubt.“
+- „Für Kinder von 6 bis 12.“ ohne „Jahren“
+- „Um 3 Säle erweitert.“, „Klasse 5 bis 8.“, „Saal 2 bis 4.“
+- „jeden Monat ein Konzert.“
+
+Das sind Alter, Anzahl oder Reihenrhythmus, keine Uhrzeit. Bei `vorjahr = true` führt der Fund zur Nachbesserung. Die Formen mit Einheit aus D6 bleiben frei.
+
+### Antworten auf die Nachprüffragen
+
+- Die Spanne „von … bis …“ nimmt Jahre, Euro, Personen und die übrigen Angaben aus `_KEINE_ZEIT` aus. „von 10 bis 18“ und „von 10–18“ werden weiter gefunden. Die bloße Form „10–18“ nicht (Befund 6).
+- Zeitlose Sätze mit Einheit, die Testnamen und die Mineralientage bleiben frei. Ohne Einheit treffen Zeitspanne und Tageszeit noch einzelne zeitlose Sätze (Befund 7). Feiertag trifft die geprüften Namen nicht.
+
+pushfähig: ja
