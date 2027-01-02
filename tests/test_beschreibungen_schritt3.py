@@ -237,6 +237,18 @@ class AufrufTest(unittest.TestCase):
         self.assertIn("NOT ('beschreibung' = ANY (e.redaktion_felder))", sql)
 
 
+class EventimGesperrtTest(unittest.TestCase):
+    """Plan Serien E5: eventim.de wird nicht abgerufen, auch nicht als Nachversuch."""
+
+    def test_gesperrt(self):
+        self.assertTrue(bq._gesperrt("https://www.eventim.de/event/atlantis-123/"))
+        self.assertTrue(bq._gesperrt("https://eventim.de/x"))
+        self.assertFalse(bq._gesperrt("https://www.eventim-light.com/de/a/1"))
+        self.assertIsNone(bq.seite_laden("https://www.eventim.de/event/atlantis-123/"))
+        self.assertFalse(bq.nachversuch_sinnvoll(
+            [{"quelle_url": "https://www.eventim.de/event/atlantis-123/", "beschreibung_gesucht_am": ALT}], set()))
+
+
 class ZahlenbereicheTest(unittest.TestCase):
     """Restpunkt der Cursor-Prüfung Schritt 2: zeitlose Zahlenbereiche sind kein Vorjahr-Fund."""
 

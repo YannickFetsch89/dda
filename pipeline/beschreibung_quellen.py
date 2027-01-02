@@ -55,6 +55,9 @@ WEBSITE_CACHE = ORDNER / "ort_websites.json"
 GESPERRT = (
     "rausgegangen.de", "facebook.com", "instagram.com", "tiktok.com", "x.com", "twitter.com",
     "youtube.com", "google.com", "linkedin.com",
+    # Plan Serien docs/plan-serien-rausgegangen-2027-01-02.md, E5: Seiten antworten nicht (Bot-Schutz) – ein Stück mit
+    # Eventim-Adresse gilt sofort als gesucht, statt in jedem Lauf 32 s zu warten
+    "eventim.de",
 )
 PROGRAMM_LINK = re.compile(
     r"programm|veranstaltung|event|termin|kalender|spielplan|tickets?|kurse?|workshops?|fuehrung|führung|agenda|whats-?on",

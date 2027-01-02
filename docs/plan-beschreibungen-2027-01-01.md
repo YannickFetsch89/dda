@@ -788,8 +788,13 @@ Kontrollblock mit 3 × „ok“. Ausführen nach dem Deploy und vor dem nächste
   ≈ 10–15 s je Stück schafft ein Lauf ≈ 240–360 Stücke in 60 Minuten. Der Rest kommt in den nächsten Läufen oder über
   den Nachhol-Workflow (Schritt 5). Das Workflow-Limit bleibt unberührt, denn die Budgets sind gleich.
 
+**D11 – eventim.de gesperrt (Plan Serien E5, auf Bitte von fork-serien 02.01.2027):** `GESPERRT` enthält jetzt
+`eventim.de`. Ein Stück mit Eventim-Adresse gilt beim ersten Versuch als gesucht („gesperrt“), der Nachversuch lässt es
+aus (`nachversuch_sinnvoll`), und die Websuche nimmt Eventim nicht als Quelle. E3 des Serien-Plans (Rang 2 für
+Eventim) geht erst live, wenn diese Zeile live ist.
+
 **Tests:**
-- `tests/test_beschreibungen_schritt3.py` (27 Tests): Nachversuch mit Grenztag, Reihenfolge, Vorjahr ersetzen, kein
+- `tests/test_beschreibungen_schritt3.py` (28 Tests, dazu Eventim gesperrt): Nachversuch mit Grenztag, Reihenfolge, Vorjahr ersetzen, kein
   Nachversuch auf Sammelseiten, Filter der Abfrage, Lauf mit Vorjahr, Aufruf in `main.py`, Reset-SQL, Zahlenbereiche.
 - `tests/test_vorschau.py` ist auf E4 umgestellt: kein Fenster, alle Ränge, mehr als 1.000 Zeilen.
 - Python 1.761 Tests OK.
@@ -816,6 +821,8 @@ database/beschreibung_nachversuch_2027-01-02.sql, tests/test_beschreibungen_schr
   sind die „ok“-Zeilen echte Prüfungen?
 - D9: Verfehlen _ZAEHLWORT, _ALTERSANGABE oder _KEINE_ZEIT eine echte Zeitangabe eines Vorjahrestexts?
 - D10: Sind die Abweichungen vertretbar?
+- D11: Sperrt "eventim.de" in GESPERRT nur Eventim (nicht z. B. eventim-light.com) und alle Wege (Stück, Websuche,
+  Nachversuch)?
 Bericht nach docs/cursor-pruefung-beschreibungen-schritt3-2027-01-02.md, Befunde mit Schwere, am Ende „pushfähig: ja/nein“.
 ```
 
@@ -848,5 +855,6 @@ Bericht nach docs/cursor-pruefung-beschreibungen-schritt3-2027-01-02.md, Befunde
 - 02.01.2027: Schritt 2 gebaut (Fettschrift, Klartext ohne **, Wächter-Test, D7, D8), Probelauf 7/8, Cursor-Prüfung offen.
 - 02.01.2027: Cursor Schritt 2 „pushfähig: ja“ (Restpunkt niedrig → Schritt 3); Schritt 2 live (e1b78e0).
 - 02.01.2027: Schritt 3 gebaut (E3, E4, Reset-SQL, D9 Zahlenbereiche, D10), Probelauf 9/12, Cursor-Prüfung offen.
+- 02.01.2027: D11 – eventim.de in GESPERRT (Plan Serien E5, Abstimmung mit fork-serien), geht mit Schritt 3 live.
 - 01.01.2027: Schritt 0 live (f43c1cd, Deploy 53185759762 success). Website 200, Cockpit-API ohne Anmeldung 401,
   Funktion für anon gesperrt (42501 „permission denied“). Sichtprüfung der Kachel durch den Auftraggeber offen.
