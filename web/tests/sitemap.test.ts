@@ -1,6 +1,5 @@
-// Sitemap-Routen (Plan docs/plan-sitemap-indexierung-2026-12-11.md): /sitemap.xml mit Schalter aus (bisherige Sitemap)
-// und an (Index), Teil-Sitemaps /sitemaps/<gruppe>.xml, Fehlerverhalten (E9). Die Regeln selbst prüft
-// tests/sitemap-zuordnung.test.ts.
+// Sitemap-Routen (Plan docs/plan-sitemap-indexierung-2026-12-11.md): /sitemap.xml (Index), Teil-Sitemaps
+// /sitemaps/<gruppe>.xml, Fehlerverhalten (E9). Die Regeln selbst prüft tests/sitemap-zuordnung.test.ts.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ev } from "./hilfen";
 import type { DddEvent } from "@/lib/typen";
@@ -8,7 +7,6 @@ import type { DddEvent } from "@/lib/typen";
 const HEUTE = "2026-11-05";
 
 const z = vi.hoisted(() => ({
-  aufgeteilt: false,
   magazinVerlinkt: true,
   poolFehler: null as string | null,
   poolQuelle: "supabase" as "supabase" | "beispiel",
@@ -24,7 +22,7 @@ const z = vi.hoisted(() => ({
 vi.mock("next/server", async (original) => ({ ...(await original<object>()), connection: async () => {} }));
 vi.mock("@/lib/schalter", async (original) => {
   const echt = await original<object>();
-  return { ...echt, get SITEMAP_AUFGETEILT() { return z.aufgeteilt; }, get MAGAZIN_VERLINKT() { return z.magazinVerlinkt; } };
+  return { ...echt, get MAGAZIN_VERLINKT() { return z.magazinVerlinkt; } };
 });
 
 function poolAus(alle: DddEvent[], fehler: string | null, quelle: "supabase" | "beispiel") {
@@ -123,56 +121,42 @@ async function teilUrls(gruppe: string): Promise<string[]> {
 
 beforeEach(() => {
   Object.assign(z, {
-    aufgeteilt: false, magazinVerlinkt: true, poolFehler: null, poolQuelle: "supabase", fernFehler: null, orteFehler: false, wmFehler: false,
+    magazinVerlinkt: true, poolFehler: null, poolQuelle: "supabase", fernFehler: null, orteFehler: false, wmFehler: false,
     wmLeer: false, magazinFehler: false, spielstaettenFehler: false, hausFehler: false,
   });
 });
 
-describe("/sitemap.xml mit Schalter aus: bisherige Sitemap (E10)", () => {
-  it("liefert ein <urlset> mit den bisherigen Adressen und Altangaben", async () => {
+// Dauerhafte Adressen (ohne /event/ und /reihe/) dieser Attrappe. Bis zum Entfernen der alten Sitemap (01.01.2027) hat
+// der Test sie mit der alten Sitemap verglichen; die Liste ist genau deren Stand, damit „wie bisher“ geprüft bleibt.
+const DAUERHAFT = [
+  "/", "/ausblick", "/entdecken", "/event-melden", "/guides", "/guides/restaurants-cafes", "/guides/spielplaetze",
+  "/guides/spielplaetze/gut-bilk", "/guides/weihnachtsmaerkte", "/guides/weihnachtsmaerkte/altstadt-markt",
+  "/guides/x", "/heute", "/kategorie/musik", "/magazin", "/magazin/redaktion", "/morgen", "/orte", "/orte/tonhalle",
+  "/stadtteile", "/tag/2026-11-05", "/tag/2026-11-06", "/tag/2026-11-07", "/tag/2026-11-08", "/tag/2026-11-09",
+  "/tag/2026-11-10", "/tag/2026-11-11", "/tag/2026-11-12", "/tag/2026-11-13", "/tag/2026-11-14", "/tag/2026-11-15",
+  "/tag/2026-11-16", "/tag/2026-11-17", "/tag/2026-11-18", "/ueber", "/wochenende",
+].map((p) => `https://diesdas.events${p}`);
+
+describe("/sitemap.xml: Index (E1, E2)", () => {
+  it("nennt alle zehn Teil-Sitemaps", async () => {
     const r = await hauptAbruf();
     expect(r.status).toBe(200);
     expect(r.headers.get("Content-Type")).toBe("application/xml; charset=utf-8");
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=600");
     const xml = await r.text();
-    expect(xml).toContain("<urlset");
-    expect(xml).toContain("<changefreq>");
-    const urls = locs(xml);
-    expect(urls).toContain("https://diesdas.events/guides/spielplaetze/gut-bilk");
-    expect(urls.some((u) => u.includes("duenn-bilk"))).toBe(false);
-    expect(urls).toContain("https://diesdas.events/guides/weihnachtsmaerkte/altstadt-markt");
-    expect(urls.some((u) => u.includes("ohne-zeiten"))).toBe(false);
-    // alle kommenden Events, auch ferne; abgelaufene nicht; jede Adresse einmal
-    expect(urls.some((u) => u.endsWith("/heute-2026-11-05"))).toBe(true);
-    expect(urls.filter((u) => u.endsWith("/heute-2026-11-05"))).toHaveLength(1);
-    expect(urls.some((u) => u.endsWith("/konzert-2027-03-14"))).toBe(true);
-    expect(urls.some((u) => u.endsWith("/vorbei-2026-10-01"))).toBe(false);
-    // bisherige Reihen-Regel: jede Reihe mit einem kommenden Termin
-    expect(urls).toContain("https://diesdas.events/reihe/comedy-zakk");
-    expect(urls).not.toContain("https://diesdas.events/reihe/lesung-alt");
-    expect(urls).toContain("https://diesdas.events/orte/tonhalle");
-    expect(urls).not.toContain("https://diesdas.events/orte/leer");
-  });
-
-  it("Teil-Sitemaps sind trotzdem erreichbar (Live-Prüfung vor dem Umlegen)", async () => {
-    for (const g of GRUPPEN) expect((await teilAbruf(`${g}.xml`)).status).toBe(200);
-  });
-});
-
-describe("/sitemap.xml mit Schalter an: Index (E1, E2)", () => {
-  it("nennt alle zehn Teil-Sitemaps", async () => {
-    z.aufgeteilt = true;
-    const xml = await (await hauptAbruf()).text();
     expect(xml).toContain("<sitemapindex");
     expect(locs(xml)).toEqual(GRUPPEN.map((g) => `https://diesdas.events/sitemaps/${g}.xml`));
   });
 
   it("jede Adresse in genau einer Teil-Sitemap; dauerhafte Seiten wie bisher", async () => {
-    const alt = locs(await (await hauptAbruf()).text());
     const jeGruppe = Object.fromEntries(await Promise.all(GRUPPEN.map(async (g) => [g, await teilUrls(g)] as const)));
     const alle = Object.values(jeGruppe).flat();
     expect(new Set(alle).size).toBe(alle.length);
     const ohneEvents = (u: string) => !u.includes("/event/") && !u.includes("/reihe/");
-    expect(alle.filter(ohneEvents).sort()).toEqual(alt.filter(ohneEvents).sort());
+    expect(alle.filter(ohneEvents).sort()).toEqual([...DAUERHAFT].sort());
+    // dünne Spielplätze, Weihnachtsmärkte ohne Zeiten und Häuser ohne kommende Events stehen nirgends
+    expect(alle.some((u) => u.includes("duenn-bilk") || u.includes("ohne-zeiten"))).toBe(false);
+    expect(alle).not.toContain("https://diesdas.events/orte/leer");
     expect(jeGruppe.weihnachtsmaerkte).toContain("https://diesdas.events/guides/weihnachtsmaerkte");
     expect(jeGruppe.guides).not.toContain("https://diesdas.events/guides/weihnachtsmaerkte");
     expect(jeGruppe.stadtteile).toContain("https://diesdas.events/stadtteile");
@@ -188,6 +172,12 @@ describe("/sitemap.xml mit Schalter an: Index (E1, E2)", () => {
     expect(events).not.toContain("https://diesdas.events/event/musik/konzert-2027-03-14");
     expect(ausblick).toEqual(["https://diesdas.events/event/musik/gross-2026-11-25", "https://diesdas.events/event/musik/gross-2027-04-01"]);
     expect(events.some((u) => u.includes("gross-"))).toBe(false);
+    // abgelaufene Events stehen in keiner Teil-Sitemap (Cursor G1)
+    expect([...events, ...ausblick].some((u) => u.includes("vorbei-2026-10-01"))).toBe(false);
+    // Teil-Sitemaps antworten wie der Index mit XML und 10 Minuten Cache (E11, Cursor G2)
+    const t = await teilAbruf("events.xml");
+    expect(t.headers.get("Content-Type")).toBe("application/xml; charset=utf-8");
+    expect(t.headers.get("Cache-Control")).toBe("public, max-age=600");
   });
 
   it("ohne changefreq/priority; lastmod aus inhalt_geaendert_am, bei Orten nie aus aktualisiert_am", async () => {
@@ -202,7 +192,6 @@ describe("/sitemap.xml mit Schalter an: Index (E1, E2)", () => {
   });
 
   it("Index-lastmod = jüngster Eintrag je Teil-Sitemap", async () => {
-    z.aufgeteilt = true;
     const xml = await (await hauptAbruf()).text();
     expect(xml).toMatch(/sitemaps\/guides\.xml<\/loc>\n<lastmod>2026-11-20T10:00:00.000Z<\/lastmod>/);
   });
@@ -259,7 +248,6 @@ describe("Teil-Sitemaps: Fehler ≠ leer (E9, Schritt 5)", () => {
   });
 
   it("Index bei Ladefehler: 200, alle Teile, betroffene ohne lastmod", async () => {
-    z.aufgeteilt = true;
     z.orteFehler = true;
     const r = await hauptAbruf();
     expect(r.status).toBe(200);

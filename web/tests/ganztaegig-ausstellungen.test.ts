@@ -241,7 +241,6 @@ describe("/ausstellungen (4.5)", () => {
     expect(proxyConfig.matcher).toEqual(expect.arrayContaining(["/ausstellungen"]));
     const quelle = (datei: string) => readFileSync(join(__dirname, "..", datei), "utf8");
     expect(quelle("lib/sitemap-gruppen.ts")).toContain("`${SITE_URL}/ausstellungen`");
-    expect(quelle("lib/sitemap-alt.ts")).toContain("`${SITE_URL}/ausstellungen`");
     expect(quelle("components/client.tsx")).toContain('href: "/ausstellungen"');
     expect(quelle("components/rahmen.tsx")).toContain('href="/ausstellungen"');
   });

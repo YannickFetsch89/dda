@@ -238,7 +238,7 @@ async function magazin(): Promise<SitemapEintrag[]> {
   const [beitraege, autoren, heute] = await Promise.all([beitraegeLadenMitStatus(), autorenLadenMitStatus(), magazinHeute()]);
   pruefen(beitraege.fehler || autoren.fehler, "Magazin");
   const liste: MetadataRoute.Sitemap = magazinEintraege(SITE_URL, true, beitraege.liste, autoren.liste, heute);
-  return ausMetadaten(liste, false);
+  return ausMetadaten(liste);
 }
 
 async function reihen(): Promise<SitemapEintrag[]> {

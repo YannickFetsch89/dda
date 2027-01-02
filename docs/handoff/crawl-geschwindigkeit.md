@@ -22,11 +22,13 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
 
 ## Offen (Stand 29.12.2026, nach Etappe A2)
 
-1. **Abnahme Gruppe 1, Admin-Teil** (Plan Abschnitt 7): Admin-Änderung an einem Event, Kategorie-Wechsel, Ablehnen und
-   Wiederherstellen, `zuordnung_loesen`, Magazin-Korrektur. Braucht den Auftraggeber.
+1. **Abnahme Gruppe 1, Admin-Teil** (Plan Abschnitt 7): am 01.01.2027 bestanden (Bearbeiten, Kategorie-Wechsel,
+   Ablehnen/Wiederherstellen, `zuordnung_loesen`; Historie). Offen nur die Magazin-Probe: bei der nächsten echten
+   Korrektur eines veröffentlichten Beitrags eine andere Event-Seite auf `HIT`/`STALE` und den Verweis prüfen.
 2. **Neustart ohne Deploy** (LV8): vorher eine Seite `HIT`, nach „Website wird gestartet“ erneut abrufen; Website-Log
    auf „`.rsc` … nicht geschrieben“ und „Seiten-Speicher: … übernommen“ (LV6) prüfen.
-3. **Aufräumen beobachten** (Etappe A2): erster Lauf am 29.12. ≈ 13:24 im Log (0 gelöscht, 37 bleiben). Die
+3. **Aufräumen beobachten** (Etappe A2): läuft 15 min nach jedem Start (Diagnose 01.01.: 0 gelöscht, 49 bleiben); gelöscht
+   hat es wegen der häufigen Deploys noch nie. Erster Lauf am 29.12. ≈ 13:24 im Log (0 gelöscht, 37 bleiben). Die
    Diagnose (`diagnose.yml`) zeigt die letzten zehn „Seiten-Speicher“-Zeilen. Nach einer Woche ohne Deploy Größe des
    aktiven Ordners im Deploy-Log ansehen (Ziel unter 2 GB).
 3a. **Pool-Zeitüberschreitungen der Datenbank** (29.12.): gelegentlich „statement timeout“ beim Laden des Event-Pools
@@ -46,8 +48,8 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
    (Zeitüberschreitungen je Start gegen 39 am 29.12.), danach Abnahme; Vorschlag A5 (Listen-/Kategorieseiten werfen
    statt Beispieldaten) und `quelle_name`-Index für den Scraper weiter offen.
    Erledigt: Probe „nach einem weiteren Deploy“ (LV2) am 29.12., zweimal bestanden.
-4. **Seltener Abruf** (LV1): Server ≈ 20–260 ms ohne Laufzeit (Median ≈ 100 ms), von außen mit Verbindungsaufbau
-   nie ≤ 150 ms erreichbar (auch `robots.txt` nicht). Entscheidung des Auftraggebers zum Ziel steht aus.
+4. **Seltener Abruf** (LV1): entschieden 01.01.2027 – 150 ms gelten als Serverzeit auf bestehender Verbindung; damit
+   erfüllt (Server ≈ 20–260 ms, Median ≈ 100 ms). Kein weiterer Bau.
 5. **Search Console:** URL-Prüfung „Live-Test“ einer Guide-Seite (Karte gesperrt, Seite trotzdem vollständig).
 6. **Platz auf dem Server:** freien Platz nur in der Timme-Oberfläche (laut Auftraggeber ≈ 20 GB am 29.12.); `df` und
    `stat -f` liefern auf dem Server nichts. Aufräumen ist seit Etappe A2 live.
@@ -60,5 +62,5 @@ Branch der Sitzung: `claude/sitemap-indexierung-5db25a`.
 
 ## Termine aus der Sitemap-Arbeit
 
-- ab 27.12.2026: bei zwei Wochen ohne Befund `web/lib/sitemap-alt.ts` und Schalter `SITEMAP_AUFGETEILT` entfernen.
+- Alter Sitemap-Code und Schalter `SITEMAP_AUFGETEILT` am 01.01.2027 entfernt (Plan Sitemap Historie, Cursor Anhang G).
 - 10.01.2027: Indexierung je Teil-Sitemap in der Search Console notieren, `EVENTS_NAH_TAGE` (60) prüfen.

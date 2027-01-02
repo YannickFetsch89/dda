@@ -61,6 +61,13 @@ geht vor).
   Karte mit eigenem Absatz“ (Plan Redaktion Anhang H, Pipeline `events: [{event_id, text_md}]`). Darts-Korrektur-SQL
   `database/magazin_darts_korrektur_2026-12-11.sql` ausgeführt (kam mit CRLF an → `magazin_darts_zeilenenden_2026-12-11.sql`; Generatoren künftig mit `replace(…, chr(13), '')`); Silvester neu angelegt (in Prüfung).
 
+- 29.12.: **Regel saisonale Adresse ohne Jahr** (Plan Redaktion Anhang I). Offen: Silvester von
+  `silvester-in-duesseldorf-2026` auf `silvester-in-duesseldorf` umstellen, mit Weiterleitung – **entschieden: Anfang
+  Januar 2027** (Auftraggeber 29.12.); Jahreszahl hochzählen verworfen.
+
+- 01.01.2027: **Titelgeschichte** = neuester gültiger Beitrag außer Wochenvorschau (Monats-Tipps zählen, abgelaufenes
+  `gueltig_bis` schließt jede Rubrik aus; Plan Redaktion Anhang J). Damit sind die Januar-Tipps statt Silvester oben.
+
 ## Offen
 1. Mitte-Korrektur beobachten: bei einzeiligen, stark korrigierten Überschriften Stichprobe im Admin (Cursor-Befund 2).
 2. **Auftraggeber:** `database/magazin_aufmacher_wochenvorschau_2026-12-10.sql` im SQL-Editor ausführen (setzt `…6ba4`
